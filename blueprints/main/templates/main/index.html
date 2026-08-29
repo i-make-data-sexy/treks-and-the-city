@@ -1,0 +1,150 @@
+{% extends "main/base.html" %}
+
+{% block title %}Search · Treks and the City{% endblock %}
+
+{% block content %}
+<form class="search-form" method="get" action="{{ url_for('main.index') }}" data-search-form>
+    <div class="wrap">
+        <div class="search-row">
+            <input class="search-input"
+                   type="search"
+                   name="q"
+                   value="{{ query }}"
+                   placeholder="creative museums under $20"
+                   autocomplete="off"
+                   enterkeyhint="search">
+            <button class="search-button" type="submit">Go</button>
+        </div>
+
+        {# Chip state lives in hidden fields so the whole thing is one GET #}
+        <input type="hidden" name="media" value="{{ '1' if has_media else '' }}">
+        <input type="hidden" name="unvisited" value="{{ '1' if unvisited else '' }}">
+        <input type="hidden" name="hits" value="{{ '1' if hits_only else '' }}">
+        <input type="hidden" name="near" value="{{ '1' if near_me else '' }}">
+        <input type="hidden" name="lat" value="{{ request.args.get('lat', '') }}">
+        <input type="hidden" name="lng" value="{{ request.args.get('lng', '') }}">
+
+        <div class="chips">
+            <button type="button"
+                    class="chip {{ 'is-active-green' if near_me else '' }}"
+                    data-toggle="near"
+                    data-tip="Sorts by real distance from where you are standing. Needs location permission, and only works for places with confirmed coordinates.">Near me now</button>
+
+            <button type="button"
+                    class="chip {{ 'is-active' if has_media else '' }}"
+                    data-toggle="media"
+                    data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">From a reel or video</button>
+
+            <button type="button"
+                    class="chip {{ 'is-active' if unvisited else '' }}"
+                    data-toggle="unvisited"
+                    data-tip="Only places with no visit logged, so the ones you saved and never got to.">Never been</button>
+
+            <button type="button"
+                    class="chip {{ 'is-active' if hits_only else '' }}"
+                    data-tip="Places sitting on three or more of your lists. You saved them repeatedly without noticing."
+                    data-toggle="hits">Greatest hits</button>
+
+            {% for group in tag_groups %}{% for tag in group.tags %}
+            {% if tag.place_count %}
+            <a class="chip {{ 'is-active-green' if tag.slug in selected_tags else '' }}"
+               href="{{ url_for('main.index', q=query,
+                                tag=(selected_tags | reject('equalto', tag.slug) | list)
+                                    if tag.slug in selected_tags
+                                    else (selected_tags + [tag.slug])) }}">
+                {{ tag.name }}
+            </a>
+            {% endif %}
+            {% endfor %}{% endfor %}
+
+            {% for lst in lists %}
+            <a class="chip {{ 'is-active' if lst.id in selected_lists else '' }}"
+               href="{{ url_for('main.index', q=query, list=lst.id) }}">
+                {{ lst.name }} ({{ lst.place_count }})
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</form>
+
+<main class="wrap">
+    {% if stats.places == 0 %}
+        <div class="empty">
+            <div class="big">&#128506;</div>
+            <h2>Nothing imported yet</h2>
+            <p>Drop your Takeout CSVs or My Maps KML files into the import
+               folder, then run the import.</p>
+            <p><a class="action primary" href="{{ url_for('main.import_screen') }}">Go to import</a></p>
+        </div>
+    {% else %}
+        <p class="result-meta">
+            {{ results|length }} result{{ '' if results|length == 1 else 's' }}
+            {%- if filters and filters.place_type %} &middot; type {{ filters.place_type }}{% endif %}
+            {%- if filters and filters.price_max is not none %} &middot; under ${{ filters.price_max|int }}{% endif %}
+            {%- if filters and filters.dish %} &middot; dish "{{ filters.dish }}"{% endif %}
+            &middot; {{ stats.places }} places across {{ stats.lists }} lists
+        </p>
+
+        {% for place in results %}
+        <article class="card">
+            <h3>{{ place.name }}</h3>
+            <p class="why">{{ place.why }}</p>
+
+            <div class="badges">
+                {% for name in place.lists %}
+                <span class="badge list">{{ name }}</span>
+                {% endfor %}
+
+                {% for name in place.hidden_lists %}
+                <span class="badge list is-hidden-list"
+                      data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
+                {% endfor %}
+
+                {% if place.media_kind %}
+                <span class="badge media">{{ place.media_kind }}</span>
+                {% endif %}
+
+                {% if place.visit_count %}
+                <span class="badge visited">visited</span>
+                {% endif %}
+
+                {% if place.list_count and place.list_count > 2 %}
+                <span class="badge">on {{ place.list_count }} lists</span>
+                {% endif %}
+
+                {% for tag in place.tags %}
+                <span class="badge tag">{{ tag }}</span>
+                {% endfor %}
+            </div>
+
+            {% if place.note %}
+            <p class="note">{{ place.note|truncate(220)|linkify }}</p>
+            {% endif %}
+
+            <div class="card-actions">
+                {% set link = maps_link(place) %}
+                {% if link %}
+                <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+                {% endif %}
+
+                {% if place.media_url %}
+                <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
+                {% endif %}
+
+                {% if not place.visit_count %}
+                <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
+                    <button class="action" type="submit">Mark visited</button>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+        {% else %}
+        <div class="empty">
+            <div class="big">&#129301;</div>
+            <h2>Nothing matched</h2>
+            <p>Try loosening a filter, or search with fewer words.</p>
+        </div>
+        {% endfor %}
+    {% endif %}
+</main>
+{% endblock %}

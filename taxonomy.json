@@ -1,0 +1,168 @@
+{
+  "_comment": "Your tag vocabulary. Groups are a UI affordance only, so tags stay flat in the data. Edit this file and restart to change the vocabulary. 'implies' auto-applies a parent tag when you pick the child, which is why manhattan and outside manhattan both roll up into nyc.",
+  "groups": [
+    {
+      "name": "What it is",
+      "slug": "kind",
+      "color": "blue",
+      "tags": [
+        {
+          "name": "art"
+        },
+        {
+          "name": "shop"
+        },
+        {
+          "name": "marketplace"
+        },
+        {
+          "name": "secondhand"
+        },
+        {
+          "name": "vintage"
+        },
+        {
+          "name": "landmark"
+        },
+        {
+          "name": "nature"
+        },
+        {
+          "name": "tech"
+        },
+        {
+          "name": "fast food"
+        }
+      ]
+    },
+    {
+      "name": "What you do",
+      "slug": "activity",
+      "color": "green",
+      "tags": [
+        {
+          "name": "learn"
+        },
+        {
+          "name": "exercise"
+        },
+        {
+          "name": "thrill"
+        },
+        {
+          "name": "treat"
+        },
+        {
+          "name": "caffeine"
+        },
+        {
+          "name": "alcohol"
+        }
+      ]
+    },
+    {
+      "name": "Cost",
+      "slug": "cost",
+      "color": "amber",
+      "tags": [
+        {
+          "name": "free"
+        },
+        {
+          "name": "cheap"
+        },
+        {
+          "name": "fancy"
+        },
+        {
+          "name": "decadent"
+        }
+      ]
+    },
+    {
+      "name": "Character",
+      "slug": "character",
+      "color": "rose",
+      "tags": [
+        {
+          "name": "weird"
+        },
+        {
+          "name": "viral"
+        },
+        {
+          "name": "fave"
+        },
+        {
+          "name": "historical"
+        },
+        {
+          "name": "ephemeral"
+        },
+        {
+          "name": "seasonal"
+        }
+      ]
+    },
+    {
+      "name": "View",
+      "slug": "view",
+      "color": "blue",
+      "tags": [
+        {
+          "name": "view"
+        },
+        {
+          "name": "water view",
+          "implies": [
+            "view"
+          ]
+        },
+        {
+          "name": "city view",
+          "implies": [
+            "view"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Practical",
+      "slug": "practical",
+      "color": "green",
+      "tags": [
+        {
+          "name": "kid friendly"
+        },
+        {
+          "name": "public restroom"
+        }
+      ]
+    },
+    {
+      "name": "Where",
+      "slug": "where",
+      "color": "amber",
+      "tags": [
+        {
+          "name": "nyc"
+        },
+        {
+          "name": "manhattan",
+          "implies": [
+            "nyc"
+          ]
+        },
+        {
+          "name": "outside manhattan",
+          "implies": [
+            "nyc"
+          ]
+        },
+        {
+          "name": "nj"
+        }
+      ]
+    }
+  ]
+}

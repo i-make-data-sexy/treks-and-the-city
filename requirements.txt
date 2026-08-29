@@ -1,0 +1,8 @@
+Flask==3.0.3
+python-dotenv==1.0.1
+gunicorn==22.0.0
+
+# Optional. Only needed once you switch on natural language query parsing
+# and the enrichment pass.
+anthropic==0.39.0
+requests==2.32.3

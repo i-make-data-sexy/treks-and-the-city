@@ -1,0 +1,66 @@
+{% extends "main/base.html" %}
+
+{% block title %}Closed · Treks and the City{% endblock %}
+{% block heading %}Closed{% endblock %}
+{% block tagline %}Places that have shut since you saved them{% endblock %}
+
+{% block content %}
+<main class="wrap">
+
+    {% if request.args.get('removed') %}
+    <p class="note added-note">Removed {{ request.args.get('removed') }}
+       {{ 'place' if request.args.get('removed') == '1' else 'places' }}. They
+       are excluded rather than deleted, so you can put any of them back from
+       the map.</p>
+    {% endif %}
+
+    {% if not places %}
+    <div class="empty">
+        <div class="big">&#9989;</div>
+        <h2>Nothing reported closed</h2>
+        <p>Either everything is still open, or the check has not run yet.</p>
+        <pre class="log">venv/bin/python3 scripts/check_closures.py</pre>
+        <p>It only asks about places already matched to a Google place, and
+           skips anything checked in the last 90 days.</p>
+    </div>
+    {% endif %}
+
+    {% if permanent %}
+    <h2>Permanently closed</h2>
+    <p class="note">{{ permanent|length }}
+       {{ 'place' if permanent|length == 1 else 'places' }} Google reports as
+       gone for good.</p>
+
+    <form method="post" action="{{ url_for('tagging.remove_closed') }}">
+        <input type="hidden" name="scope" value="permanent">
+        <button class="action primary" type="submit"
+                data-tip="Removes all {{ permanent|length }} at once. They are excluded rather than deleted, so any of them can be put back.">
+            Remove all {{ permanent|length }}
+        </button>
+    </form>
+
+    {% for place in permanent %}
+    {% include "main/_closed_card.html" %}
+    {% endfor %}
+    {% endif %}
+
+    {% if temporary %}
+    <h2>Temporarily closed</h2>
+    <p class="note">{{ temporary|length }}
+       {{ 'place' if temporary|length == 1 else 'places' }} Google reports as
+       shut for now. Worth keeping unless it has been a while.</p>
+
+    <form method="post" action="{{ url_for('tagging.remove_closed') }}">
+        <input type="hidden" name="scope" value="temporary">
+        <button class="action" type="submit"
+                data-tip="Removes all {{ temporary|length }} at once. A temporary closure often reopens, so this is the more cautious pile.">
+            Remove all {{ temporary|length }}
+        </button>
+    </form>
+
+    {% for place in temporary %}
+    {% include "main/_closed_card.html" %}
+    {% endfor %}
+    {% endif %}
+</main>
+{% endblock %}

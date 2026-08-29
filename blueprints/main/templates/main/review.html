@@ -1,0 +1,224 @@
+{% extends "main/base.html" %}
+
+{% block title %}Review · Treks and the City{% endblock %}
+{% block heading %}Review{% endblock %}
+{% block tagline %}What the lookup was not sure about{% endblock %}
+
+{% block content %}
+<main class="wrap">
+
+    {% set total = weak|length + duplicates|length + unresolved|length %}
+    {% if total %}
+    <div class="stat-row">
+        <div class="stat" data-tip="Everything on this page, across all three groups.">
+            <div class="value">{{ total }}</div>
+            <div class="label">to review</div>
+        </div>
+        <div class="stat" data-tip="Google returned a place whose name does not match what you saved. Often the wrong branch of a chain, sometimes a genuine rename.">
+            <div class="value">{{ weak|length }}</div>
+            <div class="label">possibly wrong</div>
+        </div>
+        <div class="stat" data-tip="Two of your saved places resolved to the same real place, usually filed twice under slightly different names.">
+            <div class="value">{{ duplicates|length }}</div>
+            <div class="label">duplicates</div>
+        </div>
+        <div class="stat" data-tip="No result came back for the name you saved. Renaming it to something searchable usually fixes it.">
+            <div class="value">{{ unresolved|length }}</div>
+            <div class="label">not found</div>
+        </div>
+    </div>
+    <p class="result-meta">These stay off your maps until you decide.
+       Everything here is on a list you kept.</p>
+    {% endif %}
+
+    {% if not weak and not duplicates and not unresolved %}
+    <div class="empty">
+        <div class="big">&#9989;</div>
+        <h2>Nothing to review</h2>
+        <p>Every place resolved cleanly, or you have already been through
+           the flagged ones.</p>
+        <p><a class="action primary" href="{{ url_for('tagging.list_picker') }}">Back to lists</a></p>
+    </div>
+    {% endif %}
+
+    {% if weak %}
+    <h2>Possibly the wrong place</h2>
+    <p class="note">The name that came back does not match what you saved.
+       Often that is a chain returning a different branch, and sometimes it
+       is a building that has been renamed. Rejecting leaves the place
+       unmapped rather than wrong, which is the safer of the two.</p>
+
+    {% for place in weak %}
+    <article class="card">
+        <h3>{{ place.name }}</h3>
+
+        <p class="match-line">you saved <strong>{{ place.name }}</strong>, Google returned <strong>{{ place.resolved_name }}</strong></p>
+
+        <p class="why">
+            {{ place.address or 'no address returned' }}
+            {%- if place.miles_from_nyc and place.miles_from_nyc > 30 %}
+            <span class="{{ 'far-flag' if place.miles_from_nyc > 150 else '' }}">
+                &middot; {{ place.miles_from_nyc|round|int }} miles from midtown
+            </span>
+            {%- endif %}
+        </p>
+
+        {# Your own note is the best evidence for judging a match, and it
+           was the one thing this card never showed #}
+        {% if place.note %}
+        <blockquote class="your-note">
+            <span class="note-label">Your note</span>
+            {{ place.note|linkify }}
+        </blockquote>
+        {% endif %}
+
+        {% if place.list_names or place.tags or place.hidden_lists %}
+        <div class="badges">
+            {% for name in (place.list_names or '').split(', ') if name %}
+            <span class="badge list">{{ name }}</span>
+            {% endfor %}
+            {% for name in place.hidden_lists %}
+            <span class="badge list is-hidden-list"
+                  data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
+            {% endfor %}
+            {% for tag in place.tags %}
+            <span class="badge tag">{{ tag }}</span>
+            {% endfor %}
+            {% if place.media_kind %}
+            <span class="badge media">{{ place.media_kind }}</span>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="card-actions">
+            <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='accept') }}">
+                <button class="action primary" type="submit"
+                        data-tip="Confirms the location and keeps the name you saved. The place goes onto the maps and stops being flagged.">Right place, keep my name</button>
+            </form>
+            <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='rename') }}">
+                <button class="action" type="submit"
+                        data-tip="For a place that has been renamed or taken over. Confirms the location and adopts &quot;{{ place.resolved_name }}&quot; as the name. The name you saved is kept alongside it.">Accept Google's name</button>
+            </form>
+            <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='reject') }}">
+                <button class="action" type="submit"
+                        data-tip="Throws away the coordinates, leaving the place unmapped rather than pinned somewhere wrong. Your name, note, lists, and tags are untouched.">Wrong, unmap it</button>
+            </form>
+            {% set found = maps_link(place, 'resolved') %}
+            {% if found %}
+            <a class="action" href="{{ found }}" target="_blank" rel="noopener"
+               data-tip="Opens what the lookup found, as a real place rather than a pin, so you can judge whether it is right.">See what it found</a>
+            {% endif %}
+            {% if place.maps_url %}
+            <a class="action" href="{{ place.maps_url }}" target="_blank" rel="noopener"
+               data-tip="Opens the place you originally saved, with your own note attached, which is usually what settles it.">See what you saved</a>
+            {% endif %}
+            {% if place.media_url %}
+            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener"
+               data-tip="Opens the reel or video you saved this from, which is often the fastest way to recognise the place.">Watch the source</a>
+            {% endif %}
+            <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
+               target="_blank" rel="noopener"
+               data-tip="Searches the web for the name you saved, for when neither the note nor the match settles it.">Look it up</a>
+        </div>
+
+        <details class="rename-box">
+            <summary data-tip="Call it whatever you actually call it. Neither the name you saved nor Google's has to win.">Call it something else</summary>
+            <form class="rename-form" method="post"
+                  action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
+                <input class="search-input" type="text" name="name" required
+                       value="{{ place.name }}" maxlength="120" autocomplete="off">
+                <button class="action primary" type="submit">Save name</button>
+            </form>
+        </details>
+
+        {% include "main/_note_editor.html" %}
+        {% include "main/_list_editor.html" %}
+    </article>
+    {% endfor %}
+    {% endif %}
+
+    {% if duplicates %}
+    <h2>Same place, saved twice</h2>
+    <p class="note">These resolved to a place already in your library,
+       usually because you saved it to two lists under slightly different
+       names. Both rows keep their own lists and tags.</p>
+
+    {% for place in duplicates %}
+    <article class="card">
+        <h3>{{ place.name }}</h3>
+        <p class="match-line">same place as <strong>{{ place.other_name }}</strong></p>
+        <p class="why">{{ place.address or 'no address returned' }}</p>
+
+        {% if place.note %}
+        <blockquote class="your-note">
+            <span class="note-label">Your note</span>
+            {{ place.note|linkify }}
+        </blockquote>
+        {% endif %}
+
+        {% if place.list_names or place.tags or place.hidden_lists %}
+        <div class="badges">
+            {% for name in (place.list_names or '').split(', ') if name %}
+            <span class="badge list">{{ name }}</span>
+            {% endfor %}
+            {% for name in place.hidden_lists %}
+            <span class="badge list is-hidden-list"
+                  data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
+            {% endfor %}
+            {% for tag in place.tags %}
+            <span class="badge tag">{{ tag }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="card-actions">
+            <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='accept') }}">
+                <button class="action primary" type="submit"
+                        data-tip="Keeps both entries. They each hold their own lists and tags, and both stay on the maps.">Fine, keep both</button>
+            </form>
+            <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='reject') }}">
+                <button class="action" type="submit"
+                        data-tip="Drops the duplicate's location, keeping the original as the mapped one.">Unmap this one</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+    {% endif %}
+
+    {% if unresolved %}
+    <h2>Could not be found</h2>
+    <p class="note">No result came back for these names. Renaming the place
+       to something searchable and re-running the resolver usually fixes it.</p>
+    {% for place in unresolved %}
+    <article class="card">
+        <h3>{{ place.name }}</h3>
+        <p class="why">nothing came back for that name</p>
+        {% if place.note %}
+        <blockquote class="your-note">
+            <span class="note-label">Your note</span>
+            {{ place.note|linkify }}
+        </blockquote>
+        {% endif %}
+        {% if place.list_names or place.hidden_lists %}
+        <div class="badges">
+            {% for name in (place.list_names or '').split(', ') if name %}
+            <span class="badge list">{{ name }}</span>
+            {% endfor %}
+            {% for name in place.hidden_lists %}
+            <span class="badge list is-hidden-list"
+                  data-tip="Also on {{ name }}, a list you hid.">{{ name }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="card-actions">
+            {% if place.media_url %}
+            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
+            {% endif %}
+            <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
+               target="_blank" rel="noopener">Look it up</a>
+            <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">Tags</a>
+        </div>
+    </article>
+    {% endfor %}
+    {% endif %}
+</main>
+{% endblock %}

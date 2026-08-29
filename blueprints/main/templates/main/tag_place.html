@@ -1,0 +1,98 @@
+{% extends "main/base.html" %}
+
+{% block title %}Tag {{ place.name }} · Treks and the City{% endblock %}
+{% block heading %}Tagging{% endblock %}
+{% block tagline %}{{ progress.tagged }} of {{ progress.total }} places tagged{% endblock %}
+
+{% block content %}
+<main class="wrap" data-tagger data-place-id="{{ place.id }}">
+
+    <div class="progress-bar"
+         data-tip="How many places on the lists you kept have at least one tag.">
+        <span style="width: {{ progress.percent }}%"></span>
+    </div>
+
+    <article class="card tag-subject">
+        <h2>{{ place.name }}</h2>
+        <p class="why">
+            {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
+            {% if place.media_kind %}<span class="badge media">{{ place.media_kind }}</span>{% endif %}
+        </p>
+        {% if place.note %}<p class="note">{{ place.note|linkify }}</p>{% endif %}
+        {% set link = maps_link(place) %}
+        {% if link %}
+        <a class="action" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+        {% endif %}
+
+        <details class="rename-box">
+            <summary>Rename</summary>
+            <form class="rename-form" method="post"
+                  action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
+                <input class="search-input" type="text" name="name" required
+                       value="{{ place.name }}" maxlength="120" autocomplete="off">
+                <button class="action primary" type="submit">Save name</button>
+            </form>
+            {% if place.original_name %}
+            <p class="note">You saved this as {{ place.original_name }}.</p>
+            {% endif %}
+        </details>
+
+        {% include "main/_note_editor.html" %}
+        {% include "main/_list_editor.html" %}
+    </article>
+
+    {% if suggestions %}
+    <section class="tag-shelf suggested">
+        <div class="shelf-head">
+            <h3 class="shelf-title"
+                data-tip="Guesses from this place's name, your note, the lists it sits on, any video link, and its coordinates. Dashed means proposed, not applied.">Suggested <span class="shelf-hint">tap to confirm</span></h3>
+            <div class="shelf-tools">
+                <button type="button" class="action" data-confirm-all
+                        data-tip="Applies all {{ suggestions|length }} suggestions at once. Each one can still be tapped off afterwards.">
+                    Confirm all {{ suggestions|length }}
+                </button>
+            </div>
+        </div>
+        <div class="tag-row">
+            {% for s in suggestions %}
+            <button type="button"
+                    class="tag-chip is-suggested"
+                    data-slug="{{ s.slug }}"
+                    title="Suggested because {{ s.reason }}">
+                {{ s.name }}
+                <span class="chip-reason">{{ s.reason }}</span>
+            </button>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% for group in groups %}
+    <section class="tag-shelf c-{{ group.color }}">
+        <h3 class="shelf-title">{{ group.name }}</h3>
+        <div class="tag-row">
+            {% for tag in group.tags %}
+            <button type="button"
+                    class="tag-chip {{ 'is-on' if tag.applied else '' }}"
+                    data-slug="{{ tag.slug }}"
+                    aria-pressed="{{ 'true' if tag.applied else 'false' }}">{{ tag.name }}</button>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+
+    <div class="tag-nav">
+        {% if next_id %}
+        <a class="action primary" href="{{ url_for('tagging.tag_place', place_id=next_id) }}"
+           data-tip="Jumps to the next place with no tags yet. Keyboard shortcut: N.">
+            Next untagged place
+        </a>
+        {% else %}
+        <span class="action primary is-done">Everything is tagged</span>
+        {% endif %}
+        <a class="action" href="{{ url_for('tagging.dashboard') }}">Back to dashboard</a>
+    </div>
+
+    <p class="keyboard-hint">Saves as you tap. Press <kbd>N</kbd> for the next place.</p>
+</main>
+{% endblock %}

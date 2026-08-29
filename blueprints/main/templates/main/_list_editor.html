@@ -1,0 +1,44 @@
+{# File a place onto a different list, or take it off one. Shared by the
+   review card and the per-place screen so they cannot drift apart. #}
+<details class="rename-box list-editor">
+    <summary data-tip="A place often belongs on a list you never filed it under. Add it here.">Change its lists</summary>
+
+    <div class="editor-body">
+        {% set current = place_lists(place.id) %}
+        {% if current|length > 1 %}
+        <div class="chips editor-chips">
+            {% for lst in current %}
+            <form method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+                <input type="hidden" name="action" value="remove">
+                <input type="hidden" name="list_id" value="{{ lst.id }}">
+                <button class="chip {{ 'is-hidden-list' if lst.archived else 'is-active' }}"
+                        type="submit"
+                        data-tip="Take this place off {{ lst.name }}.">{{ lst.name }} &times;</button>
+            </form>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% set options = addable_lists(place.id) %}
+        {% if options %}
+        <form class="rename-form" method="post"
+              action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+            <input type="hidden" name="action" value="add">
+            <select class="search-input" name="list_id">
+                {% for lst in options %}
+                <option value="{{ lst.id }}">{{ lst.name }}</option>
+                {% endfor %}
+            </select>
+            <button class="action primary" type="submit">Add to list</button>
+        </form>
+        {% endif %}
+
+        <form class="rename-form" method="post"
+              action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+            <input type="hidden" name="action" value="create">
+            <input class="search-input" type="text" name="new_list" required
+                   placeholder="or a brand new list" maxlength="80" autocomplete="off">
+            <button class="action" type="submit">Create and add</button>
+        </form>
+    </div>
+</details>

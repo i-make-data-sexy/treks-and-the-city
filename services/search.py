@@ -1,0 +1,521 @@
+"""
+Search and filtering over the local place index.
+
+Every query resolves to a set of structured filters, then those filters
+run as ordinary SQL. Natural language is turned into filters up front by
+parse_query, so results stay predictable and explainable rather than
+depending on a similarity score nobody can audit.
+"""
+
+import math
+import re
+
+
+# ========================================================================
+#   Query parsing
+# ========================================================================
+
+# Rough type vocabulary, enough to route the common asks without an API key
+TYPE_KEYWORDS = {
+    "museum": ["museum", "museums", "gallery", "galleries", "exhibit"],
+    "restaurant": ["restaurant", "restaurants", "dinner", "lunch", "eat", "food"],
+    "bar": ["bar", "bars", "cocktail", "cocktails", "drinks", "speakeasy"],
+    "cafe": ["cafe", "cafes", "coffee", "bakery", "pastry"],
+    "park": ["park", "parks", "garden", "gardens", "outdoors", "trail"],
+    "shop": ["shop", "shops", "store", "bookstore", "vintage", "thrift"],
+    "theater": ["theater", "theatre", "show", "comedy", "improv", "concert"],
+}
+
+# Adjectives worth keeping as vibe filters rather than dropping into text search
+VIBE_WORDS = [
+    "creative", "weird", "quirky", "quiet", "cozy", "romantic", "cheap",
+    "fancy", "casual", "hidden", "historic", "artsy", "loud", "chill",
+]
+
+PRICE_RE = re.compile(r"(?:under|below|less than|max|up to)\s*\$?\s*(\d+)", re.I)
+FREE_RE = re.compile(r"\bfree\b", re.I)
+
+# Words that carry no search value once the structured filters are out.
+# "dishes" and "spots" matter here, since a query like "restaurant with
+# bone marrow dishes" should search for bone marrow, not for dishes.
+STOPWORDS = [
+    "with", "for", "a", "an", "the", "in", "near", "me", "that", "has",
+    "have", "and", "or", "of", "to", "at", "on", "is", "are", "my", "i",
+    "dish", "dishes", "place", "places", "spot", "spots", "thing", "things",
+    "something", "some", "want", "looking", "find", "show", "good", "best",
+    "any", "serving", "serves", "where", "can", "get", "do", "does", "go",
+    "see", "visit", "nearby", "today", "tonight", "this", "weekend", "us",
+    "we", "our", "somewhere", "cool", "fun", "nice",
+]
+STOPWORD_RE = re.compile(r"\b(" + "|".join(STOPWORDS) + r")\b", re.I)
+
+
+def parse_query(text, anthropic_key=None, model=None):
+    """
+    Turns a natural language search into structured filters.
+
+    Uses Claude when an API key is configured, since it handles phrasing
+    the keyword pass cannot. Falls back to keyword heuristics otherwise,
+    so the app stays useful with no key set.
+
+    Args:
+        text (str): The raw search box text
+        anthropic_key (str): Anthropic API key, or empty to skip the model
+        model (str): Model id to call when a key is present
+
+    Returns:
+        dict: Filters with keys text, place_type, price_max, vibes, dish
+    """
+    if anthropic_key:
+        parsed = _parse_with_claude(text, anthropic_key, model)
+        if parsed:
+            return parsed
+
+    return _parse_with_keywords(text)
+
+
+def _parse_with_keywords(text):
+    """
+    Extracts filters from a query using plain keyword matching.
+
+    Args:
+        text (str): The raw search box text
+
+    Returns:
+        dict: Filters with keys text, place_type, price_max, vibes, dish
+    """
+    lowered = (text or "").lower()
+    filters = {"text": text or "", "place_type": None, "price_max": None,
+               "vibes": [], "dish": None}
+
+    price_match = PRICE_RE.search(lowered)
+    if price_match:
+        filters["price_max"] = float(price_match.group(1))
+    elif FREE_RE.search(lowered):
+        filters["price_max"] = 0.0
+
+    for place_type, words in TYPE_KEYWORDS.items():
+        if any(re.search(rf"\b{re.escape(w)}\b", lowered) for w in words):
+            filters["place_type"] = place_type
+            break
+
+    filters["vibes"] = [v for v in VIBE_WORDS if re.search(rf"\b{v}\b", lowered)]
+
+    # Anything left after stripping the structured bits is the free text.
+    # For a restaurant query that residue is usually a dish name.
+    residue = PRICE_RE.sub(" ", lowered)
+
+    # A price word has already become a filter, so leaving it in the text
+    # would also demand the word appear in your notes
+    if filters["price_max"] is not None:
+        residue = FREE_RE.sub(" ", residue)
+    for words in TYPE_KEYWORDS.values():
+        for word in words:
+            residue = re.sub(rf"\b{re.escape(word)}\b", " ", residue)
+    for vibe in filters["vibes"]:
+        residue = re.sub(rf"\b{vibe}\b", " ", residue)
+    residue = re.sub(STOPWORD_RE, " ", residue)
+    residue = re.sub(r"\s+", " ", residue).strip()
+
+    if residue and filters["place_type"] == "restaurant":
+        filters["dish"] = residue
+
+    # When the structured filters consumed the whole query there is nothing
+    # left to text match on, and falling back to the original string would
+    # demand that words like "under" appear in your notes.
+    captured_structure = bool(
+        filters["place_type"] or filters["price_max"] is not None or filters["vibes"]
+    )
+    filters["text"] = residue if (residue or captured_structure) else (text or "")
+
+    return filters
+
+
+def _parse_with_claude(text, api_key, model):
+    """
+    Asks Claude to turn a natural language query into structured filters.
+
+    Args:
+        text (str): The raw search box text
+        api_key (str): Anthropic API key
+        model (str): Model id to call
+
+    Returns:
+        dict: Parsed filters, or None when the call fails for any reason
+    """
+    try:
+        import anthropic
+    except ImportError:
+        return None
+
+    schema_note = (
+        "Return only JSON with these keys. "
+        "text: the free text worth matching against names and notes. "
+        "place_type: one of museum, restaurant, bar, cafe, park, shop, "
+        "theater, or null. "
+        "price_max: a dollar number the user capped spending at, or null. "
+        "vibes: an array of short adjectives such as creative or quiet. "
+        "dish: a specific food item the user named, or null."
+    )
+
+    try:
+        client = anthropic.Anthropic(api_key=api_key)
+        response = client.messages.create(
+            model=model or "claude-sonnet-5",
+            max_tokens=400,
+            system=schema_note,
+            messages=[{"role": "user", "content": text}],
+        )
+        raw = "".join(block.text for block in response.content
+                      if getattr(block, "type", "") == "text")
+
+        import json
+        match = re.search(r"\{.*\}", raw, re.S)
+        if not match:
+            return None
+
+        parsed = json.loads(match.group(0))
+    except Exception:
+        return None
+
+    return {
+        "text": parsed.get("text") or "",
+        "place_type": parsed.get("place_type"),
+        "price_max": parsed.get("price_max"),
+        "vibes": parsed.get("vibes") or [],
+        "dish": parsed.get("dish"),
+    }
+
+
+# ========================================================================
+#   Distance
+# ========================================================================
+
+def haversine_miles(lat1, lng1, lat2, lng2):
+    """
+    Computes great circle distance between two points in miles.
+
+    Args:
+        lat1 (float): Latitude of the first point
+        lng1 (float): Longitude of the first point
+        lat2 (float): Latitude of the second point
+        lng2 (float): Longitude of the second point
+
+    Returns:
+        float: Distance in miles, or None when any coordinate is missing
+    """
+    if None in (lat1, lng1, lat2, lng2):
+        return None
+
+    radius = 3958.8
+    d_lat = math.radians(lat2 - lat1)
+    d_lng = math.radians(lng2 - lng1)
+
+    a = (math.sin(d_lat / 2) ** 2
+         + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2))
+         * math.sin(d_lng / 2) ** 2)
+
+    return radius * 2 * math.asin(math.sqrt(a))
+
+
+# ========================================================================
+#   The search itself
+# ========================================================================
+
+def search_places(conn, filters=None, list_ids=None, has_media=False,
+                  media_kind=None, unvisited_only=False, min_lists=1,
+                  origin=None, tag_slugs=None, limit=200):
+    """
+    Runs a filtered search over saved places.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        filters (dict): Output of parse_query, or None for no text filtering
+        list_ids (list): Restrict to these list ids, or None for all lists
+        has_media (bool): Only places whose note carried a reel or video link
+        media_kind (str): Restrict to one platform such as youtube
+        unvisited_only (bool): Only places with no visit recorded
+        min_lists (int): Only places appearing on at least this many lists
+        origin (tuple): (lat, lng) to measure distance from, or None
+        tag_slugs (list): Require every one of these tags, or None for any
+        limit (int): Maximum rows to return
+
+    Returns:
+        list: Result dicts ready to render, each carrying its own provenance
+    """
+    filters = filters or {}
+    clauses = []
+    params = []
+
+    sql = """
+        SELECT
+            p.*,
+            e.primary_type,
+            e.price_amount,
+            e.vibe_tags,
+            e.summary,
+            e.time_needed,
+            (SELECT COUNT(*) FROM place_lists pl2 WHERE pl2.place_id = p.id)
+                AS list_count,
+            (SELECT GROUP_CONCAT(l.name, ' | ')
+               FROM place_lists pl3
+               JOIN lists l ON l.id = pl3.list_id
+              WHERE pl3.place_id = p.id AND l.archived = 0) AS list_names,
+            (SELECT GROUP_CONCAT(l.name, ' | ')
+               FROM place_lists pl4
+               JOIN lists l ON l.id = pl4.list_id
+              WHERE pl4.place_id = p.id AND l.archived = 1) AS hidden_list_names,
+            (SELECT COUNT(*) FROM visits v WHERE v.place_id = p.id) AS visit_count,
+            (SELECT GROUP_CONCAT(t.name, ',')
+               FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
+              WHERE pt.place_id = p.id
+              ORDER BY t.sort_order) AS tag_names
+        FROM places p
+        LEFT JOIN enrichment e ON e.place_id = p.id
+    """
+
+    # Text matching runs against the FTS index, plus the dish index when
+    # the query named a specific food
+    text = (filters.get("text") or "").strip()
+    dish = (filters.get("dish") or "").strip()
+
+    needle = (dish or text).strip()
+    terms = [t for t in re.split(r"\W+", needle) if len(t) > 1]
+
+    if terms:
+        # Every term has to appear somewhere, so "bone marrow" does not
+        # match a place that only mentions bone. FTS5 treats punctuation
+        # as syntax, so each term is quoted before it goes into the match.
+        fts_expr = " AND ".join(f'"{t}"' for t in terms)
+
+        per_term = []
+        term_params = []
+        for term in terms:
+            per_term.append(
+                "(p.name LIKE ? OR p.note LIKE ? OR e.summary LIKE ?"
+                " OR p.id IN (SELECT place_id FROM dishes WHERE dish LIKE ?))"
+            )
+            term_params.extend([f"%{term}%"] * 4)
+
+        clauses.append(
+            "(p.id IN (SELECT rowid FROM places_fts WHERE places_fts MATCH ?)"
+            f" OR ({' AND '.join(per_term)}))"
+        )
+        params.append(fts_expr)
+        params.extend(term_params)
+
+    # Enrichment filters are deliberately soft. A place with no enrichment
+    # row yet passes through rather than being excluded, since "we have not
+    # looked yet" is not the same as "this does not match". Results carry an
+    # unverified flag so the difference stays visible on screen.
+    if filters.get("place_type"):
+        clauses.append("(e.primary_type IS NULL OR e.primary_type = ?)")
+        params.append(filters["place_type"])
+
+    if filters.get("price_max") is not None:
+        clauses.append("(e.price_amount IS NULL OR e.price_amount <= ?)")
+        params.append(filters["price_max"])
+
+    # Vibe words deliberately do NOT filter. "Creative" is a judgment call,
+    # and excluding a weird little museum because nobody tagged it creative
+    # is worse than ranking it a little lower. Vibes are scored below.
+
+    if list_ids:
+        placeholders = ",".join("?" for _ in list_ids)
+        clauses.append(
+            f"p.id IN (SELECT place_id FROM place_lists WHERE list_id IN ({placeholders}))"
+        )
+        params.extend(list_ids)
+
+    # Tags are an AND, since picking free and kid friendly means both
+    for slug in (tag_slugs or []):
+        clauses.append(
+            "p.id IN (SELECT pt.place_id FROM place_tags pt"
+            " JOIN tags t ON t.id = pt.tag_id WHERE t.slug = ?)"
+        )
+        params.append(slug)
+
+    # A place you dropped on the map stays dropped everywhere
+    clauses.append("p.excluded = 0")
+
+    # A place stays visible if any list it sits on is still included
+    clauses.append(
+        "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+        "         WHERE pl.place_id = p.id AND l.archived = 0)"
+    )
+
+    if has_media:
+        clauses.append("p.media_url IS NOT NULL")
+
+    if media_kind:
+        clauses.append("p.media_kind = ?")
+        params.append(media_kind)
+
+    if unvisited_only:
+        clauses.append("NOT EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)")
+
+    if clauses:
+        sql += " WHERE " + " AND ".join(clauses)
+
+    sql += " ORDER BY p.name COLLATE NOCASE LIMIT ?"
+    params.append(limit)
+
+    rows = [dict(row) for row in conn.execute(sql, params).fetchall()]
+
+    # min_lists is applied here rather than in SQL, since the count is a
+    # correlated subquery and HAVING would need a GROUP BY we do not want
+    if min_lists > 1:
+        rows = [r for r in rows if (r.get("list_count") or 0) >= min_lists]
+
+    enrichment_filtered = bool(
+        filters.get("place_type") or filters.get("price_max") is not None
+    )
+    wanted_vibes = [v.lower() for v in (filters.get("vibes") or [])]
+
+    for row in rows:
+        row["lists"] = [n for n in (row.get("list_names") or "").split(" | ") if n]
+        row["tags"] = [t for t in (row.get("tag_names") or "").split(",") if t]
+        row["distance_miles"] = None
+
+        # A result is unverified when the thing you filtered on is exactly
+        # the thing we have not established for it yet. Asking for a price
+        # cap makes a place with no known price unverified, even when its
+        # type is known.
+        missing_type = (filters.get("place_type")
+                        and row.get("primary_type") is None)
+        missing_price = (filters.get("price_max") is not None
+                         and row.get("price_amount") is None)
+        row["unverified"] = bool(missing_type or missing_price)
+        row["missing_type"] = bool(missing_type)
+        row["missing_price"] = bool(missing_price)
+
+        # Score how many of the requested vibes this place actually carries
+        have = (row.get("vibe_tags") or "").lower()
+        row["vibe_hits"] = [v for v in wanted_vibes if v in have]
+        row["vibe_score"] = len(row["vibe_hits"])
+
+        if origin:
+            row["distance_miles"] = haversine_miles(
+                origin[0], origin[1], row.get("lat"), row.get("lng")
+            )
+
+        row["why"] = build_provenance(row, filters)
+
+    if origin:
+        rows.sort(key=lambda r: (r["distance_miles"] is None,
+                                 r["distance_miles"] or 0))
+    elif wanted_vibes:
+        # Best vibe match first, then confirmed before unverified
+        rows.sort(key=lambda r: (-r["vibe_score"], r["unverified"],
+                                 r["name"].lower()))
+    elif enrichment_filtered:
+        # Confirmed matches first, unverified guesses after them
+        rows.sort(key=lambda r: (r["unverified"], r["name"].lower()))
+
+    return rows
+
+
+def build_provenance(row, filters):
+    """
+    Builds the one line explaining why a result matched and where it came from.
+
+    Args:
+        row (dict): A result row from search_places
+        filters (dict): The filters that produced this result
+
+    Returns:
+        str: A short human readable explanation
+    """
+    parts = []
+
+    lists = row.get("lists") or []
+    if len(lists) == 1:
+        parts.append(f"on {lists[0]}")
+    elif len(lists) > 1:
+        parts.append(f"on {len(lists)} lists including {lists[0]}")
+
+    if row.get("media_kind"):
+        parts.append(f"saved from {row['media_kind']}")
+
+    if row.get("vibe_hits"):
+        parts.append("matches " + " and ".join(row["vibe_hits"]))
+
+    if row.get("price_amount") is not None:
+        parts.append(f"about ${row['price_amount']:.0f}")
+
+    if row.get("distance_miles") is not None:
+        parts.append(f"{row['distance_miles']:.1f} mi away")
+
+    if row.get("visit_count"):
+        parts.append("already visited")
+
+    if row.get("missing_type") and row.get("missing_price"):
+        parts.append("type and price not established yet")
+    elif row.get("missing_type"):
+        parts.append("type not established yet")
+    elif row.get("missing_price"):
+        parts.append("price not established yet")
+
+    return ", ".join(parts) if parts else "saved place"
+
+
+# ========================================================================
+#   Supporting lookups
+# ========================================================================
+
+def all_lists(conn):
+    """
+    Returns every list with a count of the places on it.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list: List rows with an added place_count field
+    """
+    rows = conn.execute(
+        """
+        SELECT l.*, COUNT(pl.place_id) AS place_count
+          FROM lists l
+          LEFT JOIN place_lists pl ON pl.list_id = l.id
+         WHERE l.archived = 0
+         GROUP BY l.id
+         ORDER BY l.kind, l.name COLLATE NOCASE
+        """
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def library_stats(conn):
+    """
+    Returns headline counts for the home screen.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        dict: Counts of places, lists, places with media, and unvisited places
+    """
+    def scalar(sql):
+        row = conn.execute(sql).fetchone()
+        return row[0] if row else 0
+
+    included = (
+        " WHERE p.excluded = 0"
+        "   AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l"
+        "                 ON l.id = pl.list_id"
+        "               WHERE pl.place_id = p.id AND l.archived = 0)"
+    )
+
+    return {
+        "places": scalar(f"SELECT COUNT(*) FROM places p{included}"),
+        "lists": scalar("SELECT COUNT(*) FROM lists WHERE archived = 0"),
+        "with_media": scalar(
+            f"SELECT COUNT(*) FROM places p{included} AND media_url IS NOT NULL"
+        ),
+        "unvisited": scalar(
+            "SELECT COUNT(*) FROM places p "
+            "WHERE NOT EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)"
+        ),
+        "enriched": scalar("SELECT COUNT(*) FROM enrichment"),
+    }

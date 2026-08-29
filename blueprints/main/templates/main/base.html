@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+
+    {# viewport-fit=cover lets the app paint under the notch, which the
+       safe-area CSS variables then account for #}
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <title>{% block title %}Treks and the City{% endblock %}</title>
+
+    {# The three tags that make iOS treat this as an installed app #}
+    <link rel="manifest" href="{{ url_for('manifest') }}">
+    <meta name="theme-color" content="#0273BE">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Treks">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+
+    <link rel="stylesheet" href="{{ static_url('css/variables.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
+
+    {# Leaflet draws the list map. OpenStreetMap tiles need no key, which
+       keeps the Google key server side where it belongs. #}
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body class="page-{% block page_kind %}default{% endblock %}">
+
+<header class="app-header">
+    <div class="wrap header-inner">
+        <a class="brand" href="{{ url_for('main.index') }}">
+            <span class="brand-mark" aria-hidden="true">&#128205;</span>
+            <span class="brand-text">
+                <span class="brand-name">Treks and the City</span>
+                <span class="brand-sub">{% block tagline %}Your lists, finally searchable{% endblock %}</span>
+            </span>
+        </a>
+
+        <nav class="topnav">
+            <a href="{{ url_for('main.index') }}"
+               class="{{ 'is-active' if request.endpoint == 'main.index' else '' }}"
+               data-tip="Search everything in scope by name, note, tag, or dish.">
+                <span class="nav-icon">&#128269;</span>Search
+            </a>
+            <a href="{{ url_for('tagging.map_view') }}"
+               class="{{ 'is-active' if request.endpoint == 'tagging.map_view' else '' }}"
+               data-tip="See your places as pins, and remove the ones that do not belong.">
+                <span class="nav-icon">&#128506;</span>Map
+            </a>
+
+            {# Everything that maintains the library rather than uses it,
+               behind one item, so the two you reach for daily stay first #}
+            {% set manage_here = request.endpoint in (
+                'tagging.list_picker', 'tagging.edit_list', 'tagging.dashboard',
+                'tagging.tag_place', 'tagging.review', 'tagging.closures_view',
+                'main.import_screen') %}
+
+            <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
+                     data-nav-manage>
+                <summary data-tip="Everything for maintaining the library: which lists count, your tags, matches to check, closures, and importing.">
+                    <span class="nav-icon">&#9881;</span>Manage
+                    {% if review_count or closed_count %}
+                    <span class="nav-badge">{{ review_count + closed_count }}</span>
+                    {% endif %}
+                </summary>
+
+                <div class="manage-panel">
+                    <a href="{{ url_for('tagging.list_picker') }}"
+                       class="{{ 'is-active' if request.endpoint in ('tagging.list_picker', 'tagging.edit_list') else '' }}">
+                        <span class="nav-icon">&#128203;</span>
+                        <span class="manage-text">Lists
+                            <small>Which of your saved lists count</small></span>
+                    </a>
+                    <a href="{{ url_for('tagging.dashboard') }}"
+                       class="{{ 'is-active' if request.endpoint in ('tagging.dashboard', 'tagging.tag_place') else '' }}">
+                        <span class="nav-icon">&#127991;</span>
+                        <span class="manage-text">Tags
+                            <small>Your vocabulary, and bulk tagging</small></span>
+                    </a>
+                    <a href="{{ url_for('tagging.review') }}"
+                       class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
+                        <span class="nav-icon">&#9878;</span>
+                        <span class="manage-text">Review
+                            <small>Matches the lookup was unsure about</small></span>
+                        {% if review_count %}<span class="nav-badge">{{ review_count }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('tagging.closures_view') }}"
+                       class="{{ 'is-active' if request.endpoint == 'tagging.closures_view' else '' }}">
+                        <span class="nav-icon">&#128683;</span>
+                        <span class="manage-text">Closed
+                            <small>Places that have shut since you saved them</small></span>
+                        {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('main.import_screen') }}"
+                       class="{{ 'is-active' if request.endpoint == 'main.import_screen' else '' }}">
+                        <span class="nav-icon">&#128229;</span>
+                        <span class="manage-text">Import
+                            <small>Load a Google Takeout export</small></span>
+                    </a>
+                </div>
+            </details>
+        </nav>
+    </div>
+</header>
+
+<div class="wrap page-heading">
+    <h1>{% block heading %}Treks and the City{% endblock %}</h1>
+</div>
+
+{% if review_count and request.endpoint != 'tagging.review' %}
+<div class="wrap">
+    <a class="review-banner" href="{{ url_for('tagging.review') }}"
+       data-tip="Places where the lookup returned something that did not match well. They stay off the maps until you confirm or reject them.">
+        <span class="review-count">{{ review_count }}</span>
+        <span>place{{ '' if review_count == 1 else 's' }} the lookup was
+              unsure about. Worth a look before you trust the maps.</span>
+    </a>
+</div>
+{% endif %}
+
+{% if closed_count and request.endpoint != 'tagging.closures_view' %}
+<div class="wrap">
+    <a class="closed-banner" href="{{ url_for('tagging.closures_view') }}"
+       data-tip="Places Google now reports as closed. Remove them individually or all at once.">
+        <span class="closed-count">{{ closed_count }}</span>
+        <span>saved place{{ '' if closed_count == 1 else 's' }}
+              {{ 'has' if closed_count == 1 else 'have' }} closed since you saved
+              {{ 'it' if closed_count == 1 else 'them' }}.</span>
+    </a>
+</div>
+{% endif %}
+
+{% if request.args.get('list_error') %}
+<div class="wrap">
+    <p class="note error-note">{{ request.args.get('list_error') }}</p>
+</div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="{{ static_url('js/app.js') }}"></script>
+</body>
+</html>

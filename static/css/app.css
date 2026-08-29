@@ -1,0 +1,1796 @@
+/* ========================================================================
+   App styles
+
+   Mobile first throughout, since this is a phone app that happens to
+   also work on a laptop. Nothing here assumes a hover state, and every
+   tap target clears 44px.
+   ======================================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-family-main);
+    font-size: var(--font-size-p);
+    font-weight: var(--font-weight-normal);
+    line-height: var(--line-height-normal);
+    color: var(--color-text);
+    background: var(--color-surface-sunken);
+    padding-bottom: calc(72px + var(--safe-bottom));
+    -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3 {
+    font-weight: var(--font-weight-normal);
+    line-height: 1.25;
+    margin: 0 0 0.4em;
+}
+
+h1 { font-size: var(--h1-size); }
+h2 { font-size: calc(var(--h1-size) * 0.72); color: var(--color-brand-blue); }
+h3 { font-size: calc(var(--h1-size) * 0.58); }
+
+a {
+    color: var(--color-brand-blue);
+    text-decoration: none;
+}
+
+
+/* ========================================================================
+   Layout
+   ======================================================================== */
+
+.wrap {
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 0 16px;
+}
+
+.app-header {
+    background: var(--color-text);
+    color: #fff;
+    padding: calc(14px + var(--safe-top)) 0 14px;
+}
+
+.app-header h1 {
+    color: #fff;
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 0.02em;
+}
+
+.app-header .tagline {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #bdbdbd;
+}
+
+
+/* ========================================================================
+   Search
+   ======================================================================== */
+
+.search-form {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    padding: 12px 0;
+}
+
+.search-row {
+    display: flex;
+    gap: 8px;
+}
+
+.search-input {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+
+    /* 16px minimum stops iOS Safari zooming the page on focus */
+    font-size: 16px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.search-input:focus {
+    outline: 2px solid var(--color-brand-blue-light);
+    outline-offset: 1px;
+}
+
+.search-button {
+    font-family: inherit;
+    font-size: 16px;
+    padding: 12px 18px;
+    min-height: 44px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--color-brand-blue);
+    color: #fff;
+    cursor: pointer;
+}
+
+
+/* ================================================
+     Filter chips
+   ================================================ */
+
+.chips {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    /* Let chips run past the wrap padding so the row reads as scrollable */
+    padding: 2px 16px 2px 0;
+}
+
+.chips::-webkit-scrollbar {
+    display: none;
+}
+
+.chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 14px;
+
+    /* Lowercase throughout, including list names, so the filter row reads
+       as one quiet band rather than competing with the result headings */
+    text-transform: lowercase;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.chip.is-active {
+    background: var(--color-brand-blue);
+    border-color: var(--color-brand-blue);
+    color: #fff;
+}
+
+.chip.is-active-green {
+    background: var(--color-brand-green);
+    border-color: var(--color-brand-green);
+    color: #fff;
+}
+
+
+/* ========================================================================
+   Results
+   ======================================================================== */
+
+.result-meta {
+    padding: 14px 0 6px;
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 10px;
+}
+
+.card h3 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+}
+
+.card .why {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    margin: 0 0 8px;
+}
+
+.card .note {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--color-text);
+}
+
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.badge {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+
+/* A list badge and a tag badge sat side by side looking identical, so
+   list names read as tags. Each now says which it is. */
+.badge.list {
+    background: rgba(2, 115, 190, 0.08);
+    border-color: rgba(2, 115, 190, 0.25);
+    color: var(--color-brand-blue);
+}
+
+.badge.list::before {
+    content: "list ";
+    opacity: 0.6;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.badge.tag::before {
+    content: "tag ";
+    opacity: 0.6;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.badge.media {
+    background: rgba(233, 5, 85, 0.08);
+    border-color: rgba(233, 5, 85, 0.25);
+    color: var(--color-brand-fuscia);
+}
+
+.badge.visited {
+    background: rgba(139, 180, 45, 0.12);
+    border-color: rgba(139, 180, 45, 0.3);
+    color: #5d7a1d;
+}
+
+.card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.action {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-brand-blue);
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.action.primary {
+    background: var(--color-brand-blue);
+    border-color: var(--color-brand-blue);
+    color: #fff;
+}
+
+
+/* ========================================================================
+   Empty and utility states
+   ======================================================================== */
+
+.empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--color-text-muted);
+}
+
+.empty .big {
+    font-size: 40px;
+    margin-bottom: 8px;
+}
+
+.stat-row {
+    display: flex;
+    gap: 10px;
+    margin: 14px 0;
+    overflow-x: auto;
+}
+
+.stat {
+    flex: 1 0 auto;
+    min-width: 90px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 12px;
+    text-align: center;
+}
+
+.stat .value {
+    font-size: 22px;
+    color: var(--color-brand-blue);
+}
+
+.stat .label {
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+pre.log {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 12px;
+    font-size: 13px;
+    overflow-x: auto;
+}
+
+
+/* ========================================================================
+   Bottom navigation
+   ======================================================================== */
+
+.tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    padding-bottom: var(--safe-bottom);
+}
+
+.tabbar a {
+    flex: 1;
+    text-align: center;
+    padding: 12px 4px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.tabbar a.is-active {
+    color: var(--color-brand-blue);
+}
+
+.tabbar .icon {
+    display: block;
+    font-size: 20px;
+    line-height: 1.2;
+}
+
+
+/* ========================================================================
+   Wider screens
+   ======================================================================== */
+
+@media (min-width: 700px) {
+    body {
+        padding-bottom: 0;
+    }
+
+    .tabbar {
+        position: static;
+        border-top: none;
+        border-bottom: 1px solid var(--color-border);
+        max-width: var(--page-max);
+        margin: 0 auto;
+    }
+}
+
+
+/* ========================================================================
+   Tagging
+
+   Built for a long bulk-entry session, so chips are big enough to hit
+   without aiming and state is legible at a glance.
+   ======================================================================== */
+
+.progress-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-border);
+    overflow: hidden;
+    margin: 16px 0 4px;
+}
+
+.progress-bar span {
+    display: block;
+    height: 100%;
+    background: var(--color-brand-green);
+    transition: width .3s ease;
+}
+
+.tag-subject h2 {
+    margin: 0 0 8px;
+    font-size: 21px;
+    color: var(--color-text);
+}
+
+
+/* ================================================
+     Shelves
+   ================================================ */
+
+.tag-shelf { margin: 22px 0; }
+
+.shelf-title {
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin: 0 0 9px;
+}
+
+.shelf-hint {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: var(--font-weight-normal);
+    color: var(--color-brand-fuscia);
+    margin-left: 6px;
+}
+
+.tag-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+
+/* ================================================
+     The chips themselves
+   ================================================ */
+
+.tag-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-height: 42px;
+    padding: 9px 15px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: 15px;
+    text-transform: lowercase;
+    cursor: pointer;
+    transition: background-color .12s ease, border-color .12s ease,
+                color .12s ease;
+}
+
+.tag-chip:focus-visible {
+    outline: 2px solid var(--color-brand-blue);
+    outline-offset: 2px;
+}
+
+/* On state. Each shelf carries its own color so a filled-in place reads
+   as a shape at a glance rather than a wall of identical pills. */
+.tag-chip.is-on {
+    background: var(--color-brand-blue);
+    border-color: var(--color-brand-blue);
+    color: #fff;
+}
+
+.c-green .tag-chip.is-on {
+    background: var(--color-brand-green);
+    border-color: var(--color-brand-green);
+}
+
+.c-amber .tag-chip.is-on {
+    background: var(--color-brand-orange);
+    border-color: var(--color-brand-orange);
+    color: var(--color-text);
+}
+
+.c-rose .tag-chip.is-on {
+    background: var(--color-brand-fuscia);
+    border-color: var(--color-brand-fuscia);
+}
+
+/* Suggestions are dashed, so a guess never looks like a decision */
+.tag-chip.is-suggested {
+    border-style: dashed;
+    border-color: var(--color-brand-fuscia);
+    color: var(--color-brand-fuscia);
+    background: var(--color-surface);
+}
+
+.tag-chip.is-static { text-decoration: none; }
+
+.tag-chip.is-checkbox { padding-left: 12px; }
+.tag-chip.is-checkbox input { margin: 0 2px 0 0; }
+
+.chip-reason {
+    font-size: 11.5px;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+}
+
+.tag-chip.is-on .chip-reason,
+.tag-chip.is-suggested .chip-reason { color: inherit; opacity: .78; }
+
+
+/* ================================================
+     Bulk rows and the queue
+   ================================================ */
+
+.bulk-row h3 { display: flex; align-items: baseline; gap: 9px; }
+
+.bulk-row .count {
+    font-size: 13px;
+    font-weight: var(--font-weight-normal);
+    color: var(--color-text-muted);
+}
+
+.bulk-row .tag-row { margin: 10px 0 14px; }
+
+.queue {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--color-surface);
+}
+
+.queue-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 13px 15px;
+    border-bottom: 1px solid var(--color-border);
+    text-decoration: none;
+    color: var(--color-text);
+}
+
+.queue-row:last-child { border-bottom: none; }
+.queue-name { font-weight: var(--font-weight-bold); }
+
+.queue-meta {
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+    text-align: right;
+}
+
+
+/* ================================================
+     Navigation and hints
+   ================================================ */
+
+.tag-nav {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+    margin: 26px 0 10px;
+}
+
+.action.is-done {
+    background: var(--color-brand-green);
+    border-color: var(--color-brand-green);
+    color: #fff;
+    cursor: default;
+}
+
+.keyboard-hint {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    margin: 4px 0 0;
+}
+
+kbd {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    padding: 2px 6px;
+    border: 1px solid var(--color-border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--color-surface);
+}
+
+/* Tag badges on result cards, distinct from list badges */
+.badge.tag {
+    background: rgba(139, 180, 45, 0.1);
+    border-color: rgba(139, 180, 45, 0.3);
+    color: #5d7a1d;
+    text-transform: lowercase;
+}
+
+
+/* ========================================================================
+   List picker
+   ======================================================================== */
+
+.picker-bucket { margin: 26px 0; }
+
+.bucket-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.bucket-head h2 { margin: 0; font-size: 20px; }
+.bucket-tools { display: flex; gap: 6px; }
+.bucket-tools .action { min-height: 34px; padding: 5px 12px; font-size: 13px; }
+
+.picker-grid {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+
+.picker-row {
+    display: flex;
+    align-items: center;
+    transition: background-color .12s ease, border-color .12s ease;
+    gap: 9px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    cursor: pointer;
+    font-size: 15px;
+}
+
+/* Included rows read as green so the shape of your selection is legible
+   without reading a single label */
+.picker-row.is-on {
+    border-color: var(--color-brand-green);
+    background: rgba(139, 180, 45, 0.07);
+}
+
+.picker-row input {
+    margin: 0;
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--color-brand-green);
+}
+
+.picker-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.picker-name {
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+/* The state is spelled out per row, because a bare checkbox never says
+   which way it means */
+.picker-state {
+    font-size: 11.5px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.picker-row.is-on .picker-state { color: #5d7a1d; }
+
+.picker-count {
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.picker-intro {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-brand-green);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 14px 16px;
+    margin: 16px 0 6px;
+}
+
+.picker-intro p { margin: 0 0 6px; font-size: 15px; }
+.picker-intro p:last-child { margin-bottom: 0; color: var(--color-text-muted); }
+
+.sticky-save {
+    position: sticky;
+    bottom: calc(64px + var(--safe-bottom));
+    background: var(--color-surface-sunken);
+    padding: 12px 0;
+    margin-top: 30px;
+    border-top: 1px solid var(--color-border);
+}
+
+.sticky-save .tag-nav { margin: 0; }
+
+.save-summary {
+    margin: 0 0 9px;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.save-summary span {
+    font-weight: var(--font-weight-bolder);
+    color: var(--color-brand-green);
+}
+
+@media (min-width: 700px) {
+    .sticky-save { bottom: 0; }
+}
+
+
+/* ========================================================================
+   Bulk tag picker
+
+   The suggested tags sit out in the open, and the rest of the vocabulary
+   waits behind a disclosure so a 34 tag list does not bury the suggestions.
+   ======================================================================== */
+
+.more-tags {
+    margin: 12px 0 14px;
+    border-top: 1px solid var(--color-border);
+    padding-top: 10px;
+}
+
+.more-tags summary {
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--color-brand-blue);
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    list-style: none;
+}
+
+/* Replace the default triangle with a plus that flips to a minus */
+.more-tags summary::-webkit-details-marker { display: none; }
+
+.more-tags summary::before {
+    content: "+";
+    display: inline-block;
+    width: 18px;
+    font-size: 17px;
+    line-height: 1;
+}
+
+.more-tags[open] summary::before { content: "\2212"; }
+
+.more-tags .shelf-title { margin: 12px 0 7px; }
+.more-tags .tag-row { margin-bottom: 4px; }
+
+.bulk-row .shelf-title { margin: 4px 0 8px; }
+
+/* Suggested rows in the bulk picker read as suggestions, matching the
+   dashed treatment on the single place screen */
+.tag-chip.is-checkbox.is-suggested {
+    border-style: dashed;
+    border-color: var(--color-brand-fuscia);
+}
+
+
+/* ========================================================================
+   Hide control and its undo
+   ======================================================================== */
+
+/* A destructive-ish action should not compete with the primary one */
+.action.is-quiet {
+    margin-left: auto;
+    color: var(--color-text-muted);
+    border-color: transparent;
+}
+
+.action.is-quiet:hover,
+.action.is-quiet:focus-visible {
+    color: var(--color-brand-fuscia);
+    border-color: var(--color-border);
+}
+
+.undo-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-brand-orange);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 12px 14px;
+    margin: 16px 0 4px;
+    font-size: 15px;
+}
+
+.undo-banner span { flex: 1; min-width: 200px; }
+.undo-banner .action { min-height: 38px; }
+
+/* Keep the action row from wrapping the quiet button onto its own line
+   until the card is genuinely narrow */
+.bulk-row .card-actions { align-items: center; }
+
+
+/* ========================================================================
+   Applied versus suggested on the bulk card
+
+   A ticked checkbox reads as "already on", so applied tags get solid
+   chips with a count and suggestions stay dashed and clearly labelled.
+   ======================================================================== */
+
+.bulk-row .count.is-done { color: #5d7a1d; }
+
+.tag-chip.is-static.is-on {
+    cursor: default;
+    background: var(--color-brand-green);
+    border-color: var(--color-brand-green);
+    color: #fff;
+}
+
+
+/* ========================================================================
+   Scope callout
+
+   The list picker used to be reachable only through a link inside a
+   paragraph, which meant hiding lists one at a time was the only route
+   anyone found. This puts it where the decision actually gets made.
+   ======================================================================== */
+
+.scope-callout {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    margin: 16px 0 4px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-brand-blue);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.scope-count {
+    font-size: 26px;
+    line-height: 1;
+    color: var(--color-brand-blue);
+    font-variant-numeric: tabular-nums;
+}
+
+.scope-text { font-size: 15px; }
+
+.scope-cta {
+    display: block;
+    font-size: 13.5px;
+    color: var(--color-brand-blue);
+    margin-top: 2px;
+}
+
+.picker-intro .bucket-tools { margin-top: 10px; }
+
+
+/* ========================================================================
+   List map
+   ======================================================================== */
+
+.list-map {
+    height: 380px;
+    margin: 16px 0 8px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-sunken);
+    z-index: 0;   /* Keep Leaflet panes under the sticky search bar */
+}
+
+@media (min-width: 700px) {
+    .list-map { height: 460px; }
+}
+
+.leaflet-popup-content { font-family: var(--font-family-main); font-size: 14px; }
+.leaflet-popup-content a { color: var(--color-brand-blue); }
+
+.list-link { color: var(--color-text); text-decoration: none; }
+.list-link:hover, .list-link:focus-visible { color: var(--color-brand-blue); }
+
+.picker-peek {
+    font-size: 12px;
+    color: var(--color-brand-blue);
+    text-decoration: none;
+    padding: 4px 6px;
+    flex: 0 0 auto;
+}
+
+
+/* ========================================================================
+   Review banner
+
+   Only rendered when something is actually flagged, so it disappears as
+   you work through the queue rather than becoming permanent furniture.
+   ======================================================================== */
+
+.review-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin: 14px 0 0;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-brand-fuscia);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 14.5px;
+}
+
+.review-count {
+    font-size: 22px;
+    line-height: 1;
+    color: var(--color-brand-fuscia);
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ========================================================================
+   Map view
+
+   Cards and pins are two views of one place. An excluded place stays
+   visible but visibly out, since the decision is reversible.
+   ======================================================================== */
+
+.map-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 0 14px;
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 14px;
+}
+
+.map-counts {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.map-counts span { color: var(--color-text); font-weight: var(--font-weight-bold); }
+
+.place-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.place-head h3 { flex: 1; min-width: 0; }
+
+/* The decision control. Big enough to hit repeatedly on a phone. */
+.toggle-inout {
+    flex: 0 0 auto;
+    min-width: 92px;
+    min-height: 40px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease,
+                color .15s ease;
+}
+
+.toggle-inout:hover,
+.toggle-inout:focus-visible {
+    border-color: var(--color-brand-fuscia);
+    color: var(--color-brand-fuscia);
+}
+
+/* Once removed, the control offers the way back and reads as the
+   positive action */
+.place-card.is-out .toggle-inout {
+    background: var(--color-brand-green);
+    border-color: var(--color-brand-green);
+    color: #fff;
+}
+
+/* Out, but still readable, so bringing it back is one tap */
+.place-card.is-out {
+    opacity: 0.62;
+    background: var(--color-surface-sunken);
+}
+
+.place-card.is-out h3 { text-decoration: line-through; }
+
+/* Clicking a pin walks you here, so the card needs to announce itself */
+.place-card.is-focused {
+    border-color: var(--color-brand-blue);
+    box-shadow: 0 0 0 3px rgba(2, 115, 190, 0.16);
+}
+
+
+/* ========================================================================
+   Add a tag
+   ======================================================================== */
+
+.new-tag h3 { margin: 0 0 10px; }
+
+.new-tag-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.new-tag-row input[type="text"] { flex: 2 1 160px; }
+.new-tag-row select { flex: 1 1 140px; }
+
+.added-note {
+    border-left: 3px solid var(--color-brand-green);
+    padding-left: 12px;
+}
+
+.error-note {
+    border-left: 3px solid var(--color-brand-fuscia);
+    padding-left: 12px;
+    color: var(--color-brand-fuscia);
+}
+
+
+/* ========================================================================
+   Tooltips
+
+   Lives on <body> and positioned by JS, so no ancestor overflow can clip
+   it and it always keeps clear of its container's edges.
+   ======================================================================== */
+
+.tip {
+    position: fixed;
+    z-index: 9000;
+    max-width: 280px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: #23282f;
+    color: #f2f5f8;
+    font-family: var(--font-family-main);
+    font-size: 13.5px;
+    line-height: 1.45;
+    pointer-events: none;
+    box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.45);
+}
+
+/* Anything with a tip should look like it has one */
+[data-tip] { cursor: help; }
+button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
+
+
+/* ========================================================================
+   Include and Exclude filter groups
+
+   One undifferentiated chip row made it impossible to tell what a chip
+   would do. These are two groups with different jobs, so they look
+   different.
+   ======================================================================== */
+
+.filter-label {
+    margin: 12px 0 2px;
+    font-size: 11px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--color-brand-blue);
+}
+
+.filter-label-out { color: var(--color-brand-fuscia); }
+
+/* An exclusion is a subtractive action, so it never wears the blue or
+   green of the include chips */
+.chip-exclude {
+    border-style: dashed;
+    border-color: rgba(233, 5, 85, 0.4);
+    color: var(--color-brand-fuscia);
+}
+
+.chip.is-active-out {
+    background: var(--color-brand-fuscia);
+    border-color: var(--color-brand-fuscia);
+    border-style: solid;
+    color: #fff;
+}
+
+.filtered-out { color: var(--color-brand-fuscia); }
+
+
+/* ========================================================================
+   Include dropdown
+
+   82 lists and 34 tags as a scrolling chip row was unusable, so the
+   choosing happens in a panel and only the active filters stay on screen.
+   ======================================================================== */
+
+.filter-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.filter-head .filter-label { margin: 12px 0 2px; }
+
+.filter-dropdown { position: relative; }
+
+.filter-dropdown summary {
+    list-style: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    font-size: 15px;
+    color: var(--color-text);
+}
+
+.filter-dropdown summary::-webkit-details-marker { display: none; }
+
+.filter-dropdown summary::after {
+    content: "";
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid var(--color-text-muted);
+}
+
+.filter-dropdown[open] summary {
+    border-color: var(--color-brand-blue);
+    color: var(--color-brand-blue);
+}
+
+.filter-dropdown[open] summary::after {
+    border-top: none;
+    border-bottom: 6px solid var(--color-brand-blue);
+}
+
+/* The panel floats over the results rather than shoving them down, so
+   the map stays where it was while you choose */
+.dropdown-panel {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 6px);
+    left: 0;
+    width: min(360px, calc(100vw - 32px));
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.28);
+    padding: 12px;
+}
+
+.dropdown-search { width: 100%; margin-bottom: 8px; }
+
+.dropdown-scroll {
+    max-height: 46vh;
+    overflow-y: auto;
+    margin: 0 -4px;
+    padding: 0 4px;
+}
+
+.dropdown-group {
+    margin: 10px 0 4px;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.dropdown-scroll .shelf-title {
+    position: sticky;
+    top: 0;
+    background: var(--color-surface);
+    margin: 8px 0 4px;
+    padding: 4px 0;
+    color: var(--color-brand-blue);
+}
+
+.dropdown-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.dropdown-row:hover { background: var(--color-surface-sunken); }
+.dropdown-row input { margin: 0; width: 18px; height: 18px; }
+.dropdown-row span:nth-of-type(1) { flex: 1; min-width: 0; }
+
+.dropdown-count {
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.dropdown-row.is-hidden { display: none; }
+
+.dropdown-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--color-border);
+}
+
+.dropdown-empty {
+    margin: 8px 0;
+    padding: 10px;
+    border-radius: 6px;
+    background: var(--color-surface-sunken);
+    font-size: 13.5px;
+    color: var(--color-text-muted);
+}
+
+
+/* ========================================================================
+   Filter shelf breathing room
+
+   The search row, both filter groups, and the map were stacking with
+   almost no space between them, so everything read as one dense block.
+   ======================================================================== */
+
+.search-form {
+    padding: 20px 0 22px;
+}
+
+/* Sticky filters make sense over a list of results. Over a map they eat
+   the thing you came to look at, so the map page lets them scroll away. */
+.page-map .search-form {
+    position: static;
+}
+
+.filter-group {
+    padding: 16px 0 4px;
+    border-top: 1px solid var(--color-border);
+    margin-top: 16px;
+}
+
+.filter-group:first-of-type {
+    border-top: none;
+    margin-top: 4px;
+}
+
+.filter-head {
+    gap: 16px;
+    margin-bottom: 4px;
+}
+
+.filter-head .filter-label,
+.filter-label {
+    margin: 0;
+    flex: 0 0 auto;
+}
+
+.filter-group .chips {
+    margin-top: 12px;
+    padding-bottom: 4px;
+}
+
+.filter-group .chip { min-height: 40px; padding: 8px 16px; }
+
+/* The map deserves room around it, and more height now that it is the
+   main event on this screen */
+[data-mapview] .list-map {
+    height: 440px;
+    margin: 22px 0 6px;
+}
+
+@media (min-width: 700px) {
+    [data-mapview] .list-map { height: 520px; }
+}
+
+.map-bar {
+    padding: 18px 0 20px;
+    gap: 16px;
+}
+
+[data-mapview] .place-card {
+    padding: 18px;
+    margin-bottom: 14px;
+}
+
+[data-mapview] .place-head { margin-bottom: 6px; }
+[data-mapview] .card-actions { margin-top: 12px; }
+[data-mapview] .badges { margin: 10px 0 12px; }
+
+.app-header { padding-top: calc(20px + var(--safe-top)); padding-bottom: 20px; }
+
+.review-banner { margin: 18px 0 6px; padding: 14px 16px; }
+
+
+/* ========================================================================
+   Review card detail
+
+   Your own note is the strongest evidence for judging a match, so it is
+   set apart rather than folded in with the app's own text.
+   ======================================================================== */
+
+.match-line {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    color: var(--color-text-muted);
+}
+
+.match-line strong {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+}
+
+.your-note {
+    margin: 12px 0;
+    padding: 12px 14px;
+    border-left: 3px solid var(--color-brand-orange);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--color-surface-sunken);
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.note-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--color-brand-orange);
+}
+
+/* A match this far away is almost certainly the wrong one */
+.far-flag { color: var(--color-brand-fuscia); }
+
+
+/* A list you hid still explains why a shared place is here, so the badge
+   stays but stops looking like an active filter */
+.badge.list.is-hidden-list {
+    background: transparent;
+    border-style: dashed;
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.badge.list.is-hidden-list::before { content: "hidden list "; }
+
+
+/* A renamed place still says what you called it, so a rename is never
+   silent and the place stays recognisable */
+.was-called {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    font-weight: var(--font-weight-normal);
+    color: var(--color-text-muted);
+}
+
+
+/* ========================================================================
+   Rename
+   ======================================================================== */
+
+.rename-box { margin-top: 12px; }
+
+.rename-box summary {
+    cursor: pointer;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    font-size: 14px;
+    color: var(--color-brand-blue);
+}
+
+.rename-box summary::-webkit-details-marker { display: none; }
+.rename-box summary::before { content: "\270E\00a0"; }
+
+.rename-form {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.rename-form input { flex: 1 1 200px; }
+
+
+/* ========================================================================
+   Closure alerts
+   ======================================================================== */
+
+.closed-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin: 14px 0 0;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-brand-orange);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 14.5px;
+}
+
+.closed-count {
+    font-size: 22px;
+    line-height: 1;
+    color: var(--color-brand-orange);
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ========================================================================
+   List editor
+   ======================================================================== */
+
+.list-editor .editor-body { margin-top: 10px; }
+
+.editor-chips {
+    overflow: visible;
+    margin-bottom: 10px;
+}
+
+.editor-chips form { display: inline-flex; }
+
+.editor-chips .chip {
+    border: 1px solid var(--color-border);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.list-editor .rename-form { margin-top: 8px; }
+.list-editor select { flex: 1 1 200px; }
+
+
+/* ========================================================================
+   Note editor
+   ======================================================================== */
+
+.note-form { margin-top: 10px; }
+
+.note-input {
+    width: 100%;
+    font-family: inherit;
+    line-height: 1.55;
+    resize: vertical;
+    min-height: 96px;
+}
+
+.note-editor .card-actions { margin-top: 8px; }
+
+
+/* ========================================================================
+   Edit list
+   ======================================================================== */
+
+.field-label {
+    display: block;
+    margin: 14px 0 5px;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.field-label:first-of-type { margin-top: 8px; }
+
+
+/* ========================================================================
+   Top navigation
+
+   One nav rather than a header plus a bottom bar. It carries the brand,
+   the sections, and a count on the two that have work waiting, so what
+   needs attention is visible from every screen.
+   ======================================================================== */
+
+.app-header {
+    background: var(--color-text);
+    color: #fff;
+    padding: calc(14px + var(--safe-top)) 0 0;
+}
+
+.header-inner {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    text-decoration: none;
+    padding-bottom: 12px;
+}
+
+.brand-mark { font-size: 26px; line-height: 1; }
+.brand-text { display: flex; flex-direction: column; }
+
+.brand-name {
+    font-size: 18px;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+}
+
+.brand-sub {
+    font-size: 12.5px;
+    color: #a9b0b8;
+    margin-top: 1px;
+}
+
+
+/* ================================================
+     The links
+   ================================================ */
+
+.topnav {
+    display: flex;
+    gap: 2px;
+    margin-left: auto;
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+}
+
+.topnav::-webkit-scrollbar { display: none; }
+
+.topnav > a,
+.topnav summary {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex: 0 0 auto;
+    padding: 12px 14px 14px;
+    color: var(--color-brand-fuscia-tint);
+    text-decoration: none;
+    font-size: 14.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    list-style: none;
+
+    /* The active marker sits on this, so it needs somewhere to land */
+    border-bottom: 3px solid transparent;
+    transition: color .15s ease, border-color .15s ease;
+}
+
+.topnav summary::-webkit-details-marker { display: none; }
+
+.topnav > a:hover,
+.topnav > a:focus-visible,
+.topnav summary:hover,
+.topnav summary:focus-visible {
+    color: #fff;
+    border-bottom-color: var(--color-brand-fuscia-tint);
+}
+
+/* White text on the active item, with the brand fuscia carrying the mark.
+   Fuscia as text on this ground measures 2.8:1, so it marks rather than
+   labels. */
+.topnav > a.is-active,
+.nav-manage.is-active > summary {
+    color: #fff;
+    border-bottom-color: var(--color-brand-fuscia);
+}
+
+.nav-icon { font-size: 15px; line-height: 1; }
+
+/* A count only appears when there is something to count, so it always
+   means something rather than becoming furniture */
+.nav-badge {
+    min-width: 21px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--color-brand-fuscia);
+    color: #fff;
+    font-size: 11.5px;
+    line-height: 1.6;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.nav-badge.is-warm { background: var(--color-brand-orange); color: #2a2a2a; }
+
+
+/* ================================================
+     The page title, now out of the dark bar
+   ================================================ */
+
+.page-heading { padding: 26px 0 2px; }
+
+.page-heading h1 {
+    margin: 0;
+    font-size: clamp(24px, 4.5vw, 32px);
+    line-height: 1.15;
+    color: var(--color-text);
+}
+
+body { padding-bottom: 48px; }
+
+
+/* ================================================
+     Narrow screens
+   ================================================ */
+
+@media (max-width: 700px) {
+    .header-inner { gap: 0; }
+    .brand { padding-bottom: 10px; }
+    .brand-name { font-size: 16px; }
+    .brand-sub { display: none; }
+
+    .topnav {
+        margin-left: 0;
+        width: 100%;
+        padding-bottom: var(--safe-bottom);
+    }
+
+    .topnav a { padding: 10px 12px 12px; font-size: 14px; }
+    .page-heading { padding: 20px 0 2px; }
+}
+
+
+/* ========================================================================
+   Tag filter
+   ======================================================================== */
+
+.tag-filter {
+    width: 100%;
+    max-width: 320px;
+    margin: 10px 0 4px;
+}
+
+.tag-chip.is-hidden,
+.shelf-title.is-hidden { display: none; }
+
+
+/* ========================================================================
+   Manage menu
+
+   The five routes that maintain the library, behind one item, so Search
+   and Map stay first. Its badge sums the children's, so work waiting
+   inside is visible without opening it.
+
+   .topnav scrolls horizontally on narrow screens (overflow-x: auto), which
+   also computes its overflow-y to auto and clips anything that pokes out
+   of its box. An absolutely-positioned .manage-panel got clipped there, so
+   it opened but was invisible. Fixed positioning, set by JS from the
+   summary's own position (same trick as .tip above), escapes that clip
+   the way .tip escapes its containers.
+   ======================================================================== */
+
+.nav-manage { position: relative; flex: 0 0 auto; }
+
+.nav-manage summary::after {
+    content: "";
+    width: 0;
+    height: 0;
+    margin-left: 2px;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+}
+
+.nav-manage[open] summary::after {
+    border-top: none;
+    border-bottom: 5px solid currentColor;
+}
+
+.manage-panel {
+    position: fixed;
+    z-index: 60;
+    width: min(320px, calc(100vw - 32px));
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.4);
+    padding: 6px;
+}
+
+.manage-panel a {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 7px;
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 15px;
+    border-bottom: none;
+    white-space: normal;
+}
+
+.manage-panel a:hover,
+.manage-panel a:focus-visible {
+    background: var(--color-surface-sunken);
+    color: var(--color-brand-fuscia);
+}
+
+.manage-panel a.is-active {
+    background: rgba(233, 5, 85, 0.08);
+    color: var(--color-brand-fuscia);
+}
+
+.manage-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+
+.manage-text small {
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+    margin-top: 1px;
+}
+
+.manage-panel a:hover .manage-text small { color: var(--color-text-muted); }
+
+
+/* ========================================================================
+   Suggested shelf header
+   ======================================================================== */
+
+.shelf-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.shelf-head .shelf-title { margin: 4px 0 8px; }
+
+.shelf-tools { display: flex; gap: 6px; }
+
+.shelf-tools .action {
+    min-height: 32px;
+    padding: 4px 11px;
+    font-size: 13px;
+}
+
+
+/* ========================================================================
+   Links inside your notes
+   ======================================================================== */
+
+.note-link {
+    color: var(--color-brand-blue);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    overflow-wrap: anywhere;
+}
+
+.note-link:hover,
+.note-link:focus-visible { color: var(--color-brand-fuscia); }
+
+.your-note .note-link { color: var(--color-brand-blue); }

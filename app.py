@@ -1,0 +1,363 @@
+"""
+App factory and entry point for Treks and the City.
+
+A Flask app that indexes your Google Maps saved lists and custom maps
+locally, so you can search and filter them the way Google will not. It is
+served as a progressive web app, which means it installs to a phone home
+screen from the browser with no app store involved.
+"""
+
+from pathlib import Path
+
+from flask import Flask, send_from_directory
+
+from config import get_config
+from services import db
+
+
+def create_app(config_class=None):
+    """
+    Builds and configures the Flask application.
+
+    Args:
+        config_class (type): Config class to use, or None to pick from env
+
+    Returns:
+        Flask: The configured application instance
+    """
+    app = Flask(__name__)
+    app.config.from_object(config_class or get_config())
+
+    db.init_app(app)
+
+    # Create the schema on boot so a fresh clone just runs
+    with app.app_context():
+        conn = db.connect_standalone(app.config["DATABASE_PATH"])
+        db.init_schema(conn)
+
+        # Keep the tag vocabulary in step with taxonomy.json on every boot,
+        # so editing that file is all it takes to change the taxonomy
+        from pathlib import Path
+        from services import tags as tag_service
+
+        taxonomy = Path(app.root_path) / "taxonomy.json"
+        if taxonomy.exists():
+            tag_service.seed_tags(conn, taxonomy)
+
+        # Reapply saved list choices to anything not yet decided, so a
+        # rebuilt database comes back with your selection intact
+        from services import lists as list_service
+        list_service.restore_selections(conn)
+
+        conn.close()
+
+    from blueprints.main.routes import main_bp
+    from blueprints.main.tagging import tagging_bp
+    app.register_blueprint(main_bp)
+    app.register_blueprint(tagging_bp)
+
+    register_pwa_routes(app)
+    register_review_banner(app)
+    register_static_versioning(app)
+    register_maps_links(app)
+    register_membership_helpers(app)
+    register_text_filters(app)
+
+    return app
+
+
+def register_text_filters(app):
+    """
+    Registers the template filter that turns URLs in your notes into links.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+    import re
+
+    from markupsafe import Markup, escape
+
+    # Stop before trailing punctuation, since a note usually reads
+    # "Reel: https://example.com/x. Press R in the elevator." and the full
+    # stop belongs to the sentence rather than to the link
+    url_pattern = re.compile(r"https?://[^\s<>\"']+")
+
+    @app.template_filter("linkify")
+    def linkify(value):
+        """
+        Escapes text and turns any URL in it into a clickable link.
+
+        Splitting on the URLs and escaping each part separately avoids
+        double-escaping the href, which is what breaks a link carrying a
+        query string.
+
+        Args:
+            value (str): The raw note text
+
+        Returns:
+            Markup: Safe HTML with links in place
+        """
+        if not value:
+            return Markup("")
+
+        out = []
+        cursor = 0
+
+        for match in url_pattern.finditer(value):
+            url = match.group(0).rstrip(".,;:!?)")
+
+            out.append(str(escape(value[cursor:match.start()])))
+
+            # Show a readable stub rather than a 90 character URL
+            label = url.split("://", 1)[-1]
+            if len(label) > 42:
+                label = label[:39] + "..."
+
+            out.append(
+                '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
+                % (escape(url), escape(label))
+            )
+
+            cursor = match.start() + len(url)
+
+        out.append(str(escape(value[cursor:])))
+        return Markup("".join(out))
+
+
+def register_membership_helpers(app):
+    """
+    Gives templates the list-membership lookups the editor needs.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def membership_helpers():
+        """
+        Exposes the per-place list lookups to the templates.
+
+        Returns:
+            dict: place_lists and addable_lists callables
+        """
+        from services import membership
+        from services.db import get_db
+
+        return {
+            "place_lists": lambda pid: membership.lists_for_place(get_db(), pid),
+            "addable_lists": lambda pid: membership.addable_lists(get_db(), pid),
+        }
+
+
+def register_maps_links(app):
+    """
+    Gives templates a helper that links to a real place, not a pin.
+
+    A link built from coordinates opens Google Maps on a bare dropped pin
+    titled with the latitude and longitude, which tells you nothing. A
+    link carrying an identifier opens the place itself, with its name,
+    hours, photos, and your own saved note attached.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+    from urllib.parse import quote
+
+    @app.context_processor
+    def maps_helper():
+        """
+        Exposes the Maps link builder to the templates.
+
+        Returns:
+            dict: A maps_link callable for the templates
+        """
+
+        def maps_link(place, prefer="saved"):
+            """
+            Builds the best available Google Maps URL for a place.
+
+            Args:
+                place (dict): A place row
+                prefer (str): "saved" to open the place you saved,
+                    "resolved" to open what the lookup returned
+
+            Returns:
+                str: A Google Maps URL, or None when there is nothing to link
+            """
+            saved = place.get("maps_url")
+            place_id = place.get("place_id")
+            name = place.get("name") or ""
+
+            # Your original link carries the id of the place you actually
+            # saved, so it opens exactly that, note and all
+            if prefer == "saved" and saved:
+                return saved
+
+            if place_id:
+                return ("https://www.google.com/maps/search/?api=1&query="
+                        + quote(name) + "&query_place_id=" + quote(place_id))
+
+            if prefer == "resolved" and saved:
+                return saved
+
+            if place.get("lat") is not None:
+                # Last resort. This is the bare pin, so only when there is
+                # genuinely no identifier to use.
+                return ("https://www.google.com/maps/search/?api=1&query="
+                        + str(place["lat"]) + "," + str(place["lng"]))
+
+            return None
+
+        return {"maps_link": maps_link}
+
+
+def register_static_versioning(app):
+    """
+    Appends a file's modification time to its static URL.
+
+    Without this, a browser or the service worker can hold an old
+    stylesheet or script indefinitely, which presents as a feature simply
+    not working rather than as a caching problem.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+    from flask import url_for
+
+    @app.context_processor
+    def static_helper():
+        """
+        Exposes a versioned static URL builder to the templates.
+
+        Returns:
+            dict: A static_url callable for the templates
+        """
+
+        def static_url(filename):
+            """
+            Builds a static URL carrying the file's modification time.
+
+            Args:
+                filename (str): Path under the static folder
+
+            Returns:
+                str: The URL, with a version query when the file exists
+            """
+            path = Path(app.static_folder) / filename
+
+            try:
+                stamp = int(path.stat().st_mtime)
+            except OSError:
+                return url_for("static", filename=filename)
+
+            return url_for("static", filename=filename, v=stamp)
+
+        return {"static_url": static_url}
+
+
+def register_review_banner(app):
+    """
+    Makes the count of places needing review available to every template.
+
+    Kept as a context processor so the banner can appear wherever you
+    happen to be, rather than only on a screen you might not visit.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def review_count():
+        """
+        Counts flagged places for the banner.
+
+        Returns:
+            dict: A review_count value for the templates
+        """
+        from services.db import get_db
+
+        try:
+            # One function answers both the badge and the page, so they
+            # cannot drift apart the way two hand-written queries did
+            from services.closures import closed_count
+            from services.resolver import review_count as count_reviews
+
+            conn = get_db()
+
+            return {"review_count": count_reviews(conn),
+                    "closed_count": closed_count(conn)}
+        except Exception:
+            # A banner is never worth breaking a page over
+            return {"review_count": 0, "closed_count": 0}
+
+
+# ========================================================================
+#   Progressive web app plumbing
+# ========================================================================
+
+def register_pwa_routes(app):
+    """
+    Serves the two files that turn a normal web app into an installable one.
+
+    A service worker may only control pages at or below its own URL path,
+    so it has to be served from the site root rather than from /static/.
+    The manifest is what makes the browser offer "Add to Home Screen" and
+    what makes the installed app open without browser chrome.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.route("/sw.js")
+    def service_worker():
+        """
+        Serves the service worker from the root so its scope covers the app.
+
+        Returns:
+            Response: The service worker JavaScript file
+        """
+        response = send_from_directory(app.static_folder, "js/sw.js")
+        response.headers["Content-Type"] = "application/javascript"
+        response.headers["Service-Worker-Allowed"] = "/"
+
+        # The worker itself must never be cached, or updates never land
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+    @app.route("/manifest.webmanifest")
+    def manifest():
+        """
+        Serves the web app manifest that drives home screen installation.
+
+        Returns:
+            Response: The manifest JSON file
+        """
+        response = send_from_directory(app.static_folder, "manifest.webmanifest")
+        response.headers["Content-Type"] = "application/manifest+json"
+        return response
+
+
+app = create_app()
+
+
+if __name__ == "__main__":
+    # Host 0.0.0.0 so you can open it from your phone on the same wifi
+    app.run(host="0.0.0.0", port=5057, debug=True)

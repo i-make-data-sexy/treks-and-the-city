@@ -1,0 +1,207 @@
+{% extends "main/base.html" %}
+
+{% block title %}Tags · Treks and the City{% endblock %}
+{% block heading %}Tags{% endblock %}
+{% block tagline %}Build the taxonomy once, filter by it forever{% endblock %}
+
+{% block content %}
+<main class="wrap">
+
+    {% if just_hid %}
+    <form class="undo-banner" method="post" action="{{ url_for('tagging.archive') }}">
+        <input type="hidden" name="list_id" value="{{ just_hid }}">
+        <span>Hid {{ just_hid_name }}. Its places are out of the queue and
+              out of search.</span>
+        <button class="action" type="submit">Undo</button>
+    </form>
+    {% endif %}
+
+    <a class="scope-callout" href="{{ url_for('tagging.list_picker') }}">
+        <span class="scope-count">{{ lists|length }}</span>
+        <span class="scope-text">
+            {{ 'list' if lists|length == 1 else 'lists' }} in the app.
+            {%- if hidden_count %} {{ hidden_count }} hidden.{% endif %}
+            <span class="scope-cta">Choose lists, or hide several at once</span>
+        </span>
+    </a>
+
+    <div class="progress-bar" aria-hidden="true">
+        <span style="width: {{ progress.percent }}%"></span>
+    </div>
+    <p class="result-meta">
+        {{ progress.tagged }} of {{ progress.total }} places tagged
+        &middot; {{ progress.untagged }} to go
+    </p>
+
+    {% if progress.untagged %}
+    <div class="tag-nav">
+        <a class="action primary" href="{{ url_for('tagging.tag_place', place_id=queue[0].id) }}">
+            Start tagging
+        </a>
+    </div>
+    {% endif %}
+
+    <h2>Tag a whole list at once</h2>
+    <p class="note">You already sorted these by hand, so the list itself is
+       the strongest signal you have. Tick the tags that fit, then tag every
+       place on the list in one go.</p>
+    <p class="note">Ticked chips under Suggested are proposals, not tags that
+       are already on. Nothing is applied until you press the blue button.
+       A card tells you what is really tagged in its heading, and any tags
+       genuinely applied show under Already on these places.</p>
+    <p class="note">To drop a list you do not want, press Hide this list.
+       Hiding never changes tags, and tagging never changes which lists are
+       in the app.</p>
+
+    <p class="note">You already sorted these by hand, so the list itself is
+       the strongest signal you have. Suggested tags below are the ones that
+       fit most places on that list.</p>
+
+    {% for lst in lists %}
+    <form class="card bulk-row" method="post" action="{{ url_for('tagging.bulk') }}">
+        <input type="hidden" name="list_id" value="{{ lst.id }}">
+        <h3>
+            <a class="list-link"
+               href="{{ url_for('tagging.list_detail', list_id=lst.id) }}">{{ lst.name }}</a>
+            <span class="count">{{ lst.place_count }} places</span>
+            <span class="count {{ 'is-done' if lst.tagged == lst.place_count else '' }}">
+                {{ lst.tagged }} tagged
+            </span>
+        </h3>
+
+        {% if lst.applied %}
+        <p class="shelf-title"
+           data-tip="Tags genuinely applied to places on this list right now, with how many places carry each one.">Already on these places</p>
+        <div class="tag-row">
+            {% for t in lst.applied %}
+            <span class="tag-chip is-static is-on">{{ t.name }}
+                <span class="chip-reason">{{ t.n }}</span>
+            </span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if lst.suggested %}
+        <div class="shelf-head">
+            <p class="shelf-title"
+               data-tip="Guesses drawn from this list's name, each place's name and note, any video link, and its coordinates. Nothing is applied until you press the blue button.">Suggested
+                <span class="shelf-hint">not applied yet, tick what fits</span>
+            </p>
+            <div class="shelf-tools">
+                <button type="button" class="action" data-suggest-all="1"
+                        data-tip="Ticks every suggestion on this list.">Select all</button>
+                <button type="button" class="action" data-suggest-all="0"
+                        data-tip="Unticks every suggestion on this list, for when you would rather pick from the full vocabulary below.">Select none</button>
+            </div>
+        </div>
+        <div class="tag-row" data-suggested-row>
+            {% for s in lst.suggested %}
+            <label class="tag-chip is-checkbox is-suggested">
+                <input type="checkbox" name="slug" value="{{ s.slug }}" checked>
+                {{ s.name }}
+                <span class="chip-reason">{{ s.count }} of {{ s.of }}</span>
+            </label>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="note">Nothing stood out from the name, so pick the tags
+           yourself below.</p>
+        {% endif %}
+
+        <details class="more-tags">
+            <summary data-tip="The rest of your vocabulary, for tags the suggester did not propose.">Add another tag</summary>
+
+            <input type="search" class="search-input tag-filter"
+                   placeholder="filter tags" autocomplete="off"
+                   data-tag-filter
+                   data-tip="Narrows the tags below as you type. A ticked tag always stays visible.">
+            {% for group in groups %}
+            {% set remaining = group.tags | rejectattr('slug', 'in', lst.suggested_slugs) | list %}
+            {% if remaining %}
+            <p class="shelf-title">{{ group.name }}</p>
+            <div class="tag-row">
+                {% for tag in remaining %}
+                <label class="tag-chip is-checkbox">
+                    <input type="checkbox" name="slug" value="{{ tag.slug }}">
+                    {{ tag.name }}
+                </label>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endfor %}
+        </details>
+
+        <div class="card-actions">
+            <button class="action primary" type="submit"
+                    data-tip="Adds every ticked tag above to all {{ lst.place_count }} places on this list, in one go. The list itself is unaffected.">
+                Tag all {{ lst.place_count }}
+                place{{ '' if lst.place_count == 1 else 's' }}
+            </button>
+            {% if lst.has_bulk %}
+            <button class="action" type="submit" name="undo" value="1"
+                    data-tip="Takes the ticked tags back off this list's places. Only removes tags applied in bulk, so anything you tagged place by place survives.">
+                Remove these tags
+            </button>
+            {% endif %}
+            <button class="action is-quiet" type="submit"
+                    formaction="{{ url_for('tagging.archive') }}"
+                    formnovalidate
+                    data-tip="Takes the whole list out of the app: no filter chip, no tagging queue, no search results. Tags are untouched and you can bring it back any time.">Hide this list</button>
+        </div>
+    </form>
+    {% endfor %}
+
+    <h2>Your vocabulary</h2>
+
+    {% if tag_added %}
+    <p class="note added-note">Added <strong>{{ tag_added }}</strong>. It is
+       ready to use straight away.</p>
+    {% endif %}
+    {% if tag_error %}
+    <p class="note error-note">{{ tag_error }}</p>
+    {% endif %}
+
+    <form class="card new-tag" method="post" action="{{ url_for('tagging.new_tag') }}">
+        <h3>Add a tag</h3>
+        <div class="new-tag-row">
+            <input class="search-input" type="text" name="name" required
+                   placeholder="e.g. rooftop" maxlength="40" autocomplete="off">
+            <select class="search-input" name="group_slug">
+                {% for group in groups %}
+                <option value="{{ group.slug }}">{{ group.name }}</option>
+                {% endfor %}
+            </select>
+            <button class="search-button" type="submit">Add</button>
+        </div>
+        <p class="note">It is written into <code>taxonomy.json</code> as well,
+           so it survives a rebuild and you can still edit or regroup it
+           there.</p>
+    </form>
+
+    {% for group in groups %}
+    <section class="tag-shelf c-{{ group.color }}">
+        <h3 class="shelf-title">{{ group.name }}</h3>
+        <div class="tag-row">
+            {% for tag in group.tags %}
+            <a class="tag-chip is-static" href="{{ url_for('main.index', tag=tag.slug) }}">
+                {{ tag.name }}
+                {% if tag.place_count %}<span class="chip-reason">{{ tag.place_count }}</span>{% endif %}
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+
+    {% if queue %}
+    <h2>Untagged</h2>
+    <div class="queue">
+        {% for place in queue %}
+        <a class="queue-row" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">
+            <span class="queue-name">{{ place.name }}</span>
+            <span class="queue-meta">{{ place.list_names or 'no list' }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

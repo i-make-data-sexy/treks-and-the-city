@@ -1,0 +1,38 @@
+{# One closed place. Shared by both sections so they cannot drift apart. #}
+<article class="card">
+    <div class="place-head">
+        <h3>{{ place.name }}</h3>
+        <span class="badge {{ 'media' if place.business_status == 'CLOSED_PERMANENTLY' else '' }}">
+            {{ place.status_label }}
+        </span>
+    </div>
+
+    <p class="why">{{ place.address or 'no address' }}</p>
+
+    {% if place.note %}
+    <blockquote class="your-note">
+        <span class="note-label">Your note</span>
+        {{ place.note|linkify }}
+    </blockquote>
+    {% endif %}
+
+    {% if place.lists %}
+    <div class="badges">
+        {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="card-actions">
+        <form method="post" action="{{ url_for('tagging.remove_closed') }}">
+            <input type="hidden" name="place_id" value="{{ place.id }}">
+            <button class="action primary" type="submit"
+                    data-tip="Removes just this one. It is excluded rather than deleted, so you can put it back from the map.">Remove this one</button>
+        </form>
+
+        {% set link = maps_link(place) %}
+        {% if link %}
+        <a class="action" href="{{ link }}" target="_blank" rel="noopener"
+           data-tip="Check for yourself. Google is sometimes wrong about a closure, especially a temporary one.">Check in Maps</a>
+        {% endif %}
+    </div>
+</article>

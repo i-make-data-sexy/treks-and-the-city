@@ -1,0 +1,388 @@
+"""
+The filtered map view, and place-level include or exclude.
+
+List-level inclusion answers "is this list about outings at all". This
+answers the finer question of whether a particular place belongs, which is
+far easier to judge by seeing it on a map than by reading its name. A place
+in Phoenix sitting on a New York list is obvious as a pin and invisible as
+a row of text.
+"""
+
+
+# What each exclusion means, and how it is decided. The geographic ones
+# read coordinates rather than tags, so they work on places you have not
+# tagged yet, which is most of them.
+EXCLUSIONS = [
+    {
+        "slug": "outside-manhattan",
+        "name": "Outside Manhattan",
+        "kind": "geo",
+        "tip": "Drops anything not on Manhattan island, decided from its "
+               "coordinates rather than its tags. Places with no confirmed "
+               "location are kept, since we cannot tell.",
+    },
+    {
+        "slug": "outside-nyc",
+        "name": "Outside NYC",
+        "kind": "geo",
+        "tip": "Drops anything outside the five boroughs, decided from its "
+               "coordinates. Places with no confirmed location are kept.",
+    },
+    {
+        "slug": "seasonal",
+        "name": "Seasonal",
+        "kind": "tag",
+        "tip": "Drops anything tagged seasonal, for places only worth going "
+               "at a particular time of year.",
+    },
+]
+
+
+# Google hands back a formatted address with the state and the locality in
+# it, which settles the question far better than geography can. Hoboken and
+# Brooklyn sit at almost the same longitude with a river between them, so a
+# bounding box calls Hoboken New York. The address never does.
+NYC_LOCALITIES = ["new york", "brooklyn", "bronx", "queens", "staten island",
+                  "astoria", "flushing", "long island city", "jamaica",
+                  "ridgewood", "sunnyside", "woodside", "forest hills",
+                  "jackson heights", "elmhurst", "corona", "rego park",
+                  "far rockaway", "rockaway"]
+
+
+def state_from_address(address):
+    """
+    Pulls the two letter state out of a formatted address.
+
+    Args:
+        address (str): A Google formatted address
+
+    Returns:
+        str: The state code in lowercase, or None
+    """
+    import re
+
+    match = re.search(r",\s*([A-Z]{2})\s+\d{5}", address or "")
+    return match.group(1).lower() if match else None
+
+
+def locality_from_address(address):
+    """
+    Pulls the city or borough out of a formatted address.
+
+    Args:
+        address (str): A Google formatted address
+
+    Returns:
+        str: The locality in lowercase, or None
+    """
+    parts = [p.strip() for p in (address or "").split(",")]
+
+    # Google's shape is street, locality, state ZIP, country, so the
+    # locality is the part just before the one holding the state
+    for index, part in enumerate(parts):
+        if state_from_address(", " + part + " 10000") or (
+            len(part.split()) == 2 and part.split()[0].isupper()
+            and len(part.split()[0]) == 2
+        ):
+            return parts[index - 1].lower() if index else None
+
+    return parts[-3].lower() if len(parts) >= 3 else None
+
+
+def in_manhattan(place):
+    """
+    Says whether a place sits on Manhattan island.
+
+    Reads the address first, since Google formats Manhattan addresses as
+    "New York, NY" and every other borough by its own name. Falls back to
+    the outline when there is no address.
+
+    Args:
+        place (dict): A place row carrying an address, lat, and lng
+
+    Returns:
+        bool: True when inside, False when outside, None when unknown
+    """
+    from services.suggest import MANHATTAN_OUTLINE, point_in_polygon
+
+    address = place.get("address") or ""
+    state = state_from_address(address)
+
+    if state and state != "ny":
+        return False
+
+    locality = locality_from_address(address)
+    if locality and state == "ny":
+        return locality == "new york"
+
+    if place.get("lat") is None or place.get("lng") is None:
+        return None
+
+    return point_in_polygon(place["lng"], place["lat"], MANHATTAN_OUTLINE)
+
+
+def in_nyc(place):
+    """
+    Says whether a place sits within the five boroughs.
+
+    Args:
+        place (dict): A place row carrying an address, lat, and lng
+
+    Returns:
+        bool: True when inside, False when outside, None when unknown
+    """
+    from services.suggest import geography_tags
+
+    address = place.get("address") or ""
+    state = state_from_address(address)
+
+    # Anything outside New York State is not in New York City, which is
+    # what a longitude test kept getting wrong about Hoboken
+    if state and state != "ny":
+        return False
+
+    locality = locality_from_address(address)
+    if locality and state == "ny":
+        return any(locality.startswith(n) for n in NYC_LOCALITIES)
+
+    if place.get("lat") is None or place.get("lng") is None:
+        return None
+
+    return "nyc" in geography_tags(place["lat"], place["lng"])
+
+
+def apply_exclusions(places, exclude_slugs):
+    """
+    Drops places matching any chosen exclusion.
+
+    A place whose location is unknown is never dropped by a geographic
+    exclusion, since "we have not established where this is" is not the
+    same as "this is somewhere else".
+
+    Args:
+        places (list): Output of the place query
+        exclude_slugs (list): Slugs of the exclusions to apply
+
+    Returns:
+        list: The places that survived
+    """
+    if not exclude_slugs:
+        return places
+
+    wanted = set(exclude_slugs)
+    kept = []
+
+    for place in places:
+        if "outside-manhattan" in wanted and in_manhattan(place) is False:
+            continue
+
+        if "outside-nyc" in wanted and in_nyc(place) is False:
+            continue
+
+        if "seasonal" in wanted and "seasonal" in [
+            t.lower() for t in place.get("tags", [])
+        ]:
+            continue
+
+        kept.append(place)
+
+    return kept
+
+
+def filtered_places(conn, list_ids=None, tag_slugs=None, query=None,
+                    show_excluded=True, limit=5000):
+    """
+    Returns places for the map, with everything a card needs.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        list_ids (list): Restrict to these lists, or None for all included
+        tag_slugs (list): Require all of these tags, or None
+        query (str): Substring to match on name or note, or None
+        show_excluded (bool): Include places you have already dropped
+        limit (int): Safety cap on rows, set well past the library size
+            so it is never reached in practice
+
+    Returns:
+        list: Place dicts ready to render as cards and pins
+    """
+    clauses = [
+        # A place stays visible while any list it sits on is still included
+        "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+        "         WHERE pl.place_id = p.id AND l.archived = 0)"
+    ]
+    params = []
+
+    if not show_excluded:
+        clauses.append("p.excluded = 0")
+
+    if list_ids:
+        marks = ",".join("?" for _ in list_ids)
+        clauses.append(
+            f"p.id IN (SELECT place_id FROM place_lists WHERE list_id IN ({marks}))"
+        )
+        params.extend(list_ids)
+
+    for slug in (tag_slugs or []):
+        clauses.append(
+            "p.id IN (SELECT pt.place_id FROM place_tags pt"
+            "          JOIN tags t ON t.id = pt.tag_id WHERE t.slug = ?)"
+        )
+        params.append(slug)
+
+    if query:
+        clauses.append("(p.name LIKE ? OR p.note LIKE ?)")
+        params.extend([f"%{query}%", f"%{query}%"])
+
+    sql = f"""
+        SELECT p.*,
+               (SELECT GROUP_CONCAT(l.name, ' | ')
+                  FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                 WHERE pl.place_id = p.id AND l.archived = 0) AS list_names,
+               (SELECT GROUP_CONCAT(l.name, ' | ')
+                  FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                 WHERE pl.place_id = p.id AND l.archived = 1) AS hidden_list_names,
+               (SELECT GROUP_CONCAT(t.name, ', ')
+                  FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
+                 WHERE pt.place_id = p.id ORDER BY t.sort_order) AS tag_names
+          FROM places p
+         WHERE {' AND '.join(clauses)}
+         ORDER BY p.excluded, p.name COLLATE NOCASE
+         LIMIT ?
+    """
+    params.append(limit)
+
+    rows = [dict(row) for row in conn.execute(sql, params)]
+
+    for row in rows:
+        row["lists"] = [n for n in (row["list_names"] or "").split(" | ") if n]
+        row["hidden_lists"] = [
+            n for n in (row["hidden_list_names"] or "").split(" | ") if n
+        ]
+        row["tags"] = [t for t in (row["tag_names"] or "").split(", ") if t]
+
+        # Only a match we trust is worth drawing, since a wrong pin sends
+        # you to a wrong address
+        row["trusted"] = (
+            row["lat"] is not None
+            and (row["review_status"] == "accepted"
+                 or (row["match_score"] or 0) >= 0.6)
+        )
+
+    return rows
+
+
+def set_excluded(conn, place_ids, excluded):
+    """
+    Includes or excludes a set of places.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_ids (list): Place row ids to change
+        excluded (bool): True to drop them, False to bring them back
+
+    Returns:
+        int: How many rows changed
+    """
+    if not place_ids:
+        return 0
+
+    marks = ",".join("?" for _ in place_ids)
+    cursor = conn.execute(
+        f"UPDATE places SET excluded = ?, updated_at = datetime('now')"
+        f" WHERE id IN ({marks})",
+        (1 if excluded else 0, *place_ids),
+    )
+    conn.commit()
+    return cursor.rowcount
+
+
+def map_stats(conn, places):
+    """
+    Summarizes a filtered set for the header.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        places (list): Output of filtered_places
+
+    Returns:
+        dict: Counts of what is shown, drawn, excluded, and unmapped
+    """
+    return {
+        "total": len(places),
+        "drawn": sum(1 for p in places if p["trusted"] and not p["excluded"]),
+        "excluded": sum(1 for p in places if p["excluded"]),
+        "unmapped": sum(1 for p in places if not p["trusted"]),
+    }
+
+
+def removed_count(conn):
+    """
+    Counts places you removed, regardless of the current filters.
+
+    Taking this from the filtered list does not work, since the default
+    view has already dropped them, so the count would always be zero and
+    the way back to them would never appear.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many in-scope places you have removed
+    """
+    return conn.execute(
+        """
+        SELECT COUNT(*) FROM places p
+         WHERE p.excluded = 1
+           AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                        WHERE pl.place_id = p.id AND l.archived = 0)
+        """
+    ).fetchone()[0]
+
+
+def available_filters(conn, exclude_slugs=None, query=None):
+    """
+    Counts what each list and tag would still give you, after exclusions.
+
+    Offering "NJ Restaurants" while Outside Manhattan is excluded is
+    offering a filter that can only return nothing. These counts are taken
+    over the set that survives the exclusions, so an option that has been
+    emptied can be dropped from the menu rather than left as a trap.
+
+    Include filters are deliberately not applied here. Lists are OR'd, so
+    narrowing the menu by the current list selection would hide every
+    other list the moment you picked one.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        exclude_slugs (list): Exclusions currently applied
+        query (str): Text filter currently applied, or None
+
+    Returns:
+        dict: Keys lists and tags, each mapping id or slug to a count
+    """
+    places = filtered_places(conn, None, None, query, show_excluded=False)
+    survivors = apply_exclusions(places, exclude_slugs)
+    ids = [p["id"] for p in survivors]
+
+    if not ids:
+        return {"lists": {}, "tags": {}, "total": 0}
+
+    marks = ",".join("?" for _ in ids)
+
+    lists = {
+        row["list_id"]: row["n"] for row in conn.execute(
+            f"""SELECT list_id, COUNT(*) AS n FROM place_lists
+                 WHERE place_id IN ({marks}) GROUP BY list_id""", ids
+        )
+    }
+
+    tags = {
+        row["slug"]: row["n"] for row in conn.execute(
+            f"""SELECT t.slug, COUNT(*) AS n
+                  FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
+                 WHERE pt.place_id IN ({marks}) GROUP BY t.id""", ids
+        )
+    }
+
+    return {"lists": lists, "tags": tags, "total": len(ids)}

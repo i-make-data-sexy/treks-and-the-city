@@ -1,0 +1,1024 @@
+/* ========================================================================
+   Front end behavior
+
+   Registers the service worker, wires the near-me toggle to the device
+   geolocation, and keeps the filter chips submitting the search form.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    /* ================================================
+         Service worker registration
+       ================================================ */
+
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+            navigator.serviceWorker.register("/sw.js", { scope: "/" })
+                .catch(function (error) {
+                    // A failed registration should never break the page
+                    console.warn("Service worker registration failed", error);
+                });
+        });
+    }
+
+
+    /* ================================================
+         Filter chips
+       ================================================ */
+
+    var form = document.querySelector("[data-search-form]");
+
+    /**
+     * Toggles a hidden form field and resubmits, so chips behave like
+     * links without needing any of the state to live in JavaScript.
+     */
+    function bindChips() {
+        if (!form) {
+            return;
+        }
+
+        var chips = form.querySelectorAll("[data-toggle]");
+
+        Array.prototype.forEach.call(chips, function (chip) {
+            chip.addEventListener("click", function () {
+                var name = chip.getAttribute("data-toggle");
+                var field = form.querySelector('input[name="' + name + '"]');
+
+                if (!field) {
+                    return;
+                }
+
+                field.value = field.value === "1" ? "" : "1";
+
+                // Near me needs coordinates before the form is any use
+                if (name === "near" && field.value === "1") {
+                    requestLocation(function () {
+                        form.submit();
+                    });
+                    return;
+                }
+
+                form.submit();
+            });
+        });
+    }
+
+
+    /* ================================================
+         Geolocation
+       ================================================ */
+
+    /**
+     * Asks the browser for the current position and writes it into the
+     * form's hidden lat and lng fields before running the callback.
+     */
+    function requestLocation(done) {
+        if (!navigator.geolocation) {
+            done();
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+                var lat = form.querySelector('input[name="lat"]');
+                var lng = form.querySelector('input[name="lng"]');
+
+                if (lat && lng) {
+                    lat.value = position.coords.latitude.toFixed(6);
+                    lng.value = position.coords.longitude.toFixed(6);
+                }
+
+                done();
+            },
+            function () {
+                // Denied or unavailable, fall back to the configured home point
+                done();
+            },
+            { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+        );
+    }
+
+
+    bindChips();
+}());
+
+
+/* ========================================================================
+   Tagging
+
+   Toggles save over fetch so a long tagging session never reloads. The
+   chip flips immediately and rolls back if the save fails, since silently
+   losing a tag is worse than a visible error.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var tagger = document.querySelector("[data-tagger]");
+
+    if (!tagger) {
+        return;
+    }
+
+    var placeId = tagger.getAttribute("data-place-id");
+
+    /**
+     * Sends one toggle to the server and reconciles the UI with the result.
+     */
+    function toggle(chip) {
+        var slug = chip.getAttribute("data-slug");
+        var wasOn = chip.classList.contains("is-on");
+        var wasSuggested = chip.classList.contains("is-suggested");
+
+        // Flip straight away so a fast tagging pass never feels laggy
+        chip.classList.toggle("is-on");
+        chip.classList.remove("is-suggested");
+        chip.setAttribute("aria-pressed", wasOn ? "false" : "true");
+
+        fetch("/api/tags/toggle/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ place_id: placeId, slug: slug })
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("save failed");
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                syncChip(slug, data.applied);
+
+                // A child tag pulls its parent in, so show that happening
+                (data.implied || []).forEach(function (impliedSlug) {
+                    syncChip(impliedSlug, true);
+                });
+
+                updateProgress(data.progress);
+            })
+            .catch(function () {
+                // Put it back the way it was and say so
+                chip.classList.toggle("is-on", wasOn);
+                if (wasSuggested) {
+                    chip.classList.add("is-suggested");
+                }
+                chip.setAttribute("aria-pressed", wasOn ? "true" : "false");
+                chip.title = "That did not save. Check the app is still running.";
+            });
+    }
+
+
+    /**
+     * Puts every chip for a slug into the given state, since the same tag
+     * can appear both as a suggestion and on its own shelf.
+     */
+    function syncChip(slug, isOn) {
+        var chips = tagger.querySelectorAll('[data-slug="' + slug + '"]');
+
+        Array.prototype.forEach.call(chips, function (chip) {
+            chip.classList.toggle("is-on", isOn);
+            chip.classList.remove("is-suggested");
+            chip.setAttribute("aria-pressed", isOn ? "true" : "false");
+        });
+    }
+
+
+    /**
+     * Moves the progress bar without a page reload.
+     */
+    function updateProgress(progress) {
+        if (!progress) {
+            return;
+        }
+
+        var bar = document.querySelector(".progress-bar span");
+        if (bar) {
+            bar.style.width = progress.percent + "%";
+        }
+    }
+
+
+    tagger.addEventListener("click", function (event) {
+        var chip = event.target.closest(".tag-chip");
+
+        if (chip && !chip.classList.contains("is-static")) {
+            event.preventDefault();
+            toggle(chip);
+        }
+    });
+
+
+    // N moves to the next untagged place, so a long pass stays on keyboard
+    document.addEventListener("keydown", function (event) {
+        if (event.key !== "n" && event.key !== "N") {
+            return;
+        }
+
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+            return;
+        }
+
+        var next = document.querySelector(".tag-nav a.primary");
+        if (next) {
+            window.location.href = next.getAttribute("href");
+        }
+    });
+}());
+
+
+/* ========================================================================
+   List picker
+
+   Keeps the green "included" styling in step with the checkboxes, and
+   wires the per-bucket All and None shortcuts.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var picker = document.querySelector("[data-list-picker]");
+
+    if (!picker) {
+        return;
+    }
+
+    /**
+     * Puts a row's styling and its spelled-out state in step with the
+     * checkbox, so a row always says which way it means.
+     */
+    function sync(row) {
+        var box = row.querySelector('input[type="checkbox"]');
+        var state = row.querySelector(".picker-state");
+
+        row.classList.toggle("is-on", box.checked);
+
+        if (state) {
+            state.textContent = box.checked ? "in the app" : "hidden";
+        }
+    }
+
+
+    /**
+     * Recounts what is ticked, so the running total answers "what am I
+     * about to save" without the user having to guess.
+     */
+    function updateSummary() {
+        var rows = picker.querySelectorAll(".picker-row");
+        var lists = 0;
+
+        // A place can sit on several ticked lists, so summing the per-list
+        // counts overstates the total. Collect ids and count them once.
+        var seen = Object.create(null);
+        var places = 0;
+
+        Array.prototype.forEach.call(rows, function (row) {
+            if (!row.querySelector('input[type="checkbox"]').checked) {
+                return;
+            }
+
+            lists += 1;
+            var ids = (row.getAttribute("data-place-ids") || "").split(",");
+
+            ids.forEach(function (id) {
+                if (id && !seen[id]) {
+                    seen[id] = true;
+                    places += 1;
+                }
+            });
+        });
+
+        var listOut = picker.querySelector("[data-lists]");
+        var placeOut = picker.querySelector("[data-places-total]");
+
+        if (listOut) {
+            listOut.textContent = lists;
+        }
+        if (placeOut) {
+            placeOut.textContent = places;
+        }
+    }
+
+    picker.addEventListener("change", function (event) {
+        var row = event.target.closest(".picker-row");
+        if (row) {
+            sync(row);
+            updateSummary();
+        }
+    });
+
+    picker.addEventListener("click", function (event) {
+        var global = event.target.closest("[data-all-global]");
+
+        if (global) {
+            event.preventDefault();
+            var on = global.getAttribute("data-all-global") === "1";
+
+            Array.prototype.forEach.call(
+                picker.querySelectorAll(".picker-row"),
+                function (row) {
+                    row.querySelector('input[type="checkbox"]').checked = on;
+                    sync(row);
+                }
+            );
+
+            updateSummary();
+            return;
+        }
+
+        var button = event.target.closest("[data-all]");
+
+        if (!button) {
+            return;
+        }
+
+        event.preventDefault();
+        var wanted = button.getAttribute("data-all") === "1";
+        var bucket = button.closest(".picker-bucket");
+        var rows = bucket.querySelectorAll(".picker-row");
+
+        Array.prototype.forEach.call(rows, function (row) {
+            row.querySelector('input[type="checkbox"]').checked = wanted;
+            sync(row);
+        });
+
+        updateSummary();
+    });
+
+
+    updateSummary();
+}());
+
+
+/* ========================================================================
+   Map view
+
+   Cards and pins are two views of the same place, so selecting either one
+   highlights the other. Including or excluding saves immediately and greys
+   the pin, which is the point: you decide by looking at where a place is.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var view = document.querySelector("[data-mapview]");
+
+    if (!view) {
+        return;
+    }
+
+    var host = document.getElementById("list-map");
+    var data = document.getElementById("map-data");
+    var markers = {};
+    var map = null;
+
+    var IN_COLOR = "#0273BE";
+    var OUT_COLOR = "#9aa3ac";
+
+
+    /* ================================================
+         Drawing
+       ================================================ */
+
+    function escapeHtml(value) {
+        var div = document.createElement("div");
+        div.textContent = value || "";
+        return div.innerHTML;
+    }
+
+    function styleFor(excluded, focused) {
+        return {
+            radius: focused ? 11 : 7,
+            weight: focused ? 3 : 2,
+            color: excluded ? OUT_COLOR : IN_COLOR,
+            fillColor: excluded ? OUT_COLOR : IN_COLOR,
+            fillOpacity: excluded ? 0.25 : 0.65
+        };
+    }
+
+    if (host && data && typeof L !== "undefined") {
+        var places;
+        try {
+            places = JSON.parse(data.textContent);
+        } catch (error) {
+            places = [];
+        }
+
+        if (places.length) {
+            map = L.map(host, { scrollWheelZoom: false });
+
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: "&copy; OpenStreetMap contributors"
+            }).addTo(map);
+
+            var bounds = [];
+
+            places.forEach(function (place) {
+                var marker = L.circleMarker(
+                    [place.lat, place.lng], styleFor(place.excluded, false)
+                ).addTo(map);
+
+                marker.bindPopup(
+                    "<strong>" + escapeHtml(place.name) + "</strong>" +
+                    (place.address ? "<br>" + escapeHtml(place.address) : "") +
+                    (place.lists ? "<br><em>" + escapeHtml(place.lists) + "</em>" : "")
+                );
+
+                // Clicking a pin walks you to its card, which is where the
+                // include and exclude decision actually happens
+                marker.on("click", function () {
+                    var card = document.getElementById("place-" + place.id);
+                    if (card) {
+                        card.scrollIntoView({ behavior: "smooth", block: "center" });
+                        flash(card);
+                    }
+                });
+
+                markers[place.id] = { marker: marker, excluded: place.excluded };
+                bounds.push([place.lat, place.lng]);
+            });
+
+            map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+            map.on("click", function () { map.scrollWheelZoom.enable(); });
+        }
+    }
+
+
+    /* ================================================
+         Card and pin linking
+       ================================================ */
+
+    var flashTimer = null;
+
+    function flash(card) {
+        clearTimeout(flashTimer);
+        document.querySelectorAll(".place-card.is-focused").forEach(function (el) {
+            el.classList.remove("is-focused");
+        });
+        card.classList.add("is-focused");
+        flashTimer = setTimeout(function () {
+            card.classList.remove("is-focused");
+        }, 2200);
+    }
+
+    function focusPin(placeId) {
+        var entry = markers[placeId];
+
+        if (!entry || !map) {
+            return;
+        }
+
+        map.setView(entry.marker.getLatLng(), Math.max(map.getZoom(), 15));
+        entry.marker.setStyle(styleFor(entry.excluded, true));
+        entry.marker.openPopup();
+        host.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+        setTimeout(function () {
+            entry.marker.setStyle(styleFor(entry.excluded, false));
+        }, 2200);
+    }
+
+
+    /* ================================================
+         Include and exclude
+       ================================================ */
+
+    function applyState(placeId, excluded) {
+        var card = document.getElementById("place-" + placeId);
+
+        if (card) {
+            card.classList.toggle("is-out", excluded);
+            var button = card.querySelector("[data-toggle-place]");
+            if (button) {
+                button.setAttribute("aria-pressed", excluded ? "false" : "true");
+                // Label the action, not the state. "In" told you where the
+                // place stood but never that tapping would remove it.
+                button.querySelector(".inout-label").textContent =
+                    excluded ? "Put back" : "Remove";
+                button.title = excluded
+                    ? "Put this place back"
+                    : "Remove this place from the app";
+            }
+        }
+
+        var entry = markers[placeId];
+        if (entry) {
+            entry.excluded = excluded;
+            entry.marker.setStyle(styleFor(excluded, false));
+        }
+    }
+
+    function recount() {
+        var cards = view.querySelectorAll(".place-card[data-has-pin]");
+        var out = view.querySelectorAll(".place-card.is-out").length;
+        var drawn = 0;
+
+        Array.prototype.forEach.call(cards, function (card) {
+            if (!card.classList.contains("is-out")) {
+                drawn += 1;
+            }
+        });
+
+        var inEl = view.querySelector("[data-in]");
+        var outEl = view.querySelector("[data-out]");
+        if (inEl) { inEl.textContent = drawn; }
+        if (outEl) { outEl.textContent = out; }
+    }
+
+    function save(ids, excluded) {
+        // Move the UI first so a long list never feels unresponsive, then
+        // put it back if the save fails
+        ids.forEach(function (id) { applyState(id, excluded); });
+        recount();
+
+        fetch("/api/places/exclude/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: ids, excluded: excluded })
+        }).catch(function () {
+            ids.forEach(function (id) { applyState(id, !excluded); });
+            recount();
+        });
+    }
+
+
+    view.addEventListener("click", function (event) {
+        var toggle = event.target.closest("[data-toggle-place]");
+
+        if (toggle) {
+            var card = toggle.closest(".place-card");
+            save([parseInt(card.getAttribute("data-place-id"), 10)],
+                 !card.classList.contains("is-out"));
+            return;
+        }
+
+        var pinButton = event.target.closest("[data-focus-pin]");
+        if (pinButton) {
+            var owner = pinButton.closest(".place-card");
+            focusPin(parseInt(owner.getAttribute("data-place-id"), 10));
+            return;
+        }
+
+        var bulk = event.target.closest("[data-bulk]");
+        if (bulk) {
+            var excluded = bulk.getAttribute("data-bulk") === "1";
+            var ids = Array.prototype.map.call(
+                view.querySelectorAll(".place-card"),
+                function (el) { return parseInt(el.getAttribute("data-place-id"), 10); }
+            );
+            save(ids, excluded);
+        }
+    });
+}());
+
+
+/* ========================================================================
+   Tooltips
+
+   One bubble, portaled onto <body> and positioned by JS. A CSS ::after
+   bubble cannot measure the space left before a container edge, so it
+   overflows at some trigger positions and not others. This measures and
+   clamps, keeping a 10px margin on all four sides, and flips above the
+   trigger rather than running off the bottom.
+
+   Delegated on document, so controls the app rebuilds are covered with
+   no per-element wiring.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var MARGIN = 10;   // Required clear space from every container edge
+    var GAP = 8;       // Space between the trigger and the bubble
+
+    var bubble = null;
+    var current = null;
+
+
+    function ensureBubble() {
+        if (bubble) {
+            return bubble;
+        }
+
+        bubble = document.createElement("div");
+        bubble.className = "tip";
+        bubble.setAttribute("role", "tooltip");
+        bubble.hidden = true;
+        document.body.appendChild(bubble);
+
+        return bubble;
+    }
+
+
+    /**
+     * Places the bubble beside its trigger, clamped inside the nearest
+     * meaningful box so it never bleeds past a card or the viewport.
+     */
+    function position(target) {
+        var tip = ensureBubble();
+        var r = target.getBoundingClientRect();
+        var tw = tip.offsetWidth;
+        var th = tip.offsetHeight;
+
+        // Clamp to the card or panel the trigger sits in, intersected with
+        // the viewport, rather than to whatever narrow strip contains it
+        var box = target.closest(".card, .picker-bucket, .wrap");
+        var rect = box ? box.getBoundingClientRect() : null;
+
+        var minLeft = Math.max(MARGIN, rect ? rect.left + MARGIN : MARGIN);
+        var maxRight = Math.min(window.innerWidth - MARGIN,
+                                rect ? rect.right - MARGIN : window.innerWidth - MARGIN);
+        var minTop = MARGIN;
+        var maxBottom = window.innerHeight - MARGIN;
+
+        // Prefer below, flip above when it would run off the bottom
+        var top = r.bottom + GAP;
+        if (top + th > maxBottom) {
+            top = r.top - GAP - th;
+        }
+
+        var left = r.left + r.width / 2 - tw / 2;
+
+        // A bubble wider than its container gets pinned to the left edge
+        // rather than centred and overflowing both sides
+        if (tw > maxRight - minLeft) {
+            left = minLeft;
+        } else {
+            left = Math.max(minLeft, Math.min(left, maxRight - tw));
+        }
+
+        tip.style.top = Math.max(minTop, top) + "px";
+        tip.style.left = left + "px";
+    }
+
+
+    function show(target) {
+        var text = target.getAttribute("data-tip");
+
+        if (!text) {
+            return;
+        }
+
+        var tip = ensureBubble();
+        tip.textContent = text;
+        tip.hidden = false;
+
+        // Measure with the real text in place, then position
+        tip.style.left = "-9999px";
+        tip.style.top = "0";
+        position(target);
+
+        current = target;
+    }
+
+
+    function hide() {
+        if (bubble) {
+            bubble.hidden = true;
+        }
+        current = null;
+    }
+
+
+    document.addEventListener("mouseover", function (event) {
+        var target = event.target.closest("[data-tip]");
+        if (target && target !== current) {
+            show(target);
+        }
+    });
+
+    document.addEventListener("mouseout", function (event) {
+        var target = event.target.closest("[data-tip]");
+        if (target && target === current) {
+            hide();
+        }
+    });
+
+    // Keyboard users get the same bubble
+    document.addEventListener("focusin", function (event) {
+        var target = event.target.closest("[data-tip]");
+        if (target) {
+            show(target);
+        }
+    });
+
+    document.addEventListener("focusout", hide);
+
+    // On touch, a long press shows it without triggering the control
+    var pressTimer = null;
+
+    document.addEventListener("touchstart", function (event) {
+        var target = event.target.closest("[data-tip]");
+        if (!target) {
+            return;
+        }
+        pressTimer = setTimeout(function () { show(target); }, 400);
+    }, { passive: true });
+
+    document.addEventListener("touchend", function () {
+        clearTimeout(pressTimer);
+        setTimeout(hide, 2500);
+    }, { passive: true });
+
+    // A stranded bubble reads as a bug, so drop it whenever things move
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") { hide(); }
+    });
+}());
+
+
+/* ========================================================================
+   Include dropdown
+
+   Filters the options as you type, so finding one of 82 lists does not
+   mean scrolling past all of them. Also closes the panel on an outside
+   click, which a bare <details> does not do on its own.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var dropdown = document.querySelector("[data-filter-dropdown]");
+
+    if (!dropdown) {
+        return;
+    }
+
+    var search = dropdown.querySelector("[data-dropdown-search]");
+
+    if (search) {
+        search.addEventListener("input", function () {
+            var needle = search.value.trim().toLowerCase();
+            var rows = dropdown.querySelectorAll(".dropdown-row");
+
+            Array.prototype.forEach.call(rows, function (row) {
+                var label = (row.getAttribute("data-label") || "").toLowerCase();
+
+                // A ticked row always stays visible, so a search can never
+                // hide something you have already chosen
+                var checked = row.querySelector("input").checked;
+                row.classList.toggle(
+                    "is-hidden", Boolean(needle) && !checked
+                        && label.indexOf(needle) === -1
+                );
+            });
+        });
+
+        // Typing should not be swallowed by the summary's toggle handling
+        search.addEventListener("keydown", function (event) {
+            if (event.key === " ") {
+                event.stopPropagation();
+            }
+        });
+    }
+
+    document.addEventListener("click", function (event) {
+        if (dropdown.open && !dropdown.contains(event.target)) {
+            dropdown.open = false;
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && dropdown.open) {
+            dropdown.open = false;
+        }
+    });
+}());
+
+
+/* ========================================================================
+   Tag filter
+
+   Narrows the tag picker inside a bulk card. Each card has its own box,
+   so filtering one never disturbs another.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var boxes = document.querySelectorAll("[data-tag-filter]");
+
+    if (!boxes.length) {
+        return;
+    }
+
+    Array.prototype.forEach.call(boxes, function (box) {
+        var panel = box.closest(".more-tags");
+
+        box.addEventListener("input", function () {
+            var needle = box.value.trim().toLowerCase();
+            var chips = panel.querySelectorAll(".tag-chip");
+
+            Array.prototype.forEach.call(chips, function (chip) {
+                var checked = chip.querySelector("input").checked;
+                var label = chip.textContent.trim().toLowerCase();
+
+                // A ticked tag stays put, so filtering can never hide a
+                // choice you have already made
+                chip.classList.toggle(
+                    "is-hidden",
+                    Boolean(needle) && !checked && label.indexOf(needle) === -1
+                );
+            });
+
+            // A shelf whose tags are all filtered out is just a stray heading
+            Array.prototype.forEach.call(
+                panel.querySelectorAll(".shelf-title"),
+                function (title) {
+                    var row = title.nextElementSibling;
+                    if (!row) {
+                        return;
+                    }
+                    var left = row.querySelectorAll(".tag-chip:not(.is-hidden)");
+                    title.classList.toggle("is-hidden", left.length === 0);
+                }
+            );
+        });
+    });
+}());
+
+
+/* ========================================================================
+   Manage menu
+
+   A bare <details> stays open when you click elsewhere, which reads as
+   broken for a menu. The panel is also `position: fixed` (see app.css)
+   because its ancestor .topnav scrolls horizontally and clips anything
+   positioned relative to it, so this positions the panel itself from the
+   summary's own bounding box, the same way the tooltips do.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var menu = document.querySelector("[data-nav-manage]");
+    var panel = menu ? menu.querySelector(".manage-panel") : null;
+
+    if (!menu || !panel) {
+        return;
+    }
+
+    var margin = 16;
+
+    function positionPanel() {
+        var summary = menu.querySelector("summary");
+        var rect = summary.getBoundingClientRect();
+        var panelRect = panel.getBoundingClientRect();
+
+        var left = rect.right - panelRect.width;
+        left = Math.max(margin, Math.min(left, window.innerWidth - panelRect.width - margin));
+
+        panel.style.left = left + "px";
+        panel.style.top = (rect.bottom + 6) + "px";
+    }
+
+    menu.addEventListener("toggle", function () {
+        if (menu.open) {
+            positionPanel();
+        }
+    });
+
+    window.addEventListener("resize", function () {
+        if (menu.open) {
+            positionPanel();
+        }
+    });
+
+    window.addEventListener("scroll", function () {
+        if (menu.open) {
+            menu.open = false;
+        }
+    }, true);
+
+    document.addEventListener("click", function (event) {
+        if (menu.open && !menu.contains(event.target)) {
+            menu.open = false;
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && menu.open) {
+            menu.open = false;
+        }
+    });
+}());
+
+
+/* ========================================================================
+   Suggested tag bulk select
+
+   Each list card has its own pair, scoped to that card's suggestions, so
+   using one never disturbs another card on the page.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var buttons = document.querySelectorAll("[data-suggest-all]");
+
+    if (!buttons.length) {
+        return;
+    }
+
+    Array.prototype.forEach.call(buttons, function (button) {
+        button.addEventListener("click", function (event) {
+            event.preventDefault();
+
+            var card = button.closest(".bulk-row");
+            var row = card ? card.querySelector("[data-suggested-row]") : null;
+
+            if (!row) {
+                return;
+            }
+
+            var wanted = button.getAttribute("data-suggest-all") === "1";
+            var boxes = row.querySelectorAll('input[type="checkbox"]');
+
+            Array.prototype.forEach.call(boxes, function (box) {
+                box.checked = wanted;
+            });
+        });
+    });
+}());
+
+
+/* ========================================================================
+   Confirm all suggestions
+
+   Applies every suggestion on a place in one request, then reconciles the
+   chips with what actually landed, including any tag pulled in by an
+   implication.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var tagger = document.querySelector("[data-tagger]");
+    var button = document.querySelector("[data-confirm-all]");
+
+    if (!tagger || !button) {
+        return;
+    }
+
+    button.addEventListener("click", function (event) {
+        event.preventDefault();
+
+        var chips = tagger.querySelectorAll(".tag-chip.is-suggested");
+        var slugs = Array.prototype.map.call(chips, function (chip) {
+            return chip.getAttribute("data-slug");
+        });
+
+        if (!slugs.length) {
+            return;
+        }
+
+        button.disabled = true;
+
+        fetch("/api/tags/apply/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                place_id: tagger.getAttribute("data-place-id"),
+                slugs: slugs
+            })
+        })
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error("save failed");
+                }
+                return response.json();
+            })
+            .then(function (data) {
+                // Reconcile against what the server actually applied, since
+                // a child tag can pull its parent in too
+                data.applied.forEach(function (slug) {
+                    var matches = tagger.querySelectorAll(
+                        '[data-slug="' + slug + '"]'
+                    );
+                    Array.prototype.forEach.call(matches, function (chip) {
+                        chip.classList.add("is-on");
+                        chip.classList.remove("is-suggested");
+                        chip.setAttribute("aria-pressed", "true");
+                    });
+                });
+
+                var bar = document.querySelector(".progress-bar span");
+                if (bar && data.progress) {
+                    bar.style.width = data.progress.percent + "%";
+                }
+
+                // The shelf has nothing left to confirm
+                var shelf = button.closest(".shelf-head");
+                if (shelf) {
+                    shelf.querySelector(".shelf-tools").hidden = true;
+                }
+            })
+            .catch(function () {
+                button.disabled = false;
+                button.title = "That did not save. Check the app is still running.";
+            });
+    });
+}());

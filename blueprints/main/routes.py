@@ -1,0 +1,214 @@
+"""
+Routes for the main app surface.
+
+Covers the search screen, the list browser, the import screen, and the
+small JSON endpoints the front end calls. Blueprint stays thin, with the
+real work living in the services package.
+"""
+
+from pathlib import Path
+
+from flask import (Blueprint, current_app, jsonify, redirect, render_template,
+                   request, url_for)
+
+from services import importers, search, tags
+from services.db import get_db
+
+main_bp = Blueprint("main", __name__, template_folder="templates")
+
+
+# ========================================================================
+#   Screens
+# ========================================================================
+
+@main_bp.route("/")
+def index():
+    """
+    Renders the search screen with the current filter state applied.
+
+    Returns:
+        str: Rendered HTML for the search screen
+    """
+    conn = get_db()
+
+    query = (request.args.get("q") or "").strip()
+    selected_lists = [int(v) for v in request.args.getlist("list") if v.isdigit()]
+    has_media = request.args.get("media") == "1"
+    unvisited = request.args.get("unvisited") == "1"
+    min_lists = 3 if request.args.get("hits") == "1" else 1
+    near_me = request.args.get("near") == "1"
+    selected_tags = [t for t in request.args.getlist("tag") if t]
+
+    origin = None
+    if near_me:
+        try:
+            origin = (float(request.args.get("lat")), float(request.args.get("lng")))
+        except (TypeError, ValueError):
+            origin = (current_app.config["HOME_LAT"], current_app.config["HOME_LNG"])
+
+    filters = search.parse_query(
+        query,
+        anthropic_key=current_app.config["ANTHROPIC_API_KEY"],
+        model=current_app.config["ANTHROPIC_MODEL"],
+    ) if query else {}
+
+    results = search.search_places(
+        conn,
+        filters=filters,
+        list_ids=selected_lists or None,
+        has_media=has_media,
+        unvisited_only=unvisited,
+        min_lists=min_lists,
+        origin=origin,
+        tag_slugs=selected_tags or None,
+    )
+
+    return render_template(
+        "main/index.html",
+        query=query,
+        filters=filters,
+        results=results,
+        lists=search.all_lists(conn),
+        stats=search.library_stats(conn),
+        selected_lists=selected_lists,
+        selected_tags=selected_tags,
+        tag_groups=tags.grouped_tags(conn),
+        has_media=has_media,
+        unvisited=unvisited,
+        hits_only=min_lists > 1,
+        near_me=near_me,
+    )
+
+
+@main_bp.route("/import/", methods=["GET", "POST"])
+def import_screen():
+    """
+    Shows the import screen and runs an import when the form is posted.
+
+    Returns:
+        str: Rendered HTML for the import screen
+    """
+    conn = get_db()
+    import_dir = Path(current_app.config["IMPORT_DIR"])
+    import_dir.mkdir(parents=True, exist_ok=True)
+
+    results = None
+    if request.method == "POST":
+        results = importers.import_directory(conn, import_dir)
+
+    patterns = ("*.csv", "*.json", "*.geojson", "*.kml", "*.kmz")
+    waiting = sorted(p.name for pattern in patterns for p in import_dir.glob(pattern))
+
+    return render_template(
+        "main/import.html",
+        import_dir=str(import_dir),
+        waiting=waiting,
+        results=results,
+        lists=search.all_lists(conn),
+        stats=search.library_stats(conn),
+    )
+
+
+# ========================================================================
+#   Actions
+# ========================================================================
+
+@main_bp.route("/places/<int:place_id>/visit/", methods=["POST"])
+def log_visit(place_id):
+    """
+    Records a visit to a place, which feeds the passport and the
+    never-visited filter.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where the request came from
+    """
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO visits (place_id, visited_on, note) "
+        "VALUES (?, date('now'), ?)",
+        (place_id, (request.form.get("note") or "").strip() or None),
+    )
+    conn.commit()
+
+    return redirect(request.referrer or url_for("main.index"))
+
+
+@main_bp.route("/capture/", methods=["GET", "POST"])
+def capture():
+    """
+    Receives a link shared into the app from a phone share sheet.
+
+    On Android the installed PWA registers as a share target, so a reel
+    or video can be sent here directly. On iPhone there is no share
+    target API, so an iOS Shortcut posts the same fields to this route.
+    Either way the link lands in an Inbox list for you to name later.
+
+    Returns:
+        str: Rendered confirmation screen
+    """
+    conn = get_db()
+
+    payload = request.form if request.method == "POST" else request.args
+    shared_url = (payload.get("url") or "").strip()
+    shared_text = (payload.get("text") or "").strip()
+    shared_title = (payload.get("title") or "").strip()
+
+    # Android often puts the link inside the text field rather than url
+    if not shared_url and shared_text:
+        found = importers.URL_RE.search(shared_text)
+        if found:
+            shared_url = found.group(0)
+
+    saved = None
+    if shared_url:
+        record = importers.build_record(
+            name=shared_title or "Untitled capture",
+            note=shared_text or shared_url,
+        )
+
+        # The shared link is the media source, not a Google Maps link
+        record["media_url"] = shared_url
+        record["media_kind"] = importers.classify_media_url(shared_url)
+
+        list_id = importers.upsert_list(conn, "Inbox", "saved_list", "share sheet")
+        importers.write_records(conn, [record], list_id)
+        saved = record
+
+    return render_template("main/capture.html", saved=saved,
+                           shared_url=shared_url)
+
+
+# ========================================================================
+#   JSON endpoints
+# ========================================================================
+
+@main_bp.route("/api/stats/")
+def api_stats():
+    """
+    Returns headline library counts as JSON.
+
+    Returns:
+        Response: JSON stats payload
+    """
+    return jsonify(search.library_stats(get_db()))
+
+
+@main_bp.route("/api/parse/")
+def api_parse():
+    """
+    Exposes the query parser so you can see how a search was interpreted.
+
+    Returns:
+        Response: JSON filter payload
+    """
+    query = (request.args.get("q") or "").strip()
+    return jsonify(
+        search.parse_query(
+            query,
+            anthropic_key=current_app.config["ANTHROPIC_API_KEY"],
+            model=current_app.config["ANTHROPIC_MODEL"],
+        )
+    )

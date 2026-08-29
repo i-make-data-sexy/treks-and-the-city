@@ -1,0 +1,266 @@
+{% extends "main/base.html" %}
+
+{% block title %}Map · Treks and the City{% endblock %}
+{% block page_kind %}map{% endblock %}
+{% block heading %}Map{% endblock %}
+{% block tagline %}Judge each place by where it actually is{% endblock %}
+
+{% block content %}
+<form class="search-form" method="get" action="{{ url_for('tagging.map_view') }}">
+    <div class="wrap">
+        <div class="search-row">
+            <input class="search-input" type="search" name="q" value="{{ query }}"
+                   placeholder="filter by name or note" enterkeyhint="search">
+            <button class="search-button" type="submit">Go</button>
+        </div>
+
+        {# Active filters stay visible outside the dropdown, so what is
+           applied is never hidden behind a closed disclosure #}
+        {% set active_lists = all_lists | selectattr('id', 'in', selected_lists) | list %}
+        {% set active_tags = [] %}
+        {% for group in tag_groups %}{% for tag in group.tags %}
+        {% if tag.slug in selected_tags %}{% set _ = active_tags.append(tag) %}{% endif %}
+        {% endfor %}{% endfor %}
+
+        <div class="filter-group">
+        <div class="filter-head">
+            <p class="filter-label"
+               data-tip="Pick lists or tags to narrow what you see. Choosing several requires a place to match all of them.">Include</p>
+
+            <details class="filter-dropdown" data-filter-dropdown
+                     {{ 'open' if request.args.get('open') else '' }}>
+                <summary>
+                    {%- if active_lists or active_tags -%}
+                    {{ active_lists | length + active_tags | length }} selected
+                    {%- else -%}
+                    All places
+                    {%- endif -%}
+                </summary>
+
+                <div class="dropdown-panel">
+                    <input type="search" class="search-input dropdown-search"
+                           placeholder="filter this list" autocomplete="off"
+                           data-dropdown-search>
+
+                    <div class="dropdown-scroll">
+                        {% set used_tags = [] %}
+                        {% for group in tag_groups %}{% for tag in group.tags %}
+                        {% if available.tags.get(tag.slug) or tag.slug in selected_tags %}
+                        {% set _ = used_tags.append(tag) %}{% endif %}
+                        {% endfor %}{% endfor %}
+
+                        {% if used_tags %}
+                        <p class="shelf-title">Tags</p>
+                        {% else %}
+                        <p class="dropdown-empty">No tags applied yet. Tag some
+                           places and they will show up here as filters.</p>
+                        {% endif %}
+
+                        {% for group in tag_groups %}
+                        {% set shown = [] %}
+                        {% for tag in group.tags %}
+                        {% if available.tags.get(tag.slug) or tag.slug in selected_tags %}
+                        {% set _ = shown.append(tag) %}{% endif %}
+                        {% endfor %}
+                        {% if shown %}
+                        <p class="dropdown-group">{{ group.name }}</p>
+                        {% for tag in shown %}
+                        <label class="dropdown-row" data-label="{{ tag.name }}">
+                            <input type="checkbox" name="tag" value="{{ tag.slug }}"
+                                   {{ 'checked' if tag.slug in selected_tags else '' }}>
+                            <span>{{ tag.name }}</span>
+                            <span class="dropdown-count">{{ available.tags.get(tag.slug, 0) }}</span>
+                        </label>
+                        {% endfor %}
+                        {% endif %}
+                        {% endfor %}
+
+                        {% set shown_lists = [] %}
+                        {% for lst in all_lists %}
+                        {% if available.lists.get(lst.id) or lst.id in selected_lists %}
+                        {% set _ = shown_lists.append(lst) %}{% endif %}
+                        {% endfor %}
+
+                        {% if shown_lists %}
+                        <p class="shelf-title">Lists</p>
+                        {% for lst in shown_lists %}
+                        <label class="dropdown-row" data-label="{{ lst.name }}">
+                            <input type="checkbox" name="list" value="{{ lst.id }}"
+                                   {{ 'checked' if lst.id in selected_lists else '' }}>
+                            <span>{{ lst.name }}</span>
+                            <span class="dropdown-count">{{ available.lists.get(lst.id, 0) }}</span>
+                        </label>
+                        {% endfor %}
+                        {% endif %}
+
+                        {% set hidden_lists = all_lists | length - shown_lists | length %}
+                        {% if hidden_lists and selected_exclusions %}
+                        <p class="dropdown-empty">{{ hidden_lists }} more
+                           {{ 'list' if hidden_lists == 1 else 'lists' }} have nothing
+                           left once your Exclude filters are applied, so they are
+                           not offered.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="dropdown-actions">
+                        <button class="action primary" type="submit">Apply</button>
+                        <a class="action" href="{{ url_for('tagging.map_view',
+                           show_removed='1' if show_excluded else '',
+                           exclude=selected_exclusions) }}">Clear all</a>
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        {% if active_lists or active_tags %}
+        <div class="chips">
+            {% for tag in active_tags %}
+            <a class="chip is-active-green"
+               data-tip="Tag. Click to stop filtering by {{ tag.name }}."
+               href="{{ url_for('tagging.map_view', q=query, list=selected_lists,
+                                show_removed='1' if show_excluded else '',
+                                exclude=selected_exclusions,
+                                tag=selected_tags | reject('equalto', tag.slug) | list) }}">
+                {{ tag.name }} &times;
+            </a>
+            {% endfor %}
+            {% for lst in active_lists %}
+            <a class="chip is-active"
+               data-tip="Saved list. Click to stop filtering by {{ lst.name }}."
+               href="{{ url_for('tagging.map_view', q=query, tag=selected_tags,
+                                show_removed='1' if show_excluded else '',
+                                exclude=selected_exclusions,
+                                list=selected_lists | reject('equalto', lst.id) | list) }}">
+                {{ lst.name }} &times;
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        </div>
+
+        <div class="filter-group">
+        <p class="filter-label filter-label-out"
+           data-tip="Drops places matching any of these, whatever else they match. Applied after the Include filters above.">Exclude</p>
+
+        <div class="chips">
+            {% for ex in exclusions %}
+            <a class="chip chip-exclude {{ 'is-active-out' if ex.slug in selected_exclusions else '' }}"
+               data-tip="{{ ex.tip }}"
+               href="{{ url_for('tagging.map_view', q=query, list=selected_lists,
+                                tag=selected_tags,
+                                show_removed='1' if show_excluded else '',
+                                exclude=(selected_exclusions | reject('equalto', ex.slug) | list)
+                                        if ex.slug in selected_exclusions
+                                        else (selected_exclusions + [ex.slug])) }}">
+                {{ ex.name }}
+            </a>
+            {% endfor %}
+        </div>
+        </div>
+    </div>
+</form>
+
+<main class="wrap" data-mapview>
+
+    {% if markers %}
+    <script type="application/json" id="map-data">{{ markers | tojson }}</script>
+    <div id="list-map" class="list-map"></div>
+    {% endif %}
+
+    <div class="map-bar">
+        <p class="map-counts"
+           {% if excluded_by_filter %}data-extra="{{ excluded_by_filter }} filtered out"{% endif %}
+           data-tip="In: drawn as a pin. Out: removed by you, still listed but greyed. No pin: no confirmed location, so nothing to draw yet.">
+            <span data-in>{{ stats.drawn }}</span> in
+            {%- if show_excluded %}
+            &middot; <span data-out>{{ stats.excluded }}</span> removed
+            {%- else %}<span data-out hidden>{{ stats.excluded }}</span>{% endif %}
+            {%- if stats.unmapped %} &middot; {{ stats.unmapped }} with no pin{% endif %}
+            {%- if excluded_by_filter %}
+            <span class="filtered-out">&middot; {{ excluded_by_filter }} filtered out</span>
+            {%- endif %}
+            {%- if hit_cap %}
+            <span class="filtered-out">&middot; showing the first 5000, narrow the filters</span>
+            {%- endif %}
+        </p>
+        <div class="bucket-tools">
+            {% if removed_count or show_excluded %}
+            <a class="action {{ 'is-quiet' if show_excluded else '' }}"
+               data-tip="{{ 'Showing the places you removed, greyed out, so you can put one back. Click to hide them again.'
+                            if show_excluded
+                            else 'Look back at the places you removed, so you can put one back.' }}"
+               href="{{ url_for('tagging.map_view', q=query, list=selected_lists,
+                                tag=selected_tags, exclude=selected_exclusions,
+                                show_removed='' if show_excluded else '1') }}">
+                {{ 'Back to work' if show_excluded
+                   else 'Review ' ~ removed_count ~ ' removed' }}
+            </a>
+            {% endif %}
+            <button type="button" class="action" data-bulk="0"
+                    data-tip="Puts back every place matching the filters above. Affects only what you can see right now.">Include all shown</button>
+            <button type="button" class="action" data-bulk="1"
+                    data-tip="Removes every place matching the filters above. Affects only what you can see right now, and each one can be put back.">Exclude all shown</button>
+        </div>
+    </div>
+
+    {% for place in places %}
+    <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
+             id="place-{{ place.id }}" data-place-id="{{ place.id }}"
+             {% if place.trusted %}data-has-pin="1"{% endif %}>
+
+        <div class="place-head">
+            <h3>{{ place.name }}{% if place.original_name %}
+                <span class="was-called"
+                      data-tip="You saved this as {{ place.original_name }}. It was renamed when you confirmed the match.">you saved it as {{ place.original_name }}</span>
+                {% endif %}</h3>
+            <button type="button" class="toggle-inout" data-toggle-place
+                    aria-pressed="{{ 'false' if place.excluded else 'true' }}"
+                    title="{{ 'Put this place back' if place.excluded
+                              else 'Remove this place from the app' }}">
+                <span class="inout-label">{{ 'Put back' if place.excluded else 'Remove' }}</span>
+            </button>
+        </div>
+
+        <p class="why">
+            {%- if place.address %}{{ place.address }}
+            {%- elif not place.trusted %}no confirmed location yet{% endif %}
+        </p>
+
+        <div class="badges">
+            {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
+            {% for name in place.hidden_lists %}
+            <span class="badge list is-hidden-list"
+                  data-tip="This place is also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
+            {% endfor %}
+            {% for tag in place.tags %}<span class="badge tag">{{ tag }}</span>{% endfor %}
+            {% if place.media_kind %}<span class="badge media">{{ place.media_kind }}</span>{% endif %}
+            {% if not place.trusted %}<span class="badge"
+                  data-tip="No confirmed location. Either the lookup found nothing, or what it found did not match well enough to trust.">no pin</span>{% endif %}
+        </div>
+
+        {% if place.note %}<p class="note">{{ place.note|truncate(170)|linkify }}</p>{% endif %}
+
+        <div class="card-actions">
+            {% if place.trusted %}
+            <button type="button" class="action" data-focus-pin
+                    data-tip="Zooms the map to this place and opens its pin.">Show on map</button>
+            {% set link = maps_link(place) %}
+            {% if link %}
+            <a class="action" href="{{ link }}" target="_blank" rel="noopener"
+               data-tip="Opens the actual place in Google Maps, with its name and your saved note, rather than a bare pin.">Open in Maps</a>
+            {% endif %}
+            {% endif %}
+            <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}"
+               data-tip="Opens the tagging screen for this one place.">Tags</a>
+        </div>
+    </article>
+    {% else %}
+    <div class="empty">
+        <div class="big">&#128269;</div>
+        <h2>Nothing matches those filters</h2>
+        <p>Loosen a filter, or clear them to see everything.</p>
+    </div>
+    {% endfor %}
+</main>
+{% endblock %}

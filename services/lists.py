@@ -1,0 +1,367 @@
+"""
+List inclusion, and the guesswork behind the list picker.
+
+Eighty lists is a lot to sort by hand, so the picker pre-sorts them into
+three buckets and pre-ticks a sensible starting state. Every guess is a
+checkbox you can override, and nothing is ever deleted. Excluding a list
+hides it from the filter chips, keeps its places out of the tagging queue,
+and drops them from search results, while leaving every row intact.
+"""
+
+import json
+import re
+from pathlib import Path
+
+# Tokens that mark a list as local to the New York area
+LOCAL_TOKENS = [
+    "nyc", "new york", "manhattan", "brooklyn", "queens", "bronx",
+    "staten", "nj", "new jersey", "bayonne", "hoboken", "jersey city",
+    "mt arlington", "long island",
+]
+
+# Places that are clearly somewhere else, plus the giveaway word "trip"
+TRAVEL_TOKENS = [
+    "trip", "athens", "atlantic city", "augusta", "boise", "boston",
+    "copenhagen", "dublin", "germany", "kerrville", "london", "ocean city",
+    "paris", "philly", "philadelphia", "poconos", "seattle", "vegas",
+    "phoenix", "ct ", "connecticut", "texas", "tx ",
+]
+
+# Lists that are records or logistics rather than places to go
+# Outing lists whose names would otherwise trip a utility token
+OUTING_TOKENS = ["hiking", "restroom", "favorite places", "want to go",
+                 "picnic", "bucket list", "vegan"]
+
+UTILITY_TOKENS = [
+    "church", "family", "friends", "work", "medical", "move", "services",
+    "transportation", "images", "screenshots", "former address", "con edison",
+    "jobs", "grocery", "necessities", "seo week", "childhood", "history",
+    "remote work",
+]
+
+
+def classify(name):
+    """
+    Guesses which bucket a list belongs in.
+
+    Args:
+        name (str): The list name
+
+    Returns:
+        str: One of local, travel, or utility
+    """
+    lowered = " " + (name or "").lower() + " "
+
+    def hit(tokens):
+        return any(re.search(r"\b" + re.escape(t.strip()), lowered)
+                   for t in tokens)
+
+    # An outing name beats every other signal. "Public Restrooms" is a
+    # place you go, even though "restroom" reads as logistics.
+    if hit(OUTING_TOKENS):
+        return "local" if hit(LOCAL_TOKENS) else "unsorted"
+
+    # Local wins over travel, since "NYC Attractions" is not a trip
+    if hit(LOCAL_TOKENS):
+        return "utility" if hit(UTILITY_TOKENS) else "local"
+
+    if hit(TRAVEL_TOKENS):
+        return "travel"
+
+    if hit(UTILITY_TOKENS):
+        return "utility"
+
+    # Anything I cannot place goes to its own bucket and stays included.
+    # Guessing "exclude" here would have quietly dropped 146 vegan places
+    # and 39 hiking trails, and losing your data to my guess is the one
+    # outcome worth designing against.
+    return "unsorted"
+
+
+BUCKETS = [
+    {
+        "slug": "local",
+        "name": "Local",
+        "blurb": "Your New York and New Jersey lists. Ticked for you, since "
+                 "these are the outings the app is for.",
+        "default_included": True,
+    },
+    {
+        "slug": "travel",
+        "name": "Other cities and countries",
+        "blurb": "Trips and destinations somewhere else. Unticked for you, "
+                 "though tick any you still want on hand.",
+        "default_included": False,
+    },
+    {
+        "slug": "utility",
+        "name": "Records and logistics",
+        "blurb": "Addresses, appointments, and admin rather than places to "
+                 "go. Unticked for you, but worth a glance since these are "
+                 "a guess from the list name.",
+        "default_included": False,
+    },
+    {
+        "slug": "unsorted",
+        "name": "I could not tell",
+        "blurb": "The name told me nothing either way, so these are ticked "
+                 "rather than risk dropping something real. Untick what does "
+                 "not belong.",
+        "default_included": True,
+    },
+]
+
+
+def picker_buckets(conn):
+    """
+    Returns every list sorted into its bucket, ready for the picker.
+
+    A list that has already been decided keeps that decision. Only lists
+    you have never sorted fall back to the bucket default, so revisiting
+    the picker never quietly undoes your choices.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list: Bucket dicts, each holding its lists
+    """
+    decided = {
+        row["id"] for row in conn.execute(
+            "SELECT id FROM lists WHERE decided = 1"
+        )
+    }
+
+    buckets = {b["slug"]: dict(b, lists=[], count=0) for b in BUCKETS}
+
+    for row in conn.execute(
+        """
+        SELECT l.id, l.name, l.archived,
+               COUNT(pl.place_id) AS place_count,
+               GROUP_CONCAT(pl.place_id) AS place_ids
+          FROM lists l LEFT JOIN place_lists pl ON pl.list_id = l.id
+         GROUP BY l.id ORDER BY l.name COLLATE NOCASE
+        """
+    ):
+        entry = dict(row)
+        entry["place_ids"] = entry["place_ids"] or ""
+        bucket = buckets[classify(entry["name"])]
+
+        entry["included"] = (not entry["archived"] if entry["id"] in decided
+                             else bucket["default_included"])
+        bucket["lists"].append(entry)
+        bucket["count"] += entry["place_count"]
+
+    return [buckets[b["slug"]] for b in BUCKETS]
+
+
+# Your list choices are also written here, keyed by list name rather than
+# by row id, so they survive a re-import, a schema change, or the database
+# being rebuilt from scratch. Losing this work three times is what put it
+# here, and the file is plain JSON you can read or edit yourself.
+SELECTIONS_FILE = "list_selections.json"
+
+
+def selections_path(conn):
+    """
+    Works out where the selections backup lives, beside the database.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        Path: Location of the selections file
+    """
+    row = conn.execute("PRAGMA database_list").fetchone()
+    db_path = Path(row[2]) if row and row[2] else Path("data/places.db")
+    return db_path.parent / SELECTIONS_FILE
+
+
+def write_selections(conn):
+    """
+    Saves the current include or exclude choice for every list.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        None
+    """
+    picks = {
+        row["name"]: not row["archived"]
+        for row in conn.execute(
+            "SELECT name, archived FROM lists WHERE decided = 1"
+        )
+    }
+
+    try:
+        path = selections_path(conn)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(picks, indent=2, sort_keys=True) + "\n")
+    except OSError:
+        # A backup failing must never take the app down with it
+        pass
+
+
+def restore_selections(conn):
+    """
+    Reapplies saved choices to any list that has not been decided yet.
+
+    Runs on boot. It only fills in undecided lists, so a choice you have
+    made in this database always beats the file.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many lists were restored
+    """
+    path = selections_path(conn)
+
+    if not path.exists():
+        return 0
+
+    try:
+        picks = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return 0
+
+    restored = 0
+    for name, included in picks.items():
+        cursor = conn.execute(
+            "UPDATE lists SET archived = ?, decided = 1"
+            " WHERE name = ? AND decided = 0",
+            (0 if included else 1, name),
+        )
+        restored += cursor.rowcount
+
+    if restored:
+        conn.commit()
+
+    return restored
+
+
+def save_picks(conn, included_ids):
+    """
+    Records which lists are in and which are out.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        included_ids (set): Ids of the lists to keep included
+
+    Returns:
+        dict: Counts of lists included and excluded
+    """
+    rows = conn.execute("SELECT id FROM lists").fetchall()
+
+    for row in rows:
+        keep = row["id"] in included_ids
+        conn.execute(
+            "UPDATE lists SET archived = ?, decided = 1 WHERE id = ?",
+            (0 if keep else 1, row["id"]),
+        )
+
+    conn.commit()
+    write_selections(conn)
+
+    return {"included": len(included_ids),
+            "excluded": len(rows) - len(included_ids)}
+
+
+def inclusion_stats(conn):
+    """
+    Returns how much of the library is currently in scope.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        dict: Counts of included lists and the places they reach
+    """
+    lists_in = conn.execute(
+        "SELECT COUNT(*) FROM lists WHERE archived = 0"
+    ).fetchone()[0]
+    lists_all = conn.execute("SELECT COUNT(*) FROM lists").fetchone()[0]
+
+    places_in = conn.execute(
+        """
+        SELECT COUNT(*) FROM places p
+         WHERE EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                        WHERE pl.place_id = p.id AND l.archived = 0)
+        """
+    ).fetchone()[0]
+    places_all = conn.execute("SELECT COUNT(*) FROM places").fetchone()[0]
+
+    return {"lists_in": lists_in, "lists_all": lists_all,
+            "places_in": places_in, "places_all": places_all,
+            "decided": bool(conn.execute(
+                "SELECT COUNT(*) FROM lists WHERE decided = 1").fetchone()[0])}
+
+
+def rename_list(conn, list_id, new_name, description=None):
+    """
+    Renames a list, and carries its saved include or exclude choice across.
+
+    Renaming matters because a list shared with you cannot be renamed in
+    Google Maps at all, so the name you are stuck with there is the name
+    you are stuck with everywhere until now.
+
+    The selections backup is keyed by name, so a rename would orphan the
+    choice you made about this list. That is moved here rather than left
+    to be silently lost on the next boot.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        list_id (int): The list row id
+        new_name (str): The name to use from now on
+        description (str): A blurb, or None to leave it alone
+
+    Returns:
+        dict: The old and new names, or an error
+    """
+    row = conn.execute(
+        "SELECT name, original_name, archived FROM lists WHERE id = ?", (list_id,)
+    ).fetchone()
+
+    if not row:
+        return {"error": "No such list"}
+
+    new_name = (new_name or "").strip()
+
+    if not new_name:
+        return {"error": "A list needs a name"}
+
+    clash = conn.execute(
+        "SELECT id FROM lists WHERE name = ? COLLATE NOCASE AND id != ?",
+        (new_name, list_id),
+    ).fetchone()
+
+    if clash:
+        return {"error": f"You already have a list called {new_name!r}"}
+
+    old_name = row["name"]
+    original = row["original_name"] or old_name
+
+    conn.execute(
+        "UPDATE lists SET name = ?, original_name = ?, description = COALESCE(?, description)"
+        " WHERE id = ?",
+        (new_name, original, description, list_id),
+    )
+    conn.commit()
+
+    # Move the saved choice onto the new key so a rename does not lose it
+    path = selections_path(conn)
+
+    if path.exists():
+        try:
+            picks = json.loads(path.read_text())
+            if old_name in picks:
+                picks[new_name] = picks.pop(old_name)
+                path.write_text(json.dumps(picks, indent=2, sort_keys=True) + "\n")
+        except (OSError, ValueError):
+            # A backup that cannot be rewritten is not worth failing the
+            # rename over, and write_selections will rebuild it anyway
+            pass
+
+    write_selections(conn)
+    return {"was": old_name, "now": new_name, "original": original}

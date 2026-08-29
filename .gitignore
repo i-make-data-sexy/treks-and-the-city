@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+Icon?
+
+# The local index and your raw exports both stay off GitHub
+data/places.db
+data/imports/
+logs/

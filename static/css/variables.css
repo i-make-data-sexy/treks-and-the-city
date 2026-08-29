@@ -1,0 +1,59 @@
+/* ========================================================================
+    Variables
+   ======================================================================== */
+:root {
+    /* ===============================
+         Text
+        ============================== */
+
+    --font-family-main: "EkMukta-Light", Helvetica, sans-serif;
+    --font-size-p: 17px;
+    --font-weight-normal: 300;
+    --font-weight-bold: 500;
+    --font-weight-bolder: 600;
+    --line-height-normal: 1.5;
+
+    /* Single knob for the whole heading scale */
+    --h1-size: clamp(26px, 6vw, 34px);
+
+    /* ===============================
+         Brand Colors
+        ============================== */
+
+    --color-brand-orange: #FFA500;
+    --color-brand-green: #8BB42D;
+    --color-brand-blue: #0273BE;
+    --color-brand-fuscia: #E90555;
+
+    /* A fuscia tint for text on the dark header. Full brand fuscia only
+       reaches 2.8:1 there, which fails legibility, so the brand colour is
+       kept for the active underline and the badges where it sits on its
+       own fill. This tint measures 5.05:1. */
+    --color-brand-fuscia-tint: #F27FAB;
+
+    --color-brand-orange-light: #FFC04D;
+    --color-brand-green-light: #A2C359;
+    --color-brand-blue-light: #4E9DD2;
+
+    /* ===============================
+         Neutrals
+        ============================== */
+
+    --color-text: #333;
+    --color-text-muted: #6b6b6b;
+    --color-border: #DEDEDE;
+    --color-surface: #ffffff;
+    --color-surface-sunken: #f7f7f7;
+
+    /* ===============================
+         Layout
+        ============================== */
+
+    --radius: 10px;
+    --gap: 12px;
+    --page-max: 720px;
+
+    /* Keeps content clear of the phone notch and home indicator */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+}

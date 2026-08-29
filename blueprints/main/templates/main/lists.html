@@ -1,0 +1,77 @@
+{% extends "main/base.html" %}
+
+{% block title %}Choose lists · Treks and the City{% endblock %}
+{% block heading %}Choose lists{% endblock %}
+{% block tagline %}Pick the lists the app should use{% endblock %}
+
+{% block content %}
+<form class="wrap" method="post" data-list-picker>
+
+    {% if request.args.get('renamed') %}
+    <p class="note added-note">Renamed to <strong>{{ request.args.get('renamed') }}</strong>.</p>
+    {% endif %}
+
+    <div class="picker-intro">
+        <p><strong>Ticked lists are in the app.</strong> They show up as filter
+           chips, feed the tagging queue, and appear in search results.</p>
+        <p>Unticked lists are hidden. Nothing is deleted, and you can come back
+           and change any of this later.</p>
+        <div class="bucket-tools">
+            <button type="button" class="action" data-all-global="1"
+                    data-tip="Ticks all {{ stats.lists_all }} lists across every group.">Tick all {{ stats.lists_all }}</button>
+            <button type="button" class="action" data-all-global="0"
+                    data-tip="Unticks everything, so you can start from nothing and tick only what you want.">Untick everything</button>
+        </div>
+    </div>
+
+    {% for bucket in buckets %}
+    <section class="picker-bucket">
+        <div class="bucket-head">
+            <h2>{{ bucket.name }}</h2>
+            <div class="bucket-tools">
+                <button type="button" class="action" data-all="1"
+                        data-tip="Ticks every list in this group only.">Tick all</button>
+                <button type="button" class="action" data-all="0"
+                        data-tip="Unticks every list in this group only.">Untick all</button>
+            </div>
+        </div>
+
+        <p class="note">{{ bucket.blurb }}</p>
+
+        <div class="picker-grid">
+            {% for lst in bucket.lists %}
+            <label class="picker-row {{ 'is-on' if lst.included else '' }}"
+                   data-place-ids="{{ lst.place_ids }}">
+                <input type="checkbox" name="include" value="{{ lst.id }}"
+                       {{ 'checked' if lst.included else '' }}>
+                <span class="picker-body">
+                    <span class="picker-name">{{ lst.name }}</span>
+                    <span class="picker-state">{{ 'in the app' if lst.included else 'hidden' }}</span>
+                </span>
+                <span class="picker-count"
+                      data-tip="{{ lst.place_count }} places on this list.">{{ lst.place_count }}</span>
+                <a class="picker-peek"
+                   data-tip="Rename this list or give it a description."
+                   href="{{ url_for('tagging.edit_list', list_id=lst.id) }}">edit</a>
+                <a class="picker-peek"
+                   data-tip="Opens this list on the map so you can see where its places actually are."
+                   href="{{ url_for('tagging.list_detail', list_id=lst.id) }}"
+                   title="See {{ lst.name }} on a map">map</a>
+            </label>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+
+    <div class="sticky-save">
+        <p class="save-summary" data-summary
+           data-tip="Counts each place once, even when it sits on several ticked lists, so this matches what search will show after you save.">
+            <span data-lists>{{ start_lists }}</span> of {{ stats.lists_all }} lists ticked, covering <span data-places-total>{{ start_places }}</span> places
+        </p>
+        <div class="tag-nav">
+            <button class="action primary" type="submit">Save</button>
+            <a class="action" href="{{ url_for('tagging.dashboard') }}">Cancel</a>
+        </div>
+    </div>
+</form>
+{% endblock %}

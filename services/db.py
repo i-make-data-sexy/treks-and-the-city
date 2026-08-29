@@ -1,0 +1,336 @@
+"""
+SQLite data layer for Treks and the City.
+
+Owns the connection helper and the schema. SQLite is used rather than
+Postgres so the whole app is a single portable file with no server to
+run. Every query lives behind a function here or in search.py, so the
+storage engine can be swapped later without touching the blueprints.
+"""
+
+import sqlite3
+from pathlib import Path
+
+from flask import current_app, g
+
+
+# ========================================================================
+#   Schema
+# ========================================================================
+
+SCHEMA = """
+-- A place saved on one or more lists, or discovered live and kept
+CREATE TABLE IF NOT EXISTS places (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    place_id        TEXT UNIQUE,          -- Google place_id once resolved
+    cid             TEXT,                 -- Legacy Google customer id from old URLs
+    name            TEXT NOT NULL,
+    note            TEXT,                 -- Your own note from the saved list
+    maps_url        TEXT,                 -- The Google Maps link Takeout gave us
+    media_url       TEXT,                 -- Reel or video URL pulled out of the note
+    media_kind      TEXT,                 -- youtube, instagram, tiktok, facebook, other
+    address         TEXT,
+    lat             REAL,
+    lng             REAL,
+    saved_at        TEXT,                 -- When you saved it, where Takeout provides it
+    resolved_name   TEXT,                 -- The name Google returned for the lookup
+    match_score     REAL,                 -- How well that matched your saved name
+    duplicate_of    INTEGER,              -- Set when another row already holds this place id
+    review_status   TEXT,                 -- accepted or rejected, once you have looked
+    excluded        INTEGER NOT NULL DEFAULT 0,  -- Dropped by you from the map view
+    original_name   TEXT,                 -- The name you saved, kept when you rename
+    business_status TEXT,                 -- OPERATIONAL, CLOSED_TEMPORARILY, CLOSED_PERMANENTLY
+    status_checked_at TEXT,               -- When we last asked Google
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- One row per saved list or custom My Map
+CREATE TABLE IF NOT EXISTS lists (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    name            TEXT NOT NULL,
+    kind            TEXT NOT NULL DEFAULT 'saved_list',  -- saved_list or my_map
+    source_file     TEXT,
+    description     TEXT,   -- The list's own blurb, from the export preamble
+    original_name   TEXT,   -- The name Takeout gave it, kept when you rename
+    archived        INTEGER NOT NULL DEFAULT 0,  -- Hidden from chips and the tagging queue
+    decided         INTEGER NOT NULL DEFAULT 0,  -- Whether you have sorted it in the picker
+
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (name, kind)
+);
+
+-- A place can live on several lists, which is a signal in its own right
+CREATE TABLE IF NOT EXISTS place_lists (
+    place_id        INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
+    list_id         INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+    PRIMARY KEY (place_id, list_id)
+);
+
+-- Fields the LLM fills in that Google never gave us
+CREATE TABLE IF NOT EXISTS enrichment (
+    place_id        INTEGER PRIMARY KEY REFERENCES places(id) ON DELETE CASCADE,
+    primary_type    TEXT,                 -- museum, restaurant, park, bar, shop
+    price_amount    REAL,                 -- Real admission or entree price in dollars
+    price_level     INTEGER,              -- Google 1 to 4, kept for coarse sorting
+    vibe_tags       TEXT,                 -- Comma separated: creative, weird, quiet
+    indoor          INTEGER,              -- 1 indoor, 0 outdoor, NULL unknown
+    time_needed     INTEGER,              -- Typical visit length in minutes
+    kid_friendly    INTEGER,
+    summary         TEXT,
+    enriched_at     TEXT
+);
+
+-- Dish level index so "bone marrow" is a local lookup, not a web search
+CREATE TABLE IF NOT EXISTS dishes (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    place_id        INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
+    dish            TEXT NOT NULL,
+    mention_count   INTEGER NOT NULL DEFAULT 1,
+    UNIQUE (place_id, dish)
+);
+
+-- The passport. One row each time you actually go somewhere.
+CREATE TABLE IF NOT EXISTS visits (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    place_id        INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
+    visited_on      TEXT NOT NULL,
+    note            TEXT,
+    rating          INTEGER
+);
+
+-- The tag vocabulary, seeded from taxonomy.json
+CREATE TABLE IF NOT EXISTS tags (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug            TEXT NOT NULL UNIQUE,   -- water-view
+    name            TEXT NOT NULL,          -- water view
+    tag_group       TEXT NOT NULL,          -- Which shelf it sits on in the UI
+    group_slug      TEXT NOT NULL,
+    color           TEXT,
+    implies         TEXT,                   -- Comma separated slugs applied with it
+    sort_order      INTEGER NOT NULL DEFAULT 0
+);
+
+-- Which tags are on which place. Source records whether you picked it or
+-- whether it came in from a bulk action, so a bad bulk apply can be undone
+-- without touching anything you tagged by hand.
+CREATE TABLE IF NOT EXISTS place_tags (
+    place_id        INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
+    tag_id          INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+    source          TEXT NOT NULL DEFAULT 'manual',   -- manual, bulk, implied
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (place_id, tag_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_place_tags_tag ON place_tags(tag_id);
+CREATE INDEX IF NOT EXISTS idx_places_name ON places(name);
+CREATE INDEX IF NOT EXISTS idx_places_media ON places(media_url);
+CREATE INDEX IF NOT EXISTS idx_dishes_dish ON dishes(dish);
+
+-- Full text search across the name, your note, and the LLM summary.
+-- Deliberately not a contentless table, since those cannot be deleted
+-- from on older SQLite builds and re-importing has to rewrite rows.
+CREATE VIRTUAL TABLE IF NOT EXISTS places_fts USING fts5(
+    name,
+    note,
+    summary
+);
+"""
+
+
+# ========================================================================
+#   Connection handling
+# ========================================================================
+
+def _apply_pragmas(conn):
+    """
+    Applies the connection settings every caller needs.
+
+    Write-ahead logging is the important one. Without it, a background
+    script holding a write lock blocks the web app entirely, so running
+    the resolver takes the app down. WAL lets one writer and many readers
+    work at once, and the busy timeout makes a competing write wait its
+    turn rather than failing instantly.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        None
+    """
+    # Cascades are relied on throughout, and SQLite disables them by default
+    conn.execute("PRAGMA foreign_keys = ON")
+
+    # Wait for a busy database rather than failing instantly. Set before
+    # anything that could contend, so the rest of this function benefits.
+    conn.execute("PRAGMA busy_timeout = 15000")
+
+    # Switching journal mode needs a brief exclusive lock, so a script
+    # mid-write can block it. Once the database is already in WAL this is
+    # a no-op, and failing to set it is never worth refusing to start over.
+    try:
+        current = conn.execute("PRAGMA journal_mode").fetchone()[0]
+        if (current or "").lower() != "wal":
+            conn.execute("PRAGMA journal_mode = WAL")
+    except sqlite3.OperationalError:
+        pass
+
+    try:
+        conn.execute("PRAGMA synchronous = NORMAL")
+    except sqlite3.OperationalError:
+        pass
+
+
+def get_db():
+    """
+    Returns the request-scoped SQLite connection, opening it if needed.
+
+    Returns:
+        sqlite3.Connection: Connection with row access by column name
+    """
+    if "db" not in g:
+        path = Path(current_app.config["DATABASE_PATH"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        g.db = sqlite3.connect(str(path), timeout=15)
+        g.db.row_factory = sqlite3.Row
+
+        _apply_pragmas(g.db)
+
+    return g.db
+
+
+def close_db(exc=None):
+    """
+    Closes the request-scoped connection at the end of the request.
+
+    Args:
+        exc (Exception): Exception that ended the request, if any
+
+    Returns:
+        None
+    """
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+
+def connect_standalone(database_path):
+    """
+    Opens a connection outside a Flask request, for CLI scripts.
+
+    Args:
+        database_path (str): Filesystem path to the SQLite database
+
+    Returns:
+        sqlite3.Connection: Connection with row access by column name
+    """
+    path = Path(database_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(path), timeout=15)
+    conn.row_factory = sqlite3.Row
+    _apply_pragmas(conn)
+    return conn
+
+
+def init_schema(conn):
+    """
+    Creates every table and index if they do not already exist.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        None
+    """
+    conn.executescript(SCHEMA)
+    conn.commit()
+
+    # Bring an older database up to the current shape rather than needing
+    # it to be deleted and rebuilt
+    migrate_schema(conn)
+
+
+# Columns added to a table after a database already exists. CREATE TABLE
+# IF NOT EXISTS silently does nothing to an existing table, so a new column
+# has to be ALTERed on. Without this, adding a column means deleting the
+# database, which throws away every list choice and every tag in it.
+EXPECTED_COLUMNS = {
+    "lists": {
+        "description": "TEXT",
+        "original_name": "TEXT",
+        "archived": "INTEGER NOT NULL DEFAULT 0",
+        "decided": "INTEGER NOT NULL DEFAULT 0",
+    },
+    "places": {
+        "cid": "TEXT",
+        "resolved_name": "TEXT",
+        "match_score": "REAL",
+        "duplicate_of": "INTEGER",
+        "review_status": "TEXT",
+        "excluded": "INTEGER NOT NULL DEFAULT 0",
+        "original_name": "TEXT",
+        "business_status": "TEXT",
+        "status_checked_at": "TEXT",
+        "media_url": "TEXT",
+        "media_kind": "TEXT",
+        "saved_at": "TEXT",
+    },
+    "enrichment": {
+        "summary": "TEXT",
+        "time_needed": "INTEGER",
+        "kid_friendly": "INTEGER",
+    },
+    "place_tags": {
+        "source": "TEXT NOT NULL DEFAULT 'manual'",
+    },
+}
+
+
+def migrate_schema(conn):
+    """
+    Adds any column the code expects that an older database is missing.
+
+    This is what makes the database durable across code changes. Every
+    column added here is nullable or carries a default, so an existing row
+    stays valid and nothing already in the database is disturbed.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list: Descriptions of the columns that were added
+    """
+    added = []
+
+    for table, columns in EXPECTED_COLUMNS.items():
+        existing = {
+            row[1] for row in conn.execute(f"PRAGMA table_info({table})")
+        }
+
+        # A table that does not exist yet is handled by the schema script
+        if not existing:
+            continue
+
+        for name, definition in columns.items():
+            if name in existing:
+                continue
+
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+            added.append(f"{table}.{name}")
+
+    if added:
+        conn.commit()
+
+    return added
+
+
+def init_app(app):
+    """
+    Registers the connection teardown with the Flask app.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+    app.teardown_appcontext(close_db)

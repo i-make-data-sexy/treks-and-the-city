@@ -1,0 +1,765 @@
+"""
+Routes for the tagging dashboard.
+
+The tagging pass is bulk data entry, so these screens are built for speed.
+Bulk apply handles whole lists in one action, suggestions turn most places
+into a confirm rather than a decision, and toggles save over fetch so the
+page never reloads mid-pass.
+"""
+
+from urllib.parse import quote
+
+from flask import (Blueprint, current_app, jsonify, redirect, render_template,
+                   request, url_for)
+
+from services import (closures, lists, mapview, membership, resolver,
+                      search, suggest, tags)
+from services.db import get_db
+
+tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
+
+
+# ========================================================================
+#   Screens
+# ========================================================================
+
+@tagging_bp.route("/tags/")
+def dashboard():
+    """
+    Shows tagging progress, bulk actions, and the queue of untagged places.
+
+    Returns:
+        str: Rendered HTML for the tagging dashboard
+    """
+    conn = get_db()
+
+    queue = [
+        dict(row) for row in conn.execute(
+            """
+            SELECT p.id, p.name, p.note, p.media_kind,
+                   (SELECT GROUP_CONCAT(l.name, ' | ')
+                      FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                     WHERE pl.place_id = p.id) AS list_names
+              FROM places p
+             WHERE NOT EXISTS (SELECT 1 FROM place_tags pt
+                                WHERE pt.place_id = p.id)
+               AND EXISTS (SELECT 1 FROM place_lists pl
+                             JOIN lists l ON l.id = pl.list_id
+                            WHERE pl.place_id = p.id AND l.archived = 0)
+             ORDER BY p.name COLLATE NOCASE
+             LIMIT 60
+            """
+        )
+    ]
+
+    # Per list, what the whole list looks like it has in common
+    lists_out = []
+    for row in conn.execute(
+        """
+        SELECT l.id, l.name, l.kind,
+               COUNT(pl.place_id) AS place_count
+          FROM lists l LEFT JOIN place_lists pl ON pl.list_id = l.id
+         WHERE l.archived = 0
+         GROUP BY l.id
+         ORDER BY l.name COLLATE NOCASE
+        """
+    ):
+        entry = dict(row)
+        entry["suggested"] = suggest.suggest_for_list(conn, entry["id"])
+        entry["suggested_slugs"] = {s["slug"] for s in entry["suggested"]}
+        entry.update(tags.list_tag_state(conn, entry["id"]))
+        lists_out.append(entry)
+
+    return render_template(
+        "main/tags.html",
+        hidden_count=conn.execute(
+            "SELECT COUNT(*) FROM lists WHERE archived = 1"
+        ).fetchone()[0],
+        tag_added=request.args.get("tag_added"),
+        tag_error=request.args.get("tag_error"),
+        just_hid=request.args.get("hid"),
+        just_hid_name=request.args.get("name"),
+        progress=tags.tagging_progress(conn),
+        groups=tags.grouped_tags(conn),
+        vocabulary=tags.all_tags(conn),
+        queue=queue,
+        lists=lists_out,
+    )
+
+
+@tagging_bp.route("/tags/place/<int:place_id>/")
+def tag_place(place_id):
+    """
+    The tagging screen for one place, with suggestions surfaced first.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        str: Rendered HTML, or a redirect when the place is gone
+    """
+    conn = get_db()
+
+    row = conn.execute("SELECT * FROM places WHERE id = ?", (place_id,)).fetchone()
+    if not row:
+        return redirect(url_for("tagging.dashboard"))
+
+    place = dict(row)
+    place["lists"] = [
+        r["name"] for r in conn.execute(
+            "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+            " WHERE pl.place_id = ?", (place_id,)
+        )
+    ]
+
+    # The next place with no tags, so you can work straight down the pile
+    next_row = conn.execute(
+        """
+        SELECT p.id FROM places p
+         WHERE NOT EXISTS (SELECT 1 FROM place_tags pt WHERE pt.place_id = p.id)
+           AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                        WHERE pl.place_id = p.id AND l.archived = 0)
+           AND p.id != ?
+         ORDER BY p.name COLLATE NOCASE LIMIT 1
+        """,
+        (place_id,),
+    ).fetchone()
+
+    return render_template(
+        "main/tag_place.html",
+        place=place,
+        groups=tags.grouped_tags(conn, place_id),
+        suggestions=suggest.suggest_for_place(conn, place),
+        applied=tags.tags_for_place(conn, place_id),
+        next_id=next_row["id"] if next_row else None,
+        progress=tags.tagging_progress(conn),
+    )
+
+
+# ========================================================================
+#   Actions
+# ========================================================================
+
+@tagging_bp.route("/api/tags/toggle/", methods=["POST"])
+def api_toggle():
+    """
+    Turns one tag on or off for one place, saving immediately.
+
+    Returns:
+        Response: JSON carrying the new state and any implied tags
+    """
+    payload = request.get_json(silent=True) or request.form
+
+    try:
+        place_id = int(payload.get("place_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "A place id is required"}), 400
+
+    slug = (payload.get("slug") or "").strip()
+    if not slug:
+        return jsonify({"error": "A tag slug is required"}), 400
+
+    conn = get_db()
+    result = tags.toggle_tag(conn, place_id, slug)
+    result["progress"] = tags.tagging_progress(conn)
+
+    return jsonify(result)
+
+
+@tagging_bp.route("/api/tags/apply/", methods=["POST"])
+def api_apply_many():
+    """
+    Applies several tags to one place in a single request.
+
+    Returns:
+        Response: JSON listing what was applied, including implied tags
+    """
+    payload = request.get_json(silent=True) or request.form
+
+    try:
+        place_id = int(payload.get("place_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "A place id is required"}), 400
+
+    slugs = payload.get("slugs") or []
+    if isinstance(slugs, str):
+        slugs = [slugs]
+
+    conn = get_db()
+    applied = []
+
+    for slug in slugs:
+        applied.extend(tags.apply_tag(conn, place_id, slug))
+
+    return jsonify({
+        "applied": sorted(set(applied)),
+        "progress": tags.tagging_progress(conn),
+    })
+
+
+@tagging_bp.route("/tags/bulk/", methods=["POST"])
+def bulk():
+    """
+    Applies or removes a set of tags across every place on a list.
+
+    Returns:
+        Response: Redirect back to the dashboard
+    """
+    conn = get_db()
+
+    try:
+        list_id = int(request.form.get("list_id"))
+    except (TypeError, ValueError):
+        return redirect(url_for("tagging.dashboard"))
+
+    slugs = [s for s in request.form.getlist("slug") if s]
+
+    if request.form.get("undo"):
+        tags.undo_bulk(conn, list_id, slugs)
+    else:
+        tags.bulk_apply(conn, list_id, slugs)
+
+    return redirect(url_for("tagging.dashboard"))
+
+
+@tagging_bp.route("/lists/", methods=["GET", "POST"])
+def list_picker():
+    """
+    The screen for choosing which lists the app pays attention to.
+
+    Excluding a list never deletes anything. It drops the list from the
+    filter chips, keeps its places out of the tagging queue, and hides
+    them from search, all of which is reversible from this same screen.
+
+    Returns:
+        str: Rendered HTML, or a redirect after saving
+    """
+    conn = get_db()
+
+    if request.method == "POST":
+        included = {int(v) for v in request.form.getlist("include") if v.isdigit()}
+        lists.save_picks(conn, included)
+        return redirect(url_for("tagging.dashboard"))
+
+    buckets = lists.picker_buckets(conn)
+
+    # Render the running total server side too, so the bar never shows a
+    # zero before the script has counted the boxes
+    starting = [entry for bucket in buckets for entry in bucket["lists"]
+                if entry["included"]]
+
+    # Count each place once, even when it sits on several ticked lists
+    start_places = set()
+    for entry in starting:
+        start_places.update(i for i in entry["place_ids"].split(",") if i)
+
+    return render_template(
+        "main/lists.html",
+        buckets=buckets,
+        stats=lists.inclusion_stats(conn),
+        start_lists=len(starting),
+        start_places=len(start_places),
+    )
+
+
+@tagging_bp.route("/lists/<int:list_id>/")
+def list_detail(list_id):
+    """
+    One list on the map view, pre-filtered to it.
+
+    Args:
+        list_id (int): The list row id
+
+    Returns:
+        Response: Redirect into the map view filtered to this list
+    """
+    return redirect(url_for("tagging.map_view", list=list_id))
+
+
+def _old_list_detail(list_id):
+    """
+    Shows one list on a map, with its places underneath.
+
+    Places that have not been resolved to coordinates yet are listed
+    separately rather than silently left off the map, so the map never
+    quietly under-reports what is on the list.
+
+    Args:
+        list_id (int): The list row id
+
+    Returns:
+        str: Rendered HTML, or a redirect when the list is gone
+    """
+    conn = get_db()
+
+    row = conn.execute("SELECT * FROM lists WHERE id = ?", (list_id,)).fetchone()
+    if not row:
+        return redirect(url_for("tagging.list_picker"))
+
+    places = [
+        dict(entry) for entry in conn.execute(
+            """
+            SELECT p.*,
+                   (SELECT GROUP_CONCAT(t.name, ', ')
+                      FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
+                     WHERE pt.place_id = p.id
+                     ORDER BY t.sort_order) AS tag_names
+              FROM places p
+              JOIN place_lists pl ON pl.place_id = p.id
+             WHERE pl.list_id = ?
+             ORDER BY p.name COLLATE NOCASE
+            """,
+            (list_id,),
+        )
+    ]
+
+    # A doubtful match stays off the map until you have confirmed it, since
+    # a wrong pin sends you to a wrong address
+    def is_trusted(place):
+        return (place["lat"] is not None
+                and (place["review_status"] == "accepted"
+                     or (place["match_score"] or 0) >= 0.6))
+
+    mapped = [p for p in places if is_trusted(p)]
+    unmapped = [p for p in places if not is_trusted(p)]
+
+    # Everything the map needs, kept out of the template's markup
+    markers = [
+        {
+            "name": p["name"],
+            "lat": p["lat"],
+            "lng": p["lng"],
+            "note": (p["note"] or "")[:180],
+            "address": p["address"] or "",
+            "tags": p["tag_names"] or "",
+            "media": p["media_url"] or "",
+            "maps": p["maps_url"] or "",
+            "score": p["match_score"],
+        }
+        for p in mapped
+    ]
+
+    return render_template(
+        "main/list_detail.html",
+        list_row=dict(row),
+        places=places,
+        mapped=mapped,
+        unmapped=unmapped,
+        markers=markers,
+    )
+
+
+@tagging_bp.route("/map/")
+def map_view():
+    """
+    A filtered map with a card per place, each one includable or not.
+
+    Judging whether a place belongs is far easier as a pin than as a row
+    of text, which is the whole reason this screen exists.
+
+    Returns:
+        str: Rendered HTML for the map view
+    """
+    conn = get_db()
+
+    list_ids = [int(v) for v in request.args.getlist("list") if v.isdigit()]
+    tag_slugs = [t for t in request.args.getlist("tag") if t]
+    query = (request.args.get("q") or "").strip() or None
+    # Default to hiding what you removed. Seeing your own rejections on
+    # every pass is the wrong default; wanting to look back at them is the
+    # occasional case, so that is what the toggle is for.
+    show_excluded = request.args.get("show_removed") == "1"
+
+    exclude = [e for e in request.args.getlist("exclude") if e]
+
+    places = mapview.filtered_places(conn, list_ids, tag_slugs, query,
+                                     show_excluded)
+    before = len(places)
+    places = mapview.apply_exclusions(places, exclude)
+
+    return render_template(
+        "main/map.html",
+        places=places,
+        exclusions=mapview.EXCLUSIONS,
+        removed_count=mapview.removed_count(conn),
+        available=mapview.available_filters(conn, exclude, query),
+        selected_exclusions=exclude,
+        excluded_by_filter=before - len(places),
+        hit_cap=before >= 5000,
+        stats=mapview.map_stats(conn, places),
+        markers=[
+            {"id": p["id"], "name": p["name"], "lat": p["lat"], "lng": p["lng"],
+             "excluded": bool(p["excluded"]), "lists": ", ".join(p["lists"]),
+             "tags": ", ".join(p["tags"]), "address": p["address"] or "",
+             "note": (p["note"] or "")[:160]}
+            for p in places if p["trusted"]
+        ],
+        all_lists=search.all_lists(conn),
+        tag_groups=tags.grouped_tags(conn),
+        selected_lists=list_ids,
+        selected_tags=tag_slugs,
+        query=query or "",
+        show_excluded=show_excluded,
+    )
+
+
+@tagging_bp.route("/api/places/exclude/", methods=["POST"])
+def api_exclude():
+    """
+    Includes or excludes places, saving straight away.
+
+    Returns:
+        Response: JSON carrying the new state and updated counts
+    """
+    payload = request.get_json(silent=True) or request.form
+
+    ids = payload.get("ids") or []
+    if isinstance(ids, str):
+        ids = [ids]
+
+    try:
+        ids = [int(v) for v in ids]
+    except (TypeError, ValueError):
+        return jsonify({"error": "Place ids must be numbers"}), 400
+
+    excluded = bool(payload.get("excluded"))
+    conn = get_db()
+    changed = mapview.set_excluded(conn, ids, excluded)
+
+    return jsonify({"changed": changed, "excluded": excluded, "ids": ids})
+
+
+@tagging_bp.route("/lists/<int:list_id>/edit/", methods=["GET", "POST"])
+def edit_list(list_id):
+    """
+    Renames a list and edits its blurb.
+
+    Args:
+        list_id (int): The list row id
+
+    Returns:
+        str: Rendered HTML, or a redirect after saving
+    """
+    conn = get_db()
+
+    row = conn.execute("SELECT * FROM lists WHERE id = ?", (list_id,)).fetchone()
+
+    if not row:
+        return redirect(url_for("tagging.list_picker"))
+
+    error = None
+
+    if request.method == "POST":
+        result = lists.rename_list(
+            conn, list_id,
+            request.form.get("name"),
+            (request.form.get("description") or "").strip() or None,
+        )
+        error = result.get("error")
+
+        if not error:
+            return redirect(url_for("tagging.list_picker",
+                                    renamed=result["now"]))
+
+    place_count = conn.execute(
+        "SELECT COUNT(*) FROM place_lists WHERE list_id = ?", (list_id,)
+    ).fetchone()[0]
+
+    return render_template("main/edit_list.html", list_row=dict(row),
+                           place_count=place_count, error=error)
+
+
+@tagging_bp.route("/closures/")
+def closures_view():
+    """
+    Lists saved places Google reports as closed.
+
+    Returns:
+        str: Rendered HTML for the closures screen
+    """
+    conn = get_db()
+    places = closures.closed_places(conn)
+
+    return render_template(
+        "main/closures.html",
+        places=places,
+        permanent=[p for p in places if p["business_status"] == "CLOSED_PERMANENTLY"],
+        temporary=[p for p in places if p["business_status"] == "CLOSED_TEMPORARILY"],
+    )
+
+
+@tagging_bp.route("/closures/remove/", methods=["POST"])
+def remove_closed():
+    """
+    Removes closed places, either one or a whole group.
+
+    Removing is the same soft exclusion used on the map, so nothing is
+    deleted and a place wrongly reported as closed can be put back.
+
+    Returns:
+        Response: Redirect back to the closures screen
+    """
+    conn = get_db()
+    scope = request.form.get("scope")
+
+    if scope in ("permanent", "temporary", "all"):
+        wanted = {
+            "permanent": ("CLOSED_PERMANENTLY",),
+            "temporary": ("CLOSED_TEMPORARILY",),
+            "all": ("CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY"),
+        }[scope]
+
+        ids = [p["id"] for p in closures.closed_places(conn)
+               if p["business_status"] in wanted]
+    else:
+        try:
+            ids = [int(request.form.get("place_id"))]
+        except (TypeError, ValueError):
+            ids = []
+
+    mapview.set_excluded(conn, ids, True)
+
+    return redirect(url_for("tagging.closures_view", removed=len(ids)))
+
+
+@tagging_bp.route("/places/<int:place_id>/note/", methods=["POST"])
+def edit_note(place_id):
+    """
+    Saves an edited note.
+
+    Notes are searchable, so the search index has to move with the text.
+    An emptied note clears rather than storing an empty string, which
+    keeps "has a note" a meaningful thing to ask about.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+    conn = get_db()
+    note = (request.form.get("note") or "").strip() or None
+
+    row = conn.execute("SELECT name FROM places WHERE id = ?", (place_id,)).fetchone()
+
+    if row:
+        conn.execute(
+            "UPDATE places SET note = ?, updated_at = datetime('now') WHERE id = ?",
+            (note, place_id),
+        )
+        conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
+        conn.execute(
+            "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, '')",
+            (place_id, row["name"], note or ""),
+        )
+        conn.commit()
+
+    return redirect(request.referrer or url_for("tagging.review"))
+
+
+@tagging_bp.route("/places/<int:place_id>/lists/", methods=["POST"])
+def edit_place_lists(place_id):
+    """
+    Adds a place to a list, takes it off one, or files it onto a new list.
+
+    Returns:
+        Response: Redirect back, carrying any error to display
+    """
+    conn = get_db()
+    action = request.form.get("action")
+    error = None
+
+    if action == "add":
+        try:
+            membership.add_to_list(conn, place_id, int(request.form["list_id"]))
+        except (KeyError, ValueError):
+            error = "Pick a list first"
+
+    elif action == "remove":
+        try:
+            result = membership.remove_from_list(
+                conn, place_id, int(request.form["list_id"])
+            )
+            error = result.get("error")
+        except (KeyError, ValueError):
+            error = "That list does not exist"
+
+    elif action == "create":
+        result = membership.create_list_with(
+            conn, request.form.get("new_list"), place_id
+        )
+        error = result.get("error")
+
+    target = request.referrer or url_for("tagging.review")
+
+    if error:
+        joiner = "&" if "?" in target else "?"
+        target = target + joiner + "list_error=" + quote(error)
+
+    return redirect(target)
+
+
+@tagging_bp.route("/places/<int:place_id>/rename/", methods=["POST"])
+def rename_place(place_id):
+    """
+    Renames a place to whatever you actually call it.
+
+    Neither the name you saved nor the one Google returned has to win. The
+    original is kept either way, so the place stays recognisable.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+    conn = get_db()
+    new_name = (request.form.get("name") or "").strip()
+
+    if new_name:
+        row = conn.execute(
+            "SELECT name, original_name, note FROM places WHERE id = ?",
+            (place_id,),
+        ).fetchone()
+
+        if row:
+            conn.execute(
+                "UPDATE places SET name = ?, original_name = ?,"
+                "                  updated_at = datetime('now') WHERE id = ?",
+                (new_name, row["original_name"] or row["name"], place_id),
+            )
+
+            # Keep the search index on the new name
+            conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
+            conn.execute(
+                "INSERT INTO places_fts (rowid, name, note, summary)"
+                " VALUES (?, ?, ?, '')",
+                (place_id, new_name, row["note"] or ""),
+            )
+            conn.commit()
+
+    return redirect(request.referrer or url_for("tagging.review"))
+
+
+@tagging_bp.route("/review/")
+def review():
+    """
+    Shows everything the resolver was unsure about, with one action each.
+
+    Returns:
+        str: Rendered HTML for the review screen
+    """
+    conn = get_db()
+    return render_template("main/review.html", **resolver.needs_review(conn))
+
+
+@tagging_bp.route("/review/<int:place_id>/<action>/", methods=["POST"])
+def review_action(place_id, action):
+    """
+    Accepts or rejects one flagged match.
+
+    Args:
+        place_id (int): The place row id
+        action (str): Either accept or reject
+
+    Returns:
+        Response: Redirect back to the review screen
+    """
+    conn = get_db()
+
+    if action == "accept":
+        resolver.accept(conn, place_id)
+    elif action == "rename":
+        resolver.rename_to_match(conn, place_id)
+    elif action == "reject":
+        resolver.reject(conn, place_id)
+
+    return redirect(url_for("tagging.review"))
+
+
+@tagging_bp.route("/tags/archive/", methods=["POST"])
+def archive():
+    """
+    Hides a list, or brings it back.
+
+    An archived list keeps all its places and tags. It simply stops
+    appearing as a filter chip and stops feeding the tagging queue, which
+    is what you want for lists like Medical or Former Addresses that are
+    not outings.
+
+    Returns:
+        Response: Redirect back to the dashboard
+    """
+    conn = get_db()
+
+    try:
+        list_id = int(request.form.get("list_id"))
+    except (TypeError, ValueError):
+        return redirect(url_for("tagging.dashboard"))
+
+    row = conn.execute(
+        "SELECT name, archived FROM lists WHERE id = ?", (list_id,)
+    ).fetchone()
+
+    if not row:
+        return redirect(url_for("tagging.dashboard"))
+
+    now_hidden = not row["archived"]
+
+    # Mark it decided as well, so the picker treats this as your choice
+    # rather than re-guessing the list from its name next time you open it
+    conn.execute(
+        "UPDATE lists SET archived = ?, decided = 1 WHERE id = ?",
+        (1 if now_hidden else 0, list_id),
+    )
+    conn.commit()
+    lists.write_selections(conn)
+
+    # Hand the dashboard what it needs to offer an undo, since hiding the
+    # wrong list should cost one click to reverse rather than a trip to
+    # the picker and back
+    if now_hidden:
+        return redirect(url_for("tagging.dashboard",
+                                hid=list_id, name=row["name"]))
+
+    return redirect(url_for("tagging.dashboard"))
+
+
+@tagging_bp.route("/tags/new/", methods=["POST"])
+def new_tag():
+    """
+    Creates a tag from the tags dashboard.
+
+    Returns:
+        Response: Redirect back, carrying any error to display
+    """
+    from pathlib import Path
+
+    conn = get_db()
+    result = tags.add_tag(
+        conn,
+        request.form.get("name"),
+        request.form.get("group_slug"),
+        Path(current_app.root_path) / "taxonomy.json",
+    )
+
+    if result.get("error"):
+        return redirect(url_for("tagging.dashboard", tag_error=result["error"]))
+
+    return redirect(url_for("tagging.dashboard", tag_added=result["name"]))
+
+
+@tagging_bp.route("/tags/reseed/", methods=["POST"])
+def reseed():
+    """
+    Reloads the vocabulary from taxonomy.json without losing assignments.
+
+    Returns:
+        Response: Redirect back to the dashboard
+    """
+    from pathlib import Path
+
+    conn = get_db()
+    tags.seed_tags(conn, Path(current_app.root_path) / "taxonomy.json")
+
+    return redirect(url_for("tagging.dashboard"))

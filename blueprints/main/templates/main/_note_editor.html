@@ -1,0 +1,14 @@
+{# Edit the note you saved. Shared by the review card and the per-place
+   screen so they cannot drift apart. #}
+<details class="rename-box note-editor">
+    <summary data-tip="Your note travels with the place everywhere in the app and is searchable, so it is worth keeping current.">{{ 'Edit your note' if place.note else 'Add a note' }}</summary>
+
+    <form class="note-form" method="post"
+          action="{{ url_for('tagging.edit_note', place_id=place.id) }}">
+        <textarea class="search-input note-input" name="note" rows="5"
+                  placeholder="What made you save this?">{{ place.note or '' }}</textarea>
+        <div class="card-actions">
+            <button class="action primary" type="submit">Save note</button>
+        </div>
+    </form>
+</details>

@@ -1,0 +1,308 @@
+"""
+Proposes tags for a place from data you already have.
+
+Nothing here is ever applied automatically. Suggestions render as outlined
+chips on the tagging screen and become real only when you click one, so a
+wrong guess costs you nothing and a right one saves a decision.
+
+Three signals feed it. The list a place sits on is the strongest, since you
+already sorted it by hand. The wording of the name and your own note is
+next. Coordinates give the geography tags for free.
+"""
+
+import re
+
+# Words that point at a tag. Matched against the place name, your note, and
+# the names of the lists it sits on.
+KEYWORD_TAGS = {
+    "caffeine":        ["coffee", "cafe", "café", "espresso", "latte", "roaster",
+                        "cappuccino", "tea house"],
+    "alcohol":         ["bar", "cocktail", "wine", "beer", "brewery", "distillery",
+                        "speakeasy", "pub", "whiskey", "natural wine"],
+    "art":             ["museum", "gallery", "art", "exhibit", "mural", "sculpture",
+                        "installation"],
+    "nature":          ["park", "garden", "trail", "beach", "forest", "botanical",
+                        "greenway", "arboretum", "wildlife"],
+    "exercise":        ["hike", "climb", "bike", "cycling", "run", "kayak", "swim",
+                        "yoga", "paddle", "skate"],
+    "learn":           ["museum", "library", "lecture", "workshop", "class", "tour",
+                        "planetarium", "archive", "historical society"],
+    "weird":           ["weird", "odd", "strange", "bizarre", "oddit", "curious",
+                        "quirky", "eccentric", "unusual"],
+    "free":            ["free", "no charge", "donation", "pay what you wish",
+                        "suggested donation"],
+    "shop":            ["shop", "store", "boutique", "emporium", "bookstore",
+                        "bookshop", "shopping"],
+    "secondhand":      ["thrift", "secondhand", "second-hand", "consignment", "used"],
+    "vintage":         ["vintage", "antique", "retro", "midcentury", "mid-century"],
+    "marketplace":     ["market", "bazaar", "flea", "night market"],
+    "historical":      ["historic", "heritage", "colonial", "century", "landmark"],
+    "landmark":        ["landmark", "monument", "memorial", "iconic", "statue"],
+    "view":            ["view", "overlook", "vista", "panorama", "lookout"],
+    "water view":      ["waterfront", "river", "harbor", "hudson", "east river",
+                        "bay", "pier", "seaport", "waterside", "ferry"],
+    "city view":       ["skyline", "rooftop", "observation deck", "cityscape",
+                        "observatory"],
+    "thrill":          ["roller", "thrill", "zip line", "coaster", "haunted",
+                        "escape room", "climbing"],
+    "kid friendly":    ["kid", "child", "family friendly", "playground", "toddler"],
+    "fancy":           ["michelin", "tasting menu", "upscale", "fine dining",
+                        "prix fixe", "jacket required"],
+    "decadent":        ["decadent", "indulgent", "foie", "caviar", "truffle",
+                        "bone marrow"],
+    "fast food":       ["burger", "fries", "taco", "slice", "hot dog", "deli",
+                        "sandwich shop", "counter service"],
+    "tech":            ["tech", "robot", "virtual reality", "science",
+                        "interactive", "arcade", "maker", "vr"],
+    "treat":           ["ice cream", "dessert", "bakery", "candy", "donut",
+                        "doughnut", "pastry", "chocolate", "gelato"],
+    "viral":           ["tiktok", "reel", "viral", "went viral", "instagram famous"],
+    "ephemeral":       ["pop-up", "popup", "pop up", "closing", "limited run",
+                        "temporary", "through january", "last chance"],
+    "seasonal":        ["holiday", "christmas", "halloween", "thanksgiving",
+                        "easter", "hanukkah", "lunar new year", "pumpkin",
+                        "seasonal", "summer only", "winter only", "in season",
+                        "spring", "summer", "autumn", "fall foliage"],
+    "public restroom": ["restroom", "bathroom", "toilet"],
+    "cheap":           ["cheap", "budget", "under $", "affordable", "inexpensive"],
+
+    # Saved list CSVs carry no coordinates, so a list name is the only free
+    # geography signal there is until place ids get resolved
+    "nyc":             ["nyc", "new york"],
+    "nj":              ["nj", "new jersey"],
+    "manhattan":       ["manhattan"],
+}
+
+
+# ========================================================================
+#   Geography
+# ========================================================================
+
+# A coarse Manhattan outline, good enough to tell the island from the rest
+# of the city. Points are (lng, lat), running down the west side and back
+# up the east.
+MANHATTAN_OUTLINE = [
+    (-74.021, 40.700), (-74.017, 40.729), (-74.011, 40.756),
+    (-73.995, 40.780), (-73.972, 40.800), (-73.947, 40.830),
+    (-73.928, 40.855), (-73.911, 40.874), (-73.906, 40.878),
+    (-73.918, 40.879), (-73.934, 40.862), (-73.930, 40.836),
+    (-73.934, 40.804), (-73.960, 40.780), (-73.971, 40.752),
+    (-73.972, 40.732), (-73.998, 40.709), (-74.014, 40.701),
+]
+
+# Staten Island sits west of the Hudson's mouth, so a bare "west of the
+# river" test would wrongly call it New Jersey
+STATEN_ISLAND_BOX = (-74.27, 40.487, -74.049, 40.652)   # W, S, E, N
+
+
+def matches_keyword(text, word):
+    """
+    Tests for a keyword on word boundaries rather than as a bare substring.
+
+    Substring matching quietly ruins this. "bar" sits inside "Barnes", and
+    "pub" sits inside "Public Restrooms", so a naive search tags a
+    bookstore as a place to drink.
+
+    Args:
+        text (str): The lowercased text to search
+        word (str): The keyword to look for
+
+    Returns:
+        bool: True when the keyword appears as a whole word
+    """
+    word = word.strip()
+    pattern = r"\b" + re.escape(word)
+
+    # Only close the boundary when the keyword ends in a word character,
+    # since a trailing \b after something like "under $" never matches.
+    # An optional plural keeps "bars" and "restrooms" matching, while the
+    # opening boundary still keeps "bar" out of "Barnes".
+    if word[-1].isalnum():
+        pattern += r"(?:e?s)?\b"
+
+    return re.search(pattern, text) is not None
+
+
+def point_in_polygon(lng, lat, polygon):
+    """
+    Ray casting test for whether a point falls inside a polygon.
+
+    Args:
+        lng (float): Longitude of the point
+        lat (float): Latitude of the point
+        polygon (list): Sequence of (lng, lat) vertices
+
+    Returns:
+        bool: True when the point is inside
+    """
+    inside = False
+    count = len(polygon)
+
+    for i in range(count):
+        x1, y1 = polygon[i]
+        x2, y2 = polygon[(i + 1) % count]
+
+        # Does a horizontal ray from the point cross this edge
+        if (y1 > lat) != (y2 > lat):
+            crossing_x = x1 + (lat - y1) / (y2 - y1) * (x2 - x1)
+            if lng < crossing_x:
+                inside = not inside
+
+    return inside
+
+
+def geography_tags(lat, lng):
+    """
+    Works out the location tags for a coordinate.
+
+    Args:
+        lat (float): Latitude
+        lng (float): Longitude
+
+    Returns:
+        list: Tag slugs, empty when the coordinate is missing or far away
+    """
+    if lat is None or lng is None:
+        return []
+
+    if point_in_polygon(lng, lat, MANHATTAN_OUTLINE):
+        return ["manhattan", "nyc"]
+
+    west, south, east, north = STATEN_ISLAND_BOX
+    if west <= lng <= east and south <= lat <= north:
+        return ["outside-manhattan", "nyc"]
+
+    # West of the Hudson and north of Staten Island reads as New Jersey
+    if lng < -74.035 and lat >= 40.655:
+        return ["nj"]
+
+    # The rest of the five boroughs
+    if -74.05 <= lng <= -73.70 and 40.49 <= lat <= 40.92:
+        return ["outside-manhattan", "nyc"]
+
+    return []
+
+
+# ========================================================================
+#   Putting it together
+# ========================================================================
+
+def suggest_for_place(conn, place):
+    """
+    Builds the suggested tag list for one place.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place (dict): A place row, including lat, lng, note, and media_url
+
+    Returns:
+        list: Dicts with slug, name, and the reason the tag was suggested
+    """
+    list_names = " ".join(
+        row["name"] for row in conn.execute(
+            "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+            " WHERE pl.place_id = ?", (place["id"],)
+        )
+    )
+
+    haystacks = {
+        "your list name": list_names.lower(),
+        "the name": (place.get("name") or "").lower(),
+        "your note": (place.get("note") or "").lower(),
+    }
+
+    known = {
+        row["slug"]: row["name"] for row in conn.execute(
+            "SELECT slug, name FROM tags"
+        )
+    }
+
+    reasons = {}
+
+    # A tag always matches its own name first. Missing this is why a list
+    # called "NYC Exercise" never suggested exercise: the keyword table
+    # listed hike and yoga but not the word itself. Reading the vocabulary
+    # here also means any tag you add to taxonomy.json works immediately.
+    for slug, tag_name in known.items():
+        for source, text_blob in haystacks.items():
+            if text_blob and matches_keyword(text_blob, tag_name):
+                reasons.setdefault(slug, f'"{tag_name}" in {source}')
+                break
+
+    for tag_name, words in KEYWORD_TAGS.items():
+        for source, text_blob in haystacks.items():
+            if not text_blob:
+                continue
+            hit = next((w for w in words if matches_keyword(text_blob, w)), None)
+            if hit:
+                slug = tag_name.replace(" ", "-")
+                reasons.setdefault(slug, f'"{hit.strip()}" in {source}')
+                break
+
+    # A place you saved off a reel or a video is a viral one by definition
+    if place.get("media_url"):
+        reasons.setdefault(
+            "viral", f"saved from {place.get('media_kind') or 'a video'}"
+        )
+
+    for slug in geography_tags(place.get("lat"), place.get("lng")):
+        reasons.setdefault(slug, "from its coordinates")
+
+    # Drop anything already on the place, and anything not in the vocabulary
+    applied = {
+        row["slug"] for row in conn.execute(
+            "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+            " WHERE pt.place_id = ?", (place["id"],)
+        )
+    }
+
+    return [
+        {"slug": slug, "name": known[slug], "reason": reason}
+        for slug, reason in reasons.items()
+        if slug in known and slug not in applied
+    ]
+
+
+def suggest_for_list(conn, list_id):
+    """
+    Finds tags worth bulk applying to a whole list.
+
+    A tag is proposed when it would be suggested for most places on the
+    list, which is the signal that it describes the list itself.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        list_id (int): The list row id
+
+    Returns:
+        list: Dicts with slug, name, and how many places back it up
+    """
+    places = [
+        dict(row) for row in conn.execute(
+            "SELECT p.* FROM places p JOIN place_lists pl ON pl.place_id = p.id"
+            " WHERE pl.list_id = ?", (list_id,)
+        )
+    ]
+
+    if not places:
+        return []
+
+    counts = {}
+    for place in places:
+        for suggestion in suggest_for_place(conn, place):
+            entry = counts.setdefault(
+                suggestion["slug"], {"slug": suggestion["slug"],
+                                     "name": suggestion["name"], "count": 0}
+            )
+            entry["count"] += 1
+
+    # Half the list, but never more than the list actually holds, so a
+    # one-place list can still surface its tag
+    threshold = max(1, min(len(places), len(places) // 2 or 1))
+    winners = [c for c in counts.values() if c["count"] >= threshold]
+    winners.sort(key=lambda c: -c["count"])
+
+    for winner in winners:
+        winner["of"] = len(places)
+
+    return winners

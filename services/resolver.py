@@ -605,6 +605,16 @@ def needs_review(conn):
             n for n in (row.get("hidden_list_names") or "").split(", ") if n
         ]
 
+    # A weak score has two different causes and they read very differently
+    # on the card. A name mismatch is "you saved X, Google returned Y" and
+    # the fix is picking a name. A distance override is "you saved X,
+    # Google also returned X, but 233 miles away" and the fix is confirming
+    # whether that's really the place, since the name told us nothing.
+    for row in weak:
+        saved = (row.get("name") or "").strip().casefold()
+        returned = (row.get("resolved_name") or "").strip().casefold()
+        row["name_matches"] = bool(saved) and saved == returned
+
     return {"weak": weak, "duplicates": duplicates, "unresolved": unresolved}
 
 

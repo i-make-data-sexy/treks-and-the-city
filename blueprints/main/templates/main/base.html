@@ -41,12 +41,12 @@
             <a href="{{ url_for('main.index') }}"
                class="{{ 'is-active' if request.endpoint == 'main.index' else '' }}"
                data-tip="Search everything in scope by name, note, tag, or dish.">
-                <span class="nav-icon">&#128269;</span>Search
+                Search
             </a>
             <a href="{{ url_for('tagging.map_view') }}"
                class="{{ 'is-active' if request.endpoint == 'tagging.map_view' else '' }}"
                data-tip="See your places as pins, and remove the ones that do not belong.">
-                <span class="nav-icon">&#128506;</span>Map
+                Map
             </a>
 
             {# Everything that maintains the library rather than uses it,
@@ -59,7 +59,7 @@
             <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
                      data-nav-manage>
                 <summary data-tip="Everything for maintaining the library: which lists count, your tags, matches to check, closures, and importing.">
-                    <span class="nav-icon">&#9881;</span>Manage
+                    Manage
                     {% if review_count or closed_count %}
                     <span class="nav-badge">{{ review_count + closed_count }}</span>
                     {% endif %}
@@ -68,33 +68,28 @@
                 <div class="manage-panel">
                     <a href="{{ url_for('tagging.list_picker') }}"
                        class="{{ 'is-active' if request.endpoint in ('tagging.list_picker', 'tagging.edit_list') else '' }}">
-                        <span class="nav-icon">&#128203;</span>
                         <span class="manage-text">Lists
                             <small>Which of your saved lists count</small></span>
                     </a>
                     <a href="{{ url_for('tagging.dashboard') }}"
                        class="{{ 'is-active' if request.endpoint in ('tagging.dashboard', 'tagging.tag_place') else '' }}">
-                        <span class="nav-icon">&#127991;</span>
                         <span class="manage-text">Tags
                             <small>Your vocabulary, and bulk tagging</small></span>
                     </a>
                     <a href="{{ url_for('tagging.review') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
-                        <span class="nav-icon">&#9878;</span>
                         <span class="manage-text">Review
                             <small>Matches the lookup was unsure about</small></span>
                         {% if review_count %}<span class="nav-badge">{{ review_count }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.closures_view') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.closures_view' else '' }}">
-                        <span class="nav-icon">&#128683;</span>
                         <span class="manage-text">Closed
                             <small>Places that have shut since you saved them</small></span>
                         {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('main.import_screen') }}"
                        class="{{ 'is-active' if request.endpoint == 'main.import_screen' else '' }}">
-                        <span class="nav-icon">&#128229;</span>
                         <span class="manage-text">Import
                             <small>Load a Google Takeout export</small></span>
                     </a>

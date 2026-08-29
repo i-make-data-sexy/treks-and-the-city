@@ -1607,8 +1607,6 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     border-bottom-color: var(--color-brand-fuscia);
 }
 
-.nav-icon { font-size: 15px; line-height: 1; }
-
 /* A count only appears when there is something to count, so it always
    means something rather than becoming furniture */
 .nav-badge {

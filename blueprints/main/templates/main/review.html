@@ -14,7 +14,7 @@
             <div class="value">{{ total }}</div>
             <div class="label">to review</div>
         </div>
-        <div class="stat" data-tip="Google returned a place whose name does not match what you saved. Often the wrong branch of a chain, sometimes a genuine rename.">
+        <div class="stat" data-tip="Either Google returned a place whose name does not match what you saved, or it matched the name exactly but the result sits far from where this list says it should be.">
             <div class="value">{{ weak|length }}</div>
             <div class="label">possibly wrong</div>
         </div>
@@ -43,16 +43,23 @@
 
     {% if weak %}
     <h2>Possibly the wrong place</h2>
-    <p class="note">The name that came back does not match what you saved.
-       Often that is a chain returning a different branch, and sometimes it
-       is a building that has been renamed. Rejecting leaves the place
+    <p class="note">Either the name that came back does not match what you
+       saved, often a chain returning a different branch or a building that
+       has been renamed, or it matched the name exactly but landed far from
+       where this list says it should be, which usually means a
+       same-named place in a different city. Rejecting leaves the place
        unmapped rather than wrong, which is the safer of the two.</p>
 
     {% for place in weak %}
     <article class="card">
         <h3>{{ place.name }}</h3>
 
+        {% if place.name_matches %}
+        <p class="match-line">Google matched the name exactly, but the
+           result is nowhere near where this list says it should be.</p>
+        {% else %}
         <p class="match-line">you saved <strong>{{ place.name }}</strong>, Google returned <strong>{{ place.resolved_name }}</strong></p>
+        {% endif %}
 
         <p class="why">
             {{ place.address or 'no address returned' }}
@@ -95,10 +102,14 @@
                 <button class="action primary" type="submit"
                         data-tip="Confirms the location and keeps the name you saved. The place goes onto the maps and stops being flagged.">Right place, keep my name</button>
             </form>
+            {# Nothing to accept when Google handed back the name you
+               already saved, so the button offered a no-op choice #}
+            {% if not place.name_matches %}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='rename') }}">
                 <button class="action" type="submit"
                         data-tip="For a place that has been renamed or taken over. Confirms the location and adopts &quot;{{ place.resolved_name }}&quot; as the name. The name you saved is kept alongside it.">Accept Google's name</button>
             </form>
+            {% endif %}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='reject') }}">
                 <button class="action" type="submit"
                         data-tip="Throws away the coordinates, leaving the place unmapped rather than pinned somewhere wrong. Your name, note, lists, and tags are untouched.">Wrong, unmap it</button>

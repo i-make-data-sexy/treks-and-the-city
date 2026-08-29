@@ -656,11 +656,11 @@ def review():
 @tagging_bp.route("/review/<int:place_id>/<action>/", methods=["POST"])
 def review_action(place_id, action):
     """
-    Accepts or rejects one flagged match.
+    Accepts, rejects, consolidates, confirms, or deletes one flagged place.
 
     Args:
         place_id (int): The place row id
-        action (str): Either accept or reject
+        action (str): accept, rename, reject, consolidate, mark_okay, or remove
 
     Returns:
         Response: Redirect back to the review screen
@@ -673,6 +673,52 @@ def review_action(place_id, action):
         resolver.rename_to_match(conn, place_id)
     elif action == "reject":
         resolver.reject(conn, place_id)
+    elif action == "consolidate":
+        # A blank field means nothing to decide, so None tells
+        # consolidate() to fall back to whichever row already had a
+        # note, and to leave the name exactly as it already was
+        note = request.form.get("note")
+        name = request.form.get("name")
+        resolver.consolidate(
+            conn, place_id,
+            note=note if note else None,
+            name=name if name else None,
+        )
+    elif action == "mark_okay":
+        resolver.mark_okay(conn, place_id, address=request.form.get("address"))
+    elif action == "remove":
+        resolver.delete_place(conn, place_id)
+
+    return redirect(url_for("tagging.review"))
+
+
+@tagging_bp.route("/review/consolidate-group/", methods=["POST"])
+def consolidate_group():
+    """
+    Folds every duplicate of one place into it in a single submit.
+
+    A place saved three times over shows up as three separate cards, and
+    this is what lets one click clear all three rather than sending you
+    back to the review screen after each one.
+
+    Returns:
+        Response: Redirect back to the review screen
+    """
+    conn = get_db()
+
+    ids = [
+        int(raw) for raw in request.form.get("ids", "").split(",")
+        if raw.strip().isdigit()
+    ]
+    note = request.form.get("note")
+    name = request.form.get("name")
+
+    if ids:
+        resolver.consolidate_many(
+            conn, ids,
+            note=note if note else None,
+            name=name if name else None,
+        )
 
     return redirect(url_for("tagging.review"))
 

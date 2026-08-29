@@ -564,7 +564,8 @@ def needs_review(conn):
     """)
 
     duplicates = rows("""
-        SELECT p.*, o.name AS other_name,
+        SELECT p.*, o.name AS other_name, o.note AS other_note,
+               o.resolved_name AS other_resolved_name,
                (SELECT GROUP_CONCAT(l.name, ', ')
                   FROM place_lists pl JOIN lists l ON l.id = pl.list_id
                  WHERE pl.place_id = p.id AND l.archived = 0) AS list_names,
@@ -615,7 +616,91 @@ def needs_review(conn):
         returned = (row.get("resolved_name") or "").strip().casefold()
         row["name_matches"] = bool(saved) and saved == returned
 
-    return {"weak": weak, "duplicates": duplicates, "unresolved": unresolved}
+    # A place saved three times over produces three separate duplicate
+    # rows, all pointing at the same original, and consolidating them one
+    # card at a time is exactly the repeated click this is meant to save
+    # you from. Grouping by duplicate_of turns that into one card with
+    # one action that folds in every row still pending against it.
+    groups_by_primary = {}
+    group_order = []
+
+    for row in duplicates:
+        key = row["duplicate_of"]
+
+        if key not in groups_by_primary:
+            groups_by_primary[key] = {
+                "primary_id": key,
+                "primary_name": row["other_name"],
+                "primary_note": row["other_note"],
+                "primary_resolved_name": row["other_resolved_name"],
+                "address": row.get("address"),
+                # Not "items" -- dicts already have a real .items() method,
+                # and Jinja's group.items would silently resolve to that
+                # bound method instead of this list.
+                "rows": [],
+            }
+            group_order.append(key)
+
+        groups_by_primary[key]["rows"].append(row)
+
+    duplicate_groups = []
+
+    for key in group_order:
+        group = groups_by_primary[key]
+
+        # Consolidating cannot silently pick a winner when more than one
+        # row wrote a genuinely different note, so every distinct one
+        # gets collected here for the card to show and the merge box to
+        # start from.
+        notes = []
+        seen = set()
+
+        primary_note = (group["primary_note"] or "").strip()
+        if primary_note:
+            notes.append(primary_note)
+            seen.add(primary_note)
+
+        for dup_row in group["rows"]:
+            text = (dup_row.get("note") or "").strip()
+            if text and text not in seen:
+                notes.append(text)
+                seen.add(text)
+
+        group["notes"] = notes
+        group["note_conflict"] = len(notes) > 1
+        group["merge_default"] = "\n\n".join(notes)
+        group["ids"] = ",".join(str(dup_row["id"]) for dup_row in group["rows"])
+
+        # Whichever row happened to claim the place id first keeps its
+        # name after a plain consolidate, which is not necessarily what
+        # Google itself calls the place, and not necessarily the name
+        # you'd pick between the two you saved it under. Every distinct
+        # name on the table, yours and Google's, goes in the picker.
+        names = []
+        seen_names = set()
+
+        def add_name(value):
+            value = (value or "").strip()
+            key = value.casefold()
+            if value and key not in seen_names:
+                names.append(value)
+                seen_names.add(key)
+
+        add_name(group["primary_name"])
+        add_name(group["primary_resolved_name"])
+        for dup_row in group["rows"]:
+            add_name(dup_row.get("name"))
+            add_name(dup_row.get("resolved_name"))
+
+        group["name_options"] = names
+        duplicate_groups.append(group)
+
+    return {
+        "weak": weak,
+        "duplicates": duplicates,
+        "duplicate_groups": duplicate_groups,
+        "unresolved": unresolved,
+    }
 
 
 def accept(conn, place_id):
@@ -717,6 +802,239 @@ def reject(conn, place_id):
         (place_id,),
     )
     conn.commit()
+
+
+def mark_okay(conn, place_id, address=None):
+    """
+    Confirms an unresolved place is real and stops flagging it.
+
+    Nothing came back for the name, which usually means Google's search
+    just could not match it, not that the place is gone. Once you have
+    checked and it is a real, active listing, this clears it from
+    review without pretending a lookup ever succeeded. It still has no
+    coordinates, so it will not appear on the map, but an address you
+    found and typed in here at least makes it findable by search.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row id
+        address (str): The address you confirmed, or None to leave it as is
+
+    Returns:
+        None
+    """
+    clean_address = address.strip() if address else None
+
+    conn.execute(
+        """
+        UPDATE places SET
+            review_status = 'accepted',
+            address = COALESCE(?, address),
+            updated_at = datetime('now')
+         WHERE id = ?
+        """,
+        (clean_address, place_id),
+    )
+    conn.commit()
+
+
+def delete_place(conn, place_id):
+    """
+    Removes a place from the library for good.
+
+    For the place that actually closed, or was never right to begin
+    with, unmapping it is not enough since the row itself stays and
+    keeps turning up in search. This takes the row, its lists, tags,
+    visits, and saved dishes with it, and there is no undo.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row id
+
+    Returns:
+        None
+    """
+    # Cascades take place_lists, place_tags, visits, and dishes with it
+    conn.execute("DELETE FROM places WHERE id = ?", (place_id,))
+    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
+    conn.commit()
+
+
+def consolidate(conn, place_id, note=None, name=None):
+    """
+    Folds a flagged duplicate into the place it duplicates.
+
+    Every list and tag the duplicate carried moves onto the row it
+    duplicates, so nothing you picked is lost, and a visit or a saved
+    dish moves with it the same way. Whichever of maps_url, media_url,
+    and media_kind the surviving row is missing gets filled in from the
+    duplicate. The note is the one field that never gets guessed: pass
+    the text to keep when both rows wrote one, since two different notes
+    need a person to choose between them. With nothing passed, whichever
+    row actually has a note wins, and if only one does, that one keeps
+    it.
+
+    The surviving row otherwise keeps whichever name it already had,
+    which is only an accident of which row happened to claim the place
+    id first. Pass name to pick a different one, yours or Google's,
+    instead. The original you saved is kept the same way a plain rename
+    keeps it, so switching to Google's name here is never a one-way
+    trip.
+
+    The duplicate row is then gone, so it stops sitting in results next
+    to the entry it always was.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The duplicate row id, the one with duplicate_of set
+        note (str): The note to keep, when you had to pick one. None
+            leaves it to whichever row already had one.
+        name (str): The name the surviving row should carry. None leaves
+            it exactly as it already was.
+
+    Returns:
+        dict: {"error": ...}, or {"kept": primary id, "removed": place_id}
+    """
+    dup = conn.execute("SELECT * FROM places WHERE id = ?", (place_id,)).fetchone()
+
+    if not dup or not dup["duplicate_of"]:
+        return {"error": "Not a flagged duplicate"}
+
+    primary_id = dup["duplicate_of"]
+
+    # Lists and tags share a place_id + other_id primary key, so a plain
+    # move would collide with anything already on both. IGNORE keeps the
+    # primary's own row and drops the now-redundant copy silently.
+    conn.execute(
+        "INSERT OR IGNORE INTO place_lists (place_id, list_id)"
+        " SELECT ?, list_id FROM place_lists WHERE place_id = ?",
+        (primary_id, place_id),
+    )
+    conn.execute(
+        "INSERT OR IGNORE INTO place_tags (place_id, tag_id, source, created_at)"
+        " SELECT ?, tag_id, source, created_at FROM place_tags WHERE place_id = ?",
+        (primary_id, place_id),
+    )
+
+    # A visit has no such collision to worry about, so it just moves
+    conn.execute(
+        "UPDATE visits SET place_id = ? WHERE place_id = ?",
+        (primary_id, place_id),
+    )
+
+    # Dishes are unique per place, so a shared one adds its mentions to
+    # the primary's count instead of being silently dropped
+    conn.execute(
+        """
+        UPDATE dishes SET mention_count = mention_count + (
+            SELECT mention_count FROM dishes AS d
+             WHERE d.place_id = ? AND d.dish = dishes.dish
+        )
+        WHERE place_id = ? AND dish IN (
+            SELECT dish FROM dishes WHERE place_id = ?
+        )
+        """,
+        (place_id, primary_id, place_id),
+    )
+    conn.execute(
+        "INSERT OR IGNORE INTO dishes (place_id, dish, mention_count)"
+        " SELECT ?, dish, mention_count FROM dishes WHERE place_id = ?",
+        (primary_id, place_id),
+    )
+
+    # A chosen name replaces whichever one the surviving row happened to
+    # have. The original you saved is preserved the first time only,
+    # same as a plain rename, so this never loses what you originally
+    # called the place.
+    if name and name.strip():
+        new_name = name.strip()
+        current = conn.execute(
+            "SELECT name, original_name FROM places WHERE id = ?", (primary_id,)
+        ).fetchone()
+
+        if current and current["name"] != new_name:
+            original = current["original_name"] or current["name"]
+            conn.execute(
+                "UPDATE places SET name = ?, original_name = ?,"
+                "                  updated_at = datetime('now') WHERE id = ?",
+                (new_name, original, primary_id),
+            )
+
+    # An explicit note (you picked or wrote one on the conflict form) always
+    # wins. Otherwise the primary keeps its own note if it has one, and
+    # only adopts the duplicate's when it had none. NULLIF treats an empty
+    # string as blank the same as NULL, since a note column left over from
+    # an import with nothing to say is often '' rather than NULL.
+    explicit_note = (note.strip() or None) if note is not None else None
+
+    conn.execute(
+        """
+        UPDATE places SET
+            note       = COALESCE(?, NULLIF(note, ''), NULLIF(?, '')),
+            maps_url   = COALESCE(maps_url, ?),
+            media_url  = COALESCE(media_url, ?),
+            media_kind = COALESCE(media_kind, ?),
+            updated_at = datetime('now')
+         WHERE id = ?
+        """,
+        (explicit_note, dup["note"],
+         dup["maps_url"], dup["media_url"], dup["media_kind"], primary_id),
+    )
+
+    # Cascades take the duplicate's own list, tag, visit, and dish rows
+    # with it now that everything useful has already moved
+    conn.execute("DELETE FROM places WHERE id = ?", (place_id,))
+    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
+
+    # The primary's own index row still carries whatever note it had
+    # before the merge, and enrich.py's summary lives only in this table,
+    # so it is read back and carried forward rather than being wiped
+    merged = conn.execute(
+        "SELECT name, note FROM places WHERE id = ?", (primary_id,)
+    ).fetchone()
+    old_summary = conn.execute(
+        "SELECT summary FROM places_fts WHERE rowid = ?", (primary_id,)
+    ).fetchone()
+
+    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (primary_id,))
+    conn.execute(
+        "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, ?)",
+        (primary_id, merged["name"], merged["note"] or "",
+         old_summary["summary"] if old_summary else ""),
+    )
+
+    conn.commit()
+    return {"kept": primary_id, "removed": place_id}
+
+
+def consolidate_many(conn, duplicate_ids, note=None, name=None):
+    """
+    Consolidates every duplicate of one place in a single submit.
+
+    A place saved three times produces three separate duplicate rows,
+    all pointing at the same original, and clicking Consolidate should
+    fold in all three rather than sending you back for a second and
+    third click. Each id runs through consolidate() in turn; the id
+    itself is what identifies the duplicate, so order does not matter.
+    An explicit note or name is handed to every call so the one you
+    picked lands on the surviving row no matter which duplicate happens
+    to merge first.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        duplicate_ids (list): The duplicate row ids to fold in
+        note (str): The note to keep, or None to let each merge decide
+            on its own
+        name (str): The name the surviving row should carry, or None to
+            leave it exactly as it already was
+
+    Returns:
+        list: The result dict from each consolidate() call, in order
+    """
+    return [
+        consolidate(conn, dup_id, note=note, name=name)
+        for dup_id in duplicate_ids
+    ]
 
 
 def review_count(conn):

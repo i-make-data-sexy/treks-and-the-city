@@ -241,8 +241,9 @@ def suggest_for_place(conn, place):
 
     # A place you saved off a reel or a video is a viral one by definition
     if place.get("media_url"):
+        from services.media_labels import media_label
         reasons.setdefault(
-            "viral", f"saved from {place.get('media_kind') or 'a video'}"
+            "viral", f"saved from {media_label(place.get('media_kind')) or 'a video'}"
         )
 
     for slug in geography_tags(place.get("lat"), place.get("lng")):

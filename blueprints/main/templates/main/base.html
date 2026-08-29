@@ -9,9 +9,14 @@
 
     <title>{% block title %}Treks and the City{% endblock %}</title>
 
-    {# The three tags that make iOS treat this as an installed app #}
+    {# The tags that make this install as a standalone app. The
+       apple-prefixed capable tag is what Safari's own docs still name,
+       but Chrome now flags it deprecated in favor of the unprefixed
+       standard one, so both stay here rather than picking one and
+       losing standalone mode on the other browser. #}
     <link rel="manifest" href="{{ url_for('manifest') }}">
     <meta name="theme-color" content="#0273BE">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Treks">
@@ -134,7 +139,21 @@
 
 {% block content %}{% endblock %}
 
-
+{# One shared, branded stand-in for window.confirm(), used by any form
+   marked data-confirm-remove. See the "Confirm modal" section of app.js
+   and app.css. Lives once here rather than per-page, since a raw
+   browser confirm() dialog is unstyled and looks like a warning from
+   the browser itself rather than from the app. #}
+<div class="confirm-overlay" id="confirm-overlay" hidden>
+    <div class="confirm-modal" role="alertdialog" aria-modal="true"
+         aria-labelledby="confirm-modal-message">
+        <p class="confirm-modal-message" id="confirm-modal-message"></p>
+        <div class="confirm-modal-actions">
+            <button type="button" class="action" data-confirm-cancel>Cancel</button>
+            <button type="button" class="action is-danger" data-confirm-ok>Continue</button>
+        </div>
+    </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="{{ static_url('js/app.js') }}"></script>

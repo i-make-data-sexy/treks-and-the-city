@@ -126,6 +126,9 @@ def register_text_filters(app):
         out.append(str(escape(value[cursor:])))
         return Markup("".join(out))
 
+    from services.media_labels import media_label
+    app.template_filter("media_label")(media_label)
+
 
 def register_membership_helpers(app):
     """

@@ -92,7 +92,7 @@
             <span class="badge tag">{{ tag }}</span>
             {% endfor %}
             {% if place.media_kind %}
-            <span class="badge media">{{ place.media_kind }}</span>
+            <span class="badge media source">{{ place.media_kind|media_label }}</span>
             {% endif %}
         </div>
         {% endif %}
@@ -148,48 +148,137 @@
     {% endfor %}
     {% endif %}
 
-    {% if duplicates %}
+    {% if duplicate_groups %}
     <h2>Same place, saved twice</h2>
     <p class="note">These resolved to a place already in your library,
-       usually because you saved it to two lists under slightly different
-       names. Both rows keep their own lists and tags.</p>
+       usually because a plain import saved it twice, or three times
+       over, under slightly different names before any of them had a
+       Google match to compare against. Consolidating folds every row
+       below into the original, moving their lists and tags over, so
+       none of them show up as a separate result again. Rejecting one
+       does not do that on its own; it only unmaps that one pin.</p>
 
-    {% for place in duplicates %}
+    {% for group in duplicate_groups %}
     <article class="card">
-        <h3>{{ place.name }}</h3>
-        <p class="match-line">same place as <strong>{{ place.other_name }}</strong></p>
-        <p class="why">{{ place.address or 'no address returned' }}</p>
+        <h3>{{ group.primary_name }}</h3>
+        <p class="match-line">
+            {{ group.rows|length }} more listing{{ '' if group.rows|length == 1 else 's' }}
+            saved as this same place
+        </p>
+        <p class="why">{{ group.address or 'no address returned' }}</p>
 
-        {% if place.note %}
+        {% if group.primary_resolved_name and group.primary_resolved_name|lower != group.primary_name|lower %}
+        <p class="google-name">Google calls this <strong>{{ group.primary_resolved_name }}</strong></p>
+        {% endif %}
+
+        {% if group.primary_note %}
         <blockquote class="your-note">
-            <span class="note-label">Your note</span>
-            {{ place.note|linkify }}
+            <span class="note-label">Note on {{ group.primary_name }}</span>
+            {{ group.primary_note|linkify }}
         </blockquote>
         {% endif %}
 
-        {% if place.list_names or place.tags or place.hidden_lists %}
-        <div class="badges">
-            {% for name in (place.list_names or '').split(', ') if name %}
-            <span class="badge list">{{ name }}</span>
-            {% endfor %}
-            {% for name in place.hidden_lists %}
-            <span class="badge list is-hidden-list"
-                  data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
-            {% endfor %}
-            {% for tag in place.tags %}
-            <span class="badge tag">{{ tag }}</span>
-            {% endfor %}
+        {% for item in group.rows %}
+        <div class="dup-item">
+            <p class="dup-item-name">{{ item.name }}</p>
+
+            {% if item.resolved_name and item.resolved_name|lower != item.name|lower %}
+            <p class="google-name">Google calls this <strong>{{ item.resolved_name }}</strong></p>
+            {% endif %}
+
+            {% if item.note %}
+            <blockquote class="your-note">
+                <span class="note-label">Your note</span>
+                {{ item.note|linkify }}
+            </blockquote>
+            {% endif %}
+
+            {% if item.list_names or item.tags or item.hidden_lists %}
+            <div class="badges">
+                {% for name in (item.list_names or '').split(', ') if name %}
+                <span class="badge list">{{ name }}</span>
+                {% endfor %}
+                {% for name in item.hidden_lists %}
+                <span class="badge list is-hidden-list"
+                      data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
+                {% endfor %}
+                {% for tag in item.tags %}
+                <span class="badge tag">{{ tag }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {# Per-row overrides, for the rare one in the group that
+               is not actually the same place as the rest #}
+            <div class="dup-item-actions">
+                <form method="post" action="{{ url_for('tagging.review_action', place_id=item.id, action='accept') }}">
+                    <button class="action-link" type="submit"
+                            data-tip="Keeps this one as its own separate entry instead, for the rare case it is not actually the same place.">Keep it separate</button>
+                </form>
+                <form method="post" action="{{ url_for('tagging.review_action', place_id=item.id, action='reject') }}">
+                    <button class="action-link" type="submit"
+                            data-tip="Drops this row's location, keeping the original as the mapped one. The row itself is not removed, so it can still turn up in a search.">Unmap it</button>
+                </form>
+            </div>
         </div>
-        {% endif %}
+        {% endfor %}
+
+        {# "All" implies a batch, which reads oddly for the single most
+           common case: exactly one duplicate to fold in. That one just
+           says "Consolidate listing", no count. #}
+        {% set single = group.rows|length == 1 %}
+        {% set consolidate_label = 'Consolidate listing' if single
+           else 'Consolidate all ' ~ group.rows|length ~ ' listings' %}
+
+        {# A name picker only when there is a real choice. Google's own
+           name for the place is not always what either row was saved
+           under, and the row that happens to survive is not
+           necessarily the one whose name you meant to keep. #}
+        {% set show_name_picker = group.name_options|length > 1 %}
+
         <div class="card-actions">
-            <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='accept') }}">
+            {% if group.note_conflict %}
+            {# More than one of these rows wrote a real, different note,
+               so the merge waits for you to pick or write one rather
+               than guessing #}
+            <details class="expand-button">
+                <summary data-tip="More than one of these has a note and they do not all agree. Click to open an editable box with both notes already in it, so you can trim it down to one before the rows merge.">{{ consolidate_label }}</summary>
+                <form class="rename-form" method="post"
+                      action="{{ url_for('tagging.consolidate_group') }}">
+                    <input type="hidden" name="ids" value="{{ group.ids }}">
+                    {% if show_name_picker %}
+                    <div class="name-field">
+                        <label class="field-label" for="name-{{ group.primary_id }}">Name</label>
+                        <select class="search-input" id="name-{{ group.primary_id }}" name="name">
+                            {% for option in group.name_options %}
+                            <option value="{{ option }}" {{ 'selected' if option == group.primary_name else '' }}>{{ option }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <textarea class="search-input" name="note" rows="3"
+                              maxlength="2000">{{ group.merge_default }}</textarea>
+                    <button class="action primary" type="submit">{{ 'Save note and consolidate' if single else 'Save note and consolidate all' }}</button>
+                </form>
+            </details>
+            {% else %}
+            <form class="rename-form" method="post" action="{{ url_for('tagging.consolidate_group') }}">
+                <input type="hidden" name="ids" value="{{ group.ids }}">
+                {% if show_name_picker %}
+                <div class="name-field">
+                    <label class="field-label" for="name-{{ group.primary_id }}">Name</label>
+                    <select class="search-input" id="name-{{ group.primary_id }}" name="name"
+                            data-tip="Google's own name for this place, and every name it is saved under below. Pick the one that should stick once these merge.">
+                        {% for option in group.name_options %}
+                        <option value="{{ option }}" {{ 'selected' if option == group.primary_name else '' }}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
                 <button class="action primary" type="submit"
-                        data-tip="Keeps both entries. They each hold their own lists and tags, and both stay on the maps.">Fine, keep both</button>
+                        data-tip="Folds {{ 'this listing' if single else 'every listing above' }} into {{ group.primary_name }}, moving {{ 'its' if single else 'their' }} lists and tags over, then removes {{ 'it' if single else 'them' }}. Whichever one has a note is the one that survives.">{{ consolidate_label }}</button>
             </form>
-            <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='reject') }}">
-                <button class="action" type="submit"
-                        data-tip="Drops the duplicate's location, keeping the original as the mapped one.">Unmap this one</button>
-            </form>
+            {% endif %}
         </div>
     </article>
     {% endfor %}
@@ -198,11 +287,14 @@
     {% if unresolved %}
     <h2>Could not be found</h2>
     <p class="note">No result came back for these names. Renaming the place
-       to something searchable and re-running the resolver usually fixes it.</p>
+       to something searchable and re-running the resolver usually fixes
+       it. If you have already checked by hand and it is real, mark it
+       okay instead of leaving it stuck here.</p>
     {% for place in unresolved %}
     <article class="card">
         <h3>{{ place.name }}</h3>
         <p class="why">nothing came back for that name</p>
+        <p class="why">{{ place.address or 'no address on file' }}</p>
         {% if place.note %}
         <blockquote class="your-note">
             <span class="note-label">Your note</span>
@@ -227,6 +319,28 @@
             <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
                target="_blank" rel="noopener">Look it up</a>
             <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">Tags</a>
+
+            {# A search coming up empty does not mean the place is gone,
+               so this clears the flag without pretending a lookup
+               succeeded, right here, plain and visible -- no click to
+               reveal it first. Paste in whatever address you found (or
+               leave it blank) and save. #}
+            <form class="address-form" method="post"
+                  action="{{ url_for('tagging.review_action', place_id=place.id, action='mark_okay') }}">
+                <input class="search-input" type="text" name="address"
+                       placeholder="Add an address"
+                       value="{{ place.address or '' }}" maxlength="200">
+                <button class="action primary" type="submit"
+                        data-tip="Saves this address and confirms it is a real, active place, even though nothing came back for the name. Clears it from review.">Save and confirm</button>
+            </form>
+
+            {# The one truly destructive action on this page, so it is
+               quiet by default and confirmed before it runs #}
+            <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='remove') }}"
+                  data-confirm-remove="Remove &quot;{{ place.name }}&quot; for good? This deletes its note, tags, list membership, and visit history. There is no undo.">
+                <button class="action is-quiet" type="submit"
+                        data-tip="Removes this place entirely, for one that closed or was never right to begin with. Deletes its note, tags, and list membership too. There is no undo.">Remove this place</button>
+            </form>
         </div>
     </article>
     {% endfor %}

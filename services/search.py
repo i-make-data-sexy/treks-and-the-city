@@ -435,7 +435,8 @@ def build_provenance(row, filters):
         parts.append(f"on {len(lists)} lists including {lists[0]}")
 
     if row.get("media_kind"):
-        parts.append(f"saved from {row['media_kind']}")
+        from services.media_labels import media_label
+        parts.append(f"saved from {media_label(row['media_kind'])}")
 
     if row.get("vibe_hits"):
         parts.append("matches " + " and ".join(row["vibe_hits"]))

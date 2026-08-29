@@ -16,7 +16,7 @@
         <h2>{{ place.name }}</h2>
         <p class="why">
             {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
-            {% if place.media_kind %}<span class="badge media">{{ place.media_kind }}</span>{% endif %}
+            {% if place.media_kind %}<span class="badge media source">{{ place.media_kind|media_label }}</span>{% endif %}
         </p>
         {% if place.note %}<p class="note">{{ place.note|linkify }}</p>{% endif %}
         {% set link = maps_link(place) %}

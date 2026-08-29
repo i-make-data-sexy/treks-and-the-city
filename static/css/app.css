@@ -86,14 +86,24 @@ a {
     gap: 8px;
 }
 
-.search-input {
+/* A native type="search" cancel button is inconsistent across browsers
+   and does not reliably render at all inside the installed iOS home-
+   screen app, so the clear "x" is a real button we control, wired up in
+   app.js. The wrap gives it somewhere to sit without overlapping typed
+   text. */
+.search-input-wrap {
+    position: relative;
     flex: 1;
     min-width: 0;
+}
+
+.search-input {
+    width: 100%;
     font-family: inherit;
 
     /* 16px minimum stops iOS Safari zooming the page on focus */
     font-size: 16px;
-    padding: 12px 14px;
+    padding: 12px 34px 12px 14px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     background: var(--color-surface);
@@ -103,6 +113,28 @@ a {
 .search-input:focus {
     outline: 2px solid var(--color-brand-blue-light);
     outline-offset: 1px;
+}
+
+.search-clear {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-text-muted);
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.search-clear:hover,
+.search-clear:focus-visible {
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
 }
 
 .search-button {
@@ -201,6 +233,15 @@ a {
     margin: 0 0 8px;
 }
 
+/* Same two places under different names read as duplicates until you
+   can see they sit on different blocks, so the address is on every
+   result card, not just review's. */
+.card .card-address {
+    font-size: 13px;
+    color: var(--color-text-muted);
+    margin: 0 0 4px;
+}
+
 .card .note {
     font-size: 14px;
     margin: 0 0 10px;
@@ -247,10 +288,21 @@ a {
     letter-spacing: 0.06em;
 }
 
+/* .badge.media doubles as a "worth checking" flag on a weak match
+   (list_detail.html), which is why the label prefix below lives on its
+   own .source class instead of going on .badge.media directly. */
 .badge.media {
     background: rgba(233, 5, 85, 0.08);
     border-color: rgba(233, 5, 85, 0.25);
     color: var(--color-brand-fuscia);
+}
+
+.badge.source::before {
+    content: "source ";
+    opacity: 0.6;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
 }
 
 .badge.visited {
@@ -264,6 +316,19 @@ a {
     gap: 8px;
     flex-wrap: wrap;
 }
+
+/* A real, obvious field, not one more small button crammed in next to
+   Look it up and Tags -- width: 100% forces it onto its own line in
+   the wrapping flex row above. */
+.address-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 2px;
+}
+
+.address-form .search-input { flex: 1; }
 
 .action {
     display: inline-flex;
@@ -799,6 +864,63 @@ kbd {
 .action.is-quiet:focus-visible {
     color: var(--color-brand-fuscia);
     border-color: var(--color-border);
+}
+
+
+/* ========================================================================
+   Confirm modal
+
+   Stands in for window.confirm() on any form marked data-confirm-remove.
+   A native browser confirm() is unstyled and reads as a warning from the
+   browser rather than from the app, which is exactly backwards for the
+   one truly destructive action here.
+   ======================================================================== */
+
+.confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(51, 51, 51, 0.55);
+}
+
+/* [hidden] and the class above tie on specificity, so this makes sure
+   hidden always wins regardless of source order */
+.confirm-overlay[hidden] { display: none; }
+
+.confirm-modal {
+    width: 100%;
+    max-width: 380px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 20px 50px -12px rgba(51, 51, 51, 0.4);
+}
+
+.confirm-modal-message {
+    margin: 0 0 18px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-text);
+}
+
+.confirm-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* The one place a destructive confirm needs to read as different from
+   every other button, brand fuscia carrying that the same way it
+   already flags a wrong match elsewhere in the app */
+.action.is-danger {
+    background: var(--color-brand-fuscia);
+    border-color: var(--color-brand-fuscia);
+    color: #fff;
 }
 
 .undo-banner {
@@ -1369,6 +1491,57 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 /* A match this far away is almost certainly the wrong one */
 .far-flag { color: var(--color-brand-fuscia); }
 
+/* Google's own name for a place, shown next to whatever it was saved
+   under, so the name picker's options are not the first place you see
+   them */
+.google-name {
+    margin: 2px 0 8px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.name-field { flex: 1 1 220px; }
+
+/* One row inside a consolidate-group card, for a place saved more than
+   twice. The divider is what tells it apart from the group's own note
+   right above, so the eye can find where the list of listings starts. */
+.dup-item {
+    padding: 10px 0 2px;
+    border-top: 1px solid var(--color-border);
+}
+
+.dup-item-name {
+    margin: 0 0 4px;
+    font-size: 14.5px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+}
+
+.dup-item-actions {
+    display: flex;
+    gap: 14px;
+    margin: 6px 0 4px;
+}
+
+/* Plain text, not the pill every other action uses, so the rare
+   per-listing override never competes with the card's one real button:
+   consolidating everything above it in one pass. */
+.action-link {
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--color-brand-blue);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.action-link:hover,
+.action-link:focus-visible {
+    color: var(--color-brand-fuscia);
+}
+
 
 /* A list you hid still explains why a shared place is here, so the badge
    stays but stops looking like an active filter */
@@ -1417,9 +1590,55 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     gap: 8px;
     margin-top: 8px;
     flex-wrap: wrap;
+
+    /* Without this, flex's default stretch makes the submit button match
+       the height of a taller sibling next to it -- the label+select
+       stack in the name picker being the case that actually showed it */
+    align-items: flex-end;
 }
 
 .rename-form input { flex: 1 1 200px; }
+
+/* The consolidate-with-conflicting-notes form reuses this box for a
+   textarea instead of the rename input, so it needs its own sizing */
+.rename-form textarea {
+    flex: 1 1 100%;
+    min-height: 64px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+/* A <details> disclosure styled to read as a real primary button
+   rather than the plain link .rename-box uses for "call it something
+   else". For any action that sometimes needs one extra field before it
+   can submit (consolidating with a note to pick, marking a place okay
+   with an address to add), so the two-step version looks like the same
+   action as the one-click version, not a lesser one. */
+.expand-button summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    background: var(--color-brand-blue);
+    color: #fff;
+    font-size: 14px;
+    font-family: inherit;
+    list-style: none;
+    cursor: pointer;
+}
+
+.expand-button summary:hover,
+.expand-button summary:focus-visible {
+    background: var(--color-brand-blue-light);
+}
+
+.expand-button summary::-webkit-details-marker { display: none; }
+
+.expand-button[open] summary {
+    margin-bottom: 8px;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
 
 
 /* ========================================================================

@@ -9,8 +9,13 @@
 <form class="search-form" method="get" action="{{ url_for('tagging.map_view') }}">
     <div class="wrap">
         <div class="search-row">
-            <input class="search-input" type="search" name="q" value="{{ query }}"
-                   placeholder="filter by name or note" enterkeyhint="search">
+            <div class="search-input-wrap">
+                <input class="search-input" type="text" name="q" value="{{ query }}"
+                       placeholder="filter by name or note" enterkeyhint="search"
+                       data-clearable-input>
+                <button class="search-clear" type="button" aria-label="Clear filter"
+                        data-clearable-clear {{ '' if query else 'hidden' }}>&times;</button>
+            </div>
             <button class="search-button" type="submit">Go</button>
         </div>
 
@@ -234,7 +239,7 @@
                   data-tip="This place is also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
             {% endfor %}
             {% for tag in place.tags %}<span class="badge tag">{{ tag }}</span>{% endfor %}
-            {% if place.media_kind %}<span class="badge media">{{ place.media_kind }}</span>{% endif %}
+            {% if place.media_kind %}<span class="badge media source">{{ place.media_kind|media_label }}</span>{% endif %}
             {% if not place.trusted %}<span class="badge"
                   data-tip="No confirmed location. Either the lookup found nothing, or what it found did not match well enough to trust.">no pin</span>{% endif %}
         </div>

@@ -9,7 +9,7 @@
     {% if saved %}
     <div class="card">
         <h3>{{ saved.name }}</h3>
-        <p class="why">Saved to Inbox from {{ saved.media_kind }}</p>
+        <p class="why">Saved to Inbox from {{ saved.media_kind|media_label }}</p>
         <p class="note">{{ shared_url }}</p>
         <div class="card-actions">
             <a class="action primary" href="{{ url_for('main.index', media='1') }}">See everything from video</a>

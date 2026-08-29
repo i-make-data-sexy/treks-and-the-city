@@ -105,6 +105,46 @@
 
 
 /* ========================================================================
+   Clearable filter inputs
+
+   The "x" is a real button, not the browser's native type="search"
+   cancel button, which is inconsistent across browsers and does not
+   reliably render inside the installed iOS home-screen app. It shows the
+   moment a character is typed and clears + resubmits on click, so the
+   results reset along with the field.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var inputs = document.querySelectorAll("[data-clearable-input]");
+
+    Array.prototype.forEach.call(inputs, function (input) {
+        var clearButton = input.parentElement.querySelector("[data-clearable-clear]");
+
+        if (!clearButton) {
+            return;
+        }
+
+        input.addEventListener("input", function () {
+            clearButton.hidden = input.value.length === 0;
+        });
+
+        clearButton.addEventListener("click", function () {
+            input.value = "";
+            clearButton.hidden = true;
+            input.focus();
+
+            var form = input.closest("form");
+            if (form) {
+                form.submit();
+            }
+        });
+    });
+}());
+
+
+/* ========================================================================
    Tagging
 
    Toggles save over fetch so a long tagging session never reloads. The
@@ -1020,5 +1060,80 @@
                 button.disabled = false;
                 button.title = "That did not save. Check the app is still running.";
             });
+    });
+}());
+
+
+/* ========================================================================
+   Confirm modal
+
+   Stands in for window.confirm() on any form marked data-confirm-remove,
+   so the one truly destructive action in the app asks in the app's own
+   voice rather than a plain, unstyled browser dialog. Delegated on
+   document so any form marked this way is covered without wiring each
+   one up by hand.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var overlay = document.getElementById("confirm-overlay");
+
+    if (!overlay) {
+        return;
+    }
+
+    var messageEl = overlay.querySelector(".confirm-modal-message");
+    var okButton = overlay.querySelector("[data-confirm-ok]");
+    var cancelButton = overlay.querySelector("[data-confirm-cancel]");
+    var pendingForm = null;
+
+    function openModal(form) {
+        pendingForm = form;
+        messageEl.textContent = form.getAttribute("data-confirm-remove");
+        okButton.textContent = form.getAttribute("data-confirm-ok-label") || "Continue";
+        overlay.hidden = false;
+        okButton.focus();
+    }
+
+    function closeModal() {
+        overlay.hidden = true;
+        pendingForm = null;
+    }
+
+    document.addEventListener("submit", function (event) {
+        var form = event.target;
+        var message = form.getAttribute && form.getAttribute("data-confirm-remove");
+
+        if (message) {
+            event.preventDefault();
+            openModal(form);
+        }
+    });
+
+    okButton.addEventListener("click", function () {
+        // form.submit() bypasses the submit event entirely (a real DOM
+        // quirk, not a bug), so this cannot loop back into the listener
+        // above and reopen the modal on its own confirmation
+        var form = pendingForm;
+        closeModal();
+
+        if (form) {
+            form.submit();
+        }
+    });
+
+    cancelButton.addEventListener("click", closeModal);
+
+    overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !overlay.hidden) {
+            closeModal();
+        }
     });
 }());

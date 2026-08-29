@@ -6,13 +6,18 @@
 <form class="search-form" method="get" action="{{ url_for('main.index') }}" data-search-form>
     <div class="wrap">
         <div class="search-row">
-            <input class="search-input"
-                   type="search"
-                   name="q"
-                   value="{{ query }}"
-                   placeholder="creative museums under $20"
-                   autocomplete="off"
-                   enterkeyhint="search">
+            <div class="search-input-wrap">
+                <input class="search-input"
+                       type="text"
+                       name="q"
+                       value="{{ query }}"
+                       placeholder="creative museums under $20"
+                       autocomplete="off"
+                       enterkeyhint="search"
+                       data-clearable-input>
+                <button class="search-clear" type="button" aria-label="Clear filter"
+                        data-clearable-clear {{ '' if query else 'hidden' }}>&times;</button>
+            </div>
             <button class="search-button" type="submit">Go</button>
         </div>
 
@@ -88,6 +93,9 @@
         {% for place in results %}
         <article class="card">
             <h3>{{ place.name }}</h3>
+            {% if place.address %}
+            <p class="card-address">{{ place.address }}</p>
+            {% endif %}
             <p class="why">{{ place.why }}</p>
 
             <div class="badges">
@@ -101,7 +109,7 @@
                 {% endfor %}
 
                 {% if place.media_kind %}
-                <span class="badge media">{{ place.media_kind }}</span>
+                <span class="badge media source">{{ place.media_kind|media_label }}</span>
                 {% endif %}
 
                 {% if place.visit_count %}

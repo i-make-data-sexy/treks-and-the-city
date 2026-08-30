@@ -70,8 +70,7 @@
         </h3>
 
         {% if lst.applied %}
-        <p class="shelf-title"
-           data-tip="Tags genuinely applied to places on this list right now, with how many places carry each one.">Already on these places</p>
+        <p class="shelf-title">Already on these places</p>
         <div class="tag-row">
             {% for t in lst.applied %}
             <span class="tag-chip is-static is-on">{{ t.name }}
@@ -83,15 +82,12 @@
 
         {% if lst.suggested %}
         <div class="shelf-head">
-            <p class="shelf-title"
-               data-tip="Guesses drawn from this list's name, each place's name and note, any video link, and its coordinates. Nothing is applied until you press the blue button.">Suggested
+            <p class="shelf-title">Suggested
                 <span class="shelf-hint">not applied yet, tick what fits</span>
             </p>
             <div class="shelf-tools">
-                <button type="button" class="action" data-suggest-all="1"
-                        data-tip="Ticks every suggestion on this list.">Select all</button>
-                <button type="button" class="action" data-suggest-all="0"
-                        data-tip="Unticks every suggestion on this list, for when you would rather pick from the full vocabulary below.">Select none</button>
+                <button type="button" class="action" data-suggest-all="1">Select all</button>
+                <button type="button" class="action" data-suggest-all="0">Select none</button>
             </div>
         </div>
         <div class="tag-row" data-suggested-row>
@@ -109,12 +105,11 @@
         {% endif %}
 
         <details class="more-tags">
-            <summary data-tip="The rest of your vocabulary, for tags the suggester did not propose.">Add another tag</summary>
+            <summary>Add another tag</summary>
 
             <input type="search" class="search-input tag-filter"
                    placeholder="filter tags" autocomplete="off"
-                   data-tag-filter
-                   data-tip="Narrows the tags below as you type. A ticked tag always stays visible.">
+                   data-tag-filter>
             {% for group in groups %}
             {% set remaining = group.tags | rejectattr('slug', 'in', lst.suggested_slugs) | list %}
             {% if remaining %}
@@ -132,21 +127,18 @@
         </details>
 
         <div class="card-actions">
-            <button class="action primary" type="submit"
-                    data-tip="Adds every ticked tag above to all {{ lst.place_count }} places on this list, in one go. The list itself is unaffected.">
+            <button class="action primary" type="submit">
                 Tag all {{ lst.place_count }}
                 place{{ '' if lst.place_count == 1 else 's' }}
             </button>
             {% if lst.has_bulk %}
-            <button class="action" type="submit" name="undo" value="1"
-                    data-tip="Takes the ticked tags back off this list's places. Only removes tags applied in bulk, so anything you tagged place by place survives.">
+            <button class="action" type="submit" name="undo" value="1">
                 Remove these tags
             </button>
             {% endif %}
             <button class="action is-quiet" type="submit"
                     formaction="{{ url_for('tagging.archive') }}"
-                    formnovalidate
-                    data-tip="Takes the whole list out of the app: no filter chip, no tagging queue, no search results. Tags are untouched and you can bring it back any time.">Hide this list</button>
+                    formnovalidate>Hide this list</button>
         </div>
     </form>
     {% endfor %}

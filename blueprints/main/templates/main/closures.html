@@ -33,8 +33,7 @@
 
     <form method="post" action="{{ url_for('tagging.remove_closed') }}">
         <input type="hidden" name="scope" value="permanent">
-        <button class="action primary" type="submit"
-                data-tip="Removes all {{ permanent|length }} at once. They are excluded rather than deleted, so any of them can be put back.">
+        <button class="action primary" type="submit">
             Remove all {{ permanent|length }}
         </button>
     </form>
@@ -52,8 +51,7 @@
 
     <form method="post" action="{{ url_for('tagging.remove_closed') }}">
         <input type="hidden" name="scope" value="temporary">
-        <button class="action" type="submit"
-                data-tip="Removes all {{ temporary|length }} at once. A temporary closure often reopens, so this is the more cautious pile.">
+        <button class="action" type="submit">
             Remove all {{ temporary|length }}
         </button>
     </form>

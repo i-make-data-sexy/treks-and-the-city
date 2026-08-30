@@ -101,14 +101,23 @@ def register_text_filters(app):
     # Stop before trailing punctuation, since a note usually reads
     # "Reel: https://example.com/x. Press R in the elevator." and the full
     # stop belongs to the sentence rather than to the link
-    url_pattern = re.compile(r"https?://[^\s<>\"']+")
+    url_pattern = r"https?://[^\s<>\"']+"
+
+    # A credited Instagrammer's handle ("Instagrammer @handle"), linked to
+    # their profile. Instagram usernames are letters, digits, periods, and
+    # underscores, so an @ followed by that alone is unambiguous -- nothing
+    # else in ordinary note text takes that shape.
+    mention_pattern = r"@[A-Za-z0-9_.]{1,30}"
+
+    combined_pattern = re.compile(f"({url_pattern})|({mention_pattern})")
 
     @app.template_filter("linkify")
     def linkify(value):
         """
-        Escapes text and turns any URL in it into a clickable link.
+        Escapes text and turns any URL or @handle in it into a clickable
+        link -- a URL to itself, an @handle to its Instagram profile.
 
-        Splitting on the URLs and escaping each part separately avoids
+        Splitting on the matches and escaping each part separately avoids
         double-escaping the href, which is what breaks a link carrying a
         query string.
 
@@ -124,26 +133,40 @@ def register_text_filters(app):
         out = []
         cursor = 0
 
-        for match in url_pattern.finditer(value):
-            url = match.group(0).rstrip(".,;:!?)")
-
+        for match in combined_pattern.finditer(value):
             out.append(str(escape(value[cursor:match.start()])))
 
-            # Show a readable stub rather than a 90 character URL. A short
-            # link keeps its whole path; a long one shows just its domain,
-            # since a label chopped mid-path with an ellipsis reads as a
-            # rendering bug rather than a choice. The href always carries
-            # the full URL either way.
-            label = url.split("://", 1)[-1]
-            if len(label) > 42:
-                label = label.split("/", 1)[0].removeprefix("www.")
+            if match.group(1):
+                # Stop before trailing punctuation, same reason as the note
+                # above -- "Reel: https://example.com/x. Press R..."
+                url = match.group(1).rstrip(".,;:!?)")
 
-            out.append(
-                '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
-                % (escape(url), escape(label))
-            )
+                # Show a readable stub rather than a 90 character URL. A
+                # short link keeps its whole path; a long one shows just
+                # its domain, since a label chopped mid-path with an
+                # ellipsis reads as a rendering bug rather than a choice.
+                # The href always carries the full URL either way.
+                label = url.split("://", 1)[-1]
+                if len(label) > 42:
+                    label = label.split("/", 1)[0].removeprefix("www.")
 
-            cursor = match.start() + len(url)
+                out.append(
+                    '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
+                    % (escape(url), escape(label))
+                )
+                cursor = match.start() + len(url)
+            else:
+                # A trailing period after a mention is ordinarily sentence
+                # punctuation, not part of the handle -- "...for sledding.
+                # @handle." reads as one credit at the end of a sentence.
+                handle = match.group(2).rstrip(".,;:!?")
+                profile_url = "https://www.instagram.com/%s/" % handle[1:]
+
+                out.append(
+                    '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
+                    % (escape(profile_url), escape(handle))
+                )
+                cursor = match.start() + len(handle)
 
         out.append(str(escape(value[cursor:])))
         return Markup("".join(out))
@@ -213,16 +236,19 @@ def register_maps_links(app):
             """
             Builds the best available Google Maps URL for a place.
 
-            The place id always wins when there is one. It opens the real
-            listing, with its name, hours, photos, and reviews attached,
-            and does not depend on the exact link Google happened to hand
-            back at export time the way the saved link does. That link
-            format (the old data=!4m2!3m1!1s... shape Takeout exports)
-            sometimes fails to resolve to anything at all and opens Maps
-            on a generic dropped pin instead, offering nothing but "Add a
-            label". The saved link is the fallback for a place with no
-            place id (Google never matched one), and a bare coordinate
-            pin is the last resort, since that is a dropped pin too.
+            A hand-typed override always wins, for the rare place where
+            none of the automatic options actually open the right thing
+            (see tagging.edit_map_link). Short of that, the place id wins
+            when there is one. It opens the real listing, with its name,
+            hours, photos, and reviews attached, and does not depend on
+            the exact link Google happened to hand back at export time
+            the way the saved link does. That link format (the old
+            data=!4m2!3m1!1s... shape Takeout exports) sometimes fails to
+            resolve to anything at all and opens Maps on a generic
+            dropped pin instead, offering nothing but "Add a label". The
+            saved link is the fallback for a place with no place id
+            (Google never matched one), and a bare coordinate pin is the
+            last resort, since that is a dropped pin too.
 
             Args:
                 place (dict): A place row
@@ -230,6 +256,10 @@ def register_maps_links(app):
             Returns:
                 str: A Google Maps URL, or None when there is nothing to link
             """
+            override = place.get("maps_url_override")
+            if override:
+                return override
+
             place_id = place.get("place_id")
             if place_id:
                 name = place.get("name") or ""

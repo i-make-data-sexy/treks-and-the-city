@@ -17,7 +17,13 @@
    actions_top (also place.html only) moves the action row up under the
    badges -- the Option A open-page layout puts what you can DO before
    the reading material, while a result card in a list keeps actions at
-   the bottom where a scanning thumb expects them. #}
+   the bottom where a scanning thumb expects them.
+
+   The note editor is gated on show_title being false instead (the flag
+   place.html actually sets), since that is the one place.html-only
+   signal that is currently wired -- a search-result card stays
+   read-only, but the listing page itself lets you add or edit the note
+   without a trip to the tagging screen. #}
 {% macro actions() %}
 <div class="card-actions">
     {% set link = maps_link(place) %}
@@ -87,4 +93,8 @@
     {% include "main/_google_details.html" %}
 
     {% if not actions_top|default(false) %}{{ actions() }}{% endif %}
+
+    {% if not show_title|default(true) %}
+    {% include "main/_note_editor.html" %}
+    {% endif %}
 </article>

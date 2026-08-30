@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS places (
     name            TEXT NOT NULL,
     note            TEXT,                 -- Your own note from the saved list
     maps_url        TEXT,                 -- The Google Maps link Takeout gave us
+    maps_url_override TEXT,               -- Hand-typed link that always wins over
+                                           -- place_id/maps_url/coordinates, for the
+                                           -- rare place Google gets wrong. See
+                                           -- app.py's maps_link().
     media_url       TEXT,                 -- Reel or video URL pulled out of the note
     media_kind      TEXT,                 -- youtube, instagram, tiktok, facebook, other
     address         TEXT,
@@ -137,8 +141,8 @@ CREATE TABLE IF NOT EXISTS visits (
 -- The tag vocabulary, seeded from taxonomy.json
 CREATE TABLE IF NOT EXISTS tags (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    slug            TEXT NOT NULL UNIQUE,   -- water-view
-    name            TEXT NOT NULL,          -- water view
+    slug            TEXT NOT NULL UNIQUE,   -- near-water
+    name            TEXT NOT NULL,          -- near water
     tag_group       TEXT NOT NULL,          -- Which shelf it sits on in the UI
     group_slug      TEXT NOT NULL,
     color           TEXT,
@@ -325,6 +329,7 @@ EXPECTED_COLUMNS = {
         "media_url": "TEXT",
         "media_kind": "TEXT",
         "saved_at": "TEXT",
+        "maps_url_override": "TEXT",
         # Google Place Details enrichment (Enterprise + Atmosphere tier).
         # See the SCHEMA comment above for what each one holds.
         "details_fetched_at": "TEXT",

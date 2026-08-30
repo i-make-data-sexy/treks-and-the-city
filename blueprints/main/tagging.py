@@ -12,8 +12,8 @@ from urllib.parse import quote
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
-from services import (closures, lists, mapview, membership, resolver,
-                      search, suggest, tags)
+from services import (ai_lookup, closures, lists, mapview, membership,
+                      resolver, search, suggest, tags)
 from services.db import get_db
 
 tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
@@ -641,6 +641,126 @@ def edit_place_lists(place_id):
     return redirect(target)
 
 
+@tagging_bp.route("/places/<int:place_id>/map-link/", methods=["POST"])
+def edit_map_link(place_id):
+    """
+    Saves, or clears, a hand-typed override for this place's Open in Maps
+    link.
+
+    The automatic link (place id, then the saved link, then bare
+    coordinates -- see app.py's maps_link()) is right for most places, but
+    the wrong branch of a chain or a place id that resolved to the wrong
+    location needs an escape hatch. A URL pasted in here always wins.
+    Clearing it goes back to whatever the automatic link would build.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+    conn = get_db()
+    override = (None if request.form.get("clear")
+                else (request.form.get("maps_url_override") or "").strip() or None)
+
+    conn.execute(
+        "UPDATE places SET maps_url_override = ?, updated_at = datetime('now')"
+        " WHERE id = ?",
+        (override, place_id),
+    )
+    conn.commit()
+
+    return redirect(request.referrer or url_for("tagging.review"))
+
+
+@tagging_bp.route("/places/<int:place_id>/restroom/", methods=["POST"])
+def edit_restroom(place_id):
+    """
+    Hand-sets whether a place has a restroom, overriding Google or the AI
+    guess.
+
+    Google leaves this blank far more often than not, and the AI research
+    step is only ever a guess -- but you often just know, from having been
+    there. Picking Yes or No here becomes the fact the app shows from now
+    on; picking Unknown clears it back to unconfirmed. Either way it is
+    recorded as user_confirmed, so a real answer never looks like an
+    unconfirmed AI guess again.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+    conn = get_db()
+    choice = request.form.get("restroom")
+    restroom = {"yes": 1, "no": 0}.get(choice)  # None for "unknown" or anything else
+    source = "user_confirmed" if restroom is not None else None
+
+    conn.execute(
+        "UPDATE places SET restroom = ?, restroom_source = ?,"
+        "                  updated_at = datetime('now') WHERE id = ?",
+        (restroom, source, place_id),
+    )
+    conn.commit()
+
+    return redirect(request.referrer or url_for("tagging.review"))
+
+
+@tagging_bp.route("/places/<int:place_id>/restroom/search/", methods=["POST"])
+def search_restroom_ai(place_id):
+    """
+    Asks Claude to search the web for whether this place has a restroom,
+    the same way you'd search it by hand -- see ai_lookup.lookup_restroom.
+
+    Only an affirmative answer gets saved automatically, as
+    restroom_source='ai_inferred' (see resolver.save_ai_inference, which
+    only ever fills a field that is still genuinely empty). A no or an
+    inconclusive answer is reported back but left for you to confirm
+    through the Yes/No/Unknown picker above, since "no" is still a real
+    claim worth a second look rather than something to write on Claude's
+    say-so alone.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: JSON {status, verdict, note, applied}
+    """
+    conn = get_db()
+    place = conn.execute(
+        "SELECT name, address FROM places WHERE id = ?", (place_id,)
+    ).fetchone()
+
+    if not place:
+        return jsonify({"status": "error", "detail": "No such place"}), 404
+
+    config = current_app.config
+    if not config.get("ANTHROPIC_API_KEY"):
+        return jsonify({"status": "error",
+                        "detail": "No ANTHROPIC_API_KEY configured"}), 400
+
+    result = ai_lookup.lookup_restroom(
+        place["name"], place["address"],
+        config["ANTHROPIC_API_KEY"], config["ANTHROPIC_MODEL"],
+    )
+
+    if result["status"] != "ok":
+        return jsonify(result), 502
+
+    applied = False
+    if result["verdict"] == "yes":
+        resolver.save_ai_inference(conn, place_id, restroom=True)
+        applied = True
+
+    return jsonify({
+        "status": "ok",
+        "verdict": result["verdict"],
+        "note": result["note"],
+        "applied": applied,
+    })
+
+
 @tagging_bp.route("/places/<int:place_id>/rename/", methods=["POST"])
 def rename_place(place_id):
     """
@@ -692,15 +812,40 @@ def exclude_place(place_id):
     deleted. A place removed here still shows on the map's "removed"
     list, greyed out, with a way back.
 
+    Removing (not restoring) advances straight to the next untagged
+    place, the same query and fallback tag_place()'s own next_slug
+    uses, so a removal keeps a tagging pass moving instead of stranding
+    you on the just-removed place's screen.
+
     Args:
         place_id (int): The place row id
 
     Returns:
-        Response: Redirect back to where you came from
+        Response: Redirect to the next untagged place (when removing),
+            back to where you came from (when restoring), or the
+            dashboard when nothing is left to tag
     """
     conn = get_db()
     excluded = request.form.get("excluded") == "1"
     mapview.set_excluded(conn, [place_id], excluded)
+
+    if excluded:
+        next_row = conn.execute(
+            """
+            SELECT slug FROM places p
+             WHERE NOT EXISTS (SELECT 1 FROM place_tags pt WHERE pt.place_id = p.id)
+               AND p.excluded = 0
+               AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                            WHERE pl.place_id = p.id AND l.archived = 0)
+               AND p.id != ?
+             ORDER BY p.name COLLATE NOCASE LIMIT 1
+            """,
+            (place_id,),
+        ).fetchone()
+
+        if next_row:
+            return redirect(url_for("tagging.tag_place", slug=next_row["slug"]))
+        return redirect(url_for("tagging.dashboard"))
 
     return redirect(request.referrer or url_for("tagging.dashboard"))
 

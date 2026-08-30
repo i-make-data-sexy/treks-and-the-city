@@ -57,6 +57,9 @@
         },
         {
           "name": "alcohol"
+        },
+        {
+          "name": "sledding hill"
         }
       ]
     },
@@ -120,7 +123,7 @@
       "color": "blue",
       "tags": [
         {
-          "name": "water view"
+          "name": "near water"
         },
         {
           "name": "city view"
@@ -136,7 +139,28 @@
           "name": "kid friendly"
         },
         {
-          "name": "public restroom"
+          "name": "has restrooms"
+        },
+        {
+          "name": "outdoor seating"
+        },
+        {
+          "name": "delivery"
+        },
+        {
+          "name": "takeout"
+        },
+        {
+          "name": "dine in"
+        },
+        {
+          "name": "reservations"
+        },
+        {
+          "name": "dog friendly"
+        },
+        {
+          "name": "wheelchair accessible"
         }
       ]
     },

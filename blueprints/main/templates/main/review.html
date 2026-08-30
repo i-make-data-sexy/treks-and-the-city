@@ -10,19 +10,19 @@
     {% set total = weak|length + duplicates|length + unresolved|length %}
     {% if total %}
     <div class="stat-row">
-        <div class="stat" data-tip="Everything on this page, across all three groups.">
+        <div class="stat">
             <div class="value">{{ total }}</div>
             <div class="label">to review</div>
         </div>
-        <div class="stat" data-tip="Either Google returned a place whose name does not match what you saved, or it matched the name exactly but the result sits far from where this list says it should be.">
+        <div class="stat">
             <div class="value">{{ weak|length }}</div>
             <div class="label">possibly wrong</div>
         </div>
-        <div class="stat" data-tip="Two of your saved places resolved to the same real place, usually filed twice under slightly different names.">
+        <div class="stat">
             <div class="value">{{ duplicates|length }}</div>
             <div class="label">duplicates</div>
         </div>
-        <div class="stat" data-tip="No result came back for the name you saved. Renaming it to something searchable usually fixes it.">
+        <div class="stat">
             <div class="value">{{ unresolved|length }}</div>
             <div class="label">not found</div>
         </div>
@@ -95,41 +95,34 @@
 
         <div class="card-actions">
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='accept') }}">
-                <button class="action primary" type="submit"
-                        data-tip="Confirms the location and keeps the name you saved. The place goes onto the maps and stops being flagged.">Right place, keep my name</button>
+                <button class="action primary" type="submit">Right place, keep my name</button>
             </form>
             {# Nothing to accept when Google handed back the name you
                already saved, so the button offered a no-op choice #}
             {% if not place.name_matches %}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='rename') }}">
-                <button class="action" type="submit"
-                        data-tip="For a place that has been renamed or taken over. Confirms the location and adopts &quot;{{ place.resolved_name }}&quot; as the name. The name you saved is kept alongside it.">Accept Google's name</button>
+                <button class="action" type="submit">Accept Google's name</button>
             </form>
             {% endif %}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='reject') }}">
-                <button class="action" type="submit"
-                        data-tip="Throws away the coordinates, leaving the place unmapped rather than pinned somewhere wrong. Your name, note, lists, and tags are untouched.">Wrong, unmap it</button>
+                <button class="action" type="submit">Wrong, unmap it</button>
             </form>
             {% set found = maps_link(place) %}
             {% if found %}
-            <a class="action" href="{{ found }}" target="_blank" rel="noopener"
-               data-tip="Opens what the lookup found, as a real place rather than a pin, so you can judge whether it is right.">See what it found</a>
+            <a class="action" href="{{ found }}" target="_blank" rel="noopener">See what it found</a>
             {% endif %}
             {% if place.maps_url %}
-            <a class="action" href="{{ place.maps_url }}" target="_blank" rel="noopener"
-               data-tip="Opens the place you originally saved, with your own note attached, which is usually what settles it.">See what you saved</a>
+            <a class="action" href="{{ place.maps_url }}" target="_blank" rel="noopener">See what you saved</a>
             {% endif %}
             {% if place.media_url %}
-            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener"
-               data-tip="Opens the reel or video you saved this from, which is often the fastest way to recognise the place.">View source</a>
+            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
             {% endif %}
             <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
-               target="_blank" rel="noopener"
-               data-tip="Searches the web for the name you saved, for when neither the note nor the match settles it.">Look it up</a>
+               target="_blank" rel="noopener">Look it up</a>
         </div>
 
         <details class="rename-box">
-            <summary data-tip="Call it whatever you actually call it. Neither the name you saved nor Google's has to win.">Call it something else</summary>
+            <summary>Call it something else</summary>
             <form class="rename-form" method="post"
                   action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
                 <input class="search-input" type="text" name="name" required
@@ -204,12 +197,10 @@
                is not actually the same place as the rest #}
             <div class="dup-item-actions">
                 <form method="post" action="{{ url_for('tagging.review_action', place_id=item.id, action='accept') }}">
-                    <button class="action-link" type="submit"
-                            data-tip="Keeps this one as its own separate entry instead, for the rare case it is not actually the same place.">Keep it separate</button>
+                    <button class="action-link" type="submit">Keep it separate</button>
                 </form>
                 <form method="post" action="{{ url_for('tagging.review_action', place_id=item.id, action='reject') }}">
-                    <button class="action-link" type="submit"
-                            data-tip="Drops this row's location, keeping the original as the mapped one. The row itself is not removed, so it can still turn up in a search.">Unmap it</button>
+                    <button class="action-link" type="submit">Unmap it</button>
                 </form>
             </div>
         </div>
@@ -234,7 +225,7 @@
                so the merge waits for you to pick or write one rather
                than guessing #}
             <details class="expand-button">
-                <summary data-tip="More than one of these has a note and they do not all agree. Click to open an editable box with both notes already in it, so you can trim it down to one before the rows merge.">{{ consolidate_label }}</summary>
+                <summary>{{ consolidate_label }}</summary>
                 <form class="rename-form" method="post"
                       action="{{ url_for('tagging.consolidate_group') }}">
                     <input type="hidden" name="ids" value="{{ group.ids }}">
@@ -259,16 +250,14 @@
                 {% if show_name_picker %}
                 <div class="name-field">
                     <label class="field-label" for="name-{{ group.primary_id }}">Name</label>
-                    <select class="search-input" id="name-{{ group.primary_id }}" name="name"
-                            data-tip="Google's own name for this place, and every name it is saved under below. Pick the one that should stick once these merge.">
+                    <select class="search-input" id="name-{{ group.primary_id }}" name="name">
                         {% for option in group.name_options %}
                         <option value="{{ option }}" {{ 'selected' if option == group.primary_name else '' }}>{{ option }}</option>
                         {% endfor %}
                     </select>
                 </div>
                 {% endif %}
-                <button class="action primary" type="submit"
-                        data-tip="Folds {{ 'this listing' if single else 'every listing above' }} into {{ group.primary_name }}, moving {{ 'its' if single else 'their' }} lists and tags over, then removes {{ 'it' if single else 'them' }}. Whichever one has a note is the one that survives.">{{ consolidate_label }}</button>
+                <button class="action primary" type="submit">{{ consolidate_label }}</button>
             </form>
             {% endif %}
         </div>
@@ -318,16 +307,14 @@
                 <input class="search-input" type="text" name="address"
                        placeholder="Add an address"
                        value="{{ place.address or '' }}" maxlength="200">
-                <button class="action primary" type="submit"
-                        data-tip="Saves this address and confirms it is a real, active place, even though nothing came back for the name. Clears it from review.">Save and confirm</button>
+                <button class="action primary" type="submit">Save and confirm</button>
             </form>
 
             {# The one truly destructive action on this page, so it is
                quiet by default and confirmed before it runs #}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='remove') }}"
                   data-confirm-remove="Remove &quot;{{ place.name }}&quot; for good? This deletes its note, tags, list membership, and visit history. There is no undo.">
-                <button class="action is-quiet" type="submit"
-                        data-tip="Removes this place entirely, for one that closed or was never right to begin with. Deletes its note, tags, and list membership too. There is no undo.">Remove this place</button>
+                <button class="action is-quiet" type="submit">Remove this place</button>
             </form>
         </div>
     </article>

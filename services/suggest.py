@@ -23,8 +23,18 @@ KEYWORD_TAGS = {
                         "installation"],
     "nature":          ["park", "garden", "trail", "beach", "forest", "botanical",
                         "greenway", "arboretum", "wildlife"],
+    # "court" and "field" are left out bare -- "South Court Tower" and
+    # "Field of Light" (an art installation) both carry the standalone
+    # word with nothing to do with exercise, and a street address can
+    # carry "Field Rd" the same way. The sport-specific phrases below
+    # give the same signal without the collision.
     "exercise":        ["hike", "climb", "bike", "cycling", "run", "kayak", "swim",
-                        "yoga", "paddle", "skate"],
+                        "yoga", "paddle", "skate", "tennis", "basketball",
+                        "soccer", "baseball", "volleyball", "pickleball",
+                        "golf", "bowling", "gym", "fitness", "workout",
+                        "trail", "track", "rink", "tennis court",
+                        "basketball court", "sports court", "athletic field",
+                        "ball field"],
     "learn":           ["museum", "library", "lecture", "workshop", "class", "tour",
                         "planetarium", "archive", "historical society"],
     "weird":           ["weird", "odd", "strange", "bizarre", "oddit", "curious",
@@ -32,19 +42,24 @@ KEYWORD_TAGS = {
     "free":            ["free", "no charge", "donation", "pay what you wish",
                         "suggested donation", "library"],
     "shop":            ["shop", "store", "boutique", "emporium", "bookstore",
-                        "bookshop", "shopping"],
+                        "bookshop", "shopping", "merchandise"],
     "secondhand":      ["thrift", "secondhand", "second-hand", "consignment", "used"],
-    "vintage":         ["vintage", "antique", "retro", "midcentury", "mid-century"],
+    "vintage":         ["vintage", "antique", "retro", "midcentury", "mid-century",
+                        "speakeasy"],
     "marketplace":     ["market", "bazaar", "flea", "night market"],
     "historical":      ["historic", "heritage", "colonial", "century", "landmark"],
     "landmark":        ["landmark", "monument", "memorial", "iconic", "statue"],
-    "water view":      ["waterfront", "river", "harbor", "hudson", "east river",
-                        "bay", "pier", "seaport", "waterside", "ferry"],
+    "near water":      ["waterfront", "river", "harbor", "hudson", "east river",
+                        "bay", "pier", "seaport", "waterside", "ferry", "lake"],
     "city view":       ["skyline", "rooftop", "observation deck", "cityscape",
                         "observatory"],
     "thrill":          ["roller", "thrill", "zip line", "coaster", "haunted",
                         "escape room", "climbing"],
-    "kid friendly":    ["kid", "child", "family friendly", "playground", "toddler"],
+    # "child" alone only matches "child"/"childs" -- matches_keyword's
+    # plural handling appends an optional "e?s", which does not cover the
+    # irregular plural "children", so it is listed here in its own right.
+    "kid friendly":    ["kid", "child", "children", "family friendly",
+                        "playground", "toddler"],
     # The $$$$ price tag -- the keyword group's key doubles as the tag
     # slug (via the replace(" ", "-") below), which is why these two
     # price groups are keyed by slug rather than by their $ display name
@@ -63,7 +78,7 @@ KEYWORD_TAGS = {
                         "easter", "hanukkah", "lunar new year", "pumpkin",
                         "seasonal", "summer only", "winter only", "in season",
                         "spring", "summer", "autumn", "fall foliage"],
-    "public restroom": ["restroom", "bathroom", "toilet"],
+    "has restrooms":   ["restroom", "bathroom", "toilet"],
     "price-1":         ["cheap", "budget", "under $", "affordable", "inexpensive"],
 
     # Saved list CSVs carry no coordinates, so a list name is the only free
@@ -149,8 +164,22 @@ def google_tag_overrides(place):
           "Google confirms this serves alcohol")
     apply("kid-friendly", place.get("good_for_children"),
           "Google confirms this is good for children")
-    apply("public-restroom", place.get("restroom"),
+    apply("has-restrooms", place.get("restroom"),
           "Google confirms this has a public restroom")
+    apply("outdoor-seating", place.get("outdoor_seating"),
+          "Google confirms this has outdoor seating")
+    apply("delivery", place.get("delivery"),
+          "Google confirms this offers delivery")
+    apply("takeout", place.get("takeout"),
+          "Google confirms this offers takeout")
+    apply("dine-in", place.get("dine_in"),
+          "Google confirms this offers dine-in")
+    apply("reservations", place.get("reservable"),
+          "Google confirms this takes reservations")
+    apply("dog-friendly", place.get("allows_dogs"),
+          "Google confirms this allows dogs")
+    apply("wheelchair-accessible", place.get("wheelchair_accessible"),
+          "Google confirms this has a wheelchair accessible entrance")
 
     level = place.get("price_level")
     if level is not None:
@@ -343,6 +372,8 @@ def suggest_for_place(conn, place):
         "your list name": list_names.lower(),
         "the name": (place.get("name") or "").lower(),
         "your note": (place.get("note") or "").lower(),
+        "the description": (place.get("description") or "").lower(),
+        "Google's AI summary": (place.get("generative_summary") or "").lower(),
     }
 
     known = {

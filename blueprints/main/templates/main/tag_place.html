@@ -7,14 +7,12 @@
 {% block content %}
 <main class="wrap" data-tagger data-place-id="{{ place.id }}">
 
-    <div class="progress-bar"
-         data-tip="How many places on the lists you kept have at least one tag.">
+    <div class="progress-bar">
         <span style="width: {{ progress.percent }}%"></span>
     </div>
 
     <article class="card tag-subject">
-        <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}"
-               data-tip="Opens this place's own listing page.">{{ place.name }}</a></h2>
+        <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h2>
         <p class="why">
             {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
             {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
@@ -28,8 +26,7 @@
         <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
         <form method="post" class="adopt-name-form"
               action="{{ url_for('tagging.adopt_resolved_name', place_id=place.id) }}">
-            <button class="action" type="submit"
-                    data-tip="Confirms the location and adopts &quot;{{ place.resolved_name }}&quot; as the name. The name you saved is kept alongside it.">Use this name</button>
+            <button class="action" type="submit">Use this name</button>
         </form>
         {% endif %}
 
@@ -37,47 +34,68 @@
 
         {% set link = maps_link(place) %}
         {% if link %}
-        <a class="action" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+        <a class="action sweep-button open-maps-button" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
         {% endif %}
 
-        <details class="rename-box">
-            <summary>Rename</summary>
-            <form class="rename-form" method="post"
-                  action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
-                <input class="search-input" type="text" name="name" required
-                       value="{{ place.name }}" maxlength="120" autocomplete="off">
-                <button class="action primary" type="submit">Save name</button>
+        {# Listing vs. Taxonomy. Two tabs over one place -- what the
+           listing itself is (its name, note, map link, whether it stays
+           in the app at all) versus how it is classified (which lists
+           and tags it sits on). See app.js for the tab-switching script;
+           both panes stay in the DOM either way, so nothing typed into
+           a hidden pane before saving is lost. #}
+        <div class="filter-tabs action-tabs" role="tablist">
+            <button type="button" class="filter-tab is-active" data-action-tab="listing">Listing</button>
+            <button type="button" class="filter-tab" data-action-tab="taxonomy">Taxonomy</button>
+        </div>
+
+        <div class="action-pane" data-action-pane="listing">
+            {% include "main/_map_link_editor.html" %}
+            {% include "main/_restroom_editor.html" %}
+
+            <details class="rename-box">
+                <summary>Rename</summary>
+                <form class="rename-form" method="post"
+                      action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
+                    <input class="search-input" type="text" name="name" required
+                           value="{{ place.name }}" maxlength="120" autocomplete="off">
+                    <button class="action primary" type="submit">Save name</button>
+                </form>
+                {% if place.original_name %}
+                <p class="note">You saved this as {{ place.original_name }}.</p>
+                {% endif %}
+            </details>
+
+            {% include "main/_note_editor.html" %}
+
+            {# The same reversible exclusion the map page uses, so nothing
+               is deleted -- a place removed here still turns up in the
+               map's "removed" list, greyed out, with a way back. #}
+            <form method="post" class="exclude-form"
+                  action="{{ url_for('tagging.exclude_place', place_id=place.id) }}">
+                <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
+                <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
+                    {{ 'Put this place back' if place.excluded else 'Remove listing' }}
+                </button>
             </form>
-            {% if place.original_name %}
-            <p class="note">You saved this as {{ place.original_name }}.</p>
-            {% endif %}
-        </details>
+        </div>
 
-        {% include "main/_note_editor.html" %}
-        {% include "main/_list_editor.html" %}
-
-        {# The same reversible exclusion the map page uses, so nothing is
-           deleted -- a place removed here still turns up in the map's
-           "removed" list, greyed out, with a way back. #}
-        <form method="post" class="exclude-form"
-              action="{{ url_for('tagging.exclude_place', place_id=place.id) }}">
-            <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
-            <button class="action is-quiet" type="submit"
-                    data-tip="{{ 'Puts this place back everywhere in the app.' if place.excluded
-                                 else 'Drops this place everywhere in the app -- the map, search, and lists. Nothing is deleted, so it can be put back from the map\'s removed list.' }}">
-                {{ 'Put this place back' if place.excluded else 'Remove this listing' }}
-            </button>
-        </form>
+        <div class="action-pane" data-action-pane="taxonomy" hidden>
+            {% include "main/_list_editor.html" %}
+            <a class="rename-box-link" href="#place-tags">Edit tags</a>
+        </div>
     </article>
 
+    {# Anchor for the Taxonomy tab's "Edit tags" jump link above. The tag
+       chips themselves stay always-visible below the card, rather than
+       inside the tab pane -- they are the whole point of this page, not
+       a settings panel to tuck away. #}
+    <div id="place-tags">
     {% if suggestions %}
     <section class="tag-shelf suggested">
         <div class="shelf-head">
-            <h3 class="shelf-title"
-                data-tip="Guesses from this place's name, your note, the lists it sits on, any video link, and its coordinates. Dashed means proposed, not applied.">Suggested <span class="shelf-hint">tap to confirm</span></h3>
+            <h3 class="shelf-title">Suggested <span class="shelf-hint">tap to confirm</span></h3>
             <div class="shelf-tools">
-                <button type="button" class="action" data-confirm-all
-                        data-tip="Applies all {{ suggestions|length }} suggestions at once. Each one can still be tapped off afterwards.">
+                <button type="button" class="action" data-confirm-all>
                     Confirm all {{ suggestions|length }}
                 </button>
             </div>
@@ -109,11 +127,11 @@
         </div>
     </section>
     {% endfor %}
+    </div>
 
     <div class="tag-nav">
         {% if next_slug %}
-        <a class="action primary" href="{{ url_for('tagging.tag_place', slug=next_slug) }}"
-           data-tip="Jumps to the next place with no tags yet. Keyboard shortcut: N.">
+        <a class="action primary" href="{{ url_for('tagging.tag_place', slug=next_slug) }}">
             Next untagged place
         </a>
         {% else %}

@@ -4,7 +4,7 @@ The tag vocabulary and everything that reads or writes it.
 Tags are flat in the database. The groups in taxonomy.json exist only so
 the tagging screen can present 34 tags as seven short shelves rather than
 one undifferentiated wall. Implications let a child tag pull in its parent,
-so picking "water view" also records "view" and the broad filter keeps
+so picking "near water" also records "view" and the broad filter keeps
 working without you having to remember to tick both.
 """
 
@@ -478,7 +478,7 @@ def apply_tag(conn, place_id, tag_slug, source="manual"):
     )
     added.append(tag_slug)
 
-    # Picking "water view" should also record "view", so the broad filter
+    # Picking "near water" should also record "view", so the broad filter
     # keeps working without you having to remember to tick both
     for implied in (tag["implies"] or "").split(","):
         implied = implied.strip()

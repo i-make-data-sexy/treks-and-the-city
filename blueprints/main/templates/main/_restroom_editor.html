@@ -1,0 +1,33 @@
+{# Hand-sets whether a place has a restroom, overriding Google's answer or
+   the AI guess with something you actually know. `google` is set by the
+   includer (place|google_details) and already carries the current
+   three-state answer, so the select just mirrors whatever the badge
+   above is showing. #}
+<details class="rename-box restroom-editor">
+    <summary>{{ 'Edit restroom setting' if google.restroom_is_guess or google.restroom_state else 'Set restroom availability' }}</summary>
+
+    {# Save has to submit this form, but sits in the button row below
+       rather than inside it -- the form= attribute wires a button to a
+       form it isn't physically inside, which is what lets Search Google
+       and Save share one row without the select joining them there. #}
+    <form class="rename-form" method="post" id="restroom-form-{{ place.id }}"
+          action="{{ url_for('tagging.edit_restroom', place_id=place.id) }}">
+        <select class="search-input" name="restroom">
+            <option value="unknown" {{ 'selected' if not google.restroom_state or google.restroom_state == 'unknown' }}>Unknown</option>
+            <option value="yes" {{ 'selected' if google.restroom_state == 'yes' }}>Yes, has a restroom</option>
+            <option value="no" {{ 'selected' if google.restroom_state == 'no' }}>No restroom</option>
+        </select>
+    </form>
+
+    {# Asks Claude to search the web the same way you'd search it by hand
+       -- see tagging.search_restroom_ai. A Yes gets saved automatically
+       (as an AI guess, same as the note above); a No or an inconclusive
+       answer only shows here, for you to confirm with the picker. #}
+    <div class="restroom-search" data-restroom-search data-place-id="{{ place.id }}">
+        <div class="restroom-actions">
+            <button type="button" class="action primary" data-restroom-search-button>Search Google</button>
+            <button class="action primary" type="submit" form="restroom-form-{{ place.id }}">Save</button>
+        </div>
+        <p class="note" data-restroom-search-result hidden></p>
+    </div>
+</details>

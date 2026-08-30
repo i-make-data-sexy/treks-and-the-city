@@ -23,13 +23,11 @@
 
         <label class="field-label" for="list-name">Name</label>
         <input class="search-input" type="text" id="list-name" name="name" required
-               value="{{ list_row.name }}" maxlength="80" autocomplete="off"
-               data-tip="What you call this list everywhere in the app. A list shared with you cannot be renamed in Google Maps, so this is the only place it can change.">
+               value="{{ list_row.name }}" maxlength="80" autocomplete="off">
 
         <label class="field-label" for="list-desc">Description</label>
         <textarea class="search-input note-input" id="list-desc" name="description"
-                  rows="3" placeholder="What is this list for?"
-                  data-tip="Optional. Shown alongside the list name, useful when the name alone is cryptic.">{{ list_row.description or '' }}</textarea>
+                  rows="3" placeholder="What is this list for?">{{ list_row.description or '' }}</textarea>
 
         <div class="card-actions">
             <button class="action primary" type="submit">Save</button>

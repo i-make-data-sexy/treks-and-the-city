@@ -1148,6 +1148,97 @@ kbd {
     border-color: var(--color-border);
 }
 
+/* The actual "Remove this listing" state (as opposed to its "Put this
+   place back" undo, which stays the quiet style above) -- a full fuscia
+   fill reads as more deliberately destructive, and a darker shade
+   sweeping in from the left on hover gives it its own hover language
+   rather than the brightness() bump .action.is-danger uses in the
+   confirm modal. */
+.exclude-form {
+    display: flex;
+    justify-content: center;
+}
+
+/* Shared mechanics for a full-color button whose hover state is a
+   second color sweeping in from the left rather than a brightness()
+   bump -- .remove-button and .open-maps-button both use this, differing
+   only in which two colors they carry.
+
+   The overlay needs z-index: -1. A positioned pseudo-element left at
+   the default z-index: auto paints AFTER (i.e. on top of) the button's
+   own plain text in normal stacking order, which silently hid the
+   label on hover the first time this shipped without it. -1 sinks the
+   overlay below the text while staying above the button's own flat
+   background. */
+.sweep-button {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+}
+
+.sweep-button:hover,
+.sweep-button:focus-visible {
+    color: #fff;
+}
+
+.sweep-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .25s ease;
+}
+
+.sweep-button:hover::before,
+.sweep-button:focus-visible::before {
+    transform: scaleX(1);
+}
+
+.remove-button {
+    background: var(--color-brand-fuscia);
+    border-color: var(--color-brand-fuscia);
+}
+
+.remove-button:hover,
+.remove-button:focus-visible {
+    background: var(--color-brand-fuscia);
+    border-color: var(--color-brand-fuscia);
+}
+
+/* 20% darker fuscia -- the hex is a same-math fallback (each channel
+   times 0.8) for a browser without color-mix() support; the color-mix()
+   line wins wherever it is understood. */
+.remove-button::before {
+    background: #ba0444;
+    background: color-mix(in srgb, var(--color-brand-fuscia) 80%, black 20%);
+}
+
+/* The tagging screen's "Open in Maps" specifically (not the primary-blue
+   one on a search card or the map page's own copy) -- full orange at
+   rest, sweeping to brand blue on hover. Centered as a content-width
+   button rather than stretched full-width, since it sits alone above
+   the Listing/Taxonomy tabs. */
+.open-maps-button {
+    display: flex;
+    width: fit-content;
+    margin: 0 auto;
+    justify-content: center;
+    background: var(--color-brand-orange);
+    border-color: var(--color-brand-orange);
+}
+
+.open-maps-button:hover,
+.open-maps-button:focus-visible {
+    background: var(--color-brand-orange);
+    border-color: var(--color-brand-orange);
+}
+
+.open-maps-button::before {
+    background: var(--color-brand-blue);
+}
+
 
 /* ========================================================================
    Confirm modal
@@ -1657,6 +1748,57 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 
 /* ========================================================================
+   Searchable select
+
+   Progressively replaces a long <select> with a button that opens the
+   same dropdown-panel/dropdown-search/dropdown-row look above, so a list
+   of dozens reads and behaves like the Include filter rather than a
+   native scrollbox. See app.js -- the real <select> stays in the DOM,
+   hidden, so the surrounding form needs no changes.
+   ======================================================================== */
+
+.combo-select {
+    position: relative;
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.combo-trigger {
+    position: relative;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    padding-right: 34px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A plain button loses the native select's own dropdown arrow, so one is
+   drawn back on -- a chevron made of two rotated border edges rather
+   than an icon font, matching how this app already avoids icon fonts
+   for anything this small. */
+.combo-trigger::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--color-text-muted);
+    border-bottom: 2px solid var(--color-text-muted);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+}
+
+.combo-row.is-active {
+    background: var(--color-surface-sunken);
+    color: var(--color-brand-blue);
+    font-weight: var(--font-weight-bold);
+}
+
+
+/* ========================================================================
    Filter shelf breathing room
 
    The search row, both filter groups, and the map were stacking with
@@ -1912,6 +2054,15 @@ main.wrap { padding-top: 18px; }
     -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
     overflow: hidden;
+}
+
+/* Line breaks in a saved note are real content -- paragraph breaks in a
+   pasted review, in particular -- so this is the one .note variant that
+   respects them rather than collapsing everything onto one flowing
+   line. The truncated snippet elsewhere (map.html, list_detail.html)
+   stays as normal flowing text; a short preview reads better compact. */
+.note.clamp-text {
+    white-space: pre-line;
 }
 
 .clamp-toggle {
@@ -2174,6 +2325,31 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
+   Place action tabs (tagging screen)
+
+   Listing vs. Taxonomy on the per-place card. Reuses .filter-tabs/
+   .filter-tab from the search page's filter dropdown for the same
+   segmented-row look, wired by a separate script (data-action-tab, see
+   app.js) so the two components never interfere with each other.
+   ======================================================================== */
+
+.action-tabs { margin-top: 14px; }
+
+.action-pane > *:first-child { margin-top: 0; }
+
+/* Editors inside a pane stack with the same rhythm .rename-box already
+   uses standalone, so switching tabs never changes the spacing rhythm. */
+.action-pane .rename-box,
+.action-pane .exclude-form {
+    margin-top: 12px;
+}
+
+.action-pane .rename-box:first-child {
+    margin-top: 0;
+}
+
+
+/* ========================================================================
    Rename
    ======================================================================== */
 
@@ -2183,18 +2359,27 @@ main.wrap { padding-top: 18px; }
    remove/put-back action does not crowd the list editor. */
 .exclude-form { margin-top: 12px; }
 
-.rename-box summary {
+/* .rename-box-link is the same pencil-link look as .rename-box summary,
+   for an action that is a real navigation link rather than a disclosure
+   -- "Edit tags" jumps down the page instead of opening a form, so it
+   can't be a <summary>, but it should still read as the same kind of
+   action as "Edit lists" right next to it. */
+.rename-box summary,
+.rename-box-link {
     cursor: pointer;
     list-style: none;
     display: inline-flex;
     align-items: center;
     min-height: 36px;
     font-size: 14px;
+    font-family: inherit;
     color: var(--color-brand-blue);
+    text-decoration: none;
 }
 
 .rename-box summary::-webkit-details-marker { display: none; }
-.rename-box summary::before { content: "\270E\00a0"; }
+.rename-box summary::before,
+.rename-box-link::before { content: "\270E\00a0"; }
 
 .rename-form {
     display: flex;
@@ -2297,8 +2482,33 @@ main.wrap { padding-top: 18px; }
     cursor: pointer;
 }
 
+/* The one remaining list a place sits on -- no x, and reads as inert
+   rather than clickable, since there is nothing here to submit. */
+.editor-chips .chip.is-locked {
+    cursor: default;
+}
+
 .list-editor .rename-form { margin-top: 8px; }
 .list-editor select { flex: 1 1 200px; }
+
+
+/* ========================================================================
+   Restroom search
+   ======================================================================== */
+
+.restroom-search { margin-top: 10px; }
+.restroom-search .note { margin-top: 8px; }
+
+/* Search Google and Save share one row -- far left and far right,
+   matching formatting since both are .action.primary now. Save lives
+   here rather than inside the select's own <form> (see the form=
+   attribute on the button), so the select keeps its own line above. */
+.restroom-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
 
 
 /* ========================================================================
@@ -2615,6 +2825,7 @@ body { padding-bottom: 48px; }
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
+    margin-bottom: 10px;
 }
 
 .shelf-head .shelf-title { margin: 4px 0 8px; }

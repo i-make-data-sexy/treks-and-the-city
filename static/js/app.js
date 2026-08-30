@@ -319,6 +319,108 @@
 
 
 /* ========================================================================
+   Place action tabs (tagging screen)
+
+   Listing vs. Taxonomy on the per-place tagging card. Named separately
+   from the filter-panel tabs above (data-action-tab/-pane rather than
+   data-filter-tab/-pane) so a page could hold both without one query
+   picking up the other's tabs. Same pure show/hide behavior -- every
+   pane's forms stay in the DOM whether visible or not, so nothing typed
+   into a hidden pane is lost by switching tabs before saving it.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var tabs = document.querySelectorAll("[data-action-tab]");
+
+    if (!tabs.length) {
+        return;
+    }
+
+    var panes = document.querySelectorAll("[data-action-pane]");
+
+    Array.prototype.forEach.call(tabs, function (tab) {
+        tab.addEventListener("click", function () {
+            var name = tab.getAttribute("data-action-tab");
+
+            Array.prototype.forEach.call(tabs, function (other) {
+                other.classList.toggle("is-active", other === tab);
+            });
+
+            Array.prototype.forEach.call(panes, function (pane) {
+                pane.hidden = pane.getAttribute("data-action-pane") !== name;
+            });
+        });
+    });
+}());
+
+
+/* ========================================================================
+   Restroom search
+
+   Asks Claude to search the web for whether this place has a restroom
+   (tagging.search_restroom_ai). A real form submit would work too, but
+   the request takes a few real seconds (a live web search, not a
+   database write), so this stays a fetch with an inline "Searching..."
+   state rather than a full page reload with nothing to look at
+   meanwhile. On a Yes, the server already saved it -- the select here
+   is updated in place so the picker matches without waiting for a
+   fresh page load.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    document.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-restroom-search-button]");
+
+        if (!button) {
+            return;
+        }
+
+        var wrap = button.closest("[data-restroom-search]");
+        var placeId = wrap.getAttribute("data-place-id");
+        var result = wrap.querySelector("[data-restroom-search-result]");
+        var select = wrap.parentElement.querySelector('select[name="restroom"]');
+
+        button.disabled = true;
+        button.textContent = "Searching...";
+        result.hidden = true;
+
+        fetch("/places/" + placeId + "/restroom/search/", { method: "POST" })
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                result.hidden = false;
+
+                if (data.status !== "ok") {
+                    result.textContent = "That search did not go through. "
+                        + "Check the app is still running.";
+                    return;
+                }
+
+                var labels = { yes: "Yes", no: "No", unclear: "Unclear" };
+                result.textContent = "Claude says: " + labels[data.verdict]
+                    + (data.note ? " -- " + data.note : "");
+
+                if (data.applied && select) {
+                    select.value = "yes";
+                }
+            })
+            .catch(function () {
+                result.hidden = false;
+                result.textContent = "That search did not go through. "
+                    + "Check the app is still running.";
+            })
+            .then(function () {
+                button.disabled = false;
+                button.textContent = "Search Google";
+            });
+    });
+}());
+
+
+/* ========================================================================
    Clearable filter inputs
 
    The "x" is a real button, not the browser's native type="search"
@@ -393,7 +495,14 @@
         fetch("/api/tags/toggle/", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ place_id: placeId, slug: slug })
+            body: JSON.stringify({ place_id: placeId, slug: slug }),
+            // Without this, tapping a chip and then immediately hitting
+            // the browser's back button can abort the request before it
+            // reaches the server -- the chip flips on screen but the tag
+            // never actually saves. keepalive tells the browser to let a
+            // small in-flight request finish even after the page that
+            // sent it is gone, which is exactly this case.
+            keepalive: true
         })
             .then(function (response) {
                 if (!response.ok) {
@@ -789,7 +898,11 @@
         fetch("/api/places/exclude/", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ids: ids, excluded: excluded })
+            body: JSON.stringify({ ids: ids, excluded: excluded }),
+            // See the tag-toggle fetch above for why this matters: it
+            // lets the request survive a back button pressed right after
+            // the click, instead of the browser cancelling it mid-flight.
+            keepalive: true
         }).catch(function () {
             ids.forEach(function (id) { applyState(id, !excluded); });
             recount();
@@ -1044,6 +1157,153 @@
 
 
 /* ========================================================================
+   Searchable select
+
+   Every plain <select> on the page with more than a handful of options
+   (picking one list out of dozens, one tag group out of several) gets a
+   type-to-filter panel instead of the browser's own long, unsearchable
+   native list. The <select> itself is never removed -- it just goes
+   hidden and rides along inside its form exactly as before, so no route
+   that reads one of these fields needed to change. Reuses the same
+   dropdown-panel/dropdown-search/dropdown-row look the Include filter
+   above already established, so this reads as the same kind of control
+   rather than a new one.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    // Below this many real choices, scrolling a native <select> open is
+    // still faster than typing to search one -- Yes/No/Unknown never
+    // needs this.
+    var MIN_OPTIONS_TO_ENHANCE = 4;
+
+    function enhance(select) {
+        var options = Array.prototype.filter.call(
+            select.options, function (opt) { return opt.value !== ""; }
+        );
+
+        if (options.length <= MIN_OPTIONS_TO_ENHANCE) {
+            return;
+        }
+
+        var wrapper = document.createElement("div");
+        wrapper.className = "combo-select";
+
+        var trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "search-input combo-trigger";
+
+        var panel = document.createElement("div");
+        panel.className = "dropdown-panel combo-panel";
+        panel.hidden = true;
+
+        var search = document.createElement("input");
+        search.type = "search";
+        search.className = "search-input dropdown-search";
+        search.placeholder = "Search";
+        search.setAttribute("autocomplete", "off");
+
+        var scroll = document.createElement("div");
+        scroll.className = "dropdown-scroll";
+
+        var rows = options.map(function (opt) {
+            var row = document.createElement("button");
+            row.type = "button";
+            row.className = "dropdown-row combo-row";
+            row.textContent = opt.text;
+            row.dataset.value = opt.value;
+            return row;
+        });
+
+        rows.forEach(function (row) { scroll.appendChild(row); });
+        panel.appendChild(search);
+        panel.appendChild(scroll);
+
+        function labelFor(value) {
+            var match = options.filter(function (opt) { return opt.value === value; })[0];
+            return match ? match.text : (options[0] ? options[0].text : "");
+        }
+
+        function markActive() {
+            rows.forEach(function (row) {
+                row.classList.toggle("is-active", row.dataset.value === select.value);
+            });
+        }
+
+        function open() {
+            panel.hidden = false;
+            search.value = "";
+            rows.forEach(function (row) { row.hidden = false; });
+            markActive();
+            search.focus();
+        }
+
+        function close() {
+            panel.hidden = true;
+        }
+
+        trigger.addEventListener("click", function () {
+            if (panel.hidden) { open(); } else { close(); }
+        });
+
+        search.addEventListener("input", function () {
+            var needle = search.value.trim().toLowerCase();
+            rows.forEach(function (row) {
+                row.hidden = Boolean(needle)
+                    && row.textContent.toLowerCase().indexOf(needle) === -1;
+            });
+        });
+
+        // Typing " " should type a space, not toggle anything -- there is
+        // no <details> here to swallow it, but Enter closing the panel
+        // without picking a row would be a surprise mid-search.
+        search.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") { event.preventDefault(); }
+        });
+
+        rows.forEach(function (row) {
+            row.addEventListener("click", function () {
+                select.value = row.dataset.value;
+                select.dispatchEvent(new Event("change", { bubbles: true }));
+                trigger.textContent = row.textContent;
+                markActive();
+                close();
+            });
+        });
+
+        document.addEventListener("click", function (event) {
+            if (!panel.hidden && !wrapper.contains(event.target)) {
+                close();
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !panel.hidden) {
+                close();
+                trigger.focus();
+            }
+        });
+
+        // A form reset (or another script setting .value directly) should
+        // still show up on the trigger the next time it is opened.
+        select.addEventListener("change", function () {
+            trigger.textContent = labelFor(select.value);
+        });
+
+        trigger.textContent = labelFor(select.value);
+        select.hidden = true;
+        select.insertAdjacentElement("afterend", wrapper);
+        wrapper.appendChild(trigger);
+        wrapper.appendChild(panel);
+        wrapper.appendChild(select);
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll("select"), enhance);
+}());
+
+
+/* ========================================================================
    Tag filter
 
    Narrows the tag picker inside a bulk card. Each card has its own box,
@@ -1237,7 +1497,11 @@
             body: JSON.stringify({
                 place_id: tagger.getAttribute("data-place-id"),
                 slugs: slugs
-            })
+            }),
+            // See the single tag-toggle fetch for why this matters: a
+            // batch of suggestions confirmed right before navigating away
+            // deserves the same protection against being cut off mid-save.
+            keepalive: true
         })
             .then(function (response) {
                 if (!response.ok) {

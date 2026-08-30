@@ -1,20 +1,27 @@
 {# File a place onto a different list, or take it off one. Shared by the
    review card and the per-place screen so they cannot drift apart. #}
 <details class="rename-box list-editor">
-    <summary data-tip="A place often belongs on a list you never filed it under. Add it here.">Change its lists</summary>
+    <summary>Edit lists</summary>
 
     <div class="editor-body">
         {% set current = place_lists(place.id) %}
-        {% if current|length > 1 %}
+        {% if current %}
         <div class="chips editor-chips">
             {% for lst in current %}
+            {% if current|length > 1 %}
             <form method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
                 <input type="hidden" name="action" value="remove">
                 <input type="hidden" name="list_id" value="{{ lst.id }}">
                 <button class="chip {{ 'is-hidden-list' if lst.archived else 'is-active' }}"
-                        type="submit"
-                        data-tip="Take this place off {{ lst.name }}.">{{ lst.name }} &times;</button>
+                        type="submit">{{ lst.name }} &times;</button>
             </form>
+            {% else %}
+            {# A place has to stay on at least one list, so its only
+               remaining chip loses the remove button rather than being
+               left off entirely -- add it to a second list first and
+               both chips get an x again. #}
+            <span class="chip is-locked {{ 'is-hidden-list' if lst.archived else 'is-active' }}">{{ lst.name }}</span>
+            {% endif %}
             {% endfor %}
         </div>
         {% endif %}

@@ -68,7 +68,7 @@
 
             <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
                      data-nav-manage>
-                <summary data-tip="Everything for maintaining the library: which lists count, your tags, matches to check, closures, and importing.">
+                <summary>
                     Manage
                     {% if review_count or closed_count %}
                     <span class="nav-badge">{{ review_count + closed_count }}</span>

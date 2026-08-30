@@ -222,13 +222,16 @@ def display_fields(place):
     # Restroom keeps its own always-shown heading -- unlike the rest of
     # AMENITY_FIELDS, this one is important enough on its own (per
     # Annie) to call out rather than fold into the general list, and it's
-    # the one fact the Haiku research step is allowed to answer when
-    # Google doesn't. Gated on details_fetched_at so a place never asked
-    # about at all doesn't show a lone "Unknown" with nothing around it.
+    # the one fact both the Haiku research step and Annie herself (via
+    # tagging.edit_restroom) are allowed to answer when Google doesn't.
+    # Gated on details_fetched_at OR a restroom answer already being on
+    # file, so a place never asked about at all doesn't show a lone
+    # "Unknown" with nothing around it -- but a place you hand-confirmed
+    # before Google was ever asked still gets to show it.
     restroom_state = None
     restroom_label = None
     restroom_is_guess = False
-    if place.get("details_fetched_at"):
+    if place.get("details_fetched_at") or place.get("restroom") is not None:
         restroom_state = _state(place.get("restroom"))
         restroom_label = {"yes": "Yes", "no": "No", "unknown": "Unknown"}[restroom_state]
         restroom_is_guess = place.get("restroom_source") == "ai_inferred"

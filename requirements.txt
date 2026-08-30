@@ -2,7 +2,11 @@ Flask==3.0.3
 python-dotenv==1.0.1
 gunicorn==22.0.0
 
-# Optional. Only needed once you switch on natural language query parsing
-# and the enrichment pass.
-anthropic==0.39.0
+# Optional. Only needed once you switch on natural language query parsing,
+# the enrichment pass, or the restroom web-search lookup. Bumped from 0.39.0
+# (pinned but never actually installed locally) to a current 1.x release --
+# every call site here (enrich.py, search.py, ai_lookup.py) only uses the
+# basic messages.create()/response.content surface, unchanged across the
+# 0.x -> 1.x line.
+anthropic==1.2.0
 requests==2.32.3

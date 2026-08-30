@@ -88,6 +88,7 @@ CREATE TABLE IF NOT EXISTS places (
 CREATE TABLE IF NOT EXISTS lists (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     name            TEXT NOT NULL,
+    slug            TEXT,                 -- Keyword URL, e.g. nyc-sledding. See services/list_slugs.py
     kind            TEXT NOT NULL DEFAULT 'saved_list',  -- saved_list or my_map
     source_file     TEXT,
     description     TEXT,   -- The list's own blurb, from the export preamble
@@ -296,10 +297,17 @@ def init_schema(conn):
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_places_slug"
         " ON places(slug) WHERE slug IS NOT NULL"
     )
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_lists_slug"
+        " ON lists(slug) WHERE slug IS NOT NULL"
+    )
     conn.commit()
 
     from services.slugs import backfill_slugs
     backfill_slugs(conn)
+
+    from services.list_slugs import backfill_list_slugs
+    backfill_list_slugs(conn)
 
 
 # Columns added to a table after a database already exists. CREATE TABLE
@@ -308,6 +316,7 @@ def init_schema(conn):
 # database, which throws away every list choice and every tag in it.
 EXPECTED_COLUMNS = {
     "lists": {
+        "slug": "TEXT",
         "description": "TEXT",
         "original_name": "TEXT",
         "archived": "INTEGER NOT NULL DEFAULT 0",

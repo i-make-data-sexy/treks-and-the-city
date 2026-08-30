@@ -484,6 +484,13 @@ def upsert_list(conn, name, kind, source_file, description=None):
     row = conn.execute(
         "SELECT id FROM lists WHERE name = ? AND kind = ?", (name, kind)
     ).fetchone()
+
+    # Assigned immediately, not left for the next boot's backfill, so a
+    # list imported and opened in the same session already has a real
+    # keyword URL rather than a temporary numeric one
+    from services.list_slugs import ensure_list_slug
+    ensure_list_slug(conn, row["id"], name)
+
     return row["id"]
 
 

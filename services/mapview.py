@@ -189,7 +189,7 @@ def apply_exclusions(places, exclude_slugs):
     return kept
 
 
-def filtered_places(conn, list_ids=None, tag_slugs=None, query=None,
+def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                     show_excluded=True, has_media=False, unvisited_only=False,
                     min_lists=1, price_level_min=None, price_level_max=None,
                     include_free=False, limit=5000):
@@ -202,7 +202,7 @@ def filtered_places(conn, list_ids=None, tag_slugs=None, query=None,
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_ids (list): Restrict to these lists, or None for all included
+        list_slugs (list): Restrict to these lists, or None for all included
         tag_slugs (list): Require all of these tags, or None
         query (str): Substring to match on name or note, or None
         show_excluded (bool): Include places you have already dropped
@@ -228,12 +228,13 @@ def filtered_places(conn, list_ids=None, tag_slugs=None, query=None,
     if not show_excluded:
         clauses.append("p.excluded = 0")
 
-    if list_ids:
-        marks = ",".join("?" for _ in list_ids)
+    if list_slugs:
+        marks = ",".join("?" for _ in list_slugs)
         clauses.append(
-            f"p.id IN (SELECT place_id FROM place_lists WHERE list_id IN ({marks}))"
+            "p.id IN (SELECT pl.place_id FROM place_lists pl"
+            f"          JOIN lists l ON l.id = pl.list_id WHERE l.slug IN ({marks}))"
         )
-        params.extend(list_ids)
+        params.extend(list_slugs)
 
     for slug in (tag_slugs or []):
         clauses.append(
@@ -396,7 +397,7 @@ def available_filters(conn, exclude_slugs=None, query=None):
         query (str): Text filter currently applied, or None
 
     Returns:
-        dict: Keys lists and tags, each mapping id or slug to a count
+        dict: Keys lists and tags, each mapping slug to a count
     """
     places = filtered_places(conn, None, None, query, show_excluded=False)
     survivors = apply_exclusions(places, exclude_slugs)
@@ -408,9 +409,10 @@ def available_filters(conn, exclude_slugs=None, query=None):
     marks = ",".join("?" for _ in ids)
 
     lists = {
-        row["list_id"]: row["n"] for row in conn.execute(
-            f"""SELECT list_id, COUNT(*) AS n FROM place_lists
-                 WHERE place_id IN ({marks}) GROUP BY list_id""", ids
+        row["slug"]: row["n"] for row in conn.execute(
+            f"""SELECT l.slug, COUNT(*) AS n
+                  FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                 WHERE pl.place_id IN ({marks}) GROUP BY l.id""", ids
         )
     }
 

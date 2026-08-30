@@ -458,12 +458,49 @@ a {
    version of the same border gray so the edge whispers instead of
    drawing a box around every card. */
 .card {
+    position: relative;
     background: var(--color-surface);
     border: 1px solid rgba(222, 222, 222, 0.6);
     border-radius: var(--radius-lg);
-    padding: 18px;
+    /* Extra bottom padding clears space for .card-edit, which floats
+       over the corner rather than sitting in the content flow -- see
+       the comment on .card-edit for the exact math. */
+    padding: 18px 18px 56px;
     margin-bottom: 14px;
     box-shadow: var(--shadow-xs);
+}
+
+/* A dedicated edit affordance in the same spot on every result card,
+   separate from the .card-actions row so it never scrolls out of a
+   predictable place. Gated to show_title cards only (_place_card.html)
+   -- the standalone listing page is already the editor, so a self-link
+   there would do nothing. Sized and positioned so it clears
+   .card-actions even when that row wraps to two lines on a narrow
+   screen: bottom: 12px + the button's own 32px height leaves a 12px
+   gap under the padding-bottom set on .card above. */
+.card-edit {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 15px;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.card-edit:hover {
+    background: var(--color-surface-sunken);
+    border-color: var(--color-brand-blue);
+    color: var(--color-brand-blue);
 }
 
 .card h3 {

@@ -136,7 +136,7 @@ def picker_buckets(conn):
 
     for row in conn.execute(
         """
-        SELECT l.id, l.name, l.archived,
+        SELECT l.id, l.name, l.slug, l.archived,
                COUNT(pl.place_id) AS place_count,
                GROUP_CONCAT(pl.place_id) AS place_ids
           FROM lists l LEFT JOIN place_lists pl ON pl.list_id = l.id

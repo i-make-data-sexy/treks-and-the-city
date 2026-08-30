@@ -140,5 +140,8 @@ def create_list_with(conn, name, place_id):
     )
     conn.commit()
 
+    from services.list_slugs import ensure_list_slug
+    ensure_list_slug(conn, cursor.lastrowid, name)
+
     add_to_list(conn, place_id, cursor.lastrowid)
     return {"id": cursor.lastrowid, "name": name, "existed": False}

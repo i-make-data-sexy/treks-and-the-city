@@ -8,7 +8,9 @@
 {% block heading %}Card View{% endblock %}
 
 {% block content %}
-<form class="search-form" method="get" action="{{ url_for('main.index') }}" data-search-form>
+<form class="search-form" method="get"
+      action="{{ filter_url('main.index', selected_lists, selected_tags) }}"
+      data-search-form data-list-tag-base="/">
     <div class="wrap">
         <div class="search-row">
             <div class="search-input-wrap">
@@ -34,16 +36,17 @@
         {# The full vocabulary lives in one dropdown with three tabs --
            Lists, Tags, and Other (the on/off filters plus cost) -- and
            only the ACTIVE filters stay out here as removable chips, the
-           same model the map screen uses. fp is the full current filter
-           state; each removal chip rebuilds the URL from it minus
-           itself, so clearing one filter never disturbs the rest. #}
+           same model the map screen uses. fp is the full current
+           query-string state (list/tag are the endpoint's own path
+           segments now, via filter_url() -- see app.py); each removal
+           chip rebuilds the URL from it minus itself, so clearing one
+           filter never disturbs the rest. #}
         {% set price_active = price_min or price_max or include_free %}
         {% set active_count = selected_tags|length + selected_lists|length
              + (1 if near_me else 0) + (1 if has_media else 0)
              + (1 if unvisited else 0) + (1 if hits_only else 0)
              + (1 if price_active else 0) %}
         {% set fp = {'q': query or none,
-                     'tag': selected_tags, 'list': selected_lists,
                      'media': '1' if has_media else none,
                      'unvisited': '1' if unvisited else none,
                      'hits': '1' if hits_only else none,
@@ -82,8 +85,8 @@
                         <div data-filter-pane="lists">
                             {% for lst in lists %}
                             <label class="dropdown-row" data-label="{{ lst.name }}">
-                                <input type="checkbox" name="list" value="{{ lst.id }}"
-                                       {{ 'checked' if lst.id in selected_lists else '' }}>
+                                <input type="checkbox" name="list" value="{{ lst.slug }}"
+                                       {{ 'checked' if lst.slug in selected_lists else '' }}>
                                 <span>{{ lst.name }}</span>
                                 <span class="dropdown-count">{{ lst.place_count }}</span>
                             </label>
@@ -187,38 +190,38 @@
                           if tag.slug in selected_tags %}
             <a class="chip is-active-green"
                data-tip="Tag. Click to stop filtering by {{ tag.name }}."
-               href="{{ url_for('main.index', **dict(fp, tag=selected_tags | reject('equalto', tag.slug) | list)) }}">
+               href="{{ filter_url('main.index', selected_lists, selected_tags | reject('equalto', tag.slug) | list, **fp) }}">
                 {{ tag.name }} &times;
             </a>
             {% endfor %}
 
-            {% for lst in lists if lst.id in selected_lists %}
+            {% for lst in lists if lst.slug in selected_lists %}
             <a class="chip is-active"
                data-tip="Saved list. Click to stop filtering by {{ lst.name }}."
-               href="{{ url_for('main.index', **dict(fp, list=selected_lists | reject('equalto', lst.id) | list)) }}">
+               href="{{ filter_url('main.index', selected_lists | reject('equalto', lst.slug) | list, selected_tags, **fp) }}">
                 {{ lst.name }} &times;
             </a>
             {% endfor %}
 
             {% if near_me %}
             <a class="chip is-active"
-               href="{{ url_for('main.index', **dict(fp, near=none, lat=none, lng=none)) }}">near me now &times;</a>
+               href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(fp, near=none, lat=none, lng=none)) }}">near me now &times;</a>
             {% endif %}
             {% if has_media %}
             <a class="chip is-active"
-               href="{{ url_for('main.index', **dict(fp, media=none)) }}">from a reel or video &times;</a>
+               href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(fp, media=none)) }}">from a reel or video &times;</a>
             {% endif %}
             {% if unvisited %}
             <a class="chip is-active"
-               href="{{ url_for('main.index', **dict(fp, unvisited=none)) }}">never been &times;</a>
+               href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(fp, unvisited=none)) }}">never been &times;</a>
             {% endif %}
             {% if hits_only %}
             <a class="chip is-active"
-               href="{{ url_for('main.index', **dict(fp, hits=none)) }}">greatest hits &times;</a>
+               href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(fp, hits=none)) }}">greatest hits &times;</a>
             {% endif %}
             {% if price_active %}
             <a class="chip is-active"
-               href="{{ url_for('main.index', **dict(fp, price_min=none, price_max=none, include_free=none)) }}">
+               href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(fp, price_min=none, price_max=none, include_free=none)) }}">
                 {{ 'free' if include_free else '' }}{{ ' + ' if include_free and (price_min or price_max) else '' -}}
                 {%- if price_min or price_max -%}
                 {{ '$' * (price_min or 1) }}&ndash;{{ '$' * (price_max or 4) }}

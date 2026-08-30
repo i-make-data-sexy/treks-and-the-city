@@ -57,7 +57,7 @@ def dashboard():
     lists_out = []
     for row in conn.execute(
         """
-        SELECT l.id, l.name, l.kind,
+        SELECT l.id, l.name, l.slug, l.kind,
                COUNT(pl.place_id) AS place_count
           FROM lists l LEFT JOIN place_lists pl ON pl.list_id = l.id
          WHERE l.archived = 0
@@ -277,18 +277,24 @@ def list_picker():
     )
 
 
-@tagging_bp.route("/lists/<int:list_id>/")
-def list_detail(list_id):
+@tagging_bp.route("/lists/<slug>/")
+def list_detail(slug):
     """
     One list on the map view, pre-filtered to it.
 
     Args:
-        list_id (int): The list row id
+        slug (str): The list's keyword URL
 
     Returns:
         Response: Redirect into the map view filtered to this list
     """
-    return redirect(url_for("tagging.map_view", list=list_id))
+    conn = get_db()
+
+    row = conn.execute("SELECT slug FROM lists WHERE slug = ?", (slug,)).fetchone()
+    if not row:
+        return redirect(url_for("tagging.list_picker"))
+
+    return redirect(url_for("tagging.map_view", list_path=row["slug"]))
 
 
 def _old_list_detail(list_id):
@@ -365,20 +371,31 @@ def _old_list_detail(list_id):
 
 
 @tagging_bp.route("/map/")
-def map_view():
+@tagging_bp.route("/map/list/<list_path>/")
+@tagging_bp.route("/map/tag/<tag_path>/")
+@tagging_bp.route("/map/list/<list_path>/tag/<tag_path>/")
+def map_view(list_path=None, tag_path=None):
     """
     A filtered map with a card per place, each one includable or not.
 
     Judging whether a place belongs is far easier as a pin than as a row
     of text, which is the whole reason this screen exists.
 
+    List and tag are the two keyword-shaped filters, so they are the
+    endpoint's own path segments (comma-joined slugs) rather than query
+    parameters -- every other filter stays a query parameter.
+
+    Args:
+        list_path (str): Comma-joined list slugs, or None for no list filter
+        tag_path (str): Comma-joined tag slugs, or None for no tag filter
+
     Returns:
         str: Rendered HTML for the map view
     """
     conn = get_db()
 
-    list_ids = [int(v) for v in request.args.getlist("list") if v.isdigit()]
-    tag_slugs = [t for t in request.args.getlist("tag") if t]
+    list_slugs = [v for v in (list_path or "").split(",") if v]
+    tag_slugs = [t for t in (tag_path or "").split(",") if t]
     query = (request.args.get("q") or "").strip() or None
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the
@@ -404,7 +421,7 @@ def map_view():
     price_max = parsed_price_bound("price_max")
 
     places = mapview.filtered_places(
-        conn, list_ids, tag_slugs, query, show_excluded,
+        conn, list_slugs, tag_slugs, query, show_excluded,
         has_media=has_media, unvisited_only=unvisited,
         min_lists=3 if hits_only else 1,
         price_level_min=price_min, price_level_max=price_max,
@@ -432,7 +449,7 @@ def map_view():
         ],
         all_lists=search.all_lists(conn),
         tag_groups=tags.grouped_tags(conn),
-        selected_lists=list_ids,
+        selected_lists=list_slugs,
         selected_tags=tag_slugs,
         query=query or "",
         show_excluded=show_excluded,
@@ -471,24 +488,25 @@ def api_exclude():
     return jsonify({"changed": changed, "excluded": excluded, "ids": ids})
 
 
-@tagging_bp.route("/lists/<int:list_id>/edit/", methods=["GET", "POST"])
-def edit_list(list_id):
+@tagging_bp.route("/lists/<slug>/edit/", methods=["GET", "POST"])
+def edit_list(slug):
     """
     Renames a list and edits its blurb.
 
     Args:
-        list_id (int): The list row id
+        slug (str): The list's keyword URL
 
     Returns:
         str: Rendered HTML, or a redirect after saving
     """
     conn = get_db()
 
-    row = conn.execute("SELECT * FROM lists WHERE id = ?", (list_id,)).fetchone()
+    row = conn.execute("SELECT * FROM lists WHERE slug = ?", (slug,)).fetchone()
 
     if not row:
         return redirect(url_for("tagging.list_picker"))
 
+    list_id = row["id"]
     error = None
 
     if request.method == "POST":

@@ -57,7 +57,7 @@
     <h3>Your lists</h3>
     <ul>
         {% for lst in lists %}
-        <li><a href="{{ url_for('main.index', list=lst.id) }}">{{ lst.name }}</a>
+        <li><a href="{{ url_for('main.index', list_path=lst.slug) }}">{{ lst.name }}</a>
             &middot; {{ lst.place_count }} places &middot; {{ lst.kind.replace('_', ' ') }}</li>
         {% endfor %}
     </ul>

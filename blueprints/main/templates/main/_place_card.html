@@ -51,6 +51,12 @@
 <article class="card">
     {% if show_title|default(true) %}
     <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
+    {# Floating corner button, separate from the actions row below, so
+       there's one predictable spot to reach the note/lists/details
+       editors on the place's own page. Only on a result card -- the
+       standalone page (show_title false) is already that page. #}
+    <a class="card-edit" href="{{ url_for('main.place_detail', slug=place.slug) }}"
+       data-tip="Edit this place's note, lists, and details.">&#9998;</a>
     {% endif %}
     {% if place.address %}
     <p class="card-address">{{ place.address }}</p>

@@ -1245,6 +1245,82 @@ def mark_okay(conn, place_id, address=None):
     conn.commit()
 
 
+def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
+    """
+    Adopts a hand-pasted Google Maps link as this place's confirmed pin.
+
+    A link you pasted yourself IS the answer to where the place is, so
+    any coordinates it carries become the place's coordinates, its
+    Google place id is kept, and the match is marked accepted. That is
+    what graduates a place off the no-pin list the moment a real link
+    is attached, instead of it sitting there flagged pinless forever.
+
+    Short share links (maps.app.goo.gl and friends) carry nothing in
+    the URL itself, so those are expanded by following their redirect
+    first. A link with no findable coordinates changes nothing.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row id
+        url (str): The pasted Google Maps URL, or None
+        timeout (int): Seconds to wait when expanding a short link
+
+    Returns:
+        bool: True when a pin was adopted
+    """
+    from urllib.parse import urlparse
+
+    from services.importers import parse_maps_url
+
+    if not url:
+        return False
+
+    parsed = parse_maps_url(url)
+
+    if parsed["lat"] is None:
+        host = (urlparse(url).netloc or "").lower()
+        if host.endswith("goo.gl") or host == "g.co":
+            try:
+                import requests
+
+                response = requests.get(url, allow_redirects=True,
+                                        timeout=timeout)
+                parsed = parse_maps_url(response.url)
+            except Exception:
+                return False
+
+    if parsed["lat"] is None or parsed["lng"] is None:
+        return False
+
+    # The pasted link's coordinates overwrite whatever was there --
+    # correcting a wrong pin is exactly why a link gets pasted. The
+    # place id only fills a blank (the override URL already wins for
+    # the link), and never one another row holds, since the column is
+    # UNIQUE and a duplicate would abort the whole save.
+    google_id = parsed["place_id"]
+    if google_id and conn.execute(
+        "SELECT 1 FROM places WHERE place_id = ? AND id != ?",
+        (google_id, place_id),
+    ).fetchone():
+        google_id = None
+
+    conn.execute(
+        """
+        UPDATE places SET
+            lat = ?,
+            lng = ?,
+            place_id = COALESCE(place_id, ?),
+            review_status = 'accepted',
+            updated_at = datetime('now')
+         WHERE id = ?
+        """,
+        (parsed["lat"], parsed["lng"], google_id, place_id),
+    )
+    conn.commit()
+
+    return True
+
+
 def delete_place(conn, place_id):
     """
     Removes a place from the library for good.

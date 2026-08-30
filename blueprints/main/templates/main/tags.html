@@ -175,7 +175,7 @@
         <h3 class="shelf-title">{{ group.name }}</h3>
         <div class="tag-row">
             {% for tag in group.tags %}
-            <a class="tag-chip is-static" href="{{ url_for('main.index', tag_path=tag.slug) }}">
+            <a class="tag-chip is-static" href="{{ url_for('main.index', tag=tag.slug) }}">
                 {{ tag.name }}
                 {% if tag.place_count %}<span class="chip-reason">{{ tag.place_count }}</span>{% endif %}
             </a>

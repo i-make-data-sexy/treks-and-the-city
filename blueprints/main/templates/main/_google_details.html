@@ -35,11 +35,14 @@
 {% endmacro %}
 
 {# Nothing to say means no section at all -- otherwise a place with no
-   Google details and no note would still paint the divider hairline #}
+   Google details and no note would still paint the divider hairline.
+   skip_note is set by the tagging page, whose own note edit-row already
+   shows the note -- rendering it here too printed it twice. #}
+{% set show_note = place.note and not skip_note|default(false) %}
 {% set has_foot = google.hours or google.amenities or google.parking
        or google.payment or google.website_url or google.phone %}
 {% if google.about or google.generative_summary or google.review_summary
-      or google.ai_guess or place.note or has_foot %}
+      or google.ai_guess or show_note or has_foot %}
 <div class="google-details">
 
 {% if google.about %}
@@ -64,13 +67,30 @@
 {% endif %}
 
 {% if google.ai_guess %}
-<h2 class="detail-label">AI's best guess <span class="ai-flag">unconfirmed</span></h2>
+{# The tagging page (allow_ai_guess_delete) offers a trash next to the
+   label: a wrong guess is worse than the hole it papers over. The
+   route only ever deletes an ai_inferred description, so a real
+   Google description can never be lost from here. #}
+<div class="detail-label-row">
+    <h2 class="detail-label">AI's best guess <span class="ai-flag">unconfirmed</span></h2>
+    {% if allow_ai_guess_delete|default(false) %}
+    <form method="post"
+          action="{{ url_for('tagging.delete_ai_guess', place_id=place.id) }}"
+          data-confirm-remove="Delete the AI's guessed description? There is no undo, though a future enrichment pass may write a new one."
+          data-confirm-ok-label="Delete">
+        <button type="submit" class="icon-btn icon-remove"
+                data-tip="Delete this AI guess." aria-label="Delete this AI guess">
+            {% include "main/_trash_icon.html" %}
+        </button>
+    </form>
+    {% endif %}
+</div>
 {% call clamped(google.ai_guess|length) %}
 <p class="google-description is-ai-guess clamp-text">{{ google.ai_guess }}</p>
 {% endcall %}
 {% endif %}
 
-{% if place.note %}
+{% if show_note %}
 <h2 class="detail-label">Note</h2>
 {% call clamped(place.note|length) %}
 <p class="note clamp-text">{{ place.note|linkify }}</p>

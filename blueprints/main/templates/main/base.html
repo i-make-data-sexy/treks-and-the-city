@@ -64,7 +64,7 @@
             {% set manage_here = request.endpoint in (
                 'tagging.list_picker', 'tagging.edit_list', 'tagging.dashboard',
                 'tagging.tag_place', 'tagging.review', 'tagging.closures_view',
-                'main.import_screen') %}
+                'tagging.no_pin_view', 'main.import_screen') %}
 
             <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
                      data-nav-manage>
@@ -98,6 +98,11 @@
                             <small>Places that have shut since you saved them</small></span>
                         {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count }}</span>{% endif %}
                     </a>
+                    <a href="{{ url_for('tagging.no_pin_view') }}"
+                       class="{{ 'is-active' if request.endpoint == 'tagging.no_pin_view' else '' }}">
+                        <span class="manage-text">No Pin
+                            <small>Places with no confirmed location</small></span>
+                    </a>
                     <a href="{{ url_for('main.import_screen') }}"
                        class="{{ 'is-active' if request.endpoint == 'main.import_screen' else '' }}">
                         <span class="manage-text">Import
@@ -109,8 +114,12 @@
     </div>
 </header>
 
+{# heading_actions lets a page park icon buttons beside its H1 -- the
+   listing page's edit and remove live there. Empty everywhere else,
+   and the flex layout with one child renders identically to before. #}
 <div class="wrap page-heading">
     <h1>{% block heading %}Treks and the City{% endblock %}</h1>
+    {% block heading_actions %}{% endblock %}
 </div>
 
 {% if review_count and request.endpoint != 'tagging.review' %}

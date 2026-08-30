@@ -6,9 +6,12 @@
 {% block tagline %}Judge each place by where it actually is{% endblock %}
 
 {% block content %}
+{# A GET form drops its action's own query string on submit, so the
+   action stays bare and every filter, list/tag checkboxes included,
+   rides as a form field instead. #}
 <form class="search-form" method="get"
-      action="{{ filter_url('tagging.map_view', selected_lists, selected_tags) }}"
-      data-search-form data-list-tag-base="/map/">
+      action="{{ url_for('tagging.map_view') }}"
+      data-search-form>
     <div class="wrap">
         <div class="search-row">
             <div class="search-input-wrap">
@@ -27,13 +30,18 @@
         {% for ex in selected_exclusions %}
         <input type="hidden" name="exclude" value="{{ ex }}">
         {% endfor %}
+        {# Source has no pane in the dropdown (it is set by tapping a
+           source chip on a card), so hidden inputs carry the selection
+           through an ordinary search submit #}
+        {% for src in selected_sources %}
+        <input type="hidden" name="source" value="{{ src }}">
+        {% endfor %}
 
         {# Active filters stay visible outside the dropdown, so what is
            applied is never hidden behind a closed disclosure. mp is the
-           full current query-string state (list/tag are the endpoint's
-           own path segments now, via filter_url() -- see app.py); every
-           link below rebuilds from it minus itself, so removing one
-           filter never disturbs another. #}
+           full current query-string state (list/tag/source are plain
+           query params); every link below rebuilds from it minus
+           itself, so removing one filter never disturbs another. #}
         {% set active_lists = all_lists | selectattr('slug', 'in', selected_lists) | list %}
         {% set active_tags = [] %}
         {% for group in tag_groups %}{% for tag in group.tags %}
@@ -42,9 +50,11 @@
 
         {% set price_active = price_min or price_max or include_free %}
         {% set active_count = active_tags|length + active_lists|length
+             + selected_sources|length
              + (1 if has_media else 0) + (1 if unvisited else 0)
              + (1 if hits_only else 0) + (1 if price_active else 0) %}
         {% set mp = {'q': query or none,
+                     'source': selected_sources or none,
                      'media': '1' if has_media else none,
                      'unvisited': '1' if unvisited else none,
                      'hits': '1' if hits_only else none,
@@ -221,6 +231,14 @@
                 {{ lst.name }} &times;
             </a>
             {% endfor %}
+            {% for kind in selected_sources %}
+            <a class="chip is-active-source"
+               data-tip="Source. Click to stop filtering by places saved from {{ kind|media_label }}."
+               href="{{ filter_url('tagging.map_view', selected_lists, selected_tags,
+                                **dict(mp, source=selected_sources | reject('equalto', kind) | list)) }}">
+                {{ kind|media_label }} &times;
+            </a>
+            {% endfor %}
             {% if has_media %}
             <a class="chip is-active"
                href="{{ filter_url('tagging.map_view', selected_lists, selected_tags, **dict(mp, media=none)) }}">from a reel or video &times;</a>
@@ -267,7 +285,7 @@
     </div>
 </form>
 
-<main class="wrap" data-mapview>
+<main class="wrap" data-mapview data-chip-mode="filter">
 
     {% if markers %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
@@ -315,16 +333,23 @@
              {% if place.trusted %}data-has-pin="1"{% endif %}>
 
         <div class="place-head">
-            <h3>{{ place.name }}{% if place.original_name %}
+            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a>{% if place.original_name %}
                 <span class="was-called"
                       data-tip="You saved this as {{ place.original_name }}. It was renamed when you confirmed the match.">you saved it as {{ place.original_name }}</span>
                 {% endif %}</h3>
-            <button type="button" class="toggle-inout" data-toggle-place
-                    aria-pressed="{{ 'false' if place.excluded else 'true' }}"
-                    title="{{ 'Put this place back' if place.excluded
-                              else 'Remove this place from the app' }}">
-                <span class="inout-label">{{ 'Put back' if place.excluded else 'Remove' }}</span>
-            </button>
+            <div class="icon-actions">
+                <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
+                   data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
+                    {% include "main/_pencil_icon.html" %}
+                </a>
+                <button type="button" class="icon-btn icon-remove" data-toggle-place
+                        aria-pressed="{{ 'false' if place.excluded else 'true' }}"
+                        aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place from the app' }}"
+                        data-tip="{{ 'Put this place back' if place.excluded
+                                     else 'Remove this place from the app' }}">
+                    {% include "main/_trash_icon.html" %}
+                </button>
+            </div>
         </div>
 
         <p class="why">
@@ -332,17 +357,14 @@
             {%- elif not place.trusted %}no confirmed location yet{% endif %}
         </p>
 
-        <div class="badges">
-            {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
-            {% for tag in place.tags %}<span class="badge tag">{{ tag }}</span>{% endfor %}
-            {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
-            {% if not place.trusted %}<span class="badge"
-                  data-tip="No confirmed location. Either the lookup found nothing, or what it found did not match well enough to trust.">no pin</span>{% endif %}
-        </div>
+        {% include "main/_facet_badges.html" %}
 
-        {% if place.note %}<p class="note">{{ place.note|truncate(170)|linkify }}</p>{% endif %}
-
+        {# No Tags pill: the pencil in the card head is the way in.
+           View details is always offered; the map actions only exist
+           for places with a pin to act on. #}
         <div class="card-actions">
+            <a class="action" href="{{ url_for('main.place_detail', slug=place.slug) }}"
+               data-tip="Opens this place's own detail card.">View details</a>
             {% if place.trusted %}
             <button type="button" class="action" data-focus-pin
                     data-tip="Zooms the map to this place and opens its pin.">Show on map</button>
@@ -352,8 +374,6 @@
                data-tip="Opens the actual place in Google Maps, with its name and your saved note, rather than a bare pin.">Open in Maps</a>
             {% endif %}
             {% endif %}
-            <a class="action" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
-               data-tip="Opens the tagging screen for this one place.">Tags</a>
         </div>
     </article>
     {% else %}

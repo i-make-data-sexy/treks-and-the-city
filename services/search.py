@@ -222,9 +222,58 @@ def haversine_miles(lat1, lng1, lat2, lng2):
 #   The search itself
 # ========================================================================
 
+def split_ref_pairs(raw):
+    """
+    Splits a GROUP_CONCAT of slug-and-name pairs into dicts.
+
+    The badge chips need both halves of each list and tag: the name to
+    show and the slug to filter by. Concatenating them as one paired
+    column (slug, unit separator, name, rows joined on the record
+    separator) keeps the two in lockstep, where two parallel
+    GROUP_CONCAT columns could disagree on row order.
+
+    Args:
+        raw (str): The concatenated column value, or None
+
+    Returns:
+        list: Dicts with slug and name, in the stored order
+    """
+    pairs = []
+
+    for chunk in (raw or "").split("\x1e"):
+        if not chunk:
+            continue
+        slug, _, name = chunk.partition("\x1f")
+        pairs.append({"slug": slug, "name": name})
+
+    return pairs
+
+
+def matches_source(row, source_kinds):
+    """
+    Says whether a place was saved from any of the given platforms.
+
+    Reads every link in the note rather than the stored media_kind
+    column, since that column only remembers the FIRST link -- a note
+    carrying a website link and then an Instagram reel still counts as
+    saved from Instagram.
+
+    Args:
+        row (dict): A place row carrying a note
+        source_kinds (set): Lowercase kinds, e.g. {"instagram", "youtube"}
+
+    Returns:
+        bool: True when any of the note's links match
+    """
+    from services.importers import all_media_from_note
+
+    found = {src["kind"] for src in all_media_from_note(row.get("note"))}
+    return bool(found & source_kinds)
+
+
 def search_places(conn, filters=None, list_slugs=None, has_media=False,
                   media_kind=None, unvisited_only=False, min_lists=1,
-                  origin=None, tag_slugs=None, limit=200):
+                  origin=None, tag_slugs=None, source_kinds=None, limit=200):
     """
     Runs a filtered search over saved places.
 
@@ -238,6 +287,8 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         min_lists (int): Only places appearing on at least this many lists
         origin (tuple): (lat, lng) to measure distance from, or None
         tag_slugs (list): Require every one of these tags, or None for any
+        source_kinds (list): Only places saved from any of these platforms
+            (e.g., instagram, youtube), or None for no source filter
         limit (int): Maximum rows to return
 
     Returns:
@@ -269,7 +320,14 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
             (SELECT GROUP_CONCAT(t.name, ',')
                FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
               WHERE pt.place_id = p.id
-              ORDER BY t.sort_order) AS tag_names
+              ORDER BY t.sort_order) AS tag_names,
+            (SELECT GROUP_CONCAT(l.slug || char(31) || l.name, char(30))
+               FROM place_lists pl5 JOIN lists l ON l.id = pl5.list_id
+              WHERE pl5.place_id = p.id AND l.archived = 0) AS list_pairs,
+            (SELECT GROUP_CONCAT(t.slug || char(31) || t.name, char(30))
+               FROM place_tags pt2 JOIN tags t ON t.id = pt2.tag_id
+              WHERE pt2.place_id = p.id
+              ORDER BY t.sort_order) AS tag_pairs
         FROM places p
         LEFT JOIN enrichment e ON e.place_id = p.id
     """
@@ -391,6 +449,13 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     if min_lists > 1:
         rows = [r for r in rows if (r.get("list_count") or 0) >= min_lists]
 
+    # Source is also applied in Python, since it reads every link in the
+    # note rather than the single stored media_kind column -- see
+    # matches_source() for why the column alone would miss real sources
+    if source_kinds:
+        wanted = {k.lower() for k in source_kinds}
+        rows = [r for r in rows if matches_source(r, wanted)]
+
     enrichment_filtered = bool(
         filters.get("place_type") or filters.get("price_max") is not None
         or price_level_active
@@ -400,6 +465,8 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     for row in rows:
         row["lists"] = [n for n in (row.get("list_names") or "").split(" | ") if n]
         row["tags"] = [t for t in (row.get("tag_names") or "").split(",") if t]
+        row["list_refs"] = split_ref_pairs(row.get("list_pairs"))
+        row["tag_refs"] = split_ref_pairs(row.get("tag_pairs"))
         row["distance_miles"] = None
 
         # A result is unverified when the thing you filtered on is exactly
@@ -533,7 +600,13 @@ def place_by_slug(conn, slug):
                  WHERE pl4.place_id = p.id AND l.archived = 1) AS hidden_list_names,
                (SELECT GROUP_CONCAT(t.name, ',')
                   FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
-                 WHERE pt.place_id = p.id ORDER BY t.sort_order) AS tag_names
+                 WHERE pt.place_id = p.id ORDER BY t.sort_order) AS tag_names,
+               (SELECT GROUP_CONCAT(l.slug || char(31) || l.name, char(30))
+                  FROM place_lists pl5 JOIN lists l ON l.id = pl5.list_id
+                 WHERE pl5.place_id = p.id AND l.archived = 0) AS list_pairs,
+               (SELECT GROUP_CONCAT(t.slug || char(31) || t.name, char(30))
+                  FROM place_tags pt2 JOIN tags t ON t.id = pt2.tag_id
+                 WHERE pt2.place_id = p.id ORDER BY t.sort_order) AS tag_pairs
           FROM places p
           LEFT JOIN enrichment e ON e.place_id = p.id
          WHERE p.slug = ? AND p.excluded = 0
@@ -550,6 +623,17 @@ def place_by_slug(conn, slug):
         n for n in (place.get("hidden_list_names") or "").split(" | ") if n
     ]
     place["tags"] = [t for t in (place.get("tag_names") or "").split(",") if t]
+    place["list_refs"] = split_ref_pairs(place.get("list_pairs"))
+    place["tag_refs"] = split_ref_pairs(place.get("tag_pairs"))
+
+    # Same trust rule the map view applies (mapview.filtered_places):
+    # only a confirmed location earns a pin, so the listing page's own
+    # little map can never point somewhere the lookup merely guessed
+    place["trusted"] = (
+        place["lat"] is not None
+        and (place["review_status"] == "accepted"
+             or (place["match_score"] or 0) >= 0.6)
+    )
     place["distance_miles"] = None
     place["why"] = build_provenance(place, {})
 

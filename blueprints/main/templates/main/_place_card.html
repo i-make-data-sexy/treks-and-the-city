@@ -19,11 +19,9 @@
    the reading material, while a result card in a list keeps actions at
    the bottom where a scanning thumb expects them.
 
-   The note editor is gated on show_title being false instead (the flag
-   place.html actually sets), since that is the one place.html-only
-   signal that is currently wired -- a search-result card stays
-   read-only, but the listing page itself lets you add or edit the note
-   without a trip to the tagging screen. #}
+   show_title false also strips the listing page down to reading and
+   doing: no facts strip, no View source, no Add tags, no note editor.
+   Every edit lives on the tagging screen, one pencil per fact. #}
 {% macro actions() %}
 <div class="card-actions">
     {% set link = maps_link(place) %}
@@ -31,7 +29,11 @@
     <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
     {% endif %}
 
-    {% if place.media_url %}
+    {# View source and Add tags are result-card conveniences. The
+       listing page (show_title false) drops them: the note right above
+       already links the source, and every edit lives on the tagging
+       screen now. #}
+    {% if place.media_url and show_title|default(true) %}
     <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
     {% endif %}
 
@@ -41,22 +43,34 @@
     </form>
     {% endif %}
 
-    {# Last in the row on purpose: the listing page pushes this one to
-       the far right (.page-place .action-tags), away from the doing
-       buttons on the left #}
-    <a class="action action-tags" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
-       data-tip="Opens the tagging screen for this place.">Add tags</a>
+    {# No Add tags pill: the pencil in the card head is the way in #}
 </div>
 {% endmacro %}
 <article class="card">
     {% if show_title|default(true) %}
-    <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
-    {# Floating corner button, separate from the actions row below, so
-       there's one predictable spot to reach the note/lists/details
-       editors on the place's own page. Only on a result card -- the
-       standalone page (show_title false) is already that page. #}
-    <a class="card-edit" href="{{ url_for('main.place_detail', slug=place.slug) }}"
-       data-tip="Edit this place's note, lists, and details.">&#9998;</a>
+    {# The simplified card head every SERP surface shares: linked name
+       on the left, the pencil (tagging screen, the per-fact editing
+       hub) and trash (the same reversible removal as everywhere else,
+       behind the confirm modal) on the right. #}
+    <div class="place-head">
+        <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
+        <div class="icon-actions">
+            <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
+               data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
+                {% include "main/_pencil_icon.html" %}
+            </a>
+            <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
+                  data-confirm-remove="Remove {{ place.name }} from the app? It stays in the removed pile on the map view, so you can put it back."
+                  data-confirm-ok-label="Remove">
+                <input type="hidden" name="excluded" value="1">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button type="submit" class="icon-btn icon-remove"
+                        data-tip="Remove this listing from the app." aria-label="Remove this listing">
+                    {% include "main/_trash_icon.html" %}
+                </button>
+            </form>
+        </div>
+    </div>
     {% endif %}
     {% if place.address %}
     <p class="card-address">{{ place.address }}</p>
@@ -64,43 +78,33 @@
 
     {# Option B header: address, then the facts strip, then the badges.
        `google` is set here once and _google_details.html re-derives its
-       own copy below -- the filter is cheap and both read one source. #}
+       own copy below -- the filter is cheap and both read one source.
+       The listing page (show_title false) skips the strip: its long
+       tail already renders below, and the strip crowded the title. #}
     {% set google = place|google_details %}
+    {% if show_title|default(true) %}
     {% include "main/_place_facts.html" %}
+    {% endif %}
 
-    <div class="badges">
-        {# Only lists you kept. A list you excluded is never named again
-           anywhere read-only like this badge row -- the list editor
-           further down is the one place a hidden list still appears,
-           since removing a place from it is a real action. #}
-        {% for name in place.lists %}
-        <span class="badge list">{{ name }}</span>
-        {% endfor %}
+    {# Only lists you kept show as chips. A list you excluded is never
+       named again anywhere read-only like this badge row -- the list
+       editor further down is the one place a hidden list still appears,
+       since removing a place from it is a real action. #}
+    {% include "main/_facet_badges.html" %}
 
-        {% for src in place.note|media_sources %}
-        <span class="badge media source">{{ src.kind|media_label }}</span>
-        {% endfor %}
-
-        {% if place.visit_count %}
-        <span class="badge visited">visited</span>
-        {% endif %}
-
-        {% if place.list_count and place.list_count > 2 %}
-        <span class="badge">on {{ place.list_count }} lists</span>
-        {% endif %}
-
-        {% for tag in place.tags %}
-        <span class="badge tag">{{ tag }}</span>
-        {% endfor %}
-    </div>
+    {# The detail page gets its own little map of the pin, right under
+       the chips -- one place, one pin, no filters. Only a trusted
+       location draws (same rule as the map view), since a map pointing
+       at a guess is worse than no map. Initialized by the listing-map
+       section of app.js. #}
+    {% if not show_title|default(true) and place.trusted %}
+    <div id="listing-map" class="listing-map"
+         data-lat="{{ place.lat }}" data-lng="{{ place.lng }}"></div>
+    {% endif %}
 
     {% if actions_top|default(false) %}{{ actions() }}{% endif %}
 
     {% include "main/_google_details.html" %}
 
     {% if not actions_top|default(false) %}{{ actions() }}{% endif %}
-
-    {% if not show_title|default(true) %}
-    {% include "main/_note_editor.html" %}
-    {% endif %}
 </article>

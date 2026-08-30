@@ -8,7 +8,7 @@
    you still get something useful on the subway.
    ======================================================================== */
 
-const CACHE_NAME = "treks-v2";
+const CACHE_NAME = "treks-v3";
 
 const SHELL_ASSETS = [
     "/",
@@ -97,6 +97,15 @@ function cacheFirst(request) {
 
 /**
  * Fetches from the network, falling back to the cached copy when offline.
+ *
+ * Every asset in SHELL_ASSETS is precached under its bare path, but
+ * app.py appends a "?v=<mtime>" cache-buster to every static_url() link
+ * (see register_static_versioning), so the live request for app.css or
+ * variables.css never has the same URL as the precached one. An exact
+ * match here would always miss, fall through to the "/" page fallback,
+ * and hand back an HTML document for what was requested as CSS -- which
+ * renders as a totally unstyled page. Matching with ignoreSearch finds
+ * the shell asset regardless of its version query string.
  */
 function networkFirst(request) {
     return fetch(request)
@@ -105,7 +114,7 @@ function networkFirst(request) {
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
             return response;
         })
-        .catch(() => caches.match(request).then((cached) => {
+        .catch(() => caches.match(request, { ignoreSearch: true }).then((cached) => {
             return cached || caches.match("/");
         }));
 }

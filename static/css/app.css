@@ -220,6 +220,13 @@ a {
     color: #fff;
 }
 
+/* An active source filter, in the same orange the source chips wear */
+.chip.is-active-source {
+    background: var(--color-brand-orange);
+    border-color: var(--color-brand-orange);
+    color: #2a2a2a;
+}
+
 
 /* ================================================
      Price tier slider
@@ -462,45 +469,56 @@ a {
     background: var(--color-surface);
     border: 1px solid rgba(222, 222, 222, 0.6);
     border-radius: var(--radius-lg);
-    /* Extra bottom padding clears space for .card-edit, which floats
-       over the corner rather than sitting in the content flow -- see
-       the comment on .card-edit for the exact math. */
-    padding: 18px 18px 56px;
+    padding: 18px;
     margin-bottom: 14px;
     box-shadow: var(--shadow-xs);
 }
 
-/* A dedicated edit affordance in the same spot on every result card,
-   separate from the .card-actions row so it never scrolls out of a
-   predictable place. Gated to show_title cards only (_place_card.html)
-   -- the standalone listing page is already the editor, so a self-link
-   there would do nothing. Sized and positioned so it clears
-   .card-actions even when that row wraps to two lines on a narrow
-   screen: bottom: 12px + the button's own 32px height leaves a 12px
-   gap under the padding-bottom set on .card above. */
-.card-edit {
-    position: absolute;
-    bottom: 12px;
-    right: 12px;
+/* Icon-only actions, for admin-style card lists (the no-pin screen) where
+   a labeled pill button repeated on every card reads louder than the
+   action deserves. Both rest at the same quiet gray; color
+   only shows up on hover, and it says what tapping does -- fuscia for the
+   destructive one, brand green for the one that opens an editor. */
+.icon-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+}
+
+.icon-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    border: 1px solid var(--color-border);
-    background: var(--color-surface);
+    border: none;
+    background: transparent;
     color: var(--color-text-muted);
-    font-size: 15px;
-    line-height: 1;
-    text-decoration: none;
-    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    cursor: pointer;
+    font-family: inherit;
+    transition: color .15s ease, background-color .15s ease;
 }
 
-.card-edit:hover {
+.icon-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.icon-btn:hover,
+.icon-btn:focus-visible {
     background: var(--color-surface-sunken);
-    border-color: var(--color-brand-blue);
-    color: var(--color-brand-blue);
+}
+
+.icon-btn.icon-remove:hover,
+.icon-btn.icon-remove:focus-visible {
+    color: var(--color-brand-fuscia);
+}
+
+.icon-btn.icon-edit:hover,
+.icon-btn.icon-edit:focus-visible {
+    color: var(--color-brand-green);
 }
 
 .card h3 {
@@ -535,7 +553,7 @@ a {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 10px;
+    margin: 10px 0;
 }
 
 /* Borderless tinted pills. The border stays in the box (transparent,
@@ -551,48 +569,121 @@ a {
     color: var(--color-text-muted);
 }
 
-/* A list badge and a tag badge sat side by side looking identical, so
-   list names read as tags. Each now says which it is. */
+/* No LIST/TAG/SOURCE prefixes inside the chips anymore -- the facet
+   toggle above the row names the kind, and the colors (blue list,
+   green tag, pink source) carry it wherever badges appear without a
+   toggle. */
 .badge.list {
-    background: rgba(2, 115, 190, 0.1);
-    color: var(--color-brand-blue);
-}
-
-.badge.list::before {
-    content: "list ";
-    opacity: 0.6;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-}
-
-.badge.tag::before {
-    content: "tag ";
-    opacity: 0.6;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-}
-
-/* .badge.media doubles as a "worth checking" flag on a weak match
-   (list_detail.html), which is why the label prefix below lives on its
-   own .source class instead of going on .badge.media directly. */
-.badge.media {
+    /* Fuscia for lists, green for tags, orange for sources -- and no
+       blue, since the titles already own it */
     background: rgba(233, 5, 85, 0.09);
     color: var(--color-brand-fuscia);
 }
 
-.badge.source::before {
-    content: "source ";
-    opacity: 0.6;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+/* .badge.media doubles as a "worth checking" flag on a weak match
+   (list_detail.html), which is why source styling lives on its own
+   .source class instead of going on .badge.media directly. */
+.badge.media {
+    background: rgba(255, 165, 0, 0.14);
+    color: #9a6700;
 }
 
 .badge.visited {
     background: rgba(139, 180, 45, 0.14);
     color: #5d7a1d;
+}
+
+/* ========================================================================
+   Facet badges
+
+   The card badge row shows one facet at a time: List (default), Tag,
+   or Source, switched by the small segmented toggle above it. Status
+   badges (visited, no pin, on N lists) carry no facet class, so they
+   stay visible in every state.
+   ======================================================================== */
+
+.facet-toggle {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    margin: 2px 0 8px;
+}
+
+.facet-btn {
+    border: none;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+/* The active facet wears its own chips' colors -- blue for lists,
+   green for tags, pink for sources -- so the toggle and the row it
+   reveals read as one thing. The neutral rule is only the fallback. */
+.facet-btn.is-active {
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
+}
+
+.facet-btn[data-facet-btn="list"].is-active {
+    background: rgba(233, 5, 85, 0.09);
+    color: var(--color-brand-fuscia);
+}
+
+.facet-btn[data-facet-btn="tag"].is-active {
+    background: rgba(139, 180, 45, 0.12);
+    color: #5d7a1d;
+}
+
+.facet-btn[data-facet-btn="source"].is-active {
+    background: rgba(255, 165, 0, 0.14);
+    color: #9a6700;
+}
+
+[data-badges][data-facet="list"] .facet-tag,
+[data-badges][data-facet="list"] .facet-source,
+[data-badges][data-facet="tag"] .facet-list,
+[data-badges][data-facet="tag"] .facet-source,
+[data-badges][data-facet="source"] .facet-list,
+[data-badges][data-facet="source"] .facet-tag {
+    display: none;
+}
+
+/* The chips are links now: to a filtered search from a listing page,
+   or toggling the filter in place on the search and map screens. The
+   hover deepens each chip's own tint rather than introducing a new
+   color. */
+a.badge {
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+a.badge:hover,
+a.badge:focus-visible { background: #ededed; }
+
+a.badge.list:hover,
+a.badge.list:focus-visible { background: rgba(233, 5, 85, 0.18); }
+
+a.badge.tag:hover,
+a.badge.tag:focus-visible { background: rgba(139, 180, 45, 0.26); }
+
+a.badge.media:hover,
+a.badge.media:focus-visible { background: rgba(255, 165, 0, 0.26); }
+
+/* An active filter chip keeps its tint and gains its own color as a
+   ring, so on and off read apart without the row changing size */
+a.badge.is-on {
+    border-color: currentColor;
 }
 
 .card-actions {
@@ -791,9 +882,70 @@ pre.log {
 }
 
 .tag-subject h2 {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 21px;
     color: var(--color-text);
+}
+
+/* ================================================
+     Inline edit rows (the tagging card)
+
+     One row per fact, each with its own pencil on
+     the right that unfolds the matching editor
+     directly beneath it. Generous padding and a
+     hairline between rows air the card out; the
+     editors' own <summary> labels are hidden here,
+     since the pencil is the disclosure now.
+   ================================================ */
+
+.tag-subject { padding: 24px 22px; }
+
+.tag-subject .edit-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.tag-subject .edit-row:first-child {
+    border-top: none;
+    padding-top: 0;
+}
+
+.tag-subject .edit-row > :first-child {
+    margin: 0;
+    min-width: 0;
+}
+
+/* The pencil never gets pushed off the row by long content */
+.tag-subject .edit-row .icon-btn { flex: 0 0 auto; }
+
+/* An open editor reads as part of its row above; a closed one takes
+   no space at all, so the rhythm of the rows never jumps around */
+.tag-subject > .rename-box { margin: 0; }
+.tag-subject > .rename-box > summary { display: none; }
+.tag-subject > .rename-box[open] { padding: 0 0 18px; }
+
+/* While its editor is open, the pencil holds its hover color so the
+   row and the form beneath it visibly belong together */
+.tag-subject .icon-btn.is-editing {
+    background: var(--color-surface-sunken);
+    color: var(--color-brand-green);
+}
+
+.tag-subject .subject-note {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.tag-subject .exclude-form {
+    margin-top: 4px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-border);
 }
 
 
@@ -1428,6 +1580,22 @@ kbd {
     .list-map { height: 460px; }
 }
 
+/* The detail page's single-pin map, under the chips. Shorter than the
+   collection map since it answers one question (where is this?), not
+   dozens. */
+.listing-map {
+    height: 260px;
+    margin: 14px 0 4px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-sunken);
+    z-index: 0;   /* Keep Leaflet panes under the sticky search bar */
+}
+
+@media (min-width: 700px) {
+    .listing-map { height: 320px; }
+}
+
 .leaflet-popup-content { font-family: var(--font-family-main); font-size: 14px; }
 .leaflet-popup-content a { color: var(--color-brand-blue); }
 
@@ -1717,7 +1885,16 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     padding: 12px;
 }
 
-.dropdown-search { width: 100%; margin-bottom: 8px; }
+/* The base .search-input reserves 34px of right padding for the app's
+   overlay clear button, but this input has none -- its clear is the
+   browser's own search-cancel ✕, which renders at the content edge.
+   Matching the left padding pulls that ✕ in line with the input's
+   right side instead of leaving it stranded mid-field. */
+.dropdown-search {
+    width: 100%;
+    margin-bottom: 8px;
+    padding-right: 16px;
+}
 
 .dropdown-scroll {
     max-height: 46vh;
@@ -1826,6 +2003,19 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     border-bottom: 2px solid var(--color-text-muted);
     transform: translateY(-65%) rotate(45deg);
     pointer-events: none;
+}
+
+/* The rows are <button>s (the filter panel's rows are <label>s), so
+   the browser's own button chrome -- dark border, gray fill, its own
+   font -- has to be stripped for them to read as the same quiet rows
+   as everywhere else. */
+.combo-row {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    color: inherit;
+    text-align: left;
 }
 
 .combo-row.is-active {
@@ -2023,13 +2213,19 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    ================================================ */
 
 /* Continue the heading's white sheet through the whole page, using the
-   same full-bleed box-shadow + clip-path trick */
+   same full-bleed box-shadow + clip-path trick. Top padding drops to
+   almost nothing here: the title and the address belong to one
+   listing, so the default 18px + the heading's own 18px read as a
+   hole between them. */
 .page-place main.wrap {
     background: var(--color-surface);
     box-shadow: 0 0 0 100vmax var(--color-surface);
     clip-path: inset(0 -100vmax);
+    padding-top: 2px;
     padding-bottom: 48px;
 }
+
+.page-place .page-heading { padding-bottom: 4px; }
 
 .page-place .card {
     background: transparent;
@@ -2049,10 +2245,8 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     padding: 4px 0 0;
 }
 
-/* Actions close the page: doing buttons (Open in Maps, Mark visited)
-   left, Add tags alone on the right */
+/* Actions close the page: Open in Maps and Mark visited */
 .page-place .card-actions { margin-top: 22px; }
-.page-place .action-tags { margin-left: auto; }
 
 /* One shared "section label" style for every heading _google_details.html
    prints. This is a class, not a bare h2 rule, on purpose: the place's
@@ -2071,6 +2265,20 @@ h2.detail-label {
 }
 
 .google-details h2.detail-label:first-child { margin-top: 0; }
+
+/* A label with a control beside it (the AI guess's delete trash on the
+   tagging page). The row takes over the label's margins so the pair
+   sits exactly where the bare label would. */
+.detail-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 16px 0 6px;
+}
+
+.detail-label-row .detail-label { margin: 0; }
+.google-details .detail-label-row:first-child { margin-top: 0; }
 
 /* Breathing room between the white page-heading sheet and whatever the
    page opens with -- without it, a card's top edge sat flush against
@@ -2707,6 +2915,14 @@ main.wrap { padding-top: 18px; }
    horizontal padding as the single source of truth, so this section can
    never drift out of alignment with the rest of the page again. */
 .page-heading {
+    /* Flex so a page's heading_actions (the listing page's pencil and
+       trash) sit beside the H1; with no actions, one child renders
+       exactly as the plain block did */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+
     padding-top: 30px;
     padding-bottom: 18px;
 

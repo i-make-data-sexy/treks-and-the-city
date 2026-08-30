@@ -2,9 +2,9 @@
    Front end behavior
 
    Registers the service worker, wires the near-me toggle to the device
-   geolocation, rewrites the search form's action so list/tag filters
-   post as path segments, and keeps the filter chips submitting the
-   search form.
+   geolocation, and keeps the filter chips submitting the search form.
+   List and tag filters are ordinary query parameters, so the form's own
+   GET submit carries them with no URL rewriting.
    ======================================================================== */
 
 (function () {
@@ -30,51 +30,6 @@
        ================================================ */
 
     var form = document.querySelector("[data-search-form]");
-
-    /* ================================================
-         List and tag are path segments, not query
-         params -- see services/list_slugs.py and the
-         filter_url() template global.
-       ================================================ */
-
-    /**
-     * Rewrites the form's action to carry the checked list/tag
-     * checkboxes as path segments, then disables those checkboxes so
-     * the browser's own query-string builder leaves them out.
-     *
-     * Registered before bindNearMe() below, and on purpose: this must
-     * run first so the form.action and disabled checkboxes it sets are
-     * already in place by the time the near-me flow re-submits with
-     * form.submit(), which bypasses the submit event (and every
-     * listener on it, this one included) entirely.
-     */
-    function bindListTagPaths() {
-        var base = form && form.getAttribute("data-list-tag-base");
-
-        if (!base) {
-            return;
-        }
-
-        form.addEventListener("submit", function () {
-            var listBoxes = Array.prototype.slice.call(
-                form.querySelectorAll('input[name="list"]:checked'));
-            var tagBoxes = Array.prototype.slice.call(
-                form.querySelectorAll('input[name="tag"]:checked'));
-
-            var path = base;
-            if (listBoxes.length) {
-                path += "list/" + listBoxes.map(function (el) { return el.value; }).join(",") + "/";
-            }
-            if (tagBoxes.length) {
-                path += "tag/" + tagBoxes.map(function (el) { return el.value; }).join(",") + "/";
-            }
-            form.setAttribute("action", path);
-
-            listBoxes.concat(tagBoxes).forEach(function (el) {
-                el.disabled = true;
-            });
-        });
-    }
 
     /**
      * Intercepts the search form's submit when the "near me" toggle in
@@ -136,8 +91,122 @@
     }
 
 
-    bindListTagPaths();
     bindNearMe();
+}());
+
+
+/* ========================================================================
+   Facet badges
+
+   Each card's badge row shows one facet at a time -- List, Tag, or
+   Source -- picked by the small toggle above it. The chips themselves
+   are filters: on a filter surface (search, map) a tap toggles that
+   value in the current URL's query string, composing with whatever is
+   already selected. Everywhere else the chip is a plain link straight
+   to a search filtered by it, so no handler is needed there.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    // The 3-way toggle. Delegated so cards added or re-rendered later
+    // are covered with no per-card wiring.
+    document.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-facet-btn]");
+
+        if (!button) {
+            return;
+        }
+
+        var card = button.closest(".card");
+        var badges = card && card.querySelector("[data-badges]");
+
+        if (!badges) {
+            return;
+        }
+
+        badges.setAttribute("data-facet", button.getAttribute("data-facet-btn"));
+
+        Array.prototype.forEach.call(
+            card.querySelectorAll("[data-facet-btn]"),
+            function (el) {
+                var active = el === button;
+                el.classList.toggle("is-active", active);
+                el.setAttribute("aria-pressed", active ? "true" : "false");
+            }
+        );
+    });
+
+    // Inline edit pencils (the tagging screen). Each pencil names the
+    // class of the editor it opens, looked up inside its own card so
+    // the shared editor partials never need page-unique ids. The
+    // editors are <details> elements with their summaries hidden, so
+    // toggling .open is all it takes.
+    document.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-edit-toggle]");
+
+        if (!button) {
+            return;
+        }
+
+        var card = button.closest(".card");
+        var editor = card && card.querySelector(
+            "." + button.getAttribute("data-edit-toggle"));
+
+        if (!editor) {
+            return;
+        }
+
+        editor.open = !editor.open;
+        button.setAttribute("aria-expanded", editor.open ? "true" : "false");
+        button.classList.toggle("is-editing", editor.open);
+
+        if (editor.open) {
+            var field = editor.querySelector("input, textarea, select");
+            if (field) {
+                field.focus();
+            }
+        }
+    });
+
+    // Chip taps on filter surfaces toggle that value in the current
+    // URL, so several chips can be active at once and tapping an
+    // active one turns it back off. The chip's own href (a fresh
+    // search filtered by just that chip) stays as the fallback for
+    // open-in-new-tab and for surfaces without data-chip-mode.
+    document.addEventListener("click", function (event) {
+        var chip = event.target.closest("[data-chip]");
+
+        if (!chip || !chip.closest('[data-chip-mode="filter"]')) {
+            return;
+        }
+
+        // Leave modified clicks alone so open-in-new-tab still works
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+
+        event.preventDefault();
+
+        var key = chip.getAttribute("data-chip");
+        var value = chip.getAttribute("data-chip-value");
+        var params = new URLSearchParams(window.location.search);
+
+        var values = params.getAll(key);
+        params.delete(key);
+
+        var at = values.indexOf(value);
+        if (at === -1) {
+            values.push(value);
+        } else {
+            values.splice(at, 1);
+        }
+
+        values.forEach(function (v) { params.append(key, v); });
+
+        var qs = params.toString();
+        window.location.href = window.location.pathname + (qs ? "?" + qs : "");
+    });
 }());
 
 
@@ -904,12 +973,19 @@
             if (button) {
                 button.setAttribute("aria-pressed", excluded ? "false" : "true");
                 // Label the action, not the state. "In" told you where the
-                // place stood but never that tapping would remove it.
-                button.querySelector(".inout-label").textContent =
-                    excluded ? "Put back" : "Remove";
-                button.title = excluded
+                // place stood but never that tapping would remove it. Some
+                // cards (the no-pin admin list) use an icon-only toggle
+                // with no .inout-label, so this is guarded rather than
+                // assumed present.
+                var label = button.querySelector(".inout-label");
+                if (label) {
+                    label.textContent = excluded ? "Put back" : "Remove";
+                }
+                var tip = excluded
                     ? "Put this place back"
                     : "Remove this place from the app";
+                button.title = tip;
+                button.setAttribute("data-tip", tip);
             }
         }
 
@@ -985,6 +1061,53 @@
             save(ids, excluded);
         }
     });
+}());
+
+
+/* ========================================================================
+   Listing pin map
+
+   The detail page's little map: one place, one pin, no filters. Only
+   rendered when the place has a trusted location (the template makes
+   that call), so this never draws a guessed pin. Styled to match the
+   map view's in-collection pins.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var host = document.getElementById("listing-map");
+
+    if (!host || typeof L === "undefined") {
+        return;
+    }
+
+    var lat = parseFloat(host.getAttribute("data-lat"));
+    var lng = parseFloat(host.getAttribute("data-lng"));
+
+    if (isNaN(lat) || isNaN(lng)) {
+        return;
+    }
+
+    // scrollWheelZoom starts off so scrolling the page past the map
+    // never hijacks into a zoom; a click hands the wheel to the map,
+    // matching the collection map's behavior
+    var map = L.map(host, { scrollWheelZoom: false }).setView([lat, lng], 15);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    L.circleMarker([lat, lng], {
+        radius: 9,
+        weight: 2,
+        color: "#0273BE",
+        fillColor: "#0273BE",
+        fillOpacity: 0.65
+    }).addTo(map);
+
+    map.on("click", function () { map.scrollWheelZoom.enable(); });
 }());
 
 
@@ -1282,7 +1405,7 @@
         function open() {
             panel.hidden = false;
             search.value = "";
-            rows.forEach(function (row) { row.hidden = false; });
+            rows.forEach(function (row) { row.classList.remove("is-hidden"); });
             markActive();
             search.focus();
         }
@@ -1295,11 +1418,19 @@
             if (panel.hidden) { open(); } else { close(); }
         });
 
+        // Hides non-matches with the is-hidden class rather than the
+        // hidden attribute: .dropdown-row's display:flex outranks the
+        // attribute's UA rule, which is why the attribute version
+        // filtered nothing. Same convention as every other dropdown
+        // search in this file.
         search.addEventListener("input", function () {
             var needle = search.value.trim().toLowerCase();
             rows.forEach(function (row) {
-                row.hidden = Boolean(needle)
-                    && row.textContent.toLowerCase().indexOf(needle) === -1;
+                row.classList.toggle(
+                    "is-hidden",
+                    Boolean(needle)
+                        && row.textContent.toLowerCase().indexOf(needle) === -1
+                );
             });
         });
 

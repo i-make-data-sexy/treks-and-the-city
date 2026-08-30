@@ -1,0 +1,62 @@
+{# One place's badge row, faceted by a 3-way toggle: List (default),
+   Tag, Source. The toggle replaces the old "LIST"/"TAG"/"SOURCE"
+   prefixes inside each chip -- the selected facet already says what
+   kind you are looking at, and the colors still distinguish them at a
+   glance wherever badges appear without the toggle.
+
+   Every chip is a real link. On a filter surface (the search and map
+   screens, marked data-chip-mode="filter" on their <main>), app.js
+   intercepts the click and toggles that value in the current URL's
+   query string instead, so chips compose with whatever is already
+   selected and more than one can be active at once. Everywhere else
+   (a place's own listing page, the no-pin admin list) the link goes
+   straight to a search filtered by that one chip, since there is
+   nothing on the page itself to filter.
+
+   Expects `place` (with list_refs/tag_refs), and optionally
+   selected_lists / selected_tags / selected_sources for marking chips
+   that are already active filters. #}
+{% set source_refs = place.note|media_sources %}
+{% set on_lists = selected_lists|default([]) %}
+{% set on_tags = selected_tags|default([]) %}
+{% set on_sources = selected_sources|default([]) %}
+
+{# A one-option toggle is furniture, so it only renders when there is
+   genuinely more than one facet to switch between #}
+{% if place.tag_refs or source_refs %}
+<div class="facet-toggle" role="group" aria-label="Which badges to show">
+    <button type="button" class="facet-btn is-active" data-facet-btn="list"
+            aria-pressed="true">List</button>
+    {% if place.tag_refs %}
+    <button type="button" class="facet-btn" data-facet-btn="tag"
+            aria-pressed="false">Tag</button>
+    {% endif %}
+    {% if source_refs %}
+    <button type="button" class="facet-btn" data-facet-btn="source"
+            aria-pressed="false">Source</button>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="badges" data-badges data-facet="list">
+    {% for ref in place.list_refs %}
+    <a class="badge list facet-list {{ 'is-on' if ref.slug in on_lists else '' }}"
+       data-chip="list" data-chip-value="{{ ref.slug }}"
+       href="{{ url_for('main.index', **{'list': ref.slug}) }}">{{ ref.name }}</a>
+    {% endfor %}
+
+    {% for ref in place.tag_refs %}
+    <a class="badge tag facet-tag {{ 'is-on' if ref.slug in on_tags else '' }}"
+       data-chip="tag" data-chip-value="{{ ref.slug }}"
+       href="{{ url_for('main.index', tag=ref.slug) }}">{{ ref.name }}</a>
+    {% endfor %}
+
+    {# Facet chips ONLY -- no status chips (visited, no pin, on N
+       lists) ride along in this row. The map header's counts and each
+       page's own copy carry status; the chips are for filtering. #}
+    {% for src in source_refs %}
+    <a class="badge media source facet-source {{ 'is-on' if src.kind in on_sources else '' }}"
+       data-chip="source" data-chip-value="{{ src.kind }}"
+       href="{{ url_for('main.index', source=src.kind) }}">{{ src.kind|media_label }}</a>
+    {% endfor %}
+</div>

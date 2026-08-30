@@ -8,9 +8,12 @@
 {% block heading %}Card View{% endblock %}
 
 {% block content %}
+{# A GET form drops its action's own query string on submit, so the
+   action stays bare and every filter, list/tag checkboxes included,
+   rides as a form field instead. #}
 <form class="search-form" method="get"
-      action="{{ filter_url('main.index', selected_lists, selected_tags) }}"
-      data-search-form data-list-tag-base="/">
+      action="{{ url_for('main.index') }}"
+      data-search-form>
     <div class="wrap">
         <div class="search-row">
             <div class="search-input-wrap">
@@ -32,21 +35,28 @@
         <input type="hidden" name="lng" value="{{ request.args.get('lng', '') }}">
         <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
         <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
+        {# Source has no pane in the dropdown (it is set by tapping a
+           source chip on a card), so hidden inputs carry the selection
+           through an ordinary search submit #}
+        {% for src in selected_sources %}
+        <input type="hidden" name="source" value="{{ src }}">
+        {% endfor %}
 
         {# The full vocabulary lives in one dropdown with three tabs --
            Lists, Tags, and Other (the on/off filters plus cost) -- and
            only the ACTIVE filters stay out here as removable chips, the
            same model the map screen uses. fp is the full current
-           query-string state (list/tag are the endpoint's own path
-           segments now, via filter_url() -- see app.py); each removal
-           chip rebuilds the URL from it minus itself, so clearing one
-           filter never disturbs the rest. #}
+           query-string state (list/tag/source are plain query params);
+           each removal chip rebuilds the URL from it minus itself, so
+           clearing one filter never disturbs the rest. #}
         {% set price_active = price_min or price_max or include_free %}
         {% set active_count = selected_tags|length + selected_lists|length
+             + selected_sources|length
              + (1 if near_me else 0) + (1 if has_media else 0)
              + (1 if unvisited else 0) + (1 if hits_only else 0)
              + (1 if price_active else 0) %}
         {% set fp = {'q': query or none,
+                     'source': selected_sources or none,
                      'media': '1' if has_media else none,
                      'unvisited': '1' if unvisited else none,
                      'hits': '1' if hits_only else none,
@@ -203,6 +213,15 @@
             </a>
             {% endfor %}
 
+            {% for kind in selected_sources %}
+            <a class="chip is-active-source"
+               data-tip="Source. Click to stop filtering by places saved from {{ kind|media_label }}."
+               href="{{ filter_url('main.index', selected_lists, selected_tags,
+                                **dict(fp, source=selected_sources | reject('equalto', kind) | list)) }}">
+                {{ kind|media_label }} &times;
+            </a>
+            {% endfor %}
+
             {% if near_me %}
             <a class="chip is-active"
                href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(fp, near=none, lat=none, lng=none)) }}">near me now &times;</a>
@@ -233,7 +252,7 @@
     </div>
 </form>
 
-<main class="wrap">
+<main class="wrap" data-chip-mode="filter">
     {% if stats.places == 0 %}
         <div class="empty">
             <div class="big">&#128506;</div>

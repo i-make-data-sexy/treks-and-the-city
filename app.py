@@ -286,11 +286,10 @@ def register_filter_url_helper(app):
     """
     Gives templates one helper for building a filtered search/map URL.
 
-    The list and tag filters are the endpoint's own path segments (each
-    a comma-joined set of slugs, e.g. /map/list/nyc-sledding/tag/free/),
-    since both are keyword-shaped and worth a clean, shareable URL.
-    Every other filter (media, price, near-me, and the rest) stays an
-    ordinary query parameter -- they're toggles and ranges, not keywords.
+    Filters ride as ordinary query parameters (?list=a&list=b&tag=c),
+    lowercased, since filtered views are dynamic screens rather than
+    permanent addresses. Only a place's own listing page (/place/<slug>/)
+    is a permalink; everything else is a query you can rebuild.
 
     Args:
         app (Flask): The application instance
@@ -307,8 +306,8 @@ def register_filter_url_helper(app):
 
         Args:
             endpoint (str): The Flask endpoint, e.g. "tagging.map_view"
-            list_slugs (list): List slugs for the path, or None/[] for none
-            tag_slugs (list): Tag slugs for the path, or None/[] for none
+            list_slugs (list): List slugs to filter by, or None/[] for none
+            tag_slugs (list): Tag slugs to filter by, or None/[] for none
             **query: Everything else, passed straight through as query
                 parameters (a None value is dropped, same as url_for)
 
@@ -316,9 +315,11 @@ def register_filter_url_helper(app):
             str: The built URL
         """
         if list_slugs:
-            query["list_path"] = ",".join(list_slugs)
+            query["list"] = [s.lower() for s in list_slugs]
         if tag_slugs:
-            query["tag_path"] = ",".join(tag_slugs)
+            query["tag"] = [t.lower() for t in tag_slugs]
+        if query.get("source"):
+            query["source"] = [s.lower() for s in query["source"]]
         return url_for(endpoint, **query)
 
 

@@ -195,7 +195,7 @@ def apply_exclusions(places, exclude_slugs):
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                     show_excluded=True, has_media=False, unvisited_only=False,
                     min_lists=1, price_level_min=None, price_level_max=None,
-                    include_free=False, limit=5000):
+                    include_free=False, source_kinds=None, limit=5000):
     """
     Returns places for the map, with everything a card needs.
 
@@ -215,6 +215,8 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         price_level_min (int): Google $ tier lower bound, or None
         price_level_max (int): Google $ tier upper bound, or None
         include_free (bool): Also let confirmed-free places through
+        source_kinds (list): Only places saved from any of these platforms
+            (e.g., instagram, youtube), or None for no source filter
         limit (int): Safety cap on rows, set well past the library size
             so it is never reached in practice
 
@@ -285,7 +287,13 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                  WHERE pl.place_id = p.id AND l.archived = 1) AS hidden_list_names,
                (SELECT GROUP_CONCAT(t.name, ', ')
                   FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
-                 WHERE pt.place_id = p.id ORDER BY t.sort_order) AS tag_names
+                 WHERE pt.place_id = p.id ORDER BY t.sort_order) AS tag_names,
+               (SELECT GROUP_CONCAT(l.slug || char(31) || l.name, char(30))
+                  FROM place_lists pl5 JOIN lists l ON l.id = pl5.list_id
+                 WHERE pl5.place_id = p.id AND l.archived = 0) AS list_pairs,
+               (SELECT GROUP_CONCAT(t.slug || char(31) || t.name, char(30))
+                  FROM place_tags pt2 JOIN tags t ON t.id = pt2.tag_id
+                 WHERE pt2.place_id = p.id ORDER BY t.sort_order) AS tag_pairs
           FROM places p
          WHERE {' AND '.join(clauses)}
          ORDER BY p.excluded, p.name COLLATE NOCASE
@@ -295,12 +303,24 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
 
     rows = [dict(row) for row in conn.execute(sql, params)]
 
+    # Same Python-side source filter as search.py, and for the same
+    # reason: it reads every link in the note, not just the first
+    if source_kinds:
+        from services.search import matches_source
+
+        wanted = {k.lower() for k in source_kinds}
+        rows = [r for r in rows if matches_source(r, wanted)]
+
+    from services.search import split_ref_pairs
+
     for row in rows:
         row["lists"] = [n for n in (row["list_names"] or "").split(" | ") if n]
         row["hidden_lists"] = [
             n for n in (row["hidden_list_names"] or "").split(" | ") if n
         ]
         row["tags"] = [t for t in (row["tag_names"] or "").split(", ") if t]
+        row["list_refs"] = split_ref_pairs(row.get("list_pairs"))
+        row["tag_refs"] = split_ref_pairs(row.get("tag_pairs"))
 
         # Only a match we trust is worth drawing, since a wrong pin sends
         # you to a wrong address

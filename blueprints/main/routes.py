@@ -18,37 +18,80 @@ main_bp = Blueprint("main", __name__, template_folder="templates")
 
 
 # ========================================================================
+#   URL hygiene
+# ========================================================================
+
+def lowercase_slug_redirect():
+    """
+    Redirects to the same URL with its slug params forced lowercase.
+
+    Filtered views are dynamic query-string URLs, and slugs are stored
+    lowercase, so ?list=NYC-Sledding would silently match nothing. One
+    canonical lowercase form means a hand-typed or pasted URL with the
+    wrong case still lands on the right results.
+
+    Returns:
+        Response: The redirect, or None when the URL is already lowercase
+    """
+    args = request.args.to_dict(flat=False)
+    changed = False
+
+    for key in ("list", "tag", "source"):
+        if key in args:
+            lowered = [v.lower() for v in args[key]]
+            if lowered != args[key]:
+                args[key] = lowered
+                changed = True
+
+    if changed:
+        return redirect(url_for(request.endpoint, **args))
+
+    return None
+
+
+def slug_params(key):
+    """
+    Reads a repeatable slug query parameter, lowercased and de-blanked.
+
+    Args:
+        key (str): The parameter name, e.g. "list"
+
+    Returns:
+        list: The cleaned values, possibly empty
+    """
+    return [v.lower() for v in request.args.getlist(key) if v.strip()]
+
+
+# ========================================================================
 #   Screens
 # ========================================================================
 
 @main_bp.route("/")
-@main_bp.route("/list/<list_path>/")
-@main_bp.route("/tag/<tag_path>/")
-@main_bp.route("/list/<list_path>/tag/<tag_path>/")
-def index(list_path=None, tag_path=None):
+def index():
     """
     Renders the search screen with the current filter state applied.
 
-    List and tag are the two keyword-shaped filters, so they are the
-    endpoint's own path segments (comma-joined slugs) rather than query
-    parameters -- every other filter stays a query parameter.
-
-    Args:
-        list_path (str): Comma-joined list slugs, or None for no list filter
-        tag_path (str): Comma-joined tag slugs, or None for no tag filter
+    Every filter, list and tag included, is a query parameter
+    (?list=a&list=b&tag=c). Only a place's own listing page is a
+    permalink; a filtered search is a dynamic URL you can rebuild.
 
     Returns:
         str: Rendered HTML for the search screen
     """
+    canonical = lowercase_slug_redirect()
+    if canonical:
+        return canonical
+
     conn = get_db()
 
     query = (request.args.get("q") or "").strip()
-    selected_lists = [v for v in (list_path or "").split(",") if v]
+    selected_lists = slug_params("list")
+    selected_tags = slug_params("tag")
+    selected_sources = slug_params("source")
     has_media = request.args.get("media") == "1"
     unvisited = request.args.get("unvisited") == "1"
     min_lists = 3 if request.args.get("hits") == "1" else 1
     near_me = request.args.get("near") == "1"
-    selected_tags = [t for t in (tag_path or "").split(",") if t]
 
     origin = None
     if near_me:
@@ -98,6 +141,7 @@ def index(list_path=None, tag_path=None):
         min_lists=min_lists,
         origin=origin,
         tag_slugs=selected_tags or None,
+        source_kinds=selected_sources or None,
     )
 
     return render_template(
@@ -109,6 +153,7 @@ def index(list_path=None, tag_path=None):
         stats=search.library_stats(conn),
         selected_lists=selected_lists,
         selected_tags=selected_tags,
+        selected_sources=selected_sources,
         tag_groups=tags.grouped_tags(conn),
         has_media=has_media,
         unvisited=unvisited,
@@ -120,14 +165,44 @@ def index(list_path=None, tag_path=None):
     )
 
 
-@main_bp.route("/place/<slug>/")
+@main_bp.route("/list/<list_path>/")
+@main_bp.route("/tag/<tag_path>/")
+@main_bp.route("/list/<list_path>/tag/<tag_path>/")
+def legacy_filter_paths(list_path=None, tag_path=None):
+    """
+    Redirects the retired path-segment filter URLs to their query form.
+
+    List and tag filters briefly lived as path segments
+    (/list/nyc-sledding/tag/free/). Only listing pages are permalinks
+    now, so any bookmarked path-form URL lands on the equivalent
+    ?list=&tag= search instead of a 404.
+
+    Args:
+        list_path (str): Comma-joined list slugs, or None
+        tag_path (str): Comma-joined tag slugs, or None
+
+    Returns:
+        Response: Redirect to the query-parameter form
+    """
+    args = request.args.to_dict(flat=False)
+
+    if list_path:
+        args["list"] = [v.lower() for v in list_path.split(",") if v]
+    if tag_path:
+        args["tag"] = [v.lower() for v in tag_path.split(",") if v]
+
+    return redirect(url_for("main.index", **args), 301)
+
+
+@main_bp.route("/listing/<slug>/")
 def place_detail(slug):
     """
     A single place's own permanent page, reached by its keyword slug.
 
     This is the real listing link -- something you can bookmark or share
     that always points at exactly one place, unlike a search filtered down
-    to one result by a query string.
+    to one result by a query string. Lives at /listing/ to match the
+    vocabulary the app already uses: lists hold listings.
 
     Args:
         slug (str): The place's keyword slug
@@ -142,6 +217,23 @@ def place_detail(slug):
         return redirect(url_for("main.index"))
 
     return render_template("main/place.html", place=place)
+
+
+@main_bp.route("/place/<slug>/")
+def legacy_place_path(slug):
+    """
+    Redirects the retired /place/ permalinks to their /listing/ form.
+
+    These were permalinks, so anything bookmarked or shared under the
+    old segment keeps working.
+
+    Args:
+        slug (str): The place's keyword slug
+
+    Returns:
+        Response: Permanent redirect to the /listing/ URL
+    """
+    return redirect(url_for("main.place_detail", slug=slug), 301)
 
 
 @main_bp.route("/import/", methods=["GET", "POST"])

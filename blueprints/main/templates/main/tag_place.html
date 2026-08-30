@@ -11,78 +11,138 @@
         <span style="width: {{ progress.percent }}%"></span>
     </div>
 
+    {# Every fact on the card carries its own pencil: tap it and the
+       matching editor unfolds right under that row. No tabs, no pile of
+       edit links at the bottom -- the thing you want to change IS the
+       control that changes it. The editors themselves are the same
+       shared <details> partials the review card uses; here their
+       summaries are hidden (see .tag-subject CSS) and the pencils open
+       them instead, via data-edit-toggle in app.js. #}
     <article class="card tag-subject">
-        <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h2>
-        <p class="why">
-            {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
-            {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
-        </p>
-        {% if place.address %}<p class="card-address">{{ place.address }}</p>{% endif %}
 
+        {# Name #}
+        <div class="edit-row">
+            <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h2>
+            <button type="button" class="icon-btn icon-edit" data-edit-toggle="name-editor"
+                    aria-expanded="false" aria-label="Edit the name"
+                    data-tip="Edit the name">
+                {% include "main/_pencil_icon.html" %}
+            </button>
+        </div>
+        <details class="rename-box name-editor">
+            <summary>Rename</summary>
+            <form class="rename-form" method="post"
+                  action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
+                <input class="search-input" type="text" name="name" required
+                       value="{{ place.name }}" maxlength="120" autocomplete="off">
+                <button class="action primary" type="submit">Save name</button>
+            </form>
+            {% if place.original_name %}
+            <p class="note">You saved this as {{ place.original_name }}.</p>
+            {% endif %}
+            {% if place.resolved_name and place.resolved_name != place.name %}
+            <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
+            <form method="post" class="adopt-name-form"
+                  action="{{ url_for('tagging.adopt_resolved_name', place_id=place.id) }}">
+                <button class="action" type="submit">Use this name</button>
+            </form>
+            {% endif %}
+        </details>
+
+        {# Lists and sources #}
+        <div class="edit-row">
+            <p class="why">
+                {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
+                {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
+            </p>
+            <button type="button" class="icon-btn icon-edit" data-edit-toggle="list-editor"
+                    aria-expanded="false" aria-label="Edit which lists this is on"
+                    data-tip="Edit which lists this is on">
+                {% include "main/_pencil_icon.html" %}
+            </button>
+        </div>
+        {% include "main/_list_editor.html" %}
+
+        {# Address #}
+        <div class="edit-row">
+            <p class="card-address">{{ place.address or 'No address yet' }}</p>
+            <button type="button" class="icon-btn icon-edit" data-edit-toggle="address-editor"
+                    aria-expanded="false" aria-label="Edit the address"
+                    data-tip="Edit the address">
+                {% include "main/_pencil_icon.html" %}
+            </button>
+        </div>
+        <details class="rename-box address-editor">
+            <summary>Edit address</summary>
+            <form class="rename-form" method="post"
+                  action="{{ url_for('tagging.edit_address', place_id=place.id) }}">
+                <input class="search-input" type="text" name="address"
+                       value="{{ place.address or '' }}" maxlength="300"
+                       placeholder="Street, city, state" autocomplete="off">
+                <button class="action primary" type="submit">Save address</button>
+            </form>
+        </details>
+
+        {# Map link #}
+        {% set link = maps_link(place) %}
+        <div class="edit-row">
+            {% if link %}
+            <a class="action sweep-button open-maps-button" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+            {% else %}
+            <p class="why">No map link yet</p>
+            {% endif %}
+            <button type="button" class="icon-btn icon-edit" data-edit-toggle="map-link-editor"
+                    aria-expanded="false" aria-label="Edit the map link"
+                    data-tip="Edit the map link this opens">
+                {% include "main/_pencil_icon.html" %}
+            </button>
+        </div>
+        {% include "main/_map_link_editor.html" %}
+
+        {# Google facts, with the restroom setting as the editable part #}
         {% set google = place|google_details %}
-        {% include "main/_place_facts.html" %}
+        <div class="edit-row">
+            {% include "main/_place_facts.html" %}
+            <button type="button" class="icon-btn icon-edit" data-edit-toggle="restroom-editor"
+                    aria-expanded="false" aria-label="Edit the restroom setting"
+                    data-tip="Edit the restroom setting">
+                {% include "main/_pencil_icon.html" %}
+            </button>
+        </div>
+        {% include "main/_restroom_editor.html" %}
 
-        {% if place.resolved_name and place.resolved_name != place.name %}
-        <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
-        <form method="post" class="adopt-name-form"
-              action="{{ url_for('tagging.adopt_resolved_name', place_id=place.id) }}">
-            <button class="action" type="submit">Use this name</button>
-        </form>
-        {% endif %}
+        {# Note #}
+        <div class="edit-row">
+            {% if place.note %}
+            <p class="note subject-note">{{ place.note|linkify }}</p>
+            {% else %}
+            <p class="why">No note yet</p>
+            {% endif %}
+            <button type="button" class="icon-btn icon-edit" data-edit-toggle="note-editor"
+                    aria-expanded="false" aria-label="Edit your note"
+                    data-tip="Edit your note">
+                {% include "main/_pencil_icon.html" %}
+            </button>
+        </div>
+        {% include "main/_note_editor.html" %}
 
+        {# The note edit-row above already shows the note, so the details
+           partial skips its own copy here. This page is also the one
+           place the AI's guessed description can be deleted. #}
+        {% set skip_note = true %}
+        {% set allow_ai_guess_delete = true %}
         {% include "main/_google_details.html" %}
 
-        {% set link = maps_link(place) %}
-        {% if link %}
-        <a class="action sweep-button open-maps-button" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
-        {% endif %}
-
-        {# Listing vs. Taxonomy. Two tabs over one place -- what the
-           listing itself is (its name, note, map link, whether it stays
-           in the app at all) versus how it is classified (which lists
-           and tags it sits on). See app.js for the tab-switching script;
-           both panes stay in the DOM either way, so nothing typed into
-           a hidden pane before saving is lost. #}
-        <div class="filter-tabs action-tabs" role="tablist">
-            <button type="button" class="filter-tab is-active" data-action-tab="listing">Listing</button>
-            <button type="button" class="filter-tab" data-action-tab="taxonomy">Taxonomy</button>
-        </div>
-
-        <div class="action-pane" data-action-pane="listing">
-            {% include "main/_map_link_editor.html" %}
-            {% include "main/_restroom_editor.html" %}
-
-            <details class="rename-box">
-                <summary>Rename</summary>
-                <form class="rename-form" method="post"
-                      action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
-                    <input class="search-input" type="text" name="name" required
-                           value="{{ place.name }}" maxlength="120" autocomplete="off">
-                    <button class="action primary" type="submit">Save name</button>
-                </form>
-                {% if place.original_name %}
-                <p class="note">You saved this as {{ place.original_name }}.</p>
-                {% endif %}
-            </details>
-
-            {% include "main/_note_editor.html" %}
-
-            {# The same reversible exclusion the map page uses, so nothing
-               is deleted -- a place removed here still turns up in the
-               map's "removed" list, greyed out, with a way back. #}
-            <form method="post" class="exclude-form"
-                  action="{{ url_for('tagging.exclude_place', place_id=place.id) }}">
-                <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
-                <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
-                    {{ 'Put this place back' if place.excluded else 'Remove listing' }}
-                </button>
-            </form>
-        </div>
-
-        <div class="action-pane" data-action-pane="taxonomy" hidden>
-            {% include "main/_list_editor.html" %}
-            <a class="rename-box-link" href="#place-tags">Edit tags</a>
-        </div>
+        {# The same reversible exclusion the map page uses, so nothing
+           is deleted -- a place removed here still turns up in the
+           map's "removed" list, greyed out, with a way back. #}
+        <form method="post" class="exclude-form"
+              action="{{ url_for('tagging.exclude_place', place_id=place.id) }}">
+            <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
+            <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
+                {{ 'Put this place back' if place.excluded else 'Remove listing' }}
+            </button>
+        </form>
     </article>
 
     {# Anchor for the Taxonomy tab's "Edit tags" jump link above. The tag

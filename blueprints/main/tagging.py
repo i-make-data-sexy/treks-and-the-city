@@ -294,7 +294,7 @@ def list_detail(slug):
     if not row:
         return redirect(url_for("tagging.list_picker"))
 
-    return redirect(url_for("tagging.map_view", list_path=row["slug"]))
+    return redirect(url_for("tagging.map_view", **{"list": row["slug"]}))
 
 
 def _old_list_detail(list_id):
@@ -371,31 +371,31 @@ def _old_list_detail(list_id):
 
 
 @tagging_bp.route("/map/")
-@tagging_bp.route("/map/list/<list_path>/")
-@tagging_bp.route("/map/tag/<tag_path>/")
-@tagging_bp.route("/map/list/<list_path>/tag/<tag_path>/")
-def map_view(list_path=None, tag_path=None):
+def map_view():
     """
     A filtered map with a card per place, each one includable or not.
 
     Judging whether a place belongs is far easier as a pin than as a row
     of text, which is the whole reason this screen exists.
 
-    List and tag are the two keyword-shaped filters, so they are the
-    endpoint's own path segments (comma-joined slugs) rather than query
-    parameters -- every other filter stays a query parameter.
-
-    Args:
-        list_path (str): Comma-joined list slugs, or None for no list filter
-        tag_path (str): Comma-joined tag slugs, or None for no tag filter
+    Every filter, list and tag included, is a query parameter
+    (?list=a&list=b&tag=c), matching the search screen. Only a place's
+    own listing page is a permalink.
 
     Returns:
         str: Rendered HTML for the map view
     """
+    from blueprints.main.routes import lowercase_slug_redirect, slug_params
+
+    canonical = lowercase_slug_redirect()
+    if canonical:
+        return canonical
+
     conn = get_db()
 
-    list_slugs = [v for v in (list_path or "").split(",") if v]
-    tag_slugs = [t for t in (tag_path or "").split(",") if t]
+    list_slugs = slug_params("list")
+    tag_slugs = slug_params("tag")
+    source_slugs = slug_params("source")
     query = (request.args.get("q") or "").strip() or None
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the
@@ -426,6 +426,7 @@ def map_view(list_path=None, tag_path=None):
         min_lists=3 if hits_only else 1,
         price_level_min=price_min, price_level_max=price_max,
         include_free=include_free,
+        source_kinds=source_slugs or None,
     )
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
@@ -451,6 +452,7 @@ def map_view(list_path=None, tag_path=None):
         tag_groups=tags.grouped_tags(conn),
         selected_lists=list_slugs,
         selected_tags=tag_slugs,
+        selected_sources=source_slugs,
         query=query or "",
         show_excluded=show_excluded,
         has_media=has_media,
@@ -460,6 +462,67 @@ def map_view(list_path=None, tag_path=None):
         price_max=price_max,
         include_free=include_free,
     )
+
+
+@tagging_bp.route("/admin/no-pin/")
+def no_pin_view():
+    """
+    Lists every place with no confirmed location, as plain cards.
+
+    The map view's own "no pin" count is scoped to whatever list, tag,
+    and filter selections happen to be active there, so it never shows
+    the whole picture in one place. This pulls every included place,
+    unfiltered, and keeps only the ones with no pin to draw.
+
+    Before rendering, any listed place carrying a hand-pasted map link
+    gets that link's coordinates adopted as its pin (see
+    resolver.adopt_pin_from_maps_url) -- links pasted before that
+    mechanism existed would otherwise leave their places stranded here
+    despite you having already told the app exactly where they are.
+
+    Returns:
+        str: Rendered HTML for the no-pin admin screen
+    """
+    conn = get_db()
+    places = mapview.filtered_places(conn)
+    no_pin = [p for p in places if not p["trusted"]]
+
+    healed = {
+        p["id"] for p in no_pin
+        if p.get("maps_url_override")
+        and resolver.adopt_pin_from_maps_url(conn, p["id"], p["maps_url_override"])
+    }
+    if healed:
+        no_pin = [p for p in no_pin if p["id"] not in healed]
+
+    return render_template("main/no_pin.html", places=no_pin)
+
+
+@tagging_bp.route("/map/list/<list_path>/")
+@tagging_bp.route("/map/tag/<tag_path>/")
+@tagging_bp.route("/map/list/<list_path>/tag/<tag_path>/")
+def legacy_map_filter_paths(list_path=None, tag_path=None):
+    """
+    Redirects the retired path-segment map URLs to their query form.
+
+    Same reversal as the search screen's legacy_filter_paths: filters
+    are query parameters now, and only listing pages are permalinks.
+
+    Args:
+        list_path (str): Comma-joined list slugs, or None
+        tag_path (str): Comma-joined tag slugs, or None
+
+    Returns:
+        Response: Redirect to the query-parameter form
+    """
+    args = request.args.to_dict(flat=False)
+
+    if list_path:
+        args["list"] = [v.lower() for v in list_path.split(",") if v]
+    if tag_path:
+        args["tag"] = [v.lower() for v in tag_path.split(",") if v]
+
+    return redirect(url_for("tagging.map_view", **args), 301)
 
 
 @tagging_bp.route("/api/places/exclude/", methods=["POST"])
@@ -617,6 +680,66 @@ def edit_note(place_id):
     return redirect(request.referrer or url_for("tagging.review"))
 
 
+@tagging_bp.route("/places/<int:place_id>/ai-guess/delete/", methods=["POST"])
+def delete_ai_guess(place_id):
+    """
+    Deletes the AI's guessed description for one place.
+
+    The guess exists to fill a hole Google left, but a wrong or useless
+    one is worse than the hole. The WHERE guard means this can only
+    ever delete an ai_inferred description -- a real Google description
+    shares the same column and must be untouchable from here.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+    conn = get_db()
+    conn.execute(
+        """
+        UPDATE places SET
+            description = NULL,
+            description_source = NULL,
+            updated_at = datetime('now')
+         WHERE id = ? AND description_source = 'ai_inferred'
+        """,
+        (place_id,),
+    )
+    conn.commit()
+
+    return redirect(request.referrer or url_for("tagging.dashboard"))
+
+
+@tagging_bp.route("/places/<int:place_id>/address/", methods=["POST"])
+def edit_address(place_id):
+    """
+    Saves a hand-corrected address.
+
+    The lookup writes most addresses, but when it matched the wrong
+    listing or found nothing, the address you know is better than the
+    one Google guessed. An emptied field clears the address rather than
+    storing an empty string.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+    conn = get_db()
+    address = (request.form.get("address") or "").strip() or None
+
+    conn.execute(
+        "UPDATE places SET address = ?, updated_at = datetime('now') WHERE id = ?",
+        (address, place_id),
+    )
+    conn.commit()
+
+    return redirect(request.referrer or url_for("tagging.dashboard"))
+
+
 @tagging_bp.route("/places/<int:place_id>/lists/", methods=["POST"])
 def edit_place_lists(place_id):
     """
@@ -687,6 +810,12 @@ def edit_map_link(place_id):
         (override, place_id),
     )
     conn.commit()
+
+    # A pasted link is a confirmed pin, so its coordinates are adopted
+    # right away -- this is what moves a place off the no-pin list the
+    # moment you attach a real link
+    if override:
+        resolver.adopt_pin_from_maps_url(conn, place_id, override)
 
     return redirect(request.referrer or url_for("tagging.review"))
 
@@ -848,6 +977,14 @@ def exclude_place(place_id):
     mapview.set_excluded(conn, [place_id], excluded)
 
     if excluded:
+        # A removal from a listing page names its own destination (the
+        # search screen), since the page just removed no longer exists
+        # to go back to and the mid-tagging-pass flow below would land
+        # somewhere surprising. Only an in-app path is honored.
+        wanted_next = request.form.get("next") or ""
+        if wanted_next.startswith("/"):
+            return redirect(wanted_next)
+
         next_row = conn.execute(
             """
             SELECT slug FROM places p

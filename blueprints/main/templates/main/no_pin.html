@@ -1,0 +1,53 @@
+{% extends "main/base.html" %}
+
+{% block title %}No Pin · Treks and the City{% endblock %}
+{% block page_kind %}no-pin{% endblock %}
+{% block heading %}No Pin{% endblock %}
+{% block tagline %}Places with no confirmed location{% endblock %}
+
+{% block content %}
+<main class="wrap" data-mapview>
+
+    <div class="map-bar">
+        <p class="map-counts">
+            <span>{{ places|length }}</span> with no pin
+        </p>
+    </div>
+
+    {% for place in places %}
+    <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
+             id="place-{{ place.id }}" data-place-id="{{ place.id }}">
+
+        <div class="place-head">
+            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a>{% if place.original_name %}
+                <span class="was-called"
+                      data-tip="You saved this as {{ place.original_name }}. It was renamed when you confirmed the match.">you saved it as {{ place.original_name }}</span>
+                {% endif %}</h3>
+            <div class="icon-actions">
+                <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
+                   data-tip="Opens the tagging screen for this one place." aria-label="Edit tags">
+                    {% include "main/_pencil_icon.html" %}
+                </a>
+                <button type="button" class="icon-btn icon-remove" data-toggle-place
+                        aria-pressed="{{ 'false' if place.excluded else 'true' }}"
+                        aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place from the app' }}"
+                        data-tip="{{ 'Put this place back' if place.excluded
+                                     else 'Remove this place from the app' }}">
+                    {% include "main/_trash_icon.html" %}
+                </button>
+            </div>
+        </div>
+
+        <p class="why">{{ place.address or 'no confirmed location yet' }}</p>
+
+        {% include "main/_facet_badges.html" %}
+    </article>
+    {% else %}
+    <div class="empty">
+        <div class="big">&#128205;</div>
+        <h2>Nothing missing a pin</h2>
+        <p>Every included place has a confirmed location.</p>
+    </div>
+    {% endfor %}
+</main>
+{% endblock %}

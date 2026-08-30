@@ -100,24 +100,26 @@ def _json_chips(raw, labels):
     return [label for key, label in labels if data.get(key)]
 
 
-def _hours_chips(lines):
+def _hours_lines(lines):
     """
-    Turns Google's weekday description lines into short chip labels.
+    Turns Google's weekday description lines into an abbreviated day plus
+    its time range, so the template can line the times up in a fixed-width
+    day column instead of running the day name and hours together.
 
     Args:
         lines (list): Strings like "Monday: 7:00 AM - 5:00 PM"
 
     Returns:
-        list: Short labels like "Mon 7:00 AM - 5:00 PM"
+        list: Dicts with day ("Mon") and time ("7:00 AM - 5:00 PM")
     """
-    chips = []
+    out = []
 
     for line in lines or []:
         day, sep, rest = line.partition(": ")
         abbreviation = DAY_ABBREVIATIONS.get(day, day[:3])
-        chips.append(f"{abbreviation} {rest}" if sep else line)
+        out.append({"day": abbreviation, "time": rest if sep else line})
 
-    return chips
+    return out
 
 
 def _state(value):
@@ -145,7 +147,7 @@ def display_fields(place):
     Returns:
         dict: about, ai_guess, generative_summary, review_summary,
             status_label, status_is_closed, rating_percent,
-            rating_caption, price_display, hours_chips, website_url,
+            rating_caption, price_display, hours, website_url,
             website_label, phone, restroom_state, restroom_label,
             restroom_is_guess, amenities (list of {label, state}),
             parking (list of labels), payment (list of labels)
@@ -170,12 +172,12 @@ def display_fields(place):
     price_level = place.get("price_level")
     price_display = PRICE_LEVEL_DISPLAY.get(price_level)
 
-    hours_chips = []
+    hours = []
     if place.get("opening_hours"):
         try:
-            hours_chips = _hours_chips(json.loads(place["opening_hours"]))
+            hours = _hours_lines(json.loads(place["opening_hours"]))
         except (TypeError, ValueError):
-            hours_chips = []
+            hours = []
 
     website_url = place.get("website_url")
     website_label = None
@@ -200,10 +202,14 @@ def display_fields(place):
 
     # Every other plain boolean, three-state, same gate as restroom --
     # nothing renders for a place that has never actually been asked.
+    # Alphabetical by label (not the AMENITY_FIELDS declaration order),
+    # per Annie -- a scannable list rather than a row of chips to hunt
+    # through.
     amenities = []
     if place.get("details_fetched_at"):
         for column, label in AMENITY_FIELDS:
             amenities.append({"label": label, "state": _state(place.get(column))})
+        amenities.sort(key=lambda a: a["label"])
 
     parking = _json_chips(place.get("parking_options"), PARKING_LABELS)
     payment = _json_chips(place.get("payment_options"), PAYMENT_LABELS)
@@ -218,7 +224,7 @@ def display_fields(place):
         "rating_percent": rating_percent,
         "rating_caption": rating_caption,
         "price_display": price_display,
-        "hours_chips": hours_chips,
+        "hours": hours,
         "website_url": website_url,
         "website_label": website_label,
         "phone": place.get("phone"),

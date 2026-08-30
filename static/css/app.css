@@ -1641,6 +1641,28 @@ h2.detail-label {
 
 .hours-list li { margin-bottom: 2px; }
 
+/* A fixed width on the day label is what actually lines the times up --
+   "Mon:" and "Wed:" are the same character count but not the same pixel
+   width in a proportional font, so the colon alone would not do it. */
+.hours-day {
+    display: inline-block;
+    width: 34px;
+    font-weight: var(--font-weight-bold);
+}
+
+.amenity-list {
+    font-size: 14px;
+    color: var(--color-text);
+    margin: 0 0 4px;
+    padding-left: 18px;
+}
+
+.amenity-list li { margin-bottom: 2px; }
+
+.amenity-state.is-yes { color: #5d7a1d; font-weight: var(--font-weight-bold); }
+.amenity-state.is-no { color: var(--color-text-muted); }
+.amenity-state.is-unknown { color: var(--color-text-muted); font-style: italic; }
+
 .badge.rating-fact {
     display: inline-flex;
     align-items: center;

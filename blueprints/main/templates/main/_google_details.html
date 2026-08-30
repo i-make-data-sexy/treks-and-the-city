@@ -74,11 +74,11 @@
 
 {% if google.amenities %}
 <h2 class="detail-label">Amenities</h2>
-<div class="badges">
+<ul class="amenity-list">
     {% for a in google.amenities %}
-    <span class="badge fact state-fact is-{{ a.state }}">{{ a.label }}</span>
+    <li>{{ a.label }}: <span class="amenity-state is-{{ a.state }}">{{ a.state|capitalize }}</span></li>
     {% endfor %}
-</div>
+</ul>
 {% endif %}
 
 {% if google.parking %}
@@ -99,23 +99,23 @@
 </div>
 {% endif %}
 
-{% if google.hours_chips %}
+{% if google.hours %}
 <h2 class="detail-label">Hours</h2>
 <ul class="hours-list">
-    {% for line in google.hours_chips %}
-    <li>{{ line }}</li>
+    {% for h in google.hours %}
+    <li><span class="hours-day">{{ h.day }}:</span>{{ h.time }}</li>
     {% endfor %}
 </ul>
 {% endif %}
 
+{% if google.website_url or google.phone %}
+<h2 class="detail-label">Company Info</h2>
 {% if google.website_url %}
-<h2 class="detail-label">Website</h2>
 <p class="google-fact"><a href="{{ google.website_url }}" target="_blank" rel="noopener">Website</a></p>
 {% endif %}
-
 {% if google.phone %}
-<h2 class="detail-label">Phone</h2>
 <p class="google-fact"><a href="tel:{{ google.phone }}">{{ google.phone }}</a></p>
+{% endif %}
 {% endif %}
 
 </div>

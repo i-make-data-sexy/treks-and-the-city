@@ -2,7 +2,9 @@
    Front end behavior
 
    Registers the service worker, wires the near-me toggle to the device
-   geolocation, and keeps the filter chips submitting the search form.
+   geolocation, rewrites the search form's action so list/tag filters
+   post as path segments, and keeps the filter chips submitting the
+   search form.
    ======================================================================== */
 
 (function () {
@@ -28,6 +30,51 @@
        ================================================ */
 
     var form = document.querySelector("[data-search-form]");
+
+    /* ================================================
+         List and tag are path segments, not query
+         params -- see services/list_slugs.py and the
+         filter_url() template global.
+       ================================================ */
+
+    /**
+     * Rewrites the form's action to carry the checked list/tag
+     * checkboxes as path segments, then disables those checkboxes so
+     * the browser's own query-string builder leaves them out.
+     *
+     * Registered before bindNearMe() below, and on purpose: this must
+     * run first so the form.action and disabled checkboxes it sets are
+     * already in place by the time the near-me flow re-submits with
+     * form.submit(), which bypasses the submit event (and every
+     * listener on it, this one included) entirely.
+     */
+    function bindListTagPaths() {
+        var base = form && form.getAttribute("data-list-tag-base");
+
+        if (!base) {
+            return;
+        }
+
+        form.addEventListener("submit", function () {
+            var listBoxes = Array.prototype.slice.call(
+                form.querySelectorAll('input[name="list"]:checked'));
+            var tagBoxes = Array.prototype.slice.call(
+                form.querySelectorAll('input[name="tag"]:checked'));
+
+            var path = base;
+            if (listBoxes.length) {
+                path += "list/" + listBoxes.map(function (el) { return el.value; }).join(",") + "/";
+            }
+            if (tagBoxes.length) {
+                path += "tag/" + tagBoxes.map(function (el) { return el.value; }).join(",") + "/";
+            }
+            form.setAttribute("action", path);
+
+            listBoxes.concat(tagBoxes).forEach(function (el) {
+                el.disabled = true;
+            });
+        });
+    }
 
     /**
      * Intercepts the search form's submit when the "near me" toggle in
@@ -89,6 +136,7 @@
     }
 
 
+    bindListTagPaths();
     bindNearMe();
 }());
 

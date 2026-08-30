@@ -60,6 +60,7 @@ def create_app(config_class=None):
     register_review_banner(app)
     register_static_versioning(app)
     register_maps_links(app)
+    register_filter_url_helper(app)
     register_membership_helpers(app)
     register_text_filters(app)
     register_google_details_filter(app)
@@ -279,6 +280,46 @@ def register_maps_links(app):
             return None
 
         return {"maps_link": maps_link}
+
+
+def register_filter_url_helper(app):
+    """
+    Gives templates one helper for building a filtered search/map URL.
+
+    The list and tag filters are the endpoint's own path segments (each
+    a comma-joined set of slugs, e.g. /map/list/nyc-sledding/tag/free/),
+    since both are keyword-shaped and worth a clean, shareable URL.
+    Every other filter (media, price, near-me, and the rest) stays an
+    ordinary query parameter -- they're toggles and ranges, not keywords.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+    from flask import url_for
+
+    @app.template_global("filter_url")
+    def filter_url(endpoint, list_slugs=None, tag_slugs=None, **query):
+        """
+        Builds a URL for a filtered screen.
+
+        Args:
+            endpoint (str): The Flask endpoint, e.g. "tagging.map_view"
+            list_slugs (list): List slugs for the path, or None/[] for none
+            tag_slugs (list): Tag slugs for the path, or None/[] for none
+            **query: Everything else, passed straight through as query
+                parameters (a None value is dropped, same as url_for)
+
+        Returns:
+            str: The built URL
+        """
+        if list_slugs:
+            query["list_path"] = ",".join(list_slugs)
+        if tag_slugs:
+            query["tag_path"] = ",".join(tag_slugs)
+        return url_for(endpoint, **query)
 
 
 def register_static_versioning(app):

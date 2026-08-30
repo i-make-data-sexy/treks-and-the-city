@@ -294,7 +294,7 @@ def list_detail(slug):
     if not row:
         return redirect(url_for("tagging.list_picker"))
 
-    return redirect(url_for("tagging.map_view", list=row["slug"]))
+    return redirect(url_for("tagging.map_view", list_path=row["slug"]))
 
 
 def _old_list_detail(list_id):
@@ -371,20 +371,31 @@ def _old_list_detail(list_id):
 
 
 @tagging_bp.route("/map/")
-def map_view():
+@tagging_bp.route("/map/list/<list_path>/")
+@tagging_bp.route("/map/tag/<tag_path>/")
+@tagging_bp.route("/map/list/<list_path>/tag/<tag_path>/")
+def map_view(list_path=None, tag_path=None):
     """
     A filtered map with a card per place, each one includable or not.
 
     Judging whether a place belongs is far easier as a pin than as a row
     of text, which is the whole reason this screen exists.
 
+    List and tag are the two keyword-shaped filters, so they are the
+    endpoint's own path segments (comma-joined slugs) rather than query
+    parameters -- every other filter stays a query parameter.
+
+    Args:
+        list_path (str): Comma-joined list slugs, or None for no list filter
+        tag_path (str): Comma-joined tag slugs, or None for no tag filter
+
     Returns:
         str: Rendered HTML for the map view
     """
     conn = get_db()
 
-    list_slugs = [v for v in request.args.getlist("list") if v]
-    tag_slugs = [t for t in request.args.getlist("tag") if t]
+    list_slugs = [v for v in (list_path or "").split(",") if v]
+    tag_slugs = [t for t in (tag_path or "").split(",") if t]
     query = (request.args.get("q") or "").strip() or None
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the

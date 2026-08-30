@@ -22,9 +22,20 @@ main_bp = Blueprint("main", __name__, template_folder="templates")
 # ========================================================================
 
 @main_bp.route("/")
-def index():
+@main_bp.route("/list/<list_path>/")
+@main_bp.route("/tag/<tag_path>/")
+@main_bp.route("/list/<list_path>/tag/<tag_path>/")
+def index(list_path=None, tag_path=None):
     """
     Renders the search screen with the current filter state applied.
+
+    List and tag are the two keyword-shaped filters, so they are the
+    endpoint's own path segments (comma-joined slugs) rather than query
+    parameters -- every other filter stays a query parameter.
+
+    Args:
+        list_path (str): Comma-joined list slugs, or None for no list filter
+        tag_path (str): Comma-joined tag slugs, or None for no tag filter
 
     Returns:
         str: Rendered HTML for the search screen
@@ -32,12 +43,12 @@ def index():
     conn = get_db()
 
     query = (request.args.get("q") or "").strip()
-    selected_lists = [v for v in request.args.getlist("list") if v]
+    selected_lists = [v for v in (list_path or "").split(",") if v]
     has_media = request.args.get("media") == "1"
     unvisited = request.args.get("unvisited") == "1"
     min_lists = 3 if request.args.get("hits") == "1" else 1
     near_me = request.args.get("near") == "1"
-    selected_tags = [t for t in request.args.getlist("tag") if t]
+    selected_tags = [t for t in (tag_path or "").split(",") if t]
 
     origin = None
     if near_me:

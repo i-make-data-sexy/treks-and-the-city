@@ -6,8 +6,9 @@
 {% block tagline %}Judge each place by where it actually is{% endblock %}
 
 {% block content %}
-<form class="search-form" method="get" action="{{ url_for('tagging.map_view') }}"
-      data-search-form>
+<form class="search-form" method="get"
+      action="{{ filter_url('tagging.map_view', selected_lists, selected_tags) }}"
+      data-search-form data-list-tag-base="/map/">
     <div class="wrap">
         <div class="search-row">
             <div class="search-input-wrap">
@@ -29,8 +30,10 @@
 
         {# Active filters stay visible outside the dropdown, so what is
            applied is never hidden behind a closed disclosure. mp is the
-           full current state; every link below rebuilds from it minus
-           itself, so removing one filter never disturbs another. #}
+           full current query-string state (list/tag are the endpoint's
+           own path segments now, via filter_url() -- see app.py); every
+           link below rebuilds from it minus itself, so removing one
+           filter never disturbs another. #}
         {% set active_lists = all_lists | selectattr('slug', 'in', selected_lists) | list %}
         {% set active_tags = [] %}
         {% for group in tag_groups %}{% for tag in group.tags %}
@@ -42,7 +45,6 @@
              + (1 if has_media else 0) + (1 if unvisited else 0)
              + (1 if hits_only else 0) + (1 if price_active else 0) %}
         {% set mp = {'q': query or none,
-                     'tag': selected_tags, 'list': selected_lists,
                      'media': '1' if has_media else none,
                      'unvisited': '1' if unvisited else none,
                      'hits': '1' if hits_only else none,
@@ -208,32 +210,32 @@
             {% for tag in active_tags %}
             <a class="chip is-active-green"
                data-tip="Tag. Click to stop filtering by {{ tag.name }}."
-               href="{{ url_for('tagging.map_view', **dict(mp, tag=selected_tags | reject('equalto', tag.slug) | list)) }}">
+               href="{{ filter_url('tagging.map_view', selected_lists, selected_tags | reject('equalto', tag.slug) | list, **mp) }}">
                 {{ tag.name }} &times;
             </a>
             {% endfor %}
             {% for lst in active_lists %}
             <a class="chip is-active"
                data-tip="Saved list. Click to stop filtering by {{ lst.name }}."
-               href="{{ url_for('tagging.map_view', **dict(mp, list=selected_lists | reject('equalto', lst.slug) | list)) }}">
+               href="{{ filter_url('tagging.map_view', selected_lists | reject('equalto', lst.slug) | list, selected_tags, **mp) }}">
                 {{ lst.name }} &times;
             </a>
             {% endfor %}
             {% if has_media %}
             <a class="chip is-active"
-               href="{{ url_for('tagging.map_view', **dict(mp, media=none)) }}">from a reel or video &times;</a>
+               href="{{ filter_url('tagging.map_view', selected_lists, selected_tags, **dict(mp, media=none)) }}">from a reel or video &times;</a>
             {% endif %}
             {% if unvisited %}
             <a class="chip is-active"
-               href="{{ url_for('tagging.map_view', **dict(mp, unvisited=none)) }}">never been &times;</a>
+               href="{{ filter_url('tagging.map_view', selected_lists, selected_tags, **dict(mp, unvisited=none)) }}">never been &times;</a>
             {% endif %}
             {% if hits_only %}
             <a class="chip is-active"
-               href="{{ url_for('tagging.map_view', **dict(mp, hits=none)) }}">greatest hits &times;</a>
+               href="{{ filter_url('tagging.map_view', selected_lists, selected_tags, **dict(mp, hits=none)) }}">greatest hits &times;</a>
             {% endif %}
             {% if price_active %}
             <a class="chip is-active"
-               href="{{ url_for('tagging.map_view', **dict(mp, price_min=none, price_max=none, include_free=none)) }}">
+               href="{{ filter_url('tagging.map_view', selected_lists, selected_tags, **dict(mp, price_min=none, price_max=none, include_free=none)) }}">
                 {{ 'free' if include_free else '' }}{{ ' + ' if include_free and (price_min or price_max) else '' -}}
                 {%- if price_min or price_max -%}
                 {{ '$' * (price_min or 1) }}&ndash;{{ '$' * (price_max or 4) }}
@@ -253,7 +255,7 @@
             {% for ex in exclusions %}
             <a class="chip chip-exclude {{ 'is-active-out' if ex.slug in selected_exclusions else '' }}"
                data-tip="{{ ex.tip }}"
-               href="{{ url_for('tagging.map_view',
+               href="{{ filter_url('tagging.map_view', selected_lists, selected_tags,
                                 **dict(mp, exclude=(selected_exclusions | reject('equalto', ex.slug) | list)
                                                if ex.slug in selected_exclusions
                                                else (selected_exclusions + [ex.slug]))) }}">
@@ -294,7 +296,7 @@
                data-tip="{{ 'Showing the places you removed, greyed out, so you can put one back. Click to hide them again.'
                             if show_excluded
                             else 'Look back at the places you removed, so you can put one back.' }}"
-               href="{{ url_for('tagging.map_view',
+               href="{{ filter_url('tagging.map_view', selected_lists, selected_tags,
                                 **dict(mp, show_removed=none if show_excluded else '1')) }}">
                 {{ 'Back to work' if show_excluded
                    else 'Review ' ~ removed_count ~ ' removed' }}

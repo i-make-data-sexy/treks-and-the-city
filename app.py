@@ -62,8 +62,26 @@ def create_app(config_class=None):
     register_maps_links(app)
     register_membership_helpers(app)
     register_text_filters(app)
+    register_google_details_filter(app)
 
     return app
+
+
+def register_google_details_filter(app):
+    """
+    Gives templates a filter that turns a place row's Google columns into
+    the display-ready blocks the shared _google_details.html partial
+    renders.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+    from services.google_details import display_fields
+
+    app.template_filter("google_details")(display_fields)
 
 
 def register_text_filters(app):

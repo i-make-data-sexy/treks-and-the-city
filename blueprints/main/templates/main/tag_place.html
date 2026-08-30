@@ -29,15 +29,7 @@
         </form>
         {% endif %}
 
-        {% if place.description %}
-        <h2>About</h2>
-        <p class="google-description">{{ place.description }}</p>
-        {% endif %}
-
-        {% if place.note %}
-        <h2>Note</h2>
-        <p class="note">{{ place.note|linkify }}</p>
-        {% endif %}
+        {% include "main/_google_details.html" %}
 
         {% set link = maps_link(place) %}
         {% if link %}

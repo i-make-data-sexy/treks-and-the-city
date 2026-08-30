@@ -1,11 +1,14 @@
 """
-Fetches Google's "About" summary for places resolved before it existed.
+Fetches Google's full Place Details for places resolved before it covered
+more than the "About" summary: description, rating, hours, website, phone,
+accessibility, and every amenity flag (coffee, alcohol, kids, restroom,
+seating, delivery, and the rest).
 
-Safe to stop and re-run. A place that already has a description is never
-looked up again, so an interrupted run picks up where it left off. Each
-call costs the Enterprise + Atmosphere SKU rather than the cheaper Pro
-tier resolving normally uses, so run this deliberately rather than as
-part of every deploy.
+Safe to stop and re-run. A place already stamped details_fetched_at is
+never looked up again, so an interrupted run picks up where it left off.
+Each call costs the Enterprise + Atmosphere SKU rather than the cheaper Pro
+tier resolving normally uses, so run this deliberately rather than as part
+of every deploy.
 
 Usage:
     python3 scripts/backfill_descriptions.py --limit 20     (a small trial)
@@ -21,6 +24,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import get_config
 from services import resolver
 from services.db import connect_standalone, init_schema
+
+# What each column actually holds, for the per-field population report.
+# Purely cosmetic -- keeps the printed report readable without exposing
+# the raw column name as the only label.
+FIELD_LABELS = {
+    "address": "address",
+    "description": "description (About)",
+    "rating": "rating",
+    "rating_count": "rating count",
+    "opening_hours": "opening hours",
+    "website_url": "website",
+    "phone": "phone number",
+    "wheelchair_accessible": "wheelchair accessible entrance",
+    "serves_coffee": "serves coffee",
+    "serves_alcohol": "serves alcohol",
+    "good_for_children": "good for children",
+    "price_level": "price level ($)",
+    "generative_summary": "AI-written summary",
+    "review_summary": "review summary",
+    "restroom": "restroom",
+    "outdoor_seating": "outdoor seating",
+    "delivery": "delivery",
+    "takeout": "takeout",
+    "dine_in": "dine-in",
+    "reservable": "reservable",
+    "allows_dogs": "allows dogs",
+    "parking_options": "parking options",
+    "payment_options": "payment options",
+}
 
 
 def parse_args(argv):
@@ -64,7 +96,8 @@ def main():
     conn = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
-    count_sql = "SELECT COUNT(*) FROM places WHERE place_id IS NOT NULL AND description IS NULL"
+    count_sql = ("SELECT COUNT(*) FROM places"
+                " WHERE place_id IS NOT NULL AND details_fetched_at IS NULL")
     if options["only_tagged"]:
         count_sql += (" AND EXISTS (SELECT 1 FROM place_tags pt"
                       "              WHERE pt.place_id = places.id)")
@@ -72,9 +105,9 @@ def main():
 
     scope = f"up to {options['limit']}" if options["limit"] else "every"
     tagged_note = ", tagged places only," if options["only_tagged"] else ""
-    print(f"Backfilling descriptions for {scope} place still missing one{tagged_note}")
+    print(f"Backfilling Place Details for {scope} place still missing it{tagged_note}")
     print(f"  {pending} places qualify, one API call each, "
-          f"at the Enterprise + Atmosphere rate\n")
+          f"at the Enterprise + Atmosphere rate (~$0.04/call)\n")
 
     def progress(row, result):
         """
@@ -86,18 +119,28 @@ def main():
             return
 
         found = result.get("description")
-        label = found[:50] + "..." if found and len(found) > 50 else (found or "(none on file)")
-        print(f"    {'found' if found else 'empty':<12} {row['name'][:36]:<38}{label}")
+        label = found[:50] + "..." if found and len(found) > 50 else (found or "(no About text)")
+        print(f"    {'ok':<12} {row['name'][:36]:<38}{label}")
 
-    stats = resolver.backfill_descriptions(conn, config.GOOGLE_MAPS_API_KEY,
-                                           options["limit"], on_progress=progress,
-                                           only_tagged=options["only_tagged"])
+    stats = resolver.backfill_place_details(
+        conn, config.GOOGLE_MAPS_API_KEY, options["limit"],
+        on_progress=progress, only_tagged=options["only_tagged"],
+    )
 
-    print(f"\n  {stats['found']} descriptions found and saved")
-    print(f"  {stats['empty']} places had nothing on file")
+    print(f"\n  {stats['calls']} API calls made")
     if stats["errors"]:
         print(f"  {stats['errors']} errored")
-    print(f"  {stats['calls']} API calls made")
+
+    # Per-field population, so it is clear what Google is actually handing
+    # over versus what comes back empty for most places -- the whole
+    # reason this report exists is to inform the go/no-go on a full pass.
+    if stats["calls"] - stats["errors"] > 0:
+        answered = stats["calls"] - stats["errors"]
+        print(f"\n  Field population across {answered} places answered:")
+        for field, count in stats["field_counts"].items():
+            label = FIELD_LABELS.get(field, field)
+            pct = round(100 * count / answered) if answered else 0
+            print(f"    {count:>4} / {answered:<4} ({pct:>3}%)  {label}")
 
     conn.close()
     return 0

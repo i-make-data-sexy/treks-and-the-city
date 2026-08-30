@@ -125,9 +125,8 @@
                 {% endfor %}
             </div>
 
-            {% if place.note %}
-            <p class="note">{{ place.note|truncate(220)|linkify }}</p>
-            {% endif %}
+            {% set note_char_limit = 220 %}
+            {% include "main/_google_details.html" %}
 
             <div class="card-actions">
                 {% set link = maps_link(place) %}

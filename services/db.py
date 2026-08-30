@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS places (
     saved_at        TEXT,                 -- When you saved it, where Takeout provides it
     resolved_name   TEXT,                 -- The name Google returned for the lookup
     description     TEXT,                 -- Google's own "About" summary for the place
+    description_source TEXT,              -- "google" or "ai_inferred", so a guess never
+                                           -- looks the same as a Google-sourced fact
     match_score     REAL,                 -- How well that matched your saved name
     duplicate_of    INTEGER,              -- Set when another row already holds this place id
     review_status   TEXT,                 -- accepted or rejected, once you have looked
@@ -41,6 +43,37 @@ CREATE TABLE IF NOT EXISTS places (
     original_name   TEXT,                 -- The name you saved, kept when you rename
     business_status TEXT,                 -- OPERATIONAL, CLOSED_TEMPORARILY, CLOSED_PERMANENTLY
     status_checked_at TEXT,               -- When we last asked Google
+
+    -- Everything below comes from one Place Details call at the Enterprise
+    -- + Atmosphere tier, the same tier editorialSummary already pays for.
+    -- details_fetched_at marks that the call has been made at all, since a
+    -- field Google genuinely does not know about a place comes back blank
+    -- forever -- without this marker the backfill would keep re-billing a
+    -- place hoping a null field would someday populate.
+    details_fetched_at TEXT,
+    serves_coffee   INTEGER,              -- 1/0/NULL, NULL means Google does not say
+    serves_alcohol  INTEGER,              -- Derived: true if beer/wine/cocktails any true
+    good_for_children INTEGER,
+    price_level     INTEGER,              -- Google's own $ count: 0 free, 1-4 is $ to $$$$
+    rating          REAL,
+    rating_count    INTEGER,
+    opening_hours   TEXT,                 -- JSON array of weekday description strings
+    website_url     TEXT,
+    phone           TEXT,
+    wheelchair_accessible INTEGER,
+    generative_summary TEXT,              -- Google's AI-written overview, when there is no editorialSummary
+    review_summary  TEXT,                 -- Synthesized from customer reviews
+    restroom        INTEGER,
+    restroom_source TEXT,                 -- "google" or "ai_inferred"
+    outdoor_seating INTEGER,
+    delivery        INTEGER,
+    takeout         INTEGER,
+    dine_in         INTEGER,
+    reservable      INTEGER,
+    allows_dogs     INTEGER,
+    parking_options TEXT,                 -- JSON, Google returns a small nested object
+    payment_options TEXT,                 -- JSON, same
+
     created_at      TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -265,6 +298,7 @@ EXPECTED_COLUMNS = {
         "cid": "TEXT",
         "resolved_name": "TEXT",
         "description": "TEXT",
+        "description_source": "TEXT",
         "match_score": "REAL",
         "duplicate_of": "INTEGER",
         "review_status": "TEXT",
@@ -275,6 +309,31 @@ EXPECTED_COLUMNS = {
         "media_url": "TEXT",
         "media_kind": "TEXT",
         "saved_at": "TEXT",
+        # Google Place Details enrichment (Enterprise + Atmosphere tier).
+        # See the SCHEMA comment above for what each one holds.
+        "details_fetched_at": "TEXT",
+        "serves_coffee": "INTEGER",
+        "serves_alcohol": "INTEGER",
+        "good_for_children": "INTEGER",
+        "price_level": "INTEGER",
+        "rating": "REAL",
+        "rating_count": "INTEGER",
+        "opening_hours": "TEXT",
+        "website_url": "TEXT",
+        "phone": "TEXT",
+        "wheelchair_accessible": "INTEGER",
+        "generative_summary": "TEXT",
+        "review_summary": "TEXT",
+        "restroom": "INTEGER",
+        "restroom_source": "TEXT",
+        "outdoor_seating": "INTEGER",
+        "delivery": "INTEGER",
+        "takeout": "INTEGER",
+        "dine_in": "INTEGER",
+        "reservable": "INTEGER",
+        "allows_dogs": "INTEGER",
+        "parking_options": "TEXT",
+        "payment_options": "TEXT",
     },
     "enrichment": {
         "summary": "TEXT",

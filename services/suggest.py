@@ -81,6 +81,87 @@ NOT_ACTUALLY_FREE = ["morgan library", "library shop"]
 # already sells things.
 COMBO_VENUE_WORDS = ["museum", "bookstore", "bookshop", "gallery", "gift shop"]
 
+# Google's own $ notation for price level, the same one Google Maps shows
+# next to a listing: 0 is free, 1 through 4 count the dollar signs up to
+# $$$$. A level of 2 (moderate) confirms none of the three cost tags --
+# it is neither notably cheap nor fancy -- so it rules all three out
+# rather than picking one.
+PRICE_LEVEL_LABELS = {0: "free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
+PRICE_LEVEL_TAG = {0: "free", 1: "cheap", 2: None, 3: "fancy", 4: "fancy"}
+
+
+def _price_level_reason(level):
+    """
+    Builds the reason text for a Google-confirmed price level.
+
+    Args:
+        level (int): 0 through 4, Google's own $ count
+
+    Returns:
+        str: The reason shown on the suggestion chip
+    """
+    if level == 0:
+        return "Google reports this is free"
+    return f"Google prices this at {PRICE_LEVEL_LABELS[level]}"
+
+
+def google_tag_overrides(place):
+    """
+    Reads Google's own structured signals for the tags it can speak to
+    directly, so a confirmed answer replaces a keyword guess instead of
+    competing with it.
+
+    A field Google reports as true suggests its tag with a Google-sourced
+    reason. A field Google reports as false rules the tag out entirely,
+    even where the keyword guesser would have matched on the name or
+    note -- a confirmed no overrides a maybe. A field Google never
+    reported at all (None) is left alone here, so the keyword guesser
+    still gets its normal turn on that tag.
+
+    Args:
+        place (dict): A place row carrying the Google detail columns
+
+    Returns:
+        tuple: (overrides, suppressed) -- overrides maps a tag slug to the
+            Google-sourced reason to show on its chip; suppressed is every
+            slug Google's data rules out, which gets no suggestion at all
+    """
+    overrides = {}
+    suppressed = set()
+
+    def apply(slug, value, reason):
+        if value is None:
+            return
+        if value:
+            overrides[slug] = reason
+        else:
+            suppressed.add(slug)
+
+    apply("caffeine", place.get("serves_coffee"),
+          "Google confirms this serves coffee")
+    apply("alcohol", place.get("serves_alcohol"),
+          "Google confirms this serves alcohol")
+    apply("kid-friendly", place.get("good_for_children"),
+          "Google confirms this is good for children")
+    apply("public-restroom", place.get("restroom"),
+          "Google confirms this has a public restroom")
+
+    level = place.get("price_level")
+    if level is not None:
+        confirmed_slug = PRICE_LEVEL_TAG.get(level)
+        reason = _price_level_reason(level)
+
+        # A confirmed price level speaks to all three cost tags at once,
+        # not just the one it points to -- knowing it's $$$ also confirms
+        # it is neither free nor cheap.
+        for slug in ("free", "cheap", "fancy"):
+            if slug == confirmed_slug:
+                overrides[slug] = reason
+            else:
+                suppressed.add(slug)
+
+    return overrides, suppressed
+
 
 # ========================================================================
 #   Geography
@@ -268,6 +349,14 @@ def suggest_for_place(conn, place):
 
     place_name = (place.get("name") or "").lower()
 
+    # Google's own answer, where it has one, replaces the keyword guess
+    # entirely for that tag rather than racing it. locked holds every slug
+    # Google has spoken to either way -- suggested or ruled out -- so the
+    # two loops below skip it outright instead of merely losing a tiebreak.
+    google_overrides, google_suppressed = google_tag_overrides(place)
+    reasons.update(google_overrides)
+    locked = set(google_overrides) | google_suppressed
+
     def is_coffee_shop_exception(tag_name, hit, text_blob):
         """
         True when "shop" is only matching because of "coffee shop".
@@ -288,6 +377,8 @@ def suggest_for_place(conn, place):
     # listed hike and yoga but not the word itself. Reading the vocabulary
     # here also means any tag you add to taxonomy.json works immediately.
     for slug, tag_name in known.items():
+        if slug in locked:
+            continue
         for source, text_blob in haystacks.items():
             if (text_blob and matches_keyword(text_blob, tag_name)
                     and not is_coffee_shop_exception(tag_name, tag_name, text_blob)):
@@ -295,6 +386,8 @@ def suggest_for_place(conn, place):
                 break
 
     for tag_name, words in KEYWORD_TAGS.items():
+        if tag_name.replace(" ", "-") in locked:
+            continue
         for source, text_blob in haystacks.items():
             if not text_blob:
                 continue

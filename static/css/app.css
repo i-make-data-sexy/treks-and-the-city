@@ -227,6 +227,22 @@ a {
     color: var(--color-text);
 }
 
+/* A result card's h3 is the place name, so any h2 inside it is a
+   Google-detail sub-heading (About, Rating, Hours...) from
+   _google_details.html. Sized and colored to read as a small label under
+   the name rather than the bigger, blue section heading h2 is elsewhere,
+   matching how .tag-subject h2 already gets the same downgrade on the
+   tag page. */
+.card h2 {
+    margin: 12px 0 4px;
+    font-size: 13px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: 0.03em;
+    color: var(--color-text-muted);
+}
+
+.card h2:first-of-type { margin-top: 8px; }
+
 .card .why {
     font-size: 13px;
     color: var(--color-text-muted);
@@ -1510,6 +1526,70 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     font-size: 14px;
     margin: 0 0 10px;
     color: var(--color-text);
+}
+
+/* An AI-researched guess must never carry the same visual weight as a
+   Google-confirmed fact -- dashed border and muted color are the same
+   "this is a guess, not a decision" language the suggestion chips
+   already use elsewhere in the app. */
+.google-description.is-ai-guess {
+    padding: 8px 10px;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.ai-flag {
+    display: inline-block;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: var(--font-weight-bolder);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-brand-fuscia);
+    vertical-align: middle;
+}
+
+.google-fact {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--color-text);
+}
+
+.hours-list {
+    font-size: 13px;
+    color: var(--color-text);
+    margin: 0 0 10px;
+    padding-left: 18px;
+}
+
+.hours-list li { margin-bottom: 2px; }
+
+.badges.amenities { margin-bottom: 10px; }
+
+.badge.amenity.is-yes {
+    background: rgba(139, 180, 45, 0.12);
+    border-color: rgba(139, 180, 45, 0.3);
+    color: #5d7a1d;
+}
+
+.badge.amenity.is-no {
+    background: var(--color-surface-sunken);
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+}
+
+/* Same dashed "unconfirmed" language as .is-ai-guess above, applied to a
+   badge instead of a paragraph -- so far this only ever fires for
+   restroom, the one amenity Haiku is allowed to answer. */
+.badge.amenity.is-guess {
+    border-style: dashed;
+}
+
+.badge.amenity.is-guess .ai-flag {
+    color: inherit;
+    opacity: 0.7;
 }
 
 .name-field { flex: 1 1 220px; }

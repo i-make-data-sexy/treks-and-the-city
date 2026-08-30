@@ -258,18 +258,40 @@
 
     var blocks = document.querySelectorAll("[data-clamp]");
 
+    /**
+     * Shows each block's toggle only when its text genuinely overflows
+     * the clamp. Runs once immediately and again after the web font
+     * loads: measuring in the fallback font can wrap the text onto more
+     * lines than the real font uses, which handed short paragraphs a
+     * "Show more" with nothing behind it. An open block is left alone,
+     * since with the clamp lifted there is no overflow to measure.
+     */
+    function decide() {
+        Array.prototype.forEach.call(blocks, function (block) {
+            if (block.classList.contains("is-open")) {
+                return;
+            }
+
+            var text = block.querySelector(".clamp-text");
+            var toggle = block.querySelector("[data-clamp-toggle]");
+
+            if (!text || !toggle) {
+                return;
+            }
+
+            // Real hidden content is at least a full line (~20px), so a
+            // generous tolerance can't swallow it while still ignoring
+            // the sub-pixel line-height rounding a borderline paragraph
+            // reports
+            toggle.hidden = !(text.scrollHeight > text.clientHeight + 4);
+        });
+    }
+
     Array.prototype.forEach.call(blocks, function (block) {
-        var text = block.querySelector(".clamp-text");
         var toggle = block.querySelector("[data-clamp-toggle]");
 
-        if (!text || !toggle) {
+        if (!toggle) {
             return;
-        }
-
-        // Overflow only exists while the clamp is applied, so measure in
-        // the default collapsed state. The +2 forgives sub-pixel rounding.
-        if (text.scrollHeight > text.clientHeight + 2) {
-            toggle.hidden = false;
         }
 
         toggle.addEventListener("click", function () {
@@ -279,6 +301,12 @@
             toggle.querySelector("[data-clamp-less]").hidden = !open;
         });
     });
+
+    decide();
+
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(decide);
+    }
 }());
 
 

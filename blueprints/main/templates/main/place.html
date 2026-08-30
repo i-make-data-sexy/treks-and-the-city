@@ -9,10 +9,9 @@
     {% set show_title = false %}
     {% include "main/_place_card.html" %}
 
+    {# The card's own Add tags button covers tagging now #}
     <p class="keyboard-hint">
-        <a href="{{ url_for('tagging.tag_place', slug=place.slug) }}">Tag this place</a>
-        &middot;
-        <a href="{{ url_for('main.index') }}">Back to search</a>
+        <a href="{{ url_for('main.index') }}">Back to Card View</a>
     </p>
 </main>
 {% endblock %}

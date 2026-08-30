@@ -30,6 +30,7 @@ from services.db import connect_standalone, init_schema
 # the raw column name as the only label.
 FIELD_LABELS = {
     "address": "address",
+    "primary_type_label": "type / cuisine",
     "description": "description (About)",
     "rating": "rating",
     "rating_count": "rating count",

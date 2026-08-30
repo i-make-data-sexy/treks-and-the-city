@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS places (
     -- forever -- without this marker the backfill would keep re-billing a
     -- place hoping a null field would someday populate.
     details_fetched_at TEXT,
+    primary_type_label TEXT,              -- Google's own type, e.g. "Thai Restaurant" (the cuisine, for restaurants)
     serves_coffee   INTEGER,              -- 1/0/NULL, NULL means Google does not say
     serves_alcohol  INTEGER,              -- Derived: true if beer/wine/cocktails any true
     good_for_children INTEGER,
@@ -327,6 +328,7 @@ EXPECTED_COLUMNS = {
         # Google Place Details enrichment (Enterprise + Atmosphere tier).
         # See the SCHEMA comment above for what each one holds.
         "details_fetched_at": "TEXT",
+        "primary_type_label": "TEXT",
         "serves_coffee": "INTEGER",
         "serves_alcohol": "INTEGER",
         "good_for_children": "INTEGER",

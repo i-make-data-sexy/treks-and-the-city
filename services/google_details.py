@@ -169,8 +169,13 @@ def display_fields(place):
             noun = "rating" if rating_count == 1 else "ratings"
             rating_caption += f" ({rating_count} {noun})"
 
+    # Price renders in every fetched place's details, like restroom -- a
+    # green $ tier when Google reported one, an honest Unknown when it
+    # did not, never silently absent (which read as the feature missing
+    # rather than the data missing).
     price_level = place.get("price_level")
     price_display = PRICE_LEVEL_DISPLAY.get(price_level)
+    price_fetched = bool(place.get("details_fetched_at"))
 
     hours = []
     if place.get("opening_hours"):
@@ -215,6 +220,7 @@ def display_fields(place):
     payment = _json_chips(place.get("payment_options"), PAYMENT_LABELS)
 
     return {
+        "type_label": place.get("primary_type_label"),
         "about": None if is_ai_description else description,
         "ai_guess": description if is_ai_description else None,
         "generative_summary": (place.get("generative_summary") or "").strip() or None,
@@ -224,6 +230,7 @@ def display_fields(place):
         "rating_percent": rating_percent,
         "rating_caption": rating_caption,
         "price_display": price_display,
+        "price_fetched": price_fetched,
         "hours": hours,
         "website_url": website_url,
         "website_label": website_label,

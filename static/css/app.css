@@ -1812,6 +1812,50 @@ h2.detail-label {
 
 .google-details h2.detail-label:first-child { margin-top: 0; }
 
+/* ================================================
+     Clamped long-form text
+
+     Notes and descriptions collapse to their first few lines with a
+     Show more chevron instead of ever being hard-truncated -- the full
+     text is always in the page, and app.js only reveals the toggle
+     when the text genuinely overflows the clamp.
+   ================================================ */
+
+.clamp-block:not(.is-open) .clamp-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.clamp-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 6px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-brand-blue);
+    cursor: pointer;
+}
+
+.clamp-toggle .chevron {
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform .15s ease;
+}
+
+.clamp-block.is-open .chevron {
+    transform: rotate(-135deg) translateY(-2px);
+}
+
 /* Google's own "About" summary, styled like your own note so the two
    read as siblings rather than one looking like an afterthought. */
 .google-description {

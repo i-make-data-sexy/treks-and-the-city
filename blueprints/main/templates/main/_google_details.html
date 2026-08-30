@@ -11,35 +11,66 @@
    apart -- see services/google_details.py for what builds the `google`
    dict below. #}
 {% set google = place|google_details %}
+
+{# Long-form text is never hard-truncated -- the full text is always in
+   the page. A block taller than the CSS clamp collapses to its first
+   few lines and grows a chevron toggle (wired in app.js, which only
+   shows the button when the text genuinely overflows), so a short note
+   never wears a pointless "Show more". #}
+{% macro clamped() %}
+<div class="clamp-block" data-clamp>
+    {{ caller() }}
+    <button type="button" class="clamp-toggle" data-clamp-toggle hidden
+            aria-expanded="false">
+        <span data-clamp-more>Show more</span>
+        <span data-clamp-less hidden>Show less</span>
+        <span class="chevron" aria-hidden="true"></span>
+    </button>
+</div>
+{% endmacro %}
+
 <div class="google-details">
 
 {% if google.about %}
 <h2 class="detail-label">About</h2>
-<p class="google-description">{{ google.about }}</p>
+{% call clamped() %}
+<p class="google-description clamp-text">{{ google.about }}</p>
+{% endcall %}
 {% endif %}
 
 {% if google.generative_summary %}
 <h2 class="detail-label">Google's AI summary</h2>
-<p class="google-description">{{ google.generative_summary }}</p>
+{% call clamped() %}
+<p class="google-description clamp-text">{{ google.generative_summary }}</p>
+{% endcall %}
 {% endif %}
 
 {% if google.review_summary %}
 <h2 class="detail-label">From reviews</h2>
-<p class="google-description">{{ google.review_summary }}</p>
+{% call clamped() %}
+<p class="google-description clamp-text">{{ google.review_summary }}</p>
+{% endcall %}
 {% endif %}
 
 {% if google.ai_guess %}
 <h2 class="detail-label">AI's best guess <span class="ai-flag">unconfirmed</span></h2>
-<p class="google-description is-ai-guess">{{ google.ai_guess }}</p>
+{% call clamped() %}
+<p class="google-description is-ai-guess clamp-text">{{ google.ai_guess }}</p>
+{% endcall %}
 {% endif %}
 
 {% if place.note %}
 <h2 class="detail-label">Note</h2>
-{# The search-result card sets note_char_limit before including this
-   partial, so a long note stays scannable in a list of many cards. The
-   tag page and the standalone listing page never set it, so your note
-   there always shows in full. #}
-<p class="note">{{ (place.note|truncate(note_char_limit) if note_char_limit is defined else place.note)|linkify }}</p>
+{% call clamped() %}
+<p class="note clamp-text">{{ place.note|linkify }}</p>
+{% endcall %}
+{% endif %}
+
+{% if google.type_label %}
+{# Google's own type for the place -- for restaurants this is the
+   cuisine, since the type taxonomy is cuisine-grained #}
+<h2 class="detail-label">Type</h2>
+<span class="badge fact">{{ google.type_label }}</span>
 {% endif %}
 
 {% if google.status_label %}
@@ -62,6 +93,12 @@
 {% if google.price_display %}
 <h2 class="detail-label">Price</h2>
 <span class="badge fact price-fact">{{ google.price_display }}</span>
+{% elif google.price_fetched %}
+{# Same honesty rule as restroom: once a place has been asked, "Google
+   has no price tier for this" is an answer worth showing, not a row to
+   silently drop #}
+<h2 class="detail-label">Price</h2>
+<span class="badge fact state-fact is-unknown">Unknown</span>
 {% endif %}
 
 {% if google.restroom_state %}

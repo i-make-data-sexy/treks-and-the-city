@@ -45,7 +45,10 @@ KEYWORD_TAGS = {
     "thrill":          ["roller", "thrill", "zip line", "coaster", "haunted",
                         "escape room", "climbing"],
     "kid friendly":    ["kid", "child", "family friendly", "playground", "toddler"],
-    "fancy":           ["michelin", "tasting menu", "upscale", "fine dining",
+    # The $$$$ price tag -- the keyword group's key doubles as the tag
+    # slug (via the replace(" ", "-") below), which is why these two
+    # price groups are keyed by slug rather than by their $ display name
+    "price-4":         ["michelin", "tasting menu", "upscale", "fine dining",
                         "prix fixe", "jacket required"],
     "fast food":       ["burger", "fries", "taco", "slice", "hot dog", "deli",
                         "sandwich shop", "counter service"],
@@ -61,7 +64,7 @@ KEYWORD_TAGS = {
                         "seasonal", "summer only", "winter only", "in season",
                         "spring", "summer", "autumn", "fall foliage"],
     "public restroom": ["restroom", "bathroom", "toilet"],
-    "cheap":           ["cheap", "budget", "under $", "affordable", "inexpensive"],
+    "price-1":         ["cheap", "budget", "under $", "affordable", "inexpensive"],
 
     # Saved list CSVs carry no coordinates, so a list name is the only free
     # geography signal there is until place ids get resolved
@@ -83,11 +86,14 @@ COMBO_VENUE_WORDS = ["museum", "bookstore", "bookshop", "gallery", "gift shop"]
 
 # Google's own $ notation for price level, the same one Google Maps shows
 # next to a listing: 0 is free, 1 through 4 count the dollar signs up to
-# $$$$. A level of 2 (moderate) confirms none of the three cost tags --
-# it is neither notably cheap nor fancy -- so it rules all three out
-# rather than picking one.
+# $$$$. The Cost tags mirror the tiers one-to-one ($ through $$$$ replaced
+# the old cheap/fancy pair, which had no home for a moderate $$ place), so
+# a confirmed level maps straight onto its tag and rules out the other
+# four.
 PRICE_LEVEL_LABELS = {0: "free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
-PRICE_LEVEL_TAG = {0: "free", 1: "cheap", 2: None, 3: "fancy", 4: "fancy"}
+PRICE_LEVEL_TAG = {0: "free", 1: "price-1", 2: "price-2",
+                   3: "price-3", 4: "price-4"}
+COST_TAG_SLUGS = ("free", "price-1", "price-2", "price-3", "price-4")
 
 
 def _price_level_reason(level):
@@ -151,10 +157,10 @@ def google_tag_overrides(place):
         confirmed_slug = PRICE_LEVEL_TAG.get(level)
         reason = _price_level_reason(level)
 
-        # A confirmed price level speaks to all three cost tags at once,
-        # not just the one it points to -- knowing it's $$$ also confirms
-        # it is neither free nor cheap.
-        for slug in ("free", "cheap", "fancy"):
+        # A confirmed price level speaks to every cost tag at once, not
+        # just the one it points to -- knowing it's $$$ also confirms it
+        # is not free, $, $$, or $$$$.
+        for slug in COST_TAG_SLUGS:
             if slug == confirmed_slug:
                 overrides[slug] = reason
             else:

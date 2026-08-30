@@ -245,6 +245,44 @@
 
 
 /* ========================================================================
+   Clamped long-form text
+
+   Notes and descriptions render in full and collapse to a few lines via
+   CSS. This only decides whether each block NEEDS its Show more toggle:
+   a paragraph that fits inside the clamp keeps the button hidden, so
+   short text never wears a pointless control.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var blocks = document.querySelectorAll("[data-clamp]");
+
+    Array.prototype.forEach.call(blocks, function (block) {
+        var text = block.querySelector(".clamp-text");
+        var toggle = block.querySelector("[data-clamp-toggle]");
+
+        if (!text || !toggle) {
+            return;
+        }
+
+        // Overflow only exists while the clamp is applied, so measure in
+        // the default collapsed state. The +2 forgives sub-pixel rounding.
+        if (text.scrollHeight > text.clientHeight + 2) {
+            toggle.hidden = false;
+        }
+
+        toggle.addEventListener("click", function () {
+            var open = block.classList.toggle("is-open");
+            toggle.setAttribute("aria-expanded", open ? "true" : "false");
+            toggle.querySelector("[data-clamp-more]").hidden = open;
+            toggle.querySelector("[data-clamp-less]").hidden = !open;
+        });
+    });
+}());
+
+
+/* ========================================================================
    Filter panel tabs
 
    Lists, Tags, and Other inside the search page's filter dropdown. Pure

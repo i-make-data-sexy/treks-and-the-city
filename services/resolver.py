@@ -64,7 +64,12 @@ ENTERPRISE_ATMOSPHERE_FIELDS = (
     "nationalPhoneNumber,accessibilityOptions,servesCoffee,servesBeer,"
     "servesWine,servesCocktails,goodForChildren,priceLevel,generativeSummary,"
     "reviewSummary,restroom,outdoorSeating,delivery,takeout,dineIn,"
-    "reservable,allowsDogs,parkingOptions,paymentOptions"
+    "reservable,allowsDogs,parkingOptions,paymentOptions,"
+    # Actually a cheaper-tier field riding in the same mask: Google's own
+    # type for the place ("Thai Restaurant", "Botanical Garden"), which
+    # for restaurants is effectively the cuisine -- the type taxonomy is
+    # cuisine-grained (thai_restaurant, sushi_restaurant, and so on).
+    "primaryTypeDisplayName"
 )
 
 # The text search field mask, used when resolving a place for the first
@@ -322,6 +327,7 @@ def parse_place_fields(payload):
     return {
         "address": payload.get("formattedAddress"),
         "business_status": payload.get("businessStatus"),
+        "primary_type_label": (payload.get("primaryTypeDisplayName") or {}).get("text"),
         "description": editorial.get("text"),
         "rating": payload.get("rating"),
         "rating_count": payload.get("userRatingCount"),
@@ -484,7 +490,7 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
 # somehow still missing one gets it filled the same call, the same
 # COALESCE-only-if-missing way resolve() already fills it.
 PLACE_DETAIL_FIELDS = (
-    "address", "description", "rating", "rating_count", "opening_hours",
+    "address", "primary_type_label", "description", "rating", "rating_count", "opening_hours",
     "website_url", "phone", "wheelchair_accessible", "serves_coffee",
     "serves_alcohol", "good_for_children", "price_level",
     "generative_summary", "review_summary", "restroom", "outdoor_seating",

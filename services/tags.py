@@ -65,7 +65,10 @@ def seed_tags(conn, taxonomy_path, prune=False):
 
     for group in groups:
         for tag in group.get("tags", []):
-            slug = slugify(tag["name"])
+            # A tag whose name is pure symbols (the $ price tiers) would
+            # slugify to an empty string, so those carry an explicit slug
+            # in taxonomy.json instead
+            slug = tag.get("slug") or slugify(tag["name"])
             seen.append(slug)
             implies = ",".join(slugify(i) for i in tag.get("implies", []))
 

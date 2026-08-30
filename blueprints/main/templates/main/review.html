@@ -79,14 +79,10 @@
         </blockquote>
         {% endif %}
 
-        {% if place.list_names or place.tags or place.hidden_lists %}
+        {% if place.list_names or place.tags %}
         <div class="badges">
             {% for name in (place.list_names or '').split(', ') if name %}
             <span class="badge list">{{ name }}</span>
-            {% endfor %}
-            {% for name in place.hidden_lists %}
-            <span class="badge list is-hidden-list"
-                  data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
             {% endfor %}
             {% for tag in place.tags %}
             <span class="badge tag">{{ tag }}</span>
@@ -125,7 +121,7 @@
             {% endif %}
             {% if place.media_url %}
             <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener"
-               data-tip="Opens the reel or video you saved this from, which is often the fastest way to recognise the place.">Watch the source</a>
+               data-tip="Opens the reel or video you saved this from, which is often the fastest way to recognise the place.">View source</a>
             {% endif %}
             <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
                target="_blank" rel="noopener"
@@ -193,14 +189,10 @@
             </blockquote>
             {% endif %}
 
-            {% if item.list_names or item.tags or item.hidden_lists %}
+            {% if item.list_names or item.tags %}
             <div class="badges">
                 {% for name in (item.list_names or '').split(', ') if name %}
                 <span class="badge list">{{ name }}</span>
-                {% endfor %}
-                {% for name in item.hidden_lists %}
-                <span class="badge list is-hidden-list"
-                      data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
                 {% endfor %}
                 {% for tag in item.tags %}
                 <span class="badge tag">{{ tag }}</span>
@@ -301,24 +293,20 @@
             {{ place.note|linkify }}
         </blockquote>
         {% endif %}
-        {% if place.list_names or place.hidden_lists %}
+        {% if place.list_names %}
         <div class="badges">
             {% for name in (place.list_names or '').split(', ') if name %}
             <span class="badge list">{{ name }}</span>
-            {% endfor %}
-            {% for name in place.hidden_lists %}
-            <span class="badge list is-hidden-list"
-                  data-tip="Also on {{ name }}, a list you hid.">{{ name }}</span>
             {% endfor %}
         </div>
         {% endif %}
         <div class="card-actions">
             {% if place.media_url %}
-            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
+            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
             {% endif %}
             <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
                target="_blank" rel="noopener">Look it up</a>
-            <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">Tags</a>
+            <a class="action" href="{{ url_for('tagging.tag_place', slug=place.slug) }}">Tags</a>
 
             {# A search coming up empty does not mean the place is gone,
                so this clears the flag without pretending a lookup

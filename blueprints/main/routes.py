@@ -46,15 +46,41 @@ def index():
         except (TypeError, ValueError):
             origin = (current_app.config["HOME_LAT"], current_app.config["HOME_LNG"])
 
+    # Google's own $ tier slider, 1 ($) through 4 ($$$$). Not part of the
+    # natural-language query parser -- it's a control on the page, not
+    # something you'd type. An empty or out-of-range value leaves the
+    # bound unset, which is what tells search_places() to leave that side
+    # of the filter alone.
+    def parsed_price_bound(name):
+        raw = request.args.get(name)
+        if raw and raw.isdigit() and 1 <= int(raw) <= 4:
+            return int(raw)
+        return None
+
+    price_min = parsed_price_bound("price_min")
+    price_max = parsed_price_bound("price_max")
+    include_free = request.args.get("include_free") == "1"
+
     filters = search.parse_query(
         query,
         anthropic_key=current_app.config["ANTHROPIC_API_KEY"],
         model=current_app.config["ANTHROPIC_MODEL"],
     ) if query else {}
 
+    # A copy, not filters itself. The template's own filters.price_max
+    # check relies on filters being the plain {} parse_query() returns
+    # when there's no query text -- adding keys straight onto that dict
+    # makes it truthy even with no query, which let a stale "filters and
+    # filters.price_max is not none" check reach a |int filter it was
+    # never meant to see and 500 the whole page.
+    search_filters = dict(filters)
+    search_filters["price_level_min"] = price_min
+    search_filters["price_level_max"] = price_max
+    search_filters["include_free"] = include_free
+
     results = search.search_places(
         conn,
-        filters=filters,
+        filters=search_filters,
         list_ids=selected_lists or None,
         has_media=has_media,
         unvisited_only=unvisited,
@@ -77,7 +103,34 @@ def index():
         unvisited=unvisited,
         hits_only=min_lists > 1,
         near_me=near_me,
+        price_min=price_min,
+        price_max=price_max,
+        include_free=include_free,
     )
+
+
+@main_bp.route("/place/<slug>/")
+def place_detail(slug):
+    """
+    A single place's own permanent page, reached by its keyword slug.
+
+    This is the real listing link -- something you can bookmark or share
+    that always points at exactly one place, unlike a search filtered down
+    to one result by a query string.
+
+    Args:
+        slug (str): The place's keyword slug
+
+    Returns:
+        str: Rendered HTML, or a redirect to search when the slug is stale
+    """
+    conn = get_db()
+    place = search.place_by_slug(conn, slug)
+
+    if not place:
+        return redirect(url_for("main.index"))
+
+    return render_template("main/place.html", place=place)
 
 
 @main_bp.route("/import/", methods=["GET", "POST"])

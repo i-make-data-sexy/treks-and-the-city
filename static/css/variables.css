@@ -49,9 +49,27 @@
          Layout
         ============================== */
 
-    --radius: 10px;
+    /* Three radii, used by role, so every surface in the app rounds the
+       same way: -sm for controls (buttons, inputs), the base for panels
+       and banners, -lg for cards and modals. */
+    --radius-sm: 9px;
+    --radius: 12px;
+    --radius-lg: 16px;
     --gap: 12px;
     --page-max: 720px;
+
+    /* ===============================
+         Elevation
+
+         One shadow scale instead of per-element one-offs. All neutral
+         black at low alpha (a shadow, not a color), layered soft the way
+         modern UI depth reads -- xs for resting cards, sm for hovered or
+         raised ones, lg for anything floating (dropdowns, modals).
+        ============================== */
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.04);
+    --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.08), 0 20px 48px rgba(0, 0, 0, 0.14);
 
     /* Keeps content clear of the phone notch and home indicator */
     --safe-top: env(safe-area-inset-top, 0px);

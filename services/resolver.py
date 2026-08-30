@@ -53,12 +53,47 @@ def parse_coordinate_name(name):
 
 ENDPOINT = "https://places.googleapis.com/v1/places:searchText"
 
-# The cheapest field set that still answers the question. editorialSummary
-# (the "About" blurb) bumps every call from the Pro SKU to the pricier
-# Enterprise + Atmosphere SKU, which is worth knowing before assuming this
-# is free to ask for.
-FIELD_MASK = ("places.id,places.displayName,places.formattedAddress,"
-              "places.location,places.businessStatus,places.editorialSummary")
+# editorialSummary (the "About" blurb) bumps every call from the Pro SKU to
+# the pricier Enterprise + Atmosphere SKU. Google bills the whole call once
+# at the highest tier a requested field touches, not per field, so once
+# editorialSummary is in the mask every other Enterprise + Atmosphere field
+# below rides along at no extra cost. That is the entire reason this list
+# is long: the price was already paid the moment editorialSummary went in.
+ENTERPRISE_ATMOSPHERE_FIELDS = (
+    "editorialSummary,rating,userRatingCount,regularOpeningHours,websiteUri,"
+    "nationalPhoneNumber,accessibilityOptions,servesCoffee,servesBeer,"
+    "servesWine,servesCocktails,goodForChildren,priceLevel,generativeSummary,"
+    "reviewSummary,restroom,outdoorSeating,delivery,takeout,dineIn,"
+    "reservable,allowsDogs,parkingOptions,paymentOptions,"
+    # Actually a cheaper-tier field riding in the same mask: Google's own
+    # type for the place ("Thai Restaurant", "Botanical Garden"), which
+    # for restaurants is effectively the cuisine -- the type taxonomy is
+    # cuisine-grained (thai_restaurant, sushi_restaurant, and so on).
+    "primaryTypeDisplayName"
+)
+
+# The text search field mask, used when resolving a place for the first
+# time. Requesting everything here means a freshly resolved place never
+# needs the separate Details call fetch_place_details() makes for places
+# resolved before this field list existed.
+FIELD_MASK = (
+    "places.id,places.displayName,places.formattedAddress,places.location,"
+    "places.businessStatus,"
+    + ",".join(f"places.{f}" for f in ENTERPRISE_ATMOSPHERE_FIELDS.split(","))
+)
+
+# The Place Details field mask has no "places." prefix, since it addresses
+# one place directly rather than a list of results. formattedAddress rides
+# along here too, so a place somehow still missing an address gets one
+# filled in the same call, belt and braces alongside resolve()'s own fill.
+# businessStatus rides along too -- it costs nothing extra here either,
+# and asking it again is the only way an already-resolved place's closure
+# status ever gets refreshed. resolve() only asks once, at first
+# resolution, so a place that closed since then stays marked OPERATIONAL
+# forever unless something re-asks. save_place_details() below is what
+# lets this answer actually overwrite a stale one, rather than only
+# filling a blank.
+DETAILS_FIELD_MASK = "formattedAddress,businessStatus," + ENTERPRISE_ATMOSPHERE_FIELDS
 
 # Most of the library is in and around New York, so a lookup for a bare
 # name like "Blue Bottle Coffee" needs somewhere to look first
@@ -210,6 +245,117 @@ def score_match(saved_name, returned_name, returned_address=None):
     return max(by_name, by_address)
 
 
+# Google's own $ notation for price level: 0 is free, 1 through 4 count the
+# dollar signs Google Maps itself shows next to a listing, from $ up to
+# $$$$. A place Google has no price data for simply omits the field, which
+# parse_place_fields leaves as None so the keyword guesser still gets a
+# turn on the free/cheap/fancy tags.
+PRICE_LEVEL_TO_COUNT = {
+    "PRICE_LEVEL_FREE": 0,
+    "PRICE_LEVEL_INEXPENSIVE": 1,
+    "PRICE_LEVEL_MODERATE": 2,
+    "PRICE_LEVEL_EXPENSIVE": 3,
+    "PRICE_LEVEL_VERY_EXPENSIVE": 4,
+}
+
+
+def _bool_or_none(value):
+    """
+    Passes a boolean through as 1/0 for SQLite, or None when Google never
+    reported the field at all.
+
+    A field Google omits is not the same as Google reporting false, and
+    that distinction has to survive the trip into an INTEGER column.
+
+    Args:
+        value: Whatever the JSON payload had at that key, or None if absent
+
+    Returns:
+        int: 1 or 0, or None when the field was not in the response
+    """
+    return None if value is None else (1 if value else 0)
+
+
+def parse_place_fields(payload):
+    """
+    Reads every Enterprise + Atmosphere field out of one Place resource.
+
+    Shared by lookup() and fetch_place_details(), since a text search
+    result and a Place Details response carry the same Place resource
+    shape. A field Google's response omits entirely comes back None here,
+    never a guessed default, so the caller can tell "unknown" apart from
+    "confirmed no".
+
+    Args:
+        payload (dict): One place object, from either endpoint
+
+    Returns:
+        dict: Every field this app tracks, keyed to match the places table
+    """
+    import json as json_module
+
+    editorial = payload.get("editorialSummary") or {}
+    generative = payload.get("generativeSummary") or {}
+    generative_overview = generative.get("overview") or {}
+    review_summary = payload.get("reviewSummary") or {}
+    review_summary_text = review_summary.get("text") or {}
+    hours = payload.get("regularOpeningHours") or {}
+    accessibility = payload.get("accessibilityOptions") or {}
+    parking = payload.get("parkingOptions")
+    payment = payload.get("paymentOptions")
+
+    # Google reports beer, wine, and cocktails independently, and one being
+    # absent does not mean "no" -- a wine bar's data may simply never
+    # populate servesCocktails. Alcohol counts as confirmed present the
+    # moment any of the three is true. It only counts as confirmed absent
+    # when all three came back and all three said no; anything else (a mix
+    # that includes an absent field) is left unknown rather than guessed.
+    beer = payload.get("servesBeer")
+    wine = payload.get("servesWine")
+    cocktails = payload.get("servesCocktails")
+    alcohol_fields = [beer, wine, cocktails]
+
+    if any(f is True for f in alcohol_fields):
+        serves_alcohol = 1
+    elif all(f is False for f in alcohol_fields):
+        serves_alcohol = 0
+    else:
+        serves_alcohol = None
+
+    raw_price_level = payload.get("priceLevel")
+
+    return {
+        "address": payload.get("formattedAddress"),
+        "business_status": payload.get("businessStatus"),
+        "primary_type_label": (payload.get("primaryTypeDisplayName") or {}).get("text"),
+        "description": editorial.get("text"),
+        "rating": payload.get("rating"),
+        "rating_count": payload.get("userRatingCount"),
+        "opening_hours": (json_module.dumps(hours["weekdayDescriptions"])
+                          if hours.get("weekdayDescriptions") else None),
+        "website_url": payload.get("websiteUri"),
+        "phone": payload.get("nationalPhoneNumber"),
+        "wheelchair_accessible": _bool_or_none(
+            accessibility.get("wheelchairAccessibleEntrance")
+        ),
+        "serves_coffee": _bool_or_none(payload.get("servesCoffee")),
+        "serves_alcohol": serves_alcohol,
+        "good_for_children": _bool_or_none(payload.get("goodForChildren")),
+        "price_level": PRICE_LEVEL_TO_COUNT.get(raw_price_level),
+        "generative_summary": generative_overview.get("text"),
+        "review_summary": review_summary_text.get("text"),
+        "restroom": _bool_or_none(payload.get("restroom")),
+        "outdoor_seating": _bool_or_none(payload.get("outdoorSeating")),
+        "delivery": _bool_or_none(payload.get("delivery")),
+        "takeout": _bool_or_none(payload.get("takeout")),
+        "dine_in": _bool_or_none(payload.get("dineIn")),
+        "reservable": _bool_or_none(payload.get("reservable")),
+        "allows_dogs": _bool_or_none(payload.get("allowsDogs")),
+        "parking_options": json_module.dumps(parking) if parking else None,
+        "payment_options": json_module.dumps(payment) if payment else None,
+    }
+
+
 def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     """
     Runs one text search and returns the best candidate.
@@ -271,27 +417,32 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
         "status": "ok",
         "place_id": best.get("id"),
         "name": (best.get("displayName", {}) or {}).get("text"),
-        "address": best.get("formattedAddress"),
         "lat": location.get("latitude"),
         "lng": location.get("longitude"),
         "business_status": best.get("businessStatus"),
-        "description": (best.get("editorialSummary", {}) or {}).get("text"),
         "candidates": len(places),
+        # Everything else this app tracks about the place -- address,
+        # description, rating, hours, amenities -- comes from the same
+        # text search result, at no extra cost over asking for the address
+        # and editorialSummary alone.
+        **parse_place_fields(best),
     }
 
 
 DETAILS_ENDPOINT = "https://places.googleapis.com/v1/places"
 
 
-def fetch_description(session, key, google_place_id, timeout=20):
+def fetch_place_details(session, key, google_place_id, timeout=20):
     """
-    Fetches Google's own "About" summary for a place already resolved.
+    Fetches everything Google's Place Details knows for a place already
+    resolved: the "About" summary, rating, hours, website, phone,
+    accessibility, and every amenity flag in ENTERPRISE_ATMOSPHERE_FIELDS.
 
     A Place Details call by id rather than another text search, since the
     place is already matched and a fresh search risks landing on a
     different result than the one already trusted. Same Enterprise +
-    Atmosphere SKU as asking lookup() for editorialSummary, so this costs
-    the same per call.
+    Atmosphere SKU asking lookup() for editorialSummary already pays, so
+    every field here rides along at no extra cost per call.
 
     Args:
         session (requests.Session): Reused connection
@@ -300,15 +451,15 @@ def fetch_description(session, key, google_place_id, timeout=20):
         timeout (int): Seconds to wait
 
     Returns:
-        dict: {"status": "ok", "description": str or None}, or a status
-            describing why not
+        dict: {"status": "ok", ...every field parse_place_fields returns},
+            or a status describing why not
     """
     try:
         response = session.get(
             f"{DETAILS_ENDPOINT}/{google_place_id}",
             headers={
                 "X-Goog-Api-Key": key,
-                "X-Goog-FieldMask": "editorialSummary",
+                "X-Goog-FieldMask": DETAILS_FIELD_MASK,
             },
             timeout=timeout,
         )
@@ -331,21 +482,77 @@ def fetch_description(session, key, google_place_id, timeout=20):
     except ValueError:
         return {"status": "error", "detail": "Response was not JSON"}
 
-    return {
-        "status": "ok",
-        "description": (payload.get("editorialSummary", {}) or {}).get("text"),
-    }
+    return {"status": "ok", **parse_place_fields(payload)}
 
 
-def backfill_descriptions(conn, key, limit=None, pause=0.08, on_progress=None,
-                          only_tagged=False):
+# Every column a Place Details (or text search) response can fill, in the
+# order save_place_details() writes them. address is included so a place
+# somehow still missing one gets it filled the same call, the same
+# COALESCE-only-if-missing way resolve() already fills it.
+PLACE_DETAIL_FIELDS = (
+    "address", "primary_type_label", "description", "rating", "rating_count", "opening_hours",
+    "website_url", "phone", "wheelchair_accessible", "serves_coffee",
+    "serves_alcohol", "good_for_children", "price_level",
+    "generative_summary", "review_summary", "restroom", "outdoor_seating",
+    "delivery", "takeout", "dine_in", "reservable", "allows_dogs",
+    "parking_options", "payment_options",
+)
+
+
+def save_place_details(conn, place_id, result):
     """
-    Fetches Google's "About" summary for places resolved before it existed.
+    Writes a fetch_place_details() (or lookup()) result onto a place.
 
-    Only touches a place that already has a place_id and no description
-    yet, so a normal resolve() run never overlaps with this and nothing
-    already on file gets asked for twice. Costs one Enterprise +
-    Atmosphere call per place, same as asking for it during resolve().
+    Every field in PLACE_DETAIL_FIELDS is COALESCEd, so a value already on
+    file -- from an earlier, narrower backfill, or typed in by hand -- is
+    never overwritten by a blank response. business_status is the one
+    deliberate exception: it always takes Google's latest answer, since a
+    place resolved months ago as OPERATIONAL and closed since then needs
+    the newer answer to win, not the stale one COALESCE would keep.
+    status_checked_at moves with it, same as a normal status check.
+    details_fetched_at is stamped unconditionally, since it marks that the
+    call was made, not what came back. A field Google genuinely does not
+    know is a real answer, not a reason to ask again, so it is left null
+    rather than retried forever.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The local place row id
+        result (dict): Output of fetch_place_details() or lookup()
+
+    Returns:
+        None
+    """
+    assignments = ", ".join(
+        f"{field} = COALESCE({field}, ?)" for field in PLACE_DETAIL_FIELDS
+    )
+    params = [result.get(field) for field in PLACE_DETAIL_FIELDS]
+
+    conn.execute(
+        f"""
+        UPDATE places SET
+            {assignments},
+            business_status = COALESCE(?, business_status),
+            status_checked_at = datetime('now'),
+            details_fetched_at = COALESCE(details_fetched_at, datetime('now')),
+            updated_at = datetime('now')
+         WHERE id = ?
+        """,
+        (*params, result.get("business_status"), place_id),
+    )
+
+
+def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
+                           only_tagged=False):
+    """
+    Fetches Google's full Place Details for places resolved before it
+    covered more than editorialSummary.
+
+    Gated on details_fetched_at rather than on any one field being empty,
+    since a field Google genuinely does not know about a place would
+    otherwise be re-asked forever at the same Enterprise + Atmosphere
+    price. Once this has run for a place, it is marked done regardless of
+    how many of the new fields came back blank.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -357,11 +564,12 @@ def backfill_descriptions(conn, key, limit=None, pause=0.08, on_progress=None,
             rather than every resolved place in the library
 
     Returns:
-        dict: Counts by outcome, plus the number of calls made
+        dict: Calls made, errors, and how many places populated each field
     """
     import requests
 
-    sql = "SELECT id, name, place_id FROM places WHERE place_id IS NOT NULL AND description IS NULL"
+    sql = ("SELECT id, name, place_id FROM places"
+          " WHERE place_id IS NOT NULL AND details_fetched_at IS NULL")
     if only_tagged:
         sql += (" AND EXISTS (SELECT 1 FROM place_tags pt"
                 "              WHERE pt.place_id = places.id)")
@@ -371,7 +579,12 @@ def backfill_descriptions(conn, key, limit=None, pause=0.08, on_progress=None,
     else:
         todo = [dict(row) for row in conn.execute(sql)]
 
-    stats = {"found": 0, "empty": 0, "errors": 0, "calls": 0, "total": len(todo)}
+    stats = {
+        "errors": 0, "calls": 0, "total": len(todo),
+        # How many places actually populated each field, so a report can
+        # show what's worth the cost and what Google mostly does not know
+        "field_counts": {field: 0 for field in PLACE_DETAIL_FIELDS},
+    }
 
     if not todo:
         return stats
@@ -379,12 +592,12 @@ def backfill_descriptions(conn, key, limit=None, pause=0.08, on_progress=None,
     session = requests.Session()
 
     for row in todo:
-        result = fetch_description(session, key, row["place_id"])
+        result = fetch_place_details(session, key, row["place_id"])
         stats["calls"] += 1
 
         if result["status"] == "rate_limited":
             time.sleep(2)
-            result = fetch_description(session, key, row["place_id"])
+            result = fetch_place_details(session, key, row["place_id"])
             stats["calls"] += 1
 
         if result["status"] != "ok":
@@ -394,18 +607,13 @@ def backfill_descriptions(conn, key, limit=None, pause=0.08, on_progress=None,
             time.sleep(pause)
             continue
 
-        description = result.get("description")
-        if description:
-            conn.execute(
-                "UPDATE places SET description = ?, updated_at = datetime('now')"
-                " WHERE id = ?",
-                (description, row["id"]),
-            )
-            stats["found"] += 1
-        else:
-            stats["empty"] += 1
-
+        save_place_details(conn, row["id"], result)
         conn.commit()
+
+        for field in PLACE_DETAIL_FIELDS:
+            value = result.get(field)
+            if value not in (None, ""):
+                stats["field_counts"][field] += 1
 
         if on_progress:
             on_progress(row, result)
@@ -413,6 +621,52 @@ def backfill_descriptions(conn, key, limit=None, pause=0.08, on_progress=None,
         time.sleep(pause)
 
     return stats
+
+
+def save_ai_inference(conn, place_id, description=None, restroom=None):
+    """
+    Records a Haiku-researched answer, labeled so it never looks like a
+    Google-confirmed fact.
+
+    Only writes a field that is still genuinely empty -- this never
+    overwrites a real Google answer, or an earlier AI answer, with a new
+    guess. description_source / restroom_source are what the tag page
+    reads to render an AI answer with its own lower-confidence treatment.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The local place row id
+        description (str): The researched description, or None to skip it
+        restroom (bool): True/False if researched, or None to skip it
+
+    Returns:
+        None
+    """
+    if description:
+        conn.execute(
+            """
+            UPDATE places SET
+                description = COALESCE(NULLIF(description, ''), ?),
+                description_source = COALESCE(description_source, 'ai_inferred'),
+                updated_at = datetime('now')
+             WHERE id = ?
+            """,
+            (description, place_id),
+        )
+
+    if restroom is not None:
+        conn.execute(
+            """
+            UPDATE places SET
+                restroom = COALESCE(restroom, ?),
+                restroom_source = COALESCE(restroom_source, 'ai_inferred'),
+                updated_at = datetime('now')
+             WHERE id = ?
+            """,
+            (1 if restroom else 0, place_id),
+        )
+
+    conn.commit()
 
 
 def distance_from_nyc(lat, lng):
@@ -518,13 +772,22 @@ def save_result(conn, place_id, result, confidence):
     duplicate_of = owner["id"] if owner else None
     new_place_id = result["place_id"] if (confident and not duplicate_of) else None
 
+    # lookup()'s text search already carries address, description, rating,
+    # hours, and every amenity flag -- the same PLACE_DETAIL_FIELDS list
+    # fetch_place_details() writes -- so a freshly resolved place is saved
+    # with all of it in this one call and never needs the separate Details
+    # backfill later.
+    detail_assignments = ", ".join(
+        f"{field} = COALESCE({field}, ?)" for field in PLACE_DETAIL_FIELDS
+    )
+    detail_params = [result.get(field) for field in PLACE_DETAIL_FIELDS]
+
     try:
         conn.execute(
-            """
+            f"""
             UPDATE places SET
                 place_id      = COALESCE(place_id, ?),
-                address       = COALESCE(address, ?),
-                description   = COALESCE(description, ?),
+                {detail_assignments},
                 business_status = ?,
                 status_checked_at = datetime('now'),
                 lat           = ?,
@@ -532,26 +795,28 @@ def save_result(conn, place_id, result, confidence):
                 resolved_name = ?,
                 match_score   = ?,
                 duplicate_of  = ?,
+                details_fetched_at = COALESCE(details_fetched_at, datetime('now')),
                 updated_at    = datetime('now')
              WHERE id = ?
             """,
-            (new_place_id, result["address"], result.get("description"),
-             result.get("business_status"), result["lat"], result["lng"],
-             result["name"], round(confidence, 3), duplicate_of, place_id),
+            (new_place_id, *detail_params, result.get("business_status"),
+             result["lat"], result["lng"], result["name"],
+             round(confidence, 3), duplicate_of, place_id),
         )
     except sqlite3.IntegrityError:
         # Belt and braces. Keep the useful half rather than the whole row.
         conn.execute(
-            """
+            f"""
             UPDATE places SET
-                address = COALESCE(address, ?),
-                description = COALESCE(description, ?),
+                {detail_assignments},
                 lat = ?, lng = ?,
-                resolved_name = ?, match_score = ?, updated_at = datetime('now')
+                resolved_name = ?, match_score = ?,
+                details_fetched_at = COALESCE(details_fetched_at, datetime('now')),
+                updated_at = datetime('now')
              WHERE id = ?
             """,
-            (result["address"], result.get("description"), result["lat"],
-             result["lng"], result["name"], round(confidence, 3), place_id),
+            (*detail_params, result["lat"], result["lng"],
+             result["name"], round(confidence, 3), place_id),
         )
 
     return duplicate_of

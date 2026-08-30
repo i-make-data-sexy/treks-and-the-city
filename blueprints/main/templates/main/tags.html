@@ -35,7 +35,7 @@
 
     {% if progress.untagged %}
     <div class="tag-nav">
-        <a class="action primary" href="{{ url_for('tagging.tag_place', place_id=queue[0].id) }}">
+        <a class="action primary" href="{{ url_for('tagging.tag_place', slug=queue[0].slug) }}">
             Start tagging
         </a>
     </div>
@@ -196,7 +196,7 @@
     <h2>Untagged</h2>
     <div class="queue">
         {% for place in queue %}
-        <a class="queue-row" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">
+        <a class="queue-row" href="{{ url_for('tagging.tag_place', slug=place.slug) }}">
             <span class="queue-name">{{ place.name }}</span>
             <span class="queue-meta">{{ place.list_names or 'no list' }}</span>
         </a>

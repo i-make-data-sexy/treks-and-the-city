@@ -24,43 +24,32 @@
 
 
     /* ================================================
-         Filter chips
+         Near me needs coordinates before submit
        ================================================ */
 
     var form = document.querySelector("[data-search-form]");
 
     /**
-     * Toggles a hidden form field and resubmits, so chips behave like
-     * links without needing any of the state to live in JavaScript.
+     * Intercepts the search form's submit when the "near me" toggle in
+     * the filter panel is on but no coordinates have been captured yet,
+     * asks the browser for a position, then resubmits with it filled in.
+     * Every other submit passes straight through.
      */
-    function bindChips() {
+    function bindNearMe() {
         if (!form) {
             return;
         }
 
-        var chips = form.querySelectorAll("[data-toggle]");
+        form.addEventListener("submit", function (event) {
+            var near = form.querySelector("[data-near-checkbox]");
+            var lat = form.querySelector('input[name="lat"]');
 
-        Array.prototype.forEach.call(chips, function (chip) {
-            chip.addEventListener("click", function () {
-                var name = chip.getAttribute("data-toggle");
-                var field = form.querySelector('input[name="' + name + '"]');
-
-                if (!field) {
-                    return;
-                }
-
-                field.value = field.value === "1" ? "" : "1";
-
-                // Near me needs coordinates before the form is any use
-                if (name === "near" && field.value === "1") {
-                    requestLocation(function () {
-                        form.submit();
-                    });
-                    return;
-                }
-
-                form.submit();
-            });
+            if (near && near.checked && lat && !lat.value) {
+                event.preventDefault();
+                requestLocation(function () {
+                    form.submit();
+                });
+            }
         });
     }
 
@@ -100,7 +89,232 @@
     }
 
 
-    bindChips();
+    bindNearMe();
+}());
+
+
+/* ========================================================================
+   Price tier slider
+
+   A dual-handle range slider for Google's own $ tier (1 through 4). It
+   lives inside the filter dropdown's Other tab, so it never submits the
+   form itself -- dragging or arrow keys write the chosen bounds into the
+   hidden price fields, and the panel's Apply button is the one submit,
+   same as every other control in the panel.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var slider = document.querySelector("[data-price-slider]");
+    if (!slider) {
+        return;
+    }
+
+    var form = document.querySelector("[data-search-form]");
+    var track = slider.querySelector(".price-slider-track");
+    var range = slider.querySelector("[data-price-range]");
+    var minHandle = slider.querySelector('[data-handle="min"]');
+    var maxHandle = slider.querySelector('[data-handle="max"]');
+    var minInput = form.querySelector("[data-price-min-input]");
+    var maxInput = form.querySelector("[data-price-max-input]");
+
+    var STEPS = 4; // $, $$, $$$, $$$$
+    var minValue = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
+    var maxValue = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
+    var activeHandle = null;
+
+    /**
+     * Converts a step value (1-4) into a left-offset percentage.
+     */
+    function percentFor(value) {
+        return ((value - 1) / (STEPS - 1)) * 100;
+    }
+
+    /**
+     * Positions both handles and the highlighted range between them to
+     * match the current minValue/maxValue.
+     */
+    function render() {
+        var minPercent = percentFor(minValue);
+        var maxPercent = percentFor(maxValue);
+
+        minHandle.style.left = minPercent + "%";
+        maxHandle.style.left = maxPercent + "%";
+        range.style.left = minPercent + "%";
+        range.style.width = (maxPercent - minPercent) + "%";
+
+        minHandle.setAttribute("aria-valuenow", minValue);
+        maxHandle.setAttribute("aria-valuenow", maxValue);
+    }
+
+    /**
+     * Reads a pointer's x position and snaps it to the nearest of the
+     * four price steps.
+     */
+    function stepFromPointer(clientX) {
+        var rect = track.getBoundingClientRect();
+        var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        return Math.round(ratio * (STEPS - 1)) + 1;
+    }
+
+    /**
+     * Writes the current values into the hidden fields. The panel's
+     * Apply button does the actual submitting, so moving the slider and
+     * then closing the panel without applying costs nothing.
+     */
+    function commit() {
+        minInput.value = minValue;
+        maxInput.value = maxValue;
+    }
+
+    function bindHandle(handle, isMin) {
+        handle.addEventListener("pointerdown", function (event) {
+            activeHandle = isMin ? "min" : "max";
+
+            try {
+                handle.setPointerCapture(event.pointerId);
+            } catch (_) {
+                // Some older mobile browsers throw here; the drag still
+                // works without capture, it just tolerates the pointer
+                // leaving the handle a little less gracefully.
+            }
+
+            event.preventDefault();
+        });
+
+        handle.addEventListener("keydown", function (event) {
+            var delta = 0;
+
+            if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                delta = -1;
+            } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                delta = 1;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+
+            var next = Math.max(1, Math.min(STEPS, (isMin ? minValue : maxValue) + delta));
+
+            if (isMin) {
+                minValue = Math.min(next, maxValue);
+            } else {
+                maxValue = Math.max(next, minValue);
+            }
+
+            render();
+            commit();
+        });
+    }
+
+    bindHandle(minHandle, true);
+    bindHandle(maxHandle, false);
+
+    slider.addEventListener("pointermove", function (event) {
+        if (!activeHandle) {
+            return;
+        }
+
+        var value = stepFromPointer(event.clientX);
+
+        if (activeHandle === "min") {
+            minValue = Math.min(value, maxValue);
+        } else {
+            maxValue = Math.max(value, minValue);
+        }
+
+        render();
+    });
+
+    function releaseHandle() {
+        if (!activeHandle) {
+            return;
+        }
+
+        activeHandle = null;
+        commit();
+    }
+
+    slider.addEventListener("pointerup", releaseHandle);
+    slider.addEventListener("pointercancel", releaseHandle);
+
+    render();
+}());
+
+
+/* ========================================================================
+   Clamped long-form text
+
+   Whether a block clamps AT ALL is decided server-side by text length
+   (_google_details.html): short text renders as a plain paragraph with
+   no wrapper and no button, so a phantom Show more is impossible by
+   construction -- no runtime measurement is involved anymore. The only
+   job left here is flipping an earned toggle open and closed.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var blocks = document.querySelectorAll("[data-clamp]");
+
+    Array.prototype.forEach.call(blocks, function (block) {
+        var toggle = block.querySelector("[data-clamp-toggle]");
+
+        if (!toggle) {
+            return;
+        }
+
+        toggle.addEventListener("click", function () {
+            var open = block.classList.toggle("is-open");
+            toggle.setAttribute("aria-expanded", open ? "true" : "false");
+            toggle.querySelector("[data-clamp-more]").hidden = open;
+            toggle.querySelector("[data-clamp-less]").hidden = !open;
+        });
+    });
+}());
+
+
+/* ========================================================================
+   Filter panel tabs
+
+   Lists, Tags, and Other inside the search page's filter dropdown. Pure
+   show/hide -- every pane's inputs stay in the form whether visible or
+   not, so switching tabs never loses a choice made on another tab. The
+   type-to-filter box only applies to the Lists and Tags panes (Other has
+   no rows to filter), so it hides itself on that tab.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var tabs = document.querySelectorAll("[data-filter-tab]");
+
+    if (!tabs.length) {
+        return;
+    }
+
+    var panes = document.querySelectorAll("[data-filter-pane]");
+    var search = document.querySelector("[data-dropdown-search]");
+
+    Array.prototype.forEach.call(tabs, function (tab) {
+        tab.addEventListener("click", function () {
+            var name = tab.getAttribute("data-filter-tab");
+
+            Array.prototype.forEach.call(tabs, function (other) {
+                other.classList.toggle("is-active", other === tab);
+            });
+
+            Array.prototype.forEach.call(panes, function (pane) {
+                pane.hidden = pane.getAttribute("data-filter-pane") !== name;
+            });
+
+            if (search) {
+                search.hidden = name === "other";
+            }
+        });
+    });
 }());
 
 

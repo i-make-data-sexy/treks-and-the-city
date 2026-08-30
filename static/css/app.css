@@ -22,9 +22,14 @@ body {
     -webkit-text-size-adjust: 100%;
 }
 
+/* Medium weight and slightly tightened tracking. The body face is a
+   300-weight light cut, and headings set in that same weight had no
+   hierarchy against the text around them -- everything read at one
+   volume, which is a big part of what made the old UI feel dated. */
 h1, h2, h3 {
-    font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-bold);
     line-height: 1.25;
+    letter-spacing: -0.01em;
     margin: 0 0 0.4em;
 }
 
@@ -48,23 +53,15 @@ a {
     padding: 0 16px;
 }
 
+/* Light header. The old dark band with pink links was the single
+   loudest dated element on every screen; a white header flows straight
+   into the white page-heading sheet below it, so the whole top of the
+   app reads as one quiet surface with the content doing the talking. */
 .app-header {
-    background: var(--color-text);
-    color: #fff;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-bottom: 1px solid rgba(222, 222, 222, 0.6);
     padding: calc(14px + var(--safe-top)) 0 14px;
-}
-
-.app-header h1 {
-    color: #fff;
-    margin: 0;
-    font-size: 20px;
-    letter-spacing: 0.02em;
-}
-
-.app-header .tagline {
-    margin: 2px 0 0;
-    font-size: 13px;
-    color: #bdbdbd;
 }
 
 
@@ -97,22 +94,30 @@ a {
     min-width: 0;
 }
 
+/* Filled style: sunken gray at rest, lifting to white with a blue ring
+   on focus. Reads as one soft control instead of a thin outlined box. */
 .search-input {
     width: 100%;
     font-family: inherit;
 
     /* 16px minimum stops iOS Safari zooming the page on focus */
     font-size: 16px;
-    padding: 12px 34px 12px 14px;
-    border: 1px solid var(--color-border);
+    padding: 12px 34px 12px 16px;
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    background: var(--color-surface);
+    background: var(--color-surface-sunken);
     color: var(--color-text);
+    transition: background-color .15s ease, border-color .15s ease,
+                box-shadow .15s ease;
 }
 
+.search-input::placeholder { color: var(--color-text-muted); }
+
 .search-input:focus {
-    outline: 2px solid var(--color-brand-blue-light);
-    outline-offset: 1px;
+    outline: none;
+    background: var(--color-surface);
+    border-color: var(--color-brand-blue);
+    box-shadow: 0 0 0 3px rgba(2, 115, 190, 0.15);
 }
 
 .search-clear {
@@ -140,14 +145,21 @@ a {
 .search-button {
     font-family: inherit;
     font-size: 16px;
-    padding: 12px 18px;
+    font-weight: var(--font-weight-bold);
+    padding: 12px 20px;
     min-height: 44px;
     border: none;
     border-radius: var(--radius);
     background: var(--color-brand-blue);
     color: #fff;
     cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
 }
+
+/* brightness() rather than a second blue, so hover stays inside the
+   brand palette instead of introducing a new hex */
+.search-button:hover { filter: brightness(1.08); }
+.search-button:active { transform: scale(0.97); }
 
 
 /* ================================================
@@ -169,6 +181,9 @@ a {
     display: none;
 }
 
+/* Soft-fill pills rather than thin outlined ones. The border is kept in
+   the box (transparent) so the active states below can color it without
+   the chip changing size. */
 .chip {
     flex: 0 0 auto;
     display: inline-flex;
@@ -180,14 +195,18 @@ a {
     /* Lowercase throughout, including list names, so the filter row reads
        as one quiet band rather than competing with the result headings */
     text-transform: lowercase;
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: 999px;
-    background: var(--color-surface);
-    color: var(--color-text-muted);
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
     font-size: 14px;
     white-space: nowrap;
     cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease,
+                color .15s ease;
 }
+
+.chip:hover { border-color: var(--color-border); }
 
 .chip.is-active {
     background: var(--color-brand-blue);
@@ -202,6 +221,229 @@ a {
 }
 
 
+/* ================================================
+     Price tier slider
+   ================================================ */
+
+.price-filter {
+    margin-top: 6px;
+    max-width: 280px;
+}
+
+/* Track, the two handles, and the highlighted range between them all sit
+   on this one relatively-positioned strip so their left offsets (set as
+   percentages in app.js) line up against the same 0-100 scale.
+
+   The 11px side margins are half the handle width: a handle's CENTER
+   rides the percentage scale, so at the $ and $$$$ ends half the circle
+   hangs past the strip. Insetting the strip by that half keeps the
+   handle's outer edge exactly on the page's alignment line instead of
+   poking past everything else in the column. */
+.price-slider {
+    position: relative;
+    height: 28px;
+    margin: 10px 11px 4px;
+    touch-action: none;
+}
+
+.price-slider-track {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 4px;
+    transform: translateY(-50%);
+    background: var(--color-border);
+    border-radius: 999px;
+}
+
+.price-slider-range {
+    position: absolute;
+    top: 50%;
+    height: 4px;
+    transform: translateY(-50%);
+    background: var(--color-brand-green);
+    border-radius: 999px;
+}
+
+.price-slider-handle {
+    position: absolute;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    transform: translateY(-50%);
+    border: 2px solid var(--color-brand-green);
+    border-radius: 999px;
+    background: var(--color-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    padding: 0;
+}
+
+.price-slider-handle:focus-visible {
+    outline: 2px solid var(--color-brand-blue);
+    outline-offset: 2px;
+}
+
+/* Each label is centered under its snap point on the same inset scale
+   the handles ride (0 / 33.3 / 66.7 / 100%). The old space-between row
+   put label EDGES at the ends rather than centers, so no label actually
+   sat under the position the handle snaps to. */
+.price-slider-ticks {
+    position: relative;
+    height: 18px;
+    margin: 0 11px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.price-slider-ticks span {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+.price-slider-ticks span:nth-child(1) { left: 0; }
+.price-slider-ticks span:nth-child(2) { left: 33.333%; }
+.price-slider-ticks span:nth-child(3) { left: 66.667%; }
+.price-slider-ticks span:nth-child(4) { left: 100%; }
+
+.price-free-toggle {
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+
+/* ================================================
+     Filter dropdown tabs (search page)
+   ================================================ */
+
+.filter-bar { margin-top: 12px; }
+
+/* Segmented row sitting on the panel's sunken strip, active tab lifted
+   to white -- the classic modern segmented control, in-palette. */
+.filter-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 10px;
+    background: var(--color-surface-sunken);
+    border-radius: var(--radius-sm);
+}
+
+.filter-tab {
+    flex: 1;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease,
+                box-shadow .15s ease;
+}
+
+.filter-tab.is-active {
+    background: var(--color-surface);
+    color: var(--color-brand-blue);
+    box-shadow: var(--shadow-xs);
+}
+
+/* One on/off filter per row inside the Other tab, big enough to tap */
+.filter-toggle-row {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 15px;
+}
+
+/* Inside the panel the cost block spans the pane rather than capping at
+   the 280px it used when it sat loose on the page */
+.dropdown-panel .price-filter {
+    max-width: none;
+    margin: 2px 8px 8px;
+}
+
+/* Active filters wrap rather than scrolling off-screen -- unlike the
+   old everything-chips row, this one only ever holds what you chose */
+.chips.active-filters {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-right: 0;
+}
+
+
+/* ================================================
+     Toggle switch
+
+     A reusable on/off control for a single setting (like "Include
+     free"), used instead of a plain checkbox per Annie. Not meant for a
+     multi-select list of many items (the tag/list bulk-apply checkboxes
+     elsewhere stay plain checkboxes -- a row of 29 toggle switches would
+     be a heavier, less scannable version of the same choice).
+   ================================================ */
+
+.toggle-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--color-text);
+}
+
+/* The real input stays in the DOM (so it still submits with the form and
+   works with a screen reader) but is visually hidden -- .toggle-track is
+   what actually renders, driven entirely by the input's own state via
+   the adjacent-sibling selectors below. */
+.toggle-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.toggle-track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 24px;
+    background: var(--color-border);
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+}
+
+.toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: var(--color-surface);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform 0.2s ease;
+}
+
+.toggle-switch input:checked + .toggle-track {
+    background: var(--color-brand-green);
+}
+
+.toggle-switch input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(16px);
+}
+
+.toggle-switch input:focus-visible + .toggle-track {
+    outline: 2px solid var(--color-brand-blue);
+    outline-offset: 2px;
+}
+
+
 /* ========================================================================
    Results
    ======================================================================== */
@@ -212,12 +454,16 @@ a {
     color: var(--color-text-muted);
 }
 
+/* Depth comes from the soft shadow; the border drops to a low-alpha
+   version of the same border gray so the edge whispers instead of
+   drawing a box around every card. */
 .card {
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 14px;
-    margin-bottom: 10px;
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-xs);
 }
 
 .card h3 {
@@ -255,20 +501,23 @@ a {
     margin-bottom: 10px;
 }
 
+/* Borderless tinted pills. The border stays in the box (transparent,
+   1px) so the dashed "unconfirmed" variants further down can restore a
+   visible one without the badge changing size next to its siblings. */
 .badge {
     font-size: 12px;
-    padding: 3px 9px;
+    font-weight: var(--font-weight-bold);
+    padding: 4px 10px;
     border-radius: 999px;
     background: var(--color-surface-sunken);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     color: var(--color-text-muted);
 }
 
 /* A list badge and a tag badge sat side by side looking identical, so
    list names read as tags. Each now says which it is. */
 .badge.list {
-    background: rgba(2, 115, 190, 0.08);
-    border-color: rgba(2, 115, 190, 0.25);
+    background: rgba(2, 115, 190, 0.1);
     color: var(--color-brand-blue);
 }
 
@@ -292,8 +541,7 @@ a {
    (list_detail.html), which is why the label prefix below lives on its
    own .source class instead of going on .badge.media directly. */
 .badge.media {
-    background: rgba(233, 5, 85, 0.08);
-    border-color: rgba(233, 5, 85, 0.25);
+    background: rgba(233, 5, 85, 0.09);
     color: var(--color-brand-fuscia);
 }
 
@@ -306,8 +554,7 @@ a {
 }
 
 .badge.visited {
-    background: rgba(139, 180, 45, 0.12);
-    border-color: rgba(139, 180, 45, 0.3);
+    background: rgba(139, 180, 45, 0.14);
     color: #5d7a1d;
 }
 
@@ -334,20 +581,45 @@ a {
     display: inline-flex;
     align-items: center;
     min-height: 40px;
-    padding: 8px 14px;
-    border-radius: var(--radius);
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--color-border);
     background: var(--color-surface);
     color: var(--color-brand-blue);
     font-size: 14px;
+    font-weight: var(--font-weight-bold);
     font-family: inherit;
     cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease,
+                color .15s ease, filter .15s ease, transform .1s ease;
 }
+
+.action:hover {
+    background: var(--color-surface-sunken);
+    border-color: var(--color-brand-blue);
+}
+
+.action:active { transform: scale(0.97); }
 
 .action.primary {
     background: var(--color-brand-blue);
     border-color: var(--color-brand-blue);
     color: #fff;
+}
+
+/* brightness() keeps the hover inside the brand palette -- the same
+   trick as .search-button, and it works unchanged on the green
+   .is-done and fuscia .is-danger variants that override the fill */
+.action.primary:hover,
+.action.is-danger:hover {
+    background: var(--color-brand-blue);
+    border-color: var(--color-brand-blue);
+    filter: brightness(1.08);
+}
+
+.action.is-danger:hover {
+    background: var(--color-brand-fuscia);
+    border-color: var(--color-brand-fuscia);
 }
 
 
@@ -377,14 +649,16 @@ a {
     flex: 1 0 auto;
     min-width: 90px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 12px;
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    padding: 14px 12px;
     text-align: center;
+    box-shadow: var(--shadow-xs);
 }
 
 .stat .value {
     font-size: 22px;
+    font-weight: var(--font-weight-bold);
     color: var(--color-brand-blue);
 }
 
@@ -543,6 +817,12 @@ pre.log {
     outline-offset: 2px;
 }
 
+/* Off-state chips answer hover with a border, not a fill, so the on
+   states below stay the only filled shapes on the shelf */
+.tag-chip:not(.is-on):not(.is-suggested):hover {
+    border-color: var(--color-text-muted);
+}
+
 /* On state. Each shelf carries its own color so a filled-in place reads
    as a shape at a glance rather than a wall of identical pills. */
 .tag-chip.is-on {
@@ -607,10 +887,11 @@ pre.log {
 .queue {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
     overflow: hidden;
     background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
 }
 
 .queue-row {
@@ -618,11 +899,14 @@ pre.log {
     justify-content: space-between;
     align-items: baseline;
     gap: 12px;
-    padding: 13px 15px;
-    border-bottom: 1px solid var(--color-border);
+    padding: 13px 16px;
+    border-bottom: 1px solid rgba(222, 222, 222, 0.5);
     text-decoration: none;
     color: var(--color-text);
+    transition: background-color .12s ease;
 }
+
+.queue-row:hover { background: var(--color-surface-sunken); }
 
 .queue-row:last-child { border-bottom: none; }
 .queue-name { font-weight: var(--font-weight-bold); }
@@ -670,8 +954,7 @@ kbd {
 
 /* Tag badges on result cards, distinct from list badges */
 .badge.tag {
-    background: rgba(139, 180, 45, 0.1);
-    border-color: rgba(139, 180, 45, 0.3);
+    background: rgba(139, 180, 45, 0.12);
     color: #5d7a1d;
     text-transform: lowercase;
 }
@@ -762,10 +1045,9 @@ kbd {
 }
 
 .picker-intro {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-green);
-    border-radius: 0 var(--radius) var(--radius) 0;
+    background: rgba(139, 180, 45, 0.1);
+    border: none;
+    border-radius: var(--radius);
     padding: 14px 16px;
     margin: 16px 0 6px;
 }
@@ -895,10 +1177,10 @@ kbd {
     width: 100%;
     max-width: 380px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 20px;
-    box-shadow: 0 20px 50px -12px rgba(51, 51, 51, 0.4);
+    border: none;
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    box-shadow: var(--shadow-lg);
 }
 
 .confirm-modal-message {
@@ -928,11 +1210,10 @@ kbd {
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-orange);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    padding: 12px 14px;
+    background: rgba(255, 165, 0, 0.11);
+    border: none;
+    border-radius: var(--radius);
+    padding: 14px 16px;
     margin: 16px 0 4px;
     font-size: 15px;
 }
@@ -976,10 +1257,9 @@ kbd {
     gap: 14px;
     padding: 14px 16px;
     margin: 16px 0 4px;
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-blue);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: var(--color-surface);
+    border: none;
+    border-radius: var(--radius);
+    background: rgba(2, 115, 190, 0.07);
     color: var(--color-text);
     text-decoration: none;
 }
@@ -1042,16 +1322,18 @@ kbd {
    you work through the queue rather than becoming permanent furniture.
    ======================================================================== */
 
+/* Banners are soft tinted sheets in the color that owns the message --
+   fuscia here for review -- rather than the old white box with a
+   colored bar down its left edge, which is what read as 2012. */
 .review-banner {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 14px;
+    padding: 14px 16px;
     margin: 14px 0 0;
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-fuscia);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: var(--color-surface);
+    border: none;
+    border-radius: var(--radius);
+    background: rgba(233, 5, 85, 0.07);
     color: var(--color-text);
     text-decoration: none;
     font-size: 14.5px;
@@ -1301,9 +1583,9 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     left: 0;
     width: min(360px, calc(100vw - 32px));
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
     padding: 12px;
 }
 
@@ -1445,7 +1727,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 [data-mapview] .card-actions { margin-top: 12px; }
 [data-mapview] .badges { margin: 10px 0 12px; }
 
-.app-header { padding-top: calc(20px + var(--safe-top)); padding-bottom: 20px; }
+.app-header { padding-top: calc(16px + var(--safe-top)); padding-bottom: 16px; }
 
 .review-banner { margin: 18px 0 6px; padding: 14px 16px; }
 
@@ -1470,10 +1752,9 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 .your-note {
     margin: 12px 0;
-    padding: 12px 14px;
-    border-left: 3px solid var(--color-brand-orange);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: var(--color-surface-sunken);
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    background: rgba(255, 165, 0, 0.09);
     font-size: 15px;
     line-height: 1.55;
 }
@@ -1504,12 +1785,326 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    Google's name" button does not crowd the badges above it. */
 .adopt-name-form { margin: 0 0 12px; }
 
+/* Every Google-detail block (About, Rating, Restroom, Website...) lives
+   inside this wrapper, which is what gives the whole section breathing
+   room above and below -- clear of the badges row before it and the
+   Open in Maps button after it -- rather than every field only spacing
+   itself off from its neighbor. */
+/* Option B: the story sits under a hairline that closes the card's
+   header zone (address + facts strip + badges) */
+.google-details {
+    margin: 16px 0 20px;
+    border-top: 1px solid rgba(222, 222, 222, 0.5);
+    padding-top: 14px;
+}
+
+/* Empty when a place has no Google details at all -- collapse entirely
+   so an unenriched card doesn't end on a stray hairline */
+.google-details:empty { display: none; }
+
+/* The facts strip: rating, type, price, restroom as one chip row under
+   the address (the Option B header), replacing the old ladder of
+   separate labeled sections */
+.facts-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 12px;
+}
+
+.facts-strip:empty { display: none; }
+
+/* The consolidated long tail -- hours, amenities, parking, payment,
+   company info -- as one inset tinted panel at the card's foot, two
+   columns where there is room */
+.detail-foot {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px 32px;
+    background: var(--color-surface-sunken);
+    border-radius: var(--radius);
+    padding: 4px 16px 14px;
+    margin-top: 18px;
+}
+
+@media (min-width: 560px) {
+    .detail-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
+/* ================================================
+     Option A: the open listing page
+
+     The standalone place page (body.page-place) drops the card box
+     entirely -- content flows on the same white sheet the page title
+     starts, separated by hairlines, with the action row up top. Search
+     results and the tag page keep their cards; a scrolling list needs
+     the separation this page doesn't.
+   ================================================ */
+
+/* Continue the heading's white sheet through the whole page, using the
+   same full-bleed box-shadow + clip-path trick */
+.page-place main.wrap {
+    background: var(--color-surface);
+    box-shadow: 0 0 0 100vmax var(--color-surface);
+    clip-path: inset(0 -100vmax);
+    padding-bottom: 48px;
+}
+
+.page-place .card {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    margin-bottom: 0;
+}
+
+/* The foot flattens from an inset tinted panel to columns behind a
+   hairline, matching the open-page look */
+.page-place .detail-foot {
+    background: transparent;
+    border-radius: 0;
+    border-top: 1px solid rgba(222, 222, 222, 0.5);
+    padding: 4px 0 0;
+}
+
+/* Actions close the page: doing buttons (Open in Maps, Mark visited)
+   left, Add tags alone on the right */
+.page-place .card-actions { margin-top: 22px; }
+.page-place .action-tags { margin-left: auto; }
+
+/* One shared "section label" style for every heading _google_details.html
+   prints. This is a class, not a bare h2 rule, on purpose: the place's
+   own name is also an h2 (.card h3 on a result card, but a literal
+   <h2>{{ place.name }}</h2> on the tag page), and .tag-subject h2 already
+   claims that element at the same specificity as any plain "h2 inside a
+   card" rule, so this class is what actually wins regardless of which
+   page it renders on. */
+h2.detail-label {
+    margin: 16px 0 6px;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.google-details h2.detail-label:first-child { margin-top: 0; }
+
+/* Breathing room between the white page-heading sheet and whatever the
+   page opens with -- without it, a card's top edge sat flush against
+   the heading band */
+main.wrap { padding-top: 18px; }
+
+/* ================================================
+     Clamped long-form text
+
+     Notes and descriptions collapse to their first few lines with a
+     Show more chevron instead of ever being hard-truncated -- the full
+     text is always in the page, and app.js only reveals the toggle
+     when the text genuinely overflows the clamp.
+   ================================================ */
+
+.clamp-block:not(.is-open) .clamp-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.clamp-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 6px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-brand-blue);
+    cursor: pointer;
+}
+
+.clamp-toggle .chevron {
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform .15s ease;
+}
+
+.clamp-block.is-open .chevron {
+    transform: rotate(-135deg) translateY(-2px);
+}
+
 /* Google's own "About" summary, styled like your own note so the two
    read as siblings rather than one looking like an afterthought. */
 .google-description {
     font-size: 14px;
-    margin: 0 0 10px;
+    margin: 0 0 4px;
     color: var(--color-text);
+}
+
+/* An AI-researched guess must never carry the same visual weight as a
+   Google-confirmed fact -- dashed border and muted color are the same
+   "this is a guess, not a decision" language the suggestion chips
+   already use elsewhere in the app. */
+.google-description.is-ai-guess {
+    padding: 8px 10px;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius);
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.ai-flag {
+    display: inline-block;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: var(--font-weight-bolder);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-brand-fuscia);
+    vertical-align: middle;
+}
+
+/* A short Google fact rendered as a chip -- price, phone, website, an
+   hour, a confirmed amenity -- rather than a line of body text, so this
+   whole section reads as one consistent family of small pills. */
+.badge.fact {
+    font-size: 13px;
+    padding: 4px 11px;
+    margin: 0 4px 4px 0;
+}
+
+/* "My brand green" for the $ signs themselves, per Annie -- the chip
+   stays on the neutral .badge background, only the digits/symbols pick
+   up the brand color. */
+.badge.price-fact {
+    color: var(--color-brand-green);
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: 0.03em;
+}
+
+/* One shared three-state chip style -- Restroom's own heading and every
+   plain amenity fact (serves coffee, dine-in, wheelchair access...) use
+   this same is-yes/is-no/is-unknown language, so "we don't know" always
+   reads the same way regardless of which fact it's attached to. */
+.badge.state-fact.is-yes,
+.badge.amenity {
+    background: rgba(139, 180, 45, 0.14);
+    color: #5d7a1d;
+}
+
+.badge.state-fact.is-no {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+}
+
+/* Google was asked and does not know -- distinct from a confirmed no,
+   and (until an AI guess fills it in) distinct from "yes" too. Dashed
+   and italic is the same "unresolved" language used everywhere else. */
+.badge.state-fact.is-unknown {
+    background: var(--color-surface-sunken);
+    border-color: var(--color-border);
+    border-style: dashed;
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+/* Same dashed "unconfirmed" language as .is-ai-guess above, applied to a
+   chip instead of a paragraph -- this only ever fires for restroom, the
+   one fact the (future) Haiku research step is allowed to answer. */
+.badge.state-fact.is-guess {
+    border-style: dashed;
+    font-style: normal;
+}
+
+/* Closed reads as a warning; operational is unremarkable and gets no
+   special color at all, since it's the expected default. */
+.badge.status-fact.is-closed {
+    background: rgba(233, 5, 85, 0.09);
+    color: var(--color-brand-fuscia);
+}
+
+/* Website and phone are plain text/links, not chips -- a URL and a phone
+   number are already scannable on their own and don't need a pill. */
+.google-fact {
+    font-size: 14px;
+    margin: 0 0 4px;
+}
+
+/* Plain rows, no bullet dots -- the fixed-width day column below is all
+   the structure the list needs, and browser bullets read dated. */
+.hours-list {
+    font-size: 13px;
+    color: var(--color-text);
+    margin: 0 0 4px;
+    padding-left: 0;
+    list-style: none;
+}
+
+.hours-list li { margin-bottom: 3px; }
+
+/* A fixed width on the day label is what actually lines the times up --
+   "Mon:" and "Wed:" are the same character count but not the same pixel
+   width in a proportional font, so the colon alone would not do it. */
+.hours-day {
+    display: inline-block;
+    width: 34px;
+    font-weight: var(--font-weight-bold);
+}
+
+.amenity-list {
+    font-size: 14px;
+    color: var(--color-text);
+    margin: 0 0 4px;
+    padding-left: 0;
+    list-style: none;
+}
+
+.amenity-list li { margin-bottom: 3px; }
+
+.amenity-state.is-yes { color: #5d7a1d; font-weight: var(--font-weight-bold); }
+.amenity-state.is-no { color: var(--color-text-muted); }
+.amenity-state.is-unknown { color: var(--color-text-muted); font-style: italic; }
+
+.badge.rating-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: var(--font-weight-bold);
+}
+
+/* The star row: two identical five-star strings stacked on top of each
+   other. The back copy is light gray (the unfilled track); the front
+   copy is brand orange, clipped to --fill (the rating as a % of 5) so
+   only that much of it shows -- the classic proportional-star technique,
+   good for a fractional rating like 4.8 without needing five separate
+   icon states. */
+.star-rating {
+    position: relative;
+    display: inline-block;
+    font-size: 14px;
+    line-height: 1;
+    letter-spacing: 1px;
+}
+
+.star-rating-track { color: var(--color-border); }
+
+.star-rating-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--fill);
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--color-brand-orange);
 }
 
 .name-field { flex: 1 1 220px; }
@@ -1664,13 +2259,12 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .closed-banner {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 14px;
+    padding: 14px 16px;
     margin: 14px 0 0;
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-orange);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: var(--color-surface);
+    border: none;
+    border-radius: var(--radius);
+    background: rgba(255, 165, 0, 0.11);
     color: var(--color-text);
     text-decoration: none;
     font-size: 14.5px;
@@ -1749,15 +2343,9 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    needs attention is visible from every screen.
    ======================================================================== */
 
-.app-header {
-    background: var(--color-text);
-    color: #fff;
-    padding: calc(14px + var(--safe-top)) 0 0;
-}
-
 .header-inner {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 20px;
     flex-wrap: wrap;
@@ -1767,23 +2355,22 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     display: flex;
     align-items: center;
     gap: 10px;
-    color: #fff;
+    color: var(--color-text);
     text-decoration: none;
-    padding-bottom: 12px;
 }
 
-.brand-mark { font-size: 26px; line-height: 1; }
 .brand-text { display: flex; flex-direction: column; }
 
 .brand-name {
     font-size: 18px;
-    letter-spacing: 0.01em;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: -0.01em;
     line-height: 1.2;
 }
 
 .brand-sub {
     font-size: 12.5px;
-    color: #a9b0b8;
+    color: var(--color-text-muted);
     margin-top: 1px;
 }
 
@@ -1803,6 +2390,10 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 .topnav::-webkit-scrollbar { display: none; }
 
+/* Quiet pills on the light ground. Muted at rest, dark on hover, and
+   the active section wears a soft blue fill -- the same soft-tint
+   language the badges and banners now use, instead of the old pink
+   underline riding the dark band. */
 .topnav > a,
 .topnav summary {
     position: relative;
@@ -1810,17 +2401,16 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     align-items: center;
     gap: 7px;
     flex: 0 0 auto;
-    padding: 12px 14px 14px;
-    color: var(--color-brand-fuscia-tint);
+    padding: 9px 15px;
+    border-radius: 999px;
+    color: var(--color-text-muted);
     text-decoration: none;
     font-size: 14.5px;
+    font-weight: var(--font-weight-bold);
     white-space: nowrap;
     cursor: pointer;
     list-style: none;
-
-    /* The active marker sits on this, so it needs somewhere to land */
-    border-bottom: 3px solid transparent;
-    transition: color .15s ease, border-color .15s ease;
+    transition: color .15s ease, background-color .15s ease;
 }
 
 .topnav summary::-webkit-details-marker { display: none; }
@@ -1829,17 +2419,14 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .topnav > a:focus-visible,
 .topnav summary:hover,
 .topnav summary:focus-visible {
-    color: #fff;
-    border-bottom-color: var(--color-brand-fuscia-tint);
+    color: var(--color-text);
+    background: var(--color-surface-sunken);
 }
 
-/* White text on the active item, with the brand fuscia carrying the mark.
-   Fuscia as text on this ground measures 2.8:1, so it marks rather than
-   labels. */
 .topnav > a.is-active,
 .nav-manage.is-active > summary {
-    color: #fff;
-    border-bottom-color: var(--color-brand-fuscia);
+    color: var(--color-brand-blue);
+    background: rgba(2, 115, 190, 0.09);
 }
 
 /* A count only appears when there is something to count, so it always
@@ -1863,11 +2450,38 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
      The page title, now out of the dark bar
    ================================================ */
 
-.page-heading { padding: 26px 0 2px; }
+/* Longhand on purpose: this element is always class="wrap page-heading"
+   (see base.html), and .wrap already owns the page's horizontal margin
+   (16px each side) that every other section on the page also uses. A
+   shorthand `padding: ... 20px` here would set all four sides at once
+   and silently override .wrap's left/right values -- which is exactly
+   what put the H1 4px out of alignment with the search box, chips, and
+   every card below it. Touching only top/bottom leaves .wrap's
+   horizontal padding as the single source of truth, so this section can
+   never drift out of alignment with the rest of the page again. */
+.page-heading {
+    padding-top: 30px;
+    padding-bottom: 18px;
+
+    /* The old layout stacked three bands at the top of every page: the
+       dark header, a gray strip holding the H1, then a white strip
+       holding the search form. The striping is what made the whole app
+       read as dated. This paints the H1's row white edge-to-edge (the
+       box-shadow projects the background past the 720px wrap to the
+       viewport edges; the clip-path crops the vertical spillover -- the
+       same full-bleed trick the other Annielytics apps use for their
+       header bands), so the heading and whatever content strip follows
+       it read as one continuous sheet under the dark header. */
+    background: var(--color-surface);
+    box-shadow: 0 0 0 100vmax var(--color-surface);
+    clip-path: inset(0 -100vmax);
+}
 
 .page-heading h1 {
     margin: 0;
     font-size: clamp(24px, 4.5vw, 32px);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.015em;
     line-height: 1.15;
     color: var(--color-text);
 }
@@ -1881,7 +2495,7 @@ body { padding-bottom: 48px; }
 
 @media (max-width: 700px) {
     .header-inner { gap: 0; }
-    .brand { padding-bottom: 10px; }
+    .brand { padding-bottom: 8px; }
     .brand-name { font-size: 16px; }
     .brand-sub { display: none; }
 
@@ -1891,8 +2505,11 @@ body { padding-bottom: 48px; }
         padding-bottom: var(--safe-bottom);
     }
 
-    .topnav a { padding: 10px 12px 12px; font-size: 14px; }
-    .page-heading { padding: 20px 0 2px; }
+    .topnav a { padding: 8px 13px; font-size: 14px; }
+    /* Same longhand rule as the base .page-heading rule above -- only
+       the vertical spacing changes at this width, horizontal alignment
+       still comes from .wrap. */
+    .page-heading { padding-top: 20px; padding-bottom: 2px; }
 }
 
 
@@ -1947,9 +2564,9 @@ body { padding-bottom: 48px; }
     z-index: 60;
     width: min(320px, calc(100vw - 32px));
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
     padding: 6px;
 }
 

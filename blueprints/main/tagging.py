@@ -36,13 +36,14 @@ def dashboard():
     queue = [
         dict(row) for row in conn.execute(
             """
-            SELECT p.id, p.name, p.note, p.media_kind,
+            SELECT p.id, p.slug, p.name, p.note, p.media_kind,
                    (SELECT GROUP_CONCAT(l.name, ' | ')
                       FROM place_lists pl JOIN lists l ON l.id = pl.list_id
-                     WHERE pl.place_id = p.id) AS list_names
+                     WHERE pl.place_id = p.id AND l.archived = 0) AS list_names
               FROM places p
              WHERE NOT EXISTS (SELECT 1 FROM place_tags pt
                                 WHERE pt.place_id = p.id)
+               AND p.excluded = 0
                AND EXISTS (SELECT 1 FROM place_lists pl
                              JOIN lists l ON l.id = pl.list_id
                             WHERE pl.place_id = p.id AND l.archived = 0)
@@ -87,36 +88,50 @@ def dashboard():
     )
 
 
-@tagging_bp.route("/tags/place/<int:place_id>/")
-def tag_place(place_id):
+@tagging_bp.route("/tags/place/<slug>/")
+def tag_place(slug):
     """
     The tagging screen for one place, with suggestions surfaced first.
 
+    Addressed by its keyword slug rather than a numeric id, so the URL
+    itself names the place. See services/slugs.py for how the slug is
+    assigned.
+
     Args:
-        place_id (int): The place row id
+        slug (str): The place's keyword slug
 
     Returns:
         str: Rendered HTML, or a redirect when the place is gone
     """
     conn = get_db()
 
-    row = conn.execute("SELECT * FROM places WHERE id = ?", (place_id,)).fetchone()
+    row = conn.execute("SELECT * FROM places WHERE slug = ?", (slug,)).fetchone()
     if not row:
         return redirect(url_for("tagging.dashboard"))
 
     place = dict(row)
+    place_id = place["id"]
+    # Only the lists you kept, matching what /lists/ shows as approved. A
+    # list you excluded there should never surface by name again -- the
+    # list editor further down still shows it (muted) since removing a
+    # place from a hidden list is a real action, but this badge row is
+    # read-only status and has no business naming a list you hid.
     place["lists"] = [
         r["name"] for r in conn.execute(
             "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
-            " WHERE pl.place_id = ?", (place_id,)
+            " WHERE pl.place_id = ? AND l.archived = 0", (place_id,)
         )
     ]
 
-    # The next place with no tags, so you can work straight down the pile
+    # The next place with no tags, so you can work straight down the pile.
+    # Never one you already removed -- that is what put you in a loop
+    # between two closed places, since each one's "next" pointed at the
+    # other and neither could ever leave the untagged pile by being tagged.
     next_row = conn.execute(
         """
-        SELECT p.id FROM places p
+        SELECT p.id, p.slug FROM places p
          WHERE NOT EXISTS (SELECT 1 FROM place_tags pt WHERE pt.place_id = p.id)
+           AND p.excluded = 0
            AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
                         WHERE pl.place_id = p.id AND l.archived = 0)
            AND p.id != ?
@@ -131,7 +146,7 @@ def tag_place(place_id):
         groups=tags.grouped_tags(conn, place_id),
         suggestions=suggest.suggest_for_place(conn, place),
         applied=tags.tags_for_place(conn, place_id),
-        next_id=next_row["id"] if next_row else None,
+        next_slug=next_row["slug"] if next_row else None,
         progress=tags.tagging_progress(conn),
     )
 
@@ -372,8 +387,29 @@ def map_view():
 
     exclude = [e for e in request.args.getlist("exclude") if e]
 
-    places = mapview.filtered_places(conn, list_ids, tag_slugs, query,
-                                     show_excluded)
+    # The same Include filters the card view offers, so the two screens
+    # are two renderings of one filtered collection
+    has_media = request.args.get("media") == "1"
+    unvisited = request.args.get("unvisited") == "1"
+    hits_only = request.args.get("hits") == "1"
+    include_free = request.args.get("include_free") == "1"
+
+    def parsed_price_bound(name):
+        raw = request.args.get(name)
+        if raw and raw.isdigit() and 1 <= int(raw) <= 4:
+            return int(raw)
+        return None
+
+    price_min = parsed_price_bound("price_min")
+    price_max = parsed_price_bound("price_max")
+
+    places = mapview.filtered_places(
+        conn, list_ids, tag_slugs, query, show_excluded,
+        has_media=has_media, unvisited_only=unvisited,
+        min_lists=3 if hits_only else 1,
+        price_level_min=price_min, price_level_max=price_max,
+        include_free=include_free,
+    )
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
 
@@ -400,6 +436,12 @@ def map_view():
         selected_tags=tag_slugs,
         query=query or "",
         show_excluded=show_excluded,
+        has_media=has_media,
+        unvisited=unvisited,
+        hits_only=hits_only,
+        price_min=price_min,
+        price_max=price_max,
+        include_free=include_free,
     )
 
 

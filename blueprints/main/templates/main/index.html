@@ -1,6 +1,11 @@
 {% extends "main/base.html" %}
 
-{% block title %}Search · Treks and the City{% endblock %}
+{% block title %}Card View · Treks and the City{% endblock %}
+{# The base template's default H1 is the brand name, which printed
+   "Treks and the City" twice in a row here -- once in the header,
+   again as the page title directly beneath it. The page names itself
+   to match its nav item instead. #}
+{% block heading %}Card View{% endblock %}
 
 {% block content %}
 <form class="search-form" method="get" action="{{ url_for('main.index') }}" data-search-form>
@@ -21,54 +26,207 @@
             <button class="search-button" type="submit">Go</button>
         </div>
 
-        {# Chip state lives in hidden fields so the whole thing is one GET #}
-        <input type="hidden" name="media" value="{{ '1' if has_media else '' }}">
-        <input type="hidden" name="unvisited" value="{{ '1' if unvisited else '' }}">
-        <input type="hidden" name="hits" value="{{ '1' if hits_only else '' }}">
-        <input type="hidden" name="near" value="{{ '1' if near_me else '' }}">
         <input type="hidden" name="lat" value="{{ request.args.get('lat', '') }}">
         <input type="hidden" name="lng" value="{{ request.args.get('lng', '') }}">
+        <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
+        <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
 
-        <div class="chips">
-            <button type="button"
-                    class="chip {{ 'is-active-green' if near_me else '' }}"
-                    data-toggle="near"
-                    data-tip="Sorts by real distance from where you are standing. Needs location permission, and only works for places with confirmed coordinates.">Near me now</button>
+        {# The full vocabulary lives in one dropdown with three tabs --
+           Lists, Tags, and Other (the on/off filters plus cost) -- and
+           only the ACTIVE filters stay out here as removable chips, the
+           same model the map screen uses. fp is the full current filter
+           state; each removal chip rebuilds the URL from it minus
+           itself, so clearing one filter never disturbs the rest. #}
+        {% set price_active = price_min or price_max or include_free %}
+        {% set active_count = selected_tags|length + selected_lists|length
+             + (1 if near_me else 0) + (1 if has_media else 0)
+             + (1 if unvisited else 0) + (1 if hits_only else 0)
+             + (1 if price_active else 0) %}
+        {% set fp = {'q': query or none,
+                     'tag': selected_tags, 'list': selected_lists,
+                     'media': '1' if has_media else none,
+                     'unvisited': '1' if unvisited else none,
+                     'hits': '1' if hits_only else none,
+                     'near': '1' if near_me else none,
+                     'lat': request.args.get('lat') if near_me else none,
+                     'lng': request.args.get('lng') if near_me else none,
+                     'price_min': price_min or none,
+                     'price_max': price_max or none,
+                     'include_free': '1' if include_free else none} %}
 
-            <button type="button"
-                    class="chip {{ 'is-active' if has_media else '' }}"
-                    data-toggle="media"
-                    data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">From a reel or video</button>
+        <div class="filter-bar">
+            <details class="filter-dropdown" data-filter-dropdown>
+                <summary>
+                    {%- if active_count -%}
+                    {{ active_count }} filter{{ '' if active_count == 1 else 's' }}
+                    {%- else -%}
+                    Filters
+                    {%- endif -%}
+                </summary>
 
-            <button type="button"
-                    class="chip {{ 'is-active' if unvisited else '' }}"
-                    data-toggle="unvisited"
-                    data-tip="Only places with no visit logged, so the ones you saved and never got to.">Never been</button>
+                <div class="dropdown-panel">
+                    <div class="filter-tabs" role="tablist">
+                        <button type="button" class="filter-tab is-active"
+                                data-filter-tab="lists">Lists</button>
+                        <button type="button" class="filter-tab"
+                                data-filter-tab="tags">Tags</button>
+                        <button type="button" class="filter-tab"
+                                data-filter-tab="other">Other</button>
+                    </div>
 
-            <button type="button"
-                    class="chip {{ 'is-active' if hits_only else '' }}"
-                    data-tip="Places sitting on three or more of your lists. You saved them repeatedly without noticing."
-                    data-toggle="hits">Greatest hits</button>
+                    <input type="search" class="search-input dropdown-search"
+                           placeholder="filter this list" autocomplete="off"
+                           data-dropdown-search>
 
-            {% for group in tag_groups %}{% for tag in group.tags %}
-            {% if tag.place_count %}
-            <a class="chip {{ 'is-active-green' if tag.slug in selected_tags else '' }}"
-               href="{{ url_for('main.index', q=query,
-                                tag=(selected_tags | reject('equalto', tag.slug) | list)
-                                    if tag.slug in selected_tags
-                                    else (selected_tags + [tag.slug])) }}">
-                {{ tag.name }}
-            </a>
-            {% endif %}
-            {% endfor %}{% endfor %}
+                    <div class="dropdown-scroll">
+                        <div data-filter-pane="lists">
+                            {% for lst in lists %}
+                            <label class="dropdown-row" data-label="{{ lst.name }}">
+                                <input type="checkbox" name="list" value="{{ lst.id }}"
+                                       {{ 'checked' if lst.id in selected_lists else '' }}>
+                                <span>{{ lst.name }}</span>
+                                <span class="dropdown-count">{{ lst.place_count }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
 
-            {% for lst in lists %}
-            <a class="chip {{ 'is-active' if lst.id in selected_lists else '' }}"
-               href="{{ url_for('main.index', q=query, list=lst.id) }}">
-                {{ lst.name }} ({{ lst.place_count }})
+                        <div data-filter-pane="tags" hidden>
+                            {% for group in tag_groups %}
+                            {% set shown = [] %}
+                            {% for tag in group.tags %}
+                            {% if tag.place_count or tag.slug in selected_tags %}
+                            {% set _ = shown.append(tag) %}{% endif %}
+                            {% endfor %}
+                            {% if shown %}
+                            <p class="dropdown-group">{{ group.name }}</p>
+                            {% for tag in shown %}
+                            <label class="dropdown-row" data-label="{{ tag.name }}">
+                                <input type="checkbox" name="tag" value="{{ tag.slug }}"
+                                       {{ 'checked' if tag.slug in selected_tags else '' }}>
+                                <span>{{ tag.name }}</span>
+                                <span class="dropdown-count">{{ tag.place_count }}</span>
+                            </label>
+                            {% endfor %}
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <div data-filter-pane="other" hidden>
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Sorts by real distance from where you are standing. Needs location permission, and only works for places with confirmed coordinates.">
+                                <input type="checkbox" name="near" value="1" data-near-checkbox
+                                       {{ 'checked' if near_me else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Near me now</span>
+                            </label>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">
+                                <input type="checkbox" name="media" value="1"
+                                       {{ 'checked' if has_media else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">From a reel or video</span>
+                            </label>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Only places with no visit logged, so the ones you saved and never got to.">
+                                <input type="checkbox" name="unvisited" value="1"
+                                       {{ 'checked' if unvisited else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Never been</span>
+                            </label>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Places sitting on three or more of your lists. You saved them repeatedly without noticing.">
+                                <input type="checkbox" name="hits" value="1"
+                                       {{ 'checked' if hits_only else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Greatest hits</span>
+                            </label>
+
+                            <p class="dropdown-group"
+                               data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, flagged unverified, since not knowing isn't the same as being out of range.">Cost</p>
+
+                            <div class="price-filter">
+                                <div class="price-slider" data-price-slider
+                                     data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
+                                    <div class="price-slider-track"></div>
+                                    <div class="price-slider-range" data-price-range></div>
+                                    <button type="button" class="price-slider-handle" data-handle="min"
+                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                            aria-label="Minimum price"></button>
+                                    <button type="button" class="price-slider-handle" data-handle="max"
+                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                            aria-label="Maximum price"></button>
+                                </div>
+                                <div class="price-slider-ticks" aria-hidden="true">
+                                    <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
+                                </div>
+
+                                <label class="toggle-switch price-free-toggle">
+                                    <input type="checkbox" name="include_free" value="1"
+                                           {{ 'checked' if include_free else '' }}>
+                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                    <span class="toggle-switch-label">Include free</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dropdown-actions">
+                        <button class="action primary" type="submit">Apply</button>
+                        <a class="action" href="{{ url_for('main.index', q=query or none) }}">Clear all</a>
+                    </div>
+                </div>
+            </details>
+        </div>
+
+        {% if active_count %}
+        <div class="chips active-filters">
+            {% for tag in tag_groups | map(attribute='tags') | sum(start=[])
+                          if tag.slug in selected_tags %}
+            <a class="chip is-active-green"
+               data-tip="Tag. Click to stop filtering by {{ tag.name }}."
+               href="{{ url_for('main.index', **dict(fp, tag=selected_tags | reject('equalto', tag.slug) | list)) }}">
+                {{ tag.name }} &times;
             </a>
             {% endfor %}
+
+            {% for lst in lists if lst.id in selected_lists %}
+            <a class="chip is-active"
+               data-tip="Saved list. Click to stop filtering by {{ lst.name }}."
+               href="{{ url_for('main.index', **dict(fp, list=selected_lists | reject('equalto', lst.id) | list)) }}">
+                {{ lst.name }} &times;
+            </a>
+            {% endfor %}
+
+            {% if near_me %}
+            <a class="chip is-active"
+               href="{{ url_for('main.index', **dict(fp, near=none, lat=none, lng=none)) }}">near me now &times;</a>
+            {% endif %}
+            {% if has_media %}
+            <a class="chip is-active"
+               href="{{ url_for('main.index', **dict(fp, media=none)) }}">from a reel or video &times;</a>
+            {% endif %}
+            {% if unvisited %}
+            <a class="chip is-active"
+               href="{{ url_for('main.index', **dict(fp, unvisited=none)) }}">never been &times;</a>
+            {% endif %}
+            {% if hits_only %}
+            <a class="chip is-active"
+               href="{{ url_for('main.index', **dict(fp, hits=none)) }}">greatest hits &times;</a>
+            {% endif %}
+            {% if price_active %}
+            <a class="chip is-active"
+               href="{{ url_for('main.index', **dict(fp, price_min=none, price_max=none, include_free=none)) }}">
+                {{ 'free' if include_free else '' }}{{ ' + ' if include_free and (price_min or price_max) else '' -}}
+                {%- if price_min or price_max -%}
+                {{ '$' * (price_min or 1) }}&ndash;{{ '$' * (price_max or 4) }}
+                {%- endif %} &times;
+            </a>
+            {% endif %}
         </div>
+        {% endif %}
     </div>
 </form>
 
@@ -91,61 +249,7 @@
         </p>
 
         {% for place in results %}
-        <article class="card">
-            <h3>{{ place.name }}</h3>
-            {% if place.address %}
-            <p class="card-address">{{ place.address }}</p>
-            {% endif %}
-            <p class="why">{{ place.why }}</p>
-
-            <div class="badges">
-                {% for name in place.lists %}
-                <span class="badge list">{{ name }}</span>
-                {% endfor %}
-
-                {% for name in place.hidden_lists %}
-                <span class="badge list is-hidden-list"
-                      data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
-                {% endfor %}
-
-                {% for src in place.note|media_sources %}
-                <span class="badge media source">{{ src.kind|media_label }}</span>
-                {% endfor %}
-
-                {% if place.visit_count %}
-                <span class="badge visited">visited</span>
-                {% endif %}
-
-                {% if place.list_count and place.list_count > 2 %}
-                <span class="badge">on {{ place.list_count }} lists</span>
-                {% endif %}
-
-                {% for tag in place.tags %}
-                <span class="badge tag">{{ tag }}</span>
-                {% endfor %}
-            </div>
-
-            {% if place.note %}
-            <p class="note">{{ place.note|truncate(220)|linkify }}</p>
-            {% endif %}
-
-            <div class="card-actions">
-                {% set link = maps_link(place) %}
-                {% if link %}
-                <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
-                {% endif %}
-
-                {% if place.media_url %}
-                <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
-                {% endif %}
-
-                {% if not place.visit_count %}
-                <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
-                    <button class="action" type="submit">Mark visited</button>
-                </form>
-                {% endif %}
-            </div>
-        </article>
+        {% include "main/_place_card.html" %}
         {% else %}
         <div class="empty">
             <div class="big">&#129301;</div>

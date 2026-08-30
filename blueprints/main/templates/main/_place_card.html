@@ -1,0 +1,90 @@
+{# One place's card: name, address, badges, Google details, and the
+   action row. Shared by the search-result list (index.html, one per
+   result) and the standalone listing page (place.html, exactly one) so
+   they read identically wherever you land. The name links to that
+   standalone page, so a card in search results is also how you reach a
+   place's own permanent URL.
+
+   Long notes and descriptions are never truncated -- they clamp to a
+   few lines with a Show more chevron (see _google_details.html), so the
+   full text is always one tap away on every surface.
+
+   show_title is only set to false by place.html, which already has the
+   place's name as the page's own h1 -- without this the name would print
+   twice on that one page. The search-result loop never sets it, so every
+   card there keeps its name.
+
+   actions_top (also place.html only) moves the action row up under the
+   badges -- the Option A open-page layout puts what you can DO before
+   the reading material, while a result card in a list keeps actions at
+   the bottom where a scanning thumb expects them. #}
+{% macro actions() %}
+<div class="card-actions">
+    {% set link = maps_link(place) %}
+    {% if link %}
+    <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+    {% endif %}
+
+    {% if place.media_url %}
+    <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
+    {% endif %}
+
+    {% if not place.visit_count %}
+    <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
+        <button class="action" type="submit">Mark visited</button>
+    </form>
+    {% endif %}
+
+    {# Last in the row on purpose: the listing page pushes this one to
+       the far right (.page-place .action-tags), away from the doing
+       buttons on the left #}
+    <a class="action action-tags" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
+       data-tip="Opens the tagging screen for this place.">Add tags</a>
+</div>
+{% endmacro %}
+<article class="card">
+    {% if show_title|default(true) %}
+    <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
+    {% endif %}
+    {% if place.address %}
+    <p class="card-address">{{ place.address }}</p>
+    {% endif %}
+
+    {# Option B header: address, then the facts strip, then the badges.
+       `google` is set here once and _google_details.html re-derives its
+       own copy below -- the filter is cheap and both read one source. #}
+    {% set google = place|google_details %}
+    {% include "main/_place_facts.html" %}
+
+    <div class="badges">
+        {# Only lists you kept. A list you excluded is never named again
+           anywhere read-only like this badge row -- the list editor
+           further down is the one place a hidden list still appears,
+           since removing a place from it is a real action. #}
+        {% for name in place.lists %}
+        <span class="badge list">{{ name }}</span>
+        {% endfor %}
+
+        {% for src in place.note|media_sources %}
+        <span class="badge media source">{{ src.kind|media_label }}</span>
+        {% endfor %}
+
+        {% if place.visit_count %}
+        <span class="badge visited">visited</span>
+        {% endif %}
+
+        {% if place.list_count and place.list_count > 2 %}
+        <span class="badge">on {{ place.list_count }} lists</span>
+        {% endif %}
+
+        {% for tag in place.tags %}
+        <span class="badge tag">{{ tag }}</span>
+        {% endfor %}
+    </div>
+
+    {% if actions_top|default(false) %}{{ actions() }}{% endif %}
+
+    {% include "main/_google_details.html" %}
+
+    {% if not actions_top|default(false) %}{{ actions() }}{% endif %}
+</article>

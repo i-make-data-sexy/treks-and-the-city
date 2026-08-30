@@ -62,8 +62,26 @@ def create_app(config_class=None):
     register_maps_links(app)
     register_membership_helpers(app)
     register_text_filters(app)
+    register_google_details_filter(app)
 
     return app
+
+
+def register_google_details_filter(app):
+    """
+    Gives templates a filter that turns a place row's Google columns into
+    the display-ready blocks the shared _google_details.html partial
+    renders.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+    from services.google_details import display_fields
+
+    app.template_filter("google_details")(display_fields)
 
 
 def register_text_filters(app):
@@ -111,10 +129,14 @@ def register_text_filters(app):
 
             out.append(str(escape(value[cursor:match.start()])))
 
-            # Show a readable stub rather than a 90 character URL
+            # Show a readable stub rather than a 90 character URL. A short
+            # link keeps its whole path; a long one shows just its domain,
+            # since a label chopped mid-path with an ellipsis reads as a
+            # rendering bug rather than a choice. The href always carries
+            # the full URL either way.
             label = url.split("://", 1)[-1]
             if len(label) > 42:
-                label = label[:39] + "..."
+                label = label.split("/", 1)[0].removeprefix("www.")
 
             out.append(
                 '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'

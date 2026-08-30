@@ -1,0 +1,36 @@
+{# The Option B facts strip: rating, type, price, restroom (and a closed
+   warning when one applies) as one row of chips directly under the
+   address, replacing the old ladder of separate labeled sections. Shared
+   by the place card and the tag page. Expects `google` to be set by the
+   includer (place|google_details). #}
+<div class="facts-strip">
+    {% if google.rating_percent is not none %}
+    <span class="badge fact rating-fact">
+        <span class="star-rating" style="--fill: {{ google.rating_percent }}%"
+              role="img" aria-label="{{ google.rating_caption }} out of 5 stars">
+            <span class="star-rating-track" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+            <span class="star-rating-fill" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+        </span>
+        {{ google.rating_caption }}
+    </span>
+    {% endif %}
+
+    {% if google.type_label %}
+    <span class="badge fact">{{ google.type_label }}</span>
+    {% endif %}
+
+    {% if google.price_display %}
+    <span class="badge fact price-fact">{{ google.price_display }}</span>
+    {% endif %}
+
+    {% if google.restroom_state %}
+    <span class="badge fact state-fact is-{{ google.restroom_state }} {{ 'is-guess' if google.restroom_is_guess else '' }}"
+          {% if google.restroom_is_guess %}title="AI's best guess, unconfirmed"{% endif %}>
+        Restroom: {{ google.restroom_label }}
+    </span>
+    {% endif %}
+
+    {% if google.status_label %}
+    <span class="badge fact status-fact is-closed">{{ google.status_label }}</span>
+    {% endif %}
+</div>

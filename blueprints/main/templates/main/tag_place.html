@@ -13,12 +13,16 @@
     </div>
 
     <article class="card tag-subject">
-        <h2>{{ place.name }}</h2>
+        <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}"
+               data-tip="Opens this place's own listing page.">{{ place.name }}</a></h2>
         <p class="why">
             {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
             {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
         </p>
         {% if place.address %}<p class="card-address">{{ place.address }}</p>{% endif %}
+
+        {% set google = place|google_details %}
+        {% include "main/_place_facts.html" %}
 
         {% if place.resolved_name and place.resolved_name != place.name %}
         <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
@@ -29,15 +33,7 @@
         </form>
         {% endif %}
 
-        {% if place.description %}
-        <h2>About</h2>
-        <p class="google-description">{{ place.description }}</p>
-        {% endif %}
-
-        {% if place.note %}
-        <h2>Note</h2>
-        <p class="note">{{ place.note|linkify }}</p>
-        {% endif %}
+        {% include "main/_google_details.html" %}
 
         {% set link = maps_link(place) %}
         {% if link %}
@@ -115,8 +111,8 @@
     {% endfor %}
 
     <div class="tag-nav">
-        {% if next_id %}
-        <a class="action primary" href="{{ url_for('tagging.tag_place', place_id=next_id) }}"
+        {% if next_slug %}
+        <a class="action primary" href="{{ url_for('tagging.tag_place', slug=next_slug) }}"
            data-tip="Jumps to the next place with no tags yet. Keyboard shortcut: N.">
             Next untagged place
         </a>

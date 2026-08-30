@@ -69,10 +69,20 @@
           "name": "free"
         },
         {
-          "name": "cheap"
+          "name": "$",
+          "slug": "price-1"
         },
         {
-          "name": "fancy"
+          "name": "$$",
+          "slug": "price-2"
+        },
+        {
+          "name": "$$$",
+          "slug": "price-3"
+        },
+        {
+          "name": "$$$$",
+          "slug": "price-4"
         }
       ]
     },
@@ -89,6 +99,9 @@
         },
         {
           "name": "fave"
+        },
+        {
+          "name": "visited"
         },
         {
           "name": "historical"

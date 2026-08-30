@@ -155,8 +155,12 @@ def display_fields(place):
     is_ai_description = place.get("description_source") == "ai_inferred"
     description = (place.get("description") or "").strip() or None
 
-    status_label = BUSINESS_STATUS_LABELS.get(place.get("business_status"))
+    # Only the closed states earn a Status row. Operational is the
+    # expected default for nearly every place, so showing it added a
+    # whole section that said nothing (per Annie, removed 2026-08-30).
     status_is_closed = (place.get("business_status") or "").startswith("CLOSED")
+    status_label = (BUSINESS_STATUS_LABELS.get(place.get("business_status"))
+                    if status_is_closed else None)
 
     rating = place.get("rating")
     rating_count = place.get("rating_count")

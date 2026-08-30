@@ -268,20 +268,42 @@
      * uses), which kept handing 3-line text a "Show more" with nothing
      * behind it.
      */
-    function genuinely_clamped(block, text) {
-        // Both measurements happen in the SAME -webkit-box layout mode,
-        // with only the line count changed. Comparing the clamped height
-        // against normal block layout (the earlier approach) failed
-        // because the two modes render a couple of pixels apart even for
-        // one line of text, which handed every short paragraph a toggle.
-        text.style.webkitLineClamp = "999";
-        var full = text.getBoundingClientRect().height;
-        text.style.webkitLineClamp = "";
-        var clamped = text.getBoundingClientRect().height;
+    // The CSS clamp shows this many lines; only text with MORE earns a
+    // Show more toggle. Must match the -webkit-line-clamp value in
+    // app.css.
+    var CLAMP_LINES = 4;
 
-        // Anything real behind the clamp is a whole line (~20px); 8px
-        // forgives rounding without ever swallowing a hidden line
-        return full - clamped > 8;
+    function genuinely_clamped(block, text) {
+        // Count the text's real lines in plain block layout: height
+        // divided by line-height. Every earlier approach measured inside
+        // the clamp's own -webkit-box layout mode, whose height
+        // reporting is not trustworthy across browsers -- which is why
+        // one-line paragraphs kept earning toggles no tolerance could
+        // fix. Block layout has no such quirk: N lines is N times the
+        // line-height, in every browser.
+        var previousDisplay = text.style.display;
+        var previousClamp = text.style.webkitLineClamp;
+        var previousOverflow = text.style.overflow;
+
+        text.style.display = "block";
+        text.style.webkitLineClamp = "unset";
+        text.style.overflow = "visible";
+
+        var height = text.getBoundingClientRect().height;
+        var computed = getComputedStyle(text);
+        var lineHeight = parseFloat(computed.lineHeight);
+
+        if (!lineHeight || isNaN(lineHeight)) {
+            // line-height: normal computes to "normal" in some engines;
+            // 1.5x the font size matches the app's --line-height-normal
+            lineHeight = parseFloat(computed.fontSize) * 1.5;
+        }
+
+        text.style.display = previousDisplay;
+        text.style.webkitLineClamp = previousClamp;
+        text.style.overflow = previousOverflow;
+
+        return Math.round(height / lineHeight) > CLAMP_LINES;
     }
 
     /**

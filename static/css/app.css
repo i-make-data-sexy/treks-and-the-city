@@ -1580,14 +1580,18 @@ h2.detail-label {
     letter-spacing: 0.03em;
 }
 
-.badge.restroom-fact.is-yes,
+/* One shared three-state chip style -- Restroom's own heading and every
+   plain amenity fact (serves coffee, dine-in, wheelchair access...) use
+   this same is-yes/is-no/is-unknown language, so "we don't know" always
+   reads the same way regardless of which fact it's attached to. */
+.badge.state-fact.is-yes,
 .badge.amenity {
     background: rgba(139, 180, 45, 0.12);
     border-color: rgba(139, 180, 45, 0.3);
     color: #5d7a1d;
 }
 
-.badge.restroom-fact.is-no {
+.badge.state-fact.is-no {
     background: var(--color-surface-sunken);
     border-color: var(--color-border);
     color: var(--color-text-muted);
@@ -1596,7 +1600,7 @@ h2.detail-label {
 /* Google was asked and does not know -- distinct from a confirmed no,
    and (until an AI guess fills it in) distinct from "yes" too. Dashed
    and italic is the same "unresolved" language used everywhere else. */
-.badge.restroom-fact.is-unknown {
+.badge.state-fact.is-unknown {
     background: var(--color-surface-sunken);
     border-color: var(--color-border);
     border-style: dashed;
@@ -1606,10 +1610,19 @@ h2.detail-label {
 
 /* Same dashed "unconfirmed" language as .is-ai-guess above, applied to a
    chip instead of a paragraph -- this only ever fires for restroom, the
-   one amenity the (future) Haiku research step is allowed to answer. */
-.badge.restroom-fact.is-guess {
+   one fact the (future) Haiku research step is allowed to answer. */
+.badge.state-fact.is-guess {
     border-style: dashed;
     font-style: normal;
+}
+
+/* Closed reads as a warning; operational is unremarkable and gets no
+   special color at all, since it's the expected default. */
+.badge.status-fact.is-closed {
+    background: rgba(233, 5, 85, 0.08);
+    border-color: rgba(233, 5, 85, 0.3);
+    color: var(--color-brand-fuscia);
+    font-weight: var(--font-weight-bold);
 }
 
 /* Website and phone are plain text/links, not chips -- a URL and a phone

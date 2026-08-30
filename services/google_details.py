@@ -7,6 +7,12 @@ hours, a JSON blob of amenities), and deciding what counts as "known",
 what counts as "worth showing", and what has to be visually flagged as an
 unconfirmed guess is logic, not markup. The template's job is just to
 walk the lists this module hands back.
+
+Everything Google was asked for gets surfaced somewhere on the page --
+this module does not pre-decide what's "worth showing" and quietly drop
+the rest. A field Google reports true, false, or never answers at all are
+three different, visible states (yes / no / unknown), not "shown" versus
+"hidden".
 """
 
 import json
@@ -15,12 +21,22 @@ import json
 # Maps itself: 0 is free, 1 through 4 count the dollar signs.
 PRICE_LEVEL_DISPLAY = {0: "Free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
 
-# Amenities shown only when Google confirms them true. A "no" on outdoor
-# seating or delivery is not interesting enough to earn a chip -- this is
-# a "what you get" row, not a complete feature matrix. Restroom is the one
-# exception and is handled on its own below, since it is shown in every
-# state (yes, no, or unknown) rather than only when true.
-POSITIVE_ONLY_AMENITIES = (
+BUSINESS_STATUS_LABELS = {
+    "OPERATIONAL": "Operational",
+    "CLOSED_TEMPORARILY": "Temporarily closed",
+    "CLOSED_PERMANENTLY": "Permanently closed",
+}
+
+# Every plain boolean fact Google can answer about a place, shown as its
+# own yes/no/unknown chip rather than only appearing when true. serves_*
+# and good_for_children double as the tag-suggestion overrides in
+# suggest.py, but they are real facts in their own right and belong on
+# the page even before (or regardless of) whatever tag they end up
+# suggesting.
+AMENITY_FIELDS = (
+    ("serves_coffee", "Serves coffee"),
+    ("serves_alcohol", "Serves alcohol"),
+    ("good_for_children", "Good for children"),
     ("outdoor_seating", "Outdoor seating"),
     ("delivery", "Delivery"),
     ("takeout", "Takeout"),
@@ -30,18 +46,12 @@ POSITIVE_ONLY_AMENITIES = (
     ("wheelchair_accessible", "Wheelchair accessible entrance"),
 )
 
-# Google's weekday names, abbreviated for a compact chip row rather than a
-# multi-line list.
-DAY_ABBREVIATIONS = {
-    "Monday": "Mon", "Tuesday": "Tue", "Wednesday": "Wed", "Thursday": "Thu",
-    "Friday": "Fri", "Saturday": "Sat", "Sunday": "Sun",
-}
-
-# parking_options and payment_options are stored as whatever small JSON
-# object Google returns, keyed by these fields. Read in this fixed order
-# (a dict's own key order is not something to depend on) and only the
-# fields Google confirms true earn a chip -- same "positive only" rule as
-# the plain amenity columns above.
+# parking_options and payment_options are a small JSON object, not a
+# plain column, and Google tends to only report the fields it actually
+# has an opinion on rather than reliably sending an explicit false for
+# every one it doesn't -- so these stay "shown when true" rather than
+# three-state, unlike AMENITY_FIELDS above. Read in this fixed order (a
+# dict's own key order is not something to depend on).
 PARKING_LABELS = (
     ("freeParkingLot", "Free lot parking"),
     ("paidParkingLot", "Paid lot parking"),
@@ -58,6 +68,13 @@ PAYMENT_LABELS = (
     ("acceptsNfc", "Accepts contactless"),
     ("acceptsCashOnly", "Cash only"),
 )
+
+# Google's weekday names, abbreviated for a compact chip row rather than a
+# multi-line list.
+DAY_ABBREVIATIONS = {
+    "Monday": "Mon", "Tuesday": "Tue", "Wednesday": "Wed", "Thursday": "Thu",
+    "Friday": "Fri", "Saturday": "Sat", "Sunday": "Sun",
+}
 
 
 def _json_chips(raw, labels):
@@ -103,25 +120,41 @@ def _hours_chips(lines):
     return chips
 
 
+def _state(value):
+    """
+    Turns a stored 1/0/None into the yes/no/unknown state a chip renders.
+
+    Args:
+        value: The column's value, as INTEGER 1/0 or None
+
+    Returns:
+        str: "yes", "no", or "unknown"
+    """
+    if value is None:
+        return "unknown"
+    return "yes" if value else "no"
+
+
 def display_fields(place):
     """
     Builds every Google-detail block a place has data for.
-
-    Every key is either None/empty (render nothing) or ready to drop
-    straight into the template, so no template has to know the shape of
-    a Google API response or which column an AI guess landed in.
 
     Args:
         place (dict): A place row carrying the Google detail columns
 
     Returns:
         dict: about, ai_guess, generative_summary, review_summary,
-            rating_percent, rating_caption, price_display, hours_chips,
-            website_url, website_label, phone, restroom_state,
-            restroom_label, restroom_is_guess, amenities
+            status_label, status_is_closed, rating_percent,
+            rating_caption, price_display, hours_chips, website_url,
+            website_label, phone, restroom_state, restroom_label,
+            restroom_is_guess, amenities (list of {label, state}),
+            parking (list of labels), payment (list of labels)
     """
     is_ai_description = place.get("description_source") == "ai_inferred"
     description = (place.get("description") or "").strip() or None
+
+    status_label = BUSINESS_STATUS_LABELS.get(place.get("business_status"))
+    status_is_closed = (place.get("business_status") or "").startswith("CLOSED")
 
     rating = place.get("rating")
     rating_count = place.get("rating_count")
@@ -151,37 +184,37 @@ def display_fields(place):
         if len(website_label) > 40:
             website_label = website_label[:37] + "..."
 
-    # Restroom gets its own always-shown fact -- unlike the other
-    # amenities, "we don't know" is itself worth telling you, since a
-    # place Google has no answer for is exactly the gap the Haiku
-    # research step (once built) is meant to close. Shown only once this
-    # place has actually been asked, so a place with no enrichment at all
-    # yet does not show a lone "Restroom: Unknown" with nothing else
-    # around it.
+    # Restroom keeps its own always-shown heading -- unlike the rest of
+    # AMENITY_FIELDS, this one is important enough on its own (per
+    # Annie) to call out rather than fold into the general list, and it's
+    # the one fact the Haiku research step is allowed to answer when
+    # Google doesn't. Gated on details_fetched_at so a place never asked
+    # about at all doesn't show a lone "Unknown" with nothing around it.
     restroom_state = None
     restroom_label = None
     restroom_is_guess = False
     if place.get("details_fetched_at"):
-        restroom = place.get("restroom")
+        restroom_state = _state(place.get("restroom"))
+        restroom_label = {"yes": "Yes", "no": "No", "unknown": "Unknown"}[restroom_state]
         restroom_is_guess = place.get("restroom_source") == "ai_inferred"
-        if restroom is None:
-            restroom_state, restroom_label = "unknown", "Unknown"
-        elif restroom:
-            restroom_state, restroom_label = "yes", "Yes"
-        else:
-            restroom_state, restroom_label = "no", "No"
 
-    amenities = [
-        label for column, label in POSITIVE_ONLY_AMENITIES if place.get(column)
-    ]
-    amenities += _json_chips(place.get("parking_options"), PARKING_LABELS)
-    amenities += _json_chips(place.get("payment_options"), PAYMENT_LABELS)
+    # Every other plain boolean, three-state, same gate as restroom --
+    # nothing renders for a place that has never actually been asked.
+    amenities = []
+    if place.get("details_fetched_at"):
+        for column, label in AMENITY_FIELDS:
+            amenities.append({"label": label, "state": _state(place.get(column))})
+
+    parking = _json_chips(place.get("parking_options"), PARKING_LABELS)
+    payment = _json_chips(place.get("payment_options"), PAYMENT_LABELS)
 
     return {
         "about": None if is_ai_description else description,
         "ai_guess": description if is_ai_description else None,
         "generative_summary": (place.get("generative_summary") or "").strip() or None,
         "review_summary": (place.get("review_summary") or "").strip() or None,
+        "status_label": status_label,
+        "status_is_closed": status_is_closed,
         "rating_percent": rating_percent,
         "rating_caption": rating_caption,
         "price_display": price_display,
@@ -193,4 +226,6 @@ def display_fields(place):
         "restroom_label": restroom_label,
         "restroom_is_guess": restroom_is_guess,
         "amenities": amenities,
+        "parking": parking,
+        "payment": payment,
     }

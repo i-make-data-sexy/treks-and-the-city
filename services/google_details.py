@@ -209,15 +209,17 @@ def display_fields(place):
         restroom_label = {"yes": "Yes", "no": "No", "unknown": "Unknown"}[restroom_state]
         restroom_is_guess = place.get("restroom_source") == "ai_inferred"
 
-    # Every other plain boolean, three-state, same gate as restroom --
-    # nothing renders for a place that has never actually been asked.
-    # Alphabetical by label (not the AMENITY_FIELDS declaration order),
-    # per Annie -- a scannable list rather than a row of chips to hunt
-    # through.
+    # Every other plain boolean, same gate as restroom. Only the answers
+    # Google actually gave (yes or no) make the list -- a run of ten
+    # "Unknown" rows was noise that drowned the one real fact (per
+    # Annie, unknowns filtered out 2026-08-30). Alphabetical by label,
+    # a scannable list rather than a row of chips to hunt through.
     amenities = []
     if place.get("details_fetched_at"):
         for column, label in AMENITY_FIELDS:
-            amenities.append({"label": label, "state": _state(place.get(column))})
+            state = _state(place.get(column))
+            if state != "unknown":
+                amenities.append({"label": label, "state": state})
         amenities.sort(key=lambda a: a["label"])
 
     parking = _json_chips(place.get("parking_options"), PARKING_LABELS)

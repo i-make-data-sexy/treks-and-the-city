@@ -105,6 +105,164 @@
 
 
 /* ========================================================================
+   Price tier slider
+
+   A dual-handle range slider for Google's own $ tier (1 through 4). Live
+   dragging only moves the handles and the highlighted range between them
+   -- the search itself only re-runs once, on release, the same "commit on
+   release" idea as the chart resizer elsewhere in Annie's apps, so a drag
+   never fires a form submit per pixel of movement. Keyboard arrow keys
+   move one step and commit immediately, since a single keypress is
+   already a discrete, deliberate change.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var slider = document.querySelector("[data-price-slider]");
+    if (!slider) {
+        return;
+    }
+
+    var form = document.querySelector("[data-search-form]");
+    var track = slider.querySelector(".price-slider-track");
+    var range = slider.querySelector("[data-price-range]");
+    var minHandle = slider.querySelector('[data-handle="min"]');
+    var maxHandle = slider.querySelector('[data-handle="max"]');
+    var minInput = form.querySelector("[data-price-min-input]");
+    var maxInput = form.querySelector("[data-price-max-input]");
+    var freeCheckbox = form.querySelector("[data-price-free-checkbox]");
+
+    var STEPS = 4; // $, $$, $$$, $$$$
+    var minValue = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
+    var maxValue = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
+    var activeHandle = null;
+
+    /**
+     * Converts a step value (1-4) into a left-offset percentage.
+     */
+    function percentFor(value) {
+        return ((value - 1) / (STEPS - 1)) * 100;
+    }
+
+    /**
+     * Positions both handles and the highlighted range between them to
+     * match the current minValue/maxValue.
+     */
+    function render() {
+        var minPercent = percentFor(minValue);
+        var maxPercent = percentFor(maxValue);
+
+        minHandle.style.left = minPercent + "%";
+        maxHandle.style.left = maxPercent + "%";
+        range.style.left = minPercent + "%";
+        range.style.width = (maxPercent - minPercent) + "%";
+
+        minHandle.setAttribute("aria-valuenow", minValue);
+        maxHandle.setAttribute("aria-valuenow", maxValue);
+    }
+
+    /**
+     * Reads a pointer's x position and snaps it to the nearest of the
+     * four price steps.
+     */
+    function stepFromPointer(clientX) {
+        var rect = track.getBoundingClientRect();
+        var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        return Math.round(ratio * (STEPS - 1)) + 1;
+    }
+
+    /**
+     * Writes the current values into the hidden fields and re-runs the
+     * search. The one place both drag-release and keyboard commits land.
+     */
+    function commit() {
+        minInput.value = minValue;
+        maxInput.value = maxValue;
+        form.submit();
+    }
+
+    function bindHandle(handle, isMin) {
+        handle.addEventListener("pointerdown", function (event) {
+            activeHandle = isMin ? "min" : "max";
+
+            try {
+                handle.setPointerCapture(event.pointerId);
+            } catch (_) {
+                // Some older mobile browsers throw here; the drag still
+                // works without capture, it just tolerates the pointer
+                // leaving the handle a little less gracefully.
+            }
+
+            event.preventDefault();
+        });
+
+        handle.addEventListener("keydown", function (event) {
+            var delta = 0;
+
+            if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                delta = -1;
+            } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                delta = 1;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+
+            var next = Math.max(1, Math.min(STEPS, (isMin ? minValue : maxValue) + delta));
+
+            if (isMin) {
+                minValue = Math.min(next, maxValue);
+            } else {
+                maxValue = Math.max(next, minValue);
+            }
+
+            render();
+            commit();
+        });
+    }
+
+    bindHandle(minHandle, true);
+    bindHandle(maxHandle, false);
+
+    slider.addEventListener("pointermove", function (event) {
+        if (!activeHandle) {
+            return;
+        }
+
+        var value = stepFromPointer(event.clientX);
+
+        if (activeHandle === "min") {
+            minValue = Math.min(value, maxValue);
+        } else {
+            maxValue = Math.max(value, minValue);
+        }
+
+        render();
+    });
+
+    function releaseHandle() {
+        if (!activeHandle) {
+            return;
+        }
+
+        activeHandle = null;
+        commit();
+    }
+
+    slider.addEventListener("pointerup", releaseHandle);
+    slider.addEventListener("pointercancel", releaseHandle);
+
+    if (freeCheckbox) {
+        freeCheckbox.addEventListener("change", commit);
+    }
+
+    render();
+}());
+
+
+/* ========================================================================
    Clearable filter inputs
 
    The "x" is a real button, not the browser's native type="search"

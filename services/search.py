@@ -316,6 +316,29 @@ def search_places(conn, filters=None, list_ids=None, has_media=False,
         clauses.append("(e.price_amount IS NULL OR e.price_amount <= ?)")
         params.append(filters["price_max"])
 
+    # Google's own $ tier, a different axis from price_amount above (a
+    # real dollar figure the LLM enrichment fills in). Same soft-filter
+    # rule: a place Google never priced still shows, flagged unverified,
+    # rather than being excluded for a fact nobody has established. The
+    # slider only engages this at all once one of its three controls has
+    # actually moved -- min, max, or the free toggle.
+    price_level_min = filters.get("price_level_min")
+    price_level_max = filters.get("price_level_max")
+    include_free = filters.get("include_free")
+    price_level_active = bool(
+        price_level_min is not None or price_level_max is not None or include_free
+    )
+
+    if price_level_active:
+        lo = price_level_min if price_level_min is not None else 1
+        hi = price_level_max if price_level_max is not None else 4
+        free_clause = "p.price_level = 0 OR " if include_free else ""
+        clauses.append(
+            f"(p.price_level IS NULL OR {free_clause}"
+            "(p.price_level BETWEEN ? AND ?))"
+        )
+        params.extend([lo, hi])
+
     # Vibe words deliberately do NOT filter. "Creative" is a judgment call,
     # and excluding a weird little museum because nobody tagged it creative
     # is worse than ranking it a little lower. Vibes are scored below.
@@ -369,6 +392,7 @@ def search_places(conn, filters=None, list_ids=None, has_media=False,
 
     enrichment_filtered = bool(
         filters.get("place_type") or filters.get("price_max") is not None
+        or price_level_active
     )
     wanted_vibes = [v.lower() for v in (filters.get("vibes") or [])]
 
@@ -385,9 +409,11 @@ def search_places(conn, filters=None, list_ids=None, has_media=False,
                         and row.get("primary_type") is None)
         missing_price = (filters.get("price_max") is not None
                          and row.get("price_amount") is None)
-        row["unverified"] = bool(missing_type or missing_price)
+        missing_price_level = price_level_active and row.get("price_level") is None
+        row["unverified"] = bool(missing_type or missing_price or missing_price_level)
         row["missing_type"] = bool(missing_type)
         row["missing_price"] = bool(missing_price)
+        row["missing_price_level"] = bool(missing_price_level)
 
         # Score how many of the requested vibes this place actually carries
         have = (row.get("vibe_tags") or "").lower()
@@ -447,15 +473,29 @@ def build_provenance(row, filters):
     if row.get("distance_miles") is not None:
         parts.append(f"{row['distance_miles']:.1f} mi away")
 
+    if row.get("price_level") is not None:
+        from services.google_details import PRICE_LEVEL_DISPLAY
+        label = PRICE_LEVEL_DISPLAY.get(row["price_level"])
+        if label:
+            parts.append(label if label == "Free" else f"Google prices this at {label}")
+
     if row.get("visit_count"):
         parts.append("already visited")
 
-    if row.get("missing_type") and row.get("missing_price"):
-        parts.append("type and price not established yet")
-    elif row.get("missing_type"):
-        parts.append("type not established yet")
-    elif row.get("missing_price"):
-        parts.append("price not established yet")
+    missing = []
+    if row.get("missing_type"):
+        missing.append("type")
+    if row.get("missing_price"):
+        missing.append("price")
+    if row.get("missing_price_level"):
+        missing.append("price tier")
+
+    if len(missing) == 1:
+        parts.append(f"{missing[0]} not established yet")
+    elif len(missing) == 2:
+        parts.append(f"{missing[0]} and {missing[1]} not established yet")
+    elif missing:
+        parts.append(f"{', '.join(missing[:-1])}, and {missing[-1]} not established yet")
 
     return ", ".join(parts) if parts else "saved place"
 

@@ -69,6 +69,35 @@
             </a>
             {% endfor %}
         </div>
+
+        <div class="price-filter">
+            <p class="filter-label"
+               data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, flagged unverified, since not knowing isn't the same as being out of range.">Cost</p>
+
+            <div class="price-slider" data-price-slider
+                 data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
+                <div class="price-slider-track"></div>
+                <div class="price-slider-range" data-price-range></div>
+                <button type="button" class="price-slider-handle" data-handle="min"
+                        role="slider" aria-valuemin="1" aria-valuemax="4"
+                        aria-label="Minimum price"></button>
+                <button type="button" class="price-slider-handle" data-handle="max"
+                        role="slider" aria-valuemin="1" aria-valuemax="4"
+                        aria-label="Maximum price"></button>
+            </div>
+            <div class="price-slider-ticks" aria-hidden="true">
+                <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
+            </div>
+
+            <label class="price-free-toggle">
+                <input type="checkbox" name="include_free" value="1" data-price-free-checkbox
+                       {{ 'checked' if include_free else '' }}>
+                Include free
+            </label>
+
+            <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
+            <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
+        </div>
     </div>
 </form>
 

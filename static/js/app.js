@@ -24,43 +24,32 @@
 
 
     /* ================================================
-         Filter chips
+         Near me needs coordinates before submit
        ================================================ */
 
     var form = document.querySelector("[data-search-form]");
 
     /**
-     * Toggles a hidden form field and resubmits, so chips behave like
-     * links without needing any of the state to live in JavaScript.
+     * Intercepts the search form's submit when the "near me" toggle in
+     * the filter panel is on but no coordinates have been captured yet,
+     * asks the browser for a position, then resubmits with it filled in.
+     * Every other submit passes straight through.
      */
-    function bindChips() {
+    function bindNearMe() {
         if (!form) {
             return;
         }
 
-        var chips = form.querySelectorAll("[data-toggle]");
+        form.addEventListener("submit", function (event) {
+            var near = form.querySelector("[data-near-checkbox]");
+            var lat = form.querySelector('input[name="lat"]');
 
-        Array.prototype.forEach.call(chips, function (chip) {
-            chip.addEventListener("click", function () {
-                var name = chip.getAttribute("data-toggle");
-                var field = form.querySelector('input[name="' + name + '"]');
-
-                if (!field) {
-                    return;
-                }
-
-                field.value = field.value === "1" ? "" : "1";
-
-                // Near me needs coordinates before the form is any use
-                if (name === "near" && field.value === "1") {
-                    requestLocation(function () {
-                        form.submit();
-                    });
-                    return;
-                }
-
-                form.submit();
-            });
+            if (near && near.checked && lat && !lat.value) {
+                event.preventDefault();
+                requestLocation(function () {
+                    form.submit();
+                });
+            }
         });
     }
 
@@ -107,13 +96,11 @@
 /* ========================================================================
    Price tier slider
 
-   A dual-handle range slider for Google's own $ tier (1 through 4). Live
-   dragging only moves the handles and the highlighted range between them
-   -- the search itself only re-runs once, on release, the same "commit on
-   release" idea as the chart resizer elsewhere in Annie's apps, so a drag
-   never fires a form submit per pixel of movement. Keyboard arrow keys
-   move one step and commit immediately, since a single keypress is
-   already a discrete, deliberate change.
+   A dual-handle range slider for Google's own $ tier (1 through 4). It
+   lives inside the filter dropdown's Other tab, so it never submits the
+   form itself -- dragging or arrow keys write the chosen bounds into the
+   hidden price fields, and the panel's Apply button is the one submit,
+   same as every other control in the panel.
    ======================================================================== */
 
 (function () {
@@ -131,7 +118,6 @@
     var maxHandle = slider.querySelector('[data-handle="max"]');
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
-    var freeCheckbox = form.querySelector("[data-price-free-checkbox]");
 
     var STEPS = 4; // $, $$, $$$, $$$$
     var minValue = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
@@ -173,13 +159,13 @@
     }
 
     /**
-     * Writes the current values into the hidden fields and re-runs the
-     * search. The one place both drag-release and keyboard commits land.
+     * Writes the current values into the hidden fields. The panel's
+     * Apply button does the actual submitting, so moving the slider and
+     * then closing the panel without applying costs nothing.
      */
     function commit() {
         minInput.value = minValue;
         maxInput.value = maxValue;
-        form.submit();
     }
 
     function bindHandle(handle, isMin) {
@@ -254,11 +240,49 @@
     slider.addEventListener("pointerup", releaseHandle);
     slider.addEventListener("pointercancel", releaseHandle);
 
-    if (freeCheckbox) {
-        freeCheckbox.addEventListener("change", commit);
+    render();
+}());
+
+
+/* ========================================================================
+   Filter panel tabs
+
+   Lists, Tags, and Other inside the search page's filter dropdown. Pure
+   show/hide -- every pane's inputs stay in the form whether visible or
+   not, so switching tabs never loses a choice made on another tab. The
+   type-to-filter box only applies to the Lists and Tags panes (Other has
+   no rows to filter), so it hides itself on that tab.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var tabs = document.querySelectorAll("[data-filter-tab]");
+
+    if (!tabs.length) {
+        return;
     }
 
-    render();
+    var panes = document.querySelectorAll("[data-filter-pane]");
+    var search = document.querySelector("[data-dropdown-search]");
+
+    Array.prototype.forEach.call(tabs, function (tab) {
+        tab.addEventListener("click", function () {
+            var name = tab.getAttribute("data-filter-tab");
+
+            Array.prototype.forEach.call(tabs, function (other) {
+                other.classList.toggle("is-active", other === tab);
+            });
+
+            Array.prototype.forEach.call(panes, function (pane) {
+                pane.hidden = pane.getAttribute("data-filter-pane") !== name;
+            });
+
+            if (search) {
+                search.hidden = name === "other";
+            }
+        });
+    });
 }());
 
 

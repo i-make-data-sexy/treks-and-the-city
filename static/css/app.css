@@ -315,6 +315,70 @@ a {
 
 
 /* ================================================
+     Filter dropdown tabs (search page)
+   ================================================ */
+
+.filter-bar { margin-top: 12px; }
+
+/* Segmented row sitting on the panel's sunken strip, active tab lifted
+   to white -- the classic modern segmented control, in-palette. */
+.filter-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-bottom: 10px;
+    background: var(--color-surface-sunken);
+    border-radius: var(--radius-sm);
+}
+
+.filter-tab {
+    flex: 1;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease,
+                box-shadow .15s ease;
+}
+
+.filter-tab.is-active {
+    background: var(--color-surface);
+    color: var(--color-brand-blue);
+    box-shadow: var(--shadow-xs);
+}
+
+/* One on/off filter per row inside the Other tab, big enough to tap */
+.filter-toggle-row {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 8px;
+    font-size: 15px;
+}
+
+/* Inside the panel the cost block spans the pane rather than capping at
+   the 280px it used when it sat loose on the page */
+.dropdown-panel .price-filter {
+    max-width: none;
+    margin: 2px 8px 8px;
+}
+
+/* Active filters wrap rather than scrolling off-screen -- unlike the
+   old everything-chips row, this one only ever holds what you chose */
+.chips.active-filters {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-right: 0;
+}
+
+
+/* ================================================
      Toggle switch
 
      A reusable on/off control for a single setting (like "Include

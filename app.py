@@ -129,10 +129,14 @@ def register_text_filters(app):
 
             out.append(str(escape(value[cursor:match.start()])))
 
-            # Show a readable stub rather than a 90 character URL
+            # Show a readable stub rather than a 90 character URL. A short
+            # link keeps its whole path; a long one shows just its domain,
+            # since a label chopped mid-path with an ellipsis reads as a
+            # rendering bug rather than a choice. The href always carries
+            # the full URL either way.
             label = url.split("://", 1)[-1]
             if len(label) > 42:
-                label = label[:39] + "..."
+                label = label.split("/", 1)[0].removeprefix("www.")
 
             out.append(
                 '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'

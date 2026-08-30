@@ -269,14 +269,19 @@
      * behind it.
      */
     function genuinely_clamped(block, text) {
-        block.classList.add("is-open");
+        // Both measurements happen in the SAME -webkit-box layout mode,
+        // with only the line count changed. Comparing the clamped height
+        // against normal block layout (the earlier approach) failed
+        // because the two modes render a couple of pixels apart even for
+        // one line of text, which handed every short paragraph a toggle.
+        text.style.webkitLineClamp = "999";
         var full = text.getBoundingClientRect().height;
-        block.classList.remove("is-open");
+        text.style.webkitLineClamp = "";
         var clamped = text.getBoundingClientRect().height;
 
-        // Anything real behind the clamp is a whole line (~20px); 2px
-        // only forgives fractional rounding
-        return full - clamped > 2;
+        // Anything real behind the clamp is a whole line (~20px); 8px
+        // forgives rounding without ever swallowing a hidden line
+        return full - clamped > 8;
     }
 
     /**

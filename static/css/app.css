@@ -1812,6 +1812,11 @@ h2.detail-label {
 
 .google-details h2.detail-label:first-child { margin-top: 0; }
 
+/* Breathing room between the white page-heading sheet and whatever the
+   page opens with -- without it, a card's top edge sat flush against
+   the heading band */
+main.wrap { padding-top: 18px; }
+
 /* ================================================
      Clamped long-form text
 
@@ -2375,7 +2380,7 @@ h2.detail-label {
    never drift out of alignment with the rest of the page again. */
 .page-heading {
     padding-top: 30px;
-    padding-bottom: 4px;
+    padding-bottom: 18px;
 
     /* The old layout stacked three bands at the top of every page: the
        dark header, a gray strip holding the H1, then a white strip

@@ -21,6 +21,9 @@
         </p>
         {% if place.address %}<p class="card-address">{{ place.address }}</p>{% endif %}
 
+        {% set google = place|google_details %}
+        {% include "main/_place_facts.html" %}
+
         {% if place.resolved_name and place.resolved_name != place.name %}
         <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
         <form method="post" class="adopt-name-form"

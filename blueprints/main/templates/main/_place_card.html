@@ -20,8 +20,12 @@
     {% if place.address %}
     <p class="card-address">{{ place.address }}</p>
     {% endif %}
-    {# The old provenance line ("on NYC Treats, saved from website") is
-       gone -- it said nothing the badges right below don't already say #}
+
+    {# Option B header: address, then the facts strip, then the badges.
+       `google` is set here once and _google_details.html re-derives its
+       own copy below -- the filter is cheap and both read one source. #}
+    {% set google = place|google_details %}
+    {% include "main/_place_facts.html" %}
 
     <div class="badges">
         {# Only lists you kept. A list you excluded is never named again

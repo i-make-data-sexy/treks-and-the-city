@@ -1790,8 +1790,46 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    room above and below -- clear of the badges row before it and the
    Open in Maps button after it -- rather than every field only spacing
    itself off from its neighbor. */
+/* Option B: the story sits under a hairline that closes the card's
+   header zone (address + facts strip + badges) */
 .google-details {
-    margin: 20px 0;
+    margin: 16px 0 20px;
+    border-top: 1px solid rgba(222, 222, 222, 0.5);
+    padding-top: 14px;
+}
+
+/* Empty when a place has no Google details at all -- collapse entirely
+   so an unenriched card doesn't end on a stray hairline */
+.google-details:empty { display: none; }
+
+/* The facts strip: rating, type, price, restroom as one chip row under
+   the address (the Option B header), replacing the old ladder of
+   separate labeled sections */
+.facts-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 12px;
+}
+
+.facts-strip:empty { display: none; }
+
+/* The consolidated long tail -- hours, amenities, parking, payment,
+   company info -- as one inset tinted panel at the card's foot, two
+   columns where there is room */
+.detail-foot {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px 32px;
+    background: var(--color-surface-sunken);
+    border-radius: var(--radius);
+    padding: 4px 16px 14px;
+    margin-top: 18px;
+}
+
+@media (min-width: 560px) {
+    .detail-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* One shared "section label" style for every heading _google_details.html

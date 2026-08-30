@@ -1,22 +1,13 @@
-{# Everything Google (or, where flagged, an AI guess) knows about one
-   place, plus your own note. Every distinct kind of information gets its
-   own heading, so "your note" is never blended into "Google's editorial
-   blurb" and an unconfirmed AI guess is never presented with the same
-   weight as a Google-confirmed fact. Every field Google was asked for
-   shows up somewhere -- a boolean that comes back false or that Google
-   never answered still renders, as its own No or Unknown chip, rather
-   than being silently dropped. Short facts render as chips; only the
-   long-form text (About, summaries, your note) stays as a paragraph.
-   Shared by the search-result card and the tag page so they cannot drift
-   apart -- see services/google_details.py for what builds the `google`
-   dict below. #}
+{# The Option B card body: the story (descriptions and your note, each
+   clamped with a Show more chevron) followed by one consolidated
+   detail-foot panel holding the long tail -- hours, amenities, parking,
+   payment, company info -- in two columns, replacing the old ladder of
+   separate labeled sections. The short facts (rating, type, price,
+   restroom) live in _place_facts.html up in the card header. Shared by
+   the search-result card and the tag page so they cannot drift apart;
+   see services/google_details.py for the `google` dict. #}
 {% set google = place|google_details %}
 
-{# Long-form text is never hard-truncated -- the full text is always in
-   the page. A block taller than the CSS clamp collapses to its first
-   few lines and grows a chevron toggle (wired in app.js, which only
-   shows the button when the text genuinely overflows), so a short note
-   never wears a pointless "Show more". #}
 {% macro clamped() %}
 <div class="clamp-block" data-clamp>
     {{ caller() }}
@@ -29,6 +20,12 @@
 </div>
 {% endmacro %}
 
+{# Nothing to say means no section at all -- otherwise a place with no
+   Google details and no note would still paint the divider hairline #}
+{% set has_foot = google.hours or google.amenities or google.parking
+       or google.payment or google.website_url or google.phone %}
+{% if google.about or google.generative_summary or google.review_summary
+      or google.ai_guess or place.note or has_foot %}
 <div class="google-details">
 
 {% if google.about %}
@@ -66,94 +63,58 @@
 {% endcall %}
 {% endif %}
 
-{% if google.type_label %}
-{# Google's own type for the place -- for restaurants this is the
-   cuisine, since the type taxonomy is cuisine-grained #}
-<h2 class="detail-label">Type</h2>
-<span class="badge fact">{{ google.type_label }}</span>
-{% endif %}
+{% if has_foot %}
+<div class="detail-foot">
+    {% if google.hours %}
+    <div>
+        <h2 class="detail-label">Hours</h2>
+        <ul class="hours-list">
+            {% for h in google.hours %}
+            <li><span class="hours-day">{{ h.day }}:</span>{{ h.time }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
 
-{% if google.status_label %}
-<h2 class="detail-label">Status</h2>
-<span class="badge fact status-fact {{ 'is-closed' if google.status_is_closed else '' }}">{{ google.status_label }}</span>
-{% endif %}
+    <div>
+        {% if google.amenities %}
+        <h2 class="detail-label">Amenities</h2>
+        <ul class="amenity-list">
+            {% for a in google.amenities %}
+            <li>{{ a.label }}: <span class="amenity-state is-{{ a.state }}">{{ a.state|capitalize }}</span></li>
+            {% endfor %}
+        </ul>
+        {% endif %}
 
-{% if google.rating_percent is not none %}
-<h2 class="detail-label">Rating</h2>
-<span class="badge fact rating-fact">
-    <span class="star-rating" style="--fill: {{ google.rating_percent }}%"
-          role="img" aria-label="{{ google.rating_caption }} out of 5 stars">
-        <span class="star-rating-track" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-        <span class="star-rating-fill" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-    </span>
-    {{ google.rating_caption }}
-</span>
-{% endif %}
+        {% if google.parking %}
+        <h2 class="detail-label">Parking</h2>
+        <ul class="amenity-list">
+            {% for label in google.parking %}
+            <li>{{ label }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
 
-{# Price only renders when Google reported a tier -- an Unknown chip on
-   the two-thirds of places Google has no tier for was noise, not
-   honesty (per Annie, 2026-08-30) #}
-{% if google.price_display %}
-<h2 class="detail-label">Price</h2>
-<span class="badge fact price-fact">{{ google.price_display }}</span>
-{% endif %}
+        {% if google.payment %}
+        <h2 class="detail-label">Payment</h2>
+        <ul class="amenity-list">
+            {% for label in google.payment %}
+            <li>{{ label }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
 
-{% if google.restroom_state %}
-{# An AI-sourced answer keeps exactly one quiet provenance signal: the
-   chip's dashed border (plus its hover tooltip). The loud UNCONFIRMED
-   label next to the heading doubled that signal and read as the answer
-   contradicting itself, per Annie. #}
-<h2 class="detail-label">Restroom</h2>
-<span class="badge fact state-fact is-{{ google.restroom_state }} {{ 'is-guess' if google.restroom_is_guess else '' }}"
-      {% if google.restroom_is_guess %}title="AI's best guess, unconfirmed"{% endif %}>
-    {{ google.restroom_label }}
-</span>
-{% endif %}
-
-{% if google.amenities %}
-<h2 class="detail-label">Amenities</h2>
-<ul class="amenity-list">
-    {% for a in google.amenities %}
-    <li>{{ a.label }}: <span class="amenity-state is-{{ a.state }}">{{ a.state|capitalize }}</span></li>
-    {% endfor %}
-</ul>
-{% endif %}
-
-{% if google.parking %}
-<h2 class="detail-label">Parking</h2>
-<div class="badges">
-    {% for label in google.parking %}
-    <span class="badge fact amenity">{{ label }}</span>
-    {% endfor %}
+        {% if google.website_url or google.phone %}
+        <h2 class="detail-label">Company Info</h2>
+        <p class="google-fact">
+            {% if google.website_url %}<a href="{{ google.website_url }}" target="_blank" rel="noopener">Website</a>{% endif %}
+            {%- if google.website_url and google.phone %} &middot; {% endif -%}
+            {% if google.phone %}<a href="tel:{{ google.phone }}">{{ google.phone }}</a>{% endif %}
+        </p>
+        {% endif %}
+    </div>
 </div>
 {% endif %}
 
-{% if google.payment %}
-<h2 class="detail-label">Payment</h2>
-<div class="badges">
-    {% for label in google.payment %}
-    <span class="badge fact amenity">{{ label }}</span>
-    {% endfor %}
 </div>
 {% endif %}
-
-{% if google.hours %}
-<h2 class="detail-label">Hours</h2>
-<ul class="hours-list">
-    {% for h in google.hours %}
-    <li><span class="hours-day">{{ h.day }}:</span>{{ h.time }}</li>
-    {% endfor %}
-</ul>
-{% endif %}
-
-{% if google.website_url or google.phone %}
-<h2 class="detail-label">Company Info</h2>
-{% if google.website_url %}
-<p class="google-fact"><a href="{{ google.website_url }}" target="_blank" rel="noopener">Website</a></p>
-{% endif %}
-{% if google.phone %}
-<p class="google-fact"><a href="tel:{{ google.phone }}">{{ google.phone }}</a></p>
-{% endif %}
-{% endif %}
-
-</div>

@@ -198,7 +198,7 @@
         <div class="chips active-filters">
             {% for tag in tag_groups | map(attribute='tags') | sum(start=[])
                           if tag.slug in selected_tags %}
-            <a class="chip is-active-green"
+            <a class="chip is-active-tag"
                data-tip="Tag. Click to stop filtering by {{ tag.name }}."
                href="{{ filter_url('main.index', selected_lists, selected_tags | reject('equalto', tag.slug) | list, **fp) }}">
                 {{ tag.name }} &times;

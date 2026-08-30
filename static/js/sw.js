@@ -8,13 +8,14 @@
    you still get something useful on the subway.
    ======================================================================== */
 
-const CACHE_NAME = "treks-v3";
+const CACHE_NAME = "treks-v4";
 
 const SHELL_ASSETS = [
     "/",
     "/static/css/variables.css",
     "/static/css/app.css",
     "/static/js/app.js",
+    "/static/img/logo.png",
     "/manifest.webmanifest"
 ];
 

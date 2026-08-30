@@ -18,32 +18,58 @@
 
     /* ===============================
          Brand Colors
+
+         Five roles, each with a 20% tint (the base mixed 20% toward
+         white) for hover and lift states. Nothing outside this list may
+         be introduced -- reuse a role rather than inventing a colour.
+
+           navy    primary            (was #0273BE blue)
+           gold    warm accent        (was #FFA500 orange)
+           brick   strong warm accent (was #E90555 fuscia)
+           violet  strong cool accent (was #8BB42D green)
+           cream   neutral ground     (new)
         ============================== */
 
-    --color-brand-orange: #FFA500;
-    --color-brand-green: #8BB42D;
-    --color-brand-blue: #0273BE;
-    --color-brand-fuscia: #E90555;
+    --color-navy: #1D3557;
+    --color-navy-tint-20: #4A5D79;
 
-    /* A fuscia tint for text on the dark header. Full brand fuscia only
-       reaches 2.8:1 there, which fails legibility, so the brand colour is
-       kept for the active underline and the badges where it sits on its
-       own fill. This tint measures 5.05:1. */
-    --color-brand-fuscia-tint: #F27FAB;
+    --color-gold: #E9A23B;
+    --color-gold-tint-20: #EDB562;
 
-    --color-brand-orange-light: #FFC04D;
-    --color-brand-green-light: #A2C359;
-    --color-brand-blue-light: #4E9DD2;
+    --color-brick: #C1440E;
+    --color-brick-tint-20: #CD693E;
+
+    --color-violet: #613D8F;
+    --color-violet-tint-20: #8164A5;
+
+    --color-cream: #F5EEDD;
+    --color-cream-tint-20: #F7F1E4;
+
+    /* The one shade rather than tint in the set. Gold is a light hue
+       (2.2:1 on white), so it cannot carry small text the way navy,
+       brick, and violet can. This is gold darkened 40%, which clears
+       4.5:1 on the soft gold tint the source badges use. */
+    --color-gold-shade-40: #8C6123;
 
     /* ===============================
          Neutrals
         ============================== */
 
     --color-text: #333;
-    --color-text-muted: #6b6b6b;
+
+    /* Darkened from the old #6b6b6b when the page ground moved from a
+       near-white gray to cream. Cream and the soft colour tints layered
+       on it are darker than white, and #6b6b6b fell under 4.5:1 on the
+       tinted panels; this clears it on every ground the app paints. */
+    --color-text-muted: #5F5F5F;
     --color-border: #DEDEDE;
     --color-surface: #ffffff;
-    --color-surface-sunken: #f7f7f7;
+
+    /* Sunken controls (search field, resting badges) sit inside white
+       cards, so this is the lighter cream tint rather than full cream:
+       still clearly recessed against white, and warm enough to belong
+       to the cream page behind it. */
+    --color-surface-sunken: var(--color-cream-tint-20);
 
     /* ===============================
          Layout

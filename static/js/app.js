@@ -693,7 +693,7 @@
 /* ========================================================================
    List picker
 
-   Keeps the green "included" styling in step with the checkboxes, and
+   Keeps the violet "included" styling in step with the checkboxes, and
    wires the per-bucket All and None shortcuts.
    ======================================================================== */
 
@@ -835,7 +835,11 @@
     var markers = {};
     var map = null;
 
-    var IN_COLOR = "#0273BE";
+    /* Brand navy for pins that pass the current filters, a muted gray for
+       the rest. Kept in sync with --color-navy in variables.css by hand:
+       Leaflet paints into SVG attributes, not CSS, so it cannot read the
+       custom property. */
+    var IN_COLOR = "#1D3557";
     var OUT_COLOR = "#9aa3ac";
 
 
@@ -1085,8 +1089,8 @@
     L.circleMarker([lat, lng], {
         radius: 9,
         weight: 2,
-        color: "#0273BE",
-        fillColor: "#0273BE",
+        color: "#1D3557",
+        fillColor: "#1D3557",
         fillOpacity: 0.65
     }).addTo(map);
 

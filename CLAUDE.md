@@ -25,15 +25,31 @@ own go-ahead.
 
 ## Brand colors only
 
-The app's palette is fixed to these six colors. Never introduce a new color —
-reuse one of these (they're already defined as CSS variables in
+The app's palette is fixed to these roles. Never introduce a new color --
+reuse one of these (they're all defined as CSS variables in
 `static/css/variables.css`).
 
-| Color | Hex | Use |
-|---|---|---|
-| Brand orange | `#FFA500` | |
-| Brand green | `#8BB42D` | |
-| Brand blue | `#0273BE` | |
-| Brand fuscia | `#E90555` | |
-| Text | `#333` | Body text (dark gray) |
-| Border | `#DEDEDE` | Elegant borders around layout containers and charts |
+| Role | Token | Hex | 20% tint token | Tint hex |
+|---|---|---|---|---|
+| Primary | `--color-navy` | `#1D3557` | `--color-navy-tint-20` | `#4A5D79` |
+| Accent (warm) | `--color-gold` | `#E9A23B` | `--color-gold-tint-20` | `#EDB562` |
+| Accent (strong warm) | `--color-brick` | `#C1440E` | `--color-brick-tint-20` | `#CD693E` |
+| Accent (strong cool) | `--color-violet` | `#613D8F` | `--color-violet-tint-20` | `#8164A5` |
+| Neutral ground | `--color-cream` | `#F5EEDD` | `--color-cream-tint-20` | `#F7F1E4` |
+
+Plus the neutrals `--color-text` (`#333`), `--color-text-muted` (`#6b6b6b`),
+`--color-border` (`#DEDEDE`), and `--color-surface` (`#ffffff`).
+
+Gold is the one role too light to carry small text (2.2:1 on white), so
+`--color-gold-shade-40` (`#8C6123`) exists for gold-coloured labels. Every
+other role clears 4.5:1 as text on white or cream.
+
+Two places hold a copy of a palette hex that CSS variables cannot reach, so
+they have to be updated by hand alongside `variables.css`:
+
+- `static/js/app.js` -- Leaflet paints map pins into SVG attributes
+- `static/manifest.webmanifest` -- `theme_color` and `background_color`
+
+The `.c-green` / `.c-amber` / `.c-rose` tag-shelf classes take their names
+from each group's `color` value in `taxonomy.json`. They are slot labels,
+not literal hues: `.c-green` fills with violet.

@@ -198,7 +198,7 @@ def display_fields(place):
             rating_caption += f" ({rating_count} {noun})"
 
     # Price renders in every fetched place's details, like restroom -- a
-    # green $ tier when Google reported one, an honest Unknown when it
+    # violet $ tier when Google reported one, an honest Unknown when it
     # did not, never silently absent (which read as the feature missing
     # rather than the data missing).
     price_level = place.get("price_level")

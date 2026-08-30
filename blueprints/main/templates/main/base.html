@@ -15,8 +15,8 @@
        standard one, so both stay here rather than picking one and
        losing standalone mode on the other browser. #}
     <link rel="manifest" href="{{ url_for('manifest') }}">
-    {# Matches the now-light header so the browser chrome and the app
-       read as one surface instead of a blue bar over a white page #}
+    {# Matches the light header so the browser chrome and the app read
+       as one surface instead of a coloured bar over a white page #}
     <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,8 +25,12 @@
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
 
     {# Without an explicit favicon link the browser requests /favicon.ico
-       on every page and 404s, which reads as an error in the console #}
-    <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+       on every page and 404s, which reads as an error in the console.
+       logo.ico carries the several small sizes a tab icon needs; the PNG
+       stays alongside it for browsers that skip .ico. #}
+    <link rel="icon" href="{{ static_url('img/logo.ico') }}" sizes="any">
+    <link rel="icon" type="image/png"
+          href="{{ static_url('img/logo.png') }}">
 
     <link rel="stylesheet" href="{{ static_url('css/variables.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
@@ -40,11 +44,14 @@
 
 <header class="app-header">
     <div class="wrap header-inner">
+        {# The logo carries the wordmark, so it stands in for the name
+           rather than sitting beside it. Intrinsic width/height are on
+           the tag so the browser reserves the right box before the image
+           loads and the nav below never jumps. #}
         <a class="brand" href="{{ url_for('main.index') }}">
-            <span class="brand-text">
-                <span class="brand-name">Treks and the City</span>
-                <span class="brand-sub">{% block tagline %}Your lists, finally searchable{% endblock %}</span>
-            </span>
+            <img class="brand-logo" src="{{ static_url('img/logo.png') }}"
+                 width="564" height="574" alt="Treks and the City">
+            <span class="brand-sub">{% block tagline %}Your lists, finally searchable{% endblock %}</span>
         </a>
 
         <nav class="topnav">

@@ -53,9 +53,12 @@ def parse_coordinate_name(name):
 
 ENDPOINT = "https://places.googleapis.com/v1/places:searchText"
 
-# The cheapest field set that still answers the question
+# The cheapest field set that still answers the question. editorialSummary
+# (the "About" blurb) bumps every call from the Pro SKU to the pricier
+# Enterprise + Atmosphere SKU, which is worth knowing before assuming this
+# is free to ask for.
 FIELD_MASK = ("places.id,places.displayName,places.formattedAddress,"
-              "places.location,places.businessStatus")
+              "places.location,places.businessStatus,places.editorialSummary")
 
 # Most of the library is in and around New York, so a lookup for a bare
 # name like "Blue Bottle Coffee" needs somewhere to look first
@@ -272,8 +275,144 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
         "lat": location.get("latitude"),
         "lng": location.get("longitude"),
         "business_status": best.get("businessStatus"),
+        "description": (best.get("editorialSummary", {}) or {}).get("text"),
         "candidates": len(places),
     }
+
+
+DETAILS_ENDPOINT = "https://places.googleapis.com/v1/places"
+
+
+def fetch_description(session, key, google_place_id, timeout=20):
+    """
+    Fetches Google's own "About" summary for a place already resolved.
+
+    A Place Details call by id rather than another text search, since the
+    place is already matched and a fresh search risks landing on a
+    different result than the one already trusted. Same Enterprise +
+    Atmosphere SKU as asking lookup() for editorialSummary, so this costs
+    the same per call.
+
+    Args:
+        session (requests.Session): Reused connection
+        key (str): Google Maps API key
+        google_place_id (str): The place's Google place_id, already on file
+        timeout (int): Seconds to wait
+
+    Returns:
+        dict: {"status": "ok", "description": str or None}, or a status
+            describing why not
+    """
+    try:
+        response = session.get(
+            f"{DETAILS_ENDPOINT}/{google_place_id}",
+            headers={
+                "X-Goog-Api-Key": key,
+                "X-Goog-FieldMask": "editorialSummary",
+            },
+            timeout=timeout,
+        )
+    except Exception as error:
+        return {"status": "error", "detail": str(error)}
+
+    if response.status_code == 429:
+        return {"status": "rate_limited"}
+
+    if response.status_code != 200:
+        detail = ""
+        try:
+            detail = response.json().get("error", {}).get("message", "")
+        except ValueError:
+            pass
+        return {"status": "error", "detail": f"HTTP {response.status_code} {detail}"}
+
+    try:
+        payload = response.json()
+    except ValueError:
+        return {"status": "error", "detail": "Response was not JSON"}
+
+    return {
+        "status": "ok",
+        "description": (payload.get("editorialSummary", {}) or {}).get("text"),
+    }
+
+
+def backfill_descriptions(conn, key, limit=None, pause=0.08, on_progress=None,
+                          only_tagged=False):
+    """
+    Fetches Google's "About" summary for places resolved before it existed.
+
+    Only touches a place that already has a place_id and no description
+    yet, so a normal resolve() run never overlaps with this and nothing
+    already on file gets asked for twice. Costs one Enterprise +
+    Atmosphere call per place, same as asking for it during resolve().
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        key (str): Google Maps API key
+        limit (int): Maximum places to look up in this run
+        pause (float): Seconds between calls, to stay a polite client
+        on_progress (callable): Called with each per-place outcome
+        only_tagged (bool): Restrict to places you have already tagged,
+            rather than every resolved place in the library
+
+    Returns:
+        dict: Counts by outcome, plus the number of calls made
+    """
+    import requests
+
+    sql = "SELECT id, name, place_id FROM places WHERE place_id IS NOT NULL AND description IS NULL"
+    if only_tagged:
+        sql += (" AND EXISTS (SELECT 1 FROM place_tags pt"
+                "              WHERE pt.place_id = places.id)")
+    if limit:
+        sql += " LIMIT ?"
+        todo = [dict(row) for row in conn.execute(sql, (limit,))]
+    else:
+        todo = [dict(row) for row in conn.execute(sql)]
+
+    stats = {"found": 0, "empty": 0, "errors": 0, "calls": 0, "total": len(todo)}
+
+    if not todo:
+        return stats
+
+    session = requests.Session()
+
+    for row in todo:
+        result = fetch_description(session, key, row["place_id"])
+        stats["calls"] += 1
+
+        if result["status"] == "rate_limited":
+            time.sleep(2)
+            result = fetch_description(session, key, row["place_id"])
+            stats["calls"] += 1
+
+        if result["status"] != "ok":
+            stats["errors"] += 1
+            if on_progress:
+                on_progress(row, result)
+            time.sleep(pause)
+            continue
+
+        description = result.get("description")
+        if description:
+            conn.execute(
+                "UPDATE places SET description = ?, updated_at = datetime('now')"
+                " WHERE id = ?",
+                (description, row["id"]),
+            )
+            stats["found"] += 1
+        else:
+            stats["empty"] += 1
+
+        conn.commit()
+
+        if on_progress:
+            on_progress(row, result)
+
+        time.sleep(pause)
+
+    return stats
 
 
 def distance_from_nyc(lat, lng):
@@ -385,6 +524,7 @@ def save_result(conn, place_id, result, confidence):
             UPDATE places SET
                 place_id      = COALESCE(place_id, ?),
                 address       = COALESCE(address, ?),
+                description   = COALESCE(description, ?),
                 business_status = ?,
                 status_checked_at = datetime('now'),
                 lat           = ?,
@@ -395,21 +535,23 @@ def save_result(conn, place_id, result, confidence):
                 updated_at    = datetime('now')
              WHERE id = ?
             """,
-            (new_place_id, result["address"], result.get("business_status"),
-             result["lat"], result["lng"], result["name"],
-             round(confidence, 3), duplicate_of, place_id),
+            (new_place_id, result["address"], result.get("description"),
+             result.get("business_status"), result["lat"], result["lng"],
+             result["name"], round(confidence, 3), duplicate_of, place_id),
         )
     except sqlite3.IntegrityError:
         # Belt and braces. Keep the useful half rather than the whole row.
         conn.execute(
             """
             UPDATE places SET
-                address = COALESCE(address, ?), lat = ?, lng = ?,
+                address = COALESCE(address, ?),
+                description = COALESCE(description, ?),
+                lat = ?, lng = ?,
                 resolved_name = ?, match_score = ?, updated_at = datetime('now')
              WHERE id = ?
             """,
-            (result["address"], result["lat"], result["lng"],
-             result["name"], round(confidence, 3), place_id),
+            (result["address"], result.get("description"), result["lat"],
+             result["lng"], result["name"], round(confidence, 3), place_id),
         )
 
     return duplicate_of

@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS places (
     lng             REAL,
     saved_at        TEXT,                 -- When you saved it, where Takeout provides it
     resolved_name   TEXT,                 -- The name Google returned for the lookup
+    description     TEXT,                 -- Google's own "About" summary for the place
     match_score     REAL,                 -- How well that matched your saved name
     duplicate_of    INTEGER,              -- Set when another row already holds this place id
     review_status   TEXT,                 -- accepted or rejected, once you have looked
@@ -263,6 +264,7 @@ EXPECTED_COLUMNS = {
     "places": {
         "cid": "TEXT",
         "resolved_name": "TEXT",
+        "description": "TEXT",
         "match_score": "REAL",
         "duplicate_of": "INTEGER",
         "review_status": "TEXT",

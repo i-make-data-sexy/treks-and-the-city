@@ -16,9 +16,29 @@
         <h2>{{ place.name }}</h2>
         <p class="why">
             {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
-            {% if place.media_kind %}<span class="badge media source">{{ place.media_kind|media_label }}</span>{% endif %}
+            {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
         </p>
-        {% if place.note %}<p class="note">{{ place.note|linkify }}</p>{% endif %}
+        {% if place.address %}<p class="card-address">{{ place.address }}</p>{% endif %}
+
+        {% if place.resolved_name and place.resolved_name != place.name %}
+        <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
+        <form method="post" class="adopt-name-form"
+              action="{{ url_for('tagging.adopt_resolved_name', place_id=place.id) }}">
+            <button class="action" type="submit"
+                    data-tip="Confirms the location and adopts &quot;{{ place.resolved_name }}&quot; as the name. The name you saved is kept alongside it.">Use this name</button>
+        </form>
+        {% endif %}
+
+        {% if place.description %}
+        <h2>About</h2>
+        <p class="google-description">{{ place.description }}</p>
+        {% endif %}
+
+        {% if place.note %}
+        <h2>Note</h2>
+        <p class="note">{{ place.note|linkify }}</p>
+        {% endif %}
+
         {% set link = maps_link(place) %}
         {% if link %}
         <a class="action" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
@@ -39,6 +59,19 @@
 
         {% include "main/_note_editor.html" %}
         {% include "main/_list_editor.html" %}
+
+        {# The same reversible exclusion the map page uses, so nothing is
+           deleted -- a place removed here still turns up in the map's
+           "removed" list, greyed out, with a way back. #}
+        <form method="post" class="exclude-form"
+              action="{{ url_for('tagging.exclude_place', place_id=place.id) }}">
+            <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
+            <button class="action is-quiet" type="submit"
+                    data-tip="{{ 'Puts this place back everywhere in the app.' if place.excluded
+                                 else 'Drops this place everywhere in the app -- the map, search, and lists. Nothing is deleted, so it can be put back from the map\'s removed list.' }}">
+                {{ 'Put this place back' if place.excluded else 'Remove this listing' }}
+            </button>
+        </form>
     </article>
 
     {% if suggestions %}

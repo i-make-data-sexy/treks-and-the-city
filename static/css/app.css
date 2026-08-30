@@ -1500,6 +1500,18 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     color: var(--color-text-muted);
 }
 
+/* Same spacing as the exclude form beneath it, so the one-click "adopt
+   Google's name" button does not crowd the badges above it. */
+.adopt-name-form { margin: 0 0 12px; }
+
+/* Google's own "About" summary, styled like your own note so the two
+   read as siblings rather than one looking like an afterthought. */
+.google-description {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--color-text);
+}
+
 .name-field { flex: 1 1 220px; }
 
 /* One row inside a consolidate-group card, for a place saved more than
@@ -1571,6 +1583,10 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    ======================================================================== */
 
 .rename-box { margin-top: 12px; }
+
+/* Same top spacing as the rename-box shelves above it, so the quiet
+   remove/put-back action does not crowd the list editor. */
+.exclude-form { margin-top: 12px; }
 
 .rename-box summary {
     cursor: pointer;

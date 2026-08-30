@@ -239,7 +239,7 @@
                   data-tip="This place is also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
             {% endfor %}
             {% for tag in place.tags %}<span class="badge tag">{{ tag }}</span>{% endfor %}
-            {% if place.media_kind %}<span class="badge media source">{{ place.media_kind|media_label }}</span>{% endif %}
+            {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
             {% if not place.trusted %}<span class="badge"
                   data-tip="No confirmed location. Either the lookup found nothing, or what it found did not match well enough to trust.">no pin</span>{% endif %}
         </div>

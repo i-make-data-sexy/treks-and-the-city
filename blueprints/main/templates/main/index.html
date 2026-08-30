@@ -108,9 +108,9 @@
                       data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
                 {% endfor %}
 
-                {% if place.media_kind %}
-                <span class="badge media source">{{ place.media_kind|media_label }}</span>
-                {% endif %}
+                {% for src in place.note|media_sources %}
+                <span class="badge media source">{{ src.kind|media_label }}</span>
+                {% endfor %}
 
                 {% if place.visit_count %}
                 <span class="badge visited">visited</span>

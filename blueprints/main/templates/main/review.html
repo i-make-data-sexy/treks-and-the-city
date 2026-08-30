@@ -91,9 +91,9 @@
             {% for tag in place.tags %}
             <span class="badge tag">{{ tag }}</span>
             {% endfor %}
-            {% if place.media_kind %}
-            <span class="badge media source">{{ place.media_kind|media_label }}</span>
-            {% endif %}
+            {% for src in place.note|media_sources %}
+            <span class="badge media source">{{ src.kind|media_label }}</span>
+            {% endfor %}
         </div>
         {% endif %}
 
@@ -114,7 +114,7 @@
                 <button class="action" type="submit"
                         data-tip="Throws away the coordinates, leaving the place unmapped rather than pinned somewhere wrong. Your name, note, lists, and tags are untouched.">Wrong, unmap it</button>
             </form>
-            {% set found = maps_link(place, 'resolved') %}
+            {% set found = maps_link(place) %}
             {% if found %}
             <a class="action" href="{{ found }}" target="_blank" rel="noopener"
                data-tip="Opens what the lookup found, as a real place rather than a pin, so you can judge whether it is right.">See what it found</a>

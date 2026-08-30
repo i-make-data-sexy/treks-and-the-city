@@ -129,6 +129,9 @@ def register_text_filters(app):
     from services.media_labels import media_label
     app.template_filter("media_label")(media_label)
 
+    from services.importers import all_media_from_note
+    app.template_filter("media_sources")(all_media_from_note)
+
 
 def register_membership_helpers(app):
     """
@@ -184,32 +187,35 @@ def register_maps_links(app):
             dict: A maps_link callable for the templates
         """
 
-        def maps_link(place, prefer="saved"):
+        def maps_link(place):
             """
             Builds the best available Google Maps URL for a place.
 
+            The place id always wins when there is one. It opens the real
+            listing, with its name, hours, photos, and reviews attached,
+            and does not depend on the exact link Google happened to hand
+            back at export time the way the saved link does. That link
+            format (the old data=!4m2!3m1!1s... shape Takeout exports)
+            sometimes fails to resolve to anything at all and opens Maps
+            on a generic dropped pin instead, offering nothing but "Add a
+            label". The saved link is the fallback for a place with no
+            place id (Google never matched one), and a bare coordinate
+            pin is the last resort, since that is a dropped pin too.
+
             Args:
                 place (dict): A place row
-                prefer (str): "saved" to open the place you saved,
-                    "resolved" to open what the lookup returned
 
             Returns:
                 str: A Google Maps URL, or None when there is nothing to link
             """
-            saved = place.get("maps_url")
             place_id = place.get("place_id")
-            name = place.get("name") or ""
-
-            # Your original link carries the id of the place you actually
-            # saved, so it opens exactly that, note and all
-            if prefer == "saved" and saved:
-                return saved
-
             if place_id:
+                name = place.get("name") or ""
                 return ("https://www.google.com/maps/search/?api=1&query="
                         + quote(name) + "&query_place_id=" + quote(place_id))
 
-            if prefer == "resolved" and saved:
+            saved = place.get("maps_url")
+            if saved:
                 return saved
 
             if place.get("lat") is not None:

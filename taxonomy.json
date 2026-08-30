@@ -73,9 +73,6 @@
         },
         {
           "name": "fancy"
-        },
-        {
-          "name": "decadent"
         }
       ]
     },
@@ -110,19 +107,10 @@
       "color": "blue",
       "tags": [
         {
-          "name": "view"
+          "name": "water view"
         },
         {
-          "name": "water view",
-          "implies": [
-            "view"
-          ]
-        },
-        {
-          "name": "city view",
-          "implies": [
-            "view"
-          ]
+          "name": "city view"
         }
       ]
     },

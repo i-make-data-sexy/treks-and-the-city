@@ -15,7 +15,9 @@
        standard one, so both stay here rather than picking one and
        losing standalone mode on the other browser. #}
     <link rel="manifest" href="{{ url_for('manifest') }}">
-    <meta name="theme-color" content="#0273BE">
+    {# Matches the now-light header so the browser chrome and the app
+       read as one surface instead of a blue bar over a white page #}
+    <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -35,7 +37,6 @@
 <header class="app-header">
     <div class="wrap header-inner">
         <a class="brand" href="{{ url_for('main.index') }}">
-            <span class="brand-mark" aria-hidden="true">&#128205;</span>
             <span class="brand-text">
                 <span class="brand-name">Treks and the City</span>
                 <span class="brand-sub">{% block tagline %}Your lists, finally searchable{% endblock %}</span>

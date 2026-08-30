@@ -53,23 +53,15 @@ a {
     padding: 0 16px;
 }
 
+/* Light header. The old dark band with pink links was the single
+   loudest dated element on every screen; a white header flows straight
+   into the white page-heading sheet below it, so the whole top of the
+   app reads as one quiet surface with the content doing the talking. */
 .app-header {
-    background: var(--color-text);
-    color: #fff;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-bottom: 1px solid rgba(222, 222, 222, 0.6);
     padding: calc(14px + var(--safe-top)) 0 14px;
-}
-
-.app-header h1 {
-    color: #fff;
-    margin: 0;
-    font-size: 20px;
-    letter-spacing: 0.02em;
-}
-
-.app-header .tagline {
-    margin: 2px 0 0;
-    font-size: 13px;
-    color: #bdbdbd;
 }
 
 
@@ -240,11 +232,17 @@ a {
 
 /* Track, the two handles, and the highlighted range between them all sit
    on this one relatively-positioned strip so their left offsets (set as
-   percentages in app.js) line up against the same 0-100 scale. */
+   percentages in app.js) line up against the same 0-100 scale.
+
+   The 11px side margins are half the handle width: a handle's CENTER
+   rides the percentage scale, so at the $ and $$$$ ends half the circle
+   hangs past the strip. Insetting the strip by that half keeps the
+   handle's outer edge exactly on the page's alignment line instead of
+   poking past everything else in the column. */
 .price-slider {
     position: relative;
     height: 28px;
-    margin: 10px 2px 4px;
+    margin: 10px 11px 4px;
     touch-action: none;
 }
 
@@ -288,13 +286,27 @@ a {
     outline-offset: 2px;
 }
 
+/* Each label is centered under its snap point on the same inset scale
+   the handles ride (0 / 33.3 / 66.7 / 100%). The old space-between row
+   put label EDGES at the ends rather than centers, so no label actually
+   sat under the position the handle snaps to. */
 .price-slider-ticks {
-    display: flex;
-    justify-content: space-between;
+    position: relative;
+    height: 18px;
+    margin: 0 11px;
     font-size: 12px;
     color: var(--color-text-muted);
-    padding: 0 2px;
 }
+
+.price-slider-ticks span {
+    position: absolute;
+    transform: translateX(-50%);
+}
+
+.price-slider-ticks span:nth-child(1) { left: 0; }
+.price-slider-ticks span:nth-child(2) { left: 33.333%; }
+.price-slider-ticks span:nth-child(3) { left: 66.667%; }
+.price-slider-ticks span:nth-child(4) { left: 100%; }
 
 .price-free-toggle {
     margin-top: 8px;
@@ -1651,7 +1663,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 [data-mapview] .card-actions { margin-top: 12px; }
 [data-mapview] .badges { margin: 10px 0 12px; }
 
-.app-header { padding-top: calc(20px + var(--safe-top)); padding-bottom: 20px; }
+.app-header { padding-top: calc(16px + var(--safe-top)); padding-bottom: 16px; }
 
 .review-banner { margin: 18px 0 6px; padding: 14px 16px; }
 
@@ -2137,15 +2149,9 @@ h2.detail-label {
    needs attention is visible from every screen.
    ======================================================================== */
 
-.app-header {
-    background: var(--color-text);
-    color: #fff;
-    padding: calc(14px + var(--safe-top)) 0 0;
-}
-
 .header-inner {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 20px;
     flex-wrap: wrap;
@@ -2155,24 +2161,22 @@ h2.detail-label {
     display: flex;
     align-items: center;
     gap: 10px;
-    color: #fff;
+    color: var(--color-text);
     text-decoration: none;
-    padding-bottom: 12px;
 }
 
-.brand-mark { font-size: 26px; line-height: 1; }
 .brand-text { display: flex; flex-direction: column; }
 
 .brand-name {
     font-size: 18px;
-    font-weight: var(--font-weight-bold);
-    letter-spacing: 0.01em;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: -0.01em;
     line-height: 1.2;
 }
 
 .brand-sub {
     font-size: 12.5px;
-    color: #a9b0b8;
+    color: var(--color-text-muted);
     margin-top: 1px;
 }
 
@@ -2192,6 +2196,10 @@ h2.detail-label {
 
 .topnav::-webkit-scrollbar { display: none; }
 
+/* Quiet pills on the light ground. Muted at rest, dark on hover, and
+   the active section wears a soft blue fill -- the same soft-tint
+   language the badges and banners now use, instead of the old pink
+   underline riding the dark band. */
 .topnav > a,
 .topnav summary {
     position: relative;
@@ -2199,17 +2207,16 @@ h2.detail-label {
     align-items: center;
     gap: 7px;
     flex: 0 0 auto;
-    padding: 12px 14px 14px;
-    color: var(--color-brand-fuscia-tint);
+    padding: 9px 15px;
+    border-radius: 999px;
+    color: var(--color-text-muted);
     text-decoration: none;
     font-size: 14.5px;
+    font-weight: var(--font-weight-bold);
     white-space: nowrap;
     cursor: pointer;
     list-style: none;
-
-    /* The active marker sits on this, so it needs somewhere to land */
-    border-bottom: 3px solid transparent;
-    transition: color .15s ease, border-color .15s ease;
+    transition: color .15s ease, background-color .15s ease;
 }
 
 .topnav summary::-webkit-details-marker { display: none; }
@@ -2218,17 +2225,14 @@ h2.detail-label {
 .topnav > a:focus-visible,
 .topnav summary:hover,
 .topnav summary:focus-visible {
-    color: #fff;
-    border-bottom-color: var(--color-brand-fuscia-tint);
+    color: var(--color-text);
+    background: var(--color-surface-sunken);
 }
 
-/* White text on the active item, with the brand fuscia carrying the mark.
-   Fuscia as text on this ground measures 2.8:1, so it marks rather than
-   labels. */
 .topnav > a.is-active,
 .nav-manage.is-active > summary {
-    color: #fff;
-    border-bottom-color: var(--color-brand-fuscia);
+    color: var(--color-brand-blue);
+    background: rgba(2, 115, 190, 0.09);
 }
 
 /* A count only appears when there is something to count, so it always
@@ -2297,7 +2301,7 @@ body { padding-bottom: 48px; }
 
 @media (max-width: 700px) {
     .header-inner { gap: 0; }
-    .brand { padding-bottom: 10px; }
+    .brand { padding-bottom: 8px; }
     .brand-name { font-size: 16px; }
     .brand-sub { display: none; }
 
@@ -2307,7 +2311,7 @@ body { padding-bottom: 48px; }
         padding-bottom: var(--safe-bottom);
     }
 
-    .topnav a { padding: 10px 12px 12px; font-size: 14px; }
+    .topnav a { padding: 8px 13px; font-size: 14px; }
     /* Same longhand rule as the base .page-heading rule above -- only
        the vertical spacing changes at this width, horizontal alignment
        still comes from .wrap. */

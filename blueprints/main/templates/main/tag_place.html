@@ -107,8 +107,8 @@
     {% endfor %}
 
     <div class="tag-nav">
-        {% if next_id %}
-        <a class="action primary" href="{{ url_for('tagging.tag_place', place_id=next_id) }}"
+        {% if next_slug %}
+        <a class="action primary" href="{{ url_for('tagging.tag_place', slug=next_slug) }}"
            data-tip="Jumps to the next place with no tags yet. Keyboard shortcut: N.">
             Next untagged place
         </a>

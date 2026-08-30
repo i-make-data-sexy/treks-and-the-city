@@ -1,0 +1,63 @@
+{# One place's card: name, address, badges, Google details, and the
+   action row. Shared by the search-result list (index.html, one per
+   result) and the standalone listing page (place.html, exactly one) so
+   they read identically wherever you land. The name links to that
+   standalone page, so a card in search results is also how you reach a
+   place's own permanent URL.
+
+   note_char_limit is only set by the includer that wants a truncated
+   note (the search-result loop); the standalone page leaves it unset so
+   the note there always shows in full, matching the tag page. #}
+<article class="card">
+    <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
+    {% if place.address %}
+    <p class="card-address">{{ place.address }}</p>
+    {% endif %}
+    <p class="why">{{ place.why }}</p>
+
+    <div class="badges">
+        {% for name in place.lists %}
+        <span class="badge list">{{ name }}</span>
+        {% endfor %}
+
+        {% for name in place.hidden_lists %}
+        <span class="badge list is-hidden-list"
+              data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
+        {% endfor %}
+
+        {% for src in place.note|media_sources %}
+        <span class="badge media source">{{ src.kind|media_label }}</span>
+        {% endfor %}
+
+        {% if place.visit_count %}
+        <span class="badge visited">visited</span>
+        {% endif %}
+
+        {% if place.list_count and place.list_count > 2 %}
+        <span class="badge">on {{ place.list_count }} lists</span>
+        {% endif %}
+
+        {% for tag in place.tags %}
+        <span class="badge tag">{{ tag }}</span>
+        {% endfor %}
+    </div>
+
+    {% include "main/_google_details.html" %}
+
+    <div class="card-actions">
+        {% set link = maps_link(place) %}
+        {% if link %}
+        <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+        {% endif %}
+
+        {% if place.media_url %}
+        <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
+        {% endif %}
+
+        {% if not place.visit_count %}
+        <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
+            <button class="action" type="submit">Mark visited</button>
+        </form>
+        {% endif %}
+    </div>
+</article>

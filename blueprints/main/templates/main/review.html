@@ -318,7 +318,7 @@
             {% endif %}
             <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
                target="_blank" rel="noopener">Look it up</a>
-            <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">Tags</a>
+            <a class="action" href="{{ url_for('tagging.tag_place', slug=place.slug) }}">Tags</a>
 
             {# A search coming up empty does not mean the place is gone,
                so this clears the flag without pretending a lookup

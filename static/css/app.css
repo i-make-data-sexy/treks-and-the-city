@@ -227,22 +227,6 @@ a {
     color: var(--color-text);
 }
 
-/* A result card's h3 is the place name, so any h2 inside it is a
-   Google-detail sub-heading (About, Rating, Hours...) from
-   _google_details.html. Sized and colored to read as a small label under
-   the name rather than the bigger, blue section heading h2 is elsewhere,
-   matching how .tag-subject h2 already gets the same downgrade on the
-   tag page. */
-.card h2 {
-    margin: 12px 0 4px;
-    font-size: 13px;
-    font-weight: var(--font-weight-bolder);
-    letter-spacing: 0.03em;
-    color: var(--color-text-muted);
-}
-
-.card h2:first-of-type { margin-top: 8px; }
-
 .card .why {
     font-size: 13px;
     color: var(--color-text-muted);
@@ -1520,11 +1504,38 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    Google's name" button does not crowd the badges above it. */
 .adopt-name-form { margin: 0 0 12px; }
 
+/* Every Google-detail block (About, Rating, Restroom, Website...) lives
+   inside this wrapper, which is what gives the whole section breathing
+   room above and below -- clear of the badges row before it and the
+   Open in Maps button after it -- rather than every field only spacing
+   itself off from its neighbor. */
+.google-details {
+    margin: 20px 0;
+}
+
+/* One shared "section label" style for every heading _google_details.html
+   prints. This is a class, not a bare h2 rule, on purpose: the place's
+   own name is also an h2 (.card h3 on a result card, but a literal
+   <h2>{{ place.name }}</h2> on the tag page), and .tag-subject h2 already
+   claims that element at the same specificity as any plain "h2 inside a
+   card" rule, so this class is what actually wins regardless of which
+   page it renders on. */
+h2.detail-label {
+    margin: 16px 0 6px;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.google-details h2.detail-label:first-child { margin-top: 0; }
+
 /* Google's own "About" summary, styled like your own note so the two
    read as siblings rather than one looking like an afterthought. */
 .google-description {
     font-size: 14px;
-    margin: 0 0 10px;
+    margin: 0 0 4px;
     color: var(--color-text);
 }
 
@@ -1551,45 +1562,98 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     vertical-align: middle;
 }
 
-.google-fact {
-    font-size: 14px;
-    margin: 0 0 10px;
-    color: var(--color-text);
-}
-
-.hours-list {
+/* A short Google fact rendered as a chip -- price, phone, website, an
+   hour, a confirmed amenity -- rather than a line of body text, so this
+   whole section reads as one consistent family of small pills. */
+.badge.fact {
     font-size: 13px;
-    color: var(--color-text);
-    margin: 0 0 10px;
-    padding-left: 18px;
+    padding: 4px 11px;
+    margin: 0 4px 4px 0;
 }
 
-.hours-list li { margin-bottom: 2px; }
+/* "My brand green" for the $ signs themselves, per Annie -- the chip
+   stays on the neutral .badge background, only the digits/symbols pick
+   up the brand color. */
+.badge.price-fact {
+    color: var(--color-brand-green);
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: 0.03em;
+}
 
-.badges.amenities { margin-bottom: 10px; }
-
-.badge.amenity.is-yes {
+.badge.restroom-fact.is-yes,
+.badge.amenity {
     background: rgba(139, 180, 45, 0.12);
     border-color: rgba(139, 180, 45, 0.3);
     color: #5d7a1d;
 }
 
-.badge.amenity.is-no {
+.badge.restroom-fact.is-no {
     background: var(--color-surface-sunken);
     border-color: var(--color-border);
     color: var(--color-text-muted);
 }
 
-/* Same dashed "unconfirmed" language as .is-ai-guess above, applied to a
-   badge instead of a paragraph -- so far this only ever fires for
-   restroom, the one amenity Haiku is allowed to answer. */
-.badge.amenity.is-guess {
+/* Google was asked and does not know -- distinct from a confirmed no,
+   and (until an AI guess fills it in) distinct from "yes" too. Dashed
+   and italic is the same "unresolved" language used everywhere else. */
+.badge.restroom-fact.is-unknown {
+    background: var(--color-surface-sunken);
+    border-color: var(--color-border);
     border-style: dashed;
+    color: var(--color-text-muted);
+    font-style: italic;
 }
 
-.badge.amenity.is-guess .ai-flag {
-    color: inherit;
-    opacity: 0.7;
+/* Same dashed "unconfirmed" language as .is-ai-guess above, applied to a
+   chip instead of a paragraph -- this only ever fires for restroom, the
+   one amenity the (future) Haiku research step is allowed to answer. */
+.badge.restroom-fact.is-guess {
+    border-style: dashed;
+    font-style: normal;
+}
+
+.badge.link-fact {
+    color: var(--color-brand-blue);
+    background: rgba(2, 115, 190, 0.08);
+    border-color: rgba(2, 115, 190, 0.25);
+    text-decoration: none;
+}
+
+.badge.hours-chip {
+    color: var(--color-text);
+}
+
+.badge.rating-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: var(--font-weight-bold);
+}
+
+/* The star row: two identical five-star strings stacked on top of each
+   other. The back copy is light gray (the unfilled track); the front
+   copy is brand orange, clipped to --fill (the rating as a % of 5) so
+   only that much of it shows -- the classic proportional-star technique,
+   good for a fractional rating like 4.8 without needing five separate
+   icon states. */
+.star-rating {
+    position: relative;
+    display: inline-block;
+    font-size: 14px;
+    line-height: 1;
+    letter-spacing: 1px;
+}
+
+.star-rating-track { color: var(--color-border); }
+
+.star-rating-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--fill);
+    overflow: hidden;
+    white-space: nowrap;
+    color: var(--color-brand-orange);
 }
 
 .name-field { flex: 1 1 220px; }

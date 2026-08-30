@@ -36,10 +36,10 @@ def dashboard():
     queue = [
         dict(row) for row in conn.execute(
             """
-            SELECT p.id, p.name, p.note, p.media_kind,
+            SELECT p.id, p.slug, p.name, p.note, p.media_kind,
                    (SELECT GROUP_CONCAT(l.name, ' | ')
                       FROM place_lists pl JOIN lists l ON l.id = pl.list_id
-                     WHERE pl.place_id = p.id) AS list_names
+                     WHERE pl.place_id = p.id AND l.archived = 0) AS list_names
               FROM places p
              WHERE NOT EXISTS (SELECT 1 FROM place_tags pt
                                 WHERE pt.place_id = p.id)
@@ -87,35 +87,45 @@ def dashboard():
     )
 
 
-@tagging_bp.route("/tags/place/<int:place_id>/")
-def tag_place(place_id):
+@tagging_bp.route("/tags/place/<slug>/")
+def tag_place(slug):
     """
     The tagging screen for one place, with suggestions surfaced first.
 
+    Addressed by its keyword slug rather than a numeric id, so the URL
+    itself names the place. See services/slugs.py for how the slug is
+    assigned.
+
     Args:
-        place_id (int): The place row id
+        slug (str): The place's keyword slug
 
     Returns:
         str: Rendered HTML, or a redirect when the place is gone
     """
     conn = get_db()
 
-    row = conn.execute("SELECT * FROM places WHERE id = ?", (place_id,)).fetchone()
+    row = conn.execute("SELECT * FROM places WHERE slug = ?", (slug,)).fetchone()
     if not row:
         return redirect(url_for("tagging.dashboard"))
 
     place = dict(row)
+    place_id = place["id"]
+    # Only the lists you kept, matching what /lists/ shows as approved. A
+    # list you excluded there should never surface by name again -- the
+    # list editor further down still shows it (muted) since removing a
+    # place from a hidden list is a real action, but this badge row is
+    # read-only status and has no business naming a list you hid.
     place["lists"] = [
         r["name"] for r in conn.execute(
             "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
-            " WHERE pl.place_id = ?", (place_id,)
+            " WHERE pl.place_id = ? AND l.archived = 0", (place_id,)
         )
     ]
 
     # The next place with no tags, so you can work straight down the pile
     next_row = conn.execute(
         """
-        SELECT p.id FROM places p
+        SELECT p.id, p.slug FROM places p
          WHERE NOT EXISTS (SELECT 1 FROM place_tags pt WHERE pt.place_id = p.id)
            AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
                         WHERE pl.place_id = p.id AND l.archived = 0)
@@ -131,7 +141,7 @@ def tag_place(place_id):
         groups=tags.grouped_tags(conn, place_id),
         suggestions=suggest.suggest_for_place(conn, place),
         applied=tags.tags_for_place(conn, place_id),
-        next_id=next_row["id"] if next_row else None,
+        next_slug=next_row["slug"] if next_row else None,
         progress=tags.tagging_progress(conn),
     )
 

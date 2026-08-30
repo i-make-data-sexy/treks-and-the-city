@@ -256,7 +256,7 @@
                data-tip="Opens the actual place in Google Maps, with its name and your saved note, rather than a bare pin.">Open in Maps</a>
             {% endif %}
             {% endif %}
-            <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}"
+            <a class="action" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
                data-tip="Opens the tagging screen for this one place.">Tags</a>
         </div>
     </article>

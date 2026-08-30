@@ -15,10 +15,11 @@ import json
 # Maps itself: 0 is free, 1 through 4 count the dollar signs.
 PRICE_LEVEL_DISPLAY = {0: "Free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
 
-# Amenities shown only when Google (or, for restroom, Google or Haiku)
-# confirms them true. A "no" on outdoor seating or delivery is not
-# interesting enough to earn a badge -- these are a "what you get" row,
-# not a complete feature matrix.
+# Amenities shown only when Google confirms them true. A "no" on outdoor
+# seating or delivery is not interesting enough to earn a chip -- this is
+# a "what you get" row, not a complete feature matrix. Restroom is the one
+# exception and is handled on its own below, since it is shown in every
+# state (yes, no, or unknown) rather than only when true.
 POSITIVE_ONLY_AMENITIES = (
     ("outdoor_seating", "Outdoor seating"),
     ("delivery", "Delivery"),
@@ -28,6 +29,33 @@ POSITIVE_ONLY_AMENITIES = (
     ("allows_dogs", "Dogs allowed"),
     ("wheelchair_accessible", "Wheelchair accessible entrance"),
 )
+
+# Google's weekday names, abbreviated for a compact chip row rather than a
+# multi-line list.
+DAY_ABBREVIATIONS = {
+    "Monday": "Mon", "Tuesday": "Tue", "Wednesday": "Wed", "Thursday": "Thu",
+    "Friday": "Fri", "Saturday": "Sat", "Sunday": "Sun",
+}
+
+
+def _hours_chips(lines):
+    """
+    Turns Google's weekday description lines into short chip labels.
+
+    Args:
+        lines (list): Strings like "Monday: 7:00 AM - 5:00 PM"
+
+    Returns:
+        list: Short labels like "Mon 7:00 AM - 5:00 PM"
+    """
+    chips = []
+
+    for line in lines or []:
+        day, sep, rest = line.partition(": ")
+        abbreviation = DAY_ABBREVIATIONS.get(day, day[:3])
+        chips.append(f"{abbreviation} {rest}" if sep else line)
+
+    return chips
 
 
 def display_fields(place):
@@ -43,65 +71,79 @@ def display_fields(place):
 
     Returns:
         dict: about, ai_guess, generative_summary, review_summary,
-            rating_display, price_display, hours, website_url,
-            website_label, phone, amenities (list of {label, value,
-            is_guess})
+            rating_percent, rating_caption, price_display, hours_chips,
+            website_url, website_label, phone, restroom_state,
+            restroom_label, restroom_is_guess, amenities
     """
     is_ai_description = place.get("description_source") == "ai_inferred"
     description = (place.get("description") or "").strip() or None
 
     rating = place.get("rating")
     rating_count = place.get("rating_count")
-    rating_display = None
+    rating_percent = None
+    rating_caption = None
     if rating is not None:
-        rating_display = f"{rating:.1f} stars"
+        rating_percent = max(0, min(100, round(rating / 5 * 100, 1)))
+        rating_caption = f"{rating:.1f}"
         if rating_count:
             noun = "rating" if rating_count == 1 else "ratings"
-            rating_display += f" ({rating_count} {noun})"
+            rating_caption += f" ({rating_count} {noun})"
 
     price_level = place.get("price_level")
     price_display = PRICE_LEVEL_DISPLAY.get(price_level)
 
-    hours = None
+    hours_chips = []
     if place.get("opening_hours"):
         try:
-            hours = json.loads(place["opening_hours"])
+            hours_chips = _hours_chips(json.loads(place["opening_hours"]))
         except (TypeError, ValueError):
-            hours = None
+            hours_chips = []
 
     website_url = place.get("website_url")
     website_label = None
     if website_url:
         website_label = website_url.split("://", 1)[-1].rstrip("/")
-        if len(website_label) > 46:
-            website_label = website_label[:43] + "..."
+        if len(website_label) > 40:
+            website_label = website_label[:37] + "..."
 
-    amenities = []
+    # Restroom gets its own always-shown fact -- unlike the other
+    # amenities, "we don't know" is itself worth telling you, since a
+    # place Google has no answer for is exactly the gap the Haiku
+    # research step (once built) is meant to close. Shown only once this
+    # place has actually been asked, so a place with no enrichment at all
+    # yet does not show a lone "Restroom: Unknown" with nothing else
+    # around it.
+    restroom_state = None
+    restroom_label = None
+    restroom_is_guess = False
+    if place.get("details_fetched_at"):
+        restroom = place.get("restroom")
+        restroom_is_guess = place.get("restroom_source") == "ai_inferred"
+        if restroom is None:
+            restroom_state, restroom_label = "unknown", "Unknown"
+        elif restroom:
+            restroom_state, restroom_label = "yes", "Yes"
+        else:
+            restroom_state, restroom_label = "no", "No"
 
-    # Restroom is shown either way, confirmed present or confirmed absent,
-    # since knowing there is not one is exactly as useful as knowing there
-    # is -- this whole feature started from wanting that answer.
-    if place.get("restroom") is not None:
-        amenities.append({
-            "label": "Restroom" if place["restroom"] else "No restroom",
-            "value": bool(place["restroom"]),
-            "is_guess": place.get("restroom_source") == "ai_inferred",
-        })
-
-    for column, label in POSITIVE_ONLY_AMENITIES:
-        if place.get(column):
-            amenities.append({"label": label, "value": True, "is_guess": False})
+    amenities = [
+        label for column, label in POSITIVE_ONLY_AMENITIES if place.get(column)
+    ]
 
     return {
         "about": None if is_ai_description else description,
         "ai_guess": description if is_ai_description else None,
         "generative_summary": (place.get("generative_summary") or "").strip() or None,
         "review_summary": (place.get("review_summary") or "").strip() or None,
-        "rating_display": rating_display,
+        "rating_percent": rating_percent,
+        "rating_caption": rating_caption,
         "price_display": price_display,
-        "hours": hours,
+        "hours_chips": hours_chips,
         "website_url": website_url,
         "website_label": website_label,
         "phone": place.get("phone"),
+        "restroom_state": restroom_state,
+        "restroom_label": restroom_label,
+        "restroom_is_guess": restroom_is_guess,
         "amenities": amenities,
     }

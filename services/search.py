@@ -460,6 +460,61 @@ def build_provenance(row, filters):
     return ", ".join(parts) if parts else "saved place"
 
 
+def place_by_slug(conn, slug):
+    """
+    Loads one place for its own standalone listing page, enriched the same
+    way a search result is.
+
+    A direct slug lookup rather than routing through search_places(),
+    since this is reached by a keyword URL, not a query -- there is no
+    text or filters to apply, just one place to show.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        slug (str): The place's keyword slug
+
+    Returns:
+        dict: The place, ready for _place_card.html, or None if no place
+            holds this slug (or it has been removed)
+    """
+    row = conn.execute(
+        """
+        SELECT p.*, e.primary_type, e.price_amount, e.vibe_tags, e.summary,
+               e.time_needed,
+               (SELECT COUNT(*) FROM visits v WHERE v.place_id = p.id) AS visit_count,
+               (SELECT COUNT(*) FROM place_lists pl2 WHERE pl2.place_id = p.id)
+                   AS list_count,
+               (SELECT GROUP_CONCAT(l.name, ' | ')
+                  FROM place_lists pl3 JOIN lists l ON l.id = pl3.list_id
+                 WHERE pl3.place_id = p.id AND l.archived = 0) AS list_names,
+               (SELECT GROUP_CONCAT(l.name, ' | ')
+                  FROM place_lists pl4 JOIN lists l ON l.id = pl4.list_id
+                 WHERE pl4.place_id = p.id AND l.archived = 1) AS hidden_list_names,
+               (SELECT GROUP_CONCAT(t.name, ',')
+                  FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
+                 WHERE pt.place_id = p.id ORDER BY t.sort_order) AS tag_names
+          FROM places p
+          LEFT JOIN enrichment e ON e.place_id = p.id
+         WHERE p.slug = ? AND p.excluded = 0
+        """,
+        (slug,),
+    ).fetchone()
+
+    if not row:
+        return None
+
+    place = dict(row)
+    place["lists"] = [n for n in (place.get("list_names") or "").split(" | ") if n]
+    place["hidden_lists"] = [
+        n for n in (place.get("hidden_list_names") or "").split(" | ") if n
+    ]
+    place["tags"] = [t for t in (place.get("tag_names") or "").split(",") if t]
+    place["distance_miles"] = None
+    place["why"] = build_provenance(place, {})
+
+    return place
+
+
 # ========================================================================
 #   Supporting lookups
 # ========================================================================

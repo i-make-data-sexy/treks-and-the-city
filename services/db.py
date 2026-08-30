@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS places (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
     place_id        TEXT UNIQUE,          -- Google place_id once resolved
     cid             TEXT,                 -- Legacy Google customer id from old URLs
+    slug            TEXT,                 -- Keyword URL, e.g. blue-bottle-coffee. See services/slugs.py
     name            TEXT NOT NULL,
     note            TEXT,                 -- Your own note from the saved list
     maps_url        TEXT,                 -- The Google Maps link Takeout gave us
@@ -282,6 +283,19 @@ def init_schema(conn):
     # it to be deleted and rebuilt
     migrate_schema(conn)
 
+    # The slug index and backfill both depend on the slug column existing,
+    # which migrate_schema() just guaranteed for an older database (a
+    # fresh one already has it from SCHEMA above). Doing this here, after
+    # migration, is what lets one code path serve both cases.
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_places_slug"
+        " ON places(slug) WHERE slug IS NOT NULL"
+    )
+    conn.commit()
+
+    from services.slugs import backfill_slugs
+    backfill_slugs(conn)
+
 
 # Columns added to a table after a database already exists. CREATE TABLE
 # IF NOT EXISTS silently does nothing to an existing table, so a new column
@@ -296,6 +310,7 @@ EXPECTED_COLUMNS = {
     },
     "places": {
         "cid": "TEXT",
+        "slug": "TEXT",
         "resolved_name": "TEXT",
         "description": "TEXT",
         "description_source": "TEXT",

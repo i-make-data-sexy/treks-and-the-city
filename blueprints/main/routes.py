@@ -80,6 +80,30 @@ def index():
     )
 
 
+@main_bp.route("/place/<slug>/")
+def place_detail(slug):
+    """
+    A single place's own permanent page, reached by its keyword slug.
+
+    This is the real listing link -- something you can bookmark or share
+    that always points at exactly one place, unlike a search filtered down
+    to one result by a query string.
+
+    Args:
+        slug (str): The place's keyword slug
+
+    Returns:
+        str: Rendered HTML, or a redirect to search when the slug is stale
+    """
+    conn = get_db()
+    place = search.place_by_slug(conn, slug)
+
+    if not place:
+        return redirect(url_for("main.index"))
+
+    return render_template("main/place.html", place=place)
+
+
 @main_bp.route("/import/", methods=["GET", "POST"])
 def import_screen():
     """

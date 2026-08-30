@@ -2,76 +2,94 @@
    place, plus your own note. Every distinct kind of information gets its
    own heading, so "your note" is never blended into "Google's editorial
    blurb" and an unconfirmed AI guess is never presented with the same
-   weight as a Google-confirmed fact. Shared by the search-result card and
-   the tag page so they cannot drift apart -- see services/google_details.py
-   for what builds the `google` dict this expects. #}
+   weight as a Google-confirmed fact. Short facts (rating, price, phone,
+   restroom, amenities) render as chips; only the long-form text (About,
+   summaries, your note) stays as a paragraph. Shared by the search-result
+   card and the tag page so they cannot drift apart -- see
+   services/google_details.py for what builds the `google` dict below. #}
 {% set google = place|google_details %}
+<div class="google-details">
 
 {% if google.about %}
-<h2>About</h2>
+<h2 class="detail-label">About</h2>
 <p class="google-description">{{ google.about }}</p>
 {% endif %}
 
 {% if google.generative_summary %}
-<h2>Google's AI summary</h2>
+<h2 class="detail-label">Google's AI summary</h2>
 <p class="google-description">{{ google.generative_summary }}</p>
 {% endif %}
 
 {% if google.review_summary %}
-<h2>From reviews</h2>
+<h2 class="detail-label">From reviews</h2>
 <p class="google-description">{{ google.review_summary }}</p>
 {% endif %}
 
 {% if google.ai_guess %}
-<h2>AI's best guess <span class="ai-flag">unconfirmed</span></h2>
+<h2 class="detail-label">AI's best guess <span class="ai-flag">unconfirmed</span></h2>
 <p class="google-description is-ai-guess">{{ google.ai_guess }}</p>
 {% endif %}
 
 {% if place.note %}
-<h2>Note</h2>
+<h2 class="detail-label">Note</h2>
 {# The search-result card sets note_char_limit before including this
    partial, so a long note stays scannable in a list of many cards. The
-   tag page never sets it, so your note there always shows in full. #}
+   tag page and the standalone listing page never set it, so your note
+   there always shows in full. #}
 <p class="note">{{ (place.note|truncate(note_char_limit) if note_char_limit is defined else place.note)|linkify }}</p>
 {% endif %}
 
-{% if google.rating_display %}
-<h2>Rating</h2>
-<p class="google-fact">{{ google.rating_display }}</p>
+{% if google.rating_percent is not none %}
+<h2 class="detail-label">Rating</h2>
+<span class="badge fact rating-fact">
+    <span class="star-rating" style="--fill: {{ google.rating_percent }}%"
+          role="img" aria-label="{{ google.rating_caption }} out of 5 stars">
+        <span class="star-rating-track" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+        <span class="star-rating-fill" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+    </span>
+    {{ google.rating_caption }}
+</span>
 {% endif %}
 
 {% if google.price_display %}
-<h2>Price</h2>
-<p class="google-fact">{{ google.price_display }}</p>
+<h2 class="detail-label">Price</h2>
+<span class="badge fact price-fact">{{ google.price_display }}</span>
 {% endif %}
 
-{% if google.hours %}
-<h2>Hours</h2>
-<ul class="hours-list">
-    {% for line in google.hours %}
-    <li>{{ line }}</li>
-    {% endfor %}
-</ul>
+{% if google.restroom_state %}
+<h2 class="detail-label">Restroom{% if google.restroom_is_guess %} <span class="ai-flag">unconfirmed</span>{% endif %}</h2>
+<span class="badge fact restroom-fact is-{{ google.restroom_state }} {{ 'is-guess' if google.restroom_is_guess else '' }}"
+      {% if google.restroom_is_guess %}title="AI's best guess, unconfirmed"{% endif %}>
+    {{ google.restroom_label }}
+</span>
 {% endif %}
 
-{% if google.website_url %}
-<h2>Website</h2>
-<p><a href="{{ google.website_url }}" target="_blank" rel="noopener">{{ google.website_label }}</a></p>
-{% endif %}
-
-{% if google.phone %}
-<h2>Phone</h2>
-<p><a href="tel:{{ google.phone }}">{{ google.phone }}</a></p>
-{% endif %}
-
-{% if google.amenities %}
-<h2>Amenities</h2>
-<div class="badges amenities">
-    {% for a in google.amenities %}
-    <span class="badge amenity {{ 'is-yes' if a.value else 'is-no' }} {{ 'is-guess' if a.is_guess else '' }}"
-          {% if a.is_guess %}title="AI's best guess, unconfirmed"{% endif %}>
-        {{ a.label }}{% if a.is_guess %} <span class="ai-flag">?</span>{% endif %}
-    </span>
+{% if google.hours_chips %}
+<h2 class="detail-label">Hours</h2>
+<div class="badges">
+    {% for line in google.hours_chips %}
+    <span class="badge fact hours-chip">{{ line }}</span>
     {% endfor %}
 </div>
 {% endif %}
+
+{% if google.website_url %}
+<h2 class="detail-label">Website</h2>
+<a class="badge fact link-fact" href="{{ google.website_url }}" target="_blank" rel="noopener">{{ google.website_label }}</a>
+{% endif %}
+
+{% if google.phone %}
+<h2 class="detail-label">Phone</h2>
+<a class="badge fact link-fact" href="tel:{{ google.phone }}">{{ google.phone }}</a>
+{% endif %}
+
+{% if google.amenities %}
+<h2 class="detail-label">Amenities</h2>
+<div class="badges">
+    {% for label in google.amenities %}
+    <span class="badge fact amenity">{{ label }}</span>
+    {% endfor %}
+</div>
+{% endif %}
+
+</div>

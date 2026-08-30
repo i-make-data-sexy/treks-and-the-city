@@ -591,6 +591,12 @@ def write_records(conn, records, list_id):
             place_id = cursor.lastrowid
             stats["created"] += 1
 
+            # Assigned immediately, not left for the next boot's backfill,
+            # so a place imported and opened in the same session already
+            # has a real keyword URL rather than a temporary numeric one.
+            from services.slugs import ensure_slug
+            ensure_slug(conn, place_id, record["name"])
+
         cursor = conn.execute(
             "INSERT OR IGNORE INTO place_lists (place_id, list_id) VALUES (?, ?)",
             (place_id, list_id),

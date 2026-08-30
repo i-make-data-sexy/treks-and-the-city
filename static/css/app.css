@@ -1118,10 +1118,10 @@ pre.log {
     margin: 26px 0 10px;
 }
 
-/* The small "back" link that sits directly under the H1 on the tagging
-   screen, in place of the old bottom nav buttons. Muted until hover or
-   keyboard focus, when it turns brand blue and the arrow nudges left to
-   reinforce the "back" direction. */
+/* The small "back" link that sits directly under the H1 -- the tagging
+   screen (in place of its old bottom nav buttons) and the listing page
+   both use it. Muted until hover or keyboard focus, when it turns brand
+   blue and the arrow nudges left to reinforce the "back" direction. */
 .back-row {
     padding-top: 8px;
 }

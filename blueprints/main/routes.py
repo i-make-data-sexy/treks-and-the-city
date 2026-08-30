@@ -7,6 +7,7 @@ real work living in the services package.
 """
 
 from pathlib import Path
+from urllib.parse import urlparse
 
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
@@ -194,6 +195,48 @@ def legacy_filter_paths(list_path=None, tag_path=None):
     return redirect(url_for("main.index", **args), 301)
 
 
+def _is_search_path(path):
+    """
+    True when a path is one of the card-listing / search routes.
+
+    The plain search screen is main.index ("/"), and its filtered forms
+    live under /list/... and /tag/... (see index()'s extra routes). Same
+    check tagging.py makes for its own back link -- kept as a small local
+    copy rather than a cross-blueprint import, since the two blueprints
+    otherwise have no reason to know about each other.
+
+    Args:
+        path (str): The path portion of a URL
+
+    Returns:
+        bool: Whether the path is a search / card-listing route
+    """
+    if path == url_for("main.index"):
+        return True
+    return path.startswith("/list/") or path.startswith("/tag/")
+
+
+def _place_detail_back_link():
+    """
+    Where the small "back" link under a listing page's H1 points.
+
+    Returns you to the search you came from, filters and all, when that
+    is the referrer -- the common case, since most listing pages are
+    reached by tapping a result. Otherwise it falls back to the home
+    search screen, since a bookmarked or shared listing link has no real
+    "back" of its own to offer.
+
+    Returns:
+        dict: {"url": str, "label": str} for the template
+    """
+    ref = request.referrer or ""
+    parsed = urlparse(ref)
+    same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
+    if ref and same_site and _is_search_path(parsed.path):
+        return {"url": ref, "label": "search results"}
+    return {"url": url_for("main.index"), "label": "home"}
+
+
 @main_bp.route("/listing/<slug>/")
 def place_detail(slug):
     """
@@ -216,7 +259,9 @@ def place_detail(slug):
     if not place:
         return redirect(url_for("main.index"))
 
-    return render_template("main/place.html", place=place)
+    return render_template(
+        "main/place.html", place=place, back=_place_detail_back_link()
+    )
 
 
 @main_bp.route("/place/<slug>/")

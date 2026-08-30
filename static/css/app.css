@@ -2186,7 +2186,19 @@ h2.detail-label {
      The page title, now out of the dark bar
    ================================================ */
 
-.page-heading { padding: 26px 0 2px 20px; }
+/* Longhand on purpose: this element is always class="wrap page-heading"
+   (see base.html), and .wrap already owns the page's horizontal margin
+   (16px each side) that every other section on the page also uses. A
+   shorthand `padding: ... 20px` here would set all four sides at once
+   and silently override .wrap's left/right values -- which is exactly
+   what put the H1 4px out of alignment with the search box, chips, and
+   every card below it. Touching only top/bottom leaves .wrap's
+   horizontal padding as the single source of truth, so this section can
+   never drift out of alignment with the rest of the page again. */
+.page-heading {
+    padding-top: 26px;
+    padding-bottom: 2px;
+}
 
 .page-heading h1 {
     margin: 0;
@@ -2215,7 +2227,10 @@ body { padding-bottom: 48px; }
     }
 
     .topnav a { padding: 10px 12px 12px; font-size: 14px; }
-    .page-heading { padding: 20px 0 2px; }
+    /* Same longhand rule as the base .page-heading rule above -- only
+       the vertical spacing changes at this width, horizontal alignment
+       still comes from .wrap. */
+    .page-heading { padding-top: 20px; padding-bottom: 2px; }
 }
 
 

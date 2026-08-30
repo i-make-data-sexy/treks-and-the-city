@@ -32,7 +32,7 @@
         <div class="card-actions">
             <button class="action primary" type="submit">Save</button>
             <a class="action" href="{{ url_for('tagging.list_picker') }}">Cancel</a>
-            <a class="action" href="{{ url_for('tagging.map_view', list=list_row.id) }}">See it on the map</a>
+            <a class="action" href="{{ url_for('tagging.map_view', list=list_row.slug) }}">See it on the map</a>
         </div>
     </form>
 

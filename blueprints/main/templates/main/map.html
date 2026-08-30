@@ -31,7 +31,7 @@
            applied is never hidden behind a closed disclosure. mp is the
            full current state; every link below rebuilds from it minus
            itself, so removing one filter never disturbs another. #}
-        {% set active_lists = all_lists | selectattr('id', 'in', selected_lists) | list %}
+        {% set active_lists = all_lists | selectattr('slug', 'in', selected_lists) | list %}
         {% set active_tags = [] %}
         {% for group in tag_groups %}{% for tag in group.tags %}
         {% if tag.slug in selected_tags %}{% set _ = active_tags.append(tag) %}{% endif %}
@@ -85,16 +85,16 @@
                         <div data-filter-pane="lists">
                             {% set shown_lists = [] %}
                             {% for lst in all_lists %}
-                            {% if available.lists.get(lst.id) or lst.id in selected_lists %}
+                            {% if available.lists.get(lst.slug) or lst.slug in selected_lists %}
                             {% set _ = shown_lists.append(lst) %}{% endif %}
                             {% endfor %}
 
                             {% for lst in shown_lists %}
                             <label class="dropdown-row" data-label="{{ lst.name }}">
-                                <input type="checkbox" name="list" value="{{ lst.id }}"
-                                       {{ 'checked' if lst.id in selected_lists else '' }}>
+                                <input type="checkbox" name="list" value="{{ lst.slug }}"
+                                       {{ 'checked' if lst.slug in selected_lists else '' }}>
                                 <span>{{ lst.name }}</span>
-                                <span class="dropdown-count">{{ available.lists.get(lst.id, 0) }}</span>
+                                <span class="dropdown-count">{{ available.lists.get(lst.slug, 0) }}</span>
                             </label>
                             {% endfor %}
 
@@ -215,7 +215,7 @@
             {% for lst in active_lists %}
             <a class="chip is-active"
                data-tip="Saved list. Click to stop filtering by {{ lst.name }}."
-               href="{{ url_for('tagging.map_view', **dict(mp, list=selected_lists | reject('equalto', lst.id) | list)) }}">
+               href="{{ url_for('tagging.map_view', **dict(mp, list=selected_lists | reject('equalto', lst.slug) | list)) }}">
                 {{ lst.name }} &times;
             </a>
             {% endfor %}

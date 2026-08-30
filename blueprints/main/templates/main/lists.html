@@ -45,10 +45,10 @@
                     <span class="picker-state">{{ 'in the app' if lst.included else 'hidden' }}</span>
                 </span>
                 <span class="picker-count">{{ lst.place_count }}</span>
-                <a class="picker-peek" 
-                   href="{{ url_for('tagging.edit_list', list_id=lst.id) }}">edit</a>
-                <a class="picker-peek" 
-                   href="{{ url_for('tagging.list_detail', list_id=lst.id) }}"
+                <a class="picker-peek"
+                   href="{{ url_for('tagging.edit_list', slug=lst.slug) }}">edit</a>
+                <a class="picker-peek"
+                   href="{{ url_for('tagging.list_detail', slug=lst.slug) }}"
                    title="See {{ lst.name }} on a map">map</a>
             </label>
             {% endfor %}

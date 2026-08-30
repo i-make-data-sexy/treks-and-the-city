@@ -82,8 +82,8 @@
                         <div data-filter-pane="lists">
                             {% for lst in lists %}
                             <label class="dropdown-row" data-label="{{ lst.name }}">
-                                <input type="checkbox" name="list" value="{{ lst.id }}"
-                                       {{ 'checked' if lst.id in selected_lists else '' }}>
+                                <input type="checkbox" name="list" value="{{ lst.slug }}"
+                                       {{ 'checked' if lst.slug in selected_lists else '' }}>
                                 <span>{{ lst.name }}</span>
                                 <span class="dropdown-count">{{ lst.place_count }}</span>
                             </label>
@@ -192,10 +192,10 @@
             </a>
             {% endfor %}
 
-            {% for lst in lists if lst.id in selected_lists %}
+            {% for lst in lists if lst.slug in selected_lists %}
             <a class="chip is-active"
                data-tip="Saved list. Click to stop filtering by {{ lst.name }}."
-               href="{{ url_for('main.index', **dict(fp, list=selected_lists | reject('equalto', lst.id) | list)) }}">
+               href="{{ url_for('main.index', **dict(fp, list=selected_lists | reject('equalto', lst.slug) | list)) }}">
                 {{ lst.name }} &times;
             </a>
             {% endfor %}

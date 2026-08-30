@@ -23,18 +23,23 @@ real, distinctly named Google POIs that matched the post's location
 exactly, so those names were kept instead of falling back to
 "<park> hill". Slide Hill Playground was already saved in the database
 (on NYC Attractions / NYC for Kids) and is only linked here, not
-re-created. Governors Island's Grassy Hill and
-Discovery Hill have no Google pin of their own; their coordinates are
-interpolated along the line between the two neighboring hills Google does
-know (Outlook Hill and Slide Hill Playground), using the Governors
-Island visitor map to confirm the west-to-east order (Outlook, Discovery,
-Grassy, Slide) -- flagged NEEDS_REVIEW below so Annie can nudge the pin
-if she knows the exact spot.
+re-created. Governors Island's Grassy Hill and Discovery Hill have no
+Google pin of their own; Grassy Hill's coordinates are interpolated
+along the line between the two neighboring hills Google does know
+(Outlook Hill and Slide Hill Playground), using the Governors Island
+visitor map to confirm the west-to-east order (Outlook, Discovery,
+Grassy, Slide). Discovery Hill's coordinates were given directly by
+Annie rather than interpolated, superseding an earlier estimate.
+
+All three Governors Island hills (Grassy Hill, Discovery Hill, Slide
+Hill Playground) get a second paragraph appended to their note, once,
+pointing to a short video overview of the hills -- see GI_VIDEO_NOTE
+and ensure_gi_video_note() below.
 
 Safe to re-run. Each row is matched by place_id where there is one, or by
 slug where there is not (the two Governors Island hills with no place_id),
-so re-running only fills in a missing list link or tag rather than
-creating a duplicate.
+so re-running only fills in a missing list link, tag, or note paragraph
+rather than creating a duplicate or repeating text already there.
 
 Usage:
     python3 scripts/add_sledding_hills_2026.py                (apply)
@@ -59,6 +64,18 @@ NOTE = (
 )
 MEDIA_URL = "https://www.instagram.com/p/C3RJ3ebrI-8/?img_index=1"
 MEDIA_KIND = "instagram"
+
+# Appended, once, to the note of every Governors Island hill -- see
+# ensure_gi_video_note() and GI_PLACE_NAMES below.
+GI_VIDEO_NOTE = (
+    "This 2-minute video provides a great overview of each of the hills "
+    "on Governors Island: https://www.youtube.com/watch?v=1rI2UMj_TiE."
+)
+GI_PLACE_NAMES = {
+    "Governors Island Grassy Hill",
+    "Governors Island Discovery Hill",
+    "Slide Hill Playground",
+}
 
 # Places already in the database, matched by their existing place_id.
 # Only the list link (and the sledding-hill tag) is new for these.
@@ -225,15 +242,14 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "nyc"],
     },
     {
-        # NEEDS_REVIEW: no Google pin of its own. Interpolated at 1/3 of
-        # the way from Outlook Hill toward Slide Hill Playground, per
-        # the same visitor-map ordering as Grassy Hill above.
+        # No Google pin of its own. Coordinates given directly by Annie
+        # (superseding an earlier interpolated estimate).
         "name": "Governors Island Discovery Hill",
         "address": None,
-        "lat": 40.6865489,
-        "lng": -74.0242056,
+        "lat": 40.68622184786983,
+        "lng": -74.0256066149732,
         "place_id": None,
-        "maps_url_override": "https://www.google.com/maps/@40.6865489,-74.0242056,19z",
+        "maps_url_override": "https://www.google.com/maps/@40.68622184786983,-74.0256066149732,19z",
         "tags": ["sledding-hill", "nyc"],
     },
 ]
@@ -285,6 +301,10 @@ def get_or_create_list(conn, name, dry_run):
         (name,),
     )
     conn.commit()
+
+    from services.list_slugs import ensure_list_slug
+    ensure_list_slug(conn, cursor.lastrowid, name)
+
     return cursor.lastrowid
 
 
@@ -310,6 +330,37 @@ def link_to_list(conn, place_id, list_id, dry_run):
     )
     conn.commit()
     return bool(cursor.rowcount)
+
+
+def ensure_gi_video_note(conn, place_id, dry_run):
+    """
+    Appends GI_VIDEO_NOTE to a place's note as its own paragraph, once.
+
+    Safe to call on every run: if the video note is already in there
+    (whether this script added it or someone typed it by hand), nothing
+    happens.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row id
+        dry_run (bool): When true, never writes
+
+    Returns:
+        bool: True when the note was appended
+    """
+    row = conn.execute("SELECT note FROM places WHERE id = ?", (place_id,)).fetchone()
+    note = (row["note"] or "") if row else ""
+
+    if GI_VIDEO_NOTE in note:
+        return False
+
+    if dry_run:
+        return True
+
+    updated = f"{note.rstrip()}\n\n{GI_VIDEO_NOTE}" if note.strip() else GI_VIDEO_NOTE
+    conn.execute("UPDATE places SET note = ? WHERE id = ?", (updated, place_id))
+    conn.commit()
+    return True
 
 
 def apply_tags(conn, place_id, tag_slugs, dry_run):
@@ -352,7 +403,9 @@ def main():
 
     created, linked, tagged = 0, 0, 0
 
-    # Places that already exist -- link and tag only, note untouched
+    # Places that already exist -- link and tag only. The note is left
+    # alone except for the Governors Island video paragraph below, which
+    # is additive and only ever appended once.
     for slug_hint, place_id_value in EXISTING_PLACE_IDS.items():
         row = conn.execute(
             "SELECT id, name FROM places WHERE place_id = ?", (place_id_value,)
@@ -372,6 +425,9 @@ def main():
 
         apply_tags(conn, row["id"], ["sledding-hill"], dry_run)
         tagged += 1
+
+        if row["name"] in GI_PLACE_NAMES and ensure_gi_video_note(conn, row["id"], dry_run):
+            print("  -> added the Governors Island video note")
 
     # New rows, matched by slug so a second run does not duplicate them
     for entry in NEW_PLACES:
@@ -423,6 +479,9 @@ def main():
 
         apply_tags(conn, place_row_id, entry["tags"], dry_run)
         tagged += 1
+
+        if entry["name"] in GI_PLACE_NAMES and ensure_gi_video_note(conn, place_row_id, dry_run):
+            print("  -> added the Governors Island video note")
 
     conn.close()
 

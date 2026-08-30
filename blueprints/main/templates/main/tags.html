@@ -62,7 +62,7 @@
         <input type="hidden" name="list_id" value="{{ lst.id }}">
         <h3>
             <a class="list-link"
-               href="{{ url_for('tagging.list_detail', list_id=lst.id) }}">{{ lst.name }}</a>
+               href="{{ url_for('tagging.list_detail', slug=lst.slug) }}">{{ lst.name }}</a>
             <span class="count">{{ lst.place_count }} places</span>
             <span class="count {{ 'is-done' if lst.tagged == lst.place_count else '' }}">
                 {{ lst.tagged }} tagged

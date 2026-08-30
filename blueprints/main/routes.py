@@ -32,7 +32,7 @@ def index():
     conn = get_db()
 
     query = (request.args.get("q") or "").strip()
-    selected_lists = [int(v) for v in request.args.getlist("list") if v.isdigit()]
+    selected_lists = [v for v in request.args.getlist("list") if v]
     has_media = request.args.get("media") == "1"
     unvisited = request.args.get("unvisited") == "1"
     min_lists = 3 if request.args.get("hits") == "1" else 1
@@ -81,7 +81,7 @@ def index():
     results = search.search_places(
         conn,
         filters=search_filters,
-        list_ids=selected_lists or None,
+        list_slugs=selected_lists or None,
         has_media=has_media,
         unvisited_only=unvisited,
         min_lists=min_lists,

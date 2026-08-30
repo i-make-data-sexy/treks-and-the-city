@@ -222,7 +222,7 @@ def haversine_miles(lat1, lng1, lat2, lng2):
 #   The search itself
 # ========================================================================
 
-def search_places(conn, filters=None, list_ids=None, has_media=False,
+def search_places(conn, filters=None, list_slugs=None, has_media=False,
                   media_kind=None, unvisited_only=False, min_lists=1,
                   origin=None, tag_slugs=None, limit=200):
     """
@@ -231,7 +231,7 @@ def search_places(conn, filters=None, list_ids=None, has_media=False,
     Args:
         conn (sqlite3.Connection): Open database connection
         filters (dict): Output of parse_query, or None for no text filtering
-        list_ids (list): Restrict to these list ids, or None for all lists
+        list_slugs (list): Restrict to these lists, or None for all lists
         has_media (bool): Only places whose note carried a reel or video link
         media_kind (str): Restrict to one platform such as youtube
         unvisited_only (bool): Only places with no visit recorded
@@ -343,12 +343,13 @@ def search_places(conn, filters=None, list_ids=None, has_media=False,
     # and excluding a weird little museum because nobody tagged it creative
     # is worse than ranking it a little lower. Vibes are scored below.
 
-    if list_ids:
-        placeholders = ",".join("?" for _ in list_ids)
+    if list_slugs:
+        placeholders = ",".join("?" for _ in list_slugs)
         clauses.append(
-            f"p.id IN (SELECT place_id FROM place_lists WHERE list_id IN ({placeholders}))"
+            "p.id IN (SELECT pl.place_id FROM place_lists pl"
+            f"          JOIN lists l ON l.id = pl.list_id WHERE l.slug IN ({placeholders}))"
         )
-        params.extend(list_ids)
+        params.extend(list_slugs)
 
     # Tags are an AND, since picking free and kid friendly means both
     for slug in (tag_slugs or []):

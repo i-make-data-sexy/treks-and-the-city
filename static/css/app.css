@@ -1870,7 +1870,10 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     padding: 4px 0 0;
 }
 
-.page-place .card-actions { margin: 4px 0 2px; }
+/* Actions close the page: doing buttons (Open in Maps, Mark visited)
+   left, Add tags alone on the right */
+.page-place .card-actions { margin-top: 22px; }
+.page-place .action-tags { margin-left: auto; }
 
 /* One shared "section label" style for every heading _google_details.html
    prints. This is a class, not a bare h2 rule, on purpose: the place's

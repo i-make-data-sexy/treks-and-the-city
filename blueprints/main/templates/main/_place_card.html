@@ -25,9 +25,6 @@
     <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
     {% endif %}
 
-    <a class="action" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
-       data-tip="Opens the tagging screen for this place.">Add tags</a>
-
     {% if place.media_url %}
     <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
     {% endif %}
@@ -37,6 +34,12 @@
         <button class="action" type="submit">Mark visited</button>
     </form>
     {% endif %}
+
+    {# Last in the row on purpose: the listing page pushes this one to
+       the far right (.page-place .action-tags), away from the doing
+       buttons on the left #}
+    <a class="action action-tags" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
+       data-tip="Opens the tagging screen for this place.">Add tags</a>
 </div>
 {% endmacro %}
 <article class="card">

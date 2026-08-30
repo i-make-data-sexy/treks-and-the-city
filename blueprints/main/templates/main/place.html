@@ -7,14 +7,9 @@
 {% block content %}
 <main class="wrap">
     {# Option A: no card box on this page (the .page-place CSS unboxes
-       it), the H1 is the name, and the action row rides up top #}
+       it) and the H1 is the name. Actions sit at the bottom -- Open in
+       Maps and Mark visited left, Add tags pushed right. #}
     {% set show_title = false %}
-    {% set actions_top = true %}
     {% include "main/_place_card.html" %}
-
-    {# The card's own Add tags button covers tagging now #}
-    <p class="keyboard-hint">
-        <a href="{{ url_for('main.index') }}">Back to Card View</a>
-    </p>
 </main>
 {% endblock %}

@@ -7,7 +7,7 @@ into a confirm rather than a decision, and toggles save over fetch so the
 page never reloads mid-pass.
 """
 
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
@@ -88,6 +88,47 @@ def dashboard():
     )
 
 
+def _is_search_path(path):
+    """
+    True when a path is one of the card-listing / search routes.
+
+    The plain search screen is main.index ("/"), and its filtered forms
+    live under /list/... and /tag/... (see main.index's extra routes).
+
+    Args:
+        path (str): The path portion of a URL
+
+    Returns:
+        bool: Whether the path is a search / card-listing route
+    """
+    if path == url_for("main.index"):
+        return True
+    return path.startswith("/list/") or path.startswith("/tag/")
+
+
+def _tagging_back_link(slug):
+    """
+    Where the small "back" link under the tagging screen's H1 points.
+
+    Returns you to the search / card listing you came from, filters and
+    all, when that is the referrer. Otherwise it drops back to this
+    place's own listing page, which is always a valid parent for the
+    tagging screen.
+
+    Args:
+        slug (str): The slug of the place being tagged
+
+    Returns:
+        dict: {"url": str, "label": str} for the template
+    """
+    ref = request.referrer or ""
+    parsed = urlparse(ref)
+    same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
+    if ref and same_site and _is_search_path(parsed.path):
+        return {"url": ref, "label": "search"}
+    return {"url": url_for("main.place_detail", slug=slug), "label": "listing"}
+
+
 @tagging_bp.route("/tags/place/<slug>/")
 def tag_place(slug):
     """
@@ -123,31 +164,14 @@ def tag_place(slug):
         )
     ]
 
-    # The next place with no tags, so you can work straight down the pile.
-    # Never one you already removed -- that is what put you in a loop
-    # between two closed places, since each one's "next" pointed at the
-    # other and neither could ever leave the untagged pile by being tagged.
-    next_row = conn.execute(
-        """
-        SELECT p.id, p.slug FROM places p
-         WHERE NOT EXISTS (SELECT 1 FROM place_tags pt WHERE pt.place_id = p.id)
-           AND p.excluded = 0
-           AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
-                        WHERE pl.place_id = p.id AND l.archived = 0)
-           AND p.id != ?
-         ORDER BY p.name COLLATE NOCASE LIMIT 1
-        """,
-        (place_id,),
-    ).fetchone()
-
     return render_template(
         "main/tag_place.html",
         place=place,
         groups=tags.grouped_tags(conn, place_id),
         suggestions=suggest.suggest_for_place(conn, place),
         applied=tags.tags_for_place(conn, place_id),
-        next_slug=next_row["slug"] if next_row else None,
         progress=tags.tagging_progress(conn),
+        back=_tagging_back_link(slug),
     )
 
 
@@ -960,8 +984,7 @@ def exclude_place(place_id):
     list, greyed out, with a way back.
 
     Removing (not restoring) advances straight to the next untagged
-    place, the same query and fallback tag_place()'s own next_slug
-    uses, so a removal keeps a tagging pass moving instead of stranding
+    place, so a removal keeps a tagging pass moving instead of stranding
     you on the just-removed place's screen.
 
     Args:

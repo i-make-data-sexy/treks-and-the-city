@@ -1118,17 +1118,35 @@ pre.log {
     margin: 26px 0 10px;
 }
 
-.action.is-done {
-    background: var(--color-brand-green);
-    border-color: var(--color-brand-green);
-    color: #fff;
-    cursor: default;
+/* The small "back" link that sits directly under the H1 on the tagging
+   screen, in place of the old bottom nav buttons. Muted until hover or
+   keyboard focus, when it turns brand blue and the arrow nudges left to
+   reinforce the "back" direction. */
+.back-row {
+    padding-top: 8px;
 }
 
-.keyboard-hint {
-    font-size: 13px;
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
     color: var(--color-text-muted);
-    margin: 4px 0 0;
+    text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+    color: var(--color-brand-blue);
+}
+
+.back-link .back-arrow {
+    transition: transform .15s ease;
+}
+
+.back-link:hover .back-arrow,
+.back-link:focus-visible .back-arrow {
+    transform: translateX(-3px);
 }
 
 kbd {

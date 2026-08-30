@@ -4,6 +4,18 @@
 {% block heading %}Tagging{% endblock %}
 {% block tagline %}{{ progress.tagged }} of {{ progress.total }} places tagged{% endblock %}
 
+{# A small "back" link under the H1, in place of the old bottom nav
+   buttons. It returns you to the search you came from (filters and all)
+   when that is the referrer, and to this place's own listing page
+   otherwise -- see _tagging_back_link() in tagging.py. #}
+{% block back_link %}
+<div class="wrap back-row">
+    <a class="back-link" href="{{ back.url }}">
+        <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }} page
+    </a>
+</div>
+{% endblock %}
+
 {% block content %}
 <main class="wrap" data-tagger data-place-id="{{ place.id }}">
 
@@ -188,18 +200,5 @@
     </section>
     {% endfor %}
     </div>
-
-    <div class="tag-nav">
-        {% if next_slug %}
-        <a class="action primary" href="{{ url_for('tagging.tag_place', slug=next_slug) }}">
-            Next untagged place
-        </a>
-        {% else %}
-        <span class="action primary is-done">Everything is tagged</span>
-        {% endif %}
-        <a class="action" href="{{ url_for('tagging.dashboard') }}">Back to dashboard</a>
-    </div>
-
-    <p class="keyboard-hint">Saves as you tap. Press <kbd>N</kbd> for the next place.</p>
 </main>
 {% endblock %}

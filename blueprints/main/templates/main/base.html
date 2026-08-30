@@ -122,6 +122,11 @@
     {% block heading_actions %}{% endblock %}
 </div>
 
+{# Sits directly beneath the H1. Only a page that needs a "back" link
+   fills this (the tagging screen does); everywhere else it renders as
+   nothing. #}
+{% block back_link %}{% endblock %}
+
 {% if review_count and request.endpoint != 'tagging.review' %}
 <div class="wrap">
     <a class="review-banner" href="{{ url_for('tagging.review') }}"

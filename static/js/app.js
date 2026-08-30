@@ -687,23 +687,6 @@
             toggle(chip);
         }
     });
-
-
-    // N moves to the next untagged place, so a long pass stays on keyboard
-    document.addEventListener("keydown", function (event) {
-        if (event.key !== "n" && event.key !== "N") {
-            return;
-        }
-
-        if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
-            return;
-        }
-
-        var next = document.querySelector(".tag-nav a.primary");
-        if (next) {
-            window.location.href = next.getAttribute("href");
-        }
-    });
 }());
 
 

@@ -2012,7 +2012,7 @@ h2.detail-label {
      The page title, now out of the dark bar
    ================================================ */
 
-.page-heading { padding: 26px 0 2px; }
+.page-heading { padding: 26px 0 2px 20px; }
 
 .page-heading h1 {
     margin: 0;

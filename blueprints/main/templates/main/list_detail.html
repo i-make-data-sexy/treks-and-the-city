@@ -57,7 +57,7 @@
                href="https://www.google.com/maps/search/?api=1&query={{ place.lat }},{{ place.lng }}"
                target="_blank" rel="noopener">Open in Maps</a>
             {% if place.media_url %}
-            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
+            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
             {% endif %}
             <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">Tags</a>
         </div>

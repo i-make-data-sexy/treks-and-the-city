@@ -121,7 +121,7 @@
             {% endif %}
             {% if place.media_url %}
             <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener"
-               data-tip="Opens the reel or video you saved this from, which is often the fastest way to recognise the place.">Watch the source</a>
+               data-tip="Opens the reel or video you saved this from, which is often the fastest way to recognise the place.">View source</a>
             {% endif %}
             <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
                target="_blank" rel="noopener"
@@ -302,7 +302,7 @@
         {% endif %}
         <div class="card-actions">
             {% if place.media_url %}
-            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
+            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
             {% endif %}
             <a class="action" href="https://www.google.com/search?q={{ place.name|urlencode }}"
                target="_blank" rel="noopener">Look it up</a>

@@ -8,16 +8,30 @@
    see services/google_details.py for the `google` dict. #}
 {% set google = place|google_details %}
 
-{% macro clamped() %}
+{# Whether text gets a clamp + Show more is decided HERE, by length --
+   not by measuring rendered heights in the browser, which proved
+   unreliable across browser states and produced Show more links over
+   nothing. Short text renders as a plain paragraph with no toggle, so
+   a phantom link is impossible by construction. 380 characters is
+   roughly four rendered lines at this column width; text just over the
+   line may clamp with little hidden, which is a harmless tradeoff for
+   a deterministic rule. #}
+{% set clamp_after = 380 %}
+
+{% macro clamped(text_length) %}
+{% if text_length > clamp_after %}
 <div class="clamp-block" data-clamp>
     {{ caller() }}
-    <button type="button" class="clamp-toggle" data-clamp-toggle hidden
+    <button type="button" class="clamp-toggle" data-clamp-toggle
             aria-expanded="false">
         <span data-clamp-more>Show more</span>
         <span data-clamp-less hidden>Show less</span>
         <span class="chevron" aria-hidden="true"></span>
     </button>
 </div>
+{% else %}
+{{ caller() }}
+{% endif %}
 {% endmacro %}
 
 {# Nothing to say means no section at all -- otherwise a place with no
@@ -30,35 +44,35 @@
 
 {% if google.about %}
 <h2 class="detail-label">About</h2>
-{% call clamped() %}
+{% call clamped(google.about|length) %}
 <p class="google-description clamp-text">{{ google.about }}</p>
 {% endcall %}
 {% endif %}
 
 {% if google.generative_summary %}
 <h2 class="detail-label">Google's AI summary</h2>
-{% call clamped() %}
+{% call clamped(google.generative_summary|length) %}
 <p class="google-description clamp-text">{{ google.generative_summary }}</p>
 {% endcall %}
 {% endif %}
 
 {% if google.review_summary %}
 <h2 class="detail-label">From reviews</h2>
-{% call clamped() %}
+{% call clamped(google.review_summary|length) %}
 <p class="google-description clamp-text">{{ google.review_summary }}</p>
 {% endcall %}
 {% endif %}
 
 {% if google.ai_guess %}
 <h2 class="detail-label">AI's best guess <span class="ai-flag">unconfirmed</span></h2>
-{% call clamped() %}
+{% call clamped(google.ai_guess|length) %}
 <p class="google-description is-ai-guess clamp-text">{{ google.ai_guess }}</p>
 {% endcall %}
 {% endif %}
 
 {% if place.note %}
 <h2 class="detail-label">Note</h2>
-{% call clamped() %}
+{% call clamped(place.note|length) %}
 <p class="note clamp-text">{{ place.note|linkify }}</p>
 {% endcall %}
 {% endif %}

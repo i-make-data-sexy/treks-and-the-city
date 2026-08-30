@@ -247,87 +247,17 @@
 /* ========================================================================
    Clamped long-form text
 
-   Notes and descriptions render in full and collapse to a few lines via
-   CSS. This only decides whether each block NEEDS its Show more toggle:
-   a paragraph that fits inside the clamp keeps the button hidden, so
-   short text never wears a pointless control.
+   Whether a block clamps AT ALL is decided server-side by text length
+   (_google_details.html): short text renders as a plain paragraph with
+   no wrapper and no button, so a phantom Show more is impossible by
+   construction -- no runtime measurement is involved anymore. The only
+   job left here is flipping an earned toggle open and closed.
    ======================================================================== */
 
 (function () {
     "use strict";
 
     var blocks = document.querySelectorAll("[data-clamp]");
-
-    /**
-     * Answers "is anything actually hidden?" by measurement rather than
-     * inference: lift the clamp, measure the text's real height, put the
-     * clamp back, and compare. If the two heights match, the clamp is
-     * hiding nothing and no toggle shows. This replaced a scrollHeight
-     * comparison that reported phantom overflow on short paragraphs (a
-     * known rounding quirk of the -webkit-box display the CSS clamp
-     * uses), which kept handing 3-line text a "Show more" with nothing
-     * behind it.
-     */
-    // The CSS clamp shows this many lines; only text with MORE earns a
-    // Show more toggle. Must match the -webkit-line-clamp value in
-    // app.css.
-    var CLAMP_LINES = 4;
-
-    function genuinely_clamped(block, text) {
-        // Count the text's real lines in plain block layout: height
-        // divided by line-height. Every earlier approach measured inside
-        // the clamp's own -webkit-box layout mode, whose height
-        // reporting is not trustworthy across browsers -- which is why
-        // one-line paragraphs kept earning toggles no tolerance could
-        // fix. Block layout has no such quirk: N lines is N times the
-        // line-height, in every browser.
-        var previousDisplay = text.style.display;
-        var previousClamp = text.style.webkitLineClamp;
-        var previousOverflow = text.style.overflow;
-
-        text.style.display = "block";
-        text.style.webkitLineClamp = "unset";
-        text.style.overflow = "visible";
-
-        var height = text.getBoundingClientRect().height;
-        var computed = getComputedStyle(text);
-        var lineHeight = parseFloat(computed.lineHeight);
-
-        if (!lineHeight || isNaN(lineHeight)) {
-            // line-height: normal computes to "normal" in some engines;
-            // 1.5x the font size matches the app's --line-height-normal
-            lineHeight = parseFloat(computed.fontSize) * 1.5;
-        }
-
-        text.style.display = previousDisplay;
-        text.style.webkitLineClamp = previousClamp;
-        text.style.overflow = previousOverflow;
-
-        return Math.round(height / lineHeight) > CLAMP_LINES;
-    }
-
-    /**
-     * Runs once immediately and again after the web font loads, since
-     * measuring in the fallback font can wrap text differently than the
-     * real font does. An open block is left alone -- its toggle is
-     * already earned and showing "Show less".
-     */
-    function decide() {
-        Array.prototype.forEach.call(blocks, function (block) {
-            if (block.classList.contains("is-open")) {
-                return;
-            }
-
-            var text = block.querySelector(".clamp-text");
-            var toggle = block.querySelector("[data-clamp-toggle]");
-
-            if (!text || !toggle) {
-                return;
-            }
-
-            toggle.hidden = !genuinely_clamped(block, text);
-        });
-    }
 
     Array.prototype.forEach.call(blocks, function (block) {
         var toggle = block.querySelector("[data-clamp-toggle]");
@@ -343,12 +273,6 @@
             toggle.querySelector("[data-clamp-less]").hidden = !open;
         });
     });
-
-    decide();
-
-    if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(decide);
-    }
 }());
 
 

@@ -416,11 +416,14 @@ def tagging_progress(conn):
     Returns:
         dict: Total places, how many carry at least one tag, and the percent
     """
-    # Only count places on lists you kept, so progress reflects the work
-    # actually in front of you rather than the whole export
+    # Only count places on lists you kept, and never a place you removed
+    # (closed, wrong, whatever the reason) -- an excluded place is never
+    # going to get tagged, so counting it as "to go" understates how
+    # close you actually are.
     in_scope = (
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"
+        " AND p.excluded = 0"
     )
 
     total = conn.execute(

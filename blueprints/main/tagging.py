@@ -43,6 +43,7 @@ def dashboard():
               FROM places p
              WHERE NOT EXISTS (SELECT 1 FROM place_tags pt
                                 WHERE pt.place_id = p.id)
+               AND p.excluded = 0
                AND EXISTS (SELECT 1 FROM place_lists pl
                              JOIN lists l ON l.id = pl.list_id
                             WHERE pl.place_id = p.id AND l.archived = 0)
@@ -122,11 +123,15 @@ def tag_place(slug):
         )
     ]
 
-    # The next place with no tags, so you can work straight down the pile
+    # The next place with no tags, so you can work straight down the pile.
+    # Never one you already removed -- that is what put you in a loop
+    # between two closed places, since each one's "next" pointed at the
+    # other and neither could ever leave the untagged pile by being tagged.
     next_row = conn.execute(
         """
         SELECT p.id, p.slug FROM places p
          WHERE NOT EXISTS (SELECT 1 FROM place_tags pt WHERE pt.place_id = p.id)
+           AND p.excluded = 0
            AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
                         WHERE pl.place_id = p.id AND l.archived = 0)
            AND p.id != ?

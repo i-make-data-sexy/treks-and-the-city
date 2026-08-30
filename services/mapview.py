@@ -190,9 +190,15 @@ def apply_exclusions(places, exclude_slugs):
 
 
 def filtered_places(conn, list_ids=None, tag_slugs=None, query=None,
-                    show_excluded=True, limit=5000):
+                    show_excluded=True, has_media=False, unvisited_only=False,
+                    min_lists=1, price_level_min=None, price_level_max=None,
+                    include_free=False, limit=5000):
     """
     Returns places for the map, with everything a card needs.
+
+    Carries the same filter set as the card view's search, so the two
+    screens are two renderings of one filtered collection rather than
+    two different filters.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -200,6 +206,12 @@ def filtered_places(conn, list_ids=None, tag_slugs=None, query=None,
         tag_slugs (list): Require all of these tags, or None
         query (str): Substring to match on name or note, or None
         show_excluded (bool): Include places you have already dropped
+        has_media (bool): Only places saved with a reel or video link
+        unvisited_only (bool): Only places with no visit recorded
+        min_lists (int): Only places on at least this many lists
+        price_level_min (int): Google $ tier lower bound, or None
+        price_level_max (int): Google $ tier upper bound, or None
+        include_free (bool): Also let confirmed-free places through
         limit (int): Safety cap on rows, set well past the library size
             so it is never reached in practice
 
@@ -233,6 +245,31 @@ def filtered_places(conn, list_ids=None, tag_slugs=None, query=None,
     if query:
         clauses.append("(p.name LIKE ? OR p.note LIKE ?)")
         params.extend([f"%{query}%", f"%{query}%"])
+
+    if has_media:
+        clauses.append("p.media_url IS NOT NULL")
+
+    if unvisited_only:
+        clauses.append("NOT EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)")
+
+    if min_lists > 1:
+        clauses.append(
+            "(SELECT COUNT(*) FROM place_lists pl2 WHERE pl2.place_id = p.id) >= ?"
+        )
+        params.append(min_lists)
+
+    # The same soft price filter as search.py: a place Google never
+    # priced still shows rather than being excluded for a fact nobody
+    # has established
+    if price_level_min is not None or price_level_max is not None or include_free:
+        lo = price_level_min if price_level_min is not None else 1
+        hi = price_level_max if price_level_max is not None else 4
+        free_clause = "p.price_level = 0 OR " if include_free else ""
+        clauses.append(
+            f"(p.price_level IS NULL OR {free_clause}"
+            "(p.price_level BETWEEN ? AND ?))"
+        )
+        params.extend([lo, hi])
 
     sql = f"""
         SELECT p.*,

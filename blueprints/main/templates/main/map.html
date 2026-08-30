@@ -1,12 +1,13 @@
 {% extends "main/base.html" %}
 
-{% block title %}Map · Treks and the City{% endblock %}
+{% block title %}Map View · Treks and the City{% endblock %}
 {% block page_kind %}map{% endblock %}
-{% block heading %}Map{% endblock %}
+{% block heading %}Map View{% endblock %}
 {% block tagline %}Judge each place by where it actually is{% endblock %}
 
 {% block content %}
-<form class="search-form" method="get" action="{{ url_for('tagging.map_view') }}">
+<form class="search-form" method="get" action="{{ url_for('tagging.map_view') }}"
+      data-search-form>
     <div class="wrap">
         <div class="search-row">
             <div class="search-input-wrap">
@@ -19,13 +20,37 @@
             <button class="search-button" type="submit">Go</button>
         </div>
 
+        <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
+        <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
+        {% if show_excluded %}<input type="hidden" name="show_removed" value="1">{% endif %}
+        {% for ex in selected_exclusions %}
+        <input type="hidden" name="exclude" value="{{ ex }}">
+        {% endfor %}
+
         {# Active filters stay visible outside the dropdown, so what is
-           applied is never hidden behind a closed disclosure #}
+           applied is never hidden behind a closed disclosure. mp is the
+           full current state; every link below rebuilds from it minus
+           itself, so removing one filter never disturbs another. #}
         {% set active_lists = all_lists | selectattr('id', 'in', selected_lists) | list %}
         {% set active_tags = [] %}
         {% for group in tag_groups %}{% for tag in group.tags %}
         {% if tag.slug in selected_tags %}{% set _ = active_tags.append(tag) %}{% endif %}
         {% endfor %}{% endfor %}
+
+        {% set price_active = price_min or price_max or include_free %}
+        {% set active_count = active_tags|length + active_lists|length
+             + (1 if has_media else 0) + (1 if unvisited else 0)
+             + (1 if hits_only else 0) + (1 if price_active else 0) %}
+        {% set mp = {'q': query or none,
+                     'tag': selected_tags, 'list': selected_lists,
+                     'media': '1' if has_media else none,
+                     'unvisited': '1' if unvisited else none,
+                     'hits': '1' if hits_only else none,
+                     'price_min': price_min or none,
+                     'price_max': price_max or none,
+                     'include_free': '1' if include_free else none,
+                     'show_removed': '1' if show_excluded else none,
+                     'exclude': selected_exclusions} %}
 
         <div class="filter-group">
         <div class="filter-head">
@@ -35,110 +60,186 @@
             <details class="filter-dropdown" data-filter-dropdown
                      {{ 'open' if request.args.get('open') else '' }}>
                 <summary>
-                    {%- if active_lists or active_tags -%}
-                    {{ active_lists | length + active_tags | length }} selected
+                    {%- if active_count -%}
+                    {{ active_count }} filter{{ '' if active_count == 1 else 's' }}
                     {%- else -%}
-                    All places
+                    Filters
                     {%- endif -%}
                 </summary>
 
                 <div class="dropdown-panel">
+                    <div class="filter-tabs" role="tablist">
+                        <button type="button" class="filter-tab is-active"
+                                data-filter-tab="lists">Lists</button>
+                        <button type="button" class="filter-tab"
+                                data-filter-tab="tags">Tags</button>
+                        <button type="button" class="filter-tab"
+                                data-filter-tab="other">Other</button>
+                    </div>
+
                     <input type="search" class="search-input dropdown-search"
                            placeholder="filter this list" autocomplete="off"
                            data-dropdown-search>
 
                     <div class="dropdown-scroll">
-                        {% set used_tags = [] %}
-                        {% for group in tag_groups %}{% for tag in group.tags %}
-                        {% if available.tags.get(tag.slug) or tag.slug in selected_tags %}
-                        {% set _ = used_tags.append(tag) %}{% endif %}
-                        {% endfor %}{% endfor %}
+                        <div data-filter-pane="lists">
+                            {% set shown_lists = [] %}
+                            {% for lst in all_lists %}
+                            {% if available.lists.get(lst.id) or lst.id in selected_lists %}
+                            {% set _ = shown_lists.append(lst) %}{% endif %}
+                            {% endfor %}
 
-                        {% if used_tags %}
-                        <p class="shelf-title">Tags</p>
-                        {% else %}
-                        <p class="dropdown-empty">No tags applied yet. Tag some
-                           places and they will show up here as filters.</p>
-                        {% endif %}
+                            {% for lst in shown_lists %}
+                            <label class="dropdown-row" data-label="{{ lst.name }}">
+                                <input type="checkbox" name="list" value="{{ lst.id }}"
+                                       {{ 'checked' if lst.id in selected_lists else '' }}>
+                                <span>{{ lst.name }}</span>
+                                <span class="dropdown-count">{{ available.lists.get(lst.id, 0) }}</span>
+                            </label>
+                            {% endfor %}
 
-                        {% for group in tag_groups %}
-                        {% set shown = [] %}
-                        {% for tag in group.tags %}
-                        {% if available.tags.get(tag.slug) or tag.slug in selected_tags %}
-                        {% set _ = shown.append(tag) %}{% endif %}
-                        {% endfor %}
-                        {% if shown %}
-                        <p class="dropdown-group">{{ group.name }}</p>
-                        {% for tag in shown %}
-                        <label class="dropdown-row" data-label="{{ tag.name }}">
-                            <input type="checkbox" name="tag" value="{{ tag.slug }}"
-                                   {{ 'checked' if tag.slug in selected_tags else '' }}>
-                            <span>{{ tag.name }}</span>
-                            <span class="dropdown-count">{{ available.tags.get(tag.slug, 0) }}</span>
-                        </label>
-                        {% endfor %}
-                        {% endif %}
-                        {% endfor %}
+                            {% set hidden_lists = all_lists | length - shown_lists | length %}
+                            {% if hidden_lists and selected_exclusions %}
+                            <p class="dropdown-empty">{{ hidden_lists }} more
+                               {{ 'list' if hidden_lists == 1 else 'lists' }} have nothing
+                               left once your Exclude filters are applied, so they are
+                               not offered.</p>
+                            {% endif %}
+                        </div>
 
-                        {% set shown_lists = [] %}
-                        {% for lst in all_lists %}
-                        {% if available.lists.get(lst.id) or lst.id in selected_lists %}
-                        {% set _ = shown_lists.append(lst) %}{% endif %}
-                        {% endfor %}
+                        <div data-filter-pane="tags" hidden>
+                            {% set used_tags = [] %}
+                            {% for group in tag_groups %}{% for tag in group.tags %}
+                            {% if available.tags.get(tag.slug) or tag.slug in selected_tags %}
+                            {% set _ = used_tags.append(tag) %}{% endif %}
+                            {% endfor %}{% endfor %}
 
-                        {% if shown_lists %}
-                        <p class="shelf-title">Lists</p>
-                        {% for lst in shown_lists %}
-                        <label class="dropdown-row" data-label="{{ lst.name }}">
-                            <input type="checkbox" name="list" value="{{ lst.id }}"
-                                   {{ 'checked' if lst.id in selected_lists else '' }}>
-                            <span>{{ lst.name }}</span>
-                            <span class="dropdown-count">{{ available.lists.get(lst.id, 0) }}</span>
-                        </label>
-                        {% endfor %}
-                        {% endif %}
+                            {% if not used_tags %}
+                            <p class="dropdown-empty">No tags applied yet. Tag some
+                               places and they will show up here as filters.</p>
+                            {% endif %}
 
-                        {% set hidden_lists = all_lists | length - shown_lists | length %}
-                        {% if hidden_lists and selected_exclusions %}
-                        <p class="dropdown-empty">{{ hidden_lists }} more
-                           {{ 'list' if hidden_lists == 1 else 'lists' }} have nothing
-                           left once your Exclude filters are applied, so they are
-                           not offered.</p>
-                        {% endif %}
+                            {% for group in tag_groups %}
+                            {% set shown = [] %}
+                            {% for tag in group.tags %}
+                            {% if available.tags.get(tag.slug) or tag.slug in selected_tags %}
+                            {% set _ = shown.append(tag) %}{% endif %}
+                            {% endfor %}
+                            {% if shown %}
+                            <p class="dropdown-group">{{ group.name }}</p>
+                            {% for tag in shown %}
+                            <label class="dropdown-row" data-label="{{ tag.name }}">
+                                <input type="checkbox" name="tag" value="{{ tag.slug }}"
+                                       {{ 'checked' if tag.slug in selected_tags else '' }}>
+                                <span>{{ tag.name }}</span>
+                                <span class="dropdown-count">{{ available.tags.get(tag.slug, 0) }}</span>
+                            </label>
+                            {% endfor %}
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <div data-filter-pane="other" hidden>
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">
+                                <input type="checkbox" name="media" value="1"
+                                       {{ 'checked' if has_media else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">From a reel or video</span>
+                            </label>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Only places with no visit logged, so the ones you saved and never got to.">
+                                <input type="checkbox" name="unvisited" value="1"
+                                       {{ 'checked' if unvisited else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Never been</span>
+                            </label>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Places sitting on three or more of your lists. You saved them repeatedly without noticing.">
+                                <input type="checkbox" name="hits" value="1"
+                                       {{ 'checked' if hits_only else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Greatest hits</span>
+                            </label>
+
+                            <p class="dropdown-group"
+                               data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
+
+                            <div class="price-filter">
+                                <div class="price-slider" data-price-slider
+                                     data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
+                                    <div class="price-slider-track"></div>
+                                    <div class="price-slider-range" data-price-range></div>
+                                    <button type="button" class="price-slider-handle" data-handle="min"
+                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                            aria-label="Minimum price"></button>
+                                    <button type="button" class="price-slider-handle" data-handle="max"
+                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                            aria-label="Maximum price"></button>
+                                </div>
+                                <div class="price-slider-ticks" aria-hidden="true">
+                                    <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
+                                </div>
+
+                                <label class="toggle-switch price-free-toggle">
+                                    <input type="checkbox" name="include_free" value="1"
+                                           {{ 'checked' if include_free else '' }}>
+                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                    <span class="toggle-switch-label">Include free</span>
+                                </label>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="dropdown-actions">
                         <button class="action primary" type="submit">Apply</button>
                         <a class="action" href="{{ url_for('tagging.map_view',
-                           show_removed='1' if show_excluded else '',
+                           show_removed='1' if show_excluded else none,
                            exclude=selected_exclusions) }}">Clear all</a>
                     </div>
                 </div>
             </details>
         </div>
 
-        {% if active_lists or active_tags %}
-        <div class="chips">
+        {% if active_count %}
+        <div class="chips active-filters">
             {% for tag in active_tags %}
             <a class="chip is-active-green"
                data-tip="Tag. Click to stop filtering by {{ tag.name }}."
-               href="{{ url_for('tagging.map_view', q=query, list=selected_lists,
-                                show_removed='1' if show_excluded else '',
-                                exclude=selected_exclusions,
-                                tag=selected_tags | reject('equalto', tag.slug) | list) }}">
+               href="{{ url_for('tagging.map_view', **dict(mp, tag=selected_tags | reject('equalto', tag.slug) | list)) }}">
                 {{ tag.name }} &times;
             </a>
             {% endfor %}
             {% for lst in active_lists %}
             <a class="chip is-active"
                data-tip="Saved list. Click to stop filtering by {{ lst.name }}."
-               href="{{ url_for('tagging.map_view', q=query, tag=selected_tags,
-                                show_removed='1' if show_excluded else '',
-                                exclude=selected_exclusions,
-                                list=selected_lists | reject('equalto', lst.id) | list) }}">
+               href="{{ url_for('tagging.map_view', **dict(mp, list=selected_lists | reject('equalto', lst.id) | list)) }}">
                 {{ lst.name }} &times;
             </a>
             {% endfor %}
+            {% if has_media %}
+            <a class="chip is-active"
+               href="{{ url_for('tagging.map_view', **dict(mp, media=none)) }}">from a reel or video &times;</a>
+            {% endif %}
+            {% if unvisited %}
+            <a class="chip is-active"
+               href="{{ url_for('tagging.map_view', **dict(mp, unvisited=none)) }}">never been &times;</a>
+            {% endif %}
+            {% if hits_only %}
+            <a class="chip is-active"
+               href="{{ url_for('tagging.map_view', **dict(mp, hits=none)) }}">greatest hits &times;</a>
+            {% endif %}
+            {% if price_active %}
+            <a class="chip is-active"
+               href="{{ url_for('tagging.map_view', **dict(mp, price_min=none, price_max=none, include_free=none)) }}">
+                {{ 'free' if include_free else '' }}{{ ' + ' if include_free and (price_min or price_max) else '' -}}
+                {%- if price_min or price_max -%}
+                {{ '$' * (price_min or 1) }}&ndash;{{ '$' * (price_max or 4) }}
+                {%- endif %} &times;
+            </a>
+            {% endif %}
         </div>
         {% endif %}
 
@@ -152,12 +253,10 @@
             {% for ex in exclusions %}
             <a class="chip chip-exclude {{ 'is-active-out' if ex.slug in selected_exclusions else '' }}"
                data-tip="{{ ex.tip }}"
-               href="{{ url_for('tagging.map_view', q=query, list=selected_lists,
-                                tag=selected_tags,
-                                show_removed='1' if show_excluded else '',
-                                exclude=(selected_exclusions | reject('equalto', ex.slug) | list)
-                                        if ex.slug in selected_exclusions
-                                        else (selected_exclusions + [ex.slug])) }}">
+               href="{{ url_for('tagging.map_view',
+                                **dict(mp, exclude=(selected_exclusions | reject('equalto', ex.slug) | list)
+                                               if ex.slug in selected_exclusions
+                                               else (selected_exclusions + [ex.slug]))) }}">
                 {{ ex.name }}
             </a>
             {% endfor %}
@@ -195,9 +294,8 @@
                data-tip="{{ 'Showing the places you removed, greyed out, so you can put one back. Click to hide them again.'
                             if show_excluded
                             else 'Look back at the places you removed, so you can put one back.' }}"
-               href="{{ url_for('tagging.map_view', q=query, list=selected_lists,
-                                tag=selected_tags, exclude=selected_exclusions,
-                                show_removed='' if show_excluded else '1') }}">
+               href="{{ url_for('tagging.map_view',
+                                **dict(mp, show_removed=none if show_excluded else '1')) }}">
                 {{ 'Back to work' if show_excluded
                    else 'Review ' ~ removed_count ~ ' removed' }}
             </a>

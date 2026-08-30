@@ -387,8 +387,29 @@ def map_view():
 
     exclude = [e for e in request.args.getlist("exclude") if e]
 
-    places = mapview.filtered_places(conn, list_ids, tag_slugs, query,
-                                     show_excluded)
+    # The same Include filters the card view offers, so the two screens
+    # are two renderings of one filtered collection
+    has_media = request.args.get("media") == "1"
+    unvisited = request.args.get("unvisited") == "1"
+    hits_only = request.args.get("hits") == "1"
+    include_free = request.args.get("include_free") == "1"
+
+    def parsed_price_bound(name):
+        raw = request.args.get(name)
+        if raw and raw.isdigit() and 1 <= int(raw) <= 4:
+            return int(raw)
+        return None
+
+    price_min = parsed_price_bound("price_min")
+    price_max = parsed_price_bound("price_max")
+
+    places = mapview.filtered_places(
+        conn, list_ids, tag_slugs, query, show_excluded,
+        has_media=has_media, unvisited_only=unvisited,
+        min_lists=3 if hits_only else 1,
+        price_level_min=price_min, price_level_max=price_max,
+        include_free=include_free,
+    )
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
 
@@ -415,6 +436,12 @@ def map_view():
         selected_tags=tag_slugs,
         query=query or "",
         show_excluded=show_excluded,
+        has_media=has_media,
+        unvisited=unvisited,
+        hits_only=hits_only,
+        price_min=price_min,
+        price_max=price_max,
+        include_free=include_free,
     )
 
 

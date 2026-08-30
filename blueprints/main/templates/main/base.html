@@ -50,13 +50,13 @@
         <nav class="topnav">
             <a href="{{ url_for('main.index') }}"
                class="{{ 'is-active' if request.endpoint == 'main.index' else '' }}"
-               data-tip="Search everything in scope by name, note, tag, or dish.">
-                Search
+               data-tip="Your places as cards. Search by name, note, tag, or dish.">
+                Card View
             </a>
             <a href="{{ url_for('tagging.map_view') }}"
                class="{{ 'is-active' if request.endpoint == 'tagging.map_view' else '' }}"
-               data-tip="See your places as pins, and remove the ones that do not belong.">
-                Map
+               data-tip="The same places as pins, with the same filters.">
+                Map View
             </a>
 
             {# Everything that maintains the library rather than uses it,

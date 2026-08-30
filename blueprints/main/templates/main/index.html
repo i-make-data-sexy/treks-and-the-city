@@ -1,6 +1,11 @@
 {% extends "main/base.html" %}
 
 {% block title %}Search · Treks and the City{% endblock %}
+{# The base template's default H1 is the brand name, which printed
+   "Treks and the City" twice in a row here -- once in the dark header,
+   again as the page title directly beneath it. The page names itself
+   like every other screen (Map, Tagging, Review) instead. #}
+{% block heading %}Search{% endblock %}
 
 {% block content %}
 <form class="search-form" method="get" action="{{ url_for('main.index') }}" data-search-form>

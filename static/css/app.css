@@ -22,9 +22,14 @@ body {
     -webkit-text-size-adjust: 100%;
 }
 
+/* Medium weight and slightly tightened tracking. The body face is a
+   300-weight light cut, and headings set in that same weight had no
+   hierarchy against the text around them -- everything read at one
+   volume, which is a big part of what made the old UI feel dated. */
 h1, h2, h3 {
-    font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-bold);
     line-height: 1.25;
+    letter-spacing: -0.01em;
     margin: 0 0 0.4em;
 }
 
@@ -97,22 +102,30 @@ a {
     min-width: 0;
 }
 
+/* Filled style: sunken gray at rest, lifting to white with a blue ring
+   on focus. Reads as one soft control instead of a thin outlined box. */
 .search-input {
     width: 100%;
     font-family: inherit;
 
     /* 16px minimum stops iOS Safari zooming the page on focus */
     font-size: 16px;
-    padding: 12px 34px 12px 14px;
-    border: 1px solid var(--color-border);
+    padding: 12px 34px 12px 16px;
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    background: var(--color-surface);
+    background: var(--color-surface-sunken);
     color: var(--color-text);
+    transition: background-color .15s ease, border-color .15s ease,
+                box-shadow .15s ease;
 }
 
+.search-input::placeholder { color: var(--color-text-muted); }
+
 .search-input:focus {
-    outline: 2px solid var(--color-brand-blue-light);
-    outline-offset: 1px;
+    outline: none;
+    background: var(--color-surface);
+    border-color: var(--color-brand-blue);
+    box-shadow: 0 0 0 3px rgba(2, 115, 190, 0.15);
 }
 
 .search-clear {
@@ -140,14 +153,21 @@ a {
 .search-button {
     font-family: inherit;
     font-size: 16px;
-    padding: 12px 18px;
+    font-weight: var(--font-weight-bold);
+    padding: 12px 20px;
     min-height: 44px;
     border: none;
     border-radius: var(--radius);
     background: var(--color-brand-blue);
     color: #fff;
     cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
 }
+
+/* brightness() rather than a second blue, so hover stays inside the
+   brand palette instead of introducing a new hex */
+.search-button:hover { filter: brightness(1.08); }
+.search-button:active { transform: scale(0.97); }
 
 
 /* ================================================
@@ -169,6 +189,9 @@ a {
     display: none;
 }
 
+/* Soft-fill pills rather than thin outlined ones. The border is kept in
+   the box (transparent) so the active states below can color it without
+   the chip changing size. */
 .chip {
     flex: 0 0 auto;
     display: inline-flex;
@@ -180,14 +203,18 @@ a {
     /* Lowercase throughout, including list names, so the filter row reads
        as one quiet band rather than competing with the result headings */
     text-transform: lowercase;
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: 999px;
-    background: var(--color-surface);
-    color: var(--color-text-muted);
+    background: var(--color-surface-sunken);
+    color: var(--color-text);
     font-size: 14px;
     white-space: nowrap;
     cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease,
+                color .15s ease;
 }
+
+.chip:hover { border-color: var(--color-border); }
 
 .chip.is-active {
     background: var(--color-brand-blue);
@@ -351,12 +378,16 @@ a {
     color: var(--color-text-muted);
 }
 
+/* Depth comes from the soft shadow; the border drops to a low-alpha
+   version of the same border gray so the edge whispers instead of
+   drawing a box around every card. */
 .card {
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 14px;
-    margin-bottom: 10px;
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-xs);
 }
 
 .card h3 {
@@ -394,20 +425,23 @@ a {
     margin-bottom: 10px;
 }
 
+/* Borderless tinted pills. The border stays in the box (transparent,
+   1px) so the dashed "unconfirmed" variants further down can restore a
+   visible one without the badge changing size next to its siblings. */
 .badge {
     font-size: 12px;
-    padding: 3px 9px;
+    font-weight: var(--font-weight-bold);
+    padding: 4px 10px;
     border-radius: 999px;
     background: var(--color-surface-sunken);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     color: var(--color-text-muted);
 }
 
 /* A list badge and a tag badge sat side by side looking identical, so
    list names read as tags. Each now says which it is. */
 .badge.list {
-    background: rgba(2, 115, 190, 0.08);
-    border-color: rgba(2, 115, 190, 0.25);
+    background: rgba(2, 115, 190, 0.1);
     color: var(--color-brand-blue);
 }
 
@@ -431,8 +465,7 @@ a {
    (list_detail.html), which is why the label prefix below lives on its
    own .source class instead of going on .badge.media directly. */
 .badge.media {
-    background: rgba(233, 5, 85, 0.08);
-    border-color: rgba(233, 5, 85, 0.25);
+    background: rgba(233, 5, 85, 0.09);
     color: var(--color-brand-fuscia);
 }
 
@@ -445,8 +478,7 @@ a {
 }
 
 .badge.visited {
-    background: rgba(139, 180, 45, 0.12);
-    border-color: rgba(139, 180, 45, 0.3);
+    background: rgba(139, 180, 45, 0.14);
     color: #5d7a1d;
 }
 
@@ -473,20 +505,45 @@ a {
     display: inline-flex;
     align-items: center;
     min-height: 40px;
-    padding: 8px 14px;
-    border-radius: var(--radius);
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
     border: 1px solid var(--color-border);
     background: var(--color-surface);
     color: var(--color-brand-blue);
     font-size: 14px;
+    font-weight: var(--font-weight-bold);
     font-family: inherit;
     cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease,
+                color .15s ease, filter .15s ease, transform .1s ease;
 }
+
+.action:hover {
+    background: var(--color-surface-sunken);
+    border-color: var(--color-brand-blue);
+}
+
+.action:active { transform: scale(0.97); }
 
 .action.primary {
     background: var(--color-brand-blue);
     border-color: var(--color-brand-blue);
     color: #fff;
+}
+
+/* brightness() keeps the hover inside the brand palette -- the same
+   trick as .search-button, and it works unchanged on the green
+   .is-done and fuscia .is-danger variants that override the fill */
+.action.primary:hover,
+.action.is-danger:hover {
+    background: var(--color-brand-blue);
+    border-color: var(--color-brand-blue);
+    filter: brightness(1.08);
+}
+
+.action.is-danger:hover {
+    background: var(--color-brand-fuscia);
+    border-color: var(--color-brand-fuscia);
 }
 
 
@@ -516,14 +573,16 @@ a {
     flex: 1 0 auto;
     min-width: 90px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 12px;
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    padding: 14px 12px;
     text-align: center;
+    box-shadow: var(--shadow-xs);
 }
 
 .stat .value {
     font-size: 22px;
+    font-weight: var(--font-weight-bold);
     color: var(--color-brand-blue);
 }
 
@@ -682,6 +741,12 @@ pre.log {
     outline-offset: 2px;
 }
 
+/* Off-state chips answer hover with a border, not a fill, so the on
+   states below stay the only filled shapes on the shelf */
+.tag-chip:not(.is-on):not(.is-suggested):hover {
+    border-color: var(--color-text-muted);
+}
+
 /* On state. Each shelf carries its own color so a filled-in place reads
    as a shape at a glance rather than a wall of identical pills. */
 .tag-chip.is-on {
@@ -746,10 +811,11 @@ pre.log {
 .queue {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
     overflow: hidden;
     background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
 }
 
 .queue-row {
@@ -757,11 +823,14 @@ pre.log {
     justify-content: space-between;
     align-items: baseline;
     gap: 12px;
-    padding: 13px 15px;
-    border-bottom: 1px solid var(--color-border);
+    padding: 13px 16px;
+    border-bottom: 1px solid rgba(222, 222, 222, 0.5);
     text-decoration: none;
     color: var(--color-text);
+    transition: background-color .12s ease;
 }
+
+.queue-row:hover { background: var(--color-surface-sunken); }
 
 .queue-row:last-child { border-bottom: none; }
 .queue-name { font-weight: var(--font-weight-bold); }
@@ -809,8 +878,7 @@ kbd {
 
 /* Tag badges on result cards, distinct from list badges */
 .badge.tag {
-    background: rgba(139, 180, 45, 0.1);
-    border-color: rgba(139, 180, 45, 0.3);
+    background: rgba(139, 180, 45, 0.12);
     color: #5d7a1d;
     text-transform: lowercase;
 }
@@ -901,10 +969,9 @@ kbd {
 }
 
 .picker-intro {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-green);
-    border-radius: 0 var(--radius) var(--radius) 0;
+    background: rgba(139, 180, 45, 0.1);
+    border: none;
+    border-radius: var(--radius);
     padding: 14px 16px;
     margin: 16px 0 6px;
 }
@@ -1034,10 +1101,10 @@ kbd {
     width: 100%;
     max-width: 380px;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    padding: 20px;
-    box-shadow: 0 20px 50px -12px rgba(51, 51, 51, 0.4);
+    border: none;
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    box-shadow: var(--shadow-lg);
 }
 
 .confirm-modal-message {
@@ -1067,11 +1134,10 @@ kbd {
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-orange);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    padding: 12px 14px;
+    background: rgba(255, 165, 0, 0.11);
+    border: none;
+    border-radius: var(--radius);
+    padding: 14px 16px;
     margin: 16px 0 4px;
     font-size: 15px;
 }
@@ -1115,10 +1181,9 @@ kbd {
     gap: 14px;
     padding: 14px 16px;
     margin: 16px 0 4px;
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-blue);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: var(--color-surface);
+    border: none;
+    border-radius: var(--radius);
+    background: rgba(2, 115, 190, 0.07);
     color: var(--color-text);
     text-decoration: none;
 }
@@ -1181,16 +1246,18 @@ kbd {
    you work through the queue rather than becoming permanent furniture.
    ======================================================================== */
 
+/* Banners are soft tinted sheets in the color that owns the message --
+   fuscia here for review -- rather than the old white box with a
+   colored bar down its left edge, which is what read as 2012. */
 .review-banner {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 14px;
+    padding: 14px 16px;
     margin: 14px 0 0;
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-fuscia);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: var(--color-surface);
+    border: none;
+    border-radius: var(--radius);
+    background: rgba(233, 5, 85, 0.07);
     color: var(--color-text);
     text-decoration: none;
     font-size: 14.5px;
@@ -1440,9 +1507,9 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     left: 0;
     width: min(360px, calc(100vw - 32px));
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
     padding: 12px;
 }
 
@@ -1609,10 +1676,9 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 .your-note {
     margin: 12px 0;
-    padding: 12px 14px;
-    border-left: 3px solid var(--color-brand-orange);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: var(--color-surface-sunken);
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    background: rgba(255, 165, 0, 0.09);
     font-size: 15px;
     line-height: 1.55;
 }
@@ -1725,14 +1791,12 @@ h2.detail-label {
    reads the same way regardless of which fact it's attached to. */
 .badge.state-fact.is-yes,
 .badge.amenity {
-    background: rgba(139, 180, 45, 0.12);
-    border-color: rgba(139, 180, 45, 0.3);
+    background: rgba(139, 180, 45, 0.14);
     color: #5d7a1d;
 }
 
 .badge.state-fact.is-no {
     background: var(--color-surface-sunken);
-    border-color: var(--color-border);
     color: var(--color-text-muted);
 }
 
@@ -1758,10 +1822,8 @@ h2.detail-label {
 /* Closed reads as a warning; operational is unremarkable and gets no
    special color at all, since it's the expected default. */
 .badge.status-fact.is-closed {
-    background: rgba(233, 5, 85, 0.08);
-    border-color: rgba(233, 5, 85, 0.3);
+    background: rgba(233, 5, 85, 0.09);
     color: var(--color-brand-fuscia);
-    font-weight: var(--font-weight-bold);
 }
 
 /* Website and phone are plain text/links, not chips -- a URL and a phone
@@ -1771,14 +1833,17 @@ h2.detail-label {
     margin: 0 0 4px;
 }
 
+/* Plain rows, no bullet dots -- the fixed-width day column below is all
+   the structure the list needs, and browser bullets read dated. */
 .hours-list {
     font-size: 13px;
     color: var(--color-text);
     margin: 0 0 4px;
-    padding-left: 18px;
+    padding-left: 0;
+    list-style: none;
 }
 
-.hours-list li { margin-bottom: 2px; }
+.hours-list li { margin-bottom: 3px; }
 
 /* A fixed width on the day label is what actually lines the times up --
    "Mon:" and "Wed:" are the same character count but not the same pixel
@@ -1793,10 +1858,11 @@ h2.detail-label {
     font-size: 14px;
     color: var(--color-text);
     margin: 0 0 4px;
-    padding-left: 18px;
+    padding-left: 0;
+    list-style: none;
 }
 
-.amenity-list li { margin-bottom: 2px; }
+.amenity-list li { margin-bottom: 3px; }
 
 .amenity-state.is-yes { color: #5d7a1d; font-weight: var(--font-weight-bold); }
 .amenity-state.is-no { color: var(--color-text-muted); }
@@ -1987,13 +2053,12 @@ h2.detail-label {
 .closed-banner {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 14px;
+    padding: 14px 16px;
     margin: 14px 0 0;
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--color-brand-orange);
-    border-radius: 0 var(--radius) var(--radius) 0;
-    background: var(--color-surface);
+    border: none;
+    border-radius: var(--radius);
+    background: rgba(255, 165, 0, 0.11);
     color: var(--color-text);
     text-decoration: none;
     font-size: 14.5px;
@@ -2100,6 +2165,7 @@ h2.detail-label {
 
 .brand-name {
     font-size: 18px;
+    font-weight: var(--font-weight-bold);
     letter-spacing: 0.01em;
     line-height: 1.2;
 }
@@ -2196,13 +2262,28 @@ h2.detail-label {
    horizontal padding as the single source of truth, so this section can
    never drift out of alignment with the rest of the page again. */
 .page-heading {
-    padding-top: 26px;
-    padding-bottom: 2px;
+    padding-top: 30px;
+    padding-bottom: 4px;
+
+    /* The old layout stacked three bands at the top of every page: the
+       dark header, a gray strip holding the H1, then a white strip
+       holding the search form. The striping is what made the whole app
+       read as dated. This paints the H1's row white edge-to-edge (the
+       box-shadow projects the background past the 720px wrap to the
+       viewport edges; the clip-path crops the vertical spillover -- the
+       same full-bleed trick the other Annielytics apps use for their
+       header bands), so the heading and whatever content strip follows
+       it read as one continuous sheet under the dark header. */
+    background: var(--color-surface);
+    box-shadow: 0 0 0 100vmax var(--color-surface);
+    clip-path: inset(0 -100vmax);
 }
 
 .page-heading h1 {
     margin: 0;
     font-size: clamp(24px, 4.5vw, 32px);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.015em;
     line-height: 1.15;
     color: var(--color-text);
 }
@@ -2285,9 +2366,9 @@ body { padding-bottom: 48px; }
     z-index: 60;
     width: min(320px, calc(100vw - 32px));
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
     padding: 6px;
 }
 

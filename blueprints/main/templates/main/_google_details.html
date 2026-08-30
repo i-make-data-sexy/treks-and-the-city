@@ -90,15 +90,12 @@
 </span>
 {% endif %}
 
+{# Price only renders when Google reported a tier -- an Unknown chip on
+   the two-thirds of places Google has no tier for was noise, not
+   honesty (per Annie, 2026-08-30) #}
 {% if google.price_display %}
 <h2 class="detail-label">Price</h2>
 <span class="badge fact price-fact">{{ google.price_display }}</span>
-{% elif google.price_fetched %}
-{# Same honesty rule as restroom: once a place has been asked, "Google
-   has no price tier for this" is an answer worth showing, not a row to
-   silently drop #}
-<h2 class="detail-label">Price</h2>
-<span class="badge fact state-fact is-unknown">Unknown</span>
 {% endif %}
 
 {% if google.restroom_state %}

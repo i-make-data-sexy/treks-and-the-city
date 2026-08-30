@@ -30,7 +30,7 @@ KEYWORD_TAGS = {
     "weird":           ["weird", "odd", "strange", "bizarre", "oddit", "curious",
                         "quirky", "eccentric", "unusual"],
     "free":            ["free", "no charge", "donation", "pay what you wish",
-                        "suggested donation"],
+                        "suggested donation", "library"],
     "shop":            ["shop", "store", "boutique", "emporium", "bookstore",
                         "bookshop", "shopping"],
     "secondhand":      ["thrift", "secondhand", "second-hand", "consignment", "used"],
@@ -38,7 +38,6 @@ KEYWORD_TAGS = {
     "marketplace":     ["market", "bazaar", "flea", "night market"],
     "historical":      ["historic", "heritage", "colonial", "century", "landmark"],
     "landmark":        ["landmark", "monument", "memorial", "iconic", "statue"],
-    "view":            ["view", "overlook", "vista", "panorama", "lookout"],
     "water view":      ["waterfront", "river", "harbor", "hudson", "east river",
                         "bay", "pier", "seaport", "waterside", "ferry"],
     "city view":       ["skyline", "rooftop", "observation deck", "cityscape",
@@ -48,8 +47,6 @@ KEYWORD_TAGS = {
     "kid friendly":    ["kid", "child", "family friendly", "playground", "toddler"],
     "fancy":           ["michelin", "tasting menu", "upscale", "fine dining",
                         "prix fixe", "jacket required"],
-    "decadent":        ["decadent", "indulgent", "foie", "caviar", "truffle",
-                        "bone marrow"],
     "fast food":       ["burger", "fries", "taco", "slice", "hot dog", "deli",
                         "sandwich shop", "counter service"],
     "tech":            ["tech", "robot", "virtual reality", "science",
@@ -72,6 +69,17 @@ KEYWORD_TAGS = {
     "nj":              ["nj", "new jersey"],
     "manhattan":       ["manhattan"],
 }
+
+# Places whose own name contains "library" but are not actually free: a
+# paid museum and a retail shop, both riding on the library keyword above.
+# Matched as a substring against the lowercased place name.
+NOT_ACTUALLY_FREE = ["morgan library", "library shop"]
+
+# "shop" matches inside the very common phrase "coffee shop", but a coffee
+# shop is not a retail shop on its own. It earns the shop tag only when it
+# doubles as one, riding inside a museum, bookstore, or similar place that
+# already sells things.
+COMBO_VENUE_WORDS = ["museum", "bookstore", "bookshop", "gallery", "gift shop"]
 
 
 # ========================================================================
@@ -183,6 +191,45 @@ def geography_tags(lat, lng):
     return []
 
 
+def location_tags_for(place):
+    """
+    Works out the location tags for a place, address first.
+
+    The coordinate outline is coarse (a straight line between a handful
+    of points standing in for the actual coastline), and it nicks real
+    Manhattan territory at the edges where the shoreline bulges out
+    between those points, most visibly the East Village's reach toward
+    the East River. Google's own address does not have that problem, so
+    it wins whenever the place has one. Coordinates are the fallback,
+    for a place saved with no address at all.
+
+    Args:
+        place (dict): A place row carrying address, lat, and lng
+
+    Returns:
+        list: Tag slugs, empty when nothing can be determined
+    """
+    from services.mapview import (NYC_LOCALITIES, locality_from_address,
+                                  state_from_address)
+
+    address = place.get("address") or ""
+    state = state_from_address(address)
+    locality = locality_from_address(address)
+
+    if locality and state == "ny":
+        if locality == "new york":
+            return ["manhattan", "nyc"]
+        if any(locality.startswith(n) for n in NYC_LOCALITIES):
+            return ["outside-manhattan", "nyc"]
+
+    if state == "nj":
+        return ["nj"]
+
+    # No address, or an address the checks above could not place (a
+    # state well outside the NYC area, say) -- fall back to coordinates.
+    return geography_tags(place.get("lat"), place.get("lng"))
+
+
 # ========================================================================
 #   Putting it together
 # ========================================================================
@@ -219,13 +266,31 @@ def suggest_for_place(conn, place):
 
     reasons = {}
 
+    place_name = (place.get("name") or "").lower()
+
+    def is_coffee_shop_exception(tag_name, hit, text_blob):
+        """
+        True when "shop" is only matching because of "coffee shop".
+
+        A coffee shop is not a retail shop, unless it also reads as a
+        museum, bookstore, or similar combo venue that genuinely sells
+        things alongside the coffee.
+        """
+        if tag_name != "shop" or hit != "shop":
+            return False
+
+        has_caffeine = any(matches_keyword(text_blob, w) for w in KEYWORD_TAGS["caffeine"])
+        has_combo_venue = any(matches_keyword(text_blob, w) for w in COMBO_VENUE_WORDS)
+        return has_caffeine and not has_combo_venue
+
     # A tag always matches its own name first. Missing this is why a list
     # called "NYC Exercise" never suggested exercise: the keyword table
     # listed hike and yoga but not the word itself. Reading the vocabulary
     # here also means any tag you add to taxonomy.json works immediately.
     for slug, tag_name in known.items():
         for source, text_blob in haystacks.items():
-            if text_blob and matches_keyword(text_blob, tag_name):
+            if (text_blob and matches_keyword(text_blob, tag_name)
+                    and not is_coffee_shop_exception(tag_name, tag_name, text_blob)):
                 reasons.setdefault(slug, f'"{tag_name}" in {source}')
                 break
 
@@ -235,6 +300,16 @@ def suggest_for_place(conn, place):
                 continue
             hit = next((w for w in words if matches_keyword(text_blob, w)), None)
             if hit:
+                # "library" is a reliable signal for free, except the two
+                # named exceptions below: a paid museum and a retail shop
+                # that both happen to carry "library" in their own name.
+                if (tag_name == "free" and hit == "library"
+                        and any(ex in place_name for ex in NOT_ACTUALLY_FREE)):
+                    continue
+
+                if is_coffee_shop_exception(tag_name, hit, text_blob):
+                    continue
+
                 slug = tag_name.replace(" ", "-")
                 reasons.setdefault(slug, f'"{hit.strip()}" in {source}')
                 break
@@ -246,8 +321,8 @@ def suggest_for_place(conn, place):
             "viral", f"saved from {media_label(place.get('media_kind')) or 'a video'}"
         )
 
-    for slug in geography_tags(place.get("lat"), place.get("lng")):
-        reasons.setdefault(slug, "from its coordinates")
+    for slug in location_tags_for(place):
+        reasons.setdefault(slug, "from its location")
 
     # Drop anything already on the place, and anything not in the vocabulary
     applied = {

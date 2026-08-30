@@ -91,6 +91,42 @@ def extract_media_from_note(note):
     return url, classify_media_url(url)
 
 
+def all_media_from_note(note):
+    """
+    Finds every distinct source link in a note, not just the first.
+
+    A note commonly carries the site's own link plus the reel or post you
+    actually found it from, and each deserves its own source badge. Only
+    media_url/media_kind (the first link) is stored on the place row, so
+    this re-scans the note live rather than reading a second column.
+
+    Args:
+        note (str): The note text saved alongside a place
+
+    Returns:
+        list: Dicts with kind and url, one per distinct platform, in the
+            order they first appear. Two links to the same platform (two
+            Instagram posts, say) collapse to the first one.
+    """
+    if not note:
+        return []
+
+    sources = []
+    seen_kinds = set()
+
+    for match in URL_RE.finditer(note):
+        url = match.group(0).rstrip(".,;)")
+        kind = classify_media_url(url)
+
+        if kind in seen_kinds:
+            continue
+
+        seen_kinds.add(kind)
+        sources.append({"kind": kind, "url": url})
+
+    return sources
+
+
 def parse_maps_url(url):
     """
     Extracts whatever identifiers a Google Maps URL happens to carry.
@@ -624,6 +660,13 @@ def looks_skippable(path):
     """
     Says whether a file is Takeout bookkeeping rather than place data.
 
+    "Labeled places" / "Labelled places" is deliberately NOT in this set,
+    even though it sits in the same part of the export tree as reviews and
+    profile data. It is a genuine saved-list export (every place you have
+    applied a custom label to in Google Maps), in the same GeoJSON shape
+    read_takeout_geojson already handles, so skipping it silently dropped
+    every custom-labeled place on import.
+
     Args:
         path (Path): Path to a candidate file
 
@@ -635,8 +678,7 @@ def looks_skippable(path):
 
     # Takeout hides review and profile exports in the same tree
     lowered = path.stem.lower()
-    return lowered in {"reviews", "profile", "photos", "labelled places",
-                       "labeled places"}
+    return lowered in {"reviews", "profile", "photos"}
 
 
 def import_directory(conn, directory, dry_run=False):

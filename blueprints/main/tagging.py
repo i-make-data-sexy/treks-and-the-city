@@ -641,6 +641,49 @@ def rename_place(place_id):
     return redirect(request.referrer or url_for("tagging.review"))
 
 
+@tagging_bp.route("/places/<int:place_id>/exclude/", methods=["POST"])
+def exclude_place(place_id):
+    """
+    Removes or restores one place, from the tagging screen.
+
+    The same reversible exclusion the map page uses, so nothing is
+    deleted. A place removed here still shows on the map's "removed"
+    list, greyed out, with a way back.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+    conn = get_db()
+    excluded = request.form.get("excluded") == "1"
+    mapview.set_excluded(conn, [place_id], excluded)
+
+    return redirect(request.referrer or url_for("tagging.dashboard"))
+
+
+@tagging_bp.route("/places/<int:place_id>/adopt-name/", methods=["POST"])
+def adopt_resolved_name(place_id):
+    """
+    Adopts the name Google Maps has on file, from the tagging screen.
+
+    The same rename the review queue offers for a weak match, made
+    available here too, since a place can drift out of date (renamed or
+    taken over) long after you already accepted it.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+    conn = get_db()
+    resolver.rename_to_match(conn, place_id)
+
+    return redirect(request.referrer or url_for("tagging.dashboard"))
+
+
 @tagging_bp.route("/review/")
 def review():
     """

@@ -65,17 +65,6 @@
 
 {% if has_foot %}
 <div class="detail-foot">
-    {% if google.hours %}
-    <div>
-        <h2 class="detail-label">Hours</h2>
-        <ul class="hours-list">
-            {% for h in google.hours %}
-            <li><span class="hours-day">{{ h.day }}:</span>{{ h.time }}</li>
-            {% endfor %}
-        </ul>
-    </div>
-    {% endif %}
-
     <div>
         {% if google.amenities %}
         <h2 class="detail-label">Amenities</h2>
@@ -113,6 +102,17 @@
         </p>
         {% endif %}
     </div>
+
+    {% if google.hours %}
+    <div>
+        <h2 class="detail-label">Hours</h2>
+        <ul class="hours-list">
+            {% for h in google.hours %}
+            <li><span class="hours-day">{{ h.day }}:</span>{{ h.time }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
 </div>
 {% endif %}
 

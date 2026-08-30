@@ -89,10 +89,11 @@
                 <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
             </div>
 
-            <label class="price-free-toggle">
+            <label class="toggle-switch price-free-toggle">
                 <input type="checkbox" name="include_free" value="1" data-price-free-checkbox
                        {{ 'checked' if include_free else '' }}>
-                Include free
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                <span class="toggle-switch-label">Include free</span>
             </label>
 
             <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>

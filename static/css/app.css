@@ -270,12 +270,74 @@ a {
 }
 
 .price-free-toggle {
-    display: flex;
-    align-items: center;
-    gap: 6px;
     margin-top: 8px;
     font-size: 14px;
+}
+
+
+/* ================================================
+     Toggle switch
+
+     A reusable on/off control for a single setting (like "Include
+     free"), used instead of a plain checkbox per Annie. Not meant for a
+     multi-select list of many items (the tag/list bulk-apply checkboxes
+     elsewhere stay plain checkboxes -- a row of 29 toggle switches would
+     be a heavier, less scannable version of the same choice).
+   ================================================ */
+
+.toggle-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
     color: var(--color-text);
+}
+
+/* The real input stays in the DOM (so it still submits with the form and
+   works with a screen reader) but is visually hidden -- .toggle-track is
+   what actually renders, driven entirely by the input's own state via
+   the adjacent-sibling selectors below. */
+.toggle-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.toggle-track {
+    position: relative;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 24px;
+    background: var(--color-border);
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+}
+
+.toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: var(--color-surface);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform 0.2s ease;
+}
+
+.toggle-switch input:checked + .toggle-track {
+    background: var(--color-brand-green);
+}
+
+.toggle-switch input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(16px);
+}
+
+.toggle-switch input:focus-visible + .toggle-track {
+    outline: 2px solid var(--color-brand-blue);
+    outline-offset: 2px;
 }
 
 

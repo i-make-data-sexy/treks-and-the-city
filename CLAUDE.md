@@ -15,6 +15,14 @@ Keep it as short as possible — skip any section that has nothing to report.
 - Omit "To do" entirely when there's nothing to approve or change.
 - "What changed" is the only section that's always present.
 
+## Git: always push after committing or merging
+
+Whenever you commit, and whenever you merge a branch into `main`, push
+immediately afterward (`git push origin <branch>`) — don't leave local
+commits sitting unpushed and don't wait to be asked separately. Pushing
+is part of finishing the commit/merge, not a distinct step that needs its
+own go-ahead.
+
 ## Brand colors only
 
 The app's palette is fixed to these six colors. Never introduce a new color —

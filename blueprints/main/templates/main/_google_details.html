@@ -86,11 +86,7 @@
 
         {% if google.payment %}
         <h2 class="detail-label">Payment</h2>
-        <ul class="amenity-list">
-            {% for label in google.payment %}
-            <li>{{ label }}</li>
-            {% endfor %}
-        </ul>
+        <p class="google-fact">{{ google.payment }}</p>
         {% endif %}
 
     </div>

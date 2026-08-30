@@ -62,12 +62,36 @@ PARKING_LABELS = (
     ("valetParking", "Valet parking"),
 )
 
-PAYMENT_LABELS = (
-    ("acceptsCreditCards", "Accepts credit cards"),
-    ("acceptsDebitCards", "Accepts debit cards"),
-    ("acceptsNfc", "Accepts contactless"),
-    ("acceptsCashOnly", "Cash only"),
-)
+def _payment_sentence(raw):
+    """
+    Collapses Google's payment flags into one plain sentence, e.g.
+    "Accepts credit cards and contactless". Credit and debit are not
+    worth distinguishing (per Annie), so either reads as "credit cards".
+
+    Args:
+        raw (str): The payment_options column's JSON text, or None
+
+    Returns:
+        str: The sentence, or None when Google reported nothing useful
+    """
+    if not raw:
+        return None
+
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+    if data.get("acceptsCashOnly"):
+        return "Cash only"
+
+    kinds = []
+    if data.get("acceptsCreditCards") or data.get("acceptsDebitCards"):
+        kinds.append("credit cards")
+    if data.get("acceptsNfc"):
+        kinds.append("contactless")
+
+    return "Accepts " + " and ".join(kinds) if kinds else None
 
 # Google's weekday names, abbreviated for a compact chip row rather than a
 # multi-line list.
@@ -223,7 +247,7 @@ def display_fields(place):
         amenities.sort(key=lambda a: a["label"])
 
     parking = _json_chips(place.get("parking_options"), PARKING_LABELS)
-    payment = _json_chips(place.get("payment_options"), PAYMENT_LABELS)
+    payment = _payment_sentence(place.get("payment_options"))
 
     return {
         "type_label": place.get("primary_type_label"),

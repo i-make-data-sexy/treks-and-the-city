@@ -81,7 +81,14 @@ FIELD_MASK = (
 # one place directly rather than a list of results. formattedAddress rides
 # along here too, so a place somehow still missing an address gets one
 # filled in the same call, belt and braces alongside resolve()'s own fill.
-DETAILS_FIELD_MASK = "formattedAddress," + ENTERPRISE_ATMOSPHERE_FIELDS
+# businessStatus rides along too -- it costs nothing extra here either,
+# and asking it again is the only way an already-resolved place's closure
+# status ever gets refreshed. resolve() only asks once, at first
+# resolution, so a place that closed since then stays marked OPERATIONAL
+# forever unless something re-asks. save_place_details() below is what
+# lets this answer actually overwrite a stale one, rather than only
+# filling a blank.
+DETAILS_FIELD_MASK = "formattedAddress,businessStatus," + ENTERPRISE_ATMOSPHERE_FIELDS
 
 # Most of the library is in and around New York, so a lookup for a bare
 # name like "Blue Bottle Coffee" needs somewhere to look first
@@ -314,6 +321,7 @@ def parse_place_fields(payload):
 
     return {
         "address": payload.get("formattedAddress"),
+        "business_status": payload.get("businessStatus"),
         "description": editorial.get("text"),
         "rating": payload.get("rating"),
         "rating_count": payload.get("userRatingCount"),
@@ -489,12 +497,17 @@ def save_place_details(conn, place_id, result):
     """
     Writes a fetch_place_details() (or lookup()) result onto a place.
 
-    Every field is COALESCEd, so a value already on file -- from an
-    earlier, narrower backfill, or typed in by hand -- is never
-    overwritten by a blank response. details_fetched_at is stamped
-    unconditionally, since it marks that the call was made, not what came
-    back. A field Google genuinely does not know is a real answer, not a
-    reason to ask again, so it is left null rather than retried forever.
+    Every field in PLACE_DETAIL_FIELDS is COALESCEd, so a value already on
+    file -- from an earlier, narrower backfill, or typed in by hand -- is
+    never overwritten by a blank response. business_status is the one
+    deliberate exception: it always takes Google's latest answer, since a
+    place resolved months ago as OPERATIONAL and closed since then needs
+    the newer answer to win, not the stale one COALESCE would keep.
+    status_checked_at moves with it, same as a normal status check.
+    details_fetched_at is stamped unconditionally, since it marks that the
+    call was made, not what came back. A field Google genuinely does not
+    know is a real answer, not a reason to ask again, so it is left null
+    rather than retried forever.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -513,11 +526,13 @@ def save_place_details(conn, place_id, result):
         f"""
         UPDATE places SET
             {assignments},
+            business_status = COALESCE(?, business_status),
+            status_checked_at = datetime('now'),
             details_fetched_at = COALESCE(details_fetched_at, datetime('now')),
             updated_at = datetime('now')
          WHERE id = ?
         """,
-        (*params, place_id),
+        (*params, result.get("business_status"), place_id),
     )
 
 

@@ -91,6 +91,9 @@
           "name": "fave"
         },
         {
+          "name": "visited"
+        },
+        {
           "name": "historical"
         },
         {

@@ -79,14 +79,10 @@
         </blockquote>
         {% endif %}
 
-        {% if place.list_names or place.tags or place.hidden_lists %}
+        {% if place.list_names or place.tags %}
         <div class="badges">
             {% for name in (place.list_names or '').split(', ') if name %}
             <span class="badge list">{{ name }}</span>
-            {% endfor %}
-            {% for name in place.hidden_lists %}
-            <span class="badge list is-hidden-list"
-                  data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
             {% endfor %}
             {% for tag in place.tags %}
             <span class="badge tag">{{ tag }}</span>
@@ -193,14 +189,10 @@
             </blockquote>
             {% endif %}
 
-            {% if item.list_names or item.tags or item.hidden_lists %}
+            {% if item.list_names or item.tags %}
             <div class="badges">
                 {% for name in (item.list_names or '').split(', ') if name %}
                 <span class="badge list">{{ name }}</span>
-                {% endfor %}
-                {% for name in item.hidden_lists %}
-                <span class="badge list is-hidden-list"
-                      data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
                 {% endfor %}
                 {% for tag in item.tags %}
                 <span class="badge tag">{{ tag }}</span>
@@ -301,14 +293,10 @@
             {{ place.note|linkify }}
         </blockquote>
         {% endif %}
-        {% if place.list_names or place.hidden_lists %}
+        {% if place.list_names %}
         <div class="badges">
             {% for name in (place.list_names or '').split(', ') if name %}
             <span class="badge list">{{ name }}</span>
-            {% endfor %}
-            {% for name in place.hidden_lists %}
-            <span class="badge list is-hidden-list"
-                  data-tip="Also on {{ name }}, a list you hid.">{{ name }}</span>
             {% endfor %}
         </div>
         {% endif %}

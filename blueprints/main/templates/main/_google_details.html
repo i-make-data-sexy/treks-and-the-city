@@ -66,21 +66,21 @@
 
 {% if google.hours_chips %}
 <h2 class="detail-label">Hours</h2>
-<div class="badges">
+<ul class="hours-list">
     {% for line in google.hours_chips %}
-    <span class="badge fact hours-chip">{{ line }}</span>
+    <li>{{ line }}</li>
     {% endfor %}
-</div>
+</ul>
 {% endif %}
 
 {% if google.website_url %}
 <h2 class="detail-label">Website</h2>
-<a class="badge fact link-fact" href="{{ google.website_url }}" target="_blank" rel="noopener">{{ google.website_label }}</a>
+<p class="google-fact"><a href="{{ google.website_url }}" target="_blank" rel="noopener">Website</a></p>
 {% endif %}
 
 {% if google.phone %}
 <h2 class="detail-label">Phone</h2>
-<a class="badge fact link-fact" href="tel:{{ google.phone }}">{{ google.phone }}</a>
+<p class="google-fact"><a href="tel:{{ google.phone }}">{{ google.phone }}</a></p>
 {% endif %}
 
 {% if google.amenities %}

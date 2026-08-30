@@ -7,22 +7,28 @@
 
    note_char_limit is only set by the includer that wants a truncated
    note (the search-result loop); the standalone page leaves it unset so
-   the note there always shows in full, matching the tag page. #}
+   the note there always shows in full, matching the tag page.
+
+   show_title is only set to false by place.html, which already has the
+   place's name as the page's own h1 -- without this the name would print
+   twice on that one page. The search-result loop never sets it, so every
+   card there keeps its name. #}
 <article class="card">
+    {% if show_title|default(true) %}
     <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
+    {% endif %}
     {% if place.address %}
     <p class="card-address">{{ place.address }}</p>
     {% endif %}
     <p class="why">{{ place.why }}</p>
 
     <div class="badges">
+        {# Only lists you kept. A list you excluded is never named again
+           anywhere read-only like this badge row -- the list editor
+           further down is the one place a hidden list still appears,
+           since removing a place from it is a real action. #}
         {% for name in place.lists %}
         <span class="badge list">{{ name }}</span>
-        {% endfor %}
-
-        {% for name in place.hidden_lists %}
-        <span class="badge list is-hidden-list"
-              data-tip="Also on {{ name }}, a list you hid. It still shows because it sits on a list you kept.">{{ name }}</span>
         {% endfor %}
 
         {% for src in place.note|media_sources %}

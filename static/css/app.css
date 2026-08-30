@@ -1612,16 +1612,21 @@ h2.detail-label {
     font-style: normal;
 }
 
-.badge.link-fact {
-    color: var(--color-brand-blue);
-    background: rgba(2, 115, 190, 0.08);
-    border-color: rgba(2, 115, 190, 0.25);
-    text-decoration: none;
+/* Website and phone are plain text/links, not chips -- a URL and a phone
+   number are already scannable on their own and don't need a pill. */
+.google-fact {
+    font-size: 14px;
+    margin: 0 0 4px;
 }
 
-.badge.hours-chip {
+.hours-list {
+    font-size: 13px;
     color: var(--color-text);
+    margin: 0 0 4px;
+    padding-left: 18px;
 }
+
+.hours-list li { margin-bottom: 2px; }
 
 .badge.rating-fact {
     display: inline-flex;

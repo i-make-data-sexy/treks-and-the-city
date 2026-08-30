@@ -89,7 +89,7 @@
     }
 
 
-    bindChips();
+    bindNearMe();
 }());
 
 

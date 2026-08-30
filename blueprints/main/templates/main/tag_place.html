@@ -13,7 +13,8 @@
     </div>
 
     <article class="card tag-subject">
-        <h2>{{ place.name }}</h2>
+        <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}"
+               data-tip="Opens this place's own listing page.">{{ place.name }}</a></h2>
         <p class="why">
             {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
             {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}

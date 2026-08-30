@@ -37,6 +37,51 @@ DAY_ABBREVIATIONS = {
     "Friday": "Fri", "Saturday": "Sat", "Sunday": "Sun",
 }
 
+# parking_options and payment_options are stored as whatever small JSON
+# object Google returns, keyed by these fields. Read in this fixed order
+# (a dict's own key order is not something to depend on) and only the
+# fields Google confirms true earn a chip -- same "positive only" rule as
+# the plain amenity columns above.
+PARKING_LABELS = (
+    ("freeParkingLot", "Free lot parking"),
+    ("paidParkingLot", "Paid lot parking"),
+    ("freeStreetParking", "Free street parking"),
+    ("paidStreetParking", "Paid street parking"),
+    ("freeGarageParking", "Free garage parking"),
+    ("paidGarageParking", "Paid garage parking"),
+    ("valetParking", "Valet parking"),
+)
+
+PAYMENT_LABELS = (
+    ("acceptsCreditCards", "Accepts credit cards"),
+    ("acceptsDebitCards", "Accepts debit cards"),
+    ("acceptsNfc", "Accepts contactless"),
+    ("acceptsCashOnly", "Cash only"),
+)
+
+
+def _json_chips(raw, labels):
+    """
+    Turns a stored JSON blob (parking_options, payment_options) into the
+    chip labels for whichever fields Google confirmed true.
+
+    Args:
+        raw (str): The column's JSON text, or None
+        labels (tuple): (json key, chip label) pairs, in display order
+
+    Returns:
+        list: Chip labels for the fields that are true
+    """
+    if not raw:
+        return []
+
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return []
+
+    return [label for key, label in labels if data.get(key)]
+
 
 def _hours_chips(lines):
     """
@@ -129,6 +174,8 @@ def display_fields(place):
     amenities = [
         label for column, label in POSITIVE_ONLY_AMENITIES if place.get(column)
     ]
+    amenities += _json_chips(place.get("parking_options"), PARKING_LABELS)
+    amenities += _json_chips(place.get("payment_options"), PAYMENT_LABELS)
 
     return {
         "about": None if is_ai_description else description,

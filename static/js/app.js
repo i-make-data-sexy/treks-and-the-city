@@ -259,12 +259,31 @@
     var blocks = document.querySelectorAll("[data-clamp]");
 
     /**
-     * Shows each block's toggle only when its text genuinely overflows
-     * the clamp. Runs once immediately and again after the web font
-     * loads: measuring in the fallback font can wrap the text onto more
-     * lines than the real font uses, which handed short paragraphs a
-     * "Show more" with nothing behind it. An open block is left alone,
-     * since with the clamp lifted there is no overflow to measure.
+     * Answers "is anything actually hidden?" by measurement rather than
+     * inference: lift the clamp, measure the text's real height, put the
+     * clamp back, and compare. If the two heights match, the clamp is
+     * hiding nothing and no toggle shows. This replaced a scrollHeight
+     * comparison that reported phantom overflow on short paragraphs (a
+     * known rounding quirk of the -webkit-box display the CSS clamp
+     * uses), which kept handing 3-line text a "Show more" with nothing
+     * behind it.
+     */
+    function genuinely_clamped(block, text) {
+        block.classList.add("is-open");
+        var full = text.getBoundingClientRect().height;
+        block.classList.remove("is-open");
+        var clamped = text.getBoundingClientRect().height;
+
+        // Anything real behind the clamp is a whole line (~20px); 2px
+        // only forgives fractional rounding
+        return full - clamped > 2;
+    }
+
+    /**
+     * Runs once immediately and again after the web font loads, since
+     * measuring in the fallback font can wrap text differently than the
+     * real font does. An open block is left alone -- its toggle is
+     * already earned and showing "Show less".
      */
     function decide() {
         Array.prototype.forEach.call(blocks, function (block) {
@@ -279,11 +298,7 @@
                 return;
             }
 
-            // Real hidden content is at least a full line (~20px), so a
-            // generous tolerance can't swallow it while still ignoring
-            // the sub-pixel line-height rounding a borderline paragraph
-            // reports
-            toggle.hidden = !(text.scrollHeight > text.clientHeight + 4);
+            toggle.hidden = !genuinely_clamped(block, text);
         });
     }
 

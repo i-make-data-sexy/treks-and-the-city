@@ -102,7 +102,11 @@
 {% endif %}
 
 {% if google.restroom_state %}
-<h2 class="detail-label">Restroom{% if google.restroom_is_guess %} <span class="ai-flag">unconfirmed</span>{% endif %}</h2>
+{# An AI-sourced answer keeps exactly one quiet provenance signal: the
+   chip's dashed border (plus its hover tooltip). The loud UNCONFIRMED
+   label next to the heading doubled that signal and read as the answer
+   contradicting itself, per Annie. #}
+<h2 class="detail-label">Restroom</h2>
 <span class="badge fact state-fact is-{{ google.restroom_state }} {{ 'is-guess' if google.restroom_is_guess else '' }}"
       {% if google.restroom_is_guess %}title="AI's best guess, unconfirmed"{% endif %}>
     {{ google.restroom_label }}

@@ -93,6 +93,10 @@
         </ul>
         {% endif %}
 
+    </div>
+
+    {% if google.website_url or google.phone or google.hours %}
+    <div>
         {% if google.website_url or google.phone %}
         <h2 class="detail-label">Company Info</h2>
         <p class="google-fact">
@@ -101,16 +105,15 @@
             {% if google.phone %}<a href="tel:{{ google.phone }}">{{ google.phone }}</a>{% endif %}
         </p>
         {% endif %}
-    </div>
 
-    {% if google.hours %}
-    <div>
+        {% if google.hours %}
         <h2 class="detail-label">Hours</h2>
         <ul class="hours-list">
             {% for h in google.hours %}
             <li><span class="hours-day">{{ h.day }}:</span>{{ h.time }}</li>
             {% endfor %}
         </ul>
+        {% endif %}
     </div>
     {% endif %}
 </div>

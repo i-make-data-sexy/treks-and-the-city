@@ -1,11 +1,15 @@
 {% extends "main/base.html" %}
 
 {% block title %}{{ place.name }} · Treks and the City{% endblock %}
+{% block page_kind %}place{% endblock %}
 {% block heading %}{{ place.name }}{% endblock %}
 
 {% block content %}
 <main class="wrap">
+    {# Option A: no card box on this page (the .page-place CSS unboxes
+       it), the H1 is the name, and the action row rides up top #}
     {% set show_title = false %}
+    {% set actions_top = true %}
     {% include "main/_place_card.html" %}
 
     {# The card's own Add tags button covers tagging now #}

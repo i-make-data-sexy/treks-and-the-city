@@ -1832,6 +1832,46 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     .detail-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+
+/* ================================================
+     Option A: the open listing page
+
+     The standalone place page (body.page-place) drops the card box
+     entirely -- content flows on the same white sheet the page title
+     starts, separated by hairlines, with the action row up top. Search
+     results and the tag page keep their cards; a scrolling list needs
+     the separation this page doesn't.
+   ================================================ */
+
+/* Continue the heading's white sheet through the whole page, using the
+   same full-bleed box-shadow + clip-path trick */
+.page-place main.wrap {
+    background: var(--color-surface);
+    box-shadow: 0 0 0 100vmax var(--color-surface);
+    clip-path: inset(0 -100vmax);
+    padding-bottom: 48px;
+}
+
+.page-place .card {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    margin-bottom: 0;
+}
+
+/* The foot flattens from an inset tinted panel to columns behind a
+   hairline, matching the open-page look */
+.page-place .detail-foot {
+    background: transparent;
+    border-radius: 0;
+    border-top: 1px solid rgba(222, 222, 222, 0.5);
+    padding: 4px 0 0;
+}
+
+.page-place .card-actions { margin: 4px 0 2px; }
+
 /* One shared "section label" style for every heading _google_details.html
    prints. This is a class, not a bare h2 rule, on purpose: the place's
    own name is also an h2 (.card h3 on a result card, but a literal

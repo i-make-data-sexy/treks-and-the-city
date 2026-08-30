@@ -12,7 +12,33 @@
    show_title is only set to false by place.html, which already has the
    place's name as the page's own h1 -- without this the name would print
    twice on that one page. The search-result loop never sets it, so every
-   card there keeps its name. #}
+   card there keeps its name.
+
+   actions_top (also place.html only) moves the action row up under the
+   badges -- the Option A open-page layout puts what you can DO before
+   the reading material, while a result card in a list keeps actions at
+   the bottom where a scanning thumb expects them. #}
+{% macro actions() %}
+<div class="card-actions">
+    {% set link = maps_link(place) %}
+    {% if link %}
+    <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+    {% endif %}
+
+    <a class="action" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
+       data-tip="Opens the tagging screen for this place.">Add tags</a>
+
+    {% if place.media_url %}
+    <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
+    {% endif %}
+
+    {% if not place.visit_count %}
+    <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
+        <button class="action" type="submit">Mark visited</button>
+    </form>
+    {% endif %}
+</div>
+{% endmacro %}
 <article class="card">
     {% if show_title|default(true) %}
     <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
@@ -53,25 +79,9 @@
         {% endfor %}
     </div>
 
+    {% if actions_top|default(false) %}{{ actions() }}{% endif %}
+
     {% include "main/_google_details.html" %}
 
-    <div class="card-actions">
-        {% set link = maps_link(place) %}
-        {% if link %}
-        <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
-        {% endif %}
-
-        <a class="action" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
-           data-tip="Opens the tagging screen for this place.">Add tags</a>
-
-        {% if place.media_url %}
-        <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">Watch the source</a>
-        {% endif %}
-
-        {% if not place.visit_count %}
-        <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
-            <button class="action" type="submit">Mark visited</button>
-        </form>
-        {% endif %}
-    </div>
+    {% if not actions_top|default(false) %}{{ actions() }}{% endif %}
 </article>

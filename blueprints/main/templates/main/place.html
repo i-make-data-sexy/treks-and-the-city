@@ -28,6 +28,18 @@
 </div>
 {% endblock %}
 
+{# The same small "back" link the tagging screen uses, directly under the
+   H1. A listing page has no back nav of its own otherwise -- you're one
+   tap in from a search result with no way back except the browser's own
+   back button. See _place_detail_back_link() in routes.py. #}
+{% block back_link %}
+<div class="wrap back-row">
+    <a class="back-link" href="{{ back.url }}">
+        <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }}
+    </a>
+</div>
+{% endblock %}
+
 {% block content %}
 <main class="wrap">
     {# Option A: no card box on this page (the .page-place CSS unboxes

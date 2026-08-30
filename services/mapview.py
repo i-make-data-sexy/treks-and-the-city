@@ -91,11 +91,14 @@ def locality_from_address(address):
 
 def in_manhattan(place):
     """
-    Says whether a place sits on Manhattan island.
+    Says whether a place sits in the Borough of Manhattan.
 
     Reads the address first, since Google formats Manhattan addresses as
-    "New York, NY" and every other borough by its own name. Falls back to
-    the outline when there is no address.
+    "New York, NY" and every other borough by its own name (Governors
+    Island included, despite sitting apart from the island of Manhattan
+    on the map). Falls back to the outline when there is no address,
+    which also covers Governors Island as its own small shape -- see
+    in_manhattan_shape().
 
     Args:
         place (dict): A place row carrying an address, lat, and lng
@@ -103,7 +106,7 @@ def in_manhattan(place):
     Returns:
         bool: True when inside, False when outside, None when unknown
     """
-    from services.suggest import MANHATTAN_OUTLINE, point_in_polygon
+    from services.suggest import in_manhattan_shape
 
     address = place.get("address") or ""
     state = state_from_address(address)
@@ -118,7 +121,7 @@ def in_manhattan(place):
     if place.get("lat") is None or place.get("lng") is None:
         return None
 
-    return point_in_polygon(place["lng"], place["lat"], MANHATTAN_OUTLINE)
+    return in_manhattan_shape(place["lng"], place["lat"])
 
 
 def in_nyc(place):

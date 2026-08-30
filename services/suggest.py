@@ -214,6 +214,20 @@ MANHATTAN_OUTLINE = [
     (-73.972, 40.732), (-73.998, 40.709), (-74.014, 40.701),
 ]
 
+# Governors Island sits in the harbor south of the outline above, so it
+# falls outside MANHATTAN_OUTLINE on coordinates alone even though it is
+# part of the Borough of Manhattan (New York County). It gets its own
+# small outline instead of an extension to the main one, since stretching
+# MANHATTAN_OUTLINE south would also reach across the narrow Buttermilk
+# Channel into real Red Hook, Brooklyn. Traced from OpenStreetMap's
+# boundary for the island, simplified to its 7 corner vertices.
+GOVERNORS_ISLAND_OUTLINE = [
+    (-74.0265821, 40.6857417), (-74.0255044, 40.6842448),
+    (-74.0230247, 40.6841812), (-74.0131836, 40.6881761),
+    (-74.0122101, 40.6911294), (-74.0142199, 40.6928301),
+    (-74.0196564, 40.6931678),
+]
+
 # Staten Island sits west of the Hudson's mouth, so a bare "west of the
 # river" test would wrongly call it New Jersey
 STATEN_ISLAND_BOX = (-74.27, 40.487, -74.049, 40.652)   # W, S, E, N
@@ -275,6 +289,26 @@ def point_in_polygon(lng, lat, polygon):
     return inside
 
 
+def in_manhattan_shape(lng, lat):
+    """
+    Tests a coordinate against Manhattan island and Governors Island.
+
+    Two separate outlines rather than one merged shape, since Governors
+    Island does not touch the island of Manhattan on the map -- unioning
+    them into a single polygon would draw a land bridge across the water
+    between them that does not exist.
+
+    Args:
+        lng (float): Longitude of the point
+        lat (float): Latitude of the point
+
+    Returns:
+        bool: True when the point falls inside either outline
+    """
+    return (point_in_polygon(lng, lat, MANHATTAN_OUTLINE)
+            or point_in_polygon(lng, lat, GOVERNORS_ISLAND_OUTLINE))
+
+
 def geography_tags(lat, lng):
     """
     Works out the location tags for a coordinate.
@@ -289,7 +323,7 @@ def geography_tags(lat, lng):
     if lat is None or lng is None:
         return []
 
-    if point_in_polygon(lng, lat, MANHATTAN_OUTLINE):
+    if in_manhattan_shape(lng, lat):
         return ["manhattan", "nyc"]
 
     west, south, east, north = STATEN_ISLAND_BOX

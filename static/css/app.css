@@ -784,6 +784,22 @@ mark {
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
+/* "Only show active options" gets navy rather than the shared violet --
+   it lives in the filter dropdown, where navy is already the accent for
+   everything else active (the open dropdown border, the active tab,
+   checkbox accent-color), so this toggle reads as part of that same UI
+   instead of standing out in the separate on/off-preference violet used
+   everywhere else. Same specificity as the rule above (one class +
+   input:checked + one class), so this has to come after it in the
+   stylesheet to win the cascade -- a higher-specificity selector wasn't
+   needed here. */
+.sort-only-active input:checked + .toggle-track {
+    background: var(--color-navy);
+    box-shadow: inset 0 0 0 rgba(0, 0, 0, 0),
+                0 1px 3px rgba(29, 53, 87, 0.35),
+                0 3px 10px -2px rgba(29, 53, 87, 0.45);
+}
+
 /* Someone who has asked for less motion gets the state, not the slide */
 @media (prefers-reduced-motion: reduce) {
     .toggle-track,

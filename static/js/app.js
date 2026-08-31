@@ -1282,7 +1282,21 @@
         var entry = markers[placeId];
         if (entry) {
             entry.excluded = excluded;
-            entry.marker.setStyle(styleFor(excluded, false));
+            if (excluded) {
+                // The server never sends a removed place a pin by
+                // default (see render_map()), so removing one here
+                // matches that immediately instead of leaving a grey
+                // ghost pin that only actually disappears on the next
+                // full page load.
+                if (map.hasLayer(entry.marker)) {
+                    map.removeLayer(entry.marker);
+                }
+            } else {
+                entry.marker.setStyle(styleFor(false, false));
+                if (!map.hasLayer(entry.marker)) {
+                    entry.marker.addTo(map);
+                }
+            }
         } else {
             console.warn("[map] applyState: no marker for place", placeId,
                 "-- its pin can't be re-styled because it isn't in the",
@@ -1460,12 +1474,33 @@
         return inside;
     }
 
-    function openSelectionPopup(ids, excludedCount) {
-        var count = ids.length;
-        var includedCount = count - excludedCount;
-        console.log("[map] polygon popup opened with", count, "ids"
-            + " (" + includedCount + " currently included, "
-            + excludedCount + " currently removed):", ids);
+    // sel carries both sides of the shape: insideIds/insideExcludedCount
+    // for what the shape caught, outsideIds/outsideIncludedCount for
+    // everything else currently on the map. Two genuinely different
+    // actions, not one toggle:
+    //   Exclude selected -- a targeted removal of just what's inside.
+    //   Include selected -- isolate to just this area: keep what's
+    //     inside, exclude everything outside it. This is what "filter
+    //     by drawing an area" turned out to mean in practice -- not
+    //     "mark the inside set included" (which is a no-op almost
+    //     everywhere, since a removed place has no pin to catch in the
+    //     first place), but "narrow the whole map down to this shape".
+    function openSelectionPopup(sel) {
+        var insideIds = sel.insideIds;
+        var outsideIds = sel.outsideIds;
+        var count = insideIds.length;
+        var insideIncludedCount = count - sel.insideExcludedCount;
+
+        console.log("[map] polygon popup opened:", count, "inside ("
+            + insideIncludedCount + " included, " + sel.insideExcludedCount
+            + " removed), " + outsideIds.length + " outside ("
+            + sel.outsideIncludedCount + " included, "
+            + (outsideIds.length - sel.outsideIncludedCount) + " removed)");
+
+        var canExclude = insideIncludedCount > 0;
+        var canIsolate = count > 0
+            && (sel.outsideIncludedCount > 0 || sel.insideExcludedCount > 0);
+
         var body = document.createElement("div");
         body.className = "polygon-popup";
 
@@ -1476,21 +1511,21 @@
             : "No places in this area.";
         body.appendChild(countLine);
 
-        // If every caught place is already on the same side, the other
-        // button would only ever be a no-op -- Include selected on an
-        // all-included catch, or Exclude selected on an all-removed one
-        // (only possible in the Review removed view, since a removed
-        // place has no pin anywhere else). Rather than ship a button
-        // that silently does nothing when clicked, as happened here,
-        // only offer the one that can actually change something, with a
-        // line explaining why the other isn't there.
-        if (count && (includedCount === 0 || excludedCount === 0)) {
-            var note = document.createElement("p");
-            note.className = "polygon-popup-note";
-            note.textContent = excludedCount === 0
-                ? "All already included -- nothing to put back."
-                : "All already removed -- nothing to take out.";
-            body.appendChild(note);
+        // Rather than ship a button that can only ever silently do
+        // nothing when clicked, as happened here, only offer the ones
+        // that can actually change something, with a line explaining
+        // why the other one isn't there.
+        if (count && !canExclude) {
+            var excludeNote = document.createElement("p");
+            excludeNote.className = "polygon-popup-note";
+            excludeNote.textContent = "All already removed -- nothing to take out.";
+            body.appendChild(excludeNote);
+        }
+        if (count && !canIsolate) {
+            var isolateNote = document.createElement("p");
+            isolateNote.className = "polygon-popup-note";
+            isolateNote.textContent = "Already the only places showing.";
+            body.appendChild(isolateNote);
         }
 
         // Row 2: Cancel sits alone on the left; Exclude and Include pair
@@ -1507,32 +1542,41 @@
         cancelButton.addEventListener("click", function () { map.closePopup(); });
         actions.appendChild(cancelButton);
 
-        if (includedCount > 0 || excludedCount > 0) {
+        if (canExclude || canIsolate) {
             var decideGroup = document.createElement("div");
             decideGroup.className = "polygon-popup-decide";
             actions.appendChild(decideGroup);
 
-            if (includedCount > 0) {
+            if (canExclude) {
                 var excludeButton = document.createElement("button");
                 excludeButton.type = "button";
                 excludeButton.className = "action is-danger-outline";
                 excludeButton.textContent = "Exclude selected";
+                excludeButton.setAttribute("data-tip", "Removes just the places inside the shape.");
                 excludeButton.addEventListener("click", function () {
-                    console.log("[map] Exclude selected clicked, ids:", ids);
-                    save(ids, true);
+                    console.log("[map] Exclude selected clicked, ids:", insideIds);
+                    save(insideIds, true);
                     map.closePopup();
                 });
                 decideGroup.appendChild(excludeButton);
             }
 
-            if (excludedCount > 0) {
+            if (canIsolate) {
                 var includeButton = document.createElement("button");
                 includeButton.type = "button";
                 includeButton.className = "action primary";
                 includeButton.textContent = "Include selected";
+                includeButton.setAttribute("data-tip",
+                    "Keeps only the places inside the shape -- removes everything else in view.");
                 includeButton.addEventListener("click", function () {
-                    console.log("[map] Include selected clicked, ids:", ids);
-                    save(ids, false);
+                    console.log("[map] Include selected (isolate) clicked -- "
+                        + "including", insideIds.length, "inside,",
+                        "excluding", outsideIds.length, "outside");
+                    // Order matters only for how quickly each half's
+                    // optimistic UI update lands, not for correctness --
+                    // both fire as their own save() call either way.
+                    save(insideIds, false);
+                    save(outsideIds, true);
                     map.closePopup();
                 });
                 decideGroup.appendChild(includeButton);
@@ -1575,11 +1619,14 @@
         var selectedIds = [];
         var outsideIds = [];
         var selectedExcludedCount = 0;
+        var outsideIncludedCount = 0;
 
         // Every marker gets a style pass here, not just the ones caught
         // -- highlighted inside the shape, faded outside it, so the
         // selection reads at a glance instead of by hunting for which
-        // pins grew slightly.
+        // pins grew slightly. The outside included count is what makes
+        // "Include selected" (isolate to this area) meaningful -- it's
+        // what there is to exclude.
         Object.keys(markers).forEach(function (id) {
             var entry = markers[id];
             var p = map.latLngToLayerPoint(entry.marker.getLatLng());
@@ -1591,6 +1638,9 @@
                 entry.marker.setStyle(styleFor(entry.excluded, true));
             } else {
                 outsideIds.push(parseInt(id, 10));
+                if (!entry.excluded) {
+                    outsideIncludedCount += 1;
+                }
                 entry.marker.setStyle(dimStyle(entry.excluded));
             }
         });
@@ -1602,7 +1652,7 @@
             + " total markers on the page, " + selectedIds.length
             + " caught inside the shape (" + selectedExcludedCount
             + " of those already removed), " + outsideIds.length
-            + " outside.");
+            + " outside (" + outsideIncludedCount + " of those still included).");
 
         // The "click the first point to finish" hint no longer applies
         // once there's nothing left to finish; the popup's own count
@@ -1611,7 +1661,12 @@
             hintEl.hidden = true;
         }
 
-        openSelectionPopup(selectedIds, selectedExcludedCount);
+        openSelectionPopup({
+            insideIds: selectedIds,
+            insideExcludedCount: selectedExcludedCount,
+            outsideIds: outsideIds,
+            outsideIncludedCount: outsideIncludedCount
+        });
     }
 
     // Undoes everything a shape left behind -- its rubber band, its

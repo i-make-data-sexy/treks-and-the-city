@@ -20,7 +20,31 @@
    tabs narrow down from there (see the filter-tabs wiring in app.js).
    The dropdown-section-title paragraph at the top of each pane only
    shows on the All tab, where more than one section is on screen at
-   once and needs a label to say which is which. #}
+   once and needs a label to say which is which.
+
+   The "where" group is deliberately left out of this Tags pane -- it
+   renders through where_rows() below instead, inside the Hardcore/Other
+   pane, not here. #}
+
+{# One tag's checkbox row. Pulled out so option_panes' Tags loop and
+   where_rows() below render an identical row rather than keeping two
+   copies of the same markup in sync by hand. #}
+{% macro _tag_row(mode, tag, count, selected_tags, selected_exclusions) %}
+{% set out = mode == 'out' %}
+<label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
+    <input type="checkbox"
+           name="{{ 'exclude' if out else 'tag' }}"
+           value="{{ ('tag.' ~ tag.slug) if out else tag.slug }}"
+           data-chip-label="{{ tag.name }}"
+           data-chip-kind="tag"
+           {% if out %}data-chip-side="out"{% endif %}
+           {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }}
+           {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
+    <span>{{ tag.name }}</span>
+    <span class="dropdown-count">{{ count }}</span>
+</label>
+{% endmacro %}
+
 {% macro option_panes(mode, all_lists, tag_groups, available,
                       selected_lists, selected_tags, selected_exclusions) %}
 {% set out = mode == 'out' %}
@@ -67,7 +91,7 @@
     <div data-filter-pane="tags">
         <p class="dropdown-section-title" data-section-title>Tags</p>
         {% set used_tags = [] %}
-        {% for group in tag_groups %}{% for tag in group.tags %}
+        {% for group in tag_groups if group.slug != 'where' %}{% for tag in group.tags %}
         {% if available.tags.get(tag.slug) or tag.slug in selected_tags
               or ('tag.' ~ tag.slug) in selected_exclusions %}
         {% set _ = used_tags.append(tag) %}{% endif %}
@@ -78,7 +102,7 @@
            they will show up here as filters.</p>
         {% endif %}
 
-        {% for group in tag_groups %}
+        {% for group in tag_groups if group.slug != 'where' %}
         {% set shown = [] %}
         {% for tag in group.tags %}
         {% if available.tags.get(tag.slug) or tag.slug in selected_tags
@@ -91,23 +115,37 @@
            scattering a group's tags through the others #}
         <p class="dropdown-group" data-group>{{ group.name }}</p>
         {% for tag in shown %}
-        {% set count = available.tags.get(tag.slug, 0) %}
-        <label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
-            <input type="checkbox"
-                   name="{{ 'exclude' if out else 'tag' }}"
-                   value="{{ ('tag.' ~ tag.slug) if out else tag.slug }}"
-                   data-chip-label="{{ tag.name }}"
-                   data-chip-kind="tag"
-                   {% if out %}data-chip-side="out"{% endif %}
-                   {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }}
-                   {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
-            <span>{{ tag.name }}</span>
-            <span class="dropdown-count">{{ count }}</span>
-        </label>
+        {{ _tag_row(mode, tag, available.tags.get(tag.slug, 0), selected_tags, selected_exclusions) }}
         {% endfor %}
         {% endif %}
         {% endfor %}
     </div>
+{% endmacro %}
+
+
+{# The Where group (all of nyc / only manhattan / nyc -manhattan / nj),
+   pulled out of the Tags pane and rendered inside the Hardcore/Other
+   pane instead -- called from both Include's and Exclude's own "other"
+   markup in map.html, right after that pane's section-title. Same tag
+   checkbox, same mode handling as option_panes' Tags loop, just scoped
+   to one group. #}
+{% macro where_rows(mode, tag_groups, available, selected_tags, selected_exclusions) %}
+{% set where_groups = tag_groups | selectattr('slug', 'equalto', 'where') | list %}
+{% set where_group = where_groups[0] if where_groups else none %}
+{% if where_group %}
+{% set shown = [] %}
+{% for tag in where_group.tags %}
+{% if available.tags.get(tag.slug) or tag.slug in selected_tags
+      or ('tag.' ~ tag.slug) in selected_exclusions %}
+{% set _ = shown.append(tag) %}{% endif %}
+{% endfor %}
+{% if shown %}
+<p class="dropdown-group" data-group>{{ where_group.name }}</p>
+{% for tag in shown %}
+{{ _tag_row(mode, tag, available.tags.get(tag.slug, 0), selected_tags, selected_exclusions) }}
+{% endfor %}
+{% endif %}
+{% endif %}
 {% endmacro %}
 
 

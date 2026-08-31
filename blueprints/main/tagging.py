@@ -442,6 +442,7 @@ def render_map():
     list_slugs = slug_params("list")
     tag_slugs = slug_params("tag")
     source_slugs = slug_params("source")
+    location_slugs = slug_params("location")
     query = (request.args.get("q") or "").strip() or None
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the
@@ -557,6 +558,10 @@ def render_map():
         source_kinds=source_slugs or None,
         only_ids=only_ids,
     )
+    # Location narrows like every other Include filter, so it runs before
+    # `before` is captured -- excluded_by_filter is specifically what the
+    # Exclude side dropped, not what Location already narrowed away.
+    places = mapview.apply_locations(places, location_slugs)
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
 
@@ -570,6 +575,8 @@ def render_map():
         "main/map.html",
         places=places,
         exclusions=mapview.EXCLUSIONS,
+        locations=mapview.LOCATIONS,
+        selected_locations=location_slugs,
         removed_count=mapview.removed_count(conn),
         available=mapview.available_filters(conn, exclude, query, only_ids),
         selected_exclusions=exclude,

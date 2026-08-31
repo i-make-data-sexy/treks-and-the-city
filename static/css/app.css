@@ -74,7 +74,7 @@ a {
     background: var(--color-surface);
     color: var(--color-text);
     border-bottom: 1px solid rgba(222, 222, 222, 0.6);
-    padding: calc(14px + var(--safe-top)) 0 14px;
+    padding: calc(10px + var(--safe-top)) 0 10px;
 }
 
 
@@ -2466,7 +2466,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     border-top: var(--rule);
 }
 
-/* One per pane, naming the section (Lists / Tags / Hardcore or Other).
+/* One per pane, naming the section (Lists / Tags / Preferences).
    Only shown on the All tab -- see the filter-tabs wiring in app.js --
    since a single picked tab already says which section this is. */
 .dropdown-section-title {
@@ -2705,8 +2705,6 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 [data-mapview] .place-head { margin-bottom: 6px; }
 [data-mapview] .card-actions { margin-top: 12px; }
 [data-mapview] .badges { margin: 10px 0 12px; }
-
-.app-header { padding-top: calc(16px + var(--safe-top)); padding-bottom: 16px; }
 
 .review-banner { margin: 18px 0 6px; padding: 14px 16px; }
 

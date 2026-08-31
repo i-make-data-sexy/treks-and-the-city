@@ -16,19 +16,22 @@
    than one here and another there.
 
    Neither pane sits behind a "hidden" here any more -- the panel's All
-   tab is the default, so both start visible and the Lists/Tags/Hardcore
+   tab is the default, so both start visible and the Lists/Tags/Preferences
    tabs narrow down from there (see the filter-tabs wiring in app.js).
    The dropdown-section-title paragraph at the top of each pane only
    shows on the All tab, where more than one section is on screen at
    once and needs a label to say which is which.
 
-   The "where" group is deliberately left out of this Tags pane -- it
-   renders through where_rows() below instead, inside the Hardcore/Other
-   pane, not here. #}
+   The "where" group is deliberately left out of this Tags pane. Its
+   four tags (nyc/manhattan/outside-manhattan/nj) still exist -- the
+   tagging screen can still apply them by hand -- but the Location
+   section inside Preferences (see map.html) now filters on computed
+   geography instead of these tags, so this pane never renders the
+   group as a filter. #}
 
-{# One tag's checkbox row. Pulled out so option_panes' Tags loop and
-   where_rows() below render an identical row rather than keeping two
-   copies of the same markup in sync by hand. #}
+{# One tag's checkbox row. Pulled out so every place that renders a tag
+   checkbox (right now just option_panes' Tags loop) uses one definition
+   rather than keeping copies of the same markup in sync by hand. #}
 {% macro _tag_row(mode, tag, count, selected_tags, selected_exclusions) %}
 {% set out = mode == 'out' %}
 <label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
@@ -120,32 +123,6 @@
         {% endif %}
         {% endfor %}
     </div>
-{% endmacro %}
-
-
-{# The Where group (all of nyc / only manhattan / nyc -manhattan / nj),
-   pulled out of the Tags pane and rendered inside the Hardcore/Other
-   pane instead -- called from both Include's and Exclude's own "other"
-   markup in map.html, right after that pane's section-title. Same tag
-   checkbox, same mode handling as option_panes' Tags loop, just scoped
-   to one group. #}
-{% macro where_rows(mode, tag_groups, available, selected_tags, selected_exclusions) %}
-{% set where_groups = tag_groups | selectattr('slug', 'equalto', 'where') | list %}
-{% set where_group = where_groups[0] if where_groups else none %}
-{% if where_group %}
-{% set shown = [] %}
-{% for tag in where_group.tags %}
-{% if available.tags.get(tag.slug) or tag.slug in selected_tags
-      or ('tag.' ~ tag.slug) in selected_exclusions %}
-{% set _ = shown.append(tag) %}{% endif %}
-{% endfor %}
-{% if shown %}
-<p class="dropdown-group" data-group>{{ where_group.name }}</p>
-{% for tag in shown %}
-{{ _tag_row(mode, tag, available.tags.get(tag.slug, 0), selected_tags, selected_exclusions) }}
-{% endfor %}
-{% endif %}
-{% endif %}
 {% endmacro %}
 
 

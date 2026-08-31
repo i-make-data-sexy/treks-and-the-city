@@ -240,162 +240,245 @@
    Price tier slider
 
    A dual-handle range slider for Google's own $ tier (1 through 4). It
-   lives inside the filter dropdown's Other tab, so it never submits the
-   form itself -- dragging or arrow keys write the chosen bounds into the
-   hidden price fields, and the panel's Apply button is the one submit,
-   same as every other control in the panel.
+   lives inside the filter dropdown's Preferences tab, so it never
+   submits the form itself -- dragging or arrow keys write the chosen
+   bounds into the hidden price fields, and the panel's Apply button is
+   the one submit, same as every other control in the panel.
+
+   There is exactly one price range, but two widgets showing it -- Cost
+   now renders inside both Include's and Exclude's own Preferences pane
+   (see map.html), both reading and writing the same shared hidden
+   min/max inputs. Each widget is wired independently by setupSlider()
+   below, and every widget re-renders itself on the shared price:change /
+   price:reset events, whichever widget actually caused them, so dragging
+   one moves the other's handles too rather than leaving it stale.
    ======================================================================== */
 
 (function () {
     "use strict";
 
-    var slider = document.querySelector("[data-price-slider]");
-    if (!slider) {
+    var sliders = document.querySelectorAll("[data-price-slider]");
+    if (!sliders.length) {
         return;
     }
 
     var form = document.querySelector("[data-search-form]");
-    var track = slider.querySelector(".price-slider-track");
-    var range = slider.querySelector("[data-price-range]");
-    var minHandle = slider.querySelector('[data-handle="min"]');
-    var maxHandle = slider.querySelector('[data-handle="max"]');
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
 
     var STEPS = 4; // $, $$, $$$, $$$$
-    var minValue = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
-    var maxValue = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
-    var activeHandle = null;
 
     /**
-     * Converts a step value (1-4) into a left-offset percentage.
+     * Wires one slider widget to the shared hidden min/max inputs.
+     *
+     * Args:
+     *     slider (Element): One [data-price-slider]
      */
-    function percentFor(value) {
-        return ((value - 1) / (STEPS - 1)) * 100;
-    }
+    function setupSlider(slider) {
+        var track = slider.querySelector(".price-slider-track");
+        var range = slider.querySelector("[data-price-range]");
+        var minHandle = slider.querySelector('[data-handle="min"]');
+        var maxHandle = slider.querySelector('[data-handle="max"]');
 
-    /**
-     * Positions both handles and the highlighted range between them to
-     * match the current minValue/maxValue.
-     */
-    function render() {
-        var minPercent = percentFor(minValue);
-        var maxPercent = percentFor(maxValue);
+        var minValue = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
+        var maxValue = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
+        var activeHandle = null;
 
-        minHandle.style.left = minPercent + "%";
-        maxHandle.style.left = maxPercent + "%";
-        range.style.left = minPercent + "%";
-        range.style.width = (maxPercent - minPercent) + "%";
+        /**
+         * Converts a step value (1-4) into a left-offset percentage.
+         */
+        function percentFor(value) {
+            return ((value - 1) / (STEPS - 1)) * 100;
+        }
 
-        minHandle.setAttribute("aria-valuenow", minValue);
-        maxHandle.setAttribute("aria-valuenow", maxValue);
-    }
+        /**
+         * Positions both handles and the highlighted range between them
+         * to match the current minValue/maxValue.
+         */
+        function render() {
+            var minPercent = percentFor(minValue);
+            var maxPercent = percentFor(maxValue);
 
-    /**
-     * Reads a pointer's x position and snaps it to the nearest of the
-     * four price steps.
-     */
-    function stepFromPointer(clientX) {
-        var rect = track.getBoundingClientRect();
-        var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-        return Math.round(ratio * (STEPS - 1)) + 1;
-    }
+            minHandle.style.left = minPercent + "%";
+            maxHandle.style.left = maxPercent + "%";
+            range.style.left = minPercent + "%";
+            range.style.width = (maxPercent - minPercent) + "%";
 
-    /**
-     * Writes the current values into the hidden fields. The panel's
-     * Apply button does the actual submitting, so moving the slider and
-     * then closing the panel without applying costs nothing.
-     */
-    function commit() {
-        minInput.value = minValue;
-        maxInput.value = maxValue;
+            minHandle.setAttribute("aria-valuenow", minValue);
+            maxHandle.setAttribute("aria-valuenow", maxValue);
+        }
 
-        // The chip row is built from these bounds, and a hidden input
-        // fires no change event of its own, so say so explicitly
-        form.dispatchEvent(new CustomEvent("price:change", {bubbles: true}));
-    }
+        /**
+         * Reads a pointer's x position and snaps it to the nearest of
+         * the four price steps.
+         */
+        function stepFromPointer(clientX) {
+            var rect = track.getBoundingClientRect();
+            var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            return Math.round(ratio * (STEPS - 1)) + 1;
+        }
 
-    // Removing the price chip clears the bounds; the handles have to
-    // come back to the full range or the panel and the chips disagree
-    form.addEventListener("price:reset", function () {
-        minValue = 1;
-        maxValue = STEPS;
-        render();
-    });
+        /**
+         * Writes the current values into the shared hidden fields. The
+         * panel's Apply button does the actual submitting, so moving the
+         * slider and then closing the panel without applying costs
+         * nothing.
+         */
+        function commit() {
+            minInput.value = minValue;
+            maxInput.value = maxValue;
 
-    function bindHandle(handle, isMin) {
-        handle.addEventListener("pointerdown", function (event) {
-            activeHandle = isMin ? "min" : "max";
+            // The chip row is built from these bounds, and a hidden
+            // input fires no change event of its own, so say so
+            // explicitly. Every widget, this one included, listens for
+            // it below and re-renders from these same fields.
+            form.dispatchEvent(new CustomEvent("price:change", {bubbles: true}));
+        }
 
-            try {
-                handle.setPointerCapture(event.pointerId);
-            } catch (_) {
-                // Some older mobile browsers throw here; the drag still
-                // works without capture, it just tolerates the pointer
-                // leaving the handle a little less gracefully.
-            }
+        // Whichever widget the shared bounds actually changed through,
+        // every widget re-reads them here and redraws, so both stay in
+        // agreement regardless of which one you dragged.
+        form.addEventListener("price:change", function () {
+            var fromMin = parseInt(minInput.value, 10);
+            var fromMax = parseInt(maxInput.value, 10);
 
-            event.preventDefault();
+            minValue = fromMin >= 1 && fromMin <= STEPS ? fromMin : 1;
+            maxValue = fromMax >= 1 && fromMax <= STEPS ? fromMax : STEPS;
+            render();
         });
 
-        handle.addEventListener("keydown", function (event) {
-            var delta = 0;
+        // Removing the price chip clears the bounds; the handles have to
+        // come back to the full range or the panel and the chips disagree
+        form.addEventListener("price:reset", function () {
+            minValue = 1;
+            maxValue = STEPS;
+            render();
+        });
 
-            if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-                delta = -1;
-            } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-                delta = 1;
-            } else {
+        function bindHandle(handle, isMin) {
+            handle.addEventListener("pointerdown", function (event) {
+                activeHandle = isMin ? "min" : "max";
+
+                try {
+                    handle.setPointerCapture(event.pointerId);
+                } catch (_) {
+                    // Some older mobile browsers throw here; the drag
+                    // still works without capture, it just tolerates the
+                    // pointer leaving the handle a little less gracefully.
+                }
+
+                event.preventDefault();
+            });
+
+            handle.addEventListener("keydown", function (event) {
+                var delta = 0;
+
+                if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                    delta = -1;
+                } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                    delta = 1;
+                } else {
+                    return;
+                }
+
+                event.preventDefault();
+
+                var next = Math.max(1, Math.min(STEPS, (isMin ? minValue : maxValue) + delta));
+
+                if (isMin) {
+                    minValue = Math.min(next, maxValue);
+                } else {
+                    maxValue = Math.max(next, minValue);
+                }
+
+                render();
+                commit();
+            });
+        }
+
+        bindHandle(minHandle, true);
+        bindHandle(maxHandle, false);
+
+        slider.addEventListener("pointermove", function (event) {
+            if (!activeHandle) {
                 return;
             }
 
-            event.preventDefault();
+            var value = stepFromPointer(event.clientX);
 
-            var next = Math.max(1, Math.min(STEPS, (isMin ? minValue : maxValue) + delta));
-
-            if (isMin) {
-                minValue = Math.min(next, maxValue);
+            if (activeHandle === "min") {
+                minValue = Math.min(value, maxValue);
             } else {
-                maxValue = Math.max(next, minValue);
+                maxValue = Math.max(value, minValue);
             }
 
             render();
-            commit();
         });
-    }
 
-    bindHandle(minHandle, true);
-    bindHandle(maxHandle, false);
+        function releaseHandle() {
+            if (!activeHandle) {
+                return;
+            }
 
-    slider.addEventListener("pointermove", function (event) {
-        if (!activeHandle) {
-            return;
+            activeHandle = null;
+            commit();
         }
 
-        var value = stepFromPointer(event.clientX);
-
-        if (activeHandle === "min") {
-            minValue = Math.min(value, maxValue);
-        } else {
-            maxValue = Math.max(value, minValue);
-        }
+        slider.addEventListener("pointerup", releaseHandle);
+        slider.addEventListener("pointercancel", releaseHandle);
 
         render();
-    });
+    }
 
-    function releaseHandle() {
-        if (!activeHandle) {
+    Array.prototype.forEach.call(sliders, setupSlider);
+}());
+
+
+/* ========================================================================
+   Duplicate controls stay in sync
+
+   Cost's "Include free" toggle renders once inside each of Include's and
+   Exclude's own Preferences pane (see map.html) -- two <input>s sharing
+   one name and value so only one is ever submitted, whichever you
+   ticked. Nothing else keeps two same-named checkboxes visually in
+   agreement on its own (the price slider handles this itself, above),
+   so this does: ticking one copies its checked state onto every other
+   checkbox sharing its exact name AND value.
+
+   Matching on name alone would be wrong -- every tag checkbox shares
+   name="tag" too, just with a different value per tag, and syncing by
+   name alone would tick every tag at once the moment you ticked one.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var form = document.querySelector("[data-search-form]");
+    if (!form) {
+        return;
+    }
+
+    form.addEventListener("change", function (event) {
+        var target = event.target;
+
+        if (target.type !== "checkbox" || !target.name) {
             return;
         }
 
-        activeHandle = null;
-        commit();
-    }
+        var siblings = form.querySelectorAll(
+            'input[type="checkbox"][name="' + target.name + '"][value="' + target.value + '"]'
+        );
 
-    slider.addEventListener("pointerup", releaseHandle);
-    slider.addEventListener("pointercancel", releaseHandle);
+        if (siblings.length < 2) {
+            return;
+        }
 
-    render();
+        Array.prototype.forEach.call(siblings, function (input) {
+            if (input !== target) {
+                input.checked = target.checked;
+            }
+        });
+    });
 }());
 
 
@@ -434,7 +517,7 @@
 /* ========================================================================
    Filter panel tabs
 
-   All, Lists, Tags, and Other/Hardcore inside each filter dropdown. All is
+   All, Lists, Tags, and Preferences inside each filter dropdown. All is
    the default and shows every pane at once, sectioned off by the dotted
    rule between them (.dropdown-section-title, styled in app.css) -- a tab
    only narrows down from there, so picking one is never required before
@@ -443,10 +526,10 @@
    tabs never loses a choice made on another tab. The type-to-filter box
    scans every row in the panel regardless of which panes are showing
    (see its own section below), so it already searches across whatever
-   the current tab reveals. It stays visible on the Other/Hardcore tab
-   too, even though there's nothing there for it to filter -- otherwise
-   a search typed on another tab would still be applied with no way to
-   see or clear it without switching tabs first.
+   the current tab reveals. It stays visible on the Preferences tab too
+   -- Location's rows are searchable, Cost and Experience aren't, but
+   hiding the box there would also strand a search typed on another tab
+   with no way to see or clear it without switching away first.
 
    Scoped per panel: Include and Exclude both have a full set of tabs
    now, and a document-wide query drove them as if they were one.
@@ -490,7 +573,7 @@
                     });
 
                     // The search box itself stays put on every tab,
-                    // Other/Hardcore included -- see the comment above.
+                    // Preferences included -- see the comment above.
                 });
             });
         }
@@ -2350,9 +2433,16 @@
      * the moment every .dropdown-row inside it is hidden. Hiding the
      * pane itself (not just its [data-section-title]) is what pulls
      * the sibling divider rule with it -- see the [data-filter-pane]
-     * sibling-combinator rule in app.css. A pane with no rows at all
-     * (Hardcore's toggle switches, not rows) has nothing for the
-     * search to empty, so it is left alone either way.
+     * sibling-combinator rule in app.css.
+     *
+     * A pane with no rows at all has nothing for the search to empty, so
+     * it is left alone either way. A pane that MIXES rows with other
+     * kinds of controls -- Preferences, where Location's rows sit
+     * alongside the Cost slider and Experience's toggles -- is also left
+     * alone at the whole-pane level: collapsing the entire pane because a
+     * search happened to empty out Location would wrongly take Cost and
+     * Experience down with it. Location's own [data-group] heading still
+     * collapses correctly on its own, from the loop above.
      *
      * Args:
      *     dropdown (Element): The <details> the search box lives in
@@ -2382,7 +2472,8 @@
             function (pane) {
                 var rows = pane.querySelectorAll(".dropdown-row");
 
-                if (!rows.length) {
+                if (!rows.length
+                        || pane.querySelector(".toggle-switch, .price-filter")) {
                     return;
                 }
 

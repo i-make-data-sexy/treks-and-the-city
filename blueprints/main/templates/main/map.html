@@ -87,11 +87,12 @@
 
         {% set price_active = price_min or price_max or include_free %}
         {% set active_count = active_tags|length + active_lists|length
-             + selected_sources|length
+             + selected_sources|length + selected_locations|length
              + (1 if has_media else 0) + (1 if visited else 0)
              + (1 if unvisited else 0) + (1 if price_active else 0) %}
         {% set mp = {'q': query or none,
                      'source': selected_sources or none,
+                     'location': selected_locations or none,
                      'media': '1' if has_media else none,
                      'visited': '1' if visited else none,
                      'unvisited': '1' if unvisited else none,
@@ -122,7 +123,7 @@
                            placeholder="Filter listings" autocomplete="off"
                            data-dropdown-search>
 
-                    {# All is the default -- Lists, Tags, and Hardcore all
+                    {# All is the default -- Lists, Tags, and Preferences all
                        show at once, sectioned off by the dotted rule (see
                        .dropdown-section-title in app.css). Picking a tab
                        narrows down; nothing forces you to pick one first. #}
@@ -134,44 +135,31 @@
                         <button type="button" class="filter-tab"
                                 data-filter-tab="tags">Tags</button>
                         <button type="button" class="filter-tab"
-                                data-filter-tab="other">Hardcore</button>
+                                data-filter-tab="other">Preferences</button>
                     </div>
 
                     {{ panes.option_panes('in', all_lists, tag_groups, available,
                           selected_lists, selected_tags, selected_exclusions) }}
 
                         <div data-filter-pane="other">
-                            <p class="dropdown-section-title" data-section-title>Hardcore</p>
+                            <p class="dropdown-section-title" data-section-title>Preferences</p>
 
-                            {{ panes.where_rows('in', tag_groups, available,
-                                  selected_tags, selected_exclusions) }}
-
-                            <label class="toggle-switch filter-toggle-row"
-                                   data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">
-                                <input type="checkbox" name="media" value="1"
-                                       data-chip-label="includes media link" data-chip-kind="other"
-                                       {{ 'checked' if has_media else '' }}>
-                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                <span class="toggle-switch-label">Includes media link</span>
+                            {# Location narrows to a geographic scope --
+                               computed from each place's address/coordinates
+                               (see mapview.LOCATIONS), not from a tag, so it
+                               works on places nobody has tagged. Checking
+                               more than one is an OR: Manhattan plus NJ
+                               shows both, not their (empty) intersection. #}
+                            <p class="dropdown-group" data-group>Location</p>
+                            {% for loc in locations %}
+                            <label class="dropdown-row" data-label="{{ loc.name }}"
+                                   data-count="0" data-tip="{{ loc.tip }}">
+                                <input type="checkbox" name="location" value="{{ loc.slug }}"
+                                       data-chip-label="{{ loc.name|lower }}" data-chip-kind="other"
+                                       {{ 'checked' if loc.slug in selected_locations else '' }}>
+                                <span>{{ loc.name }}</span>
                             </label>
-
-                            <label class="toggle-switch filter-toggle-row"
-                                   data-tip="Only places you've marked visited, whether tagged visited or logged with Mark visited -- the ones you actually made it to.">
-                                <input type="checkbox" name="visited" value="1"
-                                       data-chip-label="visited" data-chip-kind="other"
-                                       {{ 'checked' if visited else '' }}>
-                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                <span class="toggle-switch-label">Visited</span>
-                            </label>
-
-                            <label class="toggle-switch filter-toggle-row"
-                                   data-tip="Only places with no visit marked at all, so the ones you saved and never got to.">
-                                <input type="checkbox" name="unvisited" value="1"
-                                       data-chip-label="never visited" data-chip-kind="other"
-                                       {{ 'checked' if unvisited else '' }}>
-                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                <span class="toggle-switch-label">Never visited</span>
-                            </label>
+                            {% endfor %}
 
                             <p class="dropdown-group"
                                data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
@@ -200,6 +188,35 @@
                                     <span class="toggle-switch-label">Include free</span>
                                 </label>
                             </div>
+
+                            <p class="dropdown-group">Experience</p>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">
+                                <input type="checkbox" name="media" value="1"
+                                       data-chip-label="includes media link" data-chip-kind="other"
+                                       {{ 'checked' if has_media else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Includes media link</span>
+                            </label>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Only places you've marked visited, whether tagged visited or logged with Mark visited -- the ones you actually made it to.">
+                                <input type="checkbox" name="visited" value="1"
+                                       data-chip-label="visited" data-chip-kind="other"
+                                       {{ 'checked' if visited else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Visited</span>
+                            </label>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Only places with no visit marked at all, so the ones you saved and never got to.">
+                                <input type="checkbox" name="unvisited" value="1"
+                                       data-chip-label="never visited" data-chip-kind="other"
+                                       {{ 'checked' if unvisited else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Never visited</span>
+                            </label>
                         </div>
                     </div>
 
@@ -222,12 +239,13 @@
                anything worth filtering to is worth filtering away, and
                having to reach for a different vocabulary on this side
                was the reason Exclude only ever had three options. Its
-               Hardcore pane opens with the same Where rows Include's
-               does, then adds the built-ins that have no Include
-               equivalent, since "outside NYC" is only ever a
-               subtraction. Every tab here reads exactly like Include's
-               -- All/Lists/Tags/Hardcore, same labels -- so nothing
-               drifts between the two controls. #}
+               Preferences pane opens with its own Location rows -- the
+               same four boundaries as Include's, phrased as what to drop
+               rather than what to keep, since "outside NYC" is only ever
+               a subtraction -- then the same shared Cost slider. Every
+               tab here reads exactly like Include's -- All/Lists/Tags/
+               Preferences, same labels -- so nothing drifts between the
+               two controls. #}
             <details class="filter-dropdown" data-filter-dropdown
                      {{ 'open' if request.args.get('open') == 'out' else '' }}>
                 <summary data-tip="Drops places matching any of these, whatever else they match. Applied after the Include filters.">
@@ -248,36 +266,62 @@
                         <button type="button" class="filter-tab"
                                 data-filter-tab="tags">Tags</button>
                         <button type="button" class="filter-tab"
-                                data-filter-tab="other">Hardcore</button>
+                                data-filter-tab="other">Preferences</button>
                     </div>
 
                     {{ panes.option_panes('out', all_lists, tag_groups, available,
                           selected_lists, selected_tags, selected_exclusions) }}
 
                         <div data-filter-pane="other">
-                            <p class="dropdown-section-title" data-section-title>Hardcore</p>
+                            <p class="dropdown-section-title" data-section-title>Preferences</p>
 
-                            {{ panes.where_rows('out', tag_groups, available,
-                                  selected_tags, selected_exclusions) }}
-
-                            {# A group heading of its own -- not just for
-                               show. Without one these rows would join the
-                               Where rows' own sortable block (see blocks()
-                               in app.js), and an abc sort would interleave
-                               "Outside Manhattan" between "nyc -manhattan"
-                               and "only manhattan" instead of keeping the
-                               two kinds of filter apart. #}
-                            <p class="dropdown-group" data-group>Exclusions</p>
+                            <p class="dropdown-group" data-group>Location</p>
                             {% for ex in exclusions %}
                             <label class="dropdown-row" data-label="{{ ex.name }}"
                                    data-count="0" data-tip="{{ ex.tip }}">
                                 <input type="checkbox" name="exclude" value="{{ ex.slug }}"
-                                       data-chip-label="{{ ex.name }}" data-chip-kind="other"
+                                       data-chip-label="{{ ex.name|lower }}" data-chip-kind="other"
                                        data-chip-side="out"
                                        {{ 'checked' if ex.slug in selected_exclusions else '' }}>
                                 <span>{{ ex.name }}</span>
                             </label>
                             {% endfor %}
+
+                            <p class="dropdown-group"
+                               data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
+
+                            {# Same fields, same shared state as Include's
+                               slider -- there is only ever one price range
+                               in play, this is just a second place to set
+                               it. Both slider widgets stay in sync via the
+                               price:change/price:reset events in app.js,
+                               and the two "Include free" checkboxes (same
+                               name, same value, two copies) mirror each
+                               other through the change listener there too. #}
+                            <div class="price-filter">
+                                <div class="price-slider" data-price-slider
+                                     data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
+                                    <div class="price-slider-track"></div>
+                                    <div class="price-slider-range" data-price-range></div>
+                                    <button type="button" class="price-slider-handle" data-handle="min"
+                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                            aria-label="Minimum price"></button>
+                                    <button type="button" class="price-slider-handle" data-handle="max"
+                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                            aria-label="Maximum price"></button>
+                                </div>
+                                <div class="price-slider-ticks" aria-hidden="true">
+                                    <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
+                                </div>
+
+                                <label class="toggle-switch price-free-toggle">
+                                    <input type="checkbox" name="include_free" value="1"
+                                           data-chip-label="free" data-chip-kind="other"
+                                           {{ 'checked' if include_free else '' }}>
+                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                    <span class="toggle-switch-label">Include free</span>
+                                </label>
+                            </div>
                         </div>
                     </div>
 

@@ -11,9 +11,10 @@ a row of text.
 import re
 
 
-# What each exclusion means, and how it is decided. The geographic ones
-# read coordinates rather than tags, so they work on places you have not
-# tagged yet, which is most of them.
+# The Exclude side of the Location section. All four read coordinates or
+# a geocoded address rather than tags, so they work on places you have
+# not tagged yet, which is most of them. Order here is the order they
+# render in -- see map.html.
 EXCLUSIONS = [
     {
         "slug": "outside-manhattan",
@@ -31,11 +32,55 @@ EXCLUSIONS = [
                "coordinates. Places with no confirmed location are kept.",
     },
     {
-        "slug": "seasonal",
-        "name": "Seasonal",
-        "kind": "tag",
-        "tip": "Drops anything tagged seasonal, for places only worth going "
-               "at a particular time of year.",
+        "slug": "outside-ny",
+        "name": "Outside NY",
+        "kind": "geo",
+        "tip": "Drops anything outside New York State entirely. Places "
+               "with no confirmed location are kept.",
+    },
+    {
+        "slug": "all-of-ny",
+        "name": "All of NY",
+        "kind": "geo",
+        "tip": "Drops everything inside New York State, leaving only "
+               "places elsewhere -- New Jersey included. The mirror image "
+               "of Outside NY: that one keeps NY and drops the rest, this "
+               "one drops NY and keeps the rest.",
+    },
+]
+
+
+# The Include side of the Location section -- the same four boundaries as
+# EXCLUSIONS, phrased as what to keep rather than what to drop. Checking
+# more than one is an OR, same as ticking several lists: "Manhattan only"
+# plus "NJ only" shows Manhattan AND New Jersey, not their intersection
+# (which could only ever be empty).
+LOCATIONS = [
+    {
+        "slug": "manhattan",
+        "name": "Manhattan only",
+        "tip": "Keeps only places on Manhattan island, decided from "
+               "coordinates rather than tags. Places with no confirmed "
+               "location are kept, since we cannot tell.",
+    },
+    {
+        "slug": "nyc",
+        "name": "All of NYC",
+        "tip": "Keeps only places within the five boroughs. Places with "
+               "no confirmed location are kept.",
+    },
+    {
+        "slug": "ny",
+        "name": "All of NY",
+        "tip": "Keeps only places within New York State -- broader than "
+               "the five boroughs, Long Island and Upstate included. "
+               "Places with no confirmed location are kept.",
+    },
+    {
+        "slug": "nj",
+        "name": "NJ only",
+        "tip": "Keeps only places in New Jersey. Places with no confirmed "
+               "location are kept.",
     },
 ]
 
@@ -156,16 +201,100 @@ def in_nyc(place):
     return "nyc" in geography_tags(place["lat"], place["lng"])
 
 
+def in_ny_state(place):
+    """
+    Says whether a place sits in New York State -- broader than the five
+    boroughs, Long Island, Westchester, and Upstate all included.
+
+    Args:
+        place (dict): A place row carrying an address, lat, and lng
+
+    Returns:
+        bool: True when inside, False when outside, None when unknown
+    """
+    state = state_from_address(place.get("address") or "")
+
+    if state:
+        return state == "ny"
+
+    # No parseable state text to read. Being confirmed inside the five
+    # boroughs by coordinates still confirms the broader state even
+    # though a coordinate check alone can never rule the state out, so
+    # that one case is worth falling back to before giving up.
+    if in_nyc(place) is True:
+        return True
+
+    return None
+
+
+def in_nj(place):
+    """
+    Says whether a place sits in New Jersey.
+
+    Args:
+        place (dict): A place row carrying an address
+
+    Returns:
+        bool: True when inside, False when outside, None when unknown
+    """
+    state = state_from_address(place.get("address") or "")
+    return state == "nj" if state else None
+
+
+def apply_locations(places, location_slugs):
+    """
+    Narrows to places matching ANY of the chosen locations.
+
+    The Include side of the Location section (see LOCATIONS): keeping
+    only what is inside a boundary, the mirror image of apply_exclusions
+    dropping what is outside one. Checking several is an OR, same as
+    ticking several lists -- "Manhattan only" plus "NJ only" shows both,
+    since their intersection could only ever be empty.
+
+    A place whose location is unknown is always kept, matching how the
+    price filter and every geographic exclusion both treat missing data:
+    not knowing is not the same as being out of range.
+
+    Args:
+        places (list): Output of the place query
+        location_slugs (list): Slugs from LOCATIONS to require, or empty
+            for no location narrowing
+
+    Returns:
+        list: The places that survived
+    """
+    if not location_slugs:
+        return places
+
+    wanted = set(location_slugs)
+    checks = {
+        "manhattan": in_manhattan,
+        "nyc": in_nyc,
+        "ny": in_ny_state,
+        "nj": in_nj,
+    }
+    active = [checks[slug] for slug in wanted if slug in checks]
+
+    if not active:
+        return places
+
+    return [
+        place for place in places
+        if any(check(place) is not False for check in active)
+    ]
+
+
 def apply_exclusions(places, exclude_slugs):
     """
     Drops places matching any chosen exclusion.
 
-    Three kinds of exclusion share this one list. The built-in ones above
-    ride as bare slugs ("outside-nyc"), and any list or tag can also be
-    excluded, namespaced as "list.<slug>" or "tag.<slug>". The namespace
-    is what keeps a list called Seasonal from colliding with the built-in
-    exclusion of the same name, and it keeps the bare form working for
-    any URL saved before lists and tags could be excluded.
+    Two kinds of exclusion share this one list. The built-in geographic
+    ones above ride as bare slugs ("outside-nyc"), and any list or tag
+    can also be excluded, namespaced as "list.<slug>" or "tag.<slug>" so
+    a list or tag can never collide with a built-in slug of the same
+    name (excluding by the "seasonal" tag, for instance, rides as
+    "tag.seasonal" through the generic path below, not as a bare
+    "seasonal" special case).
 
     A dot rather than a colon because a slug is [a-z0-9-] by
     construction (see slugs.base_slug), so a dot can never appear inside
@@ -198,9 +327,10 @@ def apply_exclusions(places, exclude_slugs):
         if "outside-nyc" in wanted and in_nyc(place) is False:
             continue
 
-        if "seasonal" in wanted and "seasonal" in [
-            t.lower() for t in place.get("tags", [])
-        ]:
+        if "outside-ny" in wanted and in_ny_state(place) is False:
+            continue
+
+        if "all-of-ny" in wanted and in_ny_state(place) is True:
             continue
 
         if lists_out and lists_out & {

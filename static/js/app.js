@@ -1691,34 +1691,39 @@ function addBaseTiles(map) {
 
 
 /* ========================================================================
-   Submitting the filter form ourselves
+   Applying a filter
 
-   This used to be a native GET submit, cleaned up by a "submit" listener
-   that disabled empty fields first (a blank search box and the two
-   untouched price bounds otherwise rode along as ?q=&price_min=&price_max=,
-   which said nothing and made a shareable URL hard to read).
+   Ticking a filter applies it. That is the whole point of this section,
+   and it is a fix rather than a feature: before the filter dropdowns
+   existed, the exclusions were plain links that navigated the moment you
+   clicked one, and the active-filter chips were links that navigated to
+   drop one. Turning both into checkboxes behind an Apply button meant a
+   tick did nothing at all until you found and pressed Apply -- while the
+   chip still appeared in the well the instant you ticked, which reads as
+   "this is on". Ticking and having nothing happen is the bug.
 
-   It is a click handler on each submit button instead, building the
-   target URL from the form's own current state and navigating to it
-   directly. Two reasons:
+   Ticks are debounced rather than submitted one at a time, so ticking
+   three tags in a row is one navigation carrying all three rather than
+   three page loads racing each other. The dropdown you were working in
+   reopens (?open=in / ?open=out) scrolled back to where you left it, so
+   applying does not cost you your place in a long list.
 
-   1. A native submit is a single all-or-nothing browser action with no
-      seam for us to inspect after the fact -- if a browser extension (an
-      ad blocker, a privacy tool, anything reading or rewriting requests
-      from the page) drops or rewrites it, there is nothing to see and
-      nothing to recover from. Composing the query string ourselves and
-      handing the browser a plain URL is a normal navigation with no
-      implicit form-submission machinery in the way, so there is one
-      fewer thing between "the fields say X" and "the address bar says X".
-   2. It reads every field itself, via FormData, rather than mutating the
-      DOM (disabling fields) beforehand and hoping the browser's own
-      submission machinery picks up the result a moment later.
+   The Apply buttons stay: after a debounced tick they are a no-op, which
+   is the right kind of no-op -- pressing the button that says Apply when
+   everything is already applied should do nothing surprising.
 
-   requestSubmit()-style implicit submission (pressing Enter in the
-   search box or the dropdown's type-to-filter box) still reaches this:
-   invoking a form's default submit button is specified as clicking it,
-   so Enter fires this same click handler on the form's first submit
-   button (the top "Go") rather than bypassing it.
+   Both paths build the target URL from the form's own state and navigate
+   to it, rather than performing a native form submit. Composing the query
+   string ourselves and handing the browser a plain URL keeps one clear
+   seam between "the fields say X" and "the address bar says X", with no
+   implicit form-submission machinery in between; FormData also reads
+   every field directly rather than mutating the DOM (disabling empty
+   fields) beforehand and hoping the browser picks up the result.
+
+   Implicit submission (Enter in the search box or in a dropdown's
+   type-to-filter box) still lands here: invoking a form's default submit
+   button is specified as clicking it, so Enter fires the same click
+   handler on the top "Go".
    ======================================================================== */
 
 (function () {
@@ -1730,6 +1735,14 @@ function addBaseTiles(map) {
         return;
     }
 
+    // Long enough to gather a quick run of ticks into one navigation,
+    // short enough that a single tick still feels like it took effect
+    // immediately.
+    var TICK_DELAY = 400;
+
+    var SCROLL_KEY = "treks:dropdown-scroll";
+    var pending = null;
+
     /**
      * Reads the form's current state into a query string.
      *
@@ -1738,10 +1751,10 @@ function addBaseTiles(map) {
      * the first place. All that is left to decide is dropping a field
      * that is present but blank (an empty search box, an untouched price
      * bound), and falling back to ?all=1 when nothing at all survives
-     * that -- see the module comment above for why that marker exists.
-     *
-     * Args:
-     *     form (HTMLFormElement): The search form
+     * that. "/" and "?all=1" mean different things -- "/" is a cold open,
+     * which render_map answers with the default filters, and ?all=1 is
+     * you asking for everything -- so without the marker, clearing every
+     * filter would snap straight back to the defaults.
      *
      * Returns:
      *     URLSearchParams: The cleaned-up query string to navigate to
@@ -1771,20 +1784,127 @@ function addBaseTiles(map) {
         return params;
     }
 
+    /**
+     * Navigates to the form's current state.
+     *
+     * Args:
+     *     reopen (str): "in" or "out" to reopen that dropdown on the
+     *         next page, or null to leave both closed
+     */
+    function apply(reopen) {
+        var params = paramsFromForm();
+
+        if (reopen) {
+            params.set("open", reopen);
+            stashScroll(reopen);
+        }
+
+        var qs = params.toString();
+
+        window.location.href =
+            (form.getAttribute("action") || window.location.pathname)
+            + (qs ? "?" + qs : "");
+    }
+
+    /**
+     * Remembers how far down the open dropdown is scrolled, so the panel
+     * comes back where you left it rather than at the top.
+     *
+     * Args:
+     *     side (str): "in" or "out", the dropdown being reopened
+     */
+    function stashScroll(side) {
+        var open = form.querySelector(".filter-dropdown[open] .dropdown-scroll");
+
+        try {
+            window.sessionStorage.setItem(
+                SCROLL_KEY, JSON.stringify({side: side, top: open ? open.scrollTop : 0})
+            );
+        } catch (_) {
+            // Private mode and a full quota both throw here. Losing the
+            // scroll position is a smaller problem than not applying.
+        }
+    }
+
+    /**
+     * Puts a reopened dropdown back where it was scrolled to.
+     */
+    function restoreScroll() {
+        var saved;
+
+        try {
+            saved = JSON.parse(window.sessionStorage.getItem(SCROLL_KEY) || "null");
+            window.sessionStorage.removeItem(SCROLL_KEY);
+        } catch (_) {
+            return;
+        }
+
+        if (!saved || !saved.top) {
+            return;
+        }
+
+        var open = form.querySelector(".filter-dropdown[open] .dropdown-scroll");
+
+        if (open) {
+            open.scrollTop = saved.top;
+        }
+    }
+
+    // Apply and Go: whatever is ticked, applied now, dropdowns closed.
     Array.prototype.forEach.call(
         form.querySelectorAll('button[type="submit"]'),
         function (button) {
             button.addEventListener("click", function (event) {
                 event.preventDefault();
-
-                var qs = paramsFromForm().toString();
-
-                window.location.href =
-                    (form.getAttribute("action") || window.location.pathname)
-                    + (qs ? "?" + qs : "");
+                window.clearTimeout(pending);
+                apply(null);
             });
         }
     );
+
+    // Ticking a filter. Only named checkboxes inside the two dropdowns
+    // count: the panel's own "Only show active options" switch has no
+    // name and filters the panel rather than the map, the price slider
+    // writes to hidden fields continuously as you drag (far too chatty
+    // to navigate on), and the search box has Go and the Enter key.
+    form.addEventListener("change", function (event) {
+        var box = event.target;
+
+        if (box.type !== "checkbox" || !box.name) {
+            return;
+        }
+
+        var dropdown = box.closest("[data-filter-dropdown]");
+
+        if (!dropdown) {
+            return;
+        }
+
+        var side = dropdown.querySelector('[data-chip-count="out"]') ? "out" : "in";
+
+        window.clearTimeout(pending);
+        pending = window.setTimeout(function () {
+            apply(side);
+        }, TICK_DELAY);
+    });
+
+    // Removing a chip from the well. Nothing to reopen -- you were
+    // looking at the well, not at a panel.
+    form.addEventListener("filters:apply", function () {
+        window.clearTimeout(pending);
+        pending = window.setTimeout(function () {
+            apply(null);
+        }, TICK_DELAY);
+    });
+
+    // Waits for load rather than restoring straight away: scrollTop
+    // silently clamps to 0 on an element whose content has not been laid
+    // out yet, and the reopened panel has not been at this point.
+    if (document.readyState === "complete") {
+        restoreScroll();
+    } else {
+        window.addEventListener("load", restoreScroll);
+    }
 }());
 
 
@@ -2032,6 +2152,16 @@ function addBaseTiles(map) {
             chip.addEventListener("click", function () {
                 item.clear();
                 render();
+
+                // These chips were plain links before the filter
+                // dropdowns existed, so clicking one dropped that filter
+                // then and there. Unticking a box behind the scenes and
+                // waiting for Apply is the same do-nothing trap ticking
+                // one was, so say so and let the apply section (which
+                // owns the debounce) navigate.
+                form.dispatchEvent(
+                    new CustomEvent("filters:apply", {bubbles: true})
+                );
             });
             row.appendChild(chip);
         });

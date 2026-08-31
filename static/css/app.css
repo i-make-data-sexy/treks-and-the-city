@@ -1157,14 +1157,14 @@ pre.log {
    both use it. Muted until hover or keyboard focus, when it turns brand
    navy and the arrow nudges left to reinforce the "back" direction. */
 .back-row {
-    padding-top: 8px;
+    padding: 10px 0;
 }
 
 .back-link {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 14px;
+    font-size: 12px;
     color: var(--color-text-muted);
     text-decoration: none;
 }
@@ -2276,11 +2276,25 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     background: var(--color-surface);
     box-shadow: 0 0 0 100vmax var(--color-surface);
     clip-path: inset(0 -100vmax);
-    padding-top: 2px;
+    padding-top: 10px;
     padding-bottom: 48px;
 }
 
 .page-place .page-heading { padding-bottom: 4px; }
+
+/* The back link sits between the heading's sheet and main's sheet, and
+   painted nothing of its own, so the gray page ground showed through as
+   a stripe across the width of the page. Same full-bleed trick as its
+   two neighbours, so the three read as one continuous sheet.
+
+   Scoped to the listing page on purpose: the tagging screen uses the
+   same .back-row, but there the sheet ends at the heading and a white
+   card floats on the gray below, so its back row belongs on the gray. */
+.page-place .back-row {
+    background: var(--color-surface);
+    box-shadow: 0 0 0 100vmax var(--color-surface);
+    clip-path: inset(0 -100vmax);
+}
 
 .page-place .card {
     background: transparent;

@@ -1585,6 +1585,55 @@
 
 
 /* ========================================================================
+   Highlighting the matched words
+
+   mark.js walks the preview text on each card and wraps the search terms
+   it finds, which CSS then underlines. Done here rather than server-side
+   because marking up text on the way out means escaping it on the way
+   out too, and one bad escape turns a note into markup.
+
+   The terms come from the parser, not from the raw search box: a search
+   for "creative museums under $20" becomes a place type and a price cap,
+   and underlining the word "under" wherever it appears in your notes
+   would be noise dressed as a match.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    // mark.js is a deferred script in the head, and a deferred script
+    // runs after this file does but before DOMContentLoaded, so this is
+    // the first moment Mark is guaranteed to exist.
+    document.addEventListener("DOMContentLoaded", function () {
+        var root = document.querySelector("[data-search-terms]");
+
+        if (!root || typeof Mark === "undefined") {
+            return;
+        }
+
+        var terms = (root.getAttribute("data-search-terms") || "")
+            .split("|")
+            .filter(Boolean);
+
+        if (!terms.length) {
+            return;
+        }
+
+        Array.prototype.forEach.call(
+            root.querySelectorAll("[data-mark]"),
+            function (node) {
+                new Mark(node).mark(terms, {
+                    separateWordSearch: false,
+                    accuracy: "partially",
+                    acrossElements: true
+                });
+            }
+        );
+    });
+}());
+
+
+/* ========================================================================
    Live filter chips
 
    The chip row beside the two dropdowns is built from whatever is

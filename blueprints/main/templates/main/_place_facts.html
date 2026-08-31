@@ -23,13 +23,6 @@
     <span class="badge fact price-fact">{{ google.price_display }}</span>
     {% endif %}
 
-    {% if google.restroom_state %}
-    <span class="badge fact state-fact is-{{ google.restroom_state }} {{ 'is-guess' if google.restroom_is_guess else '' }}"
-          {% if google.restroom_is_guess %}title="AI's best guess, unconfirmed"{% endif %}>
-        Restroom: {{ google.restroom_label }}
-    </span>
-    {% endif %}
-
     {% if google.status_label %}
     <span class="badge fact status-fact is-closed">{{ google.status_label }}</span>
     {% endif %}

@@ -233,7 +233,8 @@
     </div>
 </form>
 
-<main class="wrap" data-mapview data-chip-mode="filter">
+<main class="wrap" data-mapview data-chip-mode="filter"
+      data-search-terms="{{ search_terms | join('|') }}">
 
     {% if markers %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
@@ -306,6 +307,21 @@
         </p>
 
         {% include "main/_facet_badges.html" %}
+
+        {# Why this place answered the search. A card gives a name, an
+           address, and chips, none of which says why "mango" surfaced
+           it, so this is that answer: the sentence the term appeared in,
+           folded away until asked for so a screen of cards stays
+           scannable. The arrow turns down when it opens. #}
+        {% if place.match_preview %}
+        <details class="match-preview">
+            <summary>
+                <span class="match-arrow" aria-hidden="true">&#9656;</span>
+                Preview match
+            </summary>
+            <p class="match-text" data-mark>{{ place.match_preview }}</p>
+        </details>
+        {% endif %}
 
         {# No Tags pill: the pencil in the card head is the way in.
            View details is always offered; the map actions only exist

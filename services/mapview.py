@@ -8,6 +8,8 @@ in Phoenix sitting on a New York list is obvious as a pin and invisible as
 a row of text.
 """
 
+import re
+
 
 # What each exclusion means, and how it is decided. The geographic ones
 # read coordinates rather than tags, so they work on places you have not
@@ -219,7 +221,8 @@ def apply_exclusions(places, exclude_slugs):
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                     show_excluded=True, has_media=False, unvisited_only=False,
                     min_lists=1, price_level_min=None, price_level_max=None,
-                    include_free=False, source_kinds=None, limit=5000):
+                    include_free=False, source_kinds=None, only_ids=None,
+                    limit=5000):
     """
     Returns places for the map, with everything a card needs.
 
@@ -241,6 +244,12 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         include_free (bool): Also let confirmed-free places through
         source_kinds (list): Only places saved from any of these platforms
             (e.g., instagram, youtube), or None for no source filter
+        only_ids (list): Restrict to these place ids, or None for no
+            restriction. This is how the natural-language search reaches
+            the map: search.search_places answers "what did that sentence
+            mean" with a set of ids, and everything else here is the
+            ordinary filtering applied on top of them. An empty list is
+            a real answer (nothing matched) and is honoured as such.
         limit (int): Safety cap on rows, set well past the library size
             so it is never reached in practice
 
@@ -272,7 +281,18 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         )
         params.append(slug)
 
-    if query:
+    # only_ids and query are alternatives, not a pair: when the search
+    # went through the parser the ids already carry the text match, and
+    # re-applying a LIKE on the raw sentence on top of them would throw
+    # away every result the parser understood but the substring cannot.
+    if only_ids is not None:
+        if not only_ids:
+            return []
+
+        marks = ",".join("?" for _ in only_ids)
+        clauses.append(f"p.id IN ({marks})")
+        params.extend(only_ids)
+    elif query:
         clauses.append("(p.name LIKE ? OR p.note LIKE ?)")
         params.extend([f"%{query}%", f"%{query}%"])
 
@@ -425,7 +445,118 @@ def removed_count(conn):
     ).fetchone()[0]
 
 
-def available_filters(conn, exclude_slugs=None, query=None):
+def search_terms(parsed, query):
+    """
+    The words to highlight, from whatever the parser made of the query.
+
+    The parser lifts structure out of the sentence (a price cap, a place
+    type), and those are not words to underline in a note. What is left
+    worth highlighting is the residue it could not classify, plus any
+    dish it named, plus the vibe words -- the parts that made it into the
+    text match. Falls back to the raw query when there is no parse.
+
+    Args:
+        parsed (dict): Output of search.parse_query, or None
+        query (str): The raw search box text
+
+    Returns:
+        list: Distinct terms, longest first so a longer phrase wins over
+            a word inside it when the highlighter walks them in order
+    """
+    if not parsed:
+        raw = (query or "").strip()
+        return [raw] if raw else []
+
+    words = []
+
+    for value in [parsed.get("dish"), parsed.get("text")]:
+        if value:
+            words.append(str(value))
+
+    words.extend(str(v) for v in parsed.get("vibes") or [])
+
+    seen = set()
+    terms = []
+
+    for word in words:
+        for part in re.split(r"[^\w'-]+", word):
+            cleaned = part.strip("'-")
+
+            # One and two letter fragments light up half a paragraph
+            if len(cleaned) < 3 or cleaned.lower() in seen:
+                continue
+
+            seen.add(cleaned.lower())
+            terms.append(cleaned)
+
+    return sorted(terms, key=len, reverse=True)
+
+
+# Where a match is worth showing from, best first. Your own note beats
+# anything written about the place, and a real description beats a
+# generated summary.
+PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
+
+
+def match_preview(place, terms, width=260):
+    """
+    An excerpt of a place's text around the first search term that hits.
+
+    The card gives a name, an address, and some chips, none of which says
+    why a search for "mango" surfaced this place. This is that answer: a
+    window of the actual sentence the term appeared in, which the card
+    keeps folded away until asked for.
+
+    Args:
+        place (dict): A place row
+        terms (list): Search terms, from search_terms()
+        width (int): Roughly how many characters of context to keep
+
+    Returns:
+        str: The excerpt, elided at each end where it was cut, or "" when
+            no field contains any of the terms
+    """
+    if not terms:
+        return ""
+
+    for field in PREVIEW_FIELDS:
+        text = (place.get(field) or "").strip()
+
+        if not text:
+            continue
+
+        lowered = text.lower()
+        hit = -1
+
+        for term in terms:
+            hit = lowered.find(term.lower())
+            if hit != -1:
+                break
+
+        if hit == -1:
+            continue
+
+        # Centre the window on the hit, then pull each edge out to the
+        # nearest space so the excerpt never starts mid-word
+        start = max(0, hit - width // 2)
+        end = min(len(text), start + width)
+
+        if start:
+            space = text.find(" ", start)
+            start = space + 1 if 0 <= space < hit else start
+
+        if end < len(text):
+            space = text.rfind(" ", hit, end)
+            end = space if space > hit else end
+
+        excerpt = text[start:end].strip()
+
+        return ("\u2026" if start else "") + excerpt + ("\u2026" if end < len(text) else "")
+
+    return ""
+
+
+def available_filters(conn, exclude_slugs=None, query=None, only_ids=None):
     """
     Counts what each list and tag would still give you, after exclusions.
 
@@ -442,11 +573,15 @@ def available_filters(conn, exclude_slugs=None, query=None):
         conn (sqlite3.Connection): Open database connection
         exclude_slugs (list): Exclusions currently applied
         query (str): Text filter currently applied, or None
+        only_ids (list): The parsed search's matching ids, or None. Passed
+            straight through so the counts in the menus describe the same
+            set the map is showing.
 
     Returns:
         dict: Keys lists and tags, each mapping slug to a count
     """
-    places = filtered_places(conn, None, None, query, show_excluded=False)
+    places = filtered_places(conn, None, None, query, show_excluded=False,
+                             only_ids=only_ids)
     survivors = apply_exclusions(places, exclude_slugs)
     ids = [p["id"] for p in survivors]
 

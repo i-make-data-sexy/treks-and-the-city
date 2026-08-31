@@ -480,6 +480,29 @@ def render_map():
     price_min = parsed_price_bound("price_min")
     price_max = parsed_price_bound("price_max")
 
+    # The search box reads a sentence, not a substring. parse_query lifts
+    # the structure out of it ("under $20" becomes a price cap, "museums"
+    # a place type) and search_places answers the whole thing over the
+    # full-text index, which a LIKE on name and note cannot do. The map
+    # then filters that id set exactly as it filters anything else, so
+    # the sentence and the chips compose rather than competing.
+    parsed = None
+    only_ids = None
+
+    if query:
+        parsed = search.parse_query(
+            query,
+            anthropic_key=current_app.config["ANTHROPIC_API_KEY"],
+            model=current_app.config["ANTHROPIC_MODEL"],
+        )
+        only_ids = [
+            row["id"] for row in search.search_places(
+                conn, filters=parsed, limit=5000
+            )
+        ]
+
+    terms = mapview.search_terms(parsed, query)
+
     places = mapview.filtered_places(
         conn, list_slugs, tag_slugs, query, show_excluded,
         has_media=has_media, unvisited_only=unvisited,
@@ -487,16 +510,21 @@ def render_map():
         price_level_min=price_min, price_level_max=price_max,
         include_free=include_free,
         source_kinds=source_slugs or None,
+        only_ids=only_ids,
     )
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
+
+    # Why this place answered that search, ready for the card to fold away
+    for place in places:
+        place["match_preview"] = mapview.match_preview(place, terms)
 
     return render_template(
         "main/map.html",
         places=places,
         exclusions=mapview.EXCLUSIONS,
         removed_count=mapview.removed_count(conn),
-        available=mapview.available_filters(conn, exclude, query),
+        available=mapview.available_filters(conn, exclude, query, only_ids),
         selected_exclusions=exclude,
         excluded_by_filter=before - len(places),
         hit_cap=before >= 5000,
@@ -514,6 +542,8 @@ def render_map():
         selected_tags=tag_slugs,
         selected_sources=source_slugs,
         query=query or "",
+        parsed=parsed,
+        search_terms=terms,
         show_excluded=show_excluded,
         has_media=has_media,
         unvisited=unvisited,

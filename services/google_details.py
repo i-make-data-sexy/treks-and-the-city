@@ -173,7 +173,8 @@ def display_fields(place):
             status_label, status_is_closed, rating_percent,
             rating_caption, price_display, hours, website_url,
             website_label, phone, restroom_state, restroom_label,
-            restroom_is_guess, amenities (list of {label, state}),
+            restroom_is_guess, amenities (list of {label, state} with an
+            is_guess flag on the restroom row),
             parking (list of labels), payment (list of labels)
     """
     is_ai_description = place.get("description_source") == "ai_inferred"
@@ -247,7 +248,21 @@ def display_fields(place):
             state = _state(place.get(column))
             if state != "unknown":
                 amenities.append({"label": label, "state": state})
-        amenities.sort(key=lambda a: a["label"])
+
+    # Restroom joins them rather than standing apart as its own chip in
+    # the facts strip. It is one amenity among several, it reads as one
+    # in the list, and it is reachable from the search box like anything
+    # else (per Annie, 2026-08-30). It keeps its own gate, so a restroom
+    # you confirmed by hand before Google was ever asked still shows,
+    # and it carries is_guess so an AI answer can still say so.
+    if restroom_state and restroom_state != "unknown":
+        amenities.append({
+            "label": "Restroom",
+            "state": restroom_state,
+            "is_guess": restroom_is_guess,
+        })
+
+    amenities.sort(key=lambda a: a["label"])
 
     parking = _json_chips(place.get("parking_options"), PARKING_LABELS)
     payment = _payment_sentence(place.get("payment_options"))

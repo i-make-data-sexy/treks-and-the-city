@@ -74,6 +74,43 @@ def parse_query(text, anthropic_key=None, model=None):
     return _parse_with_keywords(text)
 
 
+def _residual_text(text, filters):
+    """
+    Strips the parts of a query the structured filters already captured.
+
+    "creative museums under $20" becomes a place type, a price cap, and a
+    vibe, and what is left is nothing. Matching on the whole sentence
+    after that would demand the words "under" and "museums" appear in
+    your notes, which is why a query the parser understood best used to
+    return the fewest results.
+
+    Args:
+        text (str): The raw search box text
+        filters (dict): What the parser already pulled out of it
+
+    Returns:
+        str: The words no structured filter accounted for
+    """
+    residue = (text or "").lower()
+    residue = PRICE_RE.sub(" ", residue)
+
+    # A price word has already become a filter, so leaving it in the text
+    # would also demand the word appear in your notes
+    if filters.get("price_max") is not None:
+        residue = FREE_RE.sub(" ", residue)
+
+    for words in TYPE_KEYWORDS.values():
+        for word in words:
+            residue = re.sub(rf"\b{re.escape(word)}\b", " ", residue)
+
+    for vibe in filters.get("vibes") or []:
+        residue = re.sub(rf"\b{re.escape(str(vibe))}\b", " ", residue)
+
+    residue = re.sub(STOPWORD_RE, " ", residue)
+
+    return re.sub(r"\s+", " ", residue).strip()
+
+
 def _parse_with_keywords(text):
     """
     Extracts filters from a query using plain keyword matching.
@@ -103,19 +140,7 @@ def _parse_with_keywords(text):
 
     # Anything left after stripping the structured bits is the free text.
     # For a restaurant query that residue is usually a dish name.
-    residue = PRICE_RE.sub(" ", lowered)
-
-    # A price word has already become a filter, so leaving it in the text
-    # would also demand the word appear in your notes
-    if filters["price_max"] is not None:
-        residue = FREE_RE.sub(" ", residue)
-    for words in TYPE_KEYWORDS.values():
-        for word in words:
-            residue = re.sub(rf"\b{re.escape(word)}\b", " ", residue)
-    for vibe in filters["vibes"]:
-        residue = re.sub(rf"\b{vibe}\b", " ", residue)
-    residue = re.sub(STOPWORD_RE, " ", residue)
-    residue = re.sub(r"\s+", " ", residue).strip()
+    residue = _residual_text(text, filters)
 
     if residue and filters["place_type"] == "restaurant":
         filters["dish"] = residue
@@ -178,13 +203,27 @@ def _parse_with_claude(text, api_key, model):
     except Exception:
         return None
 
-    return {
-        "text": parsed.get("text") or "",
+    filters = {
+        "text": parsed.get("text") or text or "",
         "place_type": parsed.get("place_type"),
         "price_max": parsed.get("price_max"),
         "vibes": parsed.get("vibes") or [],
         "dish": parsed.get("dish"),
     }
+
+    # Claude hands back the sentence it was given as "text", having
+    # already lifted the type, the price, and the vibes out of it. Left
+    # alone that sentence becomes an AND of every word in it, so the
+    # better the parse, the fewer the results. Same reduction the keyword
+    # path does, so both paths mean the same thing by "text".
+    residue = _residual_text(filters["text"], filters)
+    captured = bool(
+        filters["place_type"] or filters["price_max"] is not None
+        or filters["vibes"] or filters["dish"]
+    )
+    filters["text"] = residue if (residue or captured) else filters["text"]
+
+    return filters
 
 
 # ========================================================================

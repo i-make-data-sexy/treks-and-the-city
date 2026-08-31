@@ -449,6 +449,64 @@ a {
 
 /* Inside the panel the cost block spans the pane rather than capping at
    the 280px it used when it sat loose on the page */
+/* Why this place answered the search, folded away. Quiet enough that a
+   screen of cards still scans as a list of places rather than a list of
+   disclosures. */
+.match-preview { margin: 4px 0 10px; }
+
+.match-preview summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    list-style: none;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    transition: color .15s ease;
+}
+
+.match-preview summary::-webkit-details-marker { display: none; }
+
+.match-preview summary:hover,
+.match-preview summary:focus-visible { color: var(--color-navy); }
+
+/* Points right when closed and turns down when open, which is the whole
+   affordance -- there is no other chevron on the card */
+.match-arrow {
+    display: inline-block;
+    font-size: 10px;
+    transition: transform .2s ease;
+}
+
+.match-preview[open] .match-arrow { transform: rotate(90deg); }
+
+.match-text {
+    margin: 8px 0 0;
+    padding-left: 12px;
+    border-left: var(--rule);
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--color-text);
+}
+
+/* mark.js wraps each hit in a bare <mark>, which browsers paint yellow.
+   A gold dotted underline instead: it says "this is the bit you searched
+   for" without turning the sentence into a highlighter accident. */
+mark {
+    background: none;
+    color: inherit;
+    font-weight: var(--font-weight-bold);
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: var(--color-gold);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+
 /* Sort controls, sitting between the options and the Apply row. Small
    and quiet: they change how the list reads, not what it filters. */
 .dropdown-sort {
@@ -549,7 +607,12 @@ a {
     height: 24px;
     background: var(--color-border);
     border-radius: 999px;
-    transition: background-color 0.2s ease;
+
+    /* Slow enough to read as a movement rather than a state swap, and
+       eased so the thumb settles instead of stopping dead. Inset shadow
+       gives the off state a hollow the thumb sits in. */
+    transition: background-color 0.32s ease, box-shadow 0.32s ease;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .toggle-thumb {
@@ -561,15 +624,31 @@ a {
     background: var(--color-surface);
     border-radius: 50%;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    transition: transform 0.2s ease;
+
+    /* Slightly overshooting cubic-bezier, so the thumb arrives with a
+       little weight rather than sliding to a mechanical halt */
+    transition: transform 0.32s cubic-bezier(0.34, 1.4, 0.5, 1),
+                box-shadow 0.32s ease;
 }
 
+/* On reads as lit and raised: the hollow fills in, the track carries a
+   soft violet glow, and the thumb lifts off it */
 .toggle-switch input:checked + .toggle-track {
     background: var(--color-violet);
+    box-shadow: inset 0 0 0 rgba(0, 0, 0, 0),
+                0 1px 3px rgba(97, 61, 143, 0.35),
+                0 3px 10px -2px rgba(97, 61, 143, 0.45);
 }
 
 .toggle-switch input:checked + .toggle-track .toggle-thumb {
     transform: translateX(16px);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+/* Someone who has asked for less motion gets the state, not the slide */
+@media (prefers-reduced-motion: reduce) {
+    .toggle-track,
+    .toggle-thumb { transition-duration: 0.01ms; }
 }
 
 .toggle-switch input:focus-visible + .toggle-track {
@@ -725,7 +804,7 @@ a {
    .source class instead of going on .badge.media directly. */
 .badge.media {
     background: var(--color-gold);
-    color: var(--color-navy);
+    color: var(--color-surface);
 }
 
 .badge.visited {
@@ -2126,7 +2205,16 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 .dropdown-row:hover { background: var(--color-surface-sunken); }
-.dropdown-row input { margin: 0; width: 18px; height: 18px; }
+/* accent-color rather than a hand-built box: a native checkbox keeps
+   its own focus ring, its indeterminate state, and every platform's
+   own touch behaviour. Left alone it ticks in the browser's default
+   blue, which is the one colour on the page that is not ours. */
+.dropdown-row input {
+    margin: 0;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-navy);
+}
 .dropdown-row span:nth-of-type(1) { flex: 1; min-width: 0; }
 
 .dropdown-count {
@@ -2618,50 +2706,11 @@ main.wrap { padding-top: 18px; }
     letter-spacing: 0.03em;
 }
 
-/* One shared three-state chip style -- Restroom's own heading and every
-   plain amenity fact (serves coffee, dine-in, wheelchair access...) use
-   this same is-yes/is-no/is-unknown language, so "we don't know" always
-   reads the same way regardless of which fact it's attached to.
-
-   A yes stays on the neutral fill and says so in violet text, the same
-   way .price-fact and .amenity-state.is-yes do. Restroom is a detail
-   that already appears in the amenity list and as a tag, so a filled
-   pill spent the badge row's loudest voice on the quietest fact. */
-.badge.state-fact.is-yes,
-.badge.amenity {
-    color: var(--color-violet);
-    font-weight: var(--font-weight-bolder);
-}
-
-.badge.state-fact.is-no {
-    background: var(--color-surface-sunken);
-    color: var(--color-text-muted);
-}
-
-/* Google was asked and does not know -- distinct from a confirmed no,
-   and (until an AI guess fills it in) distinct from "yes" too. Dashed
-   and italic is the same "unresolved" language used everywhere else. */
-.badge.state-fact.is-unknown {
-    background: var(--color-surface-sunken);
-    border-color: var(--color-border);
-    border-style: dashed;
-    color: var(--color-text-muted);
-    font-style: italic;
-}
-
-/* Same dashed "unconfirmed" language as .is-ai-guess above, applied to a
-   chip instead of a paragraph -- this only ever fires for restroom, the
-   one fact the (future) Haiku research step is allowed to answer. */
-.badge.state-fact.is-guess {
-    border-style: dashed;
-    font-style: normal;
-}
-
-/* The yes pill is back on the neutral fill, so its dashes read in the
-   same border colour every other unconfirmed chip uses */
-.badge.state-fact.is-yes.is-guess {
-    border-color: var(--color-border);
-}
+/* Restroom used to be a chip in the facts strip, in a three-state
+   is-yes/is-no/is-unknown style shared with a .badge.amenity that never
+   shipped. It is a row in the Amenities list now (see
+   google_details.display_fields), where .amenity-state carries the same
+   three states, so the chip styles that went with it are gone. */
 
 /* Closed reads as a warning; operational is unremarkable and gets no
    special color at all, since it's the expected default. */

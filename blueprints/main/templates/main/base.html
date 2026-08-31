@@ -47,6 +47,12 @@
        keeps the Google key server side where it belongs. #}
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+
+    {# mark.js underlines the matched words in a card's preview text. The
+       plain build rather than the jQuery one the other Annielytics apps
+       load, since nothing here uses jQuery. #}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js"
+            defer></script>
 </head>
 <body class="page-{% block page_kind %}default{% endblock %}">
 

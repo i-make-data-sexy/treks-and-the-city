@@ -104,7 +104,9 @@
         <h2 class="detail-label">Amenities</h2>
         <ul class="amenity-list">
             {% for a in google.amenities %}
-            <li>{{ a.label }}: <span class="amenity-state is-{{ a.state }}">{{ a.state|capitalize }}</span></li>
+            <li>{{ a.label }}: <span class="amenity-state is-{{ a.state }}">{{ a.state|capitalize }}</span>
+                {%- if a.is_guess %} <span class="ai-flag"
+                      title="AI's best guess, unconfirmed">unconfirmed</span>{% endif %}</li>
             {% endfor %}
         </ul>
         {% endif %}

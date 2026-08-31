@@ -50,8 +50,8 @@
     {% if show_title|default(true) %}
     {# The simplified card head every SERP surface shares: linked name
        on the left, the pencil (tagging screen, the per-fact editing
-       hub) and trash (the same reversible removal as everywhere else,
-       behind the confirm modal) on the right. #}
+       hub) and trash (a permanent delete now, behind the confirm
+       modal -- see exclude_place() in tagging.py) on the right. #}
     <div class="place-head">
         <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
         <div class="icon-actions">
@@ -60,12 +60,12 @@
                 {% include "main/_pencil_icon.html" %}
             </a>
             <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
-                  data-confirm-remove="Remove {{ place.name }} from the app? It stays in the removed pile on the map view, so you can put it back."
+                  data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
                   data-confirm-ok-label="Remove">
                 <input type="hidden" name="excluded" value="1">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <button type="submit" class="icon-btn icon-remove"
-                        data-tip="Remove this listing from the app." aria-label="Remove this listing">
+                        data-tip="Remove this listing for good." aria-label="Remove this listing">
                     {% include "main/_trash_icon.html" %}
                 </button>
             </form>

@@ -331,9 +331,9 @@
                 </a>
                 <button type="button" class="icon-btn icon-remove" data-toggle-place
                         aria-pressed="{{ 'false' if place.excluded else 'true' }}"
-                        aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place from the app' }}"
+                        aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}"
                         data-tip="{{ 'Put this place back' if place.excluded
-                                     else 'Remove this place from the app' }}">
+                                     else 'Remove this place for good' }}">
                     {% include "main/_trash_icon.html" %}
                 </button>
             </div>

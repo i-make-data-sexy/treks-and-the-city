@@ -9,9 +9,8 @@
 
     {% if request.args.get('removed') %}
     <p class="note added-note">Removed {{ request.args.get('removed') }}
-       {{ 'place' if request.args.get('removed') == '1' else 'places' }}. They
-       are excluded rather than deleted, so you can put any of them back from
-       the map.</p>
+       {{ 'place' if request.args.get('removed') == '1' else 'places' }} for
+       good. There is no undo.</p>
     {% endif %}
 
     {% if not places %}
@@ -31,7 +30,9 @@
        {{ 'place' if permanent|length == 1 else 'places' }} Google reports as
        gone for good.</p>
 
-    <form method="post" action="{{ url_for('tagging.remove_closed') }}">
+    <form method="post" action="{{ url_for('tagging.remove_closed') }}"
+          data-confirm-remove="Remove all {{ permanent|length }} places for good? There is no undo."
+          data-confirm-ok-label="Remove all">
         <input type="hidden" name="scope" value="permanent">
         <button class="action primary" type="submit">
             Remove all {{ permanent|length }}
@@ -49,7 +50,9 @@
        {{ 'place' if temporary|length == 1 else 'places' }} Google reports as
        shut for now. Worth keeping unless it has been a while.</p>
 
-    <form method="post" action="{{ url_for('tagging.remove_closed') }}">
+    <form method="post" action="{{ url_for('tagging.remove_closed') }}"
+          data-confirm-remove="Remove all {{ temporary|length }} places for good? There is no undo."
+          data-confirm-ok-label="Remove all">
         <input type="hidden" name="scope" value="temporary">
         <button class="action" type="submit">
             Remove all {{ temporary|length }}

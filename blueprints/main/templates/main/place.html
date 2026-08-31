@@ -5,10 +5,10 @@
 {% block heading %}{{ place.name }}{% endblock %}
 
 {# Owner controls, beside the title: the pencil opens the tagging
-   screen (the per-fact editing hub), the trash is the same reversible
-   exclusion as everywhere else, behind the branded confirm modal.
-   Only Annie sees these in practice; gating them behind auth is a
-   later problem, on her call. #}
+   screen (the per-fact editing hub), the trash is a permanent delete
+   now (see exclude_place() in tagging.py), behind the branded confirm
+   modal. Only Annie sees these in practice; gating them behind auth is
+   a later problem, on her call. #}
 {% block heading_actions %}
 <div class="icon-actions">
     <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
@@ -16,12 +16,12 @@
         {% include "main/_pencil_icon.html" %}
     </a>
     <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
-          data-confirm-remove="Remove {{ place.name }} from the app? It stays in the removed pile on the map view, so you can put it back."
+          data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
           data-confirm-ok-label="Remove">
         <input type="hidden" name="excluded" value="1">
         <input type="hidden" name="next" value="{{ url_for('main.index') }}">
         <button type="submit" class="icon-btn icon-remove"
-                data-tip="Remove this listing from the app." aria-label="Remove this listing">
+                data-tip="Remove this listing for good." aria-label="Remove this listing">
             {% include "main/_trash_icon.html" %}
         </button>
     </form>

@@ -145,11 +145,16 @@
         {% set allow_ai_guess_delete = true %}
         {% include "main/_google_details.html" %}
 
-        {# The same reversible exclusion the map page uses, so nothing
-           is deleted -- a place removed here still turns up in the
-           map's "removed" list, greyed out, with a way back. #}
+        {# Removing now deletes the row for good (see exclude_place() in
+           tagging.py), so it's confirmed first. Restoring only ever
+           shows for a place some earlier action left soft-excluded --
+           that's still reversible, so it skips the confirm. #}
         <form method="post" class="exclude-form"
-              action="{{ url_for('tagging.exclude_place', place_id=place.id) }}">
+              action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
+              {% if not place.excluded %}
+              data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
+              data-confirm-ok-label="Remove"
+              {% endif %}>
             <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
             <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
                 {{ 'Put this place back' if place.excluded else 'Remove listing' }}

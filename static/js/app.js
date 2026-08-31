@@ -1367,6 +1367,54 @@
         });
     }
 
+    // A single card's trash icon, once confirmed, deletes the place for
+    // good (see api_delete() in tagging.py) -- a separate endpoint and
+    // function from save()/applyState() above on purpose, since those
+    // stay reversible for the bulk "Exclude all shown" and polygon-
+    // select tools. There's no optimistic update to revert on failure
+    // here (deleting can't be undone), so the card and pin only ever
+    // come out of the DOM once the server actually confirms it.
+    function deletePlace(placeId, card) {
+        console.log("[map] deletePlace() called:", placeId);
+
+        var button = card.querySelector("[data-toggle-place]");
+        if (button) {
+            button.disabled = true;
+        }
+
+        fetch("/api/places/delete/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: [placeId] }),
+            keepalive: true
+        }).then(function (response) {
+            if (!response.ok) {
+                return response.text().then(function (body) {
+                    throw new Error(
+                        "HTTP " + response.status + ": " + body.slice(0, 300)
+                    );
+                });
+            }
+            return response.json();
+        }).then(function (data) {
+            console.log("[map] deletePlace() succeeded:", data);
+
+            var entry = markers[placeId];
+            if (entry && map && map.hasLayer(entry.marker)) {
+                map.removeLayer(entry.marker);
+            }
+            delete markers[placeId];
+
+            card.remove();
+            recount();
+        }).catch(function (error) {
+            console.error("[map] deletePlace() failed:", error);
+            if (button) {
+                button.disabled = false;
+            }
+        });
+    }
+
     // Undo selection's other half: puts back every place matching the
     // filters in the URL right now, regardless of whether this page
     // ever loaded a marker or card for it -- a removed place has
@@ -1957,8 +2005,28 @@
 
         if (toggle) {
             var card = toggle.closest(".place-card");
-            save([parseInt(card.getAttribute("data-place-id"), 10)],
-                 !card.classList.contains("is-out"));
+            var placeId = parseInt(card.getAttribute("data-place-id"), 10);
+
+            if (card.classList.contains("is-out")) {
+                // Already removed (soft-excluded, e.g. by the bulk
+                // "Exclude all shown" / polygon-select tools below) --
+                // putting it back doesn't delete anything, so it skips
+                // the confirm modal.
+                save([placeId], false);
+            } else {
+                // Not yet removed -- this deletes the row for good
+                // (see deletePlace() above and api_delete() in
+                // tagging.py), so it's confirmed first, in the same
+                // branded modal every other destructive action in the
+                // app uses.
+                var nameLink = card.querySelector(".place-head h3 a");
+                var name = nameLink ? nameLink.textContent : "this place";
+                window.confirmAction(
+                    "Remove " + name + " from the app for good? There is no undo.",
+                    "Remove",
+                    function () { deletePlace(placeId, card); }
+                );
+            }
             return;
         }
 
@@ -3287,6 +3355,13 @@ function addBaseTiles(map) {
    voice rather than a plain, unstyled browser dialog. Delegated on
    document so any form marked this way is covered without wiring each
    one up by hand.
+
+   The map's single-card trash icon (see "Include and exclude" above)
+   isn't a form submit -- it's a fetch call with no page reload -- so it
+   can't hook the submit event this modal otherwise runs on. window.
+   confirmAction exposes the same branded dialog for that callback-based
+   case, the one deliberate global in this file, so the two "are you
+   sure" prompts in the app stay visually identical instead of drifting.
    ======================================================================== */
 
 (function () {
@@ -3302,18 +3377,33 @@ function addBaseTiles(map) {
     var okButton = overlay.querySelector("[data-confirm-ok]");
     var cancelButton = overlay.querySelector("[data-confirm-cancel]");
     var pendingForm = null;
+    var pendingCallback = null;
 
-    function openModal(form) {
-        pendingForm = form;
-        messageEl.textContent = form.getAttribute("data-confirm-remove");
-        okButton.textContent = form.getAttribute("data-confirm-ok-label") || "Continue";
+    function openModal(message, okLabel, onConfirm) {
+        messageEl.textContent = message;
+        okButton.textContent = okLabel || "Continue";
         overlay.hidden = false;
         okButton.focus();
+
+        if (typeof onConfirm === "function") {
+            pendingForm = null;
+            pendingCallback = onConfirm;
+        }
+    }
+
+    function openModalForForm(form) {
+        pendingForm = form;
+        pendingCallback = null;
+        openModal(
+            form.getAttribute("data-confirm-remove"),
+            form.getAttribute("data-confirm-ok-label")
+        );
     }
 
     function closeModal() {
         overlay.hidden = true;
         pendingForm = null;
+        pendingCallback = null;
     }
 
     document.addEventListener("submit", function (event) {
@@ -3322,7 +3412,7 @@ function addBaseTiles(map) {
 
         if (message) {
             event.preventDefault();
-            openModal(form);
+            openModalForForm(form);
         }
     });
 
@@ -3331,10 +3421,13 @@ function addBaseTiles(map) {
         // quirk, not a bug), so this cannot loop back into the listener
         // above and reopen the modal on its own confirmation
         var form = pendingForm;
+        var callback = pendingCallback;
         closeModal();
 
         if (form) {
             form.submit();
+        } else if (callback) {
+            callback();
         }
     });
 
@@ -3351,4 +3444,9 @@ function addBaseTiles(map) {
             closeModal();
         }
     });
+
+    // The one deliberate global here -- see the comment above the IIFE
+    // for why the map's fetch-based delete needs it. Signature:
+    // confirmAction(message, okLabel, onConfirm).
+    window.confirmAction = openModal;
 }());

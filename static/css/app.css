@@ -1087,6 +1087,7 @@ a.badge.is-on {
     background: var(--color-navy);
     border-color: var(--color-navy);
     color: #fff;
+    margin-bottom: 10px;
 }
 
 /* brightness() keeps the hover inside the brand palette -- the same

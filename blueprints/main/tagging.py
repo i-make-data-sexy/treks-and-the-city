@@ -755,6 +755,41 @@ def api_exclude():
     return jsonify({"changed": changed, "excluded": excluded, "ids": ids})
 
 
+@tagging_bp.route("/api/places/delete/", methods=["POST"])
+def api_delete():
+    """
+    Deletes one or more places for good, from the map's (or the No Pin
+    screen's) single-card trash icon.
+
+    Deliberately its own endpoint rather than api_exclude() above: that
+    one also serves the map's bulk "Exclude all shown" and polygon-
+    select tools, and those stay reversible on purpose, so they can't
+    share a one-way delete with a single card's trash icon. The client
+    only calls this after confirming in the app's own confirm modal
+    (see the "Confirm modal" section of app.js) -- there is no undo
+    past this point.
+
+    Returns:
+        Response: JSON carrying which ids were deleted
+    """
+    payload = request.get_json(silent=True) or request.form
+
+    ids = payload.get("ids") or []
+    if isinstance(ids, str):
+        ids = [ids]
+
+    try:
+        ids = [int(v) for v in ids]
+    except (TypeError, ValueError):
+        return jsonify({"error": "Place ids must be numbers"}), 400
+
+    conn = get_db()
+    for place_id in ids:
+        resolver.delete_place(conn, place_id)
+
+    return jsonify({"deleted": ids})
+
+
 @tagging_bp.route("/api/places/restore-filtered/", methods=["POST"])
 def api_restore_filtered():
     """
@@ -862,10 +897,12 @@ def closures_view():
 @tagging_bp.route("/closures/remove/", methods=["POST"])
 def remove_closed():
     """
-    Removes closed places, either one or a whole group.
+    Removes closed places for good, either one or a whole group.
 
-    Removing is the same soft exclusion used on the map, so nothing is
-    deleted and a place wrongly reported as closed can be put back.
+    Google already reports these as gone, so there's nothing to keep a
+    soft-excluded row around for the way there is for a place you're
+    only unsure about -- this deletes the row outright (see
+    resolver.delete_place), with no undo.
 
     Returns:
         Response: Redirect back to the closures screen
@@ -888,7 +925,8 @@ def remove_closed():
         except (TypeError, ValueError):
             ids = []
 
-    mapview.set_excluded(conn, ids, True)
+    for place_id in ids:
+        resolver.delete_place(conn, place_id)
 
     return redirect(url_for("tagging.closures_view", removed=len(ids)))
 
@@ -1201,11 +1239,18 @@ def rename_place(place_id):
 @tagging_bp.route("/places/<int:place_id>/exclude/", methods=["POST"])
 def exclude_place(place_id):
     """
-    Removes or restores one place, from the tagging screen.
+    Removes one place for good, or restores a place some earlier action
+    left soft-excluded -- from the tagging screen, a listing card, or a
+    detail page.
 
-    The same reversible exclusion the map page uses, so nothing is
-    deleted. A place removed here still shows on the map's "removed"
-    list, greyed out, with a way back.
+    Removing now deletes the row outright (see resolver.delete_place)
+    rather than the old reversible exclusion, so there is no undo and no
+    "removed" pile to put it back from. Restoring (excluded=0) is only
+    ever reachable for a place still marked excluded from before this
+    changed, or from the map's bulk "Exclude all shown" / polygon-select
+    tool, which is deliberately left working the old, reversible way
+    (see api_exclude below) -- restoring still just un-excludes it
+    rather than deleting anything.
 
     Removing (not restoring) advances straight to the next untagged
     place, so a removal keeps a tagging pass moving instead of stranding
@@ -1221,7 +1266,11 @@ def exclude_place(place_id):
     """
     conn = get_db()
     excluded = request.form.get("excluded") == "1"
-    mapview.set_excluded(conn, [place_id], excluded)
+
+    if excluded:
+        resolver.delete_place(conn, place_id)
+    else:
+        mapview.set_excluded(conn, [place_id], False)
 
     if excluded:
         # A removal from a listing page names its own destination (the

@@ -1321,6 +1321,15 @@
         if (places.length) {
             map = L.map(host, { scrollWheelZoom: false });
 
+            // Drops Leaflet's own "Leaflet | (flag)" mark from the front
+            // of the attribution -- Annie's call, not Leaflet's default;
+            // the tile provider's own required credit (set in
+            // addBaseTiles()) still shows in full. The attributionControl
+            // map option only takes a Boolean (whether to add the control
+            // at all), not an options object, so this has to be set via
+            // setPrefix() on the control Leaflet already created.
+            map.attributionControl.setPrefix(false);
+
             addBaseTiles(map);
 
             var bounds = [];
@@ -2215,6 +2224,11 @@
     // never hijacks into a zoom; a click hands the wheel to the map,
     // matching the collection map's behavior
     var map = L.map(host, { scrollWheelZoom: false }).setView([lat, lng], 15);
+
+    // Drops Leaflet's "Leaflet | (flag)" prefix, same as the collection
+    // map -- see the comment there for why this needs setPrefix() rather
+    // than a map option.
+    map.attributionControl.setPrefix(false);
 
     addBaseTiles(map);
 

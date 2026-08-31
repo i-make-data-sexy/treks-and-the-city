@@ -1996,6 +1996,31 @@ kbd {
 .leaflet-popup-content { font-family: var(--font-family-main); font-size: 14px; }
 .leaflet-popup-content a { color: var(--color-navy); }
 
+/* The tile provider's required credit (see addBaseTiles() in app.js),
+   restyled to read as a quiet caption instead of Leaflet's default loud
+   gray pill -- smaller, muted, a faint wash instead of an opaque white
+   bar. The wording itself is untouched; only how it looks changes.
+   Leaflet's own "Leaflet | (flag)" mark that used to sit in front of it
+   is turned off at the source (map.attributionControl.setPrefix(false)
+   in app.js), not hidden here.
+
+   leaflet.min.css loads AFTER this stylesheet in base.html, and its
+   .leaflet-container .leaflet-control-attribution background rule is
+   two classes deep -- a tie against a once-repeated class here still
+   loses on load order. Repeating the class a second time (three deep)
+   clears that, so this wins no matter the load order -- no !important
+   needed. */
+.leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution {
+    padding: 1px 6px;
+    background: rgba(255, 255, 255, 0.55);
+    font-family: var(--font-family-main);
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+}
+
+.leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution a { color: var(--color-text-muted); }
+
 
 /* ========================================================================
    Polygon select

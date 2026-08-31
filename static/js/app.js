@@ -1086,6 +1086,30 @@
     var IN_COLOR = "#1D3557";
     var OUT_COLOR = "#9aa3ac";
 
+    /* Polygon-select tuning, in on-screen pixels since these compare
+       Leaflet containerPoints, not lat/lng. See the "Polygon select"
+       section below for how they're used. */
+    var CLOSE_RADIUS = 12;      // how close a tap has to land on the
+                                 // first vertex to close the shape
+    var DRAG_THRESHOLD = 6;     // movement before a press counts as a
+                                 // drag instead of a click
+    var SAMPLE_MIN_DIST = 10;   // spacing between freehand-sampled
+                                 // vertices
+
+    var drawing = false;
+    var vertices = [];
+    var vertexMarkers = [];
+    var rubberBand = null;
+    var shape = null;
+    var activeSelection = null;
+    var isPressed = false;
+    var isDraggingPath = false;
+    var pressStart = null;
+    var pressLatLng = null;
+    var lastSample = null;
+    var toggleButton = null;
+    var hintEl = null;
+
 
     /* ================================================
          Drawing
@@ -1136,6 +1160,12 @@
                 // Clicking a pin walks you to its card, which is where the
                 // include and exclude decision actually happens
                 marker.on("click", function () {
+                    // Suppress the card-scroll while a polygon is being
+                    // drawn, so clicking near an existing pin to place a
+                    // vertex doesn't also yank the page down to its card.
+                    if (drawing) {
+                        return;
+                    }
                     var card = document.getElementById("place-" + place.id);
                     if (card) {
                         card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1148,7 +1178,14 @@
             });
 
             map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
-            map.on("click", function () { map.scrollWheelZoom.enable(); });
+            map.on("click", function () {
+                // A vertex click is also a map click; don't let it flip
+                // scroll-wheel zoom back on mid-shape.
+                if (!drawing) {
+                    map.scrollWheelZoom.enable();
+                }
+            });
+            setupPolygonSelect();
         }
     }
 
@@ -1260,6 +1297,374 @@
             recount();
         });
     }
+
+
+    /* ================================================
+         Polygon select
+
+         A toggle turns the map into a lasso: click to lay down one
+         vertex at a time, drag to sketch several at once, and close
+         the shape by clicking the first vertex again or pressing
+         Enter. Closing it highlights every pin caught inside and
+         opens a popup that reuses save() -- the same function the
+         per-card and bulk buttons call -- so a polygon selection is
+         just another way of choosing which ids to include or exclude.
+       ================================================ */
+
+    function clearRubberBand() {
+        if (rubberBand) {
+            map.removeLayer(rubberBand);
+            rubberBand = null;
+        }
+    }
+
+    function clearVertexMarkers() {
+        vertexMarkers.forEach(function (m) { map.removeLayer(m); });
+        vertexMarkers = [];
+    }
+
+    function updateRubberBand() {
+        clearRubberBand();
+        if (vertices.length > 1) {
+            rubberBand = L.polyline(vertices, {
+                color: "#1D3557",
+                weight: 2,
+                dashArray: "6 6",
+                interactive: false
+            }).addTo(map);
+        }
+    }
+
+    // Grows and thickens once the shape has enough points to close, so
+    // the click target that finishes the polygon reads as different
+    // from an ordinary vertex.
+    function refreshFirstVertexStyle() {
+        if (!vertexMarkers.length) {
+            return;
+        }
+        var closable = vertices.length >= 3;
+        vertexMarkers[0].setStyle({
+            radius: closable ? 8 : 6,
+            weight: closable ? 3 : 2
+        });
+    }
+
+    function updateHint(message) {
+        if (!hintEl) {
+            return;
+        }
+        hintEl.hidden = false;
+        hintEl.textContent = message;
+    }
+
+    function addVertex(latlng) {
+        vertices.push(latlng);
+
+        var isFirst = vertices.length === 1;
+        var handle = L.circleMarker(latlng, {
+            radius: isFirst ? 6 : 4,
+            weight: 2,
+            color: "#1D3557",
+            fillColor: isFirst ? "#E9A23B" : "#1D3557",
+            fillOpacity: 1
+        }).addTo(map);
+        vertexMarkers.push(handle);
+
+        refreshFirstVertexStyle();
+        updateRubberBand();
+
+        updateHint(vertices.length < 3
+            ? "Keep going -- need at least 3 points."
+            : "Click the first point again, or press Enter, to finish.");
+    }
+
+    // Even-odd ray casting against the polygon's screen-pixel points,
+    // so the test is exact regardless of how the map projection
+    // distorts raw lat/lng at this zoom level.
+    function pointInPolygon(point, ring) {
+        var inside = false;
+        for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            var xi = ring[i].x, yi = ring[i].y;
+            var xj = ring[j].x, yj = ring[j].y;
+            var crosses = ((yi > point.y) !== (yj > point.y))
+                && (point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi);
+            if (crosses) {
+                inside = !inside;
+            }
+        }
+        return inside;
+    }
+
+    function openSelectionPopup(ids) {
+        var count = ids.length;
+        var body = document.createElement("div");
+        body.className = "polygon-popup";
+
+        var countLine = document.createElement("p");
+        countLine.className = "polygon-popup-count";
+        countLine.textContent = count
+            ? count + " place" + (count === 1 ? "" : "s") + " in this area."
+            : "No places in this area.";
+        body.appendChild(countLine);
+
+        var actions = document.createElement("div");
+        actions.className = "polygon-popup-actions";
+        body.appendChild(actions);
+
+        var cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.className = "action";
+        cancelButton.textContent = count ? "Cancel" : "Close";
+        cancelButton.addEventListener("click", function () { map.closePopup(); });
+        actions.appendChild(cancelButton);
+
+        if (count) {
+            var excludeButton = document.createElement("button");
+            excludeButton.type = "button";
+            excludeButton.className = "action is-danger";
+            excludeButton.textContent = "Exclude selected";
+            excludeButton.addEventListener("click", function () {
+                save(ids, true);
+                map.closePopup();
+            });
+            actions.appendChild(excludeButton);
+
+            var includeButton = document.createElement("button");
+            includeButton.type = "button";
+            includeButton.className = "action primary";
+            includeButton.textContent = "Include selected";
+            includeButton.addEventListener("click", function () {
+                save(ids, false);
+                map.closePopup();
+            });
+            actions.appendChild(includeButton);
+        }
+
+        L.popup({ className: "polygon-popup-wrap", closeOnClick: false })
+            .setLatLng(shape.getBounds().getCenter())
+            .setContent(body)
+            .openOn(map);
+    }
+
+    function closeShape() {
+        if (vertices.length < 3) {
+            return;
+        }
+
+        var ring = vertices.slice();
+
+        clearRubberBand();
+        clearVertexMarkers();
+
+        shape = L.polygon(ring, {
+            color: "#1D3557",
+            weight: 2,
+            fillColor: "#1D3557",
+            fillOpacity: 0.12
+        }).addTo(map);
+
+        vertices = [];
+
+        var ringPoints = ring.map(function (ll) { return map.latLngToLayerPoint(ll); });
+        var selectedIds = [];
+
+        Object.keys(markers).forEach(function (id) {
+            var entry = markers[id];
+            var p = map.latLngToLayerPoint(entry.marker.getLatLng());
+            if (pointInPolygon(p, ringPoints)) {
+                selectedIds.push(parseInt(id, 10));
+                entry.marker.setStyle(styleFor(entry.excluded, true));
+            }
+        });
+
+        activeSelection = selectedIds;
+
+        // The "click the first point to finish" hint no longer applies
+        // once there's nothing left to finish; the popup's own count
+        // line takes over as the status message.
+        if (hintEl) {
+            hintEl.hidden = true;
+        }
+
+        openSelectionPopup(selectedIds);
+    }
+
+    // Undoes everything a shape left behind -- its rubber band, its
+    // vertex handles, the finished polygon, and any highlight on the
+    // markers it caught -- so the map is clean whether this runs after
+    // a decision, a cancel, or the tool being switched off mid-draw.
+    function resetDraw() {
+        clearRubberBand();
+        clearVertexMarkers();
+        vertices = [];
+        isPressed = false;
+        isDraggingPath = false;
+
+        if (shape) {
+            map.removeLayer(shape);
+            shape = null;
+        }
+
+        if (activeSelection) {
+            activeSelection.forEach(function (id) {
+                var entry = markers[id];
+                if (entry) {
+                    entry.marker.setStyle(styleFor(entry.excluded, false));
+                }
+            });
+            activeSelection = null;
+        }
+
+        if (drawing) {
+            updateHint("Click or drag on the map to start a shape.");
+        }
+    }
+
+    function setDrawing(on) {
+        if (drawing === on) {
+            return;
+        }
+
+        drawing = on;
+        host.classList.toggle("is-drawing", on);
+        map.dragging[on ? "disable" : "enable"]();
+        map.doubleClickZoom[on ? "disable" : "enable"]();
+        map.getContainer().style.touchAction = on ? "none" : "";
+
+        if (toggleButton) {
+            toggleButton.classList.toggle("is-active", on);
+            toggleButton.setAttribute("aria-pressed", on ? "true" : "false");
+        }
+
+        map.closePopup();
+        resetDraw();
+
+        if (!on && hintEl) {
+            hintEl.hidden = true;
+        }
+    }
+
+    function setupPolygonSelect() {
+        // A closed, six-point loop rather than a real lasso glyph --
+        // simpler to keep crisp at 15px, and reads clearly as "draw a
+        // shape" either way.
+        var LASSO_ICON =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+            + 'aria-hidden="true"><path d="M12 3 21 9 18 20 6 20 3 9Z"/></svg>';
+
+        var DrawControl = L.Control.extend({
+            options: { position: "topright" },
+            onAdd: function () {
+                var container = L.DomUtil.create("div", "map-draw-control");
+
+                toggleButton = L.DomUtil.create(
+                    "button", "action map-draw-toggle", container
+                );
+                toggleButton.type = "button";
+                toggleButton.setAttribute("aria-pressed", "false");
+                toggleButton.setAttribute("data-tip",
+                    "Draw a shape on the map to include or exclude "
+                    + "everything inside it.");
+                toggleButton.innerHTML = LASSO_ICON + "<span>Select area</span>";
+
+                hintEl = L.DomUtil.create("p", "map-draw-hint", container);
+                hintEl.hidden = true;
+                hintEl.setAttribute("aria-live", "polite");
+
+                // Otherwise a click on the button itself would also
+                // register as a map mousedown and drop a stray vertex.
+                L.DomEvent.disableClickPropagation(container);
+                L.DomEvent.on(toggleButton, "click", function () {
+                    setDrawing(!drawing);
+                });
+
+                return container;
+            }
+        });
+
+        new DrawControl().addTo(map);
+
+        map.on("mousedown", function (e) {
+            // Pause while a shape is closed and waiting on a decision,
+            // so a stray click doesn't start a second one underneath
+            // the open popup.
+            if (!drawing || activeSelection) {
+                return;
+            }
+            isPressed = true;
+            isDraggingPath = false;
+            pressStart = e.containerPoint;
+            pressLatLng = e.latlng;
+            lastSample = e.containerPoint;
+        });
+
+        map.on("mousemove", function (e) {
+            if (!drawing || !isPressed) {
+                return;
+            }
+
+            var moved = e.containerPoint.distanceTo(pressStart);
+
+            if (!isDraggingPath && moved > DRAG_THRESHOLD) {
+                isDraggingPath = true;
+                addVertex(pressLatLng);
+                lastSample = pressStart;
+            }
+
+            if (isDraggingPath
+                    && e.containerPoint.distanceTo(lastSample) > SAMPLE_MIN_DIST) {
+                addVertex(e.latlng);
+                lastSample = e.containerPoint;
+            }
+        });
+
+        map.on("mouseup", function (e) {
+            if (!drawing || !isPressed) {
+                return;
+            }
+            isPressed = false;
+
+            // A drag traces its own points as it moves; releasing
+            // finishes the shape once there's enough of them.
+            if (isDraggingPath) {
+                isDraggingPath = false;
+                if (vertices.length >= 3) {
+                    closeShape();
+                }
+                return;
+            }
+
+            // A plain click: close the shape if it landed back on the
+            // first vertex, otherwise it's just the next point.
+            if (vertices.length >= 3 && e.containerPoint.distanceTo(
+                    map.latLngToContainerPoint(vertices[0])) <= CLOSE_RADIUS) {
+                closeShape();
+                return;
+            }
+
+            addVertex(e.latlng);
+        });
+
+        map.on("popupclose", function (e) {
+            if (e.popup && e.popup.options.className === "polygon-popup-wrap") {
+                resetDraw();
+            }
+        });
+    }
+
+    document.addEventListener("keydown", function (event) {
+        if (!drawing) {
+            return;
+        }
+
+        if (event.key === "Escape") {
+            map.closePopup();
+            resetDraw();
+        } else if (event.key === "Enter" && vertices.length >= 3) {
+            closeShape();
+        }
+    });
 
 
     view.addEventListener("click", function (event) {

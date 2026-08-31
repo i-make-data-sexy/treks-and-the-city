@@ -1979,6 +1979,78 @@ kbd {
 .leaflet-popup-content { font-family: var(--font-family-main); font-size: 14px; }
 .leaflet-popup-content a { color: var(--color-navy); }
 
+
+/* ========================================================================
+   Polygon select
+
+   A toggle turns the map into a lasso: click or drag to trace a shape,
+   close it, and a popup offers to include or exclude everything caught
+   inside. The popup and its buttons reuse .action, so they read like
+   the rest of the app rather than a different library's default chrome.
+   ======================================================================== */
+
+.list-map.is-drawing { cursor: crosshair; }
+
+.map-draw-control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.map-draw-toggle {
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 13px;
+    box-shadow: var(--shadow-sm);
+}
+
+.map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+.map-draw-toggle.is-active {
+    background: var(--color-navy);
+    border-color: var(--color-navy);
+    color: #fff;
+}
+
+.map-draw-hint {
+    margin: 0;
+    padding: 6px 10px;
+    background: var(--color-surface);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+    font-size: 12px;
+    color: var(--color-text-muted);
+    max-width: 190px;
+    text-align: right;
+}
+
+.polygon-popup-wrap .leaflet-popup-content-wrapper {
+    border-radius: var(--radius-sm);
+}
+
+.polygon-popup { min-width: 210px; }
+
+.polygon-popup-count {
+    margin: 0 0 10px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+}
+
+.polygon-popup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+.polygon-popup-actions .action {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
 .list-link { color: var(--color-text); text-decoration: none; }
 .list-link:hover, .list-link:focus-visible { color: var(--color-navy); }
 

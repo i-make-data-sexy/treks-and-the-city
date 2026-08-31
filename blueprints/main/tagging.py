@@ -536,15 +536,21 @@ def render_map():
     # else defers to the parser, which knows which words survived it.
     terms = [query] if (query and literal) else mapview.search_terms(parsed, query)
 
-    # Fetch every place matching the search/list/tag filters, including
-    # what you've removed -- one query, then derive both views from it.
-    # The card list below still hides removed places by default (show
-    # Excluded is what unhides them there), but the MAP always plots them
-    # too, greyed, via styleFor() in app.js -- otherwise a place you
-    # removed has no pin left to catch in a drawn polygon, and the
-    # include half of polygon-select would never have anything to do.
-    all_matching = mapview.filtered_places(
-        conn, list_slugs, tag_slugs, query, show_excluded=True,
+    # REVERTED 2026-08-31: a places-always-visible-on-the-map version of
+    # this lived here for a few hours so a drawn polygon could catch a
+    # removed place and put it back. It was wrong -- a place you removed
+    # is often removed BECAUSE its pin is bad (a wrong-city geocode, a
+    # closed location), and putting it back on the map, greyed or not,
+    # both looked like the delete had silently undone itself AND, worse,
+    # dragged fitBounds() out to fit its bad coordinates, distorting the
+    # whole map's zoom around a single outlier (see
+    # tests/test_render_map.py, which asserts a removed place is absent
+    # from markers -- keep this guarded before touching it again). The
+    # map's markers go back to matching the card list exactly: both
+    # respect show_excluded, so a removed place has no pin unless you're
+    # deliberately looking at the removed pile.
+    places = mapview.filtered_places(
+        conn, list_slugs, tag_slugs, query, show_excluded,
         has_media=has_media, unvisited_only=unvisited,
         min_lists=3 if hits_only else 1,
         price_level_min=price_min, price_level_max=price_max,
@@ -552,20 +558,8 @@ def render_map():
         source_kinds=source_slugs or None,
         only_ids=only_ids,
     )
-
-    scoped = all_matching if show_excluded else [
-        p for p in all_matching if not p["excluded"]
-    ]
-    before = len(scoped)
-    places = mapview.apply_exclusions(scoped, exclude)
-
-    # Same list/tag/search filters as the cards, but never scoped by the
-    # show-removed toggle, and sorted so included (navy) pins draw on top
-    # of removed (grey) ones rather than the other way around.
-    map_places = sorted(
-        mapview.apply_exclusions(all_matching, exclude),
-        key=lambda p: not p["excluded"]
-    )
+    before = len(places)
+    places = mapview.apply_exclusions(places, exclude)
 
     # Why this place answered that search, ready for the card to fold away
     for place in places:
@@ -588,7 +582,7 @@ def render_map():
              "excluded": bool(p["excluded"]), "lists": ", ".join(p["lists"]),
              "tags": ", ".join(p["tags"]), "address": p["address"] or "",
              "note": (p["note"] or "")[:160]}
-            for p in map_places if p["trusted"]
+            for p in places if p["trusted"]
         ],
         all_lists=all_lists,
         tag_groups=tags.grouped_tags(conn),

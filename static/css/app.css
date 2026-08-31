@@ -2008,12 +2008,20 @@ kbd {
 
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
-/* Brick, not navy, once there's a selection to clear -- reads as "this
-   button now clears something" rather than just "this tool is on". */
+/* Navy while the tool is just armed -- clicking it would only turn it
+   back off, nothing drawn yet to lose. */
 .map-draw-toggle.is-active {
+    background: var(--color-navy);
+    border-color: var(--color-navy);
+    color: #fff;
+}
+
+/* Brick instead, once a shape has actually closed and there's a real
+   selection a click would clear -- reads as "this now clears
+   something" rather than just "this tool is on". */
+.map-draw-toggle.is-selected {
     background: var(--color-brick);
     border-color: var(--color-brick);
-    color: #fff;
 }
 
 .map-draw-hint {

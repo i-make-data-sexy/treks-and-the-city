@@ -1683,6 +1683,13 @@
         activeSelection = selectedIds;
         dimmedOutside = outsideIds;
 
+        // Brick only from here -- there's now an actual shape a click
+        // would clear, not just the tool being armed with nothing
+        // drawn yet.
+        if (toggleButton) {
+            toggleButton.classList.add("is-selected");
+        }
+
         console.log("[map] closeShape(): " + Object.keys(markers).length
             + " total markers on the page, " + selectedIds.length
             + " caught inside the shape (" + selectedExcludedCount
@@ -1738,6 +1745,10 @@
                 }
             });
             dimmedOutside = null;
+        }
+
+        if (toggleButton) {
+            toggleButton.classList.remove("is-selected");
         }
 
         if (drawing) {

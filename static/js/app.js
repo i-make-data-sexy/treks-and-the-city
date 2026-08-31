@@ -2909,13 +2909,51 @@ function addBaseTiles(map) {
         }, TICK_DELAY);
     });
 
+    /**
+     * Strips ?open= from the address bar once this one reload has used
+     * it, so "come back to the panel you were just working in" only
+     * survives the ONE reload right after a tick -- not every hard
+     * refresh, or listing removal, from then on.
+     *
+     * Nothing else ever clears ?open=, so left alone it sits in the URL
+     * indefinitely: a hard refresh hours later still reopens whichever
+     * panel you last ticked something in, and removing a listing lands
+     * you right back on it too, since that form's own "next" field was
+     * baked in from this exact (still ?open=out-carrying) URL when the
+     * server rendered the page. Both looked like random bugs; both were
+     * this one param never expiring.
+     */
+    function cleanReopenParam() {
+        var url = new URL(window.location.href);
+
+        if (!url.searchParams.has("open")) {
+            return;
+        }
+
+        url.searchParams.delete("open");
+        window.history.replaceState(null, "", url);
+
+        // Every "Remove this place for good" form on the page baked in
+        // the pre-cleanup URL, ?open= included, as its own hidden next
+        // field when the server rendered this page -- update them to
+        // match, or a removal minutes from now would still redirect back
+        // to the stale, Exclude-reopening version.
+        var cleanNext = url.pathname + url.search;
+        Array.prototype.forEach.call(
+            document.querySelectorAll('input[name="next"]'),
+            function (input) { input.value = cleanNext; }
+        );
+    }
+
     // Waits for load rather than restoring straight away: scrollTop
     // silently clamps to 0 on an element whose content has not been laid
     // out yet, and the reopened panel has not been at this point.
     if (document.readyState === "complete") {
         restoreScroll();
+        cleanReopenParam();
     } else {
         window.addEventListener("load", restoreScroll);
+        window.addEventListener("load", cleanReopenParam);
     }
 }());
 

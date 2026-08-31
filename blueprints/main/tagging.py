@@ -593,6 +593,68 @@ def render_map():
     )
 
 
+@tagging_bp.route("/seasonal-review/")
+def seasonal_review():
+    """
+    Lists the places the suggester wants to tag seasonal, to judge by hand.
+
+    Every other suggestion was applied across the library in one pass
+    (scripts/apply_suggested_tags.py). Seasonal was held back because its
+    suggestions are not reliable enough to apply unseen: it reads a
+    keyword out of a name or a note, and a Christmas market and a place
+    that merely mentions summer come through it the same way.
+
+    So this is the queue instead. Each row says why it was suggested, and
+    a place drops off it the moment the tag goes on, since a suggestion
+    is only ever offered for a tag a place does not already carry.
+
+    Returns:
+        str: Rendered HTML for the seasonal review screen
+    """
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM places WHERE excluded = 0").fetchall()
+    candidates = []
+
+    for row in rows:
+        place = dict(row)
+
+        for item in suggest.suggest_for_place(conn, place) or []:
+            if item["slug"] != "seasonal":
+                continue
+
+            candidates.append({
+                "id": place["id"],
+                "name": place["name"],
+                "slug": place["slug"],
+                "address": place["address"],
+                "note": (place["note"] or "")[:240],
+                "reason": item.get("reason") or "",
+            })
+            break
+
+    candidates.sort(key=lambda c: c["name"].lower())
+
+    return render_template("main/seasonal_review.html", places=candidates)
+
+
+@tagging_bp.route("/seasonal-review/<int:place_id>/", methods=["POST"])
+def seasonal_apply(place_id):
+    """
+    Puts the seasonal tag on one place from the review queue.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to the queue, which the place has now left
+    """
+    conn = get_db()
+    tags.apply_tag(conn, place_id, "seasonal", source="manual")
+    conn.commit()
+
+    return redirect(url_for("tagging.seasonal_review"))
+
+
 @tagging_bp.route("/admin/no-pin/")
 def no_pin_view():
     """

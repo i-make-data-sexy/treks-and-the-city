@@ -75,7 +75,8 @@
             {% set manage_here = request.endpoint in (
                 'tagging.list_picker', 'tagging.edit_list', 'tagging.dashboard',
                 'tagging.tag_place', 'tagging.review', 'tagging.closures_view',
-                'tagging.no_pin_view', 'main.import_screen') %}
+                'tagging.seasonal_review', 'tagging.no_pin_view',
+                'main.import_screen') %}
 
             <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
                      data-nav-manage>
@@ -108,6 +109,11 @@
                         <span class="manage-text">Closed
                             <small>Places that have shut since you saved them</small></span>
                         {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('tagging.seasonal_review') }}"
+                       class="{{ 'is-active' if request.endpoint == 'tagging.seasonal_review' else '' }}">
+                        <span class="manage-text">Seasonal
+                            <small>Suggestions worth a second look</small></span>
                     </a>
                     <a href="{{ url_for('tagging.no_pin_view') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.no_pin_view' else '' }}">

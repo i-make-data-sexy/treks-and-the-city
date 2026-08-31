@@ -303,26 +303,38 @@ a {
 
 .chip:hover { border-color: var(--color-border); }
 
-.chip.is-active {
-    background: var(--color-navy);
-    border-color: var(--color-navy);
+/* Colour says WHAT kind of filter this is (list, tag, source, other),
+   the same regardless of which side it is on -- the chip-mark icon just
+   below is what tells an include from an exclude. Splitting the two
+   independent classes (chip-kind-* / chip-side-*) is what lets "outside
+   manhattan" (an excluded tag) read as the same purple as "manhattan"
+   (an included one). */
+.chip.chip-kind-list {
+    background: var(--color-brick);
+    border-color: var(--color-brick);
     color: #fff;
 }
 
-/* An active tag filter, in the same violet the tag chips wear */
-.chip.is-active-tag {
+.chip.chip-kind-tag {
     background: var(--color-violet);
     border-color: var(--color-violet);
     color: #fff;
 }
 
-/* An active source filter, in the same gold the source chips wear */
-.chip.is-active-source {
+/* The same gold the source badges wear */
+.chip.chip-kind-source {
     background: var(--color-gold);
     border-color: var(--color-gold);
     color: var(--color-navy);
 }
 
+/* The built-in toggles (from a reel, never been, greatest hits, price)
+   and the built-in geo/seasonal exclusions -- neither a list nor a tag */
+.chip.chip-kind-other {
+    background: var(--color-navy);
+    border-color: var(--color-navy);
+    color: #fff;
+}
 
 /* ================================================
      Price tier slider
@@ -480,20 +492,22 @@ a {
     background-size: contain;
 }
 
-/* A tick: this is kept in */
-.is-active .chip-mark,
-.is-active-tag .chip-mark,
-.is-active-source .chip-mark {
+/* A tick: this is kept in. Side, not kind, decides the icon -- an
+   excluded list or tag wears the same colour as an included one, so the
+   tick vs. the barred circle below is the only thing marking which. */
+.chip-side-in .chip-mark {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
 }
 
 /* A barred circle: this is dropped */
-.is-active-out .chip-mark {
+.chip-side-out .chip-mark {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M3.8 12.2L12.2 3.8' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
-/* Gold pills carry navy text, so their mark is drawn in navy too */
-.is-active-source .chip-mark {
+/* Gold pills carry navy text, so their mark is drawn in navy too. Source
+   is always an Include-side filter (there is no exclude-by-source), so
+   this only ever needs to override the tick. */
+.chip-kind-source.chip-side-in .chip-mark {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231D3557' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
 }
 
@@ -898,7 +912,7 @@ mark {
 
    Gold is the one role that cannot take white text (2.2:1, unreadable),
    so gold pills carry navy instead, at 5.7:1. That is already how
-   .chip.is-active-source and .nav-badge.is-warm behave.
+   .chip.chip-kind-source and .nav-badge.is-warm behave.
 
    A badge with no role -- a plain fact, a price, a rating, a "no" -- is
    deliberately left on the neutral fill below. Colour on this row means
@@ -2170,13 +2184,6 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     border-style: dashed;
     border-color: rgba(193, 68, 14, 0.4);
     color: var(--color-brick);
-}
-
-.chip.is-active-out {
-    background: var(--color-brick);
-    border-color: var(--color-brick);
-    border-style: solid;
-    color: #fff;
 }
 
 .filtered-out { color: var(--color-brick); }

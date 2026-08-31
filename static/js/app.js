@@ -1802,10 +1802,13 @@ function addBaseTiles(map) {
    same pass renders the applied filters with no special case.
 
    Every control that earns a chip declares its own label in the markup
-   (data-chip-label / data-chip-kind), which keeps the wording and the
-   colour where the control is rather than mirrored in a lookup here.
-   Price is the one exception: it is a slider, so its chip is derived
-   from the hidden bounds it writes into.
+   (data-chip-label / data-chip-kind / data-chip-side), which keeps the
+   wording and the colour where the control is rather than mirrored in a
+   lookup here. Kind colours the chip (list, tag, source, other); side
+   ("in" or "out", "in" when absent) only ever changes its tick-vs-barred
+   -circle icon, so an excluded list still reads the same brick as an
+   included one. Price is the one exception: it is a slider, so its chip
+   is derived from the hidden bounds it writes into.
    ======================================================================== */
 
 (function () {
@@ -1818,21 +1821,25 @@ function addBaseTiles(map) {
         return;
     }
 
-    // kind -> the chip class that colours it, matching the badge colours
-    // the same filters wear elsewhere: navy for a list, violet for a
-    // tag, gold for a source, brick for an exclusion.
+    // kind -> the chip class that colours it: brick for a list, violet
+    // for a tag, gold for a source, navy for everything else. Colour is
+    // the same on both sides of a filter -- an excluded list still
+    // reads brick -- the chip-mark icon just below is what tells an
+    // include from an exclude.
     var CHIP_CLASS = {
-        list: "is-active",
-        tag: "is-active-tag",
-        source: "is-active-source",
-        other: "is-active",
-        out: "is-active-out"
+        list: "chip-kind-list",
+        tag: "chip-kind-tag",
+        source: "chip-kind-source",
+        other: "chip-kind-other"
     };
 
     // The row reads in this order however the markup happens to be laid
     // out, so a chip stays where your eye last found it rather than
-    // moving because a different pane produced it.
-    var CHIP_ORDER = ["list", "tag", "source", "other", "out"];
+    // moving because a different pane produced it. Include's checkboxes
+    // sit before Exclude's in the DOM, so a stable sort by kind alone
+    // still clusters, say, every list chip together with the included
+    // one first and the excluded one after.
+    var CHIP_ORDER = ["list", "tag", "source", "other"];
 
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
@@ -1861,6 +1868,10 @@ function addBaseTiles(map) {
                 picked.push({
                     label: input.getAttribute("data-chip-label"),
                     kind: input.getAttribute("data-chip-kind") || "list",
+                    // Which side of the filter this is on. Only the
+                    // Exclude pane's rows set this to "out"; anything
+                    // without one (every Include control) is "in".
+                    side: input.getAttribute("data-chip-side") || "in",
                     clear: function () {
                         if (input.type === "checkbox") {
                             input.checked = false;
@@ -1875,7 +1886,7 @@ function addBaseTiles(map) {
         var price = priceLabel();
 
         if (price) {
-            picked.push({label: price, kind: "other", clear: clearPrice});
+            picked.push({label: price, kind: "other", side: "in", clear: clearPrice});
         }
 
         // A stable sort by kind: within a kind the markup order stands
@@ -1924,13 +1935,16 @@ function addBaseTiles(map) {
             var chip = document.createElement("button");
 
             chip.type = "button";
-            chip.className = "chip " + (CHIP_CLASS[item.kind] || "is-active");
+            chip.className = "chip "
+                + (CHIP_CLASS[item.kind] || "chip-kind-other")
+                + (item.side === "out" ? " chip-side-out" : " chip-side-in");
 
             // A leading mark saying which side of the filter this is:
             // a tick for something being kept in, a barred circle for
-            // something being dropped. Drawn in CSS off this class
-            // rather than as text, so it never lands in a copy-paste of
-            // the chip and never reads aloud as a stray character.
+            // something being dropped. Drawn in CSS off the chip-side-*
+            // class rather than as text, so it never lands in a
+            // copy-paste of the chip and never reads aloud as a stray
+            // character.
             var mark = document.createElement("span");
 
             mark.className = "chip-mark";
@@ -1954,7 +1968,7 @@ function addBaseTiles(map) {
         counts.forEach(function (badge) {
             var wanted = badge.getAttribute("data-chip-count");
             var total = picked.filter(function (item) {
-                return (item.kind === "out") === (wanted === "out");
+                return (item.side === "out") === (wanted === "out");
             }).length;
 
             badge.textContent = total;

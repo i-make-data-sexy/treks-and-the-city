@@ -237,7 +237,8 @@
                             <label class="dropdown-row" data-label="{{ ex.name }}"
                                    data-count="0" data-tip="{{ ex.tip }}">
                                 <input type="checkbox" name="exclude" value="{{ ex.slug }}"
-                                       data-chip-label="{{ ex.name }}" data-chip-kind="out"
+                                       data-chip-label="{{ ex.name }}" data-chip-kind="other"
+                                       data-chip-side="out"
                                        {{ 'checked' if ex.slug in selected_exclusions else '' }}>
                                 <span>{{ ex.name }}</span>
                             </label>

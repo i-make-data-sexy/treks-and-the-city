@@ -397,18 +397,30 @@
     <div id="list-map" class="list-map"></div>
     {% endif %}
 
+    {# Everything actively shown, pinned or not, minus whatever's greyed
+       out as removed if you're reviewing that pile -- see map_stats()
+       for how total/excluded are counted. When there's a map above,
+       is-under-map squares off the top corners so the two read as one
+       flush shape (see .list-map / .map-counts-plaque in app.css). #}
+    {% set showing_count = stats.total - stats.excluded %}
+    <div class="map-counts-plaque {{ 'is-under-map' if markers else '' }}"
+         role="status" aria-live="polite"
+         data-tip="How many places match your current filters and are showing below, not counting anything you've removed.">
+        <span class="map-counts-number" data-showing-count>{{ showing_count }}</span>
+        <div class="map-counts-meta">
+            <span class="map-counts-divider" aria-hidden="true"></span>
+            <span class="map-counts-label">{{ 'Listing' if showing_count == 1 else 'Listings' }}</span>
+            <span class="map-counts-sub">
+                {%- if hit_cap -%}
+                showing the first 5,000 &middot; narrow the filters
+                {%- else -%}
+                along this trek
+                {%- endif -%}
+            </span>
+        </div>
+    </div>
+
     <div class="map-bar">
-        {# Everything actively shown, pinned or not, minus whatever's
-           greyed out as removed if you're reviewing that pile -- see
-           map_stats() for how total/excluded are counted. #}
-        {% set showing_count = stats.total - stats.excluded %}
-        <p class="map-counts"
-           data-tip="How many places match your current filters and are showing below, not counting anything you've removed.">
-            Showing <span data-showing-count>{{ showing_count }} listing{{ '' if showing_count == 1 else 's' }}</span>
-            {%- if hit_cap %}
-            <span class="filtered-out">&middot; showing the first 5000, narrow the filters</span>
-            {%- endif %}
-        </p>
         <div class="bucket-tools">
             {% if removed_count or show_excluded %}
             <a class="action {{ 'is-quiet' if show_excluded else '' }}"

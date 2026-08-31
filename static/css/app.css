@@ -1966,9 +1966,12 @@ kbd {
 
 .list-map {
     height: 380px;
-    margin: 16px 0 8px;
+    margin: 16px 0 0;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    /* Square bottom corners -- the count plaque sits flush underneath
+       with no gap (see .map-counts-plaque.is-under-map), so together
+       they read as one shape rather than two stacked rounded boxes. */
+    border-radius: var(--radius) var(--radius) 0 0;
     background: var(--color-surface-sunken);
     z-index: 0;   /* Keep Leaflet panes under the sticky search bar */
 }
@@ -2209,6 +2212,9 @@ kbd {
     margin-bottom: 14px;
 }
 
+/* Plain count caption, kept for pages that never grew a map above them
+   to sit flush against (e.g. no_pin.html's "N with no pin"). The map
+   view's own count now uses the .map-counts-plaque below instead. */
 .map-counts {
     margin: 0;
     font-size: 14px;
@@ -2217,6 +2223,63 @@ kbd {
 }
 
 .map-counts span { color: var(--color-text); font-weight: var(--font-weight-bold); }
+
+/* The listing-count plaque. Full-width (fills the same container as
+   the map above it) and short on purpose -- a slim navy stat bar, not
+   a headline. .is-under-map squares the top corners so it sits flush
+   against the map with no gap (see .list-map above); without a map
+   (no markers) it falls back to rounded on all four corners. */
+.map-counts-plaque {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 16px 0;
+    padding: 10px 20px;
+    background: var(--color-navy);
+    border-radius: var(--radius);
+}
+
+.map-counts-plaque.is-under-map {
+    margin-top: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.map-counts-number {
+    font-family: var(--font-family-headings);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--color-gold);
+    font-variant-numeric: tabular-nums;
+}
+
+.map-counts-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+}
+
+.map-counts-divider {
+    display: block;
+    width: 40px;
+    border-top: 2px dashed var(--color-gold);
+}
+
+.map-counts-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-cream);
+}
+
+.map-counts-sub {
+    font-size: 10px;
+    color: rgba(245, 238, 221, 0.6);   /* --color-cream at reduced opacity */
+}
 
 .place-head {
     display: flex;
@@ -2353,8 +2416,6 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     border-color: rgba(193, 68, 14, 0.4);
     color: var(--color-brick);
 }
-
-.filtered-out { color: var(--color-brick); }
 
 
 /* ========================================================================
@@ -2782,10 +2843,12 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .filter-group .chip { min-height: 40px; padding: 8px 16px; }
 
 /* The map deserves room around it, and more height now that it is the
-   main event on this screen */
+   main event on this screen. Bottom margin stays 0 -- [data-mapview]
+   .list-map is more specific than the base .list-map rule, so it's the
+   one that actually decides whether the count plaque sits flush. */
 [data-mapview] .list-map {
     height: 440px;
-    margin: 22px 0 6px;
+    margin: 22px 0 0;
 }
 
 @media (min-width: 700px) {

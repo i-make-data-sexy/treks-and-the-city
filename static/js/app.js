@@ -1503,9 +1503,17 @@
         var out = view.querySelectorAll(".place-card.is-out").length;
         var showing = total - out;
 
+        // The count plaque splits the number and the "Listing(s)" word
+        // into separate elements (see .map-counts-plaque in map.html),
+        // so both need updating here rather than one shared text node.
         var showingEl = view.querySelector("[data-showing-count]");
         if (showingEl) {
-            showingEl.textContent = showing + " listing" + (showing === 1 ? "" : "s");
+            showingEl.textContent = showing;
+            var plaque = showingEl.closest(".map-counts-plaque");
+            var labelEl = plaque && plaque.querySelector(".map-counts-label");
+            if (labelEl) {
+                labelEl.textContent = showing === 1 ? "Listing" : "Listings";
+            }
         }
     }
 

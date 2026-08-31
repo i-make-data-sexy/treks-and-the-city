@@ -2378,46 +2378,54 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    something is ticked, so an untouched control is just its name. */
 .filter-name { font-weight: var(--font-weight-bold); }
 
-/* The house info-icon -- ported from the same component across Annie's
-   other apps (Cloud Kingdom's is the closest match: a button, not a
-   span, so it is keyboard-focusable and never mistaken for a decorative
-   glyph), landed here with this app's own colors. "Raised" is both
-   literal (a soft shadow lifts it off the page, deepening slightly on
-   hover, like a small pressable disc) and typographic (vertical-align:
-   super lifts the glyph above its neighboring text's baseline). Rest
-   color matches body text exactly; hover/focus turns gold, the same
-   accent every other active control in this dropdown already uses.
-   This is the pattern to reach for anywhere else in the app a tooltip
-   needs its own dedicated trigger rather than riding on an element that
-   already does something else on click. */
+/* The house info-icon -- ported from the /model-safety style used
+   elsewhere in Annie's apps, landed here with this app's own colors: a
+   button (not a span, so it stays keyboard-focusable and never reads as
+   a decorative glyph), a hairline border rather than a shadow, sitting
+   right up against the word before it and lifted into a true
+   superscript.
+
+   "vertical-align: super" only affects inline/inline-block boxes, and
+   this needs flex for the "i" to center inside the circle regardless of
+   border width, so the lift is done with position:relative + a negative
+   top instead -- same visual effect, works with flex. That shift never
+   moves the text around it, since relative positioning is computed
+   after the normal inline flow.
+
+   Rest color matches body text exactly; hover/focus turns gold, both
+   the glyph and the border, the same accent every other active control
+   in this dropdown already uses. This is the pattern to reach for
+   anywhere else in the app a tooltip needs its own dedicated trigger
+   rather than riding on an element that already does something else on
+   click. */
 .info-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    vertical-align: super;
-    width: 16px;
-    height: 16px;
-    margin-left: 6px;
+    position: relative;
+    top: -0.5em;
+    width: 13px;
+    height: 13px;
+    margin-left: 2px;
     padding: 0;
-    border: none;
+    border: 1px solid var(--color-border);
     border-radius: 50%;
     background: var(--color-surface);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 1px 1px rgba(0, 0, 0, 0.07);
     color: var(--color-text);
     font-family: inherit;
-    font-size: 11px;
+    font-size: 9px;
     font-weight: var(--font-weight-bold);
     font-style: normal;
     line-height: 1;
     cursor: help;
-    transition: color .15s ease, box-shadow .15s ease;
+    transition: color .15s ease, border-color .15s ease;
 }
 
 .info-icon:hover,
 .info-icon:focus-visible {
     color: var(--color-gold);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.1);
+    border-color: var(--color-gold);
 }
 
 .filter-count {

@@ -40,12 +40,9 @@ EXCLUSIONS = [
     },
     {
         "slug": "all-of-ny",
-        "name": "All of NY",
+        "name": "All NY listings",
         "kind": "geo",
-        "tip": "Drops everything inside New York State, leaving only "
-               "places elsewhere -- New Jersey included. The mirror image "
-               "of Outside NY: that one keeps NY and drops the rest, this "
-               "one drops NY and keeps the rest.",
+        "tip": "Drops all listings in NY.",
     },
 ]
 
@@ -71,7 +68,7 @@ LOCATIONS = [
     },
     {
         "slug": "ny",
-        "name": "All of NY",
+        "name": "All NY listings",
         "tip": "Keeps only places within New York State -- broader than "
                "the five boroughs, Long Island and Upstate included. "
                "Places with no confirmed location are kept.",

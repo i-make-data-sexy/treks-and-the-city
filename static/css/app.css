@@ -2378,6 +2378,48 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    something is ticked, so an untouched control is just its name. */
 .filter-name { font-weight: var(--font-weight-bold); }
 
+/* The house info-icon -- ported from the same component across Annie's
+   other apps (Cloud Kingdom's is the closest match: a button, not a
+   span, so it is keyboard-focusable and never mistaken for a decorative
+   glyph), landed here with this app's own colors. "Raised" is both
+   literal (a soft shadow lifts it off the page, deepening slightly on
+   hover, like a small pressable disc) and typographic (vertical-align:
+   super lifts the glyph above its neighboring text's baseline). Rest
+   color matches body text exactly; hover/focus turns gold, the same
+   accent every other active control in this dropdown already uses.
+   This is the pattern to reach for anywhere else in the app a tooltip
+   needs its own dedicated trigger rather than riding on an element that
+   already does something else on click. */
+.info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    vertical-align: super;
+    width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 1px 1px rgba(0, 0, 0, 0.07);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: var(--font-weight-bold);
+    font-style: normal;
+    line-height: 1;
+    cursor: help;
+    transition: color .15s ease, box-shadow .15s ease;
+}
+
+.info-icon:hover,
+.info-icon:focus-visible {
+    color: var(--color-gold);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
 .filter-count {
     margin-left: auto;
     min-width: 22px;
@@ -2484,6 +2526,31 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--color-text-muted);
+}
+
+/* Location's own heading sits on a row with the Disable tooltips toggle,
+   the one control in Preferences that isn't Location/Cost/Experience.
+   flex-wrap so a narrow phone drops the toggle to its own line rather
+   than crushing it against the heading. */
+.dropdown-group-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+}
+
+.dropdown-group-row .dropdown-group { margin: 10px 0 4px; }
+
+.tooltip-disable-toggle {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+}
+.tooltip-disable-toggle .toggle-track { width: 32px; height: 19px; }
+.tooltip-disable-toggle .toggle-thumb { width: 15px; height: 15px; }
+.tooltip-disable-toggle input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(13px);
 }
 
 .dropdown-scroll .shelf-title {

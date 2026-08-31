@@ -483,6 +483,65 @@
 
 
 /* ========================================================================
+   Disable tooltips
+
+   A personal preference, not a filter -- like "Only show active
+   options", the checkbox carries no name and never rides in the URL.
+   Two copies exist (Include's Preferences pane and Exclude's, next to
+   each side's own Location heading), both driving and reading the same
+   tooltips-disabled class on <html> and the same localStorage key, so
+   ticking either one ticks both and the choice survives a reload.
+
+   The tooltip engine checks that class at the top of show() (see the
+   Tooltips section above) rather than this section adding or removing
+   listeners, so flipping the switch takes effect on the very next hover
+   with nothing else to coordinate.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var STORAGE_KEY = "tatc-tooltips-disabled";
+    var toggles = document.querySelectorAll("[data-disable-tooltips] input");
+
+    if (!toggles.length) {
+        return;
+    }
+
+    function apply(disabled) {
+        document.documentElement.classList.toggle("tooltips-disabled", disabled);
+        Array.prototype.forEach.call(toggles, function (input) {
+            input.checked = disabled;
+        });
+    }
+
+    var stored = null;
+    try {
+        stored = window.localStorage.getItem(STORAGE_KEY);
+    } catch (_) {
+        // Private browsing, or a browser blocking storage entirely -- the
+        // toggle still works for the rest of this visit, it just starts
+        // back at off next time instead of remembering.
+    }
+
+    apply(stored === "1");
+
+    Array.prototype.forEach.call(toggles, function (input) {
+        input.addEventListener("change", function () {
+            apply(input.checked);
+
+            try {
+                window.localStorage.setItem(STORAGE_KEY, input.checked ? "1" : "0");
+            } catch (_) {
+                // Same fallback as above -- the preference just won't stick
+                // past this visit.
+            }
+        });
+    });
+}());
+
+
+/* ========================================================================
    Clamped long-form text
 
    Whether a block clamps AT ALL is decided server-side by text length
@@ -2271,6 +2330,14 @@
 
 
     function show(target) {
+        // The Disable tooltips toggle (see its own section further down)
+        // sets this on <html>. Checked here, once, rather than each
+        // trigger unwiring itself, so flipping the switch takes effect
+        // on the very next hover with nothing else to coordinate.
+        if (document.documentElement.classList.contains("tooltips-disabled")) {
+            return;
+        }
+
         var text = target.getAttribute("data-tip");
 
         if (!text) {
@@ -2361,6 +2428,33 @@
     window.addEventListener("resize", hide);
     document.addEventListener("keydown", function (event) {
         if (event.key === "Escape") { hide(); }
+    });
+}());
+
+
+/* ========================================================================
+   An info-icon inside a <summary> doesn't toggle it
+
+   Include and Exclude's .info-icon (see app.css) sits inside their own
+   <summary>, which is already a click target -- clicking anywhere in a
+   summary, including its descendants, is what opens or closes the
+   <details> by default. Without this, tapping the icon to read its
+   tooltip would also fire that open/close, the two purposes fighting
+   over the same click. preventDefault() on the click, before the
+   browser gets to its own default handling, is what stops the toggle;
+   the icon still gets its hover/focus tooltip exactly as before, since
+   nothing here touches mouseover or focusin.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    document.addEventListener("click", function (event) {
+        var icon = event.target.closest(".info-icon");
+
+        if (icon && icon.closest("summary")) {
+            event.preventDefault();
+        }
     });
 }());
 

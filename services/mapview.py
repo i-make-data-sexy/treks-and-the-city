@@ -220,9 +220,9 @@ def apply_exclusions(places, exclude_slugs):
 
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                     show_excluded=True, has_media=False, unvisited_only=False,
-                    min_lists=1, price_level_min=None, price_level_max=None,
-                    include_free=False, source_kinds=None, only_ids=None,
-                    limit=5000):
+                    visited_only=False, min_lists=1, price_level_min=None,
+                    price_level_max=None, include_free=False,
+                    source_kinds=None, only_ids=None, limit=5000):
     """
     Returns places for the map, with everything a card needs.
 
@@ -238,6 +238,10 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         show_excluded (bool): Include places you have already dropped
         has_media (bool): Only places saved with a reel or video link
         unvisited_only (bool): Only places with no visit recorded
+        visited_only (bool): Only places with a visit recorded. Ticking
+            both this and unvisited_only is a contradiction, not a
+            special case -- it just returns nothing, same as any other
+            pair of filters that can't both be true.
         min_lists (int): Only places on at least this many lists
         price_level_min (int): Google $ tier lower bound, or None
         price_level_max (int): Google $ tier upper bound, or None
@@ -301,6 +305,9 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
 
     if unvisited_only:
         clauses.append("NOT EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)")
+
+    if visited_only:
+        clauses.append("EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)")
 
     if min_lists > 1:
         clauses.append(

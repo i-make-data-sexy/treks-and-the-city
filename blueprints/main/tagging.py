@@ -468,7 +468,7 @@ def render_map():
     # are two renderings of one filtered collection
     has_media = request.args.get("media") == "1"
     unvisited = request.args.get("unvisited") == "1"
-    hits_only = request.args.get("hits") == "1"
+    visited = request.args.get("visited") == "1"
     include_free = request.args.get("include_free") == "1"
 
     def parsed_price_bound(name):
@@ -551,8 +551,7 @@ def render_map():
     # deliberately looking at the removed pile.
     places = mapview.filtered_places(
         conn, list_slugs, tag_slugs, query, show_excluded,
-        has_media=has_media, unvisited_only=unvisited,
-        min_lists=3 if hits_only else 1,
+        has_media=has_media, unvisited_only=unvisited, visited_only=visited,
         price_level_min=price_min, price_level_max=price_max,
         include_free=include_free,
         source_kinds=source_slugs or None,
@@ -599,7 +598,7 @@ def render_map():
         show_excluded=show_excluded,
         has_media=has_media,
         unvisited=unvisited,
-        hits_only=hits_only,
+        visited=visited,
         price_min=price_min,
         price_max=price_max,
         include_free=include_free,

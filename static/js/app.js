@@ -434,11 +434,17 @@
 /* ========================================================================
    Filter panel tabs
 
-   Lists, Tags, and Other inside each filter dropdown. Pure show/hide --
-   every pane's inputs stay in the form whether visible or not, so
-   switching tabs never loses a choice made on another tab. The
-   type-to-filter box only applies to the Lists and Tags panes (Other has
-   no rows to filter), so it hides itself on that tab.
+   All, Lists, Tags, and Other/Hardcore inside each filter dropdown. All is
+   the default and shows every pane at once, sectioned off by the dotted
+   rule between them (.dropdown-section-title, styled in app.css) -- a tab
+   only narrows down from there, so picking one is never required before
+   you can see or search anything. Pure show/hide either way -- every
+   pane's inputs stay in the form whether visible or not, so switching
+   tabs never loses a choice made on another tab. The type-to-filter box
+   scans every row in the panel regardless of which panes are showing
+   (see its own section below), so it already searches across whatever
+   the current tab reveals; it only hides itself entirely on the
+   Other/Hardcore tab, which has no rows to filter.
 
    Scoped per panel: Include and Exclude both have a full set of tabs
    now, and a document-wide query drove them as if they were one.
@@ -457,19 +463,29 @@
             }
 
             var panes = panel.querySelectorAll("[data-filter-pane]");
+            var titles = panel.querySelectorAll("[data-section-title]");
             var search = panel.querySelector("[data-dropdown-search]");
 
             Array.prototype.forEach.call(tabs, function (tab) {
                 tab.addEventListener("click", function () {
                     var name = tab.getAttribute("data-filter-tab");
+                    var showAll = name === "all";
 
                     Array.prototype.forEach.call(tabs, function (other) {
                         other.classList.toggle("is-active", other === tab);
                     });
 
                     Array.prototype.forEach.call(panes, function (pane) {
-                        pane.hidden =
-                            pane.getAttribute("data-filter-pane") !== name;
+                        pane.hidden = !showAll
+                            && pane.getAttribute("data-filter-pane") !== name;
+                    });
+
+                    // The per-pane heading only earns its keep when more
+                    // than one section is on screen at once -- on a single
+                    // picked tab it would just repeat what the tab itself
+                    // already says.
+                    Array.prototype.forEach.call(titles, function (title) {
+                        title.hidden = !showAll;
                     });
 
                     if (search) {

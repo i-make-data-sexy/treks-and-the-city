@@ -13,12 +13,23 @@
    Rows carry data-count and nothing here is sorted: the sort controls at
    the foot of each panel own the order, and app.js applies the default
    (count, descending) on load. One implementation of the sort rather
-   than one here and another there. #}
+   than one here and another there.
+
+   Neither pane sits behind a "hidden" here any more -- the panel's All
+   tab is the default, so both start visible and the Lists/Tags/Hardcore
+   tabs narrow down from there (see the filter-tabs wiring in app.js).
+   The dropdown-section-title paragraph at the top of each pane only
+   shows on the All tab, where more than one section is on screen at
+   once and needs a label to say which is which. #}
 {% macro option_panes(mode, all_lists, tag_groups, available,
                       selected_lists, selected_tags, selected_exclusions) %}
 {% set out = mode == 'out' %}
 <div class="dropdown-scroll">
     <div data-filter-pane="lists">
+        {# Only shown on the All tab -- app.js hides it the moment a
+           single pane is picked, since the active tab already says
+           "Lists" at that point. #}
+        <p class="dropdown-section-title" data-section-title>Lists</p>
         {% set shown_lists = [] %}
         {% for lst in all_lists %}
         {% if available.lists.get(lst.slug) or lst.slug in selected_lists
@@ -50,7 +61,11 @@
         {% endif %}
     </div>
 
-    <div data-filter-pane="tags" hidden>
+    {# No "hidden" here -- the All tab is the default view, so every
+       pane starts visible and app.js narrows down from there rather
+       than widening out. #}
+    <div data-filter-pane="tags">
+        <p class="dropdown-section-title" data-section-title>Tags</p>
         {% set used_tags = [] %}
         {% for group in tag_groups %}{% for tag in group.tags %}
         {% if available.tags.get(tag.slug) or tag.slug in selected_tags

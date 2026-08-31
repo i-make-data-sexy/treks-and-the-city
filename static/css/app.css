@@ -153,16 +153,16 @@ a {
     transform: translateY(-50%);
     display: flex;
     align-items: center;
-    gap: 2px;
+    /* gap: 2px; */
 }
 
 .search-mode {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 30px;
+    /* min-width: 30px; */
     height: 30px;
-    padding: 0 6px;
+    padding: 0 4px;
     border-radius: var(--radius-sm);
     cursor: pointer;
     font-size: 13px;
@@ -218,7 +218,7 @@ a {
 .search-clear {
     position: absolute;
     top: 50%;
-    right: 110px;
+    right: 75px;
     transform: translateY(-50%);
     width: 28px;
     height: 28px;
@@ -2433,6 +2433,29 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     overflow-y: auto;
     margin: 0 -4px;
     padding: 0 4px;
+}
+
+/* On the All tab, Lists/Tags/Other all sit in the scroll area at once.
+   Rather than styling the boundary on the heading, the rule lands on
+   whichever pane comes after another VISIBLE one -- so a single picked
+   tab (only one pane ever unhidden) never grows a stray rule above it,
+   and the panes compose correctly no matter how many end up shown. */
+[data-filter-pane]:not([hidden]) ~ [data-filter-pane]:not([hidden]) {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: var(--rule);
+}
+
+/* One per pane, naming the section (Lists / Tags / Hardcore or Other).
+   Only shown on the All tab -- see the filter-tabs wiring in app.js --
+   since a single picked tab already says which section this is. */
+.dropdown-section-title {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-navy);
 }
 
 .dropdown-group {

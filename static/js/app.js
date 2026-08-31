@@ -1705,10 +1705,14 @@
         var bulk = event.target.closest("[data-bulk]");
         if (bulk) {
             var excluded = bulk.getAttribute("data-bulk") === "1";
-            var ids = Array.prototype.map.call(
-                view.querySelectorAll(".place-card"),
-                function (el) { return parseInt(el.getAttribute("data-place-id"), 10); }
-            );
+            // Every pin on the map, not just the cards currently listed
+            // below it. A removed place still has a pin (see Polygon
+            // select) but, by default, no card -- so scoping to cards
+            // left "Undo selection" with nothing to reach and made it
+            // a no-op.
+            var ids = Object.keys(markers).map(function (id) {
+                return parseInt(id, 10);
+            });
             save(ids, excluded);
         }
     });

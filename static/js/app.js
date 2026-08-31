@@ -1608,27 +1608,28 @@
 /* ========================================================================
    The basemap
 
-   Esri's Light Gray Canvas rather than standard OpenStreetMap. The OSM
-   default paints its own palette -- green parks, yellow roads, blue
-   water -- and on a screen whose whole point is where the navy pins are,
-   that palette was the loudest thing on the page and the pins had to
-   fight it. This is a near-silent gray substrate that leaves the colour
-   to us.
+   Esri's World Topo Map rather than standard OpenStreetMap or the old
+   Light Gray Canvas. OSM's default palette -- green parks, yellow roads,
+   blue water -- was the loudest thing on the page and fought the navy
+   pins for attention, so this app switched to a near-silent gray canvas
+   with no colour of its own. That erased water and parks entirely, which
+   is its own kind of loss on a map of city neighbourhoods. Topo Map is
+   the middle ground: earth-toned land, green parks, blue water, but no
+   yellow highways or building fills, so it stays calmer than plain OSM
+   while giving the geography back its colour.
 
-   Two layers, because Esri ships the canvas without labels and the place
-   names as a separate overlay. That is the useful part of the design:
-   the labels sit ABOVE the pins' tile layer but below the pins
-   themselves, so a street name never disappears under the map and never
-   covers a marker.
+   One layer, not two -- Topo Map ships its labels baked into the same
+   tiles as the land colour, unlike the old Light Gray Canvas, which
+   shipped the canvas and the place names as separate products.
 
-   CARTO Positron is the other well-known light basemap and was the first
-   choice here, but it now stamps every tile "API KEY REQUIRED" unless
-   you register. Esri's is free, needs no key, and asks only for the
-   attribution below.
+   CARTO Positron is the other well-known light basemap with muted green
+   parks and blue water, and was tried here first, but it now stamps
+   every tile "API KEY REQUIRED" unless you register. Esri's is free,
+   needs no key, and asks only for the attribution below.
    ======================================================================== */
 
 function addBaseTiles(map) {
-    // The URLs are written out rather than built from a shared prefix
+    // The URL is written out rather than built from a shared prefix
     // constant: the two maps that call this are inside IIFEs that run
     // earlier in this file than a top-level var assignment does, so the
     // prefix would still be undefined by the time they asked for tiles.
@@ -1636,19 +1637,15 @@ function addBaseTiles(map) {
     //
     // Esri orders its tile path z/y/x, not the z/x/y almost everything
     // else uses. Swapping them silently serves the wrong part of the world.
-    L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
-        + "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+    return L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/"
+        + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
         {
             maxZoom: 16,
-            attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ"
+            attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, "
+                + "FAO, NOAA, USGS, &copy; OpenStreetMap contributors, "
+                + "and the GIS User Community"
         }
-    ).addTo(map);
-
-    return L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
-        + "World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-        {maxZoom: 16, pane: "shadowPane"}
     ).addTo(map);
 }
 

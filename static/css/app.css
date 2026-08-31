@@ -2253,12 +2253,13 @@ kbd {
     line-height: 1;
     color: var(--color-gold);
     font-variant-numeric: tabular-nums;
-    /* align-items: center on .map-counts-plaque centers the two boxes,
-       but Playfair's numerals sit high in their own box, so a
-       box-center still reads visually high next to the meta stack.
-       This nudges the ink itself down without disturbing either box's
-       layout, or the two-column gap between them. */
-    transform: translateY(4px);
+    /* align-items: center on .map-counts-plaque centers the number
+       against the whole three-line meta stack (divider + label +
+       sub); Annie wants it centered on the LISTINGS line specifically,
+       with "along this trek" hanging below both as its own trailing
+       caption. -3px is the measured gap between the number's and the
+       label's box centers at this font size/weight -- not eyeballed. */
+    transform: translateY(-3px);
 }
 
 .map-counts-meta {

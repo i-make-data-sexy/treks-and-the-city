@@ -2392,6 +2392,12 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    moves the text around it, since relative positioning is computed
    after the normal inline flow.
 
+   The lift is a whole pixel (-4px), not an em value -- "-0.5em" against
+   this element's own 9px font-size resolved to -4.5px, a half-pixel
+   offset that put the circle's border on a sub-pixel line and rendered
+   it visibly blurry. A round number keeps the circle on a crisp pixel
+   boundary.
+
    Rest color matches body text exactly; hover/focus turns gold, both
    the glyph and the border, the same accent every other active control
    in this dropdown already uses. This is the pattern to reach for
@@ -2404,7 +2410,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     justify-content: center;
     flex: 0 0 auto;
     position: relative;
-    top: -0.5em;
+    top: -4px;
     width: 13px;
     height: 13px;
     margin-left: -3px;

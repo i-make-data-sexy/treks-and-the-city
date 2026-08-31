@@ -1611,12 +1611,19 @@
                     console.log("[map] Include selected (isolate) clicked -- "
                         + "including", insideIds.length, "inside,",
                         "excluding", outsideIds.length, "outside");
+                    // Captured before closePopup() below, which triggers
+                    // resetDraw() and clears shape out from under us.
+                    var bounds = shape.getBounds();
                     // Order matters only for how quickly each half's
                     // optimistic UI update lands, not for correctness --
                     // both fire as their own save() call either way.
                     save(insideIds, false);
                     save(outsideIds, true);
                     map.closePopup();
+                    // Isolating to an area is exactly the moment the map
+                    // should stop showing wherever it happened to be
+                    // sitting before and frame the area you just kept.
+                    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
                 });
                 decideGroup.appendChild(includeButton);
             }

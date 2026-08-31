@@ -1759,6 +1759,18 @@
         if (toggleButton) {
             toggleButton.classList.toggle("is-active", on);
             toggleButton.setAttribute("aria-pressed", on ? "true" : "false");
+
+            // One button, recycled rather than a second one appearing
+            // alongside it -- its own label says what clicking it does
+            // next, so "Select area" flips to "Clear selection" the
+            // moment there's something a second click would clear.
+            var label = toggleButton.querySelector(".map-draw-toggle-label");
+            if (label) {
+                label.textContent = on ? "Clear selection" : "Select area";
+            }
+            toggleButton.setAttribute("data-tip", on
+                ? "Clears the shape you're drawing (or the last one you closed) and turns this off."
+                : "Draw a shape on the map to include or exclude everything inside it.");
         }
 
         map.closePopup();
@@ -1791,7 +1803,8 @@
                 toggleButton.setAttribute("data-tip",
                     "Draw a shape on the map to include or exclude "
                     + "everything inside it.");
-                toggleButton.innerHTML = LASSO_ICON + "<span>Select area</span>";
+                toggleButton.innerHTML = LASSO_ICON
+                    + '<span class="map-draw-toggle-label">Select area</span>';
 
                 hintEl = L.DomUtil.create("p", "map-draw-hint", container);
                 hintEl.hidden = true;

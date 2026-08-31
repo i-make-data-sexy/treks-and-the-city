@@ -129,7 +129,7 @@
                    one, it doesn't disappear), which is what was pushing
                    the icon away from the word before it. #}
                 <summary>
-                    <span class="filter-name">Include</span><button type="button" class="info-icon" data-tip="There are lots of filters for you to choose from. Listings must match all requirements you select here so don't get crazy. &#129322;" aria-label="What Include does">i</button>
+                    <span class="filter-name">Include<button type="button" class="info-icon" data-tip="There are lots of filters for you to choose from. Listings must match all requirements you select here so don't get crazy. &#129322;" aria-label="What Include does">i</button></span>
                     <span class="filter-count" data-chip-count="in" hidden></span>
                 </summary>
 
@@ -280,7 +280,7 @@
             <details class="filter-dropdown" data-filter-dropdown
                      {{ 'open' if request.args.get('open') == 'out' else '' }}>
                 <summary>
-                    <span class="filter-name">Exclude</span><button type="button" class="info-icon" data-tip="This filter removes listings from view. It's applied after the include filter as more of a veto than a vote by taking the listings that survived and filtering it further using the requirements you select here." aria-label="What Exclude does">i</button>
+                    <span class="filter-name">Exclude<button type="button" class="info-icon" data-tip="This filter removes listings from view. It's applied after the include filter as more of a veto than a vote by taking the listings that survived and filtering it further using the requirements you select here." aria-label="What Exclude does">i</button></span>
                     <span class="filter-count" data-chip-count="out" hidden></span>
                 </summary>
 

@@ -2378,60 +2378,37 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    something is ticked, so an untouched control is just its name. */
 .filter-name { font-weight: var(--font-weight-bold); }
 
-/* The house info-icon -- ported from the /model-safety style used
-   elsewhere in Annie's apps, landed here with this app's own colors: a
-   button (not a span, so it stays keyboard-focusable and never reads as
-   a decorative glyph), a hairline border rather than a shadow, sitting
-   right up against the word before it and lifted into a true
-   superscript.
-
-   "vertical-align: super" only affects inline/inline-block boxes, and
-   this needs flex for the "i" to center inside the circle regardless of
-   border width, so the lift is done with position:relative + a negative
-   top instead -- same visual effect, works with flex. That shift never
-   moves the text around it, since relative positioning is computed
-   after the normal inline flow.
-
-   The lift is a whole pixel (-4px), not an em value -- "-0.5em" against
-   this element's own 9px font-size resolved to -4.5px, a half-pixel
-   offset that put the circle's border on a sub-pixel line and rendered
-   it visibly blurry. A round number keeps the circle on a crisp pixel
-   boundary.
-
-   Rest color matches body text exactly; hover/focus turns gold, both
-   the glyph and the border, the same accent every other active control
-   in this dropdown already uses. This is the pattern to reach for
+/* The house info-icon. No box: no border, no background, no fixed
+   width/height, no manual position offset to fight sub-pixel rendering
+   -- every one of those was its own round of fiddling. It's a plain "i"
+   riding the text as an ordinary superscript character, in the same
+   font and the same color as the word before it, so the browser renders
+   it exactly as crisply as it renders that word -- because it IS that
+   same text rendering, not a hand-built shape. Hover/focus turns gold,
+   the same accent every other active control in this dropdown uses.
+   Still a <button>, not a span, so it stays keyboard-focusable and
+   never reads as a decorative glyph. This is the pattern to reach for
    anywhere else in the app a tooltip needs its own dedicated trigger
    rather than riding on an element that already does something else on
    click. */
 .info-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    position: relative;
-    top: -4px;
-    width: 13px;
-    height: 13px;
-    margin-left: -3px;
-    padding: 0;
-    border: 2px solid var(--color-border);
-    border-radius: 50%;
-    background: var(--color-surface);
-    color: var(--color-text);
+    display: inline;
+    vertical-align: super;
+    font-size: 0.7em;
     font-family: inherit;
-    font-size: 9px;
-    font-weight: var(--font-weight-bold);
-    font-style: normal;
-    line-height: 1;
+    font-weight: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0 0 0 2px;
     cursor: help;
-    transition: color .15s ease, border-color .15s ease;
+    transition: color .15s ease;
 }
 
 .info-icon:hover,
 .info-icon:focus-visible {
     color: var(--color-gold);
-    border-color: var(--color-gold);
 }
 
 .filter-count {

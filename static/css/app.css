@@ -2378,37 +2378,54 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    something is ticked, so an untouched control is just its name. */
 .filter-name { font-weight: var(--font-weight-bold); }
 
-/* The house info-icon. No box: no border, no background, no fixed
-   width/height, no manual position offset to fight sub-pixel rendering
-   -- every one of those was its own round of fiddling. It's a plain "i"
-   riding the text as an ordinary superscript character, in the same
-   font and the same color as the word before it, so the browser renders
-   it exactly as crisply as it renders that word -- because it IS that
-   same text rendering, not a hand-built shape. Hover/focus turns gold,
-   the same accent every other active control in this dropdown uses.
-   Still a <button>, not a span, so it stays keyboard-focusable and
-   never reads as a decorative glyph. This is the pattern to reach for
-   anywhere else in the app a tooltip needs its own dedicated trigger
-   rather than riding on an element that already does something else on
-   click. */
+/* The house info-icon, ported field-for-field from the /model-safety
+   reference: a small italic serif "i" in a muted circle, lifted to a
+   true superscript. --sm-muted there maps to --color-text-muted here;
+   everything else (size, border, font, weight, style, line-height) is
+   copied as given, not reinterpreted.
+
+   vertical-align only works because the icon is nested inside
+   .filter-name rather than sitting as a direct child of <summary> --
+   <summary> is display:inline-flex, which blockifies its own direct
+   children (flex items aren't inline-level boxes, so vertical-align on
+   one does nothing); one level deeper, inside .filter-name's own
+   ordinary inline content, the icon is a normal inline-level box again
+   and vertical-align works exactly as the reference expects.
+
+   Hover/focus turns it gold, the same accent every other active control
+   in this dropdown uses -- the one addition on top of the reference,
+   not a deviation from it. Still a <button>, not a span, so it stays
+   keyboard-focusable and never reads as a decorative glyph. This is the
+   pattern to reach for anywhere else in the app a tooltip needs its own
+   dedicated trigger rather than riding on an element that already does
+   something else on click. */
 .info-icon {
-    display: inline;
-    vertical-align: super;
-    font-size: 0.7em;
-    font-family: inherit;
-    font-weight: inherit;
-    color: inherit;
-    background: none;
-    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 15px;
+    height: 15px;
+    margin-left: 2px;
     padding: 0;
-    margin: 0 0 0 2px;
+    border: 1px solid var(--color-text-muted);
+    border-radius: 50%;
+    background: none;
+    color: var(--color-text-muted);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 10px;
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: super;
     cursor: help;
-    transition: color .15s ease;
+    transition: color .15s ease, border-color .15s ease;
 }
 
 .info-icon:hover,
 .info-icon:focus-visible {
     color: var(--color-gold);
+    border-color: var(--color-gold);
 }
 
 .filter-count {

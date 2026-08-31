@@ -2038,6 +2038,14 @@ kbd {
     color: var(--color-text);
 }
 
+/* Explains why only one of Exclude/Include showed up, rather than
+   leaving the missing button unexplained */
+.polygon-popup-note {
+    margin: -4px 0 10px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
 /* Row 2: Cancel alone on the left, Exclude/Include paired on the right
    -- the one way out kept visually apart from the two decisions. */
 .polygon-popup-actions {

@@ -1460,9 +1460,12 @@
         return inside;
     }
 
-    function openSelectionPopup(ids) {
+    function openSelectionPopup(ids, excludedCount) {
         var count = ids.length;
-        console.log("[map] polygon popup opened with", count, "ids:", ids);
+        var includedCount = count - excludedCount;
+        console.log("[map] polygon popup opened with", count, "ids"
+            + " (" + includedCount + " currently included, "
+            + excludedCount + " currently removed):", ids);
         var body = document.createElement("div");
         body.className = "polygon-popup";
 
@@ -1472,6 +1475,23 @@
             ? count + " place" + (count === 1 ? "" : "s") + " in this area."
             : "No places in this area.";
         body.appendChild(countLine);
+
+        // If every caught place is already on the same side, the other
+        // button would only ever be a no-op -- Include selected on an
+        // all-included catch, or Exclude selected on an all-removed one
+        // (only possible in the Review removed view, since a removed
+        // place has no pin anywhere else). Rather than ship a button
+        // that silently does nothing when clicked, as happened here,
+        // only offer the one that can actually change something, with a
+        // line explaining why the other isn't there.
+        if (count && (includedCount === 0 || excludedCount === 0)) {
+            var note = document.createElement("p");
+            note.className = "polygon-popup-note";
+            note.textContent = excludedCount === 0
+                ? "All already included -- nothing to put back."
+                : "All already removed -- nothing to take out.";
+            body.appendChild(note);
+        }
 
         // Row 2: Cancel sits alone on the left; Exclude and Include pair
         // up on the right, so the two decisions read as a single group
@@ -1487,32 +1507,36 @@
         cancelButton.addEventListener("click", function () { map.closePopup(); });
         actions.appendChild(cancelButton);
 
-        if (count) {
+        if (includedCount > 0 || excludedCount > 0) {
             var decideGroup = document.createElement("div");
             decideGroup.className = "polygon-popup-decide";
             actions.appendChild(decideGroup);
 
-            var excludeButton = document.createElement("button");
-            excludeButton.type = "button";
-            excludeButton.className = "action is-danger-outline";
-            excludeButton.textContent = "Exclude selected";
-            excludeButton.addEventListener("click", function () {
-                console.log("[map] Exclude selected clicked, ids:", ids);
-                save(ids, true);
-                map.closePopup();
-            });
-            decideGroup.appendChild(excludeButton);
+            if (includedCount > 0) {
+                var excludeButton = document.createElement("button");
+                excludeButton.type = "button";
+                excludeButton.className = "action is-danger-outline";
+                excludeButton.textContent = "Exclude selected";
+                excludeButton.addEventListener("click", function () {
+                    console.log("[map] Exclude selected clicked, ids:", ids);
+                    save(ids, true);
+                    map.closePopup();
+                });
+                decideGroup.appendChild(excludeButton);
+            }
 
-            var includeButton = document.createElement("button");
-            includeButton.type = "button";
-            includeButton.className = "action primary";
-            includeButton.textContent = "Include selected";
-            includeButton.addEventListener("click", function () {
-                console.log("[map] Include selected clicked, ids:", ids);
-                save(ids, false);
-                map.closePopup();
-            });
-            decideGroup.appendChild(includeButton);
+            if (excludedCount > 0) {
+                var includeButton = document.createElement("button");
+                includeButton.type = "button";
+                includeButton.className = "action primary";
+                includeButton.textContent = "Include selected";
+                includeButton.addEventListener("click", function () {
+                    console.log("[map] Include selected clicked, ids:", ids);
+                    save(ids, false);
+                    map.closePopup();
+                });
+                decideGroup.appendChild(includeButton);
+            }
         }
 
         L.popup({
@@ -1550,6 +1574,7 @@
         var ringPoints = ring.map(function (ll) { return map.latLngToLayerPoint(ll); });
         var selectedIds = [];
         var outsideIds = [];
+        var selectedExcludedCount = 0;
 
         // Every marker gets a style pass here, not just the ones caught
         // -- highlighted inside the shape, faded outside it, so the
@@ -1560,6 +1585,9 @@
             var p = map.latLngToLayerPoint(entry.marker.getLatLng());
             if (pointInPolygon(p, ringPoints)) {
                 selectedIds.push(parseInt(id, 10));
+                if (entry.excluded) {
+                    selectedExcludedCount += 1;
+                }
                 entry.marker.setStyle(styleFor(entry.excluded, true));
             } else {
                 outsideIds.push(parseInt(id, 10));
@@ -1572,7 +1600,9 @@
 
         console.log("[map] closeShape(): " + Object.keys(markers).length
             + " total markers on the page, " + selectedIds.length
-            + " caught inside the shape, " + outsideIds.length + " outside.");
+            + " caught inside the shape (" + selectedExcludedCount
+            + " of those already removed), " + outsideIds.length
+            + " outside.");
 
         // The "click the first point to finish" hint no longer applies
         // once there's nothing left to finish; the popup's own count
@@ -1581,7 +1611,7 @@
             hintEl.hidden = true;
         }
 
-        openSelectionPopup(selectedIds);
+        openSelectionPopup(selectedIds, selectedExcludedCount);
     }
 
     // Undoes everything a shape left behind -- its rubber band, its

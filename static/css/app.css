@@ -2046,24 +2046,14 @@ kbd {
     color: var(--color-text-muted);
 }
 
-/* Row 2: Cancel alone on the left, Exclude/Include paired on the right
-   -- the one way out kept visually apart from the two decisions. */
+/* Whichever of Exclude/Include applies, right-aligned under the count
+   -- no Cancel button here, the popup's own close (X) covers that. */
 .polygon-popup-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-}
-
-/* The "No places in this area" state has only a lone Close button --
-   space-between would otherwise strand it at the left edge. */
-.polygon-popup-actions.is-empty { justify-content: center; }
-
-.polygon-popup-decide {
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
 }
 
 .polygon-popup-actions .action {

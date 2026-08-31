@@ -1306,20 +1306,16 @@
     }
 
     function recount() {
-        var cards = view.querySelectorAll(".place-card[data-has-pin]");
+        // Every card, pinned or not, minus whatever's greyed out as
+        // removed -- matches the server-side showing_count in map.html.
+        var total = view.querySelectorAll(".place-card").length;
         var out = view.querySelectorAll(".place-card.is-out").length;
-        var drawn = 0;
+        var showing = total - out;
 
-        Array.prototype.forEach.call(cards, function (card) {
-            if (!card.classList.contains("is-out")) {
-                drawn += 1;
-            }
-        });
-
-        var inEl = view.querySelector("[data-in]");
-        var outEl = view.querySelector("[data-out]");
-        if (inEl) { inEl.textContent = drawn; }
-        if (outEl) { outEl.textContent = out; }
+        var showingEl = view.querySelector("[data-showing-count]");
+        if (showingEl) {
+            showingEl.textContent = showing + " listing" + (showing === 1 ? "" : "s");
+        }
     }
 
     function save(ids, excluded) {
@@ -1567,24 +1563,14 @@
             body.appendChild(isolateNote);
         }
 
-        // Row 2: Cancel sits alone on the left; Exclude and Include pair
-        // up on the right, so the two decisions read as a single group
-        // apart from the one way out.
-        var actions = document.createElement("div");
-        actions.className = "polygon-popup-actions" + (count ? "" : " is-empty");
-        body.appendChild(actions);
-
-        var cancelButton = document.createElement("button");
-        cancelButton.type = "button";
-        cancelButton.className = "action";
-        cancelButton.textContent = count ? "Cancel" : "Close";
-        cancelButton.addEventListener("click", function () { map.closePopup(); });
-        actions.appendChild(cancelButton);
-
+        // No Cancel button -- the popup's own close (X) already covers
+        // that, and a second, redundant way to dismiss it just added
+        // clutter. Whatever's offered here (only ever a real decision,
+        // per canExclude/canIsolate above) sits right-aligned on its own.
         if (canExclude || canIsolate) {
-            var decideGroup = document.createElement("div");
-            decideGroup.className = "polygon-popup-decide";
-            actions.appendChild(decideGroup);
+            var actions = document.createElement("div");
+            actions.className = "polygon-popup-actions";
+            body.appendChild(actions);
 
             if (canExclude) {
                 var excludeButton = document.createElement("button");
@@ -1597,7 +1583,7 @@
                     save(insideIds, true);
                     map.closePopup();
                 });
-                decideGroup.appendChild(excludeButton);
+                actions.appendChild(excludeButton);
             }
 
             if (canIsolate) {
@@ -1625,7 +1611,7 @@
                     // sitting before and frame the area you just kept.
                     map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
                 });
-                decideGroup.appendChild(includeButton);
+                actions.appendChild(includeButton);
             }
         }
 

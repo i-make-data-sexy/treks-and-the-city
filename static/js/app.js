@@ -1105,6 +1105,7 @@
     var rubberBand = null;
     var shape = null;
     var activeSelection = null;
+    var dimmedOutside = null;
     var isPressed = false;
     var isDraggingPath = false;
     var pressStart = null;
@@ -1131,6 +1132,21 @@
             color: excluded ? OUT_COLOR : IN_COLOR,
             fillColor: excluded ? OUT_COLOR : IN_COLOR,
             fillOpacity: excluded ? 0.25 : 0.65
+        };
+    }
+
+    // A third pin state, on top of in/out and focused: faded almost all
+    // the way out, for whatever a closed polygon did NOT catch. Keeps
+    // its own in/out colour underneath so the fade reads as "outside
+    // the shape" rather than overwriting what the pin already meant.
+    function dimStyle(excluded) {
+        return {
+            radius: 7,
+            weight: 2,
+            color: excluded ? OUT_COLOR : IN_COLOR,
+            fillColor: excluded ? OUT_COLOR : IN_COLOR,
+            fillOpacity: 0.12,
+            opacity: 0.25
         };
     }
 
@@ -1339,16 +1355,17 @@
         }
     }
 
-    // Grows and thickens once the shape has enough points to close, so
-    // the click target that finishes the polygon reads as different
-    // from an ordinary vertex.
+    // Grows a little once the shape has enough points to close, so the
+    // click target that finishes the polygon reads as different from
+    // its own resting state. Kept small either way -- this is a click
+    // target, not a landmark.
     function refreshFirstVertexStyle() {
         if (!vertexMarkers.length) {
             return;
         }
         var closable = vertices.length >= 3;
         vertexMarkers[0].setStyle({
-            radius: closable ? 8 : 6,
+            radius: closable ? 6 : 4,
             weight: closable ? 3 : 2
         });
     }
@@ -1364,15 +1381,21 @@
     function addVertex(latlng) {
         vertices.push(latlng);
 
-        var isFirst = vertices.length === 1;
-        var handle = L.circleMarker(latlng, {
-            radius: isFirst ? 6 : 4,
-            weight: 2,
-            color: GOLD,
-            fillColor: GOLD,
-            fillOpacity: 1
-        }).addTo(map);
-        vertexMarkers.push(handle);
+        // Only the first vertex gets a node -- it doubles as the "click
+        // here to close" target (see refreshFirstVertexStyle). Every
+        // later vertex is just a bend in the line; a dot at each one
+        // clutters a multi-point shape without showing anything the
+        // line doesn't already.
+        if (vertices.length === 1) {
+            var handle = L.circleMarker(latlng, {
+                radius: 4,
+                weight: 2,
+                color: GOLD,
+                fillColor: GOLD,
+                fillOpacity: 1
+            }).addTo(map);
+            vertexMarkers.push(handle);
+        }
 
         refreshFirstVertexStyle();
         updateRubberBand();
@@ -1485,17 +1508,26 @@
 
         var ringPoints = ring.map(function (ll) { return map.latLngToLayerPoint(ll); });
         var selectedIds = [];
+        var outsideIds = [];
 
+        // Every marker gets a style pass here, not just the ones caught
+        // -- highlighted inside the shape, faded outside it, so the
+        // selection reads at a glance instead of by hunting for which
+        // pins grew slightly.
         Object.keys(markers).forEach(function (id) {
             var entry = markers[id];
             var p = map.latLngToLayerPoint(entry.marker.getLatLng());
             if (pointInPolygon(p, ringPoints)) {
                 selectedIds.push(parseInt(id, 10));
                 entry.marker.setStyle(styleFor(entry.excluded, true));
+            } else {
+                outsideIds.push(parseInt(id, 10));
+                entry.marker.setStyle(dimStyle(entry.excluded));
             }
         });
 
         activeSelection = selectedIds;
+        dimmedOutside = outsideIds;
 
         // The "click the first point to finish" hint no longer applies
         // once there's nothing left to finish; the popup's own count
@@ -1531,6 +1563,16 @@
                 }
             });
             activeSelection = null;
+        }
+
+        if (dimmedOutside) {
+            dimmedOutside.forEach(function (id) {
+                var entry = markers[id];
+                if (entry) {
+                    entry.marker.setStyle(styleFor(entry.excluded, false));
+                }
+            });
+            dimmedOutside = null;
         }
 
         if (drawing) {

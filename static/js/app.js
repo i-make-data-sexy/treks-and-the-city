@@ -1427,10 +1427,9 @@
             // hidden excluded input always has to hold the OPPOSITE of
             // the place's current state (remove when included, restore
             // when excluded), so a bulk action that changes this place
-            // client-side -- "Exclude all shown", a polygon selection --
-            // has to keep the form in sync here, or a stale value would
-            // submit the wrong direction the next time this card's icon
-            // is clicked.
+            // client-side -- a polygon selection, say -- has to keep the
+            // form in sync here, or a stale value would submit the wrong
+            // direction the next time this card's icon is clicked.
             var form = card.querySelector("[data-toggle-place]");
             if (form) {
                 var excludedInput = form.querySelector('input[name="excluded"]');
@@ -1581,18 +1580,16 @@
         });
     }
 
-    // Undo selection's other half: puts back every place matching the
-    // filters in the URL right now, regardless of whether this page
-    // ever loaded a marker or card for it -- a removed place has
-    // neither by default, so save() (which only ever touches ids the
-    // client already knows about) can't reach it. This asks the server
-    // instead, then reloads, since the places it restores may be
-    // entirely new to this page and there's nothing in the DOM to patch
-    // them into.
-    // Shared by the Undo selection button below the map and the map's
-    // own Clear selection button (once it's showing that, i.e. once a
-    // polygon-select decision has landed) -- one restore-everything-
-    // matching-filters call, reused rather than rebuilt per caller.
+    // Puts back every place matching the filters in the URL right now,
+    // regardless of whether this page ever loaded a marker or card for
+    // it -- a removed place has neither by default, so save() (which
+    // only ever touches ids the client already knows about) can't reach
+    // it. This asks the server instead, then reloads, since the places
+    // it restores may be entirely new to this page and there's nothing
+    // in the DOM to patch them into.
+    // The map's own Clear selection button calls this once it's showing
+    // that (i.e. once a polygon-select decision has landed), undoing
+    // whatever Exclude/Include selected just did.
     function restoreFiltered(button) {
         console.log("[map] restoreFiltered() called -- restoring everything"
             + " matching the current filters:", window.location.search);
@@ -2066,10 +2063,10 @@
                     if (decided) {
                         // "Clear selection" here means undo what
                         // Exclude/Include just did to the database, not
-                        // just reset the drawing UI -- the exact same
-                        // restore-everything-matching-filters call the
-                        // Undo selection button below the map already
-                        // does correctly, reused rather than rebuilt.
+                        // just reset the drawing UI -- see
+                        // restoreFiltered() above for why that has to be
+                        // a real server round trip rather than a client-
+                        // side patch.
                         console.log("[map] Clear selection clicked after a"
                             + " decision -- restoring via restoreFiltered()");
                         restoreFiltered(toggleButton);
@@ -2179,28 +2176,12 @@
             return;
         }
 
-        var bulk = event.target.closest("[data-bulk]");
-        if (bulk) {
-            var excluded = bulk.getAttribute("data-bulk") === "1";
-
-            if (!excluded) {
-                // Undo selection needs to reach places this page never
-                // sent a marker for at all -- a removed place has none,
-                // by design (see Polygon select) -- so it can't be
-                // answered from markers the way Exclude all shown can.
-                // It's a real question against the database instead.
-                restoreFiltered(bulk);
-                return;
-            }
-
-            // Exclude all shown: every pin currently on the map is, by
-            // definition, currently included, so this only ever needs
-            // to reach what's already loaded.
-            var ids = Object.keys(markers).map(function (id) {
-                return parseInt(id, 10);
-            });
-            save(ids, excluded);
-        }
+        // The "Undo selection" / "Exclude all shown" buttons below the
+        // map that used to live here are gone -- Select area's own
+        // toggle button covers the same "undo what I just did" ground
+        // (see restoreFiltered() and its "Clear selection" caller
+        // above), and a broad "exclude everything currently showing"
+        // action with no confirm step was too easy to hit by accident.
     });
 }());
 

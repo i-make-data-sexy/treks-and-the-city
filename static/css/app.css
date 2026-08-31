@@ -2739,9 +2739,16 @@ main.wrap { padding-top: 18px; }
    ================================================ */
 
 .clamp-block:not(.is-open) .clamp-text {
+    /* The -webkit- trio is what every browser actually clamps on today.
+       line-clamp is the standard property that replaces it, declared
+       after so it wins wherever it lands, and it is what stops a linter
+       flagging the prefixed one as unaccompanied. The prefixed
+       declarations stay until the standard one is the one being
+       honoured, since dropping them now would un-clamp every note. */
     display: -webkit-box;
-    -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     overflow: hidden;
 }
 

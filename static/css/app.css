@@ -18,9 +18,7 @@ body {
     line-height: var(--line-height-normal);
     color: var(--color-text);
 
-    /* Cream is the page ground; white cards and the white header sit on
-       top of it, so the app reads warm rather than clinical gray. */
-    background: var(--color-cream);
+    background: var(--color-surface-sunken);
     padding-bottom: calc(72px + var(--safe-bottom));
     -webkit-text-size-adjust: 100%;
 }
@@ -560,17 +558,22 @@ a {
     margin: 10px 0;
 }
 
-/* Borderless tinted pills. The border stays in the box (transparent,
-   1px) so the dashed "unconfirmed" variants further down can restore a
-   visible one without the badge changing size next to its siblings.
+/* Borderless pills. The border stays in the box (transparent, 1px) so
+   the dashed "unconfirmed" variants further down can restore a visible
+   one without the badge changing size next to its siblings.
 
-   Every tinted variant below mixes its role colour into --color-surface
-   rather than laying a translucent fill over whatever is behind it, so a
-   pill looks the same inside a white card as it does sitting on the
-   cream page ground -- and its text contrast is the same in both places.
-   The rgba() line above each color-mix() is the pre-color-mix() fallback
-   (the same tint over white), kept for the same reason as the one on
-   .remove-button::before further down. */
+   A badge that carries a role -- a list, a tag, a source, a confirmed
+   fact -- wears that role at full strength with white text, so the badge
+   row reads as colour at a glance. The soft tints these used to wear
+   were legible but too quiet to do that job.
+
+   Gold is the one role that cannot take white text (2.2:1, unreadable),
+   so gold pills carry navy instead, at 5.7:1. That is already how
+   .chip.is-active-source and .nav-badge.is-warm behave.
+
+   A badge with no role -- a plain fact, a price, a rating, a "no" -- is
+   deliberately left on the neutral fill below. Colour on this row means
+   something, so spending it on every chip would spend it on nothing. */
 .badge {
     font-size: 12px;
     font-weight: var(--font-weight-bold);
@@ -588,24 +591,21 @@ a {
 .badge.list {
     /* Brick for lists, violet for tags, gold for sources -- and no
        navy, since the titles already own it */
-    background: rgba(193, 68, 14, 0.09);
-    background: color-mix(in srgb, var(--color-brick) 9%, var(--color-surface));
-    color: var(--color-brick);
+    background: var(--color-brick);
+    color: #fff;
 }
 
 /* .badge.media doubles as a "worth checking" flag on a weak match
    (list_detail.html), which is why source styling lives on its own
    .source class instead of going on .badge.media directly. */
 .badge.media {
-    background: rgba(233, 162, 59, 0.14);
-    background: color-mix(in srgb, var(--color-gold) 14%, var(--color-surface));
-    color: var(--color-gold-shade-40);
+    background: var(--color-gold);
+    color: var(--color-navy);
 }
 
 .badge.visited {
-    background: rgba(97, 61, 143, 0.14);
-    background: color-mix(in srgb, var(--color-violet) 14%, var(--color-surface));
-    color: var(--color-violet);
+    background: var(--color-violet);
+    color: #fff;
 }
 
 /* ========================================================================
@@ -641,30 +641,28 @@ a {
     transition: background-color .15s ease, color .15s ease;
 }
 
-/* The active facet wears its own chips' colors -- brick for lists,
-   violet for tags, gold for sources -- so the toggle and the row it
-   reveals read as one thing. The neutral rule is only the fallback. */
+/* The active facet wears its own chips' colors at the same strength the
+   badges do -- brick for lists, violet for tags, gold for sources -- so
+   the toggle and the row it reveals read as one thing. The neutral rule
+   is only the fallback. */
 .facet-btn.is-active {
     background: var(--color-surface-sunken);
     color: var(--color-text);
 }
 
 .facet-btn[data-facet-btn="list"].is-active {
-    background: rgba(193, 68, 14, 0.09);
-    background: color-mix(in srgb, var(--color-brick) 9%, var(--color-surface));
-    color: var(--color-brick);
+    background: var(--color-brick);
+    color: #fff;
 }
 
 .facet-btn[data-facet-btn="tag"].is-active {
-    background: rgba(97, 61, 143, 0.12);
-    background: color-mix(in srgb, var(--color-violet) 12%, var(--color-surface));
-    color: var(--color-violet);
+    background: var(--color-violet);
+    color: #fff;
 }
 
 .facet-btn[data-facet-btn="source"].is-active {
-    background: rgba(233, 162, 59, 0.14);
-    background: color-mix(in srgb, var(--color-gold) 14%, var(--color-surface));
-    color: var(--color-gold-shade-40);
+    background: var(--color-gold);
+    color: var(--color-navy);
 }
 
 [data-badges][data-facet="list"] .facet-tag,
@@ -677,40 +675,26 @@ a {
 }
 
 /* The chips are links now: to a filtered search from a listing page,
-   or toggling the filter in place on the search and map screens. The
-   hover deepens each chip's own tint rather than introducing a new
-   color. */
+   or toggling the filter in place on the search and map screens. */
 a.badge {
     text-decoration: none;
     cursor: pointer;
-    transition: background-color .15s ease, border-color .15s ease;
+    transition: filter .15s ease, outline-color .15s ease;
 }
 
+/* One hover for every fill, the same brightness() lift .search-button
+   uses, rather than a per-role hover hex. It reads on brick, violet, and
+   gold alike, and every one of them still clears 4.5:1 against its text
+   at this value -- brick, the tightest, lands exactly on it. */
 a.badge:hover,
-a.badge:focus-visible { background: var(--color-cream); }
+a.badge:focus-visible { filter: brightness(1.08); }
 
-a.badge.list:hover,
-a.badge.list:focus-visible {
-    background: rgba(193, 68, 14, 0.18);
-    background: color-mix(in srgb, var(--color-brick) 18%, var(--color-surface));
-}
-
-a.badge.tag:hover,
-a.badge.tag:focus-visible {
-    background: rgba(97, 61, 143, 0.26);
-    background: color-mix(in srgb, var(--color-violet) 26%, var(--color-surface));
-}
-
-a.badge.media:hover,
-a.badge.media:focus-visible {
-    background: rgba(233, 162, 59, 0.26);
-    background: color-mix(in srgb, var(--color-gold) 26%, var(--color-surface));
-}
-
-/* An active filter chip keeps its tint and gains its own color as a
-   ring, so on and off read apart without the row changing size */
+/* An active filter chip gains a dark ring standing off the pill, so on
+   and off read apart on any fill colour. An outline rather than a border
+   because it costs no layout, so the row never changes size. */
 a.badge.is-on {
-    border-color: currentColor;
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
 }
 
 .card-actions {
@@ -1058,10 +1042,12 @@ pre.log {
     border-color: var(--color-violet);
 }
 
+/* Navy rather than white on the gold shelf, the same as every other
+   gold fill in the app -- white on gold is 2.2:1 */
 .c-amber .tag-chip.is-on {
     background: var(--color-gold);
     border-color: var(--color-gold);
-    color: var(--color-text);
+    color: var(--color-navy);
 }
 
 .c-rose .tag-chip.is-on {
@@ -1194,9 +1180,8 @@ kbd {
 
 /* Tag badges on result cards, distinct from list badges */
 .badge.tag {
-    background: rgba(97, 61, 143, 0.12);
-    background: color-mix(in srgb, var(--color-violet) 12%, var(--color-surface));
-    color: var(--color-violet);
+    background: var(--color-violet);
+    color: #fff;
     text-transform: lowercase;
 }
 
@@ -2187,7 +2172,10 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     font-weight: var(--font-weight-bolder);
     letter-spacing: .1em;
     text-transform: uppercase;
-    color: var(--color-gold);
+
+    /* Darkened gold: full gold on its own soft panel is about 2:1, which
+       an 11px label cannot carry */
+    color: var(--color-gold-shade-40);
 }
 
 /* A match this far away is almost certainly the wrong one */
@@ -2445,9 +2433,8 @@ main.wrap { padding-top: 18px; }
    reads the same way regardless of which fact it's attached to. */
 .badge.state-fact.is-yes,
 .badge.amenity {
-    background: rgba(97, 61, 143, 0.14);
-    background: color-mix(in srgb, var(--color-violet) 14%, var(--color-surface));
-    color: var(--color-violet);
+    background: var(--color-violet);
+    color: #fff;
 }
 
 .badge.state-fact.is-no {
@@ -2474,12 +2461,17 @@ main.wrap { padding-top: 18px; }
     font-style: normal;
 }
 
+/* A guessed yes is a solid violet pill, where a dashed transparent
+   border shows nothing, so the dashes are drawn in the surface colour */
+.badge.state-fact.is-yes.is-guess {
+    border-color: var(--color-surface);
+}
+
 /* Closed reads as a warning; operational is unremarkable and gets no
    special color at all, since it's the expected default. */
 .badge.status-fact.is-closed {
-    background: rgba(193, 68, 14, 0.09);
-    background: color-mix(in srgb, var(--color-brick) 9%, var(--color-surface));
-    color: var(--color-brick);
+    background: var(--color-brick);
+    color: #fff;
 }
 
 /* Website and phone are plain text/links, not chips -- a URL and a phone
@@ -2757,7 +2749,9 @@ main.wrap { padding-top: 18px; }
 .closed-count {
     font-size: 22px;
     line-height: 1;
-    color: var(--color-gold);
+
+    /* Same reason as .note-label: gold text on the soft gold banner */
+    color: var(--color-gold-shade-40);
     font-variant-numeric: tabular-nums;
 }
 
@@ -2873,7 +2867,7 @@ main.wrap { padding-top: 18px; }
    stays auto so the mark can never distort; the intrinsic width/height
    attributes in base.html keep the box reserved while it loads. */
 .brand-logo {
-    height: 80px;
+    height: 70px;
     width: auto;
     display: block;
 }

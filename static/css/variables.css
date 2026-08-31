@@ -42,6 +42,11 @@
     --color-violet: #613D8F;
     --color-violet-tint-20: #8164A5;
 
+    /* Cream is a text and accent colour here rather than a page ground.
+       A cream page washed the whole app out; the app reads white-on-gray
+       with the roles above doing the talking. It carries the tooltip's
+       text on the navy bubble, and is available for anything that wants
+       warmth without a full role colour. */
     --color-cream: #F5EEDD;
     --color-cream-tint-20: #F7F1E4;
 
@@ -65,11 +70,9 @@
     --color-border: #DEDEDE;
     --color-surface: #ffffff;
 
-    /* Sunken controls (search field, resting badges) sit inside white
-       cards, so this is the lighter cream tint rather than full cream:
-       still clearly recessed against white, and warm enough to belong
-       to the cream page behind it. */
-    --color-surface-sunken: var(--color-cream-tint-20);
+    /* The page ground, and the fill for sunken controls (search field,
+       resting neutral badges) inside white cards */
+    --color-surface-sunken: #f7f7f7;
 
     /* ===============================
          Layout

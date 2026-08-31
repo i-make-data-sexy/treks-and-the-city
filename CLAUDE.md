@@ -35,14 +35,29 @@ reuse one of these (they're all defined as CSS variables in
 | Accent (warm) | `--color-gold` | `#E9A23B` | `--color-gold-tint-20` | `#EDB562` |
 | Accent (strong warm) | `--color-brick` | `#C1440E` | `--color-brick-tint-20` | `#CD693E` |
 | Accent (strong cool) | `--color-violet` | `#613D8F` | `--color-violet-tint-20` | `#8164A5` |
-| Neutral ground | `--color-cream` | `#F5EEDD` | `--color-cream-tint-20` | `#F7F1E4` |
+| Warm neutral | `--color-cream` | `#F5EEDD` | `--color-cream-tint-20` | `#F7F1E4` |
 
-Plus the neutrals `--color-text` (`#333`), `--color-text-muted` (`#6b6b6b`),
-`--color-border` (`#DEDEDE`), and `--color-surface` (`#ffffff`).
+Plus the neutrals `--color-text` (`#333`), `--color-text-muted` (`#5F5F5F`),
+`--color-border` (`#DEDEDE`), `--color-surface` (`#ffffff`), and
+`--color-surface-sunken` (`#f7f7f7`, the page ground and the fill for sunken
+controls). Cream is a text and accent colour, not a page ground -- a cream
+page washed the app out.
 
-Gold is the one role too light to carry small text (2.2:1 on white), so
-`--color-gold-shade-40` (`#8C6123`) exists for gold-coloured labels. Every
-other role clears 4.5:1 as text on white or cream.
+Two things gold cannot do, because it is the one light role:
+
+- **A gold fill never carries white text** (2.2:1). It carries
+  `--color-navy` (5.7:1). Every gold fill in the app already does.
+- **Gold is never small text on a light ground** (about 2:1 on its own soft
+  panel). `--color-gold-shade-40` (`#8C6123`) covers that case.
+
+Navy, brick, and violet all clear 4.5:1 both as text on white and as a fill
+under white text.
+
+A pill or chip that carries a role -- a list, a tag, a source, a confirmed
+fact -- wears that role at full strength with white text (navy on gold), so
+the badge row reads as colour at a glance. A pill with no role -- a plain
+fact, a price, a rating, a "no" -- stays on the neutral fill, because colour
+spent on every chip is colour spent on nothing.
 
 Two places hold a copy of a palette hex that CSS variables cannot reach, so
 they have to be updated by hand alongside `variables.css`:

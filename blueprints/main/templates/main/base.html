@@ -30,7 +30,7 @@
        stays alongside it for browsers that skip .ico. #}
     <link rel="icon" href="{{ static_url('img/logo.ico') }}" sizes="any">
     <link rel="icon" type="image/png"
-          href="{{ static_url('img/logo.png') }}">
+          href="{{ static_url('img/logo-v3.png') }}">
 
     <link rel="stylesheet" href="{{ static_url('css/variables.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
@@ -49,9 +49,8 @@
            the tag so the browser reserves the right box before the image
            loads and the nav below never jumps. #}
         <a class="brand" href="{{ url_for('main.index') }}">
-            <img class="brand-logo" src="{{ static_url('img/logo.png') }}"
-                 width="564" height="574" alt="Treks and the City">
-            <span class="brand-sub">{% block tagline %}Your lists, finally searchable{% endblock %}</span>
+            <img class="brand-logo" src="{{ static_url('img/logo-v3.png') }}"
+                 width="616" height="118" alt="Treks and the City">
         </a>
 
         <nav class="topnav">

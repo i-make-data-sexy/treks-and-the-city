@@ -2409,7 +2409,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     height: 13px;
     margin-left: -3px;
     padding: 0;
-    border: 1px solid var(--color-border);
+    border: 2px solid var(--color-border);
     border-radius: 50%;
     background: var(--color-surface);
     color: var(--color-text);

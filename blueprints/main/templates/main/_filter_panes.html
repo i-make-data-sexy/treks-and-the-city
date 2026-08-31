@@ -5,6 +5,11 @@
    so a list named Seasonal can never collide with the built-in Seasonal
    exclusion (see mapview.apply_exclusions).
 
+   data-chip-kind stays "list"/"tag" on both sides, so an excluded list
+   reads the same colour as an included one in the chip well; only
+   data-chip-side (set to "out" here, absent -- meaning "in" -- on the
+   Include side) tells app.js which tick-vs-barred-circle icon to draw.
+
    Rows carry data-count and nothing here is sorted: the sort controls at
    the foot of each panel own the order, and app.js applies the default
    (count, descending) on load. One implementation of the sort rather
@@ -28,7 +33,8 @@
                    name="{{ 'exclude' if out else 'list' }}"
                    value="{{ ('list.' ~ lst.slug) if out else lst.slug }}"
                    data-chip-label="{{ lst.name }}"
-                   data-chip-kind="{{ 'out' if out else 'list' }}"
+                   data-chip-kind="list"
+                   {% if out %}data-chip-side="out"{% endif %}
                    {% if out %}{{ 'checked' if ('list.' ~ lst.slug) in selected_exclusions else '' }}
                    {% else %}{{ 'checked' if lst.slug in selected_lists else '' }}{% endif %}>
             <span>{{ lst.name }}</span>
@@ -76,7 +82,8 @@
                    name="{{ 'exclude' if out else 'tag' }}"
                    value="{{ ('tag.' ~ tag.slug) if out else tag.slug }}"
                    data-chip-label="{{ tag.name }}"
-                   data-chip-kind="{{ 'out' if out else 'tag' }}"
+                   data-chip-kind="tag"
+                   {% if out %}data-chip-side="out"{% endif %}
                    {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }}
                    {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
             <span>{{ tag.name }}</span>

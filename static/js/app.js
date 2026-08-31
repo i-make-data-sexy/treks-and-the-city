@@ -2,9 +2,10 @@
    Front end behavior
 
    Registers the service worker, wires the near-me toggle to the device
-   geolocation, and keeps the filter chips submitting the search form.
-   List and tag filters are ordinary query parameters, so the form's own
-   GET submit carries them with no URL rewriting.
+   geolocation, and drives the search form itself. List and tag filters
+   are ordinary query parameters; see "Submitting the filter form
+   ourselves" below for why that is a JS-built navigation rather than a
+   native GET submit.
    ======================================================================== */
 
 (function () {
@@ -22,6 +23,23 @@
                     console.warn("Service worker registration failed", error);
                 });
         });
+
+        // sw.js updating in the background never rewrites the JS a tab
+        // is already running -- that stays whatever was loaded when the
+        // tab was last opened, forever, until something reloads it. The
+        // moment a new worker actually takes over (skipWaiting +
+        // clients.claim in sw.js make that automatic, no user action
+        // needed), reload once so an old tab picks up the code that
+        // shipped instead of silently running stale JS against fresh
+        // markup. Guarded so the reload fires exactly once per takeover.
+        var reloadedForUpdate = false;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+            if (reloadedForUpdate) {
+                return;
+            }
+            reloadedForUpdate = true;
+            window.location.reload();
+        });
     }
 
 
@@ -36,6 +54,14 @@
      * the filter panel is on but no coordinates have been captured yet,
      * asks the browser for a position, then resubmits with it filled in.
      * Every other submit passes straight through.
+     *
+     * Currently dead: no template renders [data-near-checkbox] or
+     * input[name="lat"] any more (map.html dropped them), so `near` and
+     * `lat` are always null and this never intercepts anything. If "near
+     * me" comes back, note that Go/Apply no longer fire a native submit
+     * event at all (see "Submitting the filter form ourselves" further
+     * down) -- this would need to move onto that click handler instead
+     * of a form "submit" listener to ever run again.
      */
     function bindNearMe() {
         if (!form) {
@@ -773,7 +799,21 @@
             input.focus();
 
             var form = input.closest("form");
-            if (form) {
+
+            if (!form) {
+                return;
+            }
+
+            // The search form builds its own URL from a click on its
+            // submit button (see "Submitting the filter form ourselves"
+            // below) rather than a native submit, so route through that
+            // when there is one to keep this generic-clear-button
+            // component from re-introducing a raw, uncleaned submit.
+            var submitButton = form.querySelector('button[type="submit"]');
+
+            if (submitButton) {
+                submitButton.click();
+            } else {
                 form.submit();
             }
         });
@@ -1635,11 +1675,14 @@ function addBaseTiles(map) {
         function (box) {
             box.addEventListener("change", function () {
                 var text = form.querySelector(".search-input");
+                var submitButton = form.querySelector('button[type="submit"]');
 
-                if (text && text.value.trim()) {
-                    form.requestSubmit
-                        ? form.requestSubmit()
-                        : form.submit();
+                // Routes through the same click handler Go and Apply
+                // use (see "Submitting the filter form ourselves" below)
+                // rather than form.requestSubmit(), so flicking a switch
+                // gets the same cleaned-up URL a manual submit would.
+                if (text && text.value.trim() && submitButton) {
+                    submitButton.click();
                 }
             });
         }
@@ -1648,21 +1691,39 @@ function addBaseTiles(map) {
 
 
 /* ========================================================================
-   Clean filter URLs
+   Applying a filter
 
-   A GET form submits every field it holds, so a blank search box and the
-   two untouched price bounds rode along as ?q=&price_min=&price_max=,
-   which said nothing and made a shareable URL hard to read. Emptying a
-   field should take it out of the URL, so an empty one is disabled just
-   before submit -- a disabled field is not submitted, and it is
-   re-enabled straight after in case the browser restores the page from
-   its back/forward cache with the form still on screen.
+   Ticking a filter applies it. That is the whole point of this section,
+   and it is a fix rather than a feature: before the filter dropdowns
+   existed, the exclusions were plain links that navigated the moment you
+   clicked one, and the active-filter chips were links that navigated to
+   drop one. Turning both into checkboxes behind an Apply button meant a
+   tick did nothing at all until you found and pressed Apply -- while the
+   chip still appeared in the well the instant you ticked, which reads as
+   "this is on". Ticking and having nothing happen is the bug.
 
-   When nothing at all survives that, the form submits ?all=1 instead of
-   a bare "/". The two mean different things: "/" is a cold open, which
-   render_map answers with the default filters, and ?all=1 is you asking
-   for everything. Without it, clearing every filter would snap straight
-   back to the defaults.
+   Ticks are debounced rather than submitted one at a time, so ticking
+   three tags in a row is one navigation carrying all three rather than
+   three page loads racing each other. The dropdown you were working in
+   reopens (?open=in / ?open=out) scrolled back to where you left it, so
+   applying does not cost you your place in a long list.
+
+   The Apply buttons stay: after a debounced tick they are a no-op, which
+   is the right kind of no-op -- pressing the button that says Apply when
+   everything is already applied should do nothing surprising.
+
+   Both paths build the target URL from the form's own state and navigate
+   to it, rather than performing a native form submit. Composing the query
+   string ourselves and handing the browser a plain URL keeps one clear
+   seam between "the fields say X" and "the address bar says X", with no
+   implicit form-submission machinery in between; FormData also reads
+   every field directly rather than mutating the DOM (disabling empty
+   fields) beforehand and hoping the browser picks up the result.
+
+   Implicit submission (Enter in the search box or in a dropdown's
+   type-to-filter box) still lands here: invoking a form's default submit
+   button is specified as clicking it, so Enter fires the same click
+   handler on the top "Go".
    ======================================================================== */
 
 (function () {
@@ -1674,44 +1735,176 @@ function addBaseTiles(map) {
         return;
     }
 
-    form.addEventListener("submit", function () {
-        var emptied = [];
+    // Long enough to gather a quick run of ticks into one navigation,
+    // short enough that a single tick still feels like it took effect
+    // immediately.
+    var TICK_DELAY = 400;
+
+    var SCROLL_KEY = "treks:dropdown-scroll";
+    var pending = null;
+
+    /**
+     * Reads the form's current state into a query string.
+     *
+     * FormData already does the right thing for us: a disabled field is
+     * left out, and an unchecked checkbox or radio was never in there in
+     * the first place. All that is left to decide is dropping a field
+     * that is present but blank (an empty search box, an untouched price
+     * bound), and falling back to ?all=1 when nothing at all survives
+     * that. "/" and "?all=1" mean different things -- "/" is a cold open,
+     * which render_map answers with the default filters, and ?all=1 is
+     * you asking for everything -- so without the marker, clearing every
+     * filter would snap straight back to the defaults.
+     *
+     * Returns:
+     *     URLSearchParams: The cleaned-up query string to navigate to
+     */
+    function paramsFromForm() {
+        var params = new URLSearchParams();
         var carries = false;
 
-        Array.prototype.forEach.call(
-            form.querySelectorAll("input[name], select[name]"),
-            function (field) {
-                if (field.type === "checkbox" || field.type === "radio") {
-                    carries = carries || field.checked;
-                    return;
-                }
+        // FormData's entries() is an iterator, not an array-like -- it
+        // has no .length, so Array.prototype.forEach.call() on it (the
+        // pattern used everywhere else in this file for NodeLists)
+        // silently iterates zero times instead of throwing. A plain
+        // for...of is what actually walks it.
+        for (var entry of new FormData(form).entries()) {
+            var value = entry[1];
 
-                if (field.value === "") {
-                    field.disabled = true;
-                    emptied.push(field);
-                } else {
-                    carries = true;
-                }
+            if (typeof value === "string" && value !== "") {
+                params.append(entry[0], value);
+                carries = true;
             }
-        );
-
-        if (!carries) {
-            var marker = document.createElement("input");
-
-            marker.type = "hidden";
-            marker.name = "all";
-            marker.value = "1";
-            form.appendChild(marker);
         }
 
-        // Restoring from the back/forward cache shows this same form
-        // again, and a disabled box cannot be typed in
-        window.setTimeout(function () {
-            emptied.forEach(function (field) {
-                field.disabled = false;
+        if (!carries) {
+            params.set("all", "1");
+        }
+
+        return params;
+    }
+
+    /**
+     * Navigates to the form's current state.
+     *
+     * Args:
+     *     reopen (str): "in" or "out" to reopen that dropdown on the
+     *         next page, or null to leave both closed
+     */
+    function apply(reopen) {
+        var params = paramsFromForm();
+
+        if (reopen) {
+            params.set("open", reopen);
+            stashScroll(reopen);
+        }
+
+        var qs = params.toString();
+
+        window.location.href =
+            (form.getAttribute("action") || window.location.pathname)
+            + (qs ? "?" + qs : "");
+    }
+
+    /**
+     * Remembers how far down the open dropdown is scrolled, so the panel
+     * comes back where you left it rather than at the top.
+     *
+     * Args:
+     *     side (str): "in" or "out", the dropdown being reopened
+     */
+    function stashScroll(side) {
+        var open = form.querySelector(".filter-dropdown[open] .dropdown-scroll");
+
+        try {
+            window.sessionStorage.setItem(
+                SCROLL_KEY, JSON.stringify({side: side, top: open ? open.scrollTop : 0})
+            );
+        } catch (_) {
+            // Private mode and a full quota both throw here. Losing the
+            // scroll position is a smaller problem than not applying.
+        }
+    }
+
+    /**
+     * Puts a reopened dropdown back where it was scrolled to.
+     */
+    function restoreScroll() {
+        var saved;
+
+        try {
+            saved = JSON.parse(window.sessionStorage.getItem(SCROLL_KEY) || "null");
+            window.sessionStorage.removeItem(SCROLL_KEY);
+        } catch (_) {
+            return;
+        }
+
+        if (!saved || !saved.top) {
+            return;
+        }
+
+        var open = form.querySelector(".filter-dropdown[open] .dropdown-scroll");
+
+        if (open) {
+            open.scrollTop = saved.top;
+        }
+    }
+
+    // Apply and Go: whatever is ticked, applied now, dropdowns closed.
+    Array.prototype.forEach.call(
+        form.querySelectorAll('button[type="submit"]'),
+        function (button) {
+            button.addEventListener("click", function (event) {
+                event.preventDefault();
+                window.clearTimeout(pending);
+                apply(null);
             });
-        }, 0);
+        }
+    );
+
+    // Ticking a filter. Only named checkboxes inside the two dropdowns
+    // count: the panel's own "Only show active options" switch has no
+    // name and filters the panel rather than the map, the price slider
+    // writes to hidden fields continuously as you drag (far too chatty
+    // to navigate on), and the search box has Go and the Enter key.
+    form.addEventListener("change", function (event) {
+        var box = event.target;
+
+        if (box.type !== "checkbox" || !box.name) {
+            return;
+        }
+
+        var dropdown = box.closest("[data-filter-dropdown]");
+
+        if (!dropdown) {
+            return;
+        }
+
+        var side = dropdown.querySelector('[data-chip-count="out"]') ? "out" : "in";
+
+        window.clearTimeout(pending);
+        pending = window.setTimeout(function () {
+            apply(side);
+        }, TICK_DELAY);
     });
+
+    // Removing a chip from the well. Nothing to reopen -- you were
+    // looking at the well, not at a panel.
+    form.addEventListener("filters:apply", function () {
+        window.clearTimeout(pending);
+        pending = window.setTimeout(function () {
+            apply(null);
+        }, TICK_DELAY);
+    });
+
+    // Waits for load rather than restoring straight away: scrollTop
+    // silently clamps to 0 on an element whose content has not been laid
+    // out yet, and the reopened panel has not been at this point.
+    if (document.readyState === "complete") {
+        restoreScroll();
+    } else {
+        window.addEventListener("load", restoreScroll);
+    }
 }());
 
 
@@ -1802,10 +1995,13 @@ function addBaseTiles(map) {
    same pass renders the applied filters with no special case.
 
    Every control that earns a chip declares its own label in the markup
-   (data-chip-label / data-chip-kind), which keeps the wording and the
-   colour where the control is rather than mirrored in a lookup here.
-   Price is the one exception: it is a slider, so its chip is derived
-   from the hidden bounds it writes into.
+   (data-chip-label / data-chip-kind / data-chip-side), which keeps the
+   wording and the colour where the control is rather than mirrored in a
+   lookup here. Kind colours the chip (list, tag, source, other); side
+   ("in" or "out", "in" when absent) only ever changes its tick-vs-barred
+   -circle icon, so an excluded list still reads the same brick as an
+   included one. Price is the one exception: it is a slider, so its chip
+   is derived from the hidden bounds it writes into.
    ======================================================================== */
 
 (function () {
@@ -1818,21 +2014,25 @@ function addBaseTiles(map) {
         return;
     }
 
-    // kind -> the chip class that colours it, matching the badge colours
-    // the same filters wear elsewhere: navy for a list, violet for a
-    // tag, gold for a source, brick for an exclusion.
+    // kind -> the chip class that colours it: brick for a list, violet
+    // for a tag, gold for a source, navy for everything else. Colour is
+    // the same on both sides of a filter -- an excluded list still
+    // reads brick -- the chip-mark icon just below is what tells an
+    // include from an exclude.
     var CHIP_CLASS = {
-        list: "is-active",
-        tag: "is-active-tag",
-        source: "is-active-source",
-        other: "is-active",
-        out: "is-active-out"
+        list: "chip-kind-list",
+        tag: "chip-kind-tag",
+        source: "chip-kind-source",
+        other: "chip-kind-other"
     };
 
     // The row reads in this order however the markup happens to be laid
     // out, so a chip stays where your eye last found it rather than
-    // moving because a different pane produced it.
-    var CHIP_ORDER = ["list", "tag", "source", "other", "out"];
+    // moving because a different pane produced it. Include's checkboxes
+    // sit before Exclude's in the DOM, so a stable sort by kind alone
+    // still clusters, say, every list chip together with the included
+    // one first and the excluded one after.
+    var CHIP_ORDER = ["list", "tag", "source", "other"];
 
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
@@ -1861,6 +2061,10 @@ function addBaseTiles(map) {
                 picked.push({
                     label: input.getAttribute("data-chip-label"),
                     kind: input.getAttribute("data-chip-kind") || "list",
+                    // Which side of the filter this is on. Only the
+                    // Exclude pane's rows set this to "out"; anything
+                    // without one (every Include control) is "in".
+                    side: input.getAttribute("data-chip-side") || "in",
                     clear: function () {
                         if (input.type === "checkbox") {
                             input.checked = false;
@@ -1875,7 +2079,7 @@ function addBaseTiles(map) {
         var price = priceLabel();
 
         if (price) {
-            picked.push({label: price, kind: "other", clear: clearPrice});
+            picked.push({label: price, kind: "other", side: "in", clear: clearPrice});
         }
 
         // A stable sort by kind: within a kind the markup order stands
@@ -1924,13 +2128,16 @@ function addBaseTiles(map) {
             var chip = document.createElement("button");
 
             chip.type = "button";
-            chip.className = "chip " + (CHIP_CLASS[item.kind] || "is-active");
+            chip.className = "chip "
+                + (CHIP_CLASS[item.kind] || "chip-kind-other")
+                + (item.side === "out" ? " chip-side-out" : " chip-side-in");
 
             // A leading mark saying which side of the filter this is:
             // a tick for something being kept in, a barred circle for
-            // something being dropped. Drawn in CSS off this class
-            // rather than as text, so it never lands in a copy-paste of
-            // the chip and never reads aloud as a stray character.
+            // something being dropped. Drawn in CSS off the chip-side-*
+            // class rather than as text, so it never lands in a
+            // copy-paste of the chip and never reads aloud as a stray
+            // character.
             var mark = document.createElement("span");
 
             mark.className = "chip-mark";
@@ -1945,6 +2152,16 @@ function addBaseTiles(map) {
             chip.addEventListener("click", function () {
                 item.clear();
                 render();
+
+                // These chips were plain links before the filter
+                // dropdowns existed, so clicking one dropped that filter
+                // then and there. Unticking a box behind the scenes and
+                // waiting for Apply is the same do-nothing trap ticking
+                // one was, so say so and let the apply section (which
+                // owns the debounce) navigate.
+                form.dispatchEvent(
+                    new CustomEvent("filters:apply", {bubbles: true})
+                );
             });
             row.appendChild(chip);
         });
@@ -1954,7 +2171,7 @@ function addBaseTiles(map) {
         counts.forEach(function (badge) {
             var wanted = badge.getAttribute("data-chip-count");
             var total = picked.filter(function (item) {
-                return (item.kind === "out") === (wanted === "out");
+                return (item.side === "out") === (wanted === "out");
             }).length;
 
             badge.textContent = total;

@@ -862,10 +862,12 @@ def closures_view():
 @tagging_bp.route("/closures/remove/", methods=["POST"])
 def remove_closed():
     """
-    Removes closed places, either one or a whole group.
+    Removes closed places for good, either one or a whole group.
 
-    Removing is the same soft exclusion used on the map, so nothing is
-    deleted and a place wrongly reported as closed can be put back.
+    Google already reports these as gone, so there's nothing to keep a
+    soft-excluded row around for the way there is for a place you're
+    only unsure about -- this deletes the row outright (see
+    resolver.delete_place), with no undo.
 
     Returns:
         Response: Redirect back to the closures screen
@@ -888,7 +890,8 @@ def remove_closed():
         except (TypeError, ValueError):
             ids = []
 
-    mapview.set_excluded(conn, ids, True)
+    for place_id in ids:
+        resolver.delete_place(conn, place_id)
 
     return redirect(url_for("tagging.closures_view", removed=len(ids)))
 
@@ -1201,11 +1204,18 @@ def rename_place(place_id):
 @tagging_bp.route("/places/<int:place_id>/exclude/", methods=["POST"])
 def exclude_place(place_id):
     """
-    Removes or restores one place, from the tagging screen.
+    Removes one place for good, or restores a place some earlier action
+    left soft-excluded -- from the tagging screen, a listing card, or a
+    detail page.
 
-    The same reversible exclusion the map page uses, so nothing is
-    deleted. A place removed here still shows on the map's "removed"
-    list, greyed out, with a way back.
+    Removing now deletes the row outright (see resolver.delete_place)
+    rather than the old reversible exclusion, so there is no undo and no
+    "removed" pile to put it back from. Restoring (excluded=0) is only
+    ever reachable for a place still marked excluded from before this
+    changed, or from the map's bulk "Exclude all shown" / polygon-select
+    tool, which is deliberately left working the old, reversible way
+    (see api_exclude below) -- restoring still just un-excludes it
+    rather than deleting anything.
 
     Removing (not restoring) advances straight to the next untagged
     place, so a removal keeps a tagging pass moving instead of stranding
@@ -1221,7 +1231,11 @@ def exclude_place(place_id):
     """
     conn = get_db()
     excluded = request.form.get("excluded") == "1"
-    mapview.set_excluded(conn, [place_id], excluded)
+
+    if excluded:
+        resolver.delete_place(conn, place_id)
+    else:
+        mapview.set_excluded(conn, [place_id], False)
 
     if excluded:
         # A removal from a listing page names its own destination (the

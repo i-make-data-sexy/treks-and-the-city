@@ -16,7 +16,8 @@
 
     {% for place in places %}
     <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
-             id="place-{{ place.id }}" data-place-id="{{ place.id }}">
+             id="place-{{ place.id }}" data-place-id="{{ place.id }}"
+             data-place-name="{{ place.name }}">
 
         <div class="place-head">
             <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a>{% if place.original_name %}
@@ -28,13 +29,23 @@
                    data-tip="Opens the tagging screen for this one place." aria-label="Edit tags">
                     {% include "main/_pencil_icon.html" %}
                 </a>
-                <button type="button" class="icon-btn icon-remove" data-toggle-place
-                        aria-pressed="{{ 'false' if place.excluded else 'true' }}"
-                        aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place from the app' }}"
-                        data-tip="{{ 'Put this place back' if place.excluded
-                                     else 'Remove this place from the app' }}">
-                    {% include "main/_trash_icon.html" %}
-                </button>
+                {# A real form, same as the listing and detail cards --
+                   see the matching comment in map.html for why. #}
+                <form method="post" data-toggle-place
+                      action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
+                      {% if not place.excluded %}
+                      data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
+                      data-confirm-ok-label="Remove"
+                      {% endif %}>
+                    <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button type="submit" class="icon-btn icon-remove"
+                            aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}"
+                            data-tip="{{ 'Put this place back' if place.excluded
+                                         else 'Remove this place for good' }}">
+                        {% include "main/_trash_icon.html" %}
+                    </button>
+                </form>
             </div>
         </div>
 

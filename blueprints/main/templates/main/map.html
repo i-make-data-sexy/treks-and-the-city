@@ -317,6 +317,7 @@
     {% for place in places %}
     <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
              id="place-{{ place.id }}" data-place-id="{{ place.id }}"
+             data-place-name="{{ place.name }}"
              {% if place.trusted %}data-has-pin="1"{% endif %}>
 
         <div class="place-head">
@@ -329,13 +330,31 @@
                    data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
                     {% include "main/_pencil_icon.html" %}
                 </a>
-                <button type="button" class="icon-btn icon-remove" data-toggle-place
-                        aria-pressed="{{ 'false' if place.excluded else 'true' }}"
-                        aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place from the app' }}"
-                        data-tip="{{ 'Put this place back' if place.excluded
-                                     else 'Remove this place from the app' }}">
-                    {% include "main/_trash_icon.html" %}
-                </button>
+                {# A real form, same as the listing and detail cards --
+                   not a JS-only toggle. A client-side "successful"
+                   remove that never actually reached the database was
+                   the exact bug this replaced (see applyState() in
+                   app.js for how a bulk action still keeps this form's
+                   hidden input, confirm message, and label in sync
+                   without a reload). "next" is this exact page, filters
+                   and all, so a remove or restore lands you right back
+                   here rather than on the tagging screen's own
+                   next-untagged-place flow. #}
+                <form method="post" data-toggle-place
+                      action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
+                      {% if not place.excluded %}
+                      data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
+                      data-confirm-ok-label="Remove"
+                      {% endif %}>
+                    <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button type="submit" class="icon-btn icon-remove"
+                            aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}"
+                            data-tip="{{ 'Put this place back' if place.excluded
+                                         else 'Remove this place for good' }}">
+                        {% include "main/_trash_icon.html" %}
+                    </button>
+                </form>
             </div>
         </div>
 

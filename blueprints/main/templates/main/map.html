@@ -113,19 +113,23 @@
                restores the scroll position. #}
             <details class="filter-dropdown" data-filter-dropdown
                      {{ 'open' if request.args.get('open') in ('in', '1') else '' }}>
+                {# The tip used to live on the summary itself, but a summary
+                   is already a click target (it opens the panel), so
+                   hovering it to read a tip and clicking it to open were
+                   the same gesture fighting each other. A dedicated icon
+                   separates the two: hover/focus it for the tip, tap the
+                   rest of the summary to open. See the .info-icon click
+                   guard in app.js, which stops this button's click from
+                   also toggling the <details> it sits inside.
+
+                   filter-name and the icon sit on one line with no
+                   whitespace between the tags -- two inline elements
+                   separated by a newline render with a real space between
+                   them (whitespace between inline elements collapses to
+                   one, it doesn't disappear), which is what was pushing
+                   the icon away from the word before it. #}
                 <summary>
-                    <span class="filter-name">Include</span>
-                    {# The tip used to live on the summary itself, but a
-                       summary is already a click target (it opens the
-                       panel), so hovering it to read a tip and clicking it
-                       to open were the same gesture fighting each other.
-                       A dedicated icon separates the two: hover/focus it
-                       for the tip, tap the rest of the summary to open.
-                       See the .info-icon click guard in app.js, which
-                       stops this button's click from also toggling the
-                       <details> it sits inside. #}
-                    <button type="button" class="info-icon" data-tip="Pick lists or tags to narrow what you see. Choosing several requires a place to match all of them."
-                            aria-label="What Include does">i</button>
+                    <span class="filter-name">Include</span><button type="button" class="info-icon" data-tip="Lots of options for you to choose from. Listings must match all requirements so don't get crazy.  &#129322;" aria-label="What Include does">i</button>
                     <span class="filter-count" data-chip-count="in" hidden></span>
                 </summary>
 
@@ -276,9 +280,7 @@
             <details class="filter-dropdown" data-filter-dropdown
                      {{ 'open' if request.args.get('open') == 'out' else '' }}>
                 <summary>
-                    <span class="filter-name">Exclude</span>
-                    <button type="button" class="info-icon" data-tip="Drops places matching any of these, whatever else they match. Applied after the Include filters."
-                            aria-label="What Exclude does">i</button>
+                    <span class="filter-name">Exclude</span><button type="button" class="info-icon" data-tip="Removes listings from view. These filters are applied after the Include filters." aria-label="What Exclude does">i</button>
                     <span class="filter-count" data-chip-count="out" hidden></span>
                 </summary>
 

@@ -1375,8 +1375,12 @@
     // instead, then reloads, since the places it restores may be
     // entirely new to this page and there's nothing in the DOM to patch
     // them into.
+    // Shared by the Undo selection button below the map and the map's
+    // own Clear selection button (once it's showing that, i.e. once a
+    // polygon-select decision has landed) -- one restore-everything-
+    // matching-filters call, reused rather than rebuilt per caller.
     function restoreFiltered(button) {
-        console.log("[map] Undo selection clicked -- restoring everything"
+        console.log("[map] restoreFiltered() called -- restoring everything"
             + " matching the current filters:", window.location.search);
 
         if (button) {
@@ -1396,10 +1400,10 @@
             }
             return response.json();
         }).then(function (data) {
-            console.log("[map] Undo selection succeeded:", data);
+            console.log("[map] restoreFiltered() succeeded:", data);
             window.location.reload();
         }).catch(function (error) {
-            console.error("[map] Undo selection failed:", error);
+            console.error("[map] restoreFiltered() failed:", error);
             if (button) {
                 button.disabled = false;
             }
@@ -1467,15 +1471,22 @@
         hintEl.textContent = message;
     }
 
-    // Brick, staying that way through however many more shapes you draw
-    // or dismiss without deciding -- a reminder that Exclude/Include
-    // actually changed something, until you deliberately clear it by
-    // clicking the button itself. Only setDrawing(true) (arming the
-    // tool fresh from idle) resets this back to blue.
+    // Brick and "Clear selection", staying that way through however
+    // many more shapes get drawn or dismissed without a new decision --
+    // a reminder that Exclude/Include actually changed something, until
+    // it's deliberately cleared by clicking the button itself. Only
+    // setDrawing() (arming fresh from idle, or exiting) resets this
+    // back to "Select area" / blue.
     function markDecided() {
         decided = true;
         if (toggleButton) {
             toggleButton.classList.add("is-decided");
+            var label = toggleButton.querySelector(".map-draw-toggle-label");
+            if (label) {
+                label.textContent = "Clear selection";
+            }
+            toggleButton.setAttribute("data-tip",
+                "Undoes the include/exclude you just made and turns this off.");
         }
     }
 
@@ -1783,17 +1794,18 @@
             toggleButton.classList.remove("is-decided");
             toggleButton.setAttribute("aria-pressed", on ? "true" : "false");
 
-            // One button, recycled rather than a second one appearing
-            // alongside it -- its own label says what clicking it does
-            // next, so "Select area" flips to "Clear selection" the
-            // moment there's something a second click would clear.
+            // The label stays "Select area" through the whole armed-but-
+            // undecided phase -- drawing, or reviewing a closed shape's
+            // popup -- since you're still in the middle of selecting an
+            // area, not yet at a point where clicking this would clear
+            // anything. Only markDecided() flips it to "Clear
+            // selection"; only getting here resets it back.
             var label = toggleButton.querySelector(".map-draw-toggle-label");
             if (label) {
-                label.textContent = on ? "Clear selection" : "Select area";
+                label.textContent = "Select area";
             }
-            toggleButton.setAttribute("data-tip", on
-                ? "Clears the shape you're drawing (or the last one you closed) and turns this off."
-                : "Draw a shape on the map to include or exclude everything inside it.");
+            toggleButton.setAttribute("data-tip",
+                "Draw a shape on the map to include or exclude everything inside it.");
         }
 
         map.closePopup();
@@ -1837,6 +1849,18 @@
                 // register as a map mousedown and drop a stray vertex.
                 L.DomEvent.disableClickPropagation(container);
                 L.DomEvent.on(toggleButton, "click", function () {
+                    if (decided) {
+                        // "Clear selection" here means undo what
+                        // Exclude/Include just did to the database, not
+                        // just reset the drawing UI -- the exact same
+                        // restore-everything-matching-filters call the
+                        // Undo selection button below the map already
+                        // does correctly, reused rather than rebuilt.
+                        console.log("[map] Clear selection clicked after a"
+                            + " decision -- restoring via restoreFiltered()");
+                        restoreFiltered(toggleButton);
+                        return;
+                    }
                     setDrawing(!drawing);
                 });
 

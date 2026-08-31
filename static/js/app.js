@@ -2,9 +2,10 @@
    Front end behavior
 
    Registers the service worker, wires the near-me toggle to the device
-   geolocation, and keeps the filter chips submitting the search form.
-   List and tag filters are ordinary query parameters, so the form's own
-   GET submit carries them with no URL rewriting.
+   geolocation, and drives the search form itself. List and tag filters
+   are ordinary query parameters; see "Submitting the filter form
+   ourselves" below for why that is a JS-built navigation rather than a
+   native GET submit.
    ======================================================================== */
 
 (function () {
@@ -22,6 +23,23 @@
                     console.warn("Service worker registration failed", error);
                 });
         });
+
+        // sw.js updating in the background never rewrites the JS a tab
+        // is already running -- that stays whatever was loaded when the
+        // tab was last opened, forever, until something reloads it. The
+        // moment a new worker actually takes over (skipWaiting +
+        // clients.claim in sw.js make that automatic, no user action
+        // needed), reload once so an old tab picks up the code that
+        // shipped instead of silently running stale JS against fresh
+        // markup. Guarded so the reload fires exactly once per takeover.
+        var reloadedForUpdate = false;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+            if (reloadedForUpdate) {
+                return;
+            }
+            reloadedForUpdate = true;
+            window.location.reload();
+        });
     }
 
 
@@ -36,6 +54,14 @@
      * the filter panel is on but no coordinates have been captured yet,
      * asks the browser for a position, then resubmits with it filled in.
      * Every other submit passes straight through.
+     *
+     * Currently dead: no template renders [data-near-checkbox] or
+     * input[name="lat"] any more (map.html dropped them), so `near` and
+     * `lat` are always null and this never intercepts anything. If "near
+     * me" comes back, note that Go/Apply no longer fire a native submit
+     * event at all (see "Submitting the filter form ourselves" further
+     * down) -- this would need to move onto that click handler instead
+     * of a form "submit" listener to ever run again.
      */
     function bindNearMe() {
         if (!form) {
@@ -773,7 +799,21 @@
             input.focus();
 
             var form = input.closest("form");
-            if (form) {
+
+            if (!form) {
+                return;
+            }
+
+            // The search form builds its own URL from a click on its
+            // submit button (see "Submitting the filter form ourselves"
+            // below) rather than a native submit, so route through that
+            // when there is one to keep this generic-clear-button
+            // component from re-introducing a raw, uncleaned submit.
+            var submitButton = form.querySelector('button[type="submit"]');
+
+            if (submitButton) {
+                submitButton.click();
+            } else {
                 form.submit();
             }
         });
@@ -1635,11 +1675,14 @@ function addBaseTiles(map) {
         function (box) {
             box.addEventListener("change", function () {
                 var text = form.querySelector(".search-input");
+                var submitButton = form.querySelector('button[type="submit"]');
 
-                if (text && text.value.trim()) {
-                    form.requestSubmit
-                        ? form.requestSubmit()
-                        : form.submit();
+                // Routes through the same click handler Go and Apply
+                // use (see "Submitting the filter form ourselves" below)
+                // rather than form.requestSubmit(), so flicking a switch
+                // gets the same cleaned-up URL a manual submit would.
+                if (text && text.value.trim() && submitButton) {
+                    submitButton.click();
                 }
             });
         }
@@ -1648,21 +1691,34 @@ function addBaseTiles(map) {
 
 
 /* ========================================================================
-   Clean filter URLs
+   Submitting the filter form ourselves
 
-   A GET form submits every field it holds, so a blank search box and the
-   two untouched price bounds rode along as ?q=&price_min=&price_max=,
-   which said nothing and made a shareable URL hard to read. Emptying a
-   field should take it out of the URL, so an empty one is disabled just
-   before submit -- a disabled field is not submitted, and it is
-   re-enabled straight after in case the browser restores the page from
-   its back/forward cache with the form still on screen.
+   This used to be a native GET submit, cleaned up by a "submit" listener
+   that disabled empty fields first (a blank search box and the two
+   untouched price bounds otherwise rode along as ?q=&price_min=&price_max=,
+   which said nothing and made a shareable URL hard to read).
 
-   When nothing at all survives that, the form submits ?all=1 instead of
-   a bare "/". The two mean different things: "/" is a cold open, which
-   render_map answers with the default filters, and ?all=1 is you asking
-   for everything. Without it, clearing every filter would snap straight
-   back to the defaults.
+   It is a click handler on each submit button instead, building the
+   target URL from the form's own current state and navigating to it
+   directly. Two reasons:
+
+   1. A native submit is a single all-or-nothing browser action with no
+      seam for us to inspect after the fact -- if a browser extension (an
+      ad blocker, a privacy tool, anything reading or rewriting requests
+      from the page) drops or rewrites it, there is nothing to see and
+      nothing to recover from. Composing the query string ourselves and
+      handing the browser a plain URL is a normal navigation with no
+      implicit form-submission machinery in the way, so there is one
+      fewer thing between "the fields say X" and "the address bar says X".
+   2. It reads every field itself, via FormData, rather than mutating the
+      DOM (disabling fields) beforehand and hoping the browser's own
+      submission machinery picks up the result a moment later.
+
+   requestSubmit()-style implicit submission (pressing Enter in the
+   search box or the dropdown's type-to-filter box) still reaches this:
+   invoking a form's default submit button is specified as clicking it,
+   so Enter fires this same click handler on the form's first submit
+   button (the top "Go") rather than bypassing it.
    ======================================================================== */
 
 (function () {
@@ -1674,44 +1730,61 @@ function addBaseTiles(map) {
         return;
     }
 
-    form.addEventListener("submit", function () {
-        var emptied = [];
+    /**
+     * Reads the form's current state into a query string.
+     *
+     * FormData already does the right thing for us: a disabled field is
+     * left out, and an unchecked checkbox or radio was never in there in
+     * the first place. All that is left to decide is dropping a field
+     * that is present but blank (an empty search box, an untouched price
+     * bound), and falling back to ?all=1 when nothing at all survives
+     * that -- see the module comment above for why that marker exists.
+     *
+     * Args:
+     *     form (HTMLFormElement): The search form
+     *
+     * Returns:
+     *     URLSearchParams: The cleaned-up query string to navigate to
+     */
+    function paramsFromForm() {
+        var params = new URLSearchParams();
         var carries = false;
 
-        Array.prototype.forEach.call(
-            form.querySelectorAll("input[name], select[name]"),
-            function (field) {
-                if (field.type === "checkbox" || field.type === "radio") {
-                    carries = carries || field.checked;
-                    return;
-                }
+        // FormData's entries() is an iterator, not an array-like -- it
+        // has no .length, so Array.prototype.forEach.call() on it (the
+        // pattern used everywhere else in this file for NodeLists)
+        // silently iterates zero times instead of throwing. A plain
+        // for...of is what actually walks it.
+        for (var entry of new FormData(form).entries()) {
+            var value = entry[1];
 
-                if (field.value === "") {
-                    field.disabled = true;
-                    emptied.push(field);
-                } else {
-                    carries = true;
-                }
+            if (typeof value === "string" && value !== "") {
+                params.append(entry[0], value);
+                carries = true;
             }
-        );
-
-        if (!carries) {
-            var marker = document.createElement("input");
-
-            marker.type = "hidden";
-            marker.name = "all";
-            marker.value = "1";
-            form.appendChild(marker);
         }
 
-        // Restoring from the back/forward cache shows this same form
-        // again, and a disabled box cannot be typed in
-        window.setTimeout(function () {
-            emptied.forEach(function (field) {
-                field.disabled = false;
+        if (!carries) {
+            params.set("all", "1");
+        }
+
+        return params;
+    }
+
+    Array.prototype.forEach.call(
+        form.querySelectorAll('button[type="submit"]'),
+        function (button) {
+            button.addEventListener("click", function (event) {
+                event.preventDefault();
+
+                var qs = paramsFromForm().toString();
+
+                window.location.href =
+                    (form.getAttribute("action") || window.location.pathname)
+                    + (qs ? "?" + qs : "");
             });
-        }, 0);
-    });
+        }
+    );
 }());
 
 

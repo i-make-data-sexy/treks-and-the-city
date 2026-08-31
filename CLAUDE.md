@@ -68,3 +68,24 @@ they have to be updated by hand alongside `variables.css`:
 The `.c-green` / `.c-amber` / `.c-rose` tag-shelf classes take their names
 from each group's `color` value in `taxonomy.json`. They are slot labels,
 not literal hues: `.c-green` fills with violet.
+
+## Hairlines
+
+Every rule in the app is `var(--rule)` -- 1px dotted, brand gold at half
+strength. It draws the line where the white sheet hands off to the gray page
+ground and the section rules inside a card, so both read as the same line.
+Reach for that token rather than a new `1px solid` gray.
+
+## Fonts
+
+Playfair Display for headings, Mulish for body, both loaded from Google
+Fonts in `base.html` as variable fonts.
+
+- `--font-family-headings` is on `h1, h2, h3` only.
+- The small uppercase micro-labels (`h2.detail-label`, `h3.shelf-title`) are
+  headings for the document outline, not for the eye, so they are pulled back
+  to `--font-family-main`. A display serif at 12px in tracked-out caps turns
+  to mud. Any future micro-label heading needs the same exemption.
+- Mulish sets noticeably wider than the old fallback stack. The nav pill
+  sizing and the wordmark's `max-height` cap in the header are tuned around
+  that; check the header still holds one row before changing either.

@@ -6,7 +6,13 @@
          Text
         ============================== */
 
-    --font-family-main: "EkMukta-Light", Helvetica, sans-serif;
+    --font-family-main: "Mulish", Helvetica, Arial, sans-serif;
+
+    /* Headings are a serif against the sans body, which is most of what
+       gives the app its voice. Georgia is the fallback because it is the
+       serif every platform already has and it holds a similar colour on
+       the page while Playfair loads. */
+    --font-family-headings: "Playfair Display", Georgia, "Times New Roman", serif;
     --font-size-p: 17px;
     --font-weight-normal: 300;
     --font-weight-bold: 500;
@@ -73,6 +79,21 @@
     /* The page ground, and the fill for sunken controls (search field,
        resting neutral badges) inside white cards */
     --color-surface-sunken: #f7f7f7;
+
+    /* ===============================
+         Rules
+
+         One hairline for the whole app: brand gold at half strength,
+         dotted. It draws the line where the white sheet hands off to the
+         gray page ground, and the section rules inside a card, so both
+         read as the same line rather than two different grays.
+
+         A literal rgba rather than color-mix() because this rides inside
+         a border shorthand, where an unsupported colour would take the
+         whole border down with it.
+        ============================== */
+
+    --rule: 1px dotted rgba(233, 162, 59, 0.5);
 
     /* ===============================
          Layout

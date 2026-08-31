@@ -23,15 +23,27 @@ body {
     -webkit-text-size-adjust: 100%;
 }
 
-/* Medium weight and slightly tightened tracking. The body face is a
-   300-weight light cut, and headings set in that same weight had no
-   hierarchy against the text around them -- everything read at one
-   volume, which is a big part of what made the old UI feel dated. */
+/* Playfair against the Mulish body. The serif is doing the work the
+   weight step used to do on its own, so the hierarchy comes from the
+   change of voice rather than from headings shouting.
+
+   No negative tracking here any more: that was set to tighten a light
+   sans, and Playfair is already tightly fitted -- pulling it in further
+   collides the serifs at heading sizes. */
 h1, h2, h3 {
+    font-family: var(--font-family-headings);
     font-weight: var(--font-weight-bold);
     line-height: 1.25;
-    letter-spacing: -0.01em;
     margin: 0 0 0.4em;
+}
+
+/* The small uppercase labels are headings for the document outline, not
+   for the eye. Playfair is a display serif -- at 12px, tracked out and
+   set in caps, it turns to mud -- so these keep the body face and let
+   the size, weight, and tracking carry them. */
+h2.detail-label,
+h3.shelf-title {
+    font-family: var(--font-family-main);
 }
 
 h1 { font-size: var(--h1-size); }
@@ -75,7 +87,10 @@ a {
     top: 0;
     z-index: 20;
     background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+
+    /* The line where the white sheet ends and the gray page ground
+       begins. Full width, because .search-form is not itself wrapped */
+    border-bottom: var(--rule);
     padding: 12px 0;
 }
 
@@ -1108,7 +1123,7 @@ pre.log {
     align-items: baseline;
     gap: 12px;
     padding: 13px 16px;
-    border-bottom: 1px solid rgba(222, 222, 222, 0.5);
+    border-bottom: var(--rule);
     text-decoration: none;
     color: var(--color-text);
     transition: background-color .12s ease;
@@ -2203,7 +2218,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    header zone (address + facts strip + badges) */
 .google-details {
     margin: 16px 0 20px;
-    border-top: 1px solid rgba(222, 222, 222, 0.5);
+    border-top: var(--rule);
     padding-top: 14px;
 }
 
@@ -2281,7 +2296,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .page-place .detail-foot {
     background: transparent;
     border-radius: 0;
-    border-top: 1px solid rgba(222, 222, 222, 0.5);
+    border-top: var(--rule);
     padding: 4px 0 0;
 }
 
@@ -2430,11 +2445,16 @@ main.wrap { padding-top: 18px; }
 /* One shared three-state chip style -- Restroom's own heading and every
    plain amenity fact (serves coffee, dine-in, wheelchair access...) use
    this same is-yes/is-no/is-unknown language, so "we don't know" always
-   reads the same way regardless of which fact it's attached to. */
+   reads the same way regardless of which fact it's attached to.
+
+   A yes stays on the neutral fill and says so in violet text, the same
+   way .price-fact and .amenity-state.is-yes do. Restroom is a detail
+   that already appears in the amenity list and as a tag, so a filled
+   pill spent the badge row's loudest voice on the quietest fact. */
 .badge.state-fact.is-yes,
 .badge.amenity {
-    background: var(--color-violet);
-    color: #fff;
+    color: var(--color-violet);
+    font-weight: var(--font-weight-bolder);
 }
 
 .badge.state-fact.is-no {
@@ -2461,10 +2481,10 @@ main.wrap { padding-top: 18px; }
     font-style: normal;
 }
 
-/* A guessed yes is a solid violet pill, where a dashed transparent
-   border shows nothing, so the dashes are drawn in the surface colour */
+/* The yes pill is back on the neutral fill, so its dashes read in the
+   same border colour every other unconfirmed chip uses */
 .badge.state-fact.is-yes.is-guess {
-    border-color: var(--color-surface);
+    border-color: var(--color-border);
 }
 
 /* Closed reads as a warning; operational is unremarkable and gets no
@@ -2846,12 +2866,17 @@ main.wrap { padding-top: 18px; }
    needs attention is visible from every screen.
    ======================================================================== */
 
+/* One row at desktop, on purpose. Wrapping is what let the nav drop to
+   its own line the moment the wordmark plus the pills overran the
+   measure; holding the row together instead makes the wordmark's
+   max-height cap do its job and give up a few pixels. The phone
+   breakpoint turns wrapping back on, where the stack is the design. */
 .header-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-    flex-wrap: wrap;
+    gap: 16px;
+    flex-wrap: nowrap;
 }
 
 .brand {
@@ -2866,11 +2891,22 @@ main.wrap { padding-top: 18px; }
    rather than an icon next to one. Height drives the size and width
    stays auto so the mark can never distort; the intrinsic width/height
    attributes in base.html keep the box reserved while it loads. */
+/* 70px is the wordmark's ceiling, not a fixed height. It is wide enough
+   that the nav beside it only just clears the 720px measure, and the
+   Manage badge appears whenever there is review or closure work waiting.
+   Capping rather than fixing lets the mark give up a few pixels in that
+   case, which reads far better than the nav wrapping to its own row. */
 .brand-logo {
-    height: 70px;
+    height: auto;
+    max-height: 70px;
     width: auto;
+    max-width: 100%;
     display: block;
 }
+
+/* Without this the flex item refuses to shrink below the image's
+   intrinsic width and the cap above never gets a chance to apply */
+.brand { min-width: 0; }
 
 .brand-sub {
     font-size: 12.5px;
@@ -2890,6 +2926,10 @@ main.wrap { padding-top: 18px; }
     overflow-x: auto;
     scrollbar-width: none;
     max-width: 100%;
+
+    /* The nav holds its size and the wordmark yields, rather than the
+       pills collapsing into a scroller the moment things are tight */
+    flex-shrink: 0;
 }
 
 .topnav::-webkit-scrollbar { display: none; }
@@ -2905,11 +2945,16 @@ main.wrap { padding-top: 18px; }
     align-items: center;
     gap: 7px;
     flex: 0 0 auto;
-    padding: 9px 15px;
+    padding: 9px 12px;
     border-radius: 999px;
     color: var(--color-text-muted);
     text-decoration: none;
-    font-size: 14.5px;
+
+    /* Retuned for Mulish, which sets noticeably wider than the old
+       fallback stack: at the previous 14.5px/15px the three nav pills
+       plus the wordmark overran the 720px measure by a couple of pixels
+       and the nav dropped to its own line. */
+    font-size: 14px;
     font-weight: var(--font-weight-bold);
     white-space: nowrap;
     cursor: pointer;
@@ -3006,12 +3051,14 @@ body { padding-bottom: 48px; }
    ================================================ */
 
 @media (max-width: 700px) {
-    .header-inner { gap: 0; }
+    /* Back to wrapping: on a phone the nav belongs under the wordmark on
+       its own full-width row, not squeezed beside it */
+    .header-inner { gap: 0; flex-wrap: wrap; }
     .brand { padding-bottom: 8px; }
 
     /* Smaller on a phone, where the header shares the screen with the
        nav row and the sticky search bar below it */
-    .brand-logo { height: 64px; }
+    .brand-logo { max-height: 64px; }
     .brand-sub { display: none; }
 
     .topnav {

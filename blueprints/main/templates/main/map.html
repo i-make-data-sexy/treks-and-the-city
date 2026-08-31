@@ -286,7 +286,7 @@
     <div class="map-bar">
         <p class="map-counts"
            {% if excluded_by_filter %}data-extra="{{ excluded_by_filter }} filtered out"{% endif %}
-           data-tip="In: drawn as a pin. Out: removed by you, still listed but greyed. No pin: no confirmed location, so nothing to draw yet.">
+           data-tip="In: drawn as a navy pin. Out: removed by you, drawn as a grey pin so you can select it back in, and still listed below if you're reviewing removed places. No pin: no confirmed location, so nothing to draw yet.">
             <span data-in>{{ stats.drawn }}</span> in
             {%- if show_excluded %}
             &middot; <span data-out>{{ stats.excluded }}</span> removed
@@ -312,7 +312,7 @@
             </a>
             {% endif %}
             <button type="button" class="action" data-bulk="0"
-                    data-tip="Puts back every place matching the filters above. Affects only what you can see right now.">Include all shown</button>
+                    data-tip="Restores the map to exactly what the filters above match, undoing any include or exclude changes you made below -- including with Select area.">Undo selection</button>
             <button type="button" class="action" data-bulk="1"
                     data-tip="Removes every place matching the filters above. Affects only what you can see right now, and each one can be put back.">Exclude all shown</button>
         </div>

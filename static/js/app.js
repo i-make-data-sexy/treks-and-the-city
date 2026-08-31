@@ -1095,6 +1095,9 @@
                                  // drag instead of a click
     var SAMPLE_MIN_DIST = 10;   // spacing between freehand-sampled
                                  // vertices
+    var GOLD = "#E9A23B";       // --color-gold; the shape's own line,
+                                 // distinct from the navy/grey in-or-out
+                                 // colour the pins themselves carry
 
     var drawing = false;
     var vertices = [];
@@ -1327,9 +1330,10 @@
         clearRubberBand();
         if (vertices.length > 1) {
             rubberBand = L.polyline(vertices, {
-                color: "#1D3557",
+                color: GOLD,
                 weight: 2,
-                dashArray: "6 6",
+                dashArray: "1 8",
+                lineCap: "round",
                 interactive: false
             }).addTo(map);
         }
@@ -1364,8 +1368,8 @@
         var handle = L.circleMarker(latlng, {
             radius: isFirst ? 6 : 4,
             weight: 2,
-            color: "#1D3557",
-            fillColor: isFirst ? "#E9A23B" : "#1D3557",
+            color: GOLD,
+            fillColor: GOLD,
             fillOpacity: 1
         }).addTo(map);
         vertexMarkers.push(handle);
@@ -1407,8 +1411,11 @@
             : "No places in this area.";
         body.appendChild(countLine);
 
+        // Row 2: Cancel sits alone on the left; Exclude and Include pair
+        // up on the right, so the two decisions read as a single group
+        // apart from the one way out.
         var actions = document.createElement("div");
-        actions.className = "polygon-popup-actions";
+        actions.className = "polygon-popup-actions" + (count ? "" : " is-empty");
         body.appendChild(actions);
 
         var cancelButton = document.createElement("button");
@@ -1419,15 +1426,19 @@
         actions.appendChild(cancelButton);
 
         if (count) {
+            var decideGroup = document.createElement("div");
+            decideGroup.className = "polygon-popup-decide";
+            actions.appendChild(decideGroup);
+
             var excludeButton = document.createElement("button");
             excludeButton.type = "button";
-            excludeButton.className = "action is-danger";
+            excludeButton.className = "action is-danger-outline";
             excludeButton.textContent = "Exclude selected";
             excludeButton.addEventListener("click", function () {
                 save(ids, true);
                 map.closePopup();
             });
-            actions.appendChild(excludeButton);
+            decideGroup.appendChild(excludeButton);
 
             var includeButton = document.createElement("button");
             includeButton.type = "button";
@@ -1437,10 +1448,15 @@
                 save(ids, false);
                 map.closePopup();
             });
-            actions.appendChild(includeButton);
+            decideGroup.appendChild(includeButton);
         }
 
-        L.popup({ className: "polygon-popup-wrap", closeOnClick: false })
+        L.popup({
+            className: "polygon-popup-wrap",
+            closeOnClick: false,
+            minWidth: 260,
+            maxWidth: 340
+        })
             .setLatLng(shape.getBounds().getCenter())
             .setContent(body)
             .openOn(map);
@@ -1457,9 +1473,11 @@
         clearVertexMarkers();
 
         shape = L.polygon(ring, {
-            color: "#1D3557",
+            color: GOLD,
             weight: 2,
-            fillColor: "#1D3557",
+            dashArray: "1 8",
+            lineCap: "round",
+            fillColor: GOLD,
             fillOpacity: 0.12
         }).addTo(map);
 

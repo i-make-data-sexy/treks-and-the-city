@@ -536,8 +536,15 @@ def render_map():
     # else defers to the parser, which knows which words survived it.
     terms = [query] if (query and literal) else mapview.search_terms(parsed, query)
 
-    places = mapview.filtered_places(
-        conn, list_slugs, tag_slugs, query, show_excluded,
+    # Fetch every place matching the search/list/tag filters, including
+    # what you've removed -- one query, then derive both views from it.
+    # The card list below still hides removed places by default (show
+    # Excluded is what unhides them there), but the MAP always plots them
+    # too, greyed, via styleFor() in app.js -- otherwise a place you
+    # removed has no pin left to catch in a drawn polygon, and the
+    # include half of polygon-select would never have anything to do.
+    all_matching = mapview.filtered_places(
+        conn, list_slugs, tag_slugs, query, show_excluded=True,
         has_media=has_media, unvisited_only=unvisited,
         min_lists=3 if hits_only else 1,
         price_level_min=price_min, price_level_max=price_max,
@@ -545,8 +552,20 @@ def render_map():
         source_kinds=source_slugs or None,
         only_ids=only_ids,
     )
-    before = len(places)
-    places = mapview.apply_exclusions(places, exclude)
+
+    scoped = all_matching if show_excluded else [
+        p for p in all_matching if not p["excluded"]
+    ]
+    before = len(scoped)
+    places = mapview.apply_exclusions(scoped, exclude)
+
+    # Same list/tag/search filters as the cards, but never scoped by the
+    # show-removed toggle, and sorted so included (navy) pins draw on top
+    # of removed (grey) ones rather than the other way around.
+    map_places = sorted(
+        mapview.apply_exclusions(all_matching, exclude),
+        key=lambda p: not p["excluded"]
+    )
 
     # Why this place answered that search, ready for the card to fold away
     for place in places:
@@ -569,7 +588,7 @@ def render_map():
              "excluded": bool(p["excluded"]), "lists": ", ".join(p["lists"]),
              "tags": ", ".join(p["tags"]), "address": p["address"] or "",
              "note": (p["note"] or "")[:160]}
-            for p in places if p["trusted"]
+            for p in map_places if p["trusted"]
         ],
         all_lists=all_lists,
         tag_groups=tags.grouped_tags(conn),

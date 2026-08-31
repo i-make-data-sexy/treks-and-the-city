@@ -2030,7 +2030,7 @@ kbd {
     border-radius: var(--radius-sm);
 }
 
-.polygon-popup { min-width: 210px; }
+.polygon-popup { min-width: 240px; }
 
 .polygon-popup-count {
     margin: 0 0 10px;
@@ -2038,17 +2038,46 @@ kbd {
     color: var(--color-text);
 }
 
+/* Row 2: Cancel alone on the left, Exclude/Include paired on the right
+   -- the one way out kept visually apart from the two decisions. */
 .polygon-popup-actions {
     display: flex;
     flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* The "No places in this area" state has only a lone Close button --
+   space-between would otherwise strand it at the left edge. */
+.polygon-popup-actions.is-empty { justify-content: center; }
+
+.polygon-popup-decide {
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
-    justify-content: flex-end;
 }
 
 .polygon-popup-actions .action {
     min-height: 34px;
     padding: 6px 12px;
     font-size: 13px;
+}
+
+/* Outline instead of solid brick for Exclude here -- Include selected
+   stays the usual filled .primary, so it's still the one button that
+   reads as "the safe default" of the pair. */
+.action.is-danger-outline {
+    background: var(--color-surface);
+    border-color: var(--color-brick);
+    color: var(--color-brick);
+}
+
+.action.is-danger-outline:hover,
+.action.is-danger-outline:focus-visible {
+    background: var(--color-brick);
+    border-color: var(--color-brick);
+    color: #fff;
 }
 
 .list-link { color: var(--color-text); text-decoration: none; }

@@ -43,8 +43,11 @@ uploads/
 queue/*.db
 queue/*.db-*
 
-# The local index and your raw exports both stay off GitHub
+# The local index and your raw exports both stay off GitHub. The -*
+# covers SQLite's WAL-mode sidecar files (places.db-shm, places.db-wal),
+# which the bare name above doesn't match.
 data/places.db
+data/places.db-*
 data/backups/
 data/imports/
 logs/

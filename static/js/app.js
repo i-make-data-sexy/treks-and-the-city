@@ -1369,6 +1369,45 @@
         });
     }
 
+    // Undo selection's other half: puts back every place matching the
+    // filters in the URL right now, regardless of whether this page
+    // ever loaded a marker or card for it -- a removed place has
+    // neither by default, so save() (which only ever touches ids the
+    // client already knows about) can't reach it. This asks the server
+    // instead, then reloads, since the places it restores may be
+    // entirely new to this page and there's nothing in the DOM to patch
+    // them into.
+    function restoreFiltered(button) {
+        console.log("[map] Undo selection clicked -- restoring everything"
+            + " matching the current filters:", window.location.search);
+
+        if (button) {
+            button.disabled = true;
+        }
+
+        fetch("/api/places/restore-filtered/" + window.location.search, {
+            method: "POST",
+            keepalive: true
+        }).then(function (response) {
+            if (!response.ok) {
+                return response.text().then(function (body) {
+                    throw new Error(
+                        "HTTP " + response.status + ": " + body.slice(0, 300)
+                    );
+                });
+            }
+            return response.json();
+        }).then(function (data) {
+            console.log("[map] Undo selection succeeded:", data);
+            window.location.reload();
+        }).catch(function (error) {
+            console.error("[map] Undo selection failed:", error);
+            if (button) {
+                button.disabled = false;
+            }
+        });
+    }
+
 
     /* ================================================
          Polygon select
@@ -1877,11 +1916,20 @@
         var bulk = event.target.closest("[data-bulk]");
         if (bulk) {
             var excluded = bulk.getAttribute("data-bulk") === "1";
-            // Every pin on the map, not just the cards currently listed
-            // below it. A removed place still has a pin (see Polygon
-            // select) but, by default, no card -- so scoping to cards
-            // left "Undo selection" with nothing to reach and made it
-            // a no-op.
+
+            if (!excluded) {
+                // Undo selection needs to reach places this page never
+                // sent a marker for at all -- a removed place has none,
+                // by design (see Polygon select) -- so it can't be
+                // answered from markers the way Exclude all shown can.
+                // It's a real question against the database instead.
+                restoreFiltered(bulk);
+                return;
+            }
+
+            // Exclude all shown: every pin currently on the map is, by
+            // definition, currently included, so this only ever needs
+            // to reach what's already loaded.
             var ids = Object.keys(markers).map(function (id) {
                 return parseInt(id, 10);
             });

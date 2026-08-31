@@ -2004,22 +2004,30 @@ kbd {
     padding: 6px 12px;
     font-size: 13px;
     box-shadow: var(--shadow-sm);
+    /* Longer and explicit rather than inheriting .action's 0.15s --
+       this button's colour is a real state change (armed, decided),
+       not a hover flicker, so it reads better eased in over a beat
+       rather than snapping. */
+    transition: background-color 0.35s ease, border-color 0.35s ease,
+                color 0.35s ease;
 }
 
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
-/* Navy while the tool is just armed -- clicking it would only turn it
-   back off, nothing drawn yet to lose. */
+/* Navy while the tool is armed but nothing's been decided yet -- still
+   just drawing, or reviewing a closed shape's popup. Clicking it here
+   only turns the tool back off. */
 .map-draw-toggle.is-active {
     background: var(--color-navy);
     border-color: var(--color-navy);
     color: #fff;
 }
 
-/* Brick instead, once a shape has actually closed and there's a real
-   selection a click would clear -- reads as "this now clears
-   something" rather than just "this tool is on". */
-.map-draw-toggle.is-selected {
+/* Brick instead, once Exclude selected or Include selected has
+   actually landed -- a reminder that this click changed something,
+   staying brick through however many more shapes you draw or dismiss
+   without deciding, until you click the button itself. */
+.map-draw-toggle.is-decided {
     background: var(--color-brick);
     border-color: var(--color-brick);
 }

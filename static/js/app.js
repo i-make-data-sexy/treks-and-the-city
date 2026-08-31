@@ -1113,6 +1113,8 @@
     var lastSample = null;
     var toggleButton = null;
     var hintEl = null;
+    var decided = false;   // an Exclude/Include click has landed since
+                            // the tool was last armed -- see markDecided()
 
 
     /* ================================================
@@ -1465,6 +1467,18 @@
         hintEl.textContent = message;
     }
 
+    // Brick, staying that way through however many more shapes you draw
+    // or dismiss without deciding -- a reminder that Exclude/Include
+    // actually changed something, until you deliberately clear it by
+    // clicking the button itself. Only setDrawing(true) (arming the
+    // tool fresh from idle) resets this back to blue.
+    function markDecided() {
+        decided = true;
+        if (toggleButton) {
+            toggleButton.classList.add("is-decided");
+        }
+    }
+
     function addVertex(latlng) {
         vertices.push(latlng);
 
@@ -1581,6 +1595,7 @@
                 excludeButton.addEventListener("click", function () {
                     console.log("[map] Exclude selected clicked, ids:", insideIds);
                     save(insideIds, true);
+                    markDecided();
                     map.closePopup();
                 });
                 actions.appendChild(excludeButton);
@@ -1605,6 +1620,7 @@
                     // both fire as their own save() call either way.
                     save(insideIds, false);
                     save(outsideIds, true);
+                    markDecided();
                     map.closePopup();
                     // Isolating to an area is exactly the moment the map
                     // should stop showing wherever it happened to be
@@ -1683,13 +1699,6 @@
         activeSelection = selectedIds;
         dimmedOutside = outsideIds;
 
-        // Brick only from here -- there's now an actual shape a click
-        // would clear, not just the tool being armed with nothing
-        // drawn yet.
-        if (toggleButton) {
-            toggleButton.classList.add("is-selected");
-        }
-
         console.log("[map] closeShape(): " + Object.keys(markers).length
             + " total markers on the page, " + selectedIds.length
             + " caught inside the shape (" + selectedExcludedCount
@@ -1747,10 +1756,6 @@
             dimmedOutside = null;
         }
 
-        if (toggleButton) {
-            toggleButton.classList.remove("is-selected");
-        }
-
         if (drawing) {
             updateHint("Click or drag on the map to start a shape.");
         }
@@ -1767,8 +1772,15 @@
         map.doubleClickZoom[on ? "disable" : "enable"]();
         map.getContainer().style.touchAction = on ? "none" : "";
 
+        // Toggling either direction starts a clean slate for the
+        // brick/"decided" state -- arming fresh has nothing decided
+        // yet, and exiting shouldn't leave brick lingering on the idle
+        // "Select area" button.
+        decided = false;
+
         if (toggleButton) {
             toggleButton.classList.toggle("is-active", on);
+            toggleButton.classList.remove("is-decided");
             toggleButton.setAttribute("aria-pressed", on ? "true" : "false");
 
             // One button, recycled rather than a second one appearing

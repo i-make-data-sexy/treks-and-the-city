@@ -2407,7 +2407,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     top: -0.5em;
     width: 13px;
     height: 13px;
-    margin-left: 2px;
+    margin-left: -3px;
     padding: 0;
     border: 1px solid var(--color-border);
     border-radius: 50%;

@@ -19,6 +19,13 @@ from services.db import get_db
 tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
 
 
+# The filters a cold open starts on. See render_map() for when they apply
+# -- only a bare "/" with no query string at all. A slug that no longer
+# exists is dropped rather than filtering the map down to nothing.
+DEFAULT_LISTS = ["nyc-restaurants"]
+DEFAULT_EXCLUSIONS = ["outside-nyc"]
+
+
 # ========================================================================
 #   Screens
 # ========================================================================
@@ -318,7 +325,7 @@ def list_detail(slug):
     if not row:
         return redirect(url_for("tagging.list_picker"))
 
-    return redirect(url_for("tagging.map_view", **{"list": row["slug"]}))
+    return redirect(url_for("main.index", **{"list": row["slug"]}))
 
 
 def _old_list_detail(list_id):
@@ -397,17 +404,32 @@ def _old_list_detail(list_id):
 @tagging_bp.route("/map/")
 def map_view():
     """
-    A filtered map with a card per place, each one includable or not.
+    Redirects the old map URL to the home screen it became.
 
-    Judging whether a place belongs is far easier as a pin than as a row
-    of text, which is the whole reason this screen exists.
-
-    Every filter, list and tag included, is a query parameter
-    (?list=a&list=b&tag=c), matching the search screen. Only a place's
-    own listing page is a permalink.
+    The map used to be a second screen you switched to from a list of
+    cards. It is the whole app now and lives at "/", so a bookmark or an
+    old link to /map/ lands there with its filters intact.
 
     Returns:
-        str: Rendered HTML for the map view
+        Response: Permanent redirect to the home screen
+    """
+    return redirect(url_for("main.index", **request.args.to_dict(flat=False)), 301)
+
+
+def render_map():
+    """
+    Builds the home screen: a filtered map with a card per place.
+
+    Called by main.index, which owns the "/" route. Judging whether a
+    place belongs is far easier as a pin than as a row of text, which is
+    the whole reason this screen exists.
+
+    Every filter, list and tag included, is a query parameter
+    (?list=a&list=b&tag=c). Only a place's own listing page is a
+    permalink.
+
+    Returns:
+        str: Rendered HTML for the map screen
     """
     from blueprints.main.routes import lowercase_slug_redirect, slug_params
 
@@ -427,6 +449,20 @@ def map_view():
     show_excluded = request.args.get("show_removed") == "1"
 
     exclude = [e for e in request.args.getlist("exclude") if e]
+
+    # Opening the app cold lands you on the filters you actually want
+    # almost every time, rather than on all 558 places at once. Keyed on
+    # the query string being completely empty, which is true of a bare
+    # visit to "/" and of nothing else: the filter form always submits q
+    # and the price bounds even when they are blank, and a link in from a
+    # badge always carries its own filter. So pressing Apply with nothing
+    # ticked, or Clear all, genuinely clears rather than snapping back.
+    all_lists = search.all_lists(conn)
+
+    if not request.args:
+        known = {row["slug"] for row in all_lists}
+        list_slugs = [slug for slug in DEFAULT_LISTS if slug in known]
+        exclude = list(DEFAULT_EXCLUSIONS)
 
     # The same Include filters the card view offers, so the two screens
     # are two renderings of one filtered collection
@@ -472,7 +508,7 @@ def map_view():
              "note": (p["note"] or "")[:160]}
             for p in places if p["trusted"]
         ],
-        all_lists=search.all_lists(conn),
+        all_lists=all_lists,
         tag_groups=tags.grouped_tags(conn),
         selected_lists=list_slugs,
         selected_tags=tag_slugs,
@@ -546,7 +582,7 @@ def legacy_map_filter_paths(list_path=None, tag_path=None):
     if tag_path:
         args["tag"] = [v.lower() for v in tag_path.split(",") if v]
 
-    return redirect(url_for("tagging.map_view", **args), 301)
+    return redirect(url_for("main.index", **args), 301)
 
 
 @tagging_bp.route("/api/places/exclude/", methods=["POST"])

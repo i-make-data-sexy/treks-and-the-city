@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
-from services import importers, search, tags
+from services import importers, search
 from services.db import get_db
 
 main_bp = Blueprint("main", __name__, template_folder="templates")
@@ -70,100 +70,23 @@ def slug_params(key):
 @main_bp.route("/")
 def index():
     """
-    Renders the search screen with the current filter state applied.
+    Renders the home screen, which is the filtered map.
 
-    Every filter, list and tag included, is a query parameter
-    (?list=a&list=b&tag=c). Only a place's own listing page is a
-    permalink; a filtered search is a dynamic URL you can rebuild.
+    The app used to open on a list of result cards with the map as a
+    second screen you switched to. Judging whether a place is worth the
+    trip is a question about where it is, so the map is the app now and
+    the cards sit beneath it. This route is the home URL and the
+    implementation lives with the rest of the map screen's code in
+    tagging.py -- see render_map() there. /map/ redirects here.
 
     Returns:
-        str: Rendered HTML for the search screen
+        str: Rendered HTML for the map screen
     """
-    canonical = lowercase_slug_redirect()
-    if canonical:
-        return canonical
+    # Deferred, the same way tagging.py reaches back into this module, so
+    # the two never import each other at module load
+    from blueprints.main.tagging import render_map
 
-    conn = get_db()
-
-    query = (request.args.get("q") or "").strip()
-    selected_lists = slug_params("list")
-    selected_tags = slug_params("tag")
-    selected_sources = slug_params("source")
-    has_media = request.args.get("media") == "1"
-    unvisited = request.args.get("unvisited") == "1"
-    min_lists = 3 if request.args.get("hits") == "1" else 1
-    near_me = request.args.get("near") == "1"
-
-    origin = None
-    if near_me:
-        try:
-            origin = (float(request.args.get("lat")), float(request.args.get("lng")))
-        except (TypeError, ValueError):
-            origin = (current_app.config["HOME_LAT"], current_app.config["HOME_LNG"])
-
-    # Google's own $ tier slider, 1 ($) through 4 ($$$$). Not part of the
-    # natural-language query parser -- it's a control on the page, not
-    # something you'd type. An empty or out-of-range value leaves the
-    # bound unset, which is what tells search_places() to leave that side
-    # of the filter alone.
-    def parsed_price_bound(name):
-        raw = request.args.get(name)
-        if raw and raw.isdigit() and 1 <= int(raw) <= 4:
-            return int(raw)
-        return None
-
-    price_min = parsed_price_bound("price_min")
-    price_max = parsed_price_bound("price_max")
-    include_free = request.args.get("include_free") == "1"
-
-    filters = search.parse_query(
-        query,
-        anthropic_key=current_app.config["ANTHROPIC_API_KEY"],
-        model=current_app.config["ANTHROPIC_MODEL"],
-    ) if query else {}
-
-    # A copy, not filters itself. The template's own filters.price_max
-    # check relies on filters being the plain {} parse_query() returns
-    # when there's no query text -- adding keys straight onto that dict
-    # makes it truthy even with no query, which let a stale "filters and
-    # filters.price_max is not none" check reach a |int filter it was
-    # never meant to see and 500 the whole page.
-    search_filters = dict(filters)
-    search_filters["price_level_min"] = price_min
-    search_filters["price_level_max"] = price_max
-    search_filters["include_free"] = include_free
-
-    results = search.search_places(
-        conn,
-        filters=search_filters,
-        list_slugs=selected_lists or None,
-        has_media=has_media,
-        unvisited_only=unvisited,
-        min_lists=min_lists,
-        origin=origin,
-        tag_slugs=selected_tags or None,
-        source_kinds=selected_sources or None,
-    )
-
-    return render_template(
-        "main/index.html",
-        query=query,
-        filters=filters,
-        results=results,
-        lists=search.all_lists(conn),
-        stats=search.library_stats(conn),
-        selected_lists=selected_lists,
-        selected_tags=selected_tags,
-        selected_sources=selected_sources,
-        tag_groups=tags.grouped_tags(conn),
-        has_media=has_media,
-        unvisited=unvisited,
-        hits_only=min_lists > 1,
-        near_me=near_me,
-        price_min=price_min,
-        price_max=price_max,
-        include_free=include_free,
-    )
+    return render_map()
 
 
 @main_bp.route("/list/<list_path>/")

@@ -283,7 +283,19 @@
     function commit() {
         minInput.value = minValue;
         maxInput.value = maxValue;
+
+        // The chip row is built from these bounds, and a hidden input
+        // fires no change event of its own, so say so explicitly
+        form.dispatchEvent(new CustomEvent("price:change", {bubbles: true}));
     }
+
+    // Removing the price chip clears the bounds; the handles have to
+    // come back to the full range or the panel and the chips disagree
+    form.addEventListener("price:reset", function () {
+        minValue = 1;
+        maxValue = STEPS;
+        render();
+    });
 
     function bindHandle(handle, isMin) {
         handle.addEventListener("pointerdown", function (event) {
@@ -1185,6 +1197,16 @@
             return;
         }
 
+        // A summary's bubble hangs directly below it, which is exactly
+        // where its own panel opens. Once the panel is open it explains
+        // itself far better than the bubble did, so the tip is for the
+        // closed state only.
+        var owner = target.closest("details");
+
+        if (target.tagName === "SUMMARY" && owner && owner.open) {
+            return;
+        }
+
         var tip = ensureBubble();
         tip.textContent = text;
         tip.hidden = false;
@@ -1230,6 +1252,14 @@
 
     document.addEventListener("focusout", hide);
 
+    // Opening a panel pulls the bubble that is already up. toggle does
+    // not bubble, hence the capture phase.
+    document.addEventListener("toggle", function (event) {
+        if (event.target.tagName === "DETAILS" && event.target.open) {
+            hide();
+        }
+    }, true);
+
     // On touch, a long press shows it without triggering the control
     var pressTimer = null;
 
@@ -1256,22 +1286,68 @@
 
 
 /* ========================================================================
-   Include dropdown
+   The Include and Exclude dropdowns
 
    Filters the options as you type, so finding one of 82 lists does not
    mean scrolling past all of them. Also closes the panel on an outside
-   click, which a bare <details> does not do on its own.
+   click, which a bare <details> does not do on its own, and closes the
+   other one when you open one, since two open panels overlap.
+
+   Written for a list of dropdowns rather than one: Include and Exclude
+   are the same control twice, and Exclude simply has no search box.
    ======================================================================== */
 
 (function () {
     "use strict";
 
-    var dropdown = document.querySelector("[data-filter-dropdown]");
+    var dropdowns = Array.prototype.slice.call(
+        document.querySelectorAll("[data-filter-dropdown]")
+    );
 
-    if (!dropdown) {
+    if (!dropdowns.length) {
         return;
     }
 
+    dropdowns.forEach(function (dropdown) {
+        setupDropdown(dropdown);
+
+        // Opening one closes the other, so their panels never overlap
+        dropdown.addEventListener("toggle", function () {
+            if (!dropdown.open) {
+                return;
+            }
+            dropdowns.forEach(function (other) {
+                if (other !== dropdown) {
+                    other.open = false;
+                }
+            });
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+        dropdowns.forEach(function (dropdown) {
+            if (dropdown.open && !dropdown.contains(event.target)) {
+                dropdown.open = false;
+            }
+        });
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") {
+            return;
+        }
+        dropdowns.forEach(function (dropdown) {
+            dropdown.open = false;
+        });
+    });
+
+    /**
+     * Wires one dropdown's type-to-filter box, when it has one.
+     *
+     * Args:
+     *     dropdown (Element): The <details> holding the panel
+     */
+    function setupDropdown(dropdown) {
     var search = dropdown.querySelector("[data-dropdown-search]");
 
     if (search) {
@@ -1299,18 +1375,161 @@
             }
         });
     }
+    }
+}());
 
-    document.addEventListener("click", function (event) {
-        if (dropdown.open && !dropdown.contains(event.target)) {
-            dropdown.open = false;
-        }
-    });
 
-    document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && dropdown.open) {
-            dropdown.open = false;
+/* ========================================================================
+   Live filter chips
+
+   The chip row beside the two dropdowns is built from whatever is
+   ticked, not from what was last applied, so a chip appears the instant
+   you tick a box and its x unticks the box it came from. On load the
+   form already carries the applied state as checked attributes, so the
+   same pass renders the applied filters with no special case.
+
+   Every control that earns a chip declares its own label in the markup
+   (data-chip-label / data-chip-kind), which keeps the wording and the
+   colour where the control is rather than mirrored in a lookup here.
+   Price is the one exception: it is a slider, so its chip is derived
+   from the hidden bounds it writes into.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var row = document.querySelector("[data-filter-chips]");
+    var form = document.querySelector("[data-search-form]");
+
+    if (!row || !form) {
+        return;
+    }
+
+    // kind -> the chip class that colours it, matching the badge colours
+    // the same filters wear elsewhere: navy for a list, violet for a
+    // tag, gold for a source, brick for an exclusion.
+    var CHIP_CLASS = {
+        list: "is-active",
+        tag: "is-active-tag",
+        source: "is-active-source",
+        out: "is-active-out"
+    };
+
+    var minInput = form.querySelector("[data-price-min-input]");
+    var maxInput = form.querySelector("[data-price-max-input]");
+    var counts = Array.prototype.slice.call(
+        form.querySelectorAll("[data-chip-count]")
+    );
+
+    /**
+     * Reads every control that should show as a chip right now.
+     *
+     * Returns:
+     *     Array: {label, kind, clear} objects, in markup order
+     */
+    function collect() {
+        var picked = [];
+
+        Array.prototype.forEach.call(
+            form.querySelectorAll("[data-chip-label]"),
+            function (input) {
+                // A hidden input is only in the DOM when its filter is
+                // on, so it always counts; a checkbox has to be ticked.
+                if (input.type === "checkbox" && !input.checked) {
+                    return;
+                }
+
+                picked.push({
+                    label: input.getAttribute("data-chip-label"),
+                    kind: input.getAttribute("data-chip-kind") || "list",
+                    clear: function () {
+                        if (input.type === "checkbox") {
+                            input.checked = false;
+                        } else {
+                            input.parentNode.removeChild(input);
+                        }
+                    }
+                });
+            }
+        );
+
+        var price = priceLabel();
+
+        if (price) {
+            picked.push({label: price, kind: "list", clear: clearPrice});
         }
-    });
+
+        return picked;
+    }
+
+    /**
+     * The price chip's text, or "" when no bound is set.
+     */
+    function priceLabel() {
+        if (!minInput || !maxInput) {
+            return "";
+        }
+
+        var low = parseInt(minInput.value, 10);
+        var high = parseInt(maxInput.value, 10);
+
+        if (!low && !high) {
+            return "";
+        }
+
+        return "$".repeat(low || 1) + "\u2013" + "$".repeat(high || 4);
+    }
+
+    /**
+     * Drops the price bounds and tells the slider to reset its handles.
+     */
+    function clearPrice() {
+        minInput.value = "";
+        maxInput.value = "";
+        form.dispatchEvent(new CustomEvent("price:reset", {bubbles: true}));
+    }
+
+    /**
+     * Rebuilds the chip row and the two dropdown counts.
+     */
+    function render() {
+        var picked = collect();
+
+        row.textContent = "";
+        row.hidden = !picked.length;
+
+        picked.forEach(function (item) {
+            var chip = document.createElement("button");
+
+            chip.type = "button";
+            chip.className = "chip " + (CHIP_CLASS[item.kind] || "is-active");
+            chip.textContent = item.label + " \u00d7";
+            chip.setAttribute(
+                "aria-label", "Stop filtering by " + item.label
+            );
+            chip.addEventListener("click", function () {
+                item.clear();
+                render();
+            });
+            row.appendChild(chip);
+        });
+
+        // "in" counts everything the Include side produced, "out" the
+        // exclusions, so each summary reports only its own pane
+        counts.forEach(function (badge) {
+            var wanted = badge.getAttribute("data-chip-count");
+            var total = picked.filter(function (item) {
+                return (item.kind === "out") === (wanted === "out");
+            }).length;
+
+            badge.textContent = total;
+            badge.hidden = !total;
+        });
+    }
+
+    form.addEventListener("change", render);
+    form.addEventListener("price:change", render);
+    render();
 }());
 
 

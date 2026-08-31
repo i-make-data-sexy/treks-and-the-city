@@ -93,7 +93,7 @@
          whole border down with it.
         ============================== */
 
-    --rule: 1px dotted rgba(233, 162, 59, 0.5);
+    --rule: 2px dotted rgba(233, 162, 59, 0.3);
 
     /* ===============================
          Layout

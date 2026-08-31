@@ -62,19 +62,10 @@
         </a>
 
         <nav class="topnav">
-            <a href="{{ url_for('main.index') }}"
-               class="{{ 'is-active' if request.endpoint == 'main.index' else '' }}"
-               data-tip="Your places as cards. Search by name, note, tag, or dish.">
-                Card View
-            </a>
-            <a href="{{ url_for('tagging.map_view') }}"
-               class="{{ 'is-active' if request.endpoint == 'tagging.map_view' else '' }}"
-               data-tip="The same places as pins, with the same filters.">
-                Map View
-            </a>
-
-            {# Everything that maintains the library rather than uses it,
-               behind one item, so the two you reach for daily stay first #}
+            {# No view switcher any more: the map IS the app, and the
+               wordmark to the left is the way back to it. What is left
+               here is everything that maintains the library rather than
+               uses it, behind one item. #}
             {% set manage_here = request.endpoint in (
                 'tagging.list_picker', 'tagging.edit_list', 'tagging.dashboard',
                 'tagging.tag_place', 'tagging.review', 'tagging.closures_view',

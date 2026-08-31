@@ -342,7 +342,56 @@ a {
      Filter dropdown tabs (search page)
    ================================================ */
 
-.filter-bar { margin-top: 12px; }
+/* Include, Exclude, and the chips they produce, all on one line. The
+   chips wrap onto further lines when there are a lot of them; the two
+   dropdowns never do, so the controls stay put as the row grows. */
+.filter-bar {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.filter-bar > .filter-dropdown { flex: 0 0 auto; }
+
+/* The chips take the rest of the line and wrap within it, so they read
+   as one field of chips beside the controls rather than a third column */
+.filter-bar .active-filters {
+    flex: 1 1 260px;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+
+    /* The shared .chips rule scrolls sideways, which is right for a
+       single-line strip and wrong here: this row wraps instead. */
+    overflow: visible;
+}
+
+.filter-bar .active-filters[hidden] { display: none; }
+
+/* On a phone the pair splits the row between them rather than stacking:
+   190px each plus the gap overruns a 390px screen by a hair, and two
+   half-width controls read as the pair they are. The chips then take
+   the next line to themselves, which is where they want to be anyway. */
+@media (max-width: 560px) {
+    .filter-bar > .filter-dropdown {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    .filter-bar > .filter-dropdown summary {
+        min-width: 0;
+        width: 100%;
+        padding: 8px 14px;
+    }
+
+    .filter-bar .active-filters { flex-basis: 100%; }
+}
 
 /* Segmented row sitting on the panel's sunken strip, active tab lifted
    to white -- the classic modern segmented control, in-palette. */
@@ -1892,8 +1941,15 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 40px;
-    padding: 8px 16px;
+
+    /* Roughly twice the width the label alone asked for. These two are
+       the primary controls on the screen and were reading as an
+       afterthought at their content width. space-between parks the
+       caret on the right edge, so both summaries line up. */
+    min-width: 190px;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 8px 18px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     background: var(--color-surface);
@@ -1902,6 +1958,28 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 .filter-dropdown summary::-webkit-details-marker { display: none; }
+
+/* Name left, count then caret right. The count only renders when
+   something is ticked, so an untouched control is just its name. */
+.filter-name { font-weight: var(--font-weight-bold); }
+
+.filter-count {
+    margin-left: auto;
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.filter-dropdown[open] .filter-count {
+    background: var(--color-navy);
+    color: #fff;
+}
 
 .filter-dropdown summary::after {
     content: "";
@@ -1929,7 +2007,10 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     z-index: 40;
     top: calc(100% + 6px);
     left: 0;
-    width: min(360px, calc(100vw - 32px));
+
+    /* Never narrower than the control that opened it */
+    width: min(400px, calc(100vw - 32px));
+    min-width: 100%;
     background: var(--color-surface);
     border: 1px solid rgba(222, 222, 222, 0.6);
     border-radius: var(--radius-lg);
@@ -2092,6 +2173,26 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    the thing you came to look at, so the map page lets them scroll away. */
 .page-map .search-form {
     position: static;
+}
+
+/* The map screen's title is the wordmark in the header. Printing it a
+   second time as an H1 was the "Map View" line that used to sit here;
+   with one view left there is nothing for it to say. Kept in the
+   document for the outline and for a screen reader, taken out of the
+   flow so the search form sits straight under the header. */
+.page-map .page-heading {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.page-map .page-heading h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .filter-group {

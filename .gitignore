@@ -7,5 +7,6 @@ Icon?
 
 # The local index and your raw exports both stay off GitHub
 data/places.db
+data/backups/
 data/imports/
 logs/

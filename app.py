@@ -32,6 +32,11 @@ def create_app(config_class=None):
 
     # Create the schema on boot so a fresh clone just runs
     with app.app_context():
+        # Snapshot first, before anything below touches the file. Hours of
+        # tagging live in this one database and it has no other copy;
+        # data/backups keeps the last 20 states it was ever booted on.
+        db.backup_database(app.config["DATABASE_PATH"])
+
         conn = db.connect_standalone(app.config["DATABASE_PATH"])
         db.init_schema(conn)
 

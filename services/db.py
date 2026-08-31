@@ -8,6 +8,7 @@ storage engine can be swapped later without touching the blueprints.
 """
 
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 
 from flask import current_app, g
@@ -252,6 +253,112 @@ def close_db(exc=None):
     db = g.pop("db", None)
     if db is not None:
         db.close()
+
+
+def _data_fingerprint(path, immutable=False):
+    """
+    A cheap summary of what a database actually holds.
+
+    Row counts plus the newest tag timestamp: enough to tell a database
+    somebody has worked in from one nothing has happened to, without
+    hashing two and a half megabytes on every boot.
+
+    Args:
+        path (Path): Path to a database file
+        immutable (bool): True for a snapshot, which nothing can be
+            writing to. Without it SQLite creates a -shm beside any WAL
+            database it opens, even read-only, and leaves a lock file
+            sitting next to every backup.
+
+    Returns:
+        tuple: The fingerprint, or None when the file cannot be read
+    """
+    mode = "immutable=1" if immutable else "mode=ro"
+
+    try:
+        conn = sqlite3.connect(f"file:{path}?{mode}", uri=True)
+    except sqlite3.Error:
+        return None
+
+    try:
+        return (
+            conn.execute("SELECT COUNT(*) FROM places").fetchone()[0],
+            conn.execute("SELECT COUNT(*) FROM place_tags").fetchone()[0],
+            conn.execute("SELECT COUNT(*) FROM place_lists").fetchone()[0],
+            conn.execute("SELECT MAX(created_at) FROM place_tags").fetchone()[0],
+        )
+    except sqlite3.Error:
+        return None
+    finally:
+        conn.close()
+
+
+def backup_database(database_path, keep=20):
+    """
+    Snapshots the database, before anything gets a chance to change it.
+
+    Runs on boot. Hours of tagging live in this one file and there is no
+    other copy of it, so a bad bulk operation, a bad migration, or a bad
+    afternoon has nothing to fall back on. The snapshots are that
+    fallback: restoring is a file copy.
+
+    Uses sqlite's own backup API rather than copying the file, because a
+    plain copy taken while the app is mid-write produces a torn database
+    that looks fine until the moment you need it.
+
+    Skips the write when the newest snapshot already holds the same data.
+    Compared on content rather than on the file's timestamp, because boot
+    itself writes to the database (the taxonomy sync), so every restart
+    looks newer than its own snapshot and the reloader restarting twice a
+    keystroke would bury a week of real history under identical copies.
+
+    Args:
+        database_path (str): Path to the live database
+        keep (int): How many snapshots to retain, newest first
+
+    Returns:
+        Path: The snapshot written, or None when one was not needed
+    """
+    live = Path(database_path)
+
+    if not live.exists():
+        return None
+
+    folder = live.parent / "backups"
+    folder.mkdir(parents=True, exist_ok=True)
+
+    existing = sorted(folder.glob("places-*.db"), reverse=True)
+
+    if existing and _data_fingerprint(existing[0], immutable=True) \
+            == _data_fingerprint(live):
+        return None
+
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    target = folder / f"places-{stamp}.db"
+
+    source = sqlite3.connect(str(live))
+    destination = sqlite3.connect(str(target))
+
+    try:
+        with destination:
+            source.backup(destination)
+    finally:
+        destination.close()
+        source.close()
+
+    # The live database runs in WAL mode, so the snapshot is written with
+    # a -wal and a -shm beside it. Closing checkpoints them into the .db,
+    # and leaving the empty pair behind only invites someone restoring a
+    # snapshot to copy a stale sidecar along with it.
+    for sidecar in (f"{target}-wal", f"{target}-shm"):
+        Path(sidecar).unlink(missing_ok=True)
+
+    for stale in sorted(folder.glob("places-*.db"), reverse=True)[keep:]:
+        stale.unlink(missing_ok=True)
+        for sidecar in (f"{stale}-wal", f"{stale}-shm"):
+            Path(sidecar).unlink(missing_ok=True)
+
+    return target
 
 
 def connect_standalone(database_path):

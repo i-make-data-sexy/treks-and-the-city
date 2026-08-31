@@ -445,6 +445,79 @@ def removed_count(conn):
     ).fetchone()[0]
 
 
+# The text a literal search reads. Name and address so you can find a
+# place by what it is called or where it is, and every prose field so you
+# can find it by something you wrote or something a review said.
+LITERAL_FIELDS = ("name", "original_name", "address", "note", "description",
+                  "review_summary", "generative_summary")
+
+
+def literal_matcher(query, match_case=False, whole_word=False, regex=False):
+    """
+    Compiles the pattern behind the search box's Aa, ab, and .* switches.
+
+    Args:
+        query (str): The raw search box text
+        match_case (bool): Match the case exactly
+        whole_word (bool): Only match at word boundaries
+        regex (bool): Read the query as a regular expression
+
+    Returns:
+        re.Pattern: The compiled pattern
+
+    Raises:
+        re.error: When regex is on and the query does not compile
+    """
+    pattern = query if regex else re.escape(query)
+
+    if whole_word:
+        # Grouped, so the boundaries apply to the whole pattern rather
+        # than binding to whatever the last alternative happened to be
+        pattern = r"\b(?:" + pattern + r")\b"
+
+    return re.compile(pattern, 0 if match_case else re.IGNORECASE)
+
+
+def literal_match_ids(conn, query, match_case=False, whole_word=False,
+                      regex=False):
+    """
+    Finds places whose text matches the query literally, not by meaning.
+
+    The ordinary search box reads a sentence and asks the parser what it
+    meant. With any of the three switches on you are saying you know
+    exactly what you are matching, so the parser is skipped entirely and
+    this is what answers instead. A regular expression especially: there
+    is nothing for a parser to understand in ^Ma.*o$.
+
+    Reads its own narrow query rather than going through filtered_places,
+    since it needs seven text columns off a thousand rows and none of the
+    joins that build a card.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        query (str): The raw search box text
+        match_case (bool): Match the case exactly
+        whole_word (bool): Only match at word boundaries
+        regex (bool): Read the query as a regular expression
+
+    Returns:
+        list: Matching place ids, or None when the pattern is invalid,
+            which the caller shows as an error rather than as no results
+    """
+    try:
+        rx = literal_matcher(query, match_case, whole_word, regex)
+    except re.error:
+        return None
+
+    columns = ", ".join(LITERAL_FIELDS)
+    rows = conn.execute(f"SELECT id, {columns} FROM places").fetchall()
+
+    return [
+        row["id"] for row in rows
+        if any(rx.search(row[field] or "") for field in LITERAL_FIELDS)
+    ]
+
+
 def search_terms(parsed, query):
     """
     The words to highlight, from whatever the parser made of the query.
@@ -498,7 +571,7 @@ def search_terms(parsed, query):
 PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
 
 
-def match_preview(place, terms, width=260):
+def match_preview(place, terms, width=260, matcher=None):
     """
     An excerpt of a place's text around the first search term that hits.
 
@@ -511,12 +584,16 @@ def match_preview(place, terms, width=260):
         place (dict): A place row
         terms (list): Search terms, from search_terms()
         width (int): Roughly how many characters of context to keep
+        matcher (re.Pattern): The compiled pattern a literal or regex
+            search ran under, which takes precedence over terms. Without
+            it a regex search would find no excerpt at all, since "^The"
+            appears nowhere in anybody's note as those four characters.
 
     Returns:
         str: The excerpt, elided at each end where it was cut, or "" when
             no field contains any of the terms
     """
-    if not terms:
+    if not terms and not matcher:
         return ""
 
     for field in PREVIEW_FIELDS:
@@ -525,13 +602,18 @@ def match_preview(place, terms, width=260):
         if not text:
             continue
 
-        lowered = text.lower()
         hit = -1
 
-        for term in terms:
-            hit = lowered.find(term.lower())
-            if hit != -1:
-                break
+        if matcher:
+            found = matcher.search(text)
+            hit = found.start() if found else -1
+        else:
+            lowered = text.lower()
+
+            for term in terms:
+                hit = lowered.find(term.lower())
+                if hit != -1:
+                    break
 
         if hit == -1:
             continue

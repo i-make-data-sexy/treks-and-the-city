@@ -26,6 +26,32 @@ TYPE_KEYWORDS = {
     "theater": ["theater", "theatre", "show", "comedy", "improv", "concert"],
 }
 
+# What each of those types looks like in Google's own words. Google gives
+# a place a specific label ("Art museum", "Coffee Shop", "Wine Bar") on
+# 886 of 1110 places here, and it is right where the LLM enrichment is
+# loose: enrichment had 34 libraries filed under museum, which is how a
+# search for "museum" used to return libraries. Matched as substrings
+# against the lowercased label, so one entry covers a whole family --
+# "restaurant" alone catches Thai, Vegan, Pizza, and the rest.
+GOOGLE_TYPE_LABELS = {
+    "museum": ["museum", "gallery", "aquarium", "zoo", "planetarium"],
+    "restaurant": ["restaurant", "diner", "bistro", "steak house", "deli",
+                   "food court", "izakaya", "hot dog stand", "caterer"],
+    "bar": ["bar", "pub", "brewery", "winery", "lounge", "izakaya"],
+    "cafe": ["cafe", "coffee", "bakery", "tea house", "pastry", "juice",
+             "dessert", "ice cream", "candy", "chocolate", "confectionery"],
+    "park": ["park", "garden", "hiking", "trail", "playground", "beach",
+             "nature preserve", "natural feature", "island", "plaza",
+             "scenic spot", "observation deck", "marina"],
+    # No bare "shop": nearly every "... Shop" Google hands back here is
+    # food (Coffee, Bagel, Ice Cream, Pastry, Juice), which belongs to
+    # cafe above. The retail ones are named individually.
+    "shop": ["store", "boutique", "market", "mall", "hypermarket",
+             "supermarket", "gift shop", "bicycle shop", "butcher shop"],
+    "theater": ["theater", "theatre", "cinema", "movie", "concert",
+                "comedy", "performing arts", "live music", "event venue"],
+}
+
 # Adjectives worth keeping as vibe filters rather than dropping into text search
 VIBE_WORDS = [
     "creative", "weird", "quirky", "quiet", "cozy", "romantic", "cheap",
@@ -405,9 +431,28 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     # row yet passes through rather than being excluded, since "we have not
     # looked yet" is not the same as "this does not match". Results carry an
     # unverified flag so the difference stays visible on screen.
-    if filters.get("place_type"):
-        clauses.append("(e.primary_type IS NULL OR e.primary_type = ?)")
-        params.append(filters["place_type"])
+    # Google's own label decides when it has one, and the LLM enrichment
+    # only gets a say about a place Google never typed. Both used to be
+    # OR'd against a NULL check, which let every unclassified place
+    # through and let a bad enrichment answer stand over a good Google
+    # one -- between them, "museum" returned more libraries than museums.
+    place_type = filters.get("place_type")
+
+    if place_type:
+        needles = GOOGLE_TYPE_LABELS.get(place_type, [place_type])
+        label_match = " OR ".join(
+            "LOWER(p.primary_type_label) LIKE ?" for _ in needles
+        )
+
+        clauses.append(
+            "(CASE WHEN p.primary_type_label IS NOT NULL"
+            "       AND p.primary_type_label <> ''"
+            f"      THEN ({label_match})"
+            "       ELSE (e.primary_type IS NULL OR e.primary_type = ?)"
+            " END)"
+        )
+        params.extend(f"%{n}%" for n in needles)
+        params.append(place_type)
 
     if filters.get("price_max") is not None:
         clauses.append("(e.price_amount IS NULL OR e.price_amount <= ?)")

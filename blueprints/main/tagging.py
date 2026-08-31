@@ -486,10 +486,41 @@ def render_map():
     # full-text index, which a LIKE on name and note cannot do. The map
     # then filters that id set exactly as it filters anything else, so
     # the sentence and the chips compose rather than competing.
+    # Aa, ab, .* -- the three switches in the search box. Any of them on
+    # means you know exactly what you are matching, so the parser is
+    # skipped: there is nothing for it to understand in ^Ma.*o$.
+    match_case = request.args.get("case") == "1"
+    whole_word = request.args.get("word") == "1"
+    use_regex = request.args.get("re") == "1"
+    literal = match_case or whole_word or use_regex
+
     parsed = None
     only_ids = None
+    bad_pattern = False
 
-    if query:
+    preview_matcher = None
+
+    if query and literal:
+        only_ids = mapview.literal_match_ids(
+            conn, query, match_case=match_case,
+            whole_word=whole_word, regex=use_regex,
+        )
+
+        if only_ids is not None:
+            # The same pattern again, so the excerpt on each card is cut
+            # around what actually matched rather than around a literal
+            # search for the characters "^The"
+            preview_matcher = mapview.literal_matcher(
+                query, match_case, whole_word, use_regex
+            )
+
+        if only_ids is None:
+            # An unfinished regex is a typo mid-thought, not a search
+            # that found nothing, and the box says so rather than
+            # showing an empty map as if the answer were zero
+            bad_pattern = True
+            only_ids = []
+    elif query:
         parsed = search.parse_query(
             query,
             anthropic_key=current_app.config["ANTHROPIC_API_KEY"],
@@ -501,7 +532,9 @@ def render_map():
             )
         ]
 
-    terms = mapview.search_terms(parsed, query)
+    # A literal search highlights exactly what it matched on. Anything
+    # else defers to the parser, which knows which words survived it.
+    terms = [query] if (query and literal) else mapview.search_terms(parsed, query)
 
     places = mapview.filtered_places(
         conn, list_slugs, tag_slugs, query, show_excluded,
@@ -517,7 +550,9 @@ def render_map():
 
     # Why this place answered that search, ready for the card to fold away
     for place in places:
-        place["match_preview"] = mapview.match_preview(place, terms)
+        place["match_preview"] = mapview.match_preview(
+            place, terms, matcher=preview_matcher
+        )
 
     return render_template(
         "main/map.html",
@@ -544,6 +579,10 @@ def render_map():
         query=query or "",
         parsed=parsed,
         search_terms=terms,
+        match_case=match_case,
+        whole_word=whole_word,
+        use_regex=use_regex,
+        bad_pattern=bad_pattern,
         show_excluded=show_excluded,
         has_media=has_media,
         unvisited=unvisited,

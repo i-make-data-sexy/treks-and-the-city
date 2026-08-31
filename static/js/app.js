@@ -553,6 +553,61 @@
                 );
             }
 
+            var onlyActive = panel.querySelector("[data-only-active] input");
+
+            /**
+             * Hides every unticked row when "Only show active options"
+             * is on. Uses the same .is-hidden class the type-to-filter
+             * box uses, so the two compose rather than fighting: a row
+             * hidden by either stays hidden.
+             */
+            function applyOnlyActive() {
+                var on = onlyActive && onlyActive.checked;
+
+                Array.prototype.forEach.call(
+                    panel.querySelectorAll(".dropdown-row"),
+                    function (row) {
+                        var box = row.querySelector("input");
+                        row.classList.toggle(
+                            "is-inactive", Boolean(on) && box && !box.checked
+                        );
+                    }
+                );
+
+                // A group heading with nothing left under it is a label
+                // for an empty space
+                Array.prototype.forEach.call(
+                    panel.querySelectorAll("[data-group]"),
+                    function (heading) {
+                        var node = heading.nextElementSibling;
+                        var any = false;
+
+                        while (node && !node.hasAttribute("data-group")) {
+                            if (node.classList.contains("dropdown-row")
+                                    && !node.classList.contains("is-inactive")) {
+                                any = true;
+                                break;
+                            }
+                            node = node.nextElementSibling;
+                        }
+
+                        heading.classList.toggle("is-inactive", Boolean(on) && !any);
+                    }
+                );
+            }
+
+            if (onlyActive) {
+                onlyActive.addEventListener("change", applyOnlyActive);
+
+                // Unticking a row while the toggle is on should drop it
+                // out of the list, not leave it sitting there unticked
+                panel.addEventListener("change", function (event) {
+                    if (event.target.type === "checkbox") {
+                        applyOnlyActive();
+                    }
+                });
+            }
+
             panel.addEventListener("click", function (event) {
                 var button = event.target.closest("[data-sort-key], [data-sort-dir]");
 
@@ -1023,10 +1078,7 @@
         if (places.length) {
             map = L.map(host, { scrollWheelZoom: false });
 
-            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-                maxZoom: 19,
-                attribution: "&copy; OpenStreetMap contributors"
-            }).addTo(map);
+            addBaseTiles(map);
 
             var bounds = [];
 
@@ -1230,10 +1282,7 @@
     // matching the collection map's behavior
     var map = L.map(host, { scrollWheelZoom: false }).setView([lat, lng], 15);
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
+    addBaseTiles(map);
 
     L.circleMarker([lat, lng], {
         radius: 9,
@@ -1517,6 +1566,88 @@
 
 
 /* ========================================================================
+   The basemap
+
+   Esri's Light Gray Canvas rather than standard OpenStreetMap. The OSM
+   default paints its own palette -- green parks, yellow roads, blue
+   water -- and on a screen whose whole point is where the navy pins are,
+   that palette was the loudest thing on the page and the pins had to
+   fight it. This is a near-silent gray substrate that leaves the colour
+   to us.
+
+   Two layers, because Esri ships the canvas without labels and the place
+   names as a separate overlay. That is the useful part of the design:
+   the labels sit ABOVE the pins' tile layer but below the pins
+   themselves, so a street name never disappears under the map and never
+   covers a marker.
+
+   CARTO Positron is the other well-known light basemap and was the first
+   choice here, but it now stamps every tile "API KEY REQUIRED" unless
+   you register. Esri's is free, needs no key, and asks only for the
+   attribution below.
+   ======================================================================== */
+
+function addBaseTiles(map) {
+    // The URLs are written out rather than built from a shared prefix
+    // constant: the two maps that call this are inside IIFEs that run
+    // earlier in this file than a top-level var assignment does, so the
+    // prefix would still be undefined by the time they asked for tiles.
+    // A function declaration hoists whole; a var's value does not.
+    //
+    // Esri orders its tile path z/y/x, not the z/x/y almost everything
+    // else uses. Swapping them silently serves the wrong part of the world.
+    L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
+        + "World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+        {
+            maxZoom: 16,
+            attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ"
+        }
+    ).addTo(map);
+
+    return L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/"
+        + "World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+        {maxZoom: 16, pane: "shadowPane"}
+    ).addTo(map);
+}
+
+
+/* ========================================================================
+   The search-box switches
+
+   Match case, whole word, and regex re-run the search the moment they
+   are flicked, rather than waiting for Go. They only mean anything with
+   something in the box, so an empty box leaves them alone.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var form = document.querySelector("[data-search-form]");
+
+    if (!form) {
+        return;
+    }
+
+    Array.prototype.forEach.call(
+        form.querySelectorAll(".search-mode input"),
+        function (box) {
+            box.addEventListener("change", function () {
+                var text = form.querySelector(".search-input");
+
+                if (text && text.value.trim()) {
+                    form.requestSubmit
+                        ? form.requestSubmit()
+                        : form.submit();
+                }
+            });
+        }
+    );
+}());
+
+
+/* ========================================================================
    Clean filter URLs
 
    A GET form submits every field it holds, so a blank search box and the
@@ -1619,14 +1750,42 @@
             return;
         }
 
+        var options = {
+            separateWordSearch: false,
+            acrossElements: true,
+            caseSensitive: root.getAttribute("data-mark-case") === "1",
+
+            // "exactly" is mark.js's word-boundary mode, the same thing
+            // the ab switch asked the search for
+            accuracy: root.getAttribute("data-mark-word") === "1"
+                ? "exactly"
+                : "partially"
+        };
+
+        var useRegex = root.getAttribute("data-mark-regex") === "1";
+
         Array.prototype.forEach.call(
             root.querySelectorAll("[data-mark]"),
             function (node) {
-                new Mark(node).mark(terms, {
-                    separateWordSearch: false,
-                    accuracy: "partially",
-                    acrossElements: true
-                });
+                var marker = new Mark(node);
+
+                if (!useRegex) {
+                    marker.mark(terms, options);
+                    return;
+                }
+
+                // A pattern the server already ran successfully, so it
+                // compiles; the try is for the difference between
+                // Python's dialect and JavaScript's
+                try {
+                    marker.markRegExp(
+                        new RegExp(terms[0], options.caseSensitive ? "g" : "gi"),
+                        {acrossElements: true}
+                    );
+                } catch (_) {
+                    // A pattern JavaScript will not take just goes
+                    // unhighlighted; the results themselves are right
+                }
             }
         );
     });
@@ -1766,7 +1925,20 @@
 
             chip.type = "button";
             chip.className = "chip " + (CHIP_CLASS[item.kind] || "is-active");
-            chip.textContent = item.label + " \u00d7";
+
+            // A leading mark saying which side of the filter this is:
+            // a tick for something being kept in, a barred circle for
+            // something being dropped. Drawn in CSS off this class
+            // rather than as text, so it never lands in a copy-paste of
+            // the chip and never reads aloud as a stray character.
+            var mark = document.createElement("span");
+
+            mark.className = "chip-mark";
+            mark.setAttribute("aria-hidden", "true");
+            chip.appendChild(mark);
+            chip.appendChild(
+                document.createTextNode(item.label + " \u00d7")
+            );
             chip.setAttribute(
                 "aria-label", "Stop filtering by " + item.label
             );

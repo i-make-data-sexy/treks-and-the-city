@@ -104,5 +104,16 @@
         <button type="button" class="sort-btn is-active" data-sort-dir="desc">desc</button>
         <button type="button" class="sort-btn" data-sort-dir="asc">asc</button>
     </div>
+
+    {# Folds the list down to what is already ticked, so a long pane
+       becomes a review of your own choices. Off by default: the pane is
+       for choosing, and a filter you have not made yet is the common
+       case. Not a form field -- it changes what the panel shows, not
+       what it filters, so it never rides along in the URL. #}
+    <label class="toggle-switch sort-only-active" data-only-active>
+        <input type="checkbox">
+        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+        <span class="toggle-switch-label">Only show active options</span>
+    </label>
 </div>
 {% endmacro %}

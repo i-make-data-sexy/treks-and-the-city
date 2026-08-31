@@ -23,9 +23,42 @@
                        data-clearable-input>
                 <button class="search-clear" type="button" aria-label="Clear filter"
                         data-clearable-clear {{ '' if query else 'hidden' }}>&times;</button>
+
+                {# Match case, whole word, regex -- the same three the AI
+                   Timeline admin offers. Real checkboxes so they submit
+                   with the form and read correctly to a screen reader;
+                   app.js resubmits on change so a flick reads as
+                   instant. Any of them on skips the sentence parser
+                   (see render_map): you are saying you know exactly what
+                   you are matching. #}
+                <div class="search-modes">
+                    <label class="search-mode" data-tip="Match case.">
+                        <input type="checkbox" name="case" value="1"
+                               {{ 'checked' if match_case else '' }}>
+                        <span aria-hidden="true">Aa</span>
+                        <span class="visually-hidden">Match case</span>
+                    </label>
+                    <label class="search-mode is-word" data-tip="Match whole word only.">
+                        <input type="checkbox" name="word" value="1"
+                               {{ 'checked' if whole_word else '' }}>
+                        <span aria-hidden="true">ab</span>
+                        <span class="visually-hidden">Match whole word</span>
+                    </label>
+                    <label class="search-mode" data-tip="Read the search as a regular expression.">
+                        <input type="checkbox" name="re" value="1"
+                               {{ 'checked' if use_regex else '' }}>
+                        <span aria-hidden="true">.*</span>
+                        <span class="visually-hidden">Use a regular expression</span>
+                    </label>
+                </div>
             </div>
             <button class="search-button" type="submit">Go</button>
         </div>
+
+        {% if bad_pattern %}
+        <p class="search-error" role="alert">That is not a finished regular
+           expression yet, so nothing was searched.</p>
+        {% endif %}
 
         <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
         <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
@@ -234,7 +267,10 @@
 </form>
 
 <main class="wrap" data-mapview data-chip-mode="filter"
-      data-search-terms="{{ search_terms | join('|') }}">
+      data-search-terms="{{ search_terms | join('|') }}"
+      data-mark-case="{{ '1' if match_case else '' }}"
+      data-mark-word="{{ '1' if whole_word else '' }}"
+      data-mark-regex="{{ '1' if use_regex else '' }}">
 
     {% if markers %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>

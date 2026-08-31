@@ -2439,8 +2439,12 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    Rather than styling the boundary on the heading, the rule lands on
    whichever pane comes after another VISIBLE one -- so a single picked
    tab (only one pane ever unhidden) never grows a stray rule above it,
-   and the panes compose correctly no matter how many end up shown. */
-[data-filter-pane]:not([hidden]) ~ [data-filter-pane]:not([hidden]) {
+   the panes compose correctly no matter how many end up shown, and a
+   pane a search has emptied out (see the .is-hidden rule below) drops
+   out of the chain along with its own divider rather than leaving one
+   standing over nothing. */
+[data-filter-pane]:not([hidden]):not(.is-hidden)
+    ~ [data-filter-pane]:not([hidden]):not(.is-hidden) {
     margin-top: 14px;
     padding-top: 14px;
     border-top: var(--rule);
@@ -2505,7 +2509,13 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     font-variant-numeric: tabular-nums;
 }
 
-.dropdown-row.is-hidden { display: none; }
+/* Search hides a row directly, a tag subgroup heading once nothing
+   under it still matches, and a whole pane (section title, dotted
+   divider, and all) once every row inside it is gone -- see
+   hideEmptyHeadings() in app.js. */
+.dropdown-row.is-hidden,
+.dropdown-group.is-hidden,
+[data-filter-pane].is-hidden { display: none; }
 
 .dropdown-actions {
     display: flex;

@@ -443,8 +443,10 @@
    tabs never loses a choice made on another tab. The type-to-filter box
    scans every row in the panel regardless of which panes are showing
    (see its own section below), so it already searches across whatever
-   the current tab reveals; it only hides itself entirely on the
-   Other/Hardcore tab, which has no rows to filter.
+   the current tab reveals. It stays visible on the Other/Hardcore tab
+   too, even though there's nothing there for it to filter -- otherwise
+   a search typed on another tab would still be applied with no way to
+   see or clear it without switching tabs first.
 
    Scoped per panel: Include and Exclude both have a full set of tabs
    now, and a document-wide query drove them as if they were one.
@@ -464,7 +466,6 @@
 
             var panes = panel.querySelectorAll("[data-filter-pane]");
             var titles = panel.querySelectorAll("[data-section-title]");
-            var search = panel.querySelector("[data-dropdown-search]");
 
             Array.prototype.forEach.call(tabs, function (tab) {
                 tab.addEventListener("click", function () {
@@ -488,9 +489,8 @@
                         title.hidden = !showAll;
                     });
 
-                    if (search) {
-                        search.hidden = name === "other";
-                    }
+                    // The search box itself stays put on every tab,
+                    // Other/Hardcore included -- see the comment above.
                 });
             });
         }
@@ -2339,6 +2339,63 @@
     });
 
     /**
+     * Hides whatever a search has emptied out, so typing "exercise"
+     * drops "What it is" along with the rows under it rather than
+     * leaving a label sitting over empty space -- and on the All tab,
+     * drops the whole Lists section (heading, dotted rule and all)
+     * rather than leaving a stray divider above nothing.
+     *
+     * Covers two levels: a tag subgroup, whose rows run until the next
+     * [data-group]; and a whole [data-filter-pane], which is emptied
+     * the moment every .dropdown-row inside it is hidden. Hiding the
+     * pane itself (not just its [data-section-title]) is what pulls
+     * the sibling divider rule with it -- see the [data-filter-pane]
+     * sibling-combinator rule in app.css. A pane with no rows at all
+     * (Hardcore's toggle switches, not rows) has nothing for the
+     * search to empty, so it is left alone either way.
+     *
+     * Args:
+     *     dropdown (Element): The <details> the search box lives in
+     */
+    function hideEmptyHeadings(dropdown) {
+        Array.prototype.forEach.call(
+            dropdown.querySelectorAll("[data-group]"),
+            function (heading) {
+                var node = heading.nextElementSibling;
+                var any = false;
+
+                while (node && !node.hasAttribute("data-group")) {
+                    if (node.classList.contains("dropdown-row")
+                            && !node.classList.contains("is-hidden")) {
+                        any = true;
+                        break;
+                    }
+                    node = node.nextElementSibling;
+                }
+
+                heading.classList.toggle("is-hidden", !any);
+            }
+        );
+
+        Array.prototype.forEach.call(
+            dropdown.querySelectorAll("[data-filter-pane]"),
+            function (pane) {
+                var rows = pane.querySelectorAll(".dropdown-row");
+
+                if (!rows.length) {
+                    return;
+                }
+
+                var any = Array.prototype.some.call(rows, function (row) {
+                    return !row.classList.contains("is-hidden");
+                });
+
+                pane.classList.toggle("is-hidden", !any);
+            }
+        );
+    }
+
+    /**
      * Wires one dropdown's type-to-filter box, when it has one.
      *
      * Args:
@@ -2363,6 +2420,8 @@
                         && label.indexOf(needle) === -1
                 );
             });
+
+            hideEmptyHeadings(dropdown);
         });
 
         // Typing should not be swallowed by the summary's toggle handling

@@ -536,6 +536,19 @@ def render_map():
     # else defers to the parser, which knows which words survived it.
     terms = [query] if (query and literal) else mapview.search_terms(parsed, query)
 
+    # REVERTED 2026-08-31: a places-always-visible-on-the-map version of
+    # this lived here for a few hours so a drawn polygon could catch a
+    # removed place and put it back. It was wrong -- a place you removed
+    # is often removed BECAUSE its pin is bad (a wrong-city geocode, a
+    # closed location), and putting it back on the map, greyed or not,
+    # both looked like the delete had silently undone itself AND, worse,
+    # dragged fitBounds() out to fit its bad coordinates, distorting the
+    # whole map's zoom around a single outlier (see
+    # tests/test_render_map.py, which asserts a removed place is absent
+    # from markers -- keep this guarded before touching it again). The
+    # map's markers go back to matching the card list exactly: both
+    # respect show_excluded, so a removed place has no pin unless you're
+    # deliberately looking at the removed pile.
     places = mapview.filtered_places(
         conn, list_slugs, tag_slugs, query, show_excluded,
         has_media=has_media, unvisited_only=unvisited,
@@ -740,6 +753,50 @@ def api_exclude():
     changed = mapview.set_excluded(conn, ids, excluded)
 
     return jsonify({"changed": changed, "excluded": excluded, "ids": ids})
+
+
+@tagging_bp.route("/api/places/restore-filtered/", methods=["POST"])
+def api_restore_filtered():
+    """
+    Puts back every place matching the current list/tag/source filters
+    and exclusion chips, whether or not it currently has a pin.
+
+    "Undo selection" on the map needs this precisely because a removed
+    place has no pin by default (see render_map()) -- the client's own
+    markers dict, which every other bulk action reads from, was never
+    told those places exist, so it can never restore them. This answers
+    the same question against the database instead: "everything the
+    filters at the top of the page currently match", independent of
+    what any one page load happened to render.
+
+    Deliberately narrower than render_map()'s own filtering: it reads
+    list/tag/source and the exclusion chips, the same structural filters
+    the URL always carries, but not the free-text search box or the
+    media/unvisited/price toggles. Undo selection is meant to answer
+    "put back what I excluded while working this list/tag/area", not to
+    re-run a natural-language search server round trip on every click.
+
+    Returns:
+        Response: JSON carrying how many rows changed
+    """
+    from blueprints.main.routes import slug_params
+
+    list_slugs = slug_params("list")
+    tag_slugs = slug_params("tag")
+    source_slugs = slug_params("source")
+    exclude = [e for e in request.args.getlist("exclude") if e]
+
+    conn = get_db()
+    places = mapview.filtered_places(
+        conn, list_slugs, tag_slugs, None, show_excluded=True,
+        source_kinds=source_slugs or None,
+    )
+    places = mapview.apply_exclusions(places, exclude)
+    ids = [p["id"] for p in places]
+
+    changed = mapview.set_excluded(conn, ids, False)
+
+    return jsonify({"changed": changed, "count": len(ids)})
 
 
 @tagging_bp.route("/lists/<slug>/edit/", methods=["GET", "POST"])

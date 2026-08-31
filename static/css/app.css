@@ -1979,6 +1979,132 @@ kbd {
 .leaflet-popup-content { font-family: var(--font-family-main); font-size: 14px; }
 .leaflet-popup-content a { color: var(--color-navy); }
 
+
+/* ========================================================================
+   Polygon select
+
+   A toggle turns the map into a lasso: click or drag to trace a shape,
+   close it, and a popup offers to include or exclude everything caught
+   inside. The popup and its buttons reuse .action, so they read like
+   the rest of the app rather than a different library's default chrome.
+   ======================================================================== */
+
+.list-map.is-drawing { cursor: crosshair; }
+
+.map-draw-control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.map-draw-toggle {
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 13px;
+    box-shadow: var(--shadow-sm);
+    /* Longer and explicit rather than inheriting .action's 0.15s --
+       this button's colour is a real state change (armed, decided),
+       not a hover flicker, so it reads better eased in over a beat
+       rather than snapping. */
+    transition: background-color 0.35s ease, border-color 0.35s ease,
+                color 0.35s ease;
+}
+
+.map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
+/* Navy while the tool is armed but nothing's been decided yet -- still
+   just drawing, or reviewing a closed shape's popup. Clicking it here
+   only turns the tool back off. */
+.map-draw-toggle.is-active {
+    background: var(--color-navy);
+    border-color: var(--color-navy);
+    color: #fff;
+}
+
+/* Brick instead, once Exclude selected or Include selected has
+   actually landed -- a reminder that this click changed something,
+   staying brick through however many more shapes you draw or dismiss
+   without deciding, until you click the button itself. */
+.map-draw-toggle.is-decided {
+    background: var(--color-brick);
+    border-color: var(--color-brick);
+}
+
+.map-draw-hint {
+    margin: 0;
+    padding: 6px 10px;
+    background: var(--color-surface);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+    font-size: 12px;
+    color: var(--color-text-muted);
+    max-width: 190px;
+    text-align: right;
+}
+
+.polygon-popup-wrap .leaflet-popup-content-wrapper {
+    border-radius: var(--radius-sm);
+}
+
+/* No min-width -- shrinks to fit the button row (or just the count
+   line, in the empty state) rather than leaving a gap next to
+   left-aligned content. */
+
+.polygon-popup-count {
+    margin: 0 0 10px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+}
+
+/* Explains why only one of Exclude/Include showed up, rather than
+   leaving the missing button unexplained */
+.polygon-popup-note {
+    margin: -4px 0 10px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+/* Whichever of Exclude/Include applies, left-aligned under the count
+   so the first button lines up with the text above it -- no Cancel
+   button here, the popup's own close (X) covers that. */
+.polygon-popup-actions {
+    display: flex;
+    /* nowrap, not wrap: with no min-width on the popup (see
+       .polygon-popup below), a wrapping row's natural width can
+       shrink to fit just one button, which is narrower than the
+       count line above it wants and stacks Include selected onto
+       its own row. Forcing one row makes the button row's real
+       width the popup's actual minimum instead. */
+    flex-wrap: nowrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.polygon-popup-actions .action {
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+/* Outline instead of solid brick for Exclude here -- Include selected
+   stays the usual filled .primary, so it's still the one button that
+   reads as "the safe default" of the pair. */
+.action.is-danger-outline {
+    background: var(--color-surface);
+    border-color: var(--color-brick);
+    color: var(--color-brick);
+}
+
+.action.is-danger-outline:hover,
+.action.is-danger-outline:focus-visible {
+    background: var(--color-brick);
+    border-color: var(--color-brick);
+    color: #fff;
+}
+
 .list-link { color: var(--color-text); text-decoration: none; }
 .list-link:hover, .list-link:focus-visible { color: var(--color-navy); }
 

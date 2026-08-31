@@ -284,17 +284,13 @@
     {% endif %}
 
     <div class="map-bar">
+        {# Everything actively shown, pinned or not, minus whatever's
+           greyed out as removed if you're reviewing that pile -- see
+           map_stats() for how total/excluded are counted. #}
+        {% set showing_count = stats.total - stats.excluded %}
         <p class="map-counts"
-           {% if excluded_by_filter %}data-extra="{{ excluded_by_filter }} filtered out"{% endif %}
-           data-tip="In: drawn as a pin. Out: removed by you, still listed but greyed. No pin: no confirmed location, so nothing to draw yet.">
-            <span data-in>{{ stats.drawn }}</span> in
-            {%- if show_excluded %}
-            &middot; <span data-out>{{ stats.excluded }}</span> removed
-            {%- else %}<span data-out hidden>{{ stats.excluded }}</span>{% endif %}
-            {%- if stats.unmapped %} &middot; {{ stats.unmapped }} with no pin{% endif %}
-            {%- if excluded_by_filter %}
-            <span class="filtered-out">&middot; {{ excluded_by_filter }} filtered out</span>
-            {%- endif %}
+           data-tip="How many places match your current filters and are showing below, not counting anything you've removed.">
+            Showing <span data-showing-count>{{ showing_count }} listing{{ '' if showing_count == 1 else 's' }}</span>
             {%- if hit_cap %}
             <span class="filtered-out">&middot; showing the first 5000, narrow the filters</span>
             {%- endif %}
@@ -312,7 +308,7 @@
             </a>
             {% endif %}
             <button type="button" class="action" data-bulk="0"
-                    data-tip="Puts back every place matching the filters above. Affects only what you can see right now.">Include all shown</button>
+                    data-tip="Restores the map to exactly what the filters above match, undoing any include or exclude changes you made below -- including with Select area.">Undo selection</button>
             <button type="button" class="action" data-bulk="1"
                     data-tip="Removes every place matching the filters above. Affects only what you can see right now, and each one can be put back.">Exclude all shown</button>
         </div>

@@ -1086,6 +1086,36 @@
     var IN_COLOR = "#1D3557";
     var OUT_COLOR = "#9aa3ac";
 
+    /* Polygon-select tuning, in on-screen pixels since these compare
+       Leaflet containerPoints, not lat/lng. See the "Polygon select"
+       section below for how they're used. */
+    var CLOSE_RADIUS = 12;      // how close a tap has to land on the
+                                 // first vertex to close the shape
+    var DRAG_THRESHOLD = 6;     // movement before a press counts as a
+                                 // drag instead of a click
+    var SAMPLE_MIN_DIST = 10;   // spacing between freehand-sampled
+                                 // vertices
+    var GOLD = "#E9A23B";       // --color-gold; the shape's own line,
+                                 // distinct from the navy/grey in-or-out
+                                 // colour the pins themselves carry
+
+    var drawing = false;
+    var vertices = [];
+    var vertexMarkers = [];
+    var rubberBand = null;
+    var shape = null;
+    var activeSelection = null;
+    var dimmedOutside = null;
+    var isPressed = false;
+    var isDraggingPath = false;
+    var pressStart = null;
+    var pressLatLng = null;
+    var lastSample = null;
+    var toggleButton = null;
+    var hintEl = null;
+    var decided = false;   // an Exclude/Include click has landed since
+                            // the tool was last armed -- see markDecided()
+
 
     /* ================================================
          Drawing
@@ -1104,6 +1134,21 @@
             color: excluded ? OUT_COLOR : IN_COLOR,
             fillColor: excluded ? OUT_COLOR : IN_COLOR,
             fillOpacity: excluded ? 0.25 : 0.65
+        };
+    }
+
+    // A third pin state, on top of in/out and focused: faded almost all
+    // the way out, for whatever a closed polygon did NOT catch. Keeps
+    // its own in/out colour underneath so the fade reads as "outside
+    // the shape" rather than overwriting what the pin already meant.
+    function dimStyle(excluded) {
+        return {
+            radius: 7,
+            weight: 2,
+            color: excluded ? OUT_COLOR : IN_COLOR,
+            fillColor: excluded ? OUT_COLOR : IN_COLOR,
+            fillOpacity: 0.12,
+            opacity: 0.25
         };
     }
 
@@ -1136,6 +1181,12 @@
                 // Clicking a pin walks you to its card, which is where the
                 // include and exclude decision actually happens
                 marker.on("click", function () {
+                    // Suppress the card-scroll while a polygon is being
+                    // drawn, so clicking near an existing pin to place a
+                    // vertex doesn't also yank the page down to its card.
+                    if (drawing) {
+                        return;
+                    }
                     var card = document.getElementById("place-" + place.id);
                     if (card) {
                         card.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1148,7 +1199,14 @@
             });
 
             map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
-            map.on("click", function () { map.scrollWheelZoom.enable(); });
+            map.on("click", function () {
+                // A vertex click is also a map click; don't let it flip
+                // scroll-wheel zoom back on mid-shape.
+                if (!drawing) {
+                    map.scrollWheelZoom.enable();
+                }
+            });
+            setupPolygonSelect();
         }
     }
 
@@ -1195,6 +1253,12 @@
     function applyState(placeId, excluded) {
         var card = document.getElementById("place-" + placeId);
 
+        if (!card) {
+            console.warn("[map] applyState: no card in the DOM for place",
+                placeId, "-- normal if it's not on this filtered page,",
+                "but its pin still updates below if it exists.");
+        }
+
         if (card) {
             card.classList.toggle("is-out", excluded);
             var button = card.querySelector("[data-toggle-place]");
@@ -1220,28 +1284,54 @@
         var entry = markers[placeId];
         if (entry) {
             entry.excluded = excluded;
-            entry.marker.setStyle(styleFor(excluded, false));
+            if (excluded) {
+                // The server never sends a removed place a pin by
+                // default (see render_map()), so removing one here
+                // matches that immediately instead of leaving a grey
+                // ghost pin that only actually disappears on the next
+                // full page load.
+                if (map.hasLayer(entry.marker)) {
+                    map.removeLayer(entry.marker);
+                }
+            } else {
+                entry.marker.setStyle(styleFor(false, false));
+                if (!map.hasLayer(entry.marker)) {
+                    entry.marker.addTo(map);
+                }
+            }
+        } else {
+            console.warn("[map] applyState: no marker for place", placeId,
+                "-- its pin can't be re-styled because it isn't in the",
+                "markers dict this page loaded with (id typo, or a place",
+                "that was already off the map when the page rendered).");
         }
     }
 
     function recount() {
-        var cards = view.querySelectorAll(".place-card[data-has-pin]");
+        // Every card, pinned or not, minus whatever's greyed out as
+        // removed -- matches the server-side showing_count in map.html.
+        var total = view.querySelectorAll(".place-card").length;
         var out = view.querySelectorAll(".place-card.is-out").length;
-        var drawn = 0;
+        var showing = total - out;
 
-        Array.prototype.forEach.call(cards, function (card) {
-            if (!card.classList.contains("is-out")) {
-                drawn += 1;
-            }
-        });
-
-        var inEl = view.querySelector("[data-in]");
-        var outEl = view.querySelector("[data-out]");
-        if (inEl) { inEl.textContent = drawn; }
-        if (outEl) { outEl.textContent = out; }
+        var showingEl = view.querySelector("[data-showing-count]");
+        if (showingEl) {
+            showingEl.textContent = showing + " listing" + (showing === 1 ? "" : "s");
+        }
     }
 
     function save(ids, excluded) {
+        console.log("[map] save() called:", { ids: ids, excluded: excluded });
+
+        if (!ids || !ids.length) {
+            console.warn("[map] save(): called with no ids, nothing to do.",
+                "If this fired from a button click you expected to change",
+                "pins, the id list built upstream (e.g. the polygon's",
+                "selectedIds, or the bulk button's Object.keys(markers))",
+                "came out empty -- that's the bug to chase, not this fetch.");
+            return;
+        }
+
         // Move the UI first so a long list never feels unresponsive, then
         // put it back if the save fails
         ids.forEach(function (id) { applyState(id, excluded); });
@@ -1255,11 +1345,611 @@
             // lets the request survive a back button pressed right after
             // the click, instead of the browser cancelling it mid-flight.
             keepalive: true
-        }).catch(function () {
+        }).then(function (response) {
+            // fetch() only rejects on a network failure -- a 4xx/5xx
+            // still resolves here, so an unchecked response would treat
+            // a real server-side failure as a silent success and leave
+            // the optimistic UI update above unconfirmed by the DB.
+            if (!response.ok) {
+                return response.text().then(function (body) {
+                    throw new Error(
+                        "HTTP " + response.status + ": " + body.slice(0, 300)
+                    );
+                });
+            }
+            return response.json();
+        }).then(function (data) {
+            console.log("[map] save() succeeded:", data);
+        }).catch(function (error) {
+            console.error("[map] save() failed, reverting the optimistic UI update:", error);
             ids.forEach(function (id) { applyState(id, !excluded); });
             recount();
         });
     }
+
+    // Undo selection's other half: puts back every place matching the
+    // filters in the URL right now, regardless of whether this page
+    // ever loaded a marker or card for it -- a removed place has
+    // neither by default, so save() (which only ever touches ids the
+    // client already knows about) can't reach it. This asks the server
+    // instead, then reloads, since the places it restores may be
+    // entirely new to this page and there's nothing in the DOM to patch
+    // them into.
+    // Shared by the Undo selection button below the map and the map's
+    // own Clear selection button (once it's showing that, i.e. once a
+    // polygon-select decision has landed) -- one restore-everything-
+    // matching-filters call, reused rather than rebuilt per caller.
+    function restoreFiltered(button) {
+        console.log("[map] restoreFiltered() called -- restoring everything"
+            + " matching the current filters:", window.location.search);
+
+        if (button) {
+            button.disabled = true;
+        }
+
+        fetch("/api/places/restore-filtered/" + window.location.search, {
+            method: "POST",
+            keepalive: true
+        }).then(function (response) {
+            if (!response.ok) {
+                return response.text().then(function (body) {
+                    throw new Error(
+                        "HTTP " + response.status + ": " + body.slice(0, 300)
+                    );
+                });
+            }
+            return response.json();
+        }).then(function (data) {
+            console.log("[map] restoreFiltered() succeeded:", data);
+            window.location.reload();
+        }).catch(function (error) {
+            console.error("[map] restoreFiltered() failed:", error);
+            if (button) {
+                button.disabled = false;
+            }
+        });
+    }
+
+
+    /* ================================================
+         Polygon select
+
+         A toggle turns the map into a lasso: click to lay down one
+         vertex at a time, drag to sketch several at once, and close
+         the shape by clicking the first vertex again or pressing
+         Enter. Closing it highlights every pin caught inside and
+         opens a popup that reuses save() -- the same function the
+         per-card and bulk buttons call -- so a polygon selection is
+         just another way of choosing which ids to include or exclude.
+       ================================================ */
+
+    function clearRubberBand() {
+        if (rubberBand) {
+            map.removeLayer(rubberBand);
+            rubberBand = null;
+        }
+    }
+
+    function clearVertexMarkers() {
+        vertexMarkers.forEach(function (m) { map.removeLayer(m); });
+        vertexMarkers = [];
+    }
+
+    function updateRubberBand() {
+        clearRubberBand();
+        if (vertices.length > 1) {
+            rubberBand = L.polyline(vertices, {
+                color: GOLD,
+                weight: 4,
+                dashArray: "1 6",
+                lineCap: "round",
+                interactive: false
+            }).addTo(map);
+        }
+    }
+
+    // Grows a little once the shape has enough points to close, so the
+    // click target that finishes the polygon reads as different from
+    // its own resting state. Kept small either way -- this is a click
+    // target, not a landmark.
+    function refreshFirstVertexStyle() {
+        if (!vertexMarkers.length) {
+            return;
+        }
+        var closable = vertices.length >= 3;
+        vertexMarkers[0].setStyle({
+            radius: closable ? 6 : 4,
+            weight: closable ? 3 : 2
+        });
+    }
+
+    function updateHint(message) {
+        if (!hintEl) {
+            return;
+        }
+        hintEl.hidden = false;
+        hintEl.textContent = message;
+    }
+
+    // Brick and "Clear selection", staying that way through however
+    // many more shapes get drawn or dismissed without a new decision --
+    // a reminder that Exclude/Include actually changed something, until
+    // it's deliberately cleared by clicking the button itself. Only
+    // setDrawing() (arming fresh from idle, or exiting) resets this
+    // back to "Select area" / blue.
+    function markDecided() {
+        decided = true;
+        if (toggleButton) {
+            toggleButton.classList.add("is-decided");
+            var label = toggleButton.querySelector(".map-draw-toggle-label");
+            if (label) {
+                label.textContent = "Clear selection";
+            }
+            toggleButton.setAttribute("data-tip",
+                "Undoes the include/exclude you just made and turns this off.");
+        }
+    }
+
+    function addVertex(latlng) {
+        vertices.push(latlng);
+
+        // Only the first vertex gets a node -- it doubles as the "click
+        // here to close" target (see refreshFirstVertexStyle). Every
+        // later vertex is just a bend in the line; a dot at each one
+        // clutters a multi-point shape without showing anything the
+        // line doesn't already.
+        if (vertices.length === 1) {
+            var handle = L.circleMarker(latlng, {
+                radius: 4,
+                weight: 2,
+                color: GOLD,
+                fillColor: GOLD,
+                fillOpacity: 1
+            }).addTo(map);
+            vertexMarkers.push(handle);
+        }
+
+        refreshFirstVertexStyle();
+        updateRubberBand();
+
+        updateHint(vertices.length < 3
+            ? "Keep going -- need at least 3 points."
+            : "Click the first point again, or press Enter, to finish.");
+    }
+
+    // Even-odd ray casting against the polygon's screen-pixel points,
+    // so the test is exact regardless of how the map projection
+    // distorts raw lat/lng at this zoom level.
+    function pointInPolygon(point, ring) {
+        var inside = false;
+        for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            var xi = ring[i].x, yi = ring[i].y;
+            var xj = ring[j].x, yj = ring[j].y;
+            var crosses = ((yi > point.y) !== (yj > point.y))
+                && (point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi);
+            if (crosses) {
+                inside = !inside;
+            }
+        }
+        return inside;
+    }
+
+    // sel carries both sides of the shape: insideIds/insideExcludedCount
+    // for what the shape caught, outsideIds/outsideIncludedCount for
+    // everything else currently on the map. Two genuinely different
+    // actions, not one toggle:
+    //   Exclude selected -- a targeted removal of just what's inside.
+    //   Include selected -- isolate to just this area: keep what's
+    //     inside, exclude everything outside it. This is what "filter
+    //     by drawing an area" turned out to mean in practice -- not
+    //     "mark the inside set included" (which is a no-op almost
+    //     everywhere, since a removed place has no pin to catch in the
+    //     first place), but "narrow the whole map down to this shape".
+    function openSelectionPopup(sel) {
+        var insideIds = sel.insideIds;
+        var outsideIds = sel.outsideIds;
+        var count = insideIds.length;
+        var insideIncludedCount = count - sel.insideExcludedCount;
+
+        console.log("[map] polygon popup opened:", count, "inside ("
+            + insideIncludedCount + " included, " + sel.insideExcludedCount
+            + " removed), " + outsideIds.length + " outside ("
+            + sel.outsideIncludedCount + " included, "
+            + (outsideIds.length - sel.outsideIncludedCount) + " removed)");
+
+        var canExclude = insideIncludedCount > 0;
+        var canIsolate = count > 0
+            && (sel.outsideIncludedCount > 0 || sel.insideExcludedCount > 0);
+
+        var body = document.createElement("div");
+        body.className = "polygon-popup";
+
+        var countLine = document.createElement("p");
+        countLine.className = "polygon-popup-count";
+        countLine.textContent = count
+            ? count + " place" + (count === 1 ? "" : "s") + " in this area."
+            : "No places in this area.";
+        body.appendChild(countLine);
+
+        // Rather than ship a button that can only ever silently do
+        // nothing when clicked, as happened here, only offer the ones
+        // that can actually change something, with a line explaining
+        // why the other one isn't there.
+        if (count && !canExclude) {
+            var excludeNote = document.createElement("p");
+            excludeNote.className = "polygon-popup-note";
+            excludeNote.textContent = "All already removed -- nothing to take out.";
+            body.appendChild(excludeNote);
+        }
+        if (count && !canIsolate) {
+            var isolateNote = document.createElement("p");
+            isolateNote.className = "polygon-popup-note";
+            isolateNote.textContent = "Already the only places showing.";
+            body.appendChild(isolateNote);
+        }
+
+        // No Cancel button -- the popup's own close (X) already covers
+        // that, and a second, redundant way to dismiss it just added
+        // clutter. Whatever's offered here (only ever a real decision,
+        // per canExclude/canIsolate above) sits right-aligned on its own.
+        if (canExclude || canIsolate) {
+            var actions = document.createElement("div");
+            actions.className = "polygon-popup-actions";
+            body.appendChild(actions);
+
+            if (canExclude) {
+                var excludeButton = document.createElement("button");
+                excludeButton.type = "button";
+                excludeButton.className = "action is-danger-outline";
+                excludeButton.textContent = "Exclude selected";
+                excludeButton.setAttribute("data-tip", "Removes just the places inside the shape.");
+                excludeButton.addEventListener("click", function () {
+                    console.log("[map] Exclude selected clicked, ids:", insideIds);
+                    save(insideIds, true);
+                    markDecided();
+                    map.closePopup();
+                });
+                actions.appendChild(excludeButton);
+            }
+
+            if (canIsolate) {
+                var includeButton = document.createElement("button");
+                includeButton.type = "button";
+                includeButton.className = "action primary";
+                includeButton.textContent = "Include selected";
+                includeButton.setAttribute("data-tip",
+                    "Keeps only the places inside the shape -- removes everything else in view.");
+                includeButton.addEventListener("click", function () {
+                    console.log("[map] Include selected (isolate) clicked -- "
+                        + "including", insideIds.length, "inside,",
+                        "excluding", outsideIds.length, "outside");
+                    // Captured before closePopup() below, which triggers
+                    // resetDraw() and clears shape out from under us.
+                    var bounds = shape.getBounds();
+                    // Order matters only for how quickly each half's
+                    // optimistic UI update lands, not for correctness --
+                    // both fire as their own save() call either way.
+                    save(insideIds, false);
+                    save(outsideIds, true);
+                    markDecided();
+                    map.closePopup();
+                    // Isolating to an area is exactly the moment the map
+                    // should stop showing wherever it happened to be
+                    // sitting before and frame the area you just kept.
+                    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+                });
+                actions.appendChild(includeButton);
+            }
+        }
+
+        L.popup({
+            className: "polygon-popup-wrap",
+            closeOnClick: false,
+            // No minWidth -- let the popup shrink to whatever the
+            // button row (or the count line, in the empty state)
+            // actually needs, rather than forcing extra width that
+            // just shows up as a gap next to left-aligned content.
+            maxWidth: 340
+        })
+            .setLatLng(shape.getBounds().getCenter())
+            .setContent(body)
+            .openOn(map);
+    }
+
+    function closeShape() {
+        if (vertices.length < 3) {
+            return;
+        }
+
+        var ring = vertices.slice();
+
+        clearRubberBand();
+        clearVertexMarkers();
+
+        shape = L.polygon(ring, {
+            color: GOLD,
+            weight: 4,
+            dashArray: "1 6",
+            lineCap: "round",
+            fillColor: GOLD,
+            fillOpacity: 0.12
+        }).addTo(map);
+
+        vertices = [];
+
+        var ringPoints = ring.map(function (ll) { return map.latLngToLayerPoint(ll); });
+        var selectedIds = [];
+        var outsideIds = [];
+        var selectedExcludedCount = 0;
+        var outsideIncludedCount = 0;
+
+        // Every marker gets a style pass here, not just the ones caught
+        // -- highlighted inside the shape, faded outside it, so the
+        // selection reads at a glance instead of by hunting for which
+        // pins grew slightly. The outside included count is what makes
+        // "Include selected" (isolate to this area) meaningful -- it's
+        // what there is to exclude.
+        Object.keys(markers).forEach(function (id) {
+            var entry = markers[id];
+            var p = map.latLngToLayerPoint(entry.marker.getLatLng());
+            if (pointInPolygon(p, ringPoints)) {
+                selectedIds.push(parseInt(id, 10));
+                if (entry.excluded) {
+                    selectedExcludedCount += 1;
+                }
+                entry.marker.setStyle(styleFor(entry.excluded, true));
+            } else {
+                outsideIds.push(parseInt(id, 10));
+                if (!entry.excluded) {
+                    outsideIncludedCount += 1;
+                }
+                entry.marker.setStyle(dimStyle(entry.excluded));
+            }
+        });
+
+        activeSelection = selectedIds;
+        dimmedOutside = outsideIds;
+
+        console.log("[map] closeShape(): " + Object.keys(markers).length
+            + " total markers on the page, " + selectedIds.length
+            + " caught inside the shape (" + selectedExcludedCount
+            + " of those already removed), " + outsideIds.length
+            + " outside (" + outsideIncludedCount + " of those still included).");
+
+        // The "click the first point to finish" hint no longer applies
+        // once there's nothing left to finish; the popup's own count
+        // line takes over as the status message.
+        if (hintEl) {
+            hintEl.hidden = true;
+        }
+
+        openSelectionPopup({
+            insideIds: selectedIds,
+            insideExcludedCount: selectedExcludedCount,
+            outsideIds: outsideIds,
+            outsideIncludedCount: outsideIncludedCount
+        });
+    }
+
+    // Undoes everything a shape left behind -- its rubber band, its
+    // vertex handles, the finished polygon, and any highlight on the
+    // markers it caught -- so the map is clean whether this runs after
+    // a decision, a cancel, or the tool being switched off mid-draw.
+    function resetDraw() {
+        clearRubberBand();
+        clearVertexMarkers();
+        vertices = [];
+        isPressed = false;
+        isDraggingPath = false;
+
+        if (shape) {
+            map.removeLayer(shape);
+            shape = null;
+        }
+
+        if (activeSelection) {
+            activeSelection.forEach(function (id) {
+                var entry = markers[id];
+                if (entry) {
+                    entry.marker.setStyle(styleFor(entry.excluded, false));
+                }
+            });
+            activeSelection = null;
+        }
+
+        if (dimmedOutside) {
+            dimmedOutside.forEach(function (id) {
+                var entry = markers[id];
+                if (entry) {
+                    entry.marker.setStyle(styleFor(entry.excluded, false));
+                }
+            });
+            dimmedOutside = null;
+        }
+
+        if (drawing) {
+            updateHint("Click or drag on the map to start a shape.");
+        }
+    }
+
+    function setDrawing(on) {
+        if (drawing === on) {
+            return;
+        }
+
+        drawing = on;
+        host.classList.toggle("is-drawing", on);
+        map.dragging[on ? "disable" : "enable"]();
+        map.doubleClickZoom[on ? "disable" : "enable"]();
+        map.getContainer().style.touchAction = on ? "none" : "";
+
+        // Toggling either direction starts a clean slate for the
+        // brick/"decided" state -- arming fresh has nothing decided
+        // yet, and exiting shouldn't leave brick lingering on the idle
+        // "Select area" button.
+        decided = false;
+
+        if (toggleButton) {
+            toggleButton.classList.toggle("is-active", on);
+            toggleButton.classList.remove("is-decided");
+            toggleButton.setAttribute("aria-pressed", on ? "true" : "false");
+
+            // The label stays "Select area" through the whole armed-but-
+            // undecided phase -- drawing, or reviewing a closed shape's
+            // popup -- since you're still in the middle of selecting an
+            // area, not yet at a point where clicking this would clear
+            // anything. Only markDecided() flips it to "Clear
+            // selection"; only getting here resets it back.
+            var label = toggleButton.querySelector(".map-draw-toggle-label");
+            if (label) {
+                label.textContent = "Select area";
+            }
+            toggleButton.setAttribute("data-tip",
+                "Draw a shape on the map to include or exclude everything inside it.");
+        }
+
+        map.closePopup();
+        resetDraw();
+
+        if (!on && hintEl) {
+            hintEl.hidden = true;
+        }
+    }
+
+    function setupPolygonSelect() {
+        // A closed, six-point loop rather than a real lasso glyph --
+        // simpler to keep crisp at 15px, and reads clearly as "draw a
+        // shape" either way.
+        var LASSO_ICON =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+            + 'aria-hidden="true"><path d="M12 3 21 9 18 20 6 20 3 9Z"/></svg>';
+
+        var DrawControl = L.Control.extend({
+            options: { position: "topright" },
+            onAdd: function () {
+                var container = L.DomUtil.create("div", "map-draw-control");
+
+                toggleButton = L.DomUtil.create(
+                    "button", "action map-draw-toggle", container
+                );
+                toggleButton.type = "button";
+                toggleButton.setAttribute("aria-pressed", "false");
+                toggleButton.setAttribute("data-tip",
+                    "Draw a shape on the map to include or exclude "
+                    + "everything inside it.");
+                toggleButton.innerHTML = LASSO_ICON
+                    + '<span class="map-draw-toggle-label">Select area</span>';
+
+                hintEl = L.DomUtil.create("p", "map-draw-hint", container);
+                hintEl.hidden = true;
+                hintEl.setAttribute("aria-live", "polite");
+
+                // Otherwise a click on the button itself would also
+                // register as a map mousedown and drop a stray vertex.
+                L.DomEvent.disableClickPropagation(container);
+                L.DomEvent.on(toggleButton, "click", function () {
+                    if (decided) {
+                        // "Clear selection" here means undo what
+                        // Exclude/Include just did to the database, not
+                        // just reset the drawing UI -- the exact same
+                        // restore-everything-matching-filters call the
+                        // Undo selection button below the map already
+                        // does correctly, reused rather than rebuilt.
+                        console.log("[map] Clear selection clicked after a"
+                            + " decision -- restoring via restoreFiltered()");
+                        restoreFiltered(toggleButton);
+                        return;
+                    }
+                    setDrawing(!drawing);
+                });
+
+                return container;
+            }
+        });
+
+        new DrawControl().addTo(map);
+
+        map.on("mousedown", function (e) {
+            // Pause while a shape is closed and waiting on a decision,
+            // so a stray click doesn't start a second one underneath
+            // the open popup.
+            if (!drawing || activeSelection) {
+                return;
+            }
+            isPressed = true;
+            isDraggingPath = false;
+            pressStart = e.containerPoint;
+            pressLatLng = e.latlng;
+            lastSample = e.containerPoint;
+        });
+
+        map.on("mousemove", function (e) {
+            if (!drawing || !isPressed) {
+                return;
+            }
+
+            var moved = e.containerPoint.distanceTo(pressStart);
+
+            if (!isDraggingPath && moved > DRAG_THRESHOLD) {
+                isDraggingPath = true;
+                addVertex(pressLatLng);
+                lastSample = pressStart;
+            }
+
+            if (isDraggingPath
+                    && e.containerPoint.distanceTo(lastSample) > SAMPLE_MIN_DIST) {
+                addVertex(e.latlng);
+                lastSample = e.containerPoint;
+            }
+        });
+
+        map.on("mouseup", function (e) {
+            if (!drawing || !isPressed) {
+                return;
+            }
+            isPressed = false;
+
+            // A drag traces its own points as it moves; releasing
+            // finishes the shape once there's enough of them.
+            if (isDraggingPath) {
+                isDraggingPath = false;
+                if (vertices.length >= 3) {
+                    closeShape();
+                }
+                return;
+            }
+
+            // A plain click: close the shape if it landed back on the
+            // first vertex, otherwise it's just the next point.
+            if (vertices.length >= 3 && e.containerPoint.distanceTo(
+                    map.latLngToContainerPoint(vertices[0])) <= CLOSE_RADIUS) {
+                closeShape();
+                return;
+            }
+
+            addVertex(e.latlng);
+        });
+
+        map.on("popupclose", function (e) {
+            if (e.popup && e.popup.options.className === "polygon-popup-wrap") {
+                resetDraw();
+            }
+        });
+    }
+
+    document.addEventListener("keydown", function (event) {
+        if (!drawing) {
+            return;
+        }
+
+        if (event.key === "Escape") {
+            map.closePopup();
+            resetDraw();
+        } else if (event.key === "Enter" && vertices.length >= 3) {
+            closeShape();
+        }
+    });
 
 
     view.addEventListener("click", function (event) {
@@ -1282,10 +1972,23 @@
         var bulk = event.target.closest("[data-bulk]");
         if (bulk) {
             var excluded = bulk.getAttribute("data-bulk") === "1";
-            var ids = Array.prototype.map.call(
-                view.querySelectorAll(".place-card"),
-                function (el) { return parseInt(el.getAttribute("data-place-id"), 10); }
-            );
+
+            if (!excluded) {
+                // Undo selection needs to reach places this page never
+                // sent a marker for at all -- a removed place has none,
+                // by design (see Polygon select) -- so it can't be
+                // answered from markers the way Exclude all shown can.
+                // It's a real question against the database instead.
+                restoreFiltered(bulk);
+                return;
+            }
+
+            // Exclude all shown: every pin currently on the map is, by
+            // definition, currently included, so this only ever needs
+            // to reach what's already loaded.
+            var ids = Object.keys(markers).map(function (id) {
+                return parseInt(id, 10);
+            });
             save(ids, excluded);
         }
     });

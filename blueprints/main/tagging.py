@@ -755,41 +755,6 @@ def api_exclude():
     return jsonify({"changed": changed, "excluded": excluded, "ids": ids})
 
 
-@tagging_bp.route("/api/places/delete/", methods=["POST"])
-def api_delete():
-    """
-    Deletes one or more places for good, from the map's (or the No Pin
-    screen's) single-card trash icon.
-
-    Deliberately its own endpoint rather than api_exclude() above: that
-    one also serves the map's bulk "Exclude all shown" and polygon-
-    select tools, and those stay reversible on purpose, so they can't
-    share a one-way delete with a single card's trash icon. The client
-    only calls this after confirming in the app's own confirm modal
-    (see the "Confirm modal" section of app.js) -- there is no undo
-    past this point.
-
-    Returns:
-        Response: JSON carrying which ids were deleted
-    """
-    payload = request.get_json(silent=True) or request.form
-
-    ids = payload.get("ids") or []
-    if isinstance(ids, str):
-        ids = [ids]
-
-    try:
-        ids = [int(v) for v in ids]
-    except (TypeError, ValueError):
-        return jsonify({"error": "Place ids must be numbers"}), 400
-
-    conn = get_db()
-    for place_id in ids:
-        resolver.delete_place(conn, place_id)
-
-    return jsonify({"deleted": ids})
-
-
 @tagging_bp.route("/api/places/restore-filtered/", methods=["POST"])
 def api_restore_filtered():
     """

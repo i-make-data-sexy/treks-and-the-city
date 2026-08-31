@@ -5,11 +5,18 @@ Regression guard for the "remove a listing" flow.
 on the same row, reversible from the map's "Review removed" pane).
 Annie asked for a deliberate remove/delete click to delete the row for
 good instead -- the tagging screen's "Remove listing" button, a
-listing/detail card's trash icon, the map's (and No Pin's) single-card
-trash icon, and both the single and bulk "Remove" actions on the
-/closures/ screen -- while the map's bulk "Exclude all shown" /
-polygon-select tool stays reversible, since it's a working-selection
-tool rather than a "remove this listing" action. This pins that split
+listing/detail card's trash icon, and both the single and bulk
+"Remove" actions on the /closures/ screen -- while the map's bulk
+"Exclude all shown" / polygon-select tool stays reversible, since it's
+a working-selection tool rather than a "remove this listing" action.
+
+The map's (and No Pin's) own single-card trash icon was first built as
+a client-side fetch against its own JSON endpoint, but that let a
+"successful" removal (the card visibly disappearing) not actually
+persist -- Annie caught it reappearing on a refresh. It's a real
+<form> now, submitting to the same tagging.exclude_place route as the
+listing/detail cards, so it goes through the exact POST + redirect
+that /closures/ already proved reliable. This pins the whole split
 down so a future change can't quietly blur it back together.
 """
 
@@ -176,15 +183,20 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertFalse(self._place_exists(permanent_id))
         self.assertTrue(self._place_exists(temporary_id))
 
-    # -- /api/places/delete/, the map/No Pin single-card trash icon --
+    def test_exclude_place_redirects_to_the_next_param_when_given(self):
+        # The map/No Pin trash icon (and the listing/detail cards)
+        # submit their own current URL as "next" so a remove lands you
+        # back where you were, not on the tagging screen's "next
+        # untagged place" flow that's only meant for that one caller.
+        place_id = self._seed("Sent Back To The Map")
 
-    def test_api_delete_deletes_the_row(self):
-        place_id = self._seed("Toggled Off The Map")
+        resp = self.client.post(
+            f"/places/{place_id}/exclude/",
+            data={"excluded": "1", "next": "/?list=nyc-restaurants"},
+        )
 
-        resp = self.client.post("/api/places/delete/", json={"ids": [place_id]})
-
-        self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.get_json()["deleted"], [place_id])
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.headers["Location"], "/?list=nyc-restaurants")
         self.assertFalse(self._place_exists(place_id))
 
     # -- /api/places/exclude/, the map's bulk "Exclude all shown" /

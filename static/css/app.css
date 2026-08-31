@@ -2008,9 +2008,11 @@ kbd {
 
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
+/* Brick, not navy, once there's a selection to clear -- reads as "this
+   button now clears something" rather than just "this tool is on". */
 .map-draw-toggle.is-active {
-    background: var(--color-navy);
-    border-color: var(--color-navy);
+    background: var(--color-brick);
+    border-color: var(--color-brick);
     color: #fff;
 }
 

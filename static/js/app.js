@@ -1618,7 +1618,10 @@
         L.popup({
             className: "polygon-popup-wrap",
             closeOnClick: false,
-            minWidth: 260,
+            // No minWidth -- let the popup shrink to whatever the
+            // button row (or the count line, in the empty state)
+            // actually needs, rather than forcing extra width that
+            // just shows up as a gap next to left-aligned content.
             maxWidth: 340
         })
             .setLatLng(shape.getBounds().getCenter())

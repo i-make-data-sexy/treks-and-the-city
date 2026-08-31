@@ -2030,7 +2030,9 @@ kbd {
     border-radius: var(--radius-sm);
 }
 
-.polygon-popup { min-width: 240px; }
+/* No min-width -- shrinks to fit the button row (or just the count
+   line, in the empty state) rather than leaving a gap next to
+   left-aligned content. */
 
 .polygon-popup-count {
     margin: 0 0 10px;
@@ -2051,7 +2053,13 @@ kbd {
    button here, the popup's own close (X) covers that. */
 .polygon-popup-actions {
     display: flex;
-    flex-wrap: wrap;
+    /* nowrap, not wrap: with no min-width on the popup (see
+       .polygon-popup below), a wrapping row's natural width can
+       shrink to fit just one button, which is narrower than the
+       count line above it wants and stacks Include selected onto
+       its own row. Forcing one row makes the button row's real
+       width the popup's actual minimum instead. */
+    flex-wrap: nowrap;
     gap: 6px;
     align-items: center;
     justify-content: flex-start;

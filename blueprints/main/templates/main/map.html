@@ -1,4 +1,5 @@
 {% extends "main/base.html" %}
+{% import "main/_filter_panes.html" as panes %}
 
 {% block title %}Treks and the City{% endblock %}
 {% block page_kind %}map{% endblock %}
@@ -93,71 +94,14 @@
                            placeholder="filter this list" autocomplete="off"
                            data-dropdown-search>
 
-                    <div class="dropdown-scroll">
-                        <div data-filter-pane="lists">
-                            {% set shown_lists = [] %}
-                            {% for lst in all_lists %}
-                            {% if available.lists.get(lst.slug) or lst.slug in selected_lists %}
-                            {% set _ = shown_lists.append(lst) %}{% endif %}
-                            {% endfor %}
-
-                            {% for lst in shown_lists %}
-                            <label class="dropdown-row" data-label="{{ lst.name }}">
-                                <input type="checkbox" name="list" value="{{ lst.slug }}"
-                                       data-chip-label="{{ lst.name }}" data-chip-kind="list"
-                                       {{ 'checked' if lst.slug in selected_lists else '' }}>
-                                <span>{{ lst.name }}</span>
-                                <span class="dropdown-count">{{ available.lists.get(lst.slug, 0) }}</span>
-                            </label>
-                            {% endfor %}
-
-                            {% set hidden_lists = all_lists | length - shown_lists | length %}
-                            {% if hidden_lists and selected_exclusions %}
-                            <p class="dropdown-empty">{{ hidden_lists }} more
-                               {{ 'list' if hidden_lists == 1 else 'lists' }} have nothing
-                               left once your Exclude filters are applied, so they are
-                               not offered.</p>
-                            {% endif %}
-                        </div>
-
-                        <div data-filter-pane="tags" hidden>
-                            {% set used_tags = [] %}
-                            {% for group in tag_groups %}{% for tag in group.tags %}
-                            {% if available.tags.get(tag.slug) or tag.slug in selected_tags %}
-                            {% set _ = used_tags.append(tag) %}{% endif %}
-                            {% endfor %}{% endfor %}
-
-                            {% if not used_tags %}
-                            <p class="dropdown-empty">No tags applied yet. Tag some
-                               places and they will show up here as filters.</p>
-                            {% endif %}
-
-                            {% for group in tag_groups %}
-                            {% set shown = [] %}
-                            {% for tag in group.tags %}
-                            {% if available.tags.get(tag.slug) or tag.slug in selected_tags %}
-                            {% set _ = shown.append(tag) %}{% endif %}
-                            {% endfor %}
-                            {% if shown %}
-                            <p class="dropdown-group">{{ group.name }}</p>
-                            {% for tag in shown %}
-                            <label class="dropdown-row" data-label="{{ tag.name }}">
-                                <input type="checkbox" name="tag" value="{{ tag.slug }}"
-                                       data-chip-label="{{ tag.name }}" data-chip-kind="tag"
-                                       {{ 'checked' if tag.slug in selected_tags else '' }}>
-                                <span>{{ tag.name }}</span>
-                                <span class="dropdown-count">{{ available.tags.get(tag.slug, 0) }}</span>
-                            </label>
-                            {% endfor %}
-                            {% endif %}
-                            {% endfor %}
-                        </div>
+                    {{ panes.option_panes('in', all_lists, tag_groups, available,
+                          selected_lists, selected_tags, selected_exclusions) }}
 
                         <div data-filter-pane="other" hidden>
                             <label class="toggle-switch filter-toggle-row"
                                    data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">
                                 <input type="checkbox" name="media" value="1"
-                                       data-chip-label="from a reel or video" data-chip-kind="list"
+                                       data-chip-label="from a reel or video" data-chip-kind="other"
                                        {{ 'checked' if has_media else '' }}>
                                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                 <span class="toggle-switch-label">From a reel or video</span>
@@ -166,7 +110,7 @@
                             <label class="toggle-switch filter-toggle-row"
                                    data-tip="Only places with no visit logged, so the ones you saved and never got to.">
                                 <input type="checkbox" name="unvisited" value="1"
-                                       data-chip-label="never been" data-chip-kind="list"
+                                       data-chip-label="never been" data-chip-kind="other"
                                        {{ 'checked' if unvisited else '' }}>
                                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                 <span class="toggle-switch-label">Never been</span>
@@ -175,7 +119,7 @@
                             <label class="toggle-switch filter-toggle-row"
                                    data-tip="Places sitting on three or more of your lists. You saved them repeatedly without noticing.">
                                 <input type="checkbox" name="hits" value="1"
-                                       data-chip-label="greatest hits" data-chip-kind="list"
+                                       data-chip-label="greatest hits" data-chip-kind="other"
                                        {{ 'checked' if hits_only else '' }}>
                                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                 <span class="toggle-switch-label">Greatest hits</span>
@@ -202,7 +146,7 @@
 
                                 <label class="toggle-switch price-free-toggle">
                                     <input type="checkbox" name="include_free" value="1"
-                                           data-chip-label="free" data-chip-kind="list"
+                                           data-chip-label="free" data-chip-kind="other"
                                            {{ 'checked' if include_free else '' }}>
                                     <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                     <span class="toggle-switch-label">Include free</span>
@@ -211,6 +155,8 @@
                         </div>
                     </div>
 
+                    {{ panes.sort_controls() }}
+
                     <div class="dropdown-actions">
                         <button class="action primary" type="submit">Apply</button>
                         {# Clears everything, the cold-open defaults
@@ -218,16 +164,18 @@
                            what tells render_map this is a deliberate
                            empty state rather than a bare visit, so the
                            defaults do not snap straight back. #}
-                        <a class="action" href="{{ url_for('main.index', q='',
+                        <a class="action" href="{{ url_for('main.index', all='1',
                            show_removed='1' if show_excluded else none) }}">Clear all</a>
                     </div>
                 </div>
             </details>
 
-            {# The same control again. One flat pane rather than tabs,
-               because there are only ever a handful of exclusions, but
-               the same summary, panel, rows, and actions so the pair
-               reads as one idea applied twice. #}
+            {# The same control again, offering the same lists and tags:
+               anything worth filtering to is worth filtering away, and
+               having to reach for a different vocabulary on this side
+               was the reason Exclude only ever had three options. Its
+               Other pane holds the built-ins that have no Include
+               equivalent, since "outside NYC" is only ever a subtraction. #}
             <details class="filter-dropdown" data-filter-dropdown>
                 <summary data-tip="Drops places matching any of these, whatever else they match. Applied after the Include filters.">
                     <span class="filter-name">Exclude</span>
@@ -235,31 +183,53 @@
                 </summary>
 
                 <div class="dropdown-panel">
-                    <div class="dropdown-scroll">
-                        {% for ex in exclusions %}
-                        <label class="dropdown-row" data-label="{{ ex.name }}"
-                               data-tip="{{ ex.tip }}">
-                            <input type="checkbox" name="exclude" value="{{ ex.slug }}"
-                                   data-chip-label="{{ ex.name }}" data-chip-kind="out"
-                                   {{ 'checked' if ex.slug in selected_exclusions else '' }}>
-                            <span>{{ ex.name }}</span>
-                        </label>
-                        {% endfor %}
+                    <div class="filter-tabs" role="tablist">
+                        <button type="button" class="filter-tab is-active"
+                                data-filter-tab="lists">Lists</button>
+                        <button type="button" class="filter-tab"
+                                data-filter-tab="tags">Tags</button>
+                        <button type="button" class="filter-tab"
+                                data-filter-tab="other">Other</button>
                     </div>
+
+                    <input type="search" class="search-input dropdown-search"
+                           placeholder="filter this list" autocomplete="off"
+                           data-dropdown-search>
+
+                    {{ panes.option_panes('out', all_lists, tag_groups, available,
+                          selected_lists, selected_tags, selected_exclusions) }}
+
+                        <div data-filter-pane="other" hidden>
+                            {% for ex in exclusions %}
+                            <label class="dropdown-row" data-label="{{ ex.name }}"
+                                   data-count="0" data-tip="{{ ex.tip }}">
+                                <input type="checkbox" name="exclude" value="{{ ex.slug }}"
+                                       data-chip-label="{{ ex.name }}" data-chip-kind="out"
+                                       {{ 'checked' if ex.slug in selected_exclusions else '' }}>
+                                <span>{{ ex.name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    {{ panes.sort_controls() }}
 
                     <div class="dropdown-actions">
                         <button class="action primary" type="submit">Apply</button>
-                        <a class="action" href="{{ url_for('main.index', q='',
+                        <a class="action" href="{{ url_for('main.index', all='1',
                            show_removed='1' if show_excluded else none) }}">Clear all</a>
                     </div>
                 </div>
             </details>
 
-            {# Filled by setupFilterChips() in app.js from whatever is
-               ticked, so a chip appears the moment you tick rather than
-               after Apply, and its x unticks the box it came from. #}
-            <div class="chips active-filters" data-filter-chips></div>
         </div>
+
+        {# Filled by the live-filter-chips section of app.js from whatever
+           is ticked, so a chip appears the moment you tick rather than
+           after Apply, and its x unticks the box it came from. Reads in
+           a fixed order (list, tag, source, other, exclusion) however the
+           panes happen to be laid out. #}
+        <div class="filter-well" data-filter-chips hidden></div>
     </div>
 </form>
 

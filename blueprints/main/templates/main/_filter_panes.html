@@ -1,0 +1,108 @@
+{# The Lists and Tags panes, rendered identically for both dropdowns.
+
+   mode is "in" or "out". Include ticks a plain ?list= / ?tag= filter;
+   Exclude ticks ?exclude=list.<slug> / ?exclude=tag.<slug>, namespaced
+   so a list named Seasonal can never collide with the built-in Seasonal
+   exclusion (see mapview.apply_exclusions).
+
+   Rows carry data-count and nothing here is sorted: the sort controls at
+   the foot of each panel own the order, and app.js applies the default
+   (count, descending) on load. One implementation of the sort rather
+   than one here and another there. #}
+{% macro option_panes(mode, all_lists, tag_groups, available,
+                      selected_lists, selected_tags, selected_exclusions) %}
+{% set out = mode == 'out' %}
+<div class="dropdown-scroll">
+    <div data-filter-pane="lists">
+        {% set shown_lists = [] %}
+        {% for lst in all_lists %}
+        {% if available.lists.get(lst.slug) or lst.slug in selected_lists
+              or ('list.' ~ lst.slug) in selected_exclusions %}
+        {% set _ = shown_lists.append(lst) %}{% endif %}
+        {% endfor %}
+
+        {% for lst in shown_lists %}
+        {% set count = available.lists.get(lst.slug, 0) %}
+        <label class="dropdown-row" data-label="{{ lst.name }}" data-count="{{ count }}">
+            <input type="checkbox"
+                   name="{{ 'exclude' if out else 'list' }}"
+                   value="{{ ('list.' ~ lst.slug) if out else lst.slug }}"
+                   data-chip-label="{{ lst.name }}"
+                   data-chip-kind="{{ 'out' if out else 'list' }}"
+                   {% if out %}{{ 'checked' if ('list.' ~ lst.slug) in selected_exclusions else '' }}
+                   {% else %}{{ 'checked' if lst.slug in selected_lists else '' }}{% endif %}>
+            <span>{{ lst.name }}</span>
+            <span class="dropdown-count">{{ count }}</span>
+        </label>
+        {% endfor %}
+
+        {% set hidden_lists = all_lists | length - shown_lists | length %}
+        {% if hidden_lists and selected_exclusions %}
+        <p class="dropdown-empty">{{ hidden_lists }} more
+           {{ 'list' if hidden_lists == 1 else 'lists' }} have nothing left
+           once your Exclude filters are applied, so they are not offered.</p>
+        {% endif %}
+    </div>
+
+    <div data-filter-pane="tags" hidden>
+        {% set used_tags = [] %}
+        {% for group in tag_groups %}{% for tag in group.tags %}
+        {% if available.tags.get(tag.slug) or tag.slug in selected_tags
+              or ('tag.' ~ tag.slug) in selected_exclusions %}
+        {% set _ = used_tags.append(tag) %}{% endif %}
+        {% endfor %}{% endfor %}
+
+        {% if not used_tags %}
+        <p class="dropdown-empty">No tags applied yet. Tag some places and
+           they will show up here as filters.</p>
+        {% endif %}
+
+        {% for group in tag_groups %}
+        {% set shown = [] %}
+        {% for tag in group.tags %}
+        {% if available.tags.get(tag.slug) or tag.slug in selected_tags
+              or ('tag.' ~ tag.slug) in selected_exclusions %}
+        {% set _ = shown.append(tag) %}{% endif %}
+        {% endfor %}
+        {% if shown %}
+        {# data-group marks where one sortable block ends and the next
+           begins, so sorting reorders within a group rather than
+           scattering a group's tags through the others #}
+        <p class="dropdown-group" data-group>{{ group.name }}</p>
+        {% for tag in shown %}
+        {% set count = available.tags.get(tag.slug, 0) %}
+        <label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
+            <input type="checkbox"
+                   name="{{ 'exclude' if out else 'tag' }}"
+                   value="{{ ('tag.' ~ tag.slug) if out else tag.slug }}"
+                   data-chip-label="{{ tag.name }}"
+                   data-chip-kind="{{ 'out' if out else 'tag' }}"
+                   {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }}
+                   {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
+            <span>{{ tag.name }}</span>
+            <span class="dropdown-count">{{ count }}</span>
+        </label>
+        {% endfor %}
+        {% endif %}
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+
+{# The Sort by / direction controls that sit under every pane. Purely a
+   display preference, so app.js reorders the rows in place rather than
+   round-tripping to the server. Count descending is the default: the
+   filters worth reaching for are almost always the big ones. #}
+{% macro sort_controls() %}
+<div class="dropdown-sort">
+    <span class="sort-label">Sort by</span>
+    <div class="sort-set" role="group" aria-label="Sort by">
+        <button type="button" class="sort-btn is-active" data-sort-key="count">count</button>
+        <button type="button" class="sort-btn" data-sort-key="abc">abc</button>
+    </div>
+    <div class="sort-set" role="group" aria-label="Sort direction">
+        <button type="button" class="sort-btn is-active" data-sort-dir="desc">desc</button>
+        <button type="button" class="sort-btn" data-sort-dir="asc">asc</button>
+    </div>
+</div>
+{% endmacro %}

@@ -158,6 +158,18 @@ def apply_exclusions(places, exclude_slugs):
     """
     Drops places matching any chosen exclusion.
 
+    Three kinds of exclusion share this one list. The built-in ones above
+    ride as bare slugs ("outside-nyc"), and any list or tag can also be
+    excluded, namespaced as "list.<slug>" or "tag.<slug>". The namespace
+    is what keeps a list called Seasonal from colliding with the built-in
+    exclusion of the same name, and it keeps the bare form working for
+    any URL saved before lists and tags could be excluded.
+
+    A dot rather than a colon because a slug is [a-z0-9-] by
+    construction (see slugs.base_slug), so a dot can never appear inside
+    one, and unlike a colon a browser does not percent-encode it out of a
+    submitted form -- ?exclude=list.nyc-restaurants stays readable.
+
     A place whose location is unknown is never dropped by a geographic
     exclusion, since "we have not established where this is" is not the
     same as "this is somewhere else".
@@ -173,6 +185,8 @@ def apply_exclusions(places, exclude_slugs):
         return places
 
     wanted = set(exclude_slugs)
+    lists_out = {s.split(".", 1)[1] for s in wanted if s.startswith("list.")}
+    tags_out = {s.split(".", 1)[1] for s in wanted if s.startswith("tag.")}
     kept = []
 
     for place in places:
@@ -185,6 +199,16 @@ def apply_exclusions(places, exclude_slugs):
         if "seasonal" in wanted and "seasonal" in [
             t.lower() for t in place.get("tags", [])
         ]:
+            continue
+
+        if lists_out and lists_out & {
+            ref["slug"] for ref in place.get("list_refs") or []
+        }:
+            continue
+
+        if tags_out and tags_out & {
+            ref["slug"] for ref in place.get("tag_refs") or []
+        }:
             continue
 
         kept.append(place)

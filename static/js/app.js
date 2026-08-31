@@ -408,42 +408,179 @@
 /* ========================================================================
    Filter panel tabs
 
-   Lists, Tags, and Other inside the search page's filter dropdown. Pure
-   show/hide -- every pane's inputs stay in the form whether visible or
-   not, so switching tabs never loses a choice made on another tab. The
+   Lists, Tags, and Other inside each filter dropdown. Pure show/hide --
+   every pane's inputs stay in the form whether visible or not, so
+   switching tabs never loses a choice made on another tab. The
    type-to-filter box only applies to the Lists and Tags panes (Other has
    no rows to filter), so it hides itself on that tab.
+
+   Scoped per panel: Include and Exclude both have a full set of tabs
+   now, and a document-wide query drove them as if they were one.
    ======================================================================== */
 
 (function () {
     "use strict";
 
-    var tabs = document.querySelectorAll("[data-filter-tab]");
+    Array.prototype.forEach.call(
+        document.querySelectorAll(".dropdown-panel"),
+        function (panel) {
+            var tabs = panel.querySelectorAll("[data-filter-tab]");
 
-    if (!tabs.length) {
-        return;
-    }
-
-    var panes = document.querySelectorAll("[data-filter-pane]");
-    var search = document.querySelector("[data-dropdown-search]");
-
-    Array.prototype.forEach.call(tabs, function (tab) {
-        tab.addEventListener("click", function () {
-            var name = tab.getAttribute("data-filter-tab");
-
-            Array.prototype.forEach.call(tabs, function (other) {
-                other.classList.toggle("is-active", other === tab);
-            });
-
-            Array.prototype.forEach.call(panes, function (pane) {
-                pane.hidden = pane.getAttribute("data-filter-pane") !== name;
-            });
-
-            if (search) {
-                search.hidden = name === "other";
+            if (!tabs.length) {
+                return;
             }
-        });
-    });
+
+            var panes = panel.querySelectorAll("[data-filter-pane]");
+            var search = panel.querySelector("[data-dropdown-search]");
+
+            Array.prototype.forEach.call(tabs, function (tab) {
+                tab.addEventListener("click", function () {
+                    var name = tab.getAttribute("data-filter-tab");
+
+                    Array.prototype.forEach.call(tabs, function (other) {
+                        other.classList.toggle("is-active", other === tab);
+                    });
+
+                    Array.prototype.forEach.call(panes, function (pane) {
+                        pane.hidden =
+                            pane.getAttribute("data-filter-pane") !== name;
+                    });
+
+                    if (search) {
+                        search.hidden = name === "other";
+                    }
+                });
+            });
+        }
+    );
+}());
+
+
+/* ========================================================================
+   Sorting the options inside a filter panel
+
+   Two toggles at the foot of each panel: what to sort on (the count of
+   places, or the name) and which way. Count descending is the default,
+   since the filter worth reaching for is almost always a big one.
+
+   Purely a display preference, so the rows are reordered in place rather
+   than round-tripped to the server. Tags arrive grouped, and a group
+   heading marks where one sortable block ends and the next begins, so a
+   sort reorders within each group instead of scattering it.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    Array.prototype.forEach.call(
+        document.querySelectorAll(".dropdown-panel"),
+        function (panel) {
+            var controls = panel.querySelector("[data-sort-key]");
+
+            if (!controls) {
+                return;
+            }
+
+            var key = "count";
+            var dir = "desc";
+
+            /**
+             * Splits a pane into the runs of rows between its group
+             * headings, so each run can be sorted on its own.
+             *
+             * Args:
+             *     pane (Element): One [data-filter-pane]
+             *
+             * Returns:
+             *     Array: Arrays of .dropdown-row elements
+             */
+            function blocks(pane) {
+                var runs = [];
+                var run = [];
+
+                Array.prototype.forEach.call(pane.children, function (node) {
+                    if (node.hasAttribute("data-group")) {
+                        if (run.length) {
+                            runs.push(run);
+                        }
+                        run = [];
+                        return;
+                    }
+                    if (node.classList.contains("dropdown-row")) {
+                        run.push(node);
+                    }
+                });
+
+                if (run.length) {
+                    runs.push(run);
+                }
+
+                return runs;
+            }
+
+            /**
+             * Reorders every pane in this panel to the current setting.
+             */
+            function apply() {
+                Array.prototype.forEach.call(
+                    panel.querySelectorAll("[data-filter-pane]"),
+                    function (pane) {
+                        blocks(pane).forEach(function (rows) {
+                            var anchor = rows[rows.length - 1].nextSibling;
+
+                            rows.slice().sort(function (a, b) {
+                                var result;
+
+                                if (key === "abc") {
+                                    result = (a.getAttribute("data-label") || "")
+                                        .localeCompare(
+                                            b.getAttribute("data-label") || "",
+                                            undefined,
+                                            {sensitivity: "base"}
+                                        );
+                                } else {
+                                    result =
+                                        parseInt(a.getAttribute("data-count"), 10)
+                                        - parseInt(b.getAttribute("data-count"), 10);
+                                }
+
+                                return dir === "desc" ? -result : result;
+                            }).forEach(function (row) {
+                                pane.insertBefore(row, anchor);
+                            });
+                        });
+                    }
+                );
+            }
+
+            panel.addEventListener("click", function (event) {
+                var button = event.target.closest("[data-sort-key], [data-sort-dir]");
+
+                if (!button || !panel.contains(button)) {
+                    return;
+                }
+
+                var group = button.parentNode;
+
+                Array.prototype.forEach.call(
+                    group.querySelectorAll(".sort-btn"),
+                    function (other) {
+                        other.classList.toggle("is-active", other === button);
+                    }
+                );
+
+                if (button.hasAttribute("data-sort-key")) {
+                    key = button.getAttribute("data-sort-key");
+                } else {
+                    dir = button.getAttribute("data-sort-dir");
+                }
+
+                apply();
+            });
+
+            apply();
+        }
+    );
 }());
 
 
@@ -1380,6 +1517,74 @@
 
 
 /* ========================================================================
+   Clean filter URLs
+
+   A GET form submits every field it holds, so a blank search box and the
+   two untouched price bounds rode along as ?q=&price_min=&price_max=,
+   which said nothing and made a shareable URL hard to read. Emptying a
+   field should take it out of the URL, so an empty one is disabled just
+   before submit -- a disabled field is not submitted, and it is
+   re-enabled straight after in case the browser restores the page from
+   its back/forward cache with the form still on screen.
+
+   When nothing at all survives that, the form submits ?all=1 instead of
+   a bare "/". The two mean different things: "/" is a cold open, which
+   render_map answers with the default filters, and ?all=1 is you asking
+   for everything. Without it, clearing every filter would snap straight
+   back to the defaults.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var form = document.querySelector("[data-search-form]");
+
+    if (!form) {
+        return;
+    }
+
+    form.addEventListener("submit", function () {
+        var emptied = [];
+        var carries = false;
+
+        Array.prototype.forEach.call(
+            form.querySelectorAll("input[name], select[name]"),
+            function (field) {
+                if (field.type === "checkbox" || field.type === "radio") {
+                    carries = carries || field.checked;
+                    return;
+                }
+
+                if (field.value === "") {
+                    field.disabled = true;
+                    emptied.push(field);
+                } else {
+                    carries = true;
+                }
+            }
+        );
+
+        if (!carries) {
+            var marker = document.createElement("input");
+
+            marker.type = "hidden";
+            marker.name = "all";
+            marker.value = "1";
+            form.appendChild(marker);
+        }
+
+        // Restoring from the back/forward cache shows this same form
+        // again, and a disabled box cannot be typed in
+        window.setTimeout(function () {
+            emptied.forEach(function (field) {
+                field.disabled = false;
+            });
+        }, 0);
+    });
+}());
+
+
+/* ========================================================================
    Live filter chips
 
    The chip row beside the two dropdowns is built from whatever is
@@ -1412,8 +1617,14 @@
         list: "is-active",
         tag: "is-active-tag",
         source: "is-active-source",
+        other: "is-active",
         out: "is-active-out"
     };
+
+    // The row reads in this order however the markup happens to be laid
+    // out, so a chip stays where your eye last found it rather than
+    // moving because a different pane produced it.
+    var CHIP_ORDER = ["list", "tag", "source", "other", "out"];
 
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
@@ -1456,10 +1667,13 @@
         var price = priceLabel();
 
         if (price) {
-            picked.push({label: price, kind: "list", clear: clearPrice});
+            picked.push({label: price, kind: "other", clear: clearPrice});
         }
 
-        return picked;
+        // A stable sort by kind: within a kind the markup order stands
+        return picked.sort(function (a, b) {
+            return CHIP_ORDER.indexOf(a.kind) - CHIP_ORDER.indexOf(b.kind);
+        });
     }
 
     /**

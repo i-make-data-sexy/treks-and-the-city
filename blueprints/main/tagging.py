@@ -452,11 +452,11 @@ def render_map():
 
     # Opening the app cold lands you on the filters you actually want
     # almost every time, rather than on all 558 places at once. Keyed on
-    # the query string being completely empty, which is true of a bare
-    # visit to "/" and of nothing else: the filter form always submits q
-    # and the price bounds even when they are blank, and a link in from a
-    # badge always carries its own filter. So pressing Apply with nothing
-    # ticked, or Clear all, genuinely clears rather than snapping back.
+    # the query string being completely empty, which is what a bare visit
+    # to "/" looks like. A link in from a badge carries its own filter,
+    # and asking for everything carries ?all=1 (see the clean-filter-URLs
+    # section of app.js), so pressing Apply with nothing ticked, or Clear
+    # all, genuinely clears rather than snapping back to these.
     all_lists = search.all_lists(conn)
 
     if not request.args:

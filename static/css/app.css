@@ -345,34 +345,47 @@ a {
 /* Include, Exclude, and the chips they produce, all on one line. The
    chips wrap onto further lines when there are a lot of them; the two
    dropdowns never do, so the controls stay put as the row grows. */
+/* The two controls split the row between them, 30px apart, and the
+   chips they produce collect in a well on the line below. Splitting
+   rather than sitting at their content width is what makes the pair
+   read as the screen's primary control instead of two small buttons
+   with a lot of air after them. */
 .filter-bar {
     display: flex;
     align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 10px;
+    gap: 30px;
     margin-top: 12px;
 }
 
-.filter-bar > .filter-dropdown { flex: 0 0 auto; }
-
-/* The chips take the rest of the line and wrap within it, so they read
-   as one field of chips beside the controls rather than a third column */
-.filter-bar .active-filters {
-    flex: 1 1 260px;
+.filter-bar > .filter-dropdown {
+    flex: 1 1 0;
     min-width: 0;
+}
+
+.filter-bar > .filter-dropdown summary { width: 100%; }
+
+/* The well. Recessed rather than floating, so the chips read as the
+   contents of the controls above rather than as more controls, and the
+   row can grow to several lines without the page feeling like it has
+   sprouted another toolbar. */
+.filter-well {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin: 0;
-    padding: 0;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-sunken);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
 
     /* The shared .chips rule scrolls sideways, which is right for a
-       single-line strip and wrong here: this row wraps instead. */
+       single-line strip and wrong here: the well wraps instead. */
     overflow: visible;
 }
 
-.filter-bar .active-filters[hidden] { display: none; }
+.filter-well[hidden] { display: none; }
 
 /* On a phone the pair splits the row between them rather than stacking:
    190px each plus the gap overruns a 390px screen by a hair, and two
@@ -390,7 +403,6 @@ a {
         padding: 8px 14px;
     }
 
-    .filter-bar .active-filters { flex-basis: 100%; }
 }
 
 /* Segmented row sitting on the panel's sunken strip, active tab lifted
@@ -437,6 +449,55 @@ a {
 
 /* Inside the panel the cost block spans the pane rather than capping at
    the 280px it used when it sat loose on the page */
+/* Sort controls, sitting between the options and the Apply row. Small
+   and quiet: they change how the list reads, not what it filters. */
+.dropdown-sort {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 2px 0;
+    padding-top: 10px;
+    border-top: var(--rule);
+}
+
+.sort-label {
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.sort-set {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--color-surface-sunken);
+    border-radius: 999px;
+}
+
+.sort-btn {
+    border: none;
+    background: transparent;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.sort-btn:hover { color: var(--color-text); }
+
+.sort-btn.is-active {
+    background: var(--color-surface);
+    color: var(--color-navy);
+    font-weight: var(--font-weight-bold);
+    box-shadow: var(--shadow-xs);
+}
+
 .dropdown-panel .price-filter {
     max-width: none;
     margin: 2px 8px 8px;
@@ -757,7 +818,7 @@ a.badge:focus-visible { filter: brightness(1.08); }
    and off read apart on any fill colour. An outline rather than a border
    because it costs no layout, so the row never changes size. */
 a.badge.is-on {
-    outline: 2px solid var(--color-text);
+    outline: 1px solid var(--color-gold);
     outline-offset: 2px;
 }
 

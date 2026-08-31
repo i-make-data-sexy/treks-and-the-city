@@ -1251,6 +1251,12 @@
     function applyState(placeId, excluded) {
         var card = document.getElementById("place-" + placeId);
 
+        if (!card) {
+            console.warn("[map] applyState: no card in the DOM for place",
+                placeId, "-- normal if it's not on this filtered page,",
+                "but its pin still updates below if it exists.");
+        }
+
         if (card) {
             card.classList.toggle("is-out", excluded);
             var button = card.querySelector("[data-toggle-place]");
@@ -1277,6 +1283,11 @@
         if (entry) {
             entry.excluded = excluded;
             entry.marker.setStyle(styleFor(excluded, false));
+        } else {
+            console.warn("[map] applyState: no marker for place", placeId,
+                "-- its pin can't be re-styled because it isn't in the",
+                "markers dict this page loaded with (id typo, or a place",
+                "that was already off the map when the page rendered).");
         }
     }
 
@@ -1298,6 +1309,17 @@
     }
 
     function save(ids, excluded) {
+        console.log("[map] save() called:", { ids: ids, excluded: excluded });
+
+        if (!ids || !ids.length) {
+            console.warn("[map] save(): called with no ids, nothing to do.",
+                "If this fired from a button click you expected to change",
+                "pins, the id list built upstream (e.g. the polygon's",
+                "selectedIds, or the bulk button's Object.keys(markers))",
+                "came out empty -- that's the bug to chase, not this fetch.");
+            return;
+        }
+
         // Move the UI first so a long list never feels unresponsive, then
         // put it back if the save fails
         ids.forEach(function (id) { applyState(id, excluded); });
@@ -1311,7 +1333,23 @@
             // lets the request survive a back button pressed right after
             // the click, instead of the browser cancelling it mid-flight.
             keepalive: true
-        }).catch(function () {
+        }).then(function (response) {
+            // fetch() only rejects on a network failure -- a 4xx/5xx
+            // still resolves here, so an unchecked response would treat
+            // a real server-side failure as a silent success and leave
+            // the optimistic UI update above unconfirmed by the DB.
+            if (!response.ok) {
+                return response.text().then(function (body) {
+                    throw new Error(
+                        "HTTP " + response.status + ": " + body.slice(0, 300)
+                    );
+                });
+            }
+            return response.json();
+        }).then(function (data) {
+            console.log("[map] save() succeeded:", data);
+        }).catch(function (error) {
+            console.error("[map] save() failed, reverting the optimistic UI update:", error);
             ids.forEach(function (id) { applyState(id, !excluded); });
             recount();
         });
@@ -1347,8 +1385,8 @@
         if (vertices.length > 1) {
             rubberBand = L.polyline(vertices, {
                 color: GOLD,
-                weight: 2,
-                dashArray: "1 8",
+                weight: 4,
+                dashArray: "1 6",
                 lineCap: "round",
                 interactive: false
             }).addTo(map);
@@ -1424,6 +1462,7 @@
 
     function openSelectionPopup(ids) {
         var count = ids.length;
+        console.log("[map] polygon popup opened with", count, "ids:", ids);
         var body = document.createElement("div");
         body.className = "polygon-popup";
 
@@ -1458,6 +1497,7 @@
             excludeButton.className = "action is-danger-outline";
             excludeButton.textContent = "Exclude selected";
             excludeButton.addEventListener("click", function () {
+                console.log("[map] Exclude selected clicked, ids:", ids);
                 save(ids, true);
                 map.closePopup();
             });
@@ -1468,6 +1508,7 @@
             includeButton.className = "action primary";
             includeButton.textContent = "Include selected";
             includeButton.addEventListener("click", function () {
+                console.log("[map] Include selected clicked, ids:", ids);
                 save(ids, false);
                 map.closePopup();
             });
@@ -1497,8 +1538,8 @@
 
         shape = L.polygon(ring, {
             color: GOLD,
-            weight: 2,
-            dashArray: "1 8",
+            weight: 4,
+            dashArray: "1 6",
             lineCap: "round",
             fillColor: GOLD,
             fillOpacity: 0.12
@@ -1528,6 +1569,10 @@
 
         activeSelection = selectedIds;
         dimmedOutside = outsideIds;
+
+        console.log("[map] closeShape(): " + Object.keys(markers).length
+            + " total markers on the page, " + selectedIds.length
+            + " caught inside the shape, " + outsideIds.length + " outside.");
 
         // The "click the first point to finish" hint no longer applies
         // once there's nothing left to finish; the popup's own count

@@ -32,19 +32,19 @@
                    (see render_map): you are saying you know exactly what
                    you are matching. #}
                 <div class="search-modes">
-                    <label class="search-mode" data-tip="Match case.">
+                    <label class="search-mode" data-tip="Match case">
                         <input type="checkbox" name="case" value="1"
                                {{ 'checked' if match_case else '' }}>
                         <span aria-hidden="true">Aa</span>
                         <span class="visually-hidden">Match case</span>
                     </label>
-                    <label class="search-mode is-word" data-tip="Match whole word only.">
+                    <label class="search-mode is-word" data-tip="Match whole word only">
                         <input type="checkbox" name="word" value="1"
                                {{ 'checked' if whole_word else '' }}>
                         <span aria-hidden="true">ab</span>
                         <span class="visually-hidden">Match whole word</span>
                     </label>
-                    <label class="search-mode" data-tip="Read the search as a regular expression.">
+                    <label class="search-mode" data-tip="Read the search as a regular expression">
                         <input type="checkbox" name="re" value="1"
                                {{ 'checked' if use_regex else '' }}>
                         <span aria-hidden="true">.*</span>

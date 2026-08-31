@@ -2404,8 +2404,8 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     align-items: center;
     justify-content: center;
     position: relative;
-    width: 15px;
-    height: 15px;
+    width: 10px;
+    height: 10px;
     margin-left: 2px;
     padding: 0;
     border: 1px solid var(--color-text-muted);
@@ -2413,7 +2413,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     background: none;
     color: var(--color-text-muted);
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 10px;
+    font-size: 8px;
     font-style: italic;
     font-weight: 700;
     line-height: 1;

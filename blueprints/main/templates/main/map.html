@@ -153,7 +153,7 @@
                             </label>
 
                             <label class="toggle-switch filter-toggle-row"
-                                   data-tip="Only places with a visit logged, the ones you actually made it to.">
+                                   data-tip="Only places you've marked visited, whether tagged visited or logged with Mark visited -- the ones you actually made it to.">
                                 <input type="checkbox" name="visited" value="1"
                                        data-chip-label="visited" data-chip-kind="other"
                                        {{ 'checked' if visited else '' }}>
@@ -162,7 +162,7 @@
                             </label>
 
                             <label class="toggle-switch filter-toggle-row"
-                                   data-tip="Only places with no visit logged, so the ones you saved and never got to.">
+                                   data-tip="Only places with no visit marked at all, so the ones you saved and never got to.">
                                 <input type="checkbox" name="unvisited" value="1"
                                        data-chip-label="never visited" data-chip-kind="other"
                                        {{ 'checked' if unvisited else '' }}>

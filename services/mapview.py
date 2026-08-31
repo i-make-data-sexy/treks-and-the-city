@@ -237,11 +237,15 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         query (str): Substring to match on name or note, or None
         show_excluded (bool): Include places you have already dropped
         has_media (bool): Only places saved with a reel or video link
-        unvisited_only (bool): Only places with no visit recorded
-        visited_only (bool): Only places with a visit recorded. Ticking
-            both this and unvisited_only is a contradiction, not a
-            special case -- it just returns nothing, same as any other
-            pair of filters that can't both be true.
+        unvisited_only (bool): Only places with neither a logged visit
+            nor the manual "visited" tag
+        visited_only (bool): Only places with a logged visit, the
+            manual "visited" tag, or both -- see the visited_check
+            clause below for why this reads two signals instead of
+            one. Ticking both this and unvisited_only is a
+            contradiction, not a special case -- it just returns
+            nothing, same as any other pair of filters that can't both
+            be true.
         min_lists (int): Only places on at least this many lists
         price_level_min (int): Google $ tier lower bound, or None
         price_level_max (int): Google $ tier upper bound, or None
@@ -303,11 +307,26 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
     if has_media:
         clauses.append("p.media_url IS NOT NULL")
 
+    # A place counts as visited if EITHER signal says so: a logged visit
+    # in the passport (the visits table), or the older "visited" tag
+    # applied by hand before that table existed. Some places only carry
+    # one of the two -- an early one tagged visited during setup, a
+    # newer one only ever logged through "Mark visited" -- so this reads
+    # both rather than picking a winner.
+    visited_check = (
+        "(EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)"
+        " OR EXISTS (SELECT 1 FROM place_tags pt"
+        "             JOIN tags t ON t.id = pt.tag_id"
+        "             WHERE pt.place_id = p.id AND t.slug = ?))"
+    )
+
     if unvisited_only:
-        clauses.append("NOT EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)")
+        clauses.append(f"NOT {visited_check}")
+        params.append("visited")
 
     if visited_only:
-        clauses.append("EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)")
+        clauses.append(visited_check)
+        params.append("visited")
 
     if min_lists > 1:
         clauses.append(

@@ -381,8 +381,13 @@
            is ticked, so a chip appears the moment you tick rather than
            after Apply, and its x unticks the box it came from. Reads in
            a fixed order (list, tag, source, other, exclusion) however the
-           panes happen to be laid out. #}
-        <div class="filter-well" data-filter-chips hidden></div>
+           panes happen to be laid out. data-clear-url is the same
+           deliberate-empty destination as the dropdowns' own Clear all
+           links; app.js appends a clear-everything button at the well's
+           right edge pointing at it. #}
+        <div class="filter-well" data-filter-chips hidden
+             data-clear-url="{{ url_for('main.index', all='1',
+                show_removed='1' if show_excluded else none) }}"></div>
     </div>
 </form>
 
@@ -422,9 +427,12 @@
         </div>
     </div>
 
+    {# Only rendered when it has something to hold -- an empty bar still
+       painted its bottom border, which stacked a stray solid line right
+       above the card reveal's own hairline seam #}
+    {% if removed_count or show_excluded %}
     <div class="map-bar">
         <div class="bucket-tools">
-            {% if removed_count or show_excluded %}
             <a class="action {{ 'is-quiet' if show_excluded else '' }}"
                data-tip="{{ 'Showing the places you removed, greyed out, so you can put one back. Click to hide them again.'
                             if show_excluded
@@ -434,21 +442,42 @@
                 {{ 'Back to work' if show_excluded
                    else 'Review ' ~ removed_count ~ ' removed' }}
             </a>
-            {% endif %}
         </div>
     </div>
+    {% endif %}
 
+    {% if places %}
+    {# The cards no longer sprawl down the page -- the map is the way in
+       (tap a pin, get that place's card as a modal), and the full set
+       sits folded behind this reveal for whoever wants to browse.
+       Reviewing removed places is a browse-the-cards job by definition,
+       so that mode opens with the gallery already showing. #}
+    {% set cards_open = show_excluded %}
+    <button type="button" class="cards-reveal {{ 'is-open' if cards_open else '' }}"
+            data-cards-toggle aria-expanded="{{ 'true' if cards_open else 'false' }}"
+            aria-controls="card-gallery">
+        <span data-cards-toggle-label>{{ 'Hide cards' if cards_open else 'View all cards' }}</span>
+        <svg class="cards-reveal-chevron" viewBox="0 0 16 16" width="14" height="14"
+             aria-hidden="true" focusable="false">
+            <path d="M5.5 3l5 5-5 5" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </button>
+
+    <div class="card-gallery" id="card-gallery" data-card-gallery
+         {{ '' if cards_open else 'hidden' }}>
     {% for place in places %}
     <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
              id="place-{{ place.id }}" data-place-id="{{ place.id }}"
              data-place-name="{{ place.name }}"
+             data-detail-url="{{ url_for('main.place_detail', slug=place.slug) }}"
              {% if place.trusted %}data-has-pin="1"{% endif %}>
 
         <div class="place-head">
-            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a>{% if place.original_name %}
-                <span class="was-called"
-                      data-tip="You saved this as {{ place.original_name }}. It was renamed when you confirmed the match.">you saved it as {{ place.original_name }}</span>
-                {% endif %}</h3>
+            {# No "you saved it as ..." line here -- useful provenance on
+               the review screen, noise on a browse card (dropped at
+               Annie's call, 2026-08-31) #}
+            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
             <div class="icon-actions">
                 <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
                    data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
@@ -483,11 +512,18 @@
         </div>
 
         <p class="why">
-            {%- if place.address %}{{ place.address }}
+            {%- if place.address %}{{ place.address|short_address }}
             {%- elif not place.trusted %}no confirmed location yet{% endif %}
         </p>
 
-        {% include "main/_facet_badges.html" %}
+        {# The facts strip the search cards already wear: stars with the
+           rating count, the place type, the price tier, and a closed
+           warning when one applies. It replaced the Lists / Tags /
+           Sources badge row here -- what a card needs at a glance is
+           what the place IS, not which lists it sits on (those chips
+           still live on the listing page and the tagging screen). #}
+        {% set google = place|google_details %}
+        {% include "main/_place_facts.html" %}
 
         {# Why this place answered the search. A card gives a name, an
            address, and chips, none of which says why "mango" surfaced
@@ -521,6 +557,25 @@
             {% endif %}
         </div>
     </article>
+    {% endfor %}
+    </div>
+
+    {# One shared shell for the pin modal. Tapping a pin clones that
+       place's card (from the gallery above, hidden or not) into the
+       body here, so the modal card and the gallery card can never
+       drift apart -- same forms, same actions, one source. Wired in
+       the "Pin modal" section of app.js. Sits at a lower z-index than
+       #confirm-overlay so the trash icon's confirm still stacks on
+       top of an open place modal. #}
+    <div class="place-modal-overlay" id="place-modal" hidden>
+        <div class="place-modal" role="dialog" aria-modal="true"
+             aria-label="Place details">
+            <button type="button" class="place-modal-close"
+                    data-modal-close aria-label="Close">&times;</button>
+            <div class="place-modal-body" data-modal-body></div>
+        </div>
+    </div>
+
     {% else %}
     <div class="empty">
         <div class="big">&#128269;</div>
@@ -538,6 +593,6 @@
         {% endif %}
         <p>Loosen a filter, or clear them to see everything.</p>
     </div>
-    {% endfor %}
+    {% endif %}
 </main>
 {% endblock %}

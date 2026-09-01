@@ -73,7 +73,7 @@
     </div>
     {% endif %}
     {% if place.address %}
-    <p class="card-address">{{ place.address }}</p>
+    <p class="card-address">{{ place.address|short_address }}</p>
     {% endif %}
 
     {# Option B header: address, then the facts strip, then the badges.

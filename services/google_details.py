@@ -161,6 +161,35 @@ def _state(value):
     return "yes" if value else "no"
 
 
+def rating_summary(rating, rating_count):
+    """
+    Turns a raw Google rating into the star-fill percent and caption.
+
+    Shared by the full details block below and the map screen's cards,
+    which want the stars without paying for hours, amenities, and the
+    rest of display_fields() on every card. The count comma-groups past
+    999, matching how the listing-count plaque formats numbers.
+
+    Args:
+        rating (float): Google's 0-5 rating, or None when unrated
+        rating_count (int): How many ratings back it, or None
+
+    Returns:
+        tuple: (rating_percent, rating_caption), both None when there
+            is no rating -- percent is the star fill (0-100), caption
+            reads like "4.5 (2,113 ratings)"
+    """
+    if rating is None:
+        return None, None
+
+    rating_percent = max(0, min(100, round(rating / 5 * 100, 1)))
+    rating_caption = f"{rating:.1f}"
+    if rating_count:
+        noun = "rating" if rating_count == 1 else "ratings"
+        rating_caption += f" ({rating_count:,} {noun})"
+    return rating_percent, rating_caption
+
+
 def display_fields(place):
     """
     Builds every Google-detail block a place has data for.
@@ -187,16 +216,9 @@ def display_fields(place):
     status_label = (BUSINESS_STATUS_LABELS.get(place.get("business_status"))
                     if status_is_closed else None)
 
-    rating = place.get("rating")
-    rating_count = place.get("rating_count")
-    rating_percent = None
-    rating_caption = None
-    if rating is not None:
-        rating_percent = max(0, min(100, round(rating / 5 * 100, 1)))
-        rating_caption = f"{rating:.1f}"
-        if rating_count:
-            noun = "rating" if rating_count == 1 else "ratings"
-            rating_caption += f" ({rating_count} {noun})"
+    rating_percent, rating_caption = rating_summary(
+        place.get("rating"), place.get("rating_count")
+    )
 
     # Price renders in every fetched place's details, like restroom -- a
     # violet $ tier when Google reported one, an honest Unknown when it

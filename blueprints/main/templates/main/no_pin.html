@@ -49,7 +49,7 @@
             </div>
         </div>
 
-        <p class="why">{{ place.address or 'no confirmed location yet' }}</p>
+        <p class="why">{{ place.address|short_address or 'no confirmed location yet' }}</p>
 
         {% include "main/_facet_badges.html" %}
     </article>

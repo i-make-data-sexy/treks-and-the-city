@@ -468,6 +468,33 @@ a {
 
 .filter-well[hidden] { display: none; }
 
+/* The clear-everything control at the well's right edge (margin-left:
+   auto pushes it past the chips). Chip-height circle so the row reads
+   level; brick on hover since it takes the whole row with it. */
+.chip-well-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    margin-left: auto;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font-size: 17px;
+    line-height: 1;
+    text-decoration: none;
+    transition: color .15s ease, border-color .15s ease;
+}
+
+.chip-well-clear:hover,
+.chip-well-clear:focus-visible {
+    color: var(--color-brick);
+    border-color: var(--color-brick);
+}
+
 /* The mark at the head of every chip: which side of the filter it is on.
    An SVG in a background image rather than a glyph, so it is drawn at
    exactly the weight and colour we want, sits outside the text (nothing
@@ -2043,6 +2070,38 @@ kbd {
 
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
+/* Reset view and Select area share the map's top-right corner as one
+   ROW, Reset view on the left (Annie's call, 2026-08-31). Leaflet
+   stacks a corner's controls vertically by default; row-reverse keeps
+   Select area (added first) hard against the corner and slots Reset
+   view to its left, with Leaflet's own 10px control margins providing
+   the gap. Scoped to the collection map so the listing page's little
+   pin map keeps Leaflet's defaults. */
+[data-mapview] .leaflet-top.leaflet-right {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+}
+
+/* Only on stage while there is something to reset: hidden at the
+   fitted everything-in-view frame, shown once the view walks away
+   from it (see the reset-view-visibility section of app.js). The
+   explicit [hidden] rule is the usual guard against .action's
+   inline-flex outranking the browser's own hidden handling. */
+.map-reset-view[hidden] { display: none; }
+
+/* Same pill chrome as Select area, no armed/decided states -- it only
+   ever does the one thing. */
+.map-reset-view {
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 13px;
+    box-shadow: var(--shadow-sm);
+}
+
+.map-reset-view svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
 /* Navy while the tool is armed but nothing's been decided yet -- still
    just drawing, or reviewing a closed shape's popup. Clicking it here
    only turns the tool back off. */
@@ -2341,12 +2400,6 @@ kbd {
 
 .place-card.is-out h3 { text-decoration: line-through; }
 
-/* Clicking a pin walks you here, so the card needs to announce itself */
-.place-card.is-focused {
-    border-color: var(--color-navy);
-    box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.16);
-}
-
 
 /* ========================================================================
    Add a tag
@@ -2384,7 +2437,10 @@ kbd {
 
 .tip {
     position: fixed;
-    z-index: 9000;
+    /* Above the pin modal (9400) and the confirm overlay (9500), since
+       the cards inside both carry data-tip icons whose bubbles would
+       otherwise paint behind the very overlay they belong to */
+    z-index: 9600;
     max-width: 280px;
     padding: 9px 12px;
     border-radius: 8px;
@@ -2879,7 +2935,209 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 [data-mapview] .place-head { margin-bottom: 6px; }
 [data-mapview] .card-actions { margin-top: 12px; }
-[data-mapview] .badges { margin: 10px 0 12px; }
+
+/* ========================================================================
+   Card gallery reveal
+
+   The cards start folded away beneath the map -- a pin opens its card
+   as a modal, so the full list is a browse, not the default. The reveal
+   is a quiet centered link flanked by the house hairline, with the
+   chevron turning down when the gallery is open.
+   ======================================================================== */
+
+.cards-reveal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 4px 0 20px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: var(--font-weight-bolder);
+    color: var(--color-navy);
+    cursor: pointer;
+}
+
+/* The same hairline the rest of the app rules with, running out to
+   either side so the link reads as a seam in the page rather than a
+   floating button */
+.cards-reveal::before,
+.cards-reveal::after {
+    content: "";
+    flex: 1;
+    border-top: var(--rule);
+}
+
+.cards-reveal:hover,
+.cards-reveal:focus-visible {
+    color: var(--color-navy-tint-20);
+}
+
+/* Gold would be too faint this small, so the chevron wears the one
+   gold shade that holds up at glyph size on a light ground */
+.cards-reveal-chevron {
+    flex: 0 0 auto;
+    color: var(--color-gold-shade-40);
+    transition: transform 0.18s ease;
+}
+
+.cards-reveal.is-open .cards-reveal-chevron { transform: rotate(90deg); }
+
+/* Two-up gallery on anything wider than a phone. minmax(0, 1fr) lets a
+   long unbroken name shrink its column instead of blowing the grid
+   open. The cards' own bottom margin hands off to the grid gap. */
+.card-gallery {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+/* display: grid above would beat the browser's own [hidden] rule (author
+   styles always outrank the UA sheet), leaving the "hidden" gallery in
+   plain sight -- same trap the overlays guard against */
+.card-gallery[hidden] { display: none; }
+
+@media (min-width: 700px) {
+    .card-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.card-gallery .place-card { margin-bottom: 0; }
+
+/* On the map screen's cards (gallery and pin modal both -- the modal
+   clones a gallery card), the facts strip reads as two rows: the
+   rating chip alone on the first, type and price together on the
+   second. The 100% right margin is the flex line-break trick: chip +
+   margin can never share a line with the next item, so the wrap lands
+   exactly after it. flex-shrink and nowrap stop that same margin from
+   squeezing the chip's own text into a tall multi-line blob, and the
+   strip clips the (invisible) margin spill so it never grows a
+   horizontal scrollbar. */
+[data-mapview] .facts-strip { overflow: hidden; }
+
+[data-mapview] .facts-strip .rating-fact {
+    margin-right: 100%;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* Three action pills have to hold one row inside a gallery column,
+   which tops out around 300px inside the 720px page (and the phone
+   column is no wider), so they trade a size down for the fit: tighter
+   card padding, tighter pill padding, smaller type, no wrapping. The
+   modal keeps the standard pill size -- it only ever shows two. */
+.card-gallery .place-card {
+    padding: 16px 14px;
+    /* Grid already stretches the two cards in a row to one height;
+       flex-column plus the auto top margin on the action row below is
+       what pins the buttons to the bottom edge of both, so a short
+       card's actions don't float mid-card beside a tall neighbor's. */
+    display: flex;
+    flex-direction: column;
+}
+
+.card-gallery .card-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+    margin-top: auto;
+    /* Keeps the 12px breathing room the auto margin replaced */
+    padding-top: 12px;
+}
+
+.card-gallery .card-actions .action {
+    min-height: 32px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+/* ========================================================================
+   Pin modal
+
+   Tapping a pin clones that place's gallery card into this shell. Sits
+   BELOW the confirm overlay (z 9500) so the trash icon's confirm can
+   stack on top of an open place modal.
+   ======================================================================== */
+
+.place-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(51, 51, 51, 0.55);
+}
+
+/* [hidden] and the class above tie on specificity, same deal as the
+   confirm overlay: make sure hidden always wins */
+.place-modal-overlay[hidden] { display: none; }
+
+.place-modal {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+/* A long card (note, match preview open) scrolls inside the shell.
+   The radius rides along so the card's corners never poke out. */
+.place-modal-body {
+    overflow-y: auto;
+    border-radius: var(--radius-lg);
+}
+
+/* The cloned card sheds its card chrome -- the modal shell is the
+   card now. The quiet parts of the card are one big "open the
+   listing" target (see the navigation delegate in app.js). */
+.place-modal .card {
+    border: none;
+    box-shadow: none;
+    margin: 0;
+    cursor: pointer;
+}
+
+/* The pin is where you just came from, so zooming back to it is not
+   an action the modal needs to offer */
+.place-modal [data-focus-pin] { display: none; }
+
+/* Floats over the top-right corner, half outside the sheet, so it
+   never collides with the card's own pencil and trash icons */
+.place-modal-close {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    z-index: 1;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.place-modal-close:hover,
+.place-modal-close:focus-visible {
+    color: var(--color-brick);
+    background: var(--color-surface-sunken);
+}
+
+/* The page holds still while a modal has the screen */
+body.has-modal { overflow: hidden; }
 
 .review-banner { margin: 18px 0 6px; padding: 14px 16px; }
 

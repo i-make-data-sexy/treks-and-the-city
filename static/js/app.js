@@ -1218,9 +1218,11 @@
 /* ========================================================================
    Map view
 
-   Cards and pins are two views of the same place, so selecting either one
-   highlights the other. Including or excluding saves immediately and greys
-   the pin, which is the point: you decide by looking at where a place is.
+   Cards and pins are two views of the same place: a pin opens its card
+   as a modal, and a card's "Show on map" walks back to its pin. The
+   full card set stays folded behind the "View all cards" reveal.
+   Including or excluding saves immediately and greys the pin, which is
+   the point: you decide by looking at where a place is.
    ======================================================================== */
 
 (function () {
@@ -1253,9 +1255,15 @@
                                  // drag instead of a click
     var SAMPLE_MIN_DIST = 10;   // spacing between freehand-sampled
                                  // vertices
-    var GOLD = "#E9A23B";       // --color-gold; the shape's own line,
-                                 // distinct from the navy/grey in-or-out
-                                 // colour the pins themselves carry
+    var GOLD = "#E9A23B";       // --color-gold; the polygon shape's own
+                                 // line, and the SELECTED pin's fill
+                                 // (see styleFor below) -- the one
+                                 // accent against the navy/grey
+                                 // in-or-out colour the rest carry
+    var GOLD_STROKE = "#D29235"; // gold darkened a step, so the
+                                 // selected pin's ring reads as an
+                                 // edge instead of melting into its
+                                 // own fill (Annie's pick, 2026-08-31)
 
     var drawing = false;
     var vertices = [];
@@ -1279,18 +1287,16 @@
          Drawing
        ================================================ */
 
-    function escapeHtml(value) {
-        var div = document.createElement("div");
-        div.textContent = value || "";
-        return div.innerHTML;
-    }
-
+    // The selected pin (its modal is open, or Show on map just walked
+    // here) is the same pin as every other, just gold and 3px larger,
+    // so it stands out against the sea of navy without reading as a
+    // different kind of mark (Annie's call, 2026-08-31).
     function styleFor(excluded, focused) {
         return {
-            radius: focused ? 11 : 7,
-            weight: focused ? 3 : 2,
-            color: excluded ? OUT_COLOR : IN_COLOR,
-            fillColor: excluded ? OUT_COLOR : IN_COLOR,
+            radius: focused ? 10 : 7,
+            weight: 2,
+            color: focused ? GOLD_STROKE : (excluded ? OUT_COLOR : IN_COLOR),
+            fillColor: focused ? GOLD : (excluded ? OUT_COLOR : IN_COLOR),
             fillOpacity: excluded ? 0.25 : 0.65
         };
     }
@@ -1339,26 +1345,23 @@
                     [place.lat, place.lng], styleFor(place.excluded, false)
                 ).addTo(map);
 
-                marker.bindPopup(
-                    "<strong>" + escapeHtml(place.name) + "</strong>" +
-                    (place.address ? "<br>" + escapeHtml(place.address) : "") +
-                    (place.lists ? "<br><em>" + escapeHtml(place.lists) + "</em>" : "")
-                );
+                // No popup on the pins any more -- the modal IS the
+                // pin's label now, and a gray Leaflet bubble opening
+                // behind it just repeated the card's own first two
+                // lines. (The polygon-select tool still uses its own
+                // popup; that one is not bound to a marker.)
 
-                // Clicking a pin walks you to its card, which is where the
-                // include and exclude decision actually happens
+                // Clicking a pin opens that place's card as a modal --
+                // the cards no longer sprawl below the map, so the pin
+                // is the way in. See the "Pin modal" section below.
                 marker.on("click", function () {
-                    // Suppress the card-scroll while a polygon is being
-                    // drawn, so clicking near an existing pin to place a
-                    // vertex doesn't also yank the page down to its card.
+                    // Suppress the modal while a polygon is being drawn,
+                    // so clicking near an existing pin to place a vertex
+                    // doesn't also throw a card over the map.
                     if (drawing) {
                         return;
                     }
-                    var card = document.getElementById("place-" + place.id);
-                    if (card) {
-                        card.scrollIntoView({ behavior: "smooth", block: "center" });
-                        flash(card);
-                    }
+                    openCardModal(place.id);
                 });
 
                 markers[place.id] = { marker: marker, excluded: place.excluded };
@@ -1374,26 +1377,139 @@
                 }
             });
             setupPolygonSelect();
+            // After Select area, so it stacks beneath that button in
+            // the same corner
+            addResetViewControl();
         }
+    }
+
+
+    /* ================================================
+         Pin modal
+
+         Tapping a pin used to scroll the page down to that place's card
+         in the long list. The list is folded away now (see the card
+         gallery section further down), so the pin brings the card to
+         you instead: its gallery card is CLONED into the #place-modal
+         shell, which keeps the modal and the gallery one source -- the
+         same forms (the trash icon's confirm included, via the
+         document-level submit listener), the same links, no second
+         template to drift. The clone drops the id so the gallery card
+         keeps its anchor, and "Show on map" is hidden by CSS inside
+         the modal since the pin is where you just came from.
+
+         Clicking the card itself (anywhere that isn't a link, button,
+         form, or the match-preview disclosure) routes to the listing
+         page, read from data-detail-url on the card.
+       ================================================ */
+
+    var modalOverlay = document.getElementById("place-modal");
+    var modalBody = modalOverlay
+        ? modalOverlay.querySelector("[data-modal-body]")
+        : null;
+
+    // The currently selected listing's pin (its modal is open, or Show
+    // on map walked here). The gold is STICKY: it stays through a
+    // modal close and a mouse-over, and only goes back to navy when a
+    // different listing takes the selection or Reset view re-frames
+    // everything. An expiring highlight kept vanishing right as the
+    // eye and the mouse reached the pin it was pointing out.
+    var selectedEntry = null;
+
+    function markSelected(placeId) {
+        var entry = markers[placeId];
+
+        if (selectedEntry && selectedEntry !== entry) {
+            selectedEntry.marker.setStyle(
+                styleFor(selectedEntry.excluded, false)
+            );
+        }
+
+        selectedEntry = entry || null;
+
+        if (entry) {
+            entry.marker.setStyle(styleFor(entry.excluded, true));
+        }
+    }
+
+    function clearSelected() {
+        if (selectedEntry) {
+            selectedEntry.marker.setStyle(
+                styleFor(selectedEntry.excluded, false)
+            );
+            selectedEntry = null;
+        }
+    }
+
+    function openCardModal(placeId) {
+        var card = document.getElementById("place-" + placeId);
+
+        if (!modalOverlay || !modalBody || !card) {
+            return;
+        }
+
+        // The selected listing's pin goes gold, and stays gold after
+        // the modal closes so there is no doubt which dot you were
+        // just reading about
+        markSelected(placeId);
+
+        var clone = card.cloneNode(true);
+        clone.removeAttribute("id");
+        modalBody.innerHTML = "";
+        modalBody.appendChild(clone);
+        modalOverlay.hidden = false;
+        // The page behind the overlay should not scroll under a wheel
+        // or a swipe while the modal has the screen
+        document.body.classList.add("has-modal");
+        modalOverlay.querySelector("[data-modal-close]").focus();
+    }
+
+    function closeCardModal() {
+        if (!modalOverlay || modalOverlay.hidden) {
+            return;
+        }
+        // Deliberately NOT clearSelected() here: the gold pin outlives
+        // its modal (see selectedEntry above)
+        modalOverlay.hidden = true;
+        modalBody.innerHTML = "";
+        document.body.classList.remove("has-modal");
+    }
+
+    if (modalOverlay) {
+        modalOverlay.addEventListener("click", function (event) {
+            // The backdrop and the x both close; clicks inside the card
+            // fall through to the navigation delegate below
+            if (event.target === modalOverlay
+                    || event.target.closest("[data-modal-close]")) {
+                closeCardModal();
+                return;
+            }
+
+            // Anything interactive keeps its own behavior -- the title
+            // link, the action pills, the trash form, the match-preview
+            // disclosure. A click on the card's quiet parts selects the
+            // card, which means the listing page.
+            if (event.target.closest("a, button, form, details")) {
+                return;
+            }
+
+            var cardEl = event.target.closest("[data-detail-url]");
+            if (cardEl) {
+                window.location.href = cardEl.getAttribute("data-detail-url");
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !modalOverlay.hidden) {
+                closeCardModal();
+            }
+        });
     }
 
 
     /* ================================================
          Card and pin linking
        ================================================ */
-
-    var flashTimer = null;
-
-    function flash(card) {
-        clearTimeout(flashTimer);
-        document.querySelectorAll(".place-card.is-focused").forEach(function (el) {
-            el.classList.remove("is-focused");
-        });
-        card.classList.add("is-focused");
-        flashTimer = setTimeout(function () {
-            card.classList.remove("is-focused");
-        }, 2200);
-    }
 
     function focusPin(placeId) {
         var entry = markers[placeId];
@@ -1402,14 +1518,13 @@
             return;
         }
 
+        // The gold selected style STAYS until you select a different
+        // listing or hit Reset view -- an expiring highlight (the
+        // original 2.2s timer) kept vanishing right as the eye and the
+        // mouse arrived at the pin it was pointing out.
         map.setView(entry.marker.getLatLng(), Math.max(map.getZoom(), 15));
-        entry.marker.setStyle(styleFor(entry.excluded, true));
-        entry.marker.openPopup();
+        markSelected(placeId);
         host.scrollIntoView({ behavior: "smooth", block: "nearest" });
-
-        setTimeout(function () {
-            entry.marker.setStyle(styleFor(entry.excluded, false));
-        }, 2200);
     }
 
 
@@ -1539,6 +1654,11 @@
             return;
         }
 
+        // Re-framing everything ends any single-listing selection, so
+        // the sticky gold pin goes back to navy here rather than
+        // riding along indefinitely
+        clearSelected();
+
         var bounds = [];
         Object.keys(markers).forEach(function (id) {
             var entry = markers[id];
@@ -1548,8 +1668,107 @@
         });
 
         if (bounds.length) {
+            // Once the fit settles, THAT frame is the new "everything
+            // in view" home, so the Reset view button can put itself
+            // away (see rememberFittedView). If the view was already
+            // fitted, fitBounds moves nothing and moveend never fires,
+            // which is fine: the remembered frame is still the truth.
+            map.once("moveend", rememberFittedView);
             map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
         }
+    }
+
+    /* ================================================
+         Reset view visibility
+
+         The button only exists while there is something to reset:
+         hidden whenever the map is sitting at its fitted
+         everything-in-view frame (page load, or right after a reset),
+         shown the moment a pan, a zoom, or Show on map walks the view
+         away from it. fittedView is the center/zoom of the last
+         fit-everything frame; every moveend compares against it.
+       ================================================ */
+
+    // Bare declarations on purpose: the map-init block above runs
+    // before this line does, and addResetViewControl() (called from
+    // it) already assigns both. An "= null" here would execute AFTER
+    // that and silently wipe the assignments -- var hoisting covers
+    // the declaration, not an initializer.
+    var resetButton;
+    var fittedView;
+
+    function rememberFittedView() {
+        if (map) {
+            fittedView = { center: map.getCenter(), zoom: map.getZoom() };
+        }
+        updateResetVisibility();
+    }
+
+    function viewIsFitted() {
+        if (!map || !fittedView) {
+            return false;
+        }
+        // Zoom is the real tell; the center tolerance (in meters)
+        // absorbs the sub-pixel drift Leaflet's own rounding produces
+        return map.getZoom() === fittedView.zoom
+            && map.getCenter().distanceTo(fittedView.center) < 10;
+    }
+
+    function updateResetVisibility() {
+        if (resetButton) {
+            resetButton.hidden = viewIsFitted();
+        }
+    }
+
+    // The one-tap way back to the whole trek. Show on map zooms to a
+    // single pin, and ordinary panning or wheel-zooming frames one
+    // neighborhood; this control re-fits the view around every listing
+    // currently showing, exactly like a fresh page load does. Rendered
+    // on the map itself (a Leaflet control beside Select area, matching
+    // its chrome) since the map is where you find yourself stranded.
+    function addResetViewControl() {
+        // Four corner brackets pulling outward -- the standard
+        // fit-everything-in-frame glyph.
+        var RESET_ICON =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+            + 'aria-hidden="true">'
+            + '<path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4'
+            + 'M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>';
+
+        var ResetControl = L.Control.extend({
+            options: { position: "topright" },
+            onAdd: function () {
+                var container = L.DomUtil.create("div", "map-reset-control");
+                var button = L.DomUtil.create(
+                    "button", "action map-reset-view", container
+                );
+
+                button.type = "button";
+                button.setAttribute("data-tip",
+                    "Zooms back out to fit every listing currently "
+                    + "on the map.");
+                button.innerHTML = RESET_ICON + "<span>Reset view</span>";
+
+                // Starts put away: the page just loaded, so the view IS
+                // the fitted frame. Every moveend from here re-decides.
+                button.hidden = true;
+                resetButton = button;
+
+                // Same guard as Select area: a click on the button must
+                // not double as a map click underneath it
+                L.DomEvent.disableClickPropagation(container);
+                L.DomEvent.on(button, "click", fitToVisibleMarkers);
+                return container;
+            }
+        });
+
+        new ResetControl().addTo(map);
+
+        // The load-time fitBounds already settled by the time this
+        // control exists, so the current frame is the fitted one
+        rememberFittedView();
+        map.on("moveend", updateResetVisibility);
     }
 
     function save(ids, excluded) {
@@ -2203,6 +2422,45 @@
         // (see restoreFiltered() and its "Clear selection" caller
         // above), and a broad "exclude everything currently showing"
         // action with no confirm step was too easy to hit by accident.
+    });
+}());
+
+
+/* ========================================================================
+   Card gallery reveal
+
+   The map screen's cards live in a two-up gallery that starts folded
+   away -- the map is the way in (a pin opens its card as a modal), and
+   this reveal is for whoever wants to browse the whole set. The cards
+   stay in the DOM while hidden, which is what lets the pin modal clone
+   them and lets a polygon selection's applyState() keep every card in
+   sync whether the gallery is open or not. The review-removed mode
+   renders with the gallery already open (see map.html), so this only
+   wires the toggle; it never decides the starting state.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var toggle = document.querySelector("[data-cards-toggle]");
+    var gallery = document.querySelector("[data-card-gallery]");
+
+    if (!toggle || !gallery) {
+        return;
+    }
+
+    var label = toggle.querySelector("[data-cards-toggle-label]");
+
+    toggle.addEventListener("click", function () {
+        var opening = gallery.hidden;
+
+        gallery.hidden = !opening;
+        toggle.classList.toggle("is-open", opening);
+        toggle.setAttribute("aria-expanded", opening ? "true" : "false");
+
+        if (label) {
+            label.textContent = opening ? "Hide cards" : "View all cards";
+        }
     });
 }());
 
@@ -3222,6 +3480,24 @@ function addBaseTiles(map) {
             });
             row.appendChild(chip);
         });
+
+        // One tap to drop every filter at once, sitting at the well's
+        // right edge. A plain link to the same deliberate-empty URL as
+        // the dropdowns' own Clear all (all=1 keeps the cold-open
+        // defaults from snapping back). Rebuilt along with the chips
+        // since this render pass empties the row first.
+        var clearUrl = row.getAttribute("data-clear-url");
+
+        if (picked.length && clearUrl) {
+            var clearAll = document.createElement("a");
+
+            clearAll.className = "chip-well-clear";
+            clearAll.href = clearUrl;
+            clearAll.setAttribute("data-tip", "Clear all filters");
+            clearAll.setAttribute("aria-label", "Clear all filters");
+            clearAll.textContent = "×";
+            row.appendChild(clearAll);
+        }
 
         // "in" counts everything the Include side produced, "out" the
         // exclusions, so each summary reports only its own pane

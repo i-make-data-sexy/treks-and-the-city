@@ -404,8 +404,7 @@
        flush shape (see .list-map / .map-counts-plaque in app.css). #}
     {% set showing_count = stats.total - stats.excluded %}
     <div class="map-counts-plaque {{ 'is-under-map' if markers else '' }}"
-         role="status" aria-live="polite"
-         data-tip="How many places match your current filters and are showing below, not counting anything you've removed.">
+         role="status" aria-live="polite">
         <span class="map-counts-number" data-showing-count>{{ showing_count }}</span>
         <div class="map-counts-meta">
             <span class="map-counts-divider" aria-hidden="true"></span>

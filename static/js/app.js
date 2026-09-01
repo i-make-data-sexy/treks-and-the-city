@@ -1218,9 +1218,11 @@
 /* ========================================================================
    Map view
 
-   Cards and pins are two views of the same place, so selecting either one
-   highlights the other. Including or excluding saves immediately and greys
-   the pin, which is the point: you decide by looking at where a place is.
+   Cards and pins are two views of the same place: a pin opens its card
+   as a modal, and a card's "Show on map" walks back to its pin. The
+   full card set stays folded behind the "View all cards" reveal.
+   Including or excluding saves immediately and greys the pin, which is
+   the point: you decide by looking at where a place is.
    ======================================================================== */
 
 (function () {
@@ -1339,26 +1341,25 @@
                     [place.lat, place.lng], styleFor(place.excluded, false)
                 ).addTo(map);
 
+                // Name and address only -- the popup is a label for the
+                // pin, not a summary. The card itself (and its old lists
+                // line) now arrives as the modal below.
                 marker.bindPopup(
                     "<strong>" + escapeHtml(place.name) + "</strong>" +
-                    (place.address ? "<br>" + escapeHtml(place.address) : "") +
-                    (place.lists ? "<br><em>" + escapeHtml(place.lists) + "</em>" : "")
+                    (place.address ? "<br>" + escapeHtml(place.address) : "")
                 );
 
-                // Clicking a pin walks you to its card, which is where the
-                // include and exclude decision actually happens
+                // Clicking a pin opens that place's card as a modal --
+                // the cards no longer sprawl below the map, so the pin
+                // is the way in. See the "Pin modal" section below.
                 marker.on("click", function () {
-                    // Suppress the card-scroll while a polygon is being
-                    // drawn, so clicking near an existing pin to place a
-                    // vertex doesn't also yank the page down to its card.
+                    // Suppress the modal while a polygon is being drawn,
+                    // so clicking near an existing pin to place a vertex
+                    // doesn't also throw a card over the map.
                     if (drawing) {
                         return;
                     }
-                    var card = document.getElementById("place-" + place.id);
-                    if (card) {
-                        card.scrollIntoView({ behavior: "smooth", block: "center" });
-                        flash(card);
-                    }
+                    openCardModal(place.id);
                 });
 
                 markers[place.id] = { marker: marker, excluded: place.excluded };
@@ -1379,21 +1380,91 @@
 
 
     /* ================================================
-         Card and pin linking
+         Pin modal
+
+         Tapping a pin used to scroll the page down to that place's card
+         in the long list. The list is folded away now (see the card
+         gallery section further down), so the pin brings the card to
+         you instead: its gallery card is CLONED into the #place-modal
+         shell, which keeps the modal and the gallery one source -- the
+         same forms (the trash icon's confirm included, via the
+         document-level submit listener), the same links, no second
+         template to drift. The clone drops the id so the gallery card
+         keeps its anchor, and "Show on map" is hidden by CSS inside
+         the modal since the pin is where you just came from.
+
+         Clicking the card itself (anywhere that isn't a link, button,
+         form, or the match-preview disclosure) routes to the listing
+         page, read from data-detail-url on the card.
        ================================================ */
 
-    var flashTimer = null;
+    var modalOverlay = document.getElementById("place-modal");
+    var modalBody = modalOverlay
+        ? modalOverlay.querySelector("[data-modal-body]")
+        : null;
 
-    function flash(card) {
-        clearTimeout(flashTimer);
-        document.querySelectorAll(".place-card.is-focused").forEach(function (el) {
-            el.classList.remove("is-focused");
-        });
-        card.classList.add("is-focused");
-        flashTimer = setTimeout(function () {
-            card.classList.remove("is-focused");
-        }, 2200);
+    function openCardModal(placeId) {
+        var card = document.getElementById("place-" + placeId);
+
+        if (!modalOverlay || !modalBody || !card) {
+            return;
+        }
+
+        var clone = card.cloneNode(true);
+        clone.removeAttribute("id");
+        modalBody.innerHTML = "";
+        modalBody.appendChild(clone);
+        modalOverlay.hidden = false;
+        // The page behind the overlay should not scroll under a wheel
+        // or a swipe while the modal has the screen
+        document.body.classList.add("has-modal");
+        modalOverlay.querySelector("[data-modal-close]").focus();
     }
+
+    function closeCardModal() {
+        if (!modalOverlay || modalOverlay.hidden) {
+            return;
+        }
+        modalOverlay.hidden = true;
+        modalBody.innerHTML = "";
+        document.body.classList.remove("has-modal");
+    }
+
+    if (modalOverlay) {
+        modalOverlay.addEventListener("click", function (event) {
+            // The backdrop and the x both close; clicks inside the card
+            // fall through to the navigation delegate below
+            if (event.target === modalOverlay
+                    || event.target.closest("[data-modal-close]")) {
+                closeCardModal();
+                return;
+            }
+
+            // Anything interactive keeps its own behavior -- the title
+            // link, the action pills, the trash form, the match-preview
+            // disclosure. A click on the card's quiet parts selects the
+            // card, which means the listing page.
+            if (event.target.closest("a, button, form, details")) {
+                return;
+            }
+
+            var cardEl = event.target.closest("[data-detail-url]");
+            if (cardEl) {
+                window.location.href = cardEl.getAttribute("data-detail-url");
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !modalOverlay.hidden) {
+                closeCardModal();
+            }
+        });
+    }
+
+
+    /* ================================================
+         Card and pin linking
+       ================================================ */
 
     function focusPin(placeId) {
         var entry = markers[placeId];
@@ -2203,6 +2274,45 @@
         // (see restoreFiltered() and its "Clear selection" caller
         // above), and a broad "exclude everything currently showing"
         // action with no confirm step was too easy to hit by accident.
+    });
+}());
+
+
+/* ========================================================================
+   Card gallery reveal
+
+   The map screen's cards live in a two-up gallery that starts folded
+   away -- the map is the way in (a pin opens its card as a modal), and
+   this reveal is for whoever wants to browse the whole set. The cards
+   stay in the DOM while hidden, which is what lets the pin modal clone
+   them and lets a polygon selection's applyState() keep every card in
+   sync whether the gallery is open or not. The review-removed mode
+   renders with the gallery already open (see map.html), so this only
+   wires the toggle; it never decides the starting state.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var toggle = document.querySelector("[data-cards-toggle]");
+    var gallery = document.querySelector("[data-card-gallery]");
+
+    if (!toggle || !gallery) {
+        return;
+    }
+
+    var label = toggle.querySelector("[data-cards-toggle-label]");
+
+    toggle.addEventListener("click", function () {
+        var opening = gallery.hidden;
+
+        gallery.hidden = !opening;
+        toggle.classList.toggle("is-open", opening);
+        toggle.setAttribute("aria-expanded", opening ? "true" : "false");
+
+        if (label) {
+            label.textContent = opening ? "Hide cards" : "View all cards";
+        }
     });
 }());
 

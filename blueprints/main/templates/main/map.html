@@ -422,9 +422,12 @@
         </div>
     </div>
 
+    {# Only rendered when it has something to hold -- an empty bar still
+       painted its bottom border, which stacked a stray solid line right
+       above the card reveal's own hairline seam #}
+    {% if removed_count or show_excluded %}
     <div class="map-bar">
         <div class="bucket-tools">
-            {% if removed_count or show_excluded %}
             <a class="action {{ 'is-quiet' if show_excluded else '' }}"
                data-tip="{{ 'Showing the places you removed, greyed out, so you can put one back. Click to hide them again.'
                             if show_excluded
@@ -434,14 +437,35 @@
                 {{ 'Back to work' if show_excluded
                    else 'Review ' ~ removed_count ~ ' removed' }}
             </a>
-            {% endif %}
         </div>
     </div>
+    {% endif %}
 
+    {% if places %}
+    {# The cards no longer sprawl down the page -- the map is the way in
+       (tap a pin, get that place's card as a modal), and the full set
+       sits folded behind this reveal for whoever wants to browse.
+       Reviewing removed places is a browse-the-cards job by definition,
+       so that mode opens with the gallery already showing. #}
+    {% set cards_open = show_excluded %}
+    <button type="button" class="cards-reveal {{ 'is-open' if cards_open else '' }}"
+            data-cards-toggle aria-expanded="{{ 'true' if cards_open else 'false' }}"
+            aria-controls="card-gallery">
+        <span data-cards-toggle-label>{{ 'Hide cards' if cards_open else 'View all cards' }}</span>
+        <svg class="cards-reveal-chevron" viewBox="0 0 16 16" width="14" height="14"
+             aria-hidden="true" focusable="false">
+            <path d="M5.5 3l5 5-5 5" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </button>
+
+    <div class="card-gallery" id="card-gallery" data-card-gallery
+         {{ '' if cards_open else 'hidden' }}>
     {% for place in places %}
     <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
              id="place-{{ place.id }}" data-place-id="{{ place.id }}"
              data-place-name="{{ place.name }}"
+             data-detail-url="{{ url_for('main.place_detail', slug=place.slug) }}"
              {% if place.trusted %}data-has-pin="1"{% endif %}>
 
         <div class="place-head">
@@ -487,7 +511,11 @@
             {%- elif not place.trusted %}no confirmed location yet{% endif %}
         </p>
 
-        {% include "main/_facet_badges.html" %}
+        {# No badge row here any more: with the cards folded into a
+           two-up gallery (and doubling as the pin modal), the Lists /
+           Tags / Sources chips crowded what a card is for at a glance --
+           the name, the address, and what you can do next. The chips
+           still live on the listing page and the tagging screen. #}
 
         {# Why this place answered the search. A card gives a name, an
            address, and chips, none of which says why "mango" surfaced
@@ -521,6 +549,25 @@
             {% endif %}
         </div>
     </article>
+    {% endfor %}
+    </div>
+
+    {# One shared shell for the pin modal. Tapping a pin clones that
+       place's card (from the gallery above, hidden or not) into the
+       body here, so the modal card and the gallery card can never
+       drift apart -- same forms, same actions, one source. Wired in
+       the "Pin modal" section of app.js. Sits at a lower z-index than
+       #confirm-overlay so the trash icon's confirm still stacks on
+       top of an open place modal. #}
+    <div class="place-modal-overlay" id="place-modal" hidden>
+        <div class="place-modal" role="dialog" aria-modal="true"
+             aria-label="Place details">
+            <button type="button" class="place-modal-close"
+                    data-modal-close aria-label="Close">&times;</button>
+            <div class="place-modal-body" data-modal-body></div>
+        </div>
+    </div>
+
     {% else %}
     <div class="empty">
         <div class="big">&#128269;</div>
@@ -538,6 +585,6 @@
         {% endif %}
         <p>Loosen a filter, or clear them to see everything.</p>
     </div>
-    {% endfor %}
+    {% endif %}
 </main>
 {% endblock %}

@@ -17,7 +17,7 @@ STAGING_PORT=       8027 (reserved, unused)
 PROD_PORT=          8028 (reserved, unused)
 APP_PATH_SEGMENT=   tools/treks-and-the-city
 BASE_URL_PROD=      https://www.annielytics.com/tools/treks-and-the-city/
-BASE_URL_STAGING=   
+BASE_URL_STAGING=   https://staging.annielytics.com/tools/treks-and-the-city/
 HAS_DATABASE=       yes
 DB_NAME=           
 ```

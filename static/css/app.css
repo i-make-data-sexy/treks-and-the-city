@@ -4116,21 +4116,34 @@ body { padding-bottom: 48px; }
     padding: 6px;
 }
 
-.manage-panel a {
+/* The log out row is a <button> in a <form> (logging out is a POST, not
+   navigation), not an <a> -- grouped into the same rule as the links
+   above rather than a lookalike rule of its own, so the two can never
+   drift apart and it reads as one more row in the menu. */
+.manage-panel a,
+.manage-panel button {
     display: flex;
     align-items: center;
+    width: 100%;
     gap: 11px;
     padding: 10px 12px;
+    border: none;
     border-radius: 7px;
+    background: none;
     color: var(--color-text);
     text-decoration: none;
+    font-family: inherit;
     font-size: 15px;
+    text-align: left;
     border-bottom: none;
     white-space: normal;
+    cursor: pointer;
 }
 
 .manage-panel a:hover,
-.manage-panel a:focus-visible {
+.manage-panel a:focus-visible,
+.manage-panel button:hover,
+.manage-panel button:focus-visible {
     background: var(--color-surface-sunken);
     color: var(--color-brick);
 }
@@ -4148,54 +4161,9 @@ body { padding-bottom: 48px; }
     margin-top: 1px;
 }
 
-.manage-panel a:hover .manage-text small { color: var(--color-text-muted); }
-
-/* Sits at the bottom of the panel, set off from the links above it by a
-   rule, and reuses their row shape/hover so it reads as one more item in
-   the menu rather than a bolted-on control. A <button> rather than an
-   <a> because logging out is a POST, not navigation. */
-.manage-logout-form {
-    margin-top: 4px;
-    padding-top: 4px;
-    border-top: var(--rule);
-}
-
-.manage-logout-btn {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    width: 100%;
-    padding: 10px 12px;
-    border: none;
-    border-radius: 7px;
-    background: none;
-    color: var(--color-text);
-    font-family: inherit;
-    font-size: 15px;
-    text-align: left;
-    cursor: pointer;
-}
-
-.manage-logout-btn:hover,
-.manage-logout-btn:focus-visible {
-    background: var(--color-surface-sunken);
-    color: var(--color-brick);
-}
-
-/* Muted at rest, matching the pencil/trash icons everywhere else in the
-   app, so this row reads as an action rather than a plain nav link
-   without needing a hover to tell the two apart. */
-.manage-logout-icon {
-    display: inline-flex;
-    flex: 0 0 auto;
+.manage-panel a:hover .manage-text small,
+.manage-panel button:hover .manage-text small {
     color: var(--color-text-muted);
-}
-
-.manage-logout-icon svg { width: 16px; height: 16px; }
-
-.manage-logout-btn:hover .manage-logout-icon,
-.manage-logout-btn:focus-visible .manage-logout-icon {
-    color: var(--color-brick);
 }
 
 

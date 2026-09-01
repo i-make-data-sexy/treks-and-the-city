@@ -138,16 +138,12 @@
                     </a>
 
                     {# POST-only so a stray link or a browser prefetch can
-                       never end the session on its own. The icon is what
-                       the other rows above don't carry -- it's the one
-                       cue that this row ends your session rather than
-                       taking you somewhere. #}
-                    <form method="post" action="{{ url_for('auth.logout') }}"
-                          class="manage-logout-form">
-                        <button type="submit" class="manage-logout-btn">
-                            <span class="manage-logout-icon">
-                                {% include "main/_logout_icon.html" %}
-                            </span>
+                       never end the session on its own -- otherwise this
+                       row is styled and laid out exactly like the links
+                       above it (see .manage-panel a, .manage-panel
+                       button in app.css). #}
+                    <form method="post" action="{{ url_for('auth.logout') }}">
+                        <button type="submit">
                             <span class="manage-text">Log out
                                 <small>End this session</small></span>
                         </button>

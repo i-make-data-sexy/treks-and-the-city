@@ -127,8 +127,7 @@ class AuthGateTest(unittest.TestCase):
         self._login()
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("nav-manage", html)
-        self.assertIn("manage-logout-btn", html)
-        self.assertIn("manage-logout-icon", html)
+        self.assertIn("Log out", html)
 
     # -- The login form --
 

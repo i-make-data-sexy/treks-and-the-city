@@ -1281,12 +1281,6 @@
          Drawing
        ================================================ */
 
-    function escapeHtml(value) {
-        var div = document.createElement("div");
-        div.textContent = value || "";
-        return div.innerHTML;
-    }
-
     function styleFor(excluded, focused) {
         return {
             radius: focused ? 11 : 7,
@@ -1341,13 +1335,11 @@
                     [place.lat, place.lng], styleFor(place.excluded, false)
                 ).addTo(map);
 
-                // Name and address only -- the popup is a label for the
-                // pin, not a summary. The card itself (and its old lists
-                // line) now arrives as the modal below.
-                marker.bindPopup(
-                    "<strong>" + escapeHtml(place.name) + "</strong>" +
-                    (place.address ? "<br>" + escapeHtml(place.address) : "")
-                );
+                // No popup on the pins any more -- the modal IS the
+                // pin's label now, and a gray Leaflet bubble opening
+                // behind it just repeated the card's own first two
+                // lines. (The polygon-select tool still uses its own
+                // popup; that one is not bound to a marker.)
 
                 // Clicking a pin opens that place's card as a modal --
                 // the cards no longer sprawl below the map, so the pin
@@ -1473,9 +1465,11 @@
             return;
         }
 
+        // The enlarged 2.2s highlight is the whole "here it is" -- with
+        // no popup bound to the markers any more, there is nothing to
+        // open, and the label lived in the card you just came from.
         map.setView(entry.marker.getLatLng(), Math.max(map.getZoom(), 15));
         entry.marker.setStyle(styleFor(entry.excluded, true));
-        entry.marker.openPopup();
         host.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
         setTimeout(function () {

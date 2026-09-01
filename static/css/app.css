@@ -2252,14 +2252,19 @@ kbd {
     font-size: 26px;
     line-height: 1;
     color: var(--color-gold);
-    font-variant-numeric: tabular-nums;
-    /* align-items: center on .map-counts-plaque centers the number
-       against the whole three-line meta stack (divider + label +
-       sub); Annie wants it centered on the LISTINGS line specifically,
-       with "along this trek" hanging below both as its own trailing
-       caption. -3px is the measured gap between the number's and the
-       label's box centers at this font size/weight -- not eyeballed. */
-    transform: translateY(-3px);
+    /* Playfair Display's default digits are old-style figures -- "9"
+       carries a descender below the baseline, same as body-text
+       numerals. That skews the glyph's bounding box low, so its
+       geometric center never matches where the digits visually look
+       centered no matter how the box itself is positioned (confirmed
+       against a Figma mockup with the two boxes' center handles
+       connected -- they don't align, because the box is lying about
+       where the ink actually sits). lining-nums swaps in the flat,
+       uniform-height digits built for stat displays, tables, and
+       anywhere numerals sit outside running prose -- eliminates the
+       skew at the source instead of eyeballing a transform to fake a
+       centered box around lopsided ink. */
+    font-variant-numeric: lining-nums tabular-nums;
 }
 
 .map-counts-meta {
@@ -2273,6 +2278,7 @@ kbd {
     display: block;
     width: 56px;
     border-top: 1px dashed var(--color-gold);
+    margin-bottom: -3px;
 }
 
 .map-counts-label {

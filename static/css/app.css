@@ -2136,15 +2136,17 @@ kbd {
 
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
-/* Reset view, Update, and Select area share the map's top-right corner
-   as one ROW, Select area (added first) hard against the corner
-   (Annie's call, 2026-08-31), Update to its left, Reset view further
-   left still. Leaflet stacks a corner's controls vertically by
-   default; row-reverse plus DOM order is what lines the three up this
-   way, with Leaflet's own 10px control margins providing the gaps.
+/* Reset view and Update share the map's top-right corner as one ROW,
+   Update (added first now that Select area is pulled -- see the
+   map-init section of app.js) hard against the corner, Reset view to
+   its left. Leaflet stacks a corner's controls vertically by default;
+   row-reverse plus DOM order is what lines them up this way, with
+   Leaflet's own 10px control margins providing the gap. This rule
+   still applies unchanged if Select area comes back -- it was never
+   about these two specifically, just "whatever's in this corner".
    Scoped to the collection map so the listing page's little pin map
    keeps Leaflet's defaults. wrap is a defensive fallback for a narrow
-   phone where all three plus their labels don't fit one line -- the
+   phone where the controls plus their labels don't fit one line -- the
    row-reverse main-start (right) still anchors correctly, it just
    grows a second line downward instead of overflowing sideways. */
 [data-mapview] .leaflet-top.leaflet-right {

@@ -1457,14 +1457,17 @@
                     map.scrollWheelZoom.enable();
                 }
             });
-            setupPolygonSelect();
-            // Between the two -- see the "Search this area" section
-            // further down for why its visibility is wired to Reset
-            // view's own fitted-view signal, which addResetViewControl()
-            // sets up last.
+            // Select area is pulled for now -- it broke somewhere along
+            // the way and isn't worth chasing this session. Everything
+            // it depends on (the "Drawing" var block above, setupPolygonSelect()
+            // and the whole draw/popup/save/restoreFiltered machinery
+            // it wires up further down) is left in place, just unused
+            // -- `drawing` simply stays false forever now, which the
+            // two guards above/below fall back to correctly. Re-enable
+            // by uncommenting this call once it's fixed.
+            // setupPolygonSelect();
             addSearchAreaControl();
-            // After Select area, so it stacks beneath that button in
-            // the same corner
+            // Reset view stacks to Update's left in the same corner.
             addResetViewControl();
         }
     }

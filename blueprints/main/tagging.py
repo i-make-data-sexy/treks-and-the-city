@@ -136,14 +136,18 @@ def _tagging_back_link(slug):
     return {"url": url_for("main.place_detail", slug=slug), "label": "listing"}
 
 
-@tagging_bp.route("/tags/place/<slug>/")
+@tagging_bp.route("/listing/<slug>/edit")
 def tag_place(slug):
     """
-    The tagging screen for one place, with suggestions surfaced first.
+    The edit screen for one place (per-fact editors, suggestions surfaced
+    first). The user-facing name is "Edit Listing"; internally this is
+    still the tagging screen (tags.py, tag_place.html) since that's what
+    most of the work on it actually is.
 
     Addressed by its keyword slug rather than a numeric id, so the URL
-    itself names the place. See services/slugs.py for how the slug is
-    assigned.
+    itself names the place -- /listing/<slug>/edit sits right next to its
+    listing page at /listing/<slug>/. See services/slugs.py for how the
+    slug is assigned.
 
     Args:
         slug (str): The place's keyword slug

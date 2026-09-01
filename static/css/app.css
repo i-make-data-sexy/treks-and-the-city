@@ -2997,11 +2997,22 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    column is no wider), so they trade a size down for the fit: tighter
    card padding, tighter pill padding, smaller type, no wrapping. The
    modal keeps the standard pill size -- it only ever shows two. */
-.card-gallery .place-card { padding: 16px 14px; }
+.card-gallery .place-card {
+    padding: 16px 14px;
+    /* Grid already stretches the two cards in a row to one height;
+       flex-column plus the auto top margin on the action row below is
+       what pins the buttons to the bottom edge of both, so a short
+       card's actions don't float mid-card beside a tall neighbor's. */
+    display: flex;
+    flex-direction: column;
+}
 
 .card-gallery .card-actions {
     flex-wrap: nowrap;
     gap: 4px;
+    margin-top: auto;
+    /* Keeps the 12px breathing room the auto margin replaced */
+    padding-top: 12px;
 }
 
 .card-gallery .card-actions .action {

@@ -11,13 +11,21 @@
 (function () {
     "use strict";
 
+    // Staging/prod serve this app behind a path prefix (e.g.
+    // /tools/treks-and-the-city/); locally there is none. Every
+    // absolute-path fetch() and the service worker registration below
+    // need this prepended, or they hit the domain root instead of this
+    // app once deployed. base.html sets the meta tag from
+    // request.script_root.
+    var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
+
     /* ================================================
          Service worker registration
        ================================================ */
 
     if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
-            navigator.serviceWorker.register("/sw.js", { scope: "/" })
+            navigator.serviceWorker.register(APP_PREFIX + "/sw.js", { scope: APP_PREFIX + "/" })
                 .catch(function (error) {
                     // A failed registration should never break the page
                     console.warn("Service worker registration failed", error);
@@ -893,7 +901,7 @@
         button.textContent = "Searching...";
         result.hidden = true;
 
-        fetch("/places/" + placeId + "/restroom/search/", { method: "POST" })
+        fetch(APP_PREFIX + "/places/" + placeId + "/restroom/search/", { method: "POST" })
             .then(function (response) { return response.json(); })
             .then(function (data) {
                 result.hidden = false;
@@ -1011,7 +1019,7 @@
         chip.classList.remove("is-suggested");
         chip.setAttribute("aria-pressed", wasOn ? "false" : "true");
 
-        fetch("/api/tags/toggle/", {
+        fetch(APP_PREFIX + "/api/tags/toggle/", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ place_id: placeId, slug: slug }),
@@ -1789,7 +1797,7 @@
         recount();
         fitToVisibleMarkers();
 
-        fetch("/api/places/exclude/", {
+        fetch(APP_PREFIX + "/api/places/exclude/", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ ids: ids, excluded: excluded }),
@@ -1838,7 +1846,7 @@
             button.disabled = true;
         }
 
-        fetch("/api/places/restore-filtered/" + window.location.search, {
+        fetch(APP_PREFIX + "/api/places/restore-filtered/" + window.location.search, {
             method: "POST",
             keepalive: true
         }).then(function (response) {
@@ -3861,7 +3869,7 @@ function addBaseTiles(map) {
 
         button.disabled = true;
 
-        fetch("/api/tags/apply/", {
+        fetch(APP_PREFIX + "/api/tags/apply/", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

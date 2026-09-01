@@ -9,7 +9,7 @@ screen from the browser with no app store involved.
 
 from pathlib import Path
 
-from flask import Flask, send_from_directory
+from flask import Flask, request, send_from_directory
 
 from config import get_config
 from services import db
@@ -467,7 +467,13 @@ def register_pwa_routes(app):
         """
         response = send_from_directory(app.static_folder, "js/sw.js")
         response.headers["Content-Type"] = "application/javascript"
-        response.headers["Service-Worker-Allowed"] = "/"
+
+        # request.script_root is "" locally and the app's own path prefix
+        # (e.g. /tools/treks-and-the-city) on staging/prod, where this
+        # domain also serves other apps. Scoping the header to just this
+        # app's own prefix, rather than the whole domain, is what app.js
+        # actually registers with anyway (see APP_PREFIX there).
+        response.headers["Service-Worker-Allowed"] = request.script_root + "/"
 
         # The worker itself must never be cached, or updates never land
         response.headers["Cache-Control"] = "no-cache"

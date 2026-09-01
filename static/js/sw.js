@@ -10,13 +10,21 @@
 
 const CACHE_NAME = "treks-v4";
 
+// A service worker has no document to read the app-prefix meta tag from,
+// so it derives the same prefix from its own registration scope instead
+// (app.js registers with scope APP_PREFIX + "/"). Locally that scope is
+// just "/"; on staging/prod it's "/tools/treks-and-the-city/". Building
+// every shell URL off it keeps the precache hitting this app rather than
+// the domain root once deployed behind the path prefix.
+const SCOPE = self.registration.scope;
+
 const SHELL_ASSETS = [
-    "/",
-    "/static/css/variables.css",
-    "/static/css/app.css",
-    "/static/js/app.js",
-    "/static/img/logo-v4.png",
-    "/manifest.webmanifest"
+    SCOPE,
+    SCOPE + "static/css/variables.css",
+    SCOPE + "static/css/app.css",
+    SCOPE + "static/js/app.js",
+    SCOPE + "static/img/logo-v4.png",
+    SCOPE + "manifest.webmanifest"
 ];
 
 
@@ -116,6 +124,6 @@ function networkFirst(request) {
             return response;
         })
         .catch(() => caches.match(request, { ignoreSearch: true }).then((cached) => {
-            return cached || caches.match("/");
+            return cached || caches.match(SCOPE);
         }));
 }

@@ -3,6 +3,12 @@
 <head>
     <meta charset="utf-8">
 
+    {# request.script_root is empty locally and the /tools/... prefix on
+       staging/prod. app.js reads this so its own fetch() calls and the
+       service worker registration reach this app instead of the domain
+       root, which url_for()-built links already do automatically. #}
+    <meta name="app-prefix" content="{{ request.script_root }}">
+
     {# viewport-fit=cover lets the app paint under the notch, which the
        safe-area CSS variables then account for #}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

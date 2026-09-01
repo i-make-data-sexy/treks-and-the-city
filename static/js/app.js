@@ -1404,8 +1404,12 @@
         ? modalOverlay.querySelector("[data-modal-body]")
         : null;
 
-    // Whichever pin's modal is open right now, so its gold selected
-    // style can be put back to plain navy when the modal closes
+    // The currently selected listing's pin (its modal is open, or Show
+    // on map walked here). The gold is STICKY: it stays through a
+    // modal close and a mouse-over, and only goes back to navy when a
+    // different listing takes the selection or Reset view re-frames
+    // everything. An expiring highlight kept vanishing right as the
+    // eye and the mouse reached the pin it was pointing out.
     var selectedEntry = null;
 
     function markSelected(placeId) {
@@ -1440,9 +1444,9 @@
             return;
         }
 
-        // The selected listing's pin goes gold for as long as its
-        // modal is up, so closing it leaves no doubt which dot you
-        // were just reading about
+        // The selected listing's pin goes gold, and stays gold after
+        // the modal closes so there is no doubt which dot you were
+        // just reading about
         markSelected(placeId);
 
         var clone = card.cloneNode(true);
@@ -1460,7 +1464,8 @@
         if (!modalOverlay || modalOverlay.hidden) {
             return;
         }
-        clearSelected();
+        // Deliberately NOT clearSelected() here: the gold pin outlives
+        // its modal (see selectedEntry above)
         modalOverlay.hidden = true;
         modalBody.innerHTML = "";
         document.body.classList.remove("has-modal");
@@ -1509,16 +1514,13 @@
             return;
         }
 
-        // The enlarged 2.2s highlight is the whole "here it is" -- with
-        // no popup bound to the markers any more, there is nothing to
-        // open, and the label lived in the card you just came from.
+        // The gold selected style STAYS until you select a different
+        // listing or hit Reset view -- an expiring highlight (the
+        // original 2.2s timer) kept vanishing right as the eye and the
+        // mouse arrived at the pin it was pointing out.
         map.setView(entry.marker.getLatLng(), Math.max(map.getZoom(), 15));
-        entry.marker.setStyle(styleFor(entry.excluded, true));
+        markSelected(placeId);
         host.scrollIntoView({ behavior: "smooth", block: "nearest" });
-
-        setTimeout(function () {
-            entry.marker.setStyle(styleFor(entry.excluded, false));
-        }, 2200);
     }
 
 
@@ -1647,6 +1649,11 @@
         if (!map) {
             return;
         }
+
+        // Re-framing everything ends any single-listing selection, so
+        // the sticky gold pin goes back to navy here rather than
+        // riding along indefinitely
+        clearSelected();
 
         var bounds = [];
         Object.keys(markers).forEach(function (id) {

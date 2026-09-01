@@ -512,7 +512,7 @@
         </div>
 
         <p class="why">
-            {%- if place.address %}{{ place.address }}
+            {%- if place.address %}{{ place.address|short_address }}
             {%- elif not place.trusted %}no confirmed location yet{% endif %}
         </p>
 

@@ -183,6 +183,29 @@ def register_text_filters(app):
     from services.importers import all_media_from_note
     app.template_filter("media_sources")(all_media_from_note)
 
+    @app.template_filter("short_address")
+    def short_address(value):
+        """
+        Drops the trailing country from a display address.
+
+        Every place here is stateside, so the ", USA" Google appends to
+        each formatted address says nothing and just pads every card.
+        Display-only on purpose: the stored address stays exactly as
+        Google returned it (and address form fields render the stored
+        value, not this), so nothing round-trips a truncated string
+        back into the database.
+
+        Args:
+            value (str): A formatted address, or None
+
+        Returns:
+            str: The address without its trailing ", USA" /
+                ", United States", or the value untouched when empty
+        """
+        if not value:
+            return value
+        return re.sub(r",\s*(?:USA|United States)\s*$", "", value.strip())
+
 
 def register_membership_helpers(app):
     """

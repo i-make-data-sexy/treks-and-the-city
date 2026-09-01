@@ -77,7 +77,7 @@
 
         {# Address #}
         <div class="edit-row">
-            <p class="card-address">{{ place.address or 'No address yet' }}</p>
+            <p class="card-address">{{ place.address|short_address or 'No address yet' }}</p>
             <button type="button" class="icon-btn icon-edit" data-edit-toggle="address-editor"
                     aria-expanded="false" aria-label="Edit the address"
                     data-tip="Edit the address">

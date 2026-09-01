@@ -41,7 +41,7 @@
         </div>
 
         {% if place.address %}
-        <p class="card-address">{{ place.address }}</p>
+        <p class="card-address">{{ place.address|short_address }}</p>
         {% endif %}
 
         {# The reason is the whole point of this screen: it is what you

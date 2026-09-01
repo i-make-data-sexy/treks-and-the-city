@@ -2232,6 +2232,7 @@ kbd {
 .map-counts-plaque {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 5px;
     width: 100%;
     box-sizing: border-box;
@@ -2249,7 +2250,7 @@ kbd {
 .map-counts-number {
     font-family: var(--font-family-headings);
     font-weight: 600;
-    font-size: 28.5px;
+    font-size: 26.5px;
     line-height: 1;
     color: var(--color-gold);
     /* Playfair Display's default digits are old-style figures -- "9"
@@ -2265,14 +2266,17 @@ kbd {
        skew at the source instead of eyeballing a transform to fake a
        centered box around lopsided ink. */
     font-variant-numeric: lining-nums tabular-nums;
-    /* Sized and shifted so the digits' ink spans exactly the stack's
-       ink, top edge to bottom edge: the dashed rule down to the tail
-       of the "g" in "along". Both numbers come off the rendered
-       pixels -- the first and last rows of non-background in each
-       block -- rather than the boxes, which can't be trusted here (a
-       28.5px box holds 21px of ink, and Playfair doesn't split the
-       leftover evenly). At this pairing the ink measures 21.00px
-       against a 21.00px stack, with 0.00px left at both edges.
+    /* The size is Annie's eye, not a formula: 28.5px made the digits'
+       ink span the stack exactly (dashed rule down to the tail of the
+       "g" in "along") but read too heavy next to a 10px label, so
+       26.5px is the one that looks right. It leaves the digits inset
+       about 0.7px at the top and 1px at the bottom of that span, which
+       is under the threshold where an edge reads as ragged.
+
+       The shift is measured, though. Box math is no help here (a
+       26.5px box holds under 20px of ink and Playfair doesn't split
+       the leftover evenly), so -3px comes off the rendered pixels --
+       the first and last rows of non-background in each block.
        Lining figures are uniform height, so it holds for any count. */
     transform: translateY(-3px);
 }
@@ -2286,7 +2290,7 @@ kbd {
 
 .map-counts-divider {
     display: block;
-    width: 56px;
+    width: 51px;
     border-top: 1px dashed var(--color-gold);
     margin-bottom: -3px;
 }

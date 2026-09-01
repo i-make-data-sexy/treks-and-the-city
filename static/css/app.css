@@ -259,9 +259,12 @@ a {
 /* Right of Go in .search-row -- flex-shrink: 0 and white-space: nowrap
    keep it a fixed pill so the input (the row's one flex: 1 child) is
    what gives up width first on a narrow phone. 44px tall for the same
-   thumb-target reason .search-button is. Outlined at rest, filled navy
-   once a location has actually been captured -- the same is-active
-   treatment .search-mode gives a checked switch. */
+   thumb-target reason .search-button is. Gold at rest, the same fill
+   the app's other gold buttons use (.open-maps-button, the .is-warm
+   nav badge) -- navy text, since white on gold is 2.2:1. Once a
+   location is actually captured (is-active) the two colors swap to
+   navy-filled/gold-text, so "on" reads as a clear state change rather
+   than the same gold pill doing double duty. */
 .near-me-btn {
     display: inline-flex;
     align-items: center;
@@ -270,10 +273,10 @@ a {
     gap: 6px;
     min-height: 44px;
     padding: 8px 16px;
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-gold);
     border-radius: var(--radius);
-    background: var(--color-surface);
-    color: var(--color-text);
+    background: var(--color-gold);
+    color: var(--color-navy);
     font-family: inherit;
     font-size: 14px;
     font-weight: var(--font-weight-bold);
@@ -284,13 +287,17 @@ a {
 
 .near-me-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
 
-.near-me-btn:hover { background: var(--color-surface-sunken); }
+/* brightness() rather than a second gold, the same trick .search-button
+   uses to stay inside the brand palette on hover */
+.near-me-btn:hover { filter: brightness(1.05); }
 
 .near-me-btn.is-active {
     background: var(--color-navy);
     border-color: var(--color-navy);
-    color: #fff;
+    color: var(--color-gold);
 }
+
+.near-me-btn.is-active:hover { filter: brightness(1.15); }
 
 /* Between the tap and the browser's permission prompt or a slow GPS
    fix -- disabled so a second tap can't fire a second request while

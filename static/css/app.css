@@ -2083,6 +2083,13 @@ kbd {
     align-items: flex-start;
 }
 
+/* Only on stage while there is something to reset: hidden at the
+   fitted everything-in-view frame, shown once the view walks away
+   from it (see the reset-view-visibility section of app.js). The
+   explicit [hidden] rule is the usual guard against .action's
+   inline-flex outranking the browser's own hidden handling. */
+.map-reset-view[hidden] { display: none; }
+
 /* Same pill chrome as Select area, no armed/decided states -- it only
    ever does the one thing. */
 .map-reset-view {

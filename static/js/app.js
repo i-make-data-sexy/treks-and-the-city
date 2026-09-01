@@ -1657,7 +1657,55 @@
         });
 
         if (bounds.length) {
+            // Once the fit settles, THAT frame is the new "everything
+            // in view" home, so the Reset view button can put itself
+            // away (see rememberFittedView). If the view was already
+            // fitted, fitBounds moves nothing and moveend never fires,
+            // which is fine: the remembered frame is still the truth.
+            map.once("moveend", rememberFittedView);
             map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+        }
+    }
+
+    /* ================================================
+         Reset view visibility
+
+         The button only exists while there is something to reset:
+         hidden whenever the map is sitting at its fitted
+         everything-in-view frame (page load, or right after a reset),
+         shown the moment a pan, a zoom, or Show on map walks the view
+         away from it. fittedView is the center/zoom of the last
+         fit-everything frame; every moveend compares against it.
+       ================================================ */
+
+    // Bare declarations on purpose: the map-init block above runs
+    // before this line does, and addResetViewControl() (called from
+    // it) already assigns both. An "= null" here would execute AFTER
+    // that and silently wipe the assignments -- var hoisting covers
+    // the declaration, not an initializer.
+    var resetButton;
+    var fittedView;
+
+    function rememberFittedView() {
+        if (map) {
+            fittedView = { center: map.getCenter(), zoom: map.getZoom() };
+        }
+        updateResetVisibility();
+    }
+
+    function viewIsFitted() {
+        if (!map || !fittedView) {
+            return false;
+        }
+        // Zoom is the real tell; the center tolerance (in meters)
+        // absorbs the sub-pixel drift Leaflet's own rounding produces
+        return map.getZoom() === fittedView.zoom
+            && map.getCenter().distanceTo(fittedView.center) < 10;
+    }
+
+    function updateResetVisibility() {
+        if (resetButton) {
+            resetButton.hidden = viewIsFitted();
         }
     }
 
@@ -1665,7 +1713,7 @@
     // single pin, and ordinary panning or wheel-zooming frames one
     // neighborhood; this control re-fits the view around every listing
     // currently showing, exactly like a fresh page load does. Rendered
-    // on the map itself (a Leaflet control under Select area, matching
+    // on the map itself (a Leaflet control beside Select area, matching
     // its chrome) since the map is where you find yourself stranded.
     function addResetViewControl() {
         // Four corner brackets pulling outward -- the standard
@@ -1691,6 +1739,11 @@
                     + "on the map.");
                 button.innerHTML = RESET_ICON + "<span>Reset view</span>";
 
+                // Starts put away: the page just loaded, so the view IS
+                // the fitted frame. Every moveend from here re-decides.
+                button.hidden = true;
+                resetButton = button;
+
                 // Same guard as Select area: a click on the button must
                 // not double as a map click underneath it
                 L.DomEvent.disableClickPropagation(container);
@@ -1700,6 +1753,11 @@
         });
 
         new ResetControl().addTo(map);
+
+        // The load-time fitBounds already settled by the time this
+        // control exists, so the current frame is the fitted one
+        rememberFittedView();
+        map.on("moveend", updateResetVisibility);
     }
 
     function save(ids, excluded) {

@@ -1367,6 +1367,9 @@
                 }
             });
             setupPolygonSelect();
+            // After Select area, so it stacks beneath that button in
+            // the same corner
+            addResetViewControl();
         }
     }
 
@@ -1615,6 +1618,47 @@
         if (bounds.length) {
             map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
         }
+    }
+
+    // The one-tap way back to the whole trek. Show on map zooms to a
+    // single pin, and ordinary panning or wheel-zooming frames one
+    // neighborhood; this control re-fits the view around every listing
+    // currently showing, exactly like a fresh page load does. Rendered
+    // on the map itself (a Leaflet control under Select area, matching
+    // its chrome) since the map is where you find yourself stranded.
+    function addResetViewControl() {
+        // Four corner brackets pulling outward -- the standard
+        // fit-everything-in-frame glyph.
+        var RESET_ICON =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+            + 'aria-hidden="true">'
+            + '<path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4'
+            + 'M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>';
+
+        var ResetControl = L.Control.extend({
+            options: { position: "topright" },
+            onAdd: function () {
+                var container = L.DomUtil.create("div", "map-reset-control");
+                var button = L.DomUtil.create(
+                    "button", "action map-reset-view", container
+                );
+
+                button.type = "button";
+                button.setAttribute("data-tip",
+                    "Zooms back out to fit every listing currently "
+                    + "on the map.");
+                button.innerHTML = RESET_ICON + "<span>Reset view</span>";
+
+                // Same guard as Select area: a click on the button must
+                // not double as a map click underneath it
+                L.DomEvent.disableClickPropagation(container);
+                L.DomEvent.on(button, "click", fitToVisibleMarkers);
+                return container;
+            }
+        });
+
+        new ResetControl().addTo(map);
     }
 
     function save(ids, excluded) {

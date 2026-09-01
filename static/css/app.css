@@ -2070,6 +2070,19 @@ kbd {
 
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
+/* Reset view, stacked beneath Select area in the map's top-right
+   corner: same pill chrome, no armed/decided states -- it only ever
+   does the one thing. */
+.map-reset-view {
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px;
+    font-size: 13px;
+    box-shadow: var(--shadow-sm);
+}
+
+.map-reset-view svg { width: 15px; height: 15px; flex: 0 0 auto; }
+
 /* Navy while the tool is armed but nothing's been decided yet -- still
    just drawing, or reviewing a closed shape's popup. Clicking it here
    only turns the tool back off. */

@@ -4150,6 +4150,38 @@ body { padding-bottom: 48px; }
 
 .manage-panel a:hover .manage-text small { color: var(--color-text-muted); }
 
+/* Sits at the bottom of the panel, set off from the links above it by a
+   rule, and reuses their row shape/hover so it reads as one more item in
+   the menu rather than a bolted-on control. A <button> rather than an
+   <a> because logging out is a POST, not navigation. */
+.manage-logout-form {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: var(--rule);
+}
+
+.manage-logout-btn {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 7px;
+    background: none;
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.manage-logout-btn:hover,
+.manage-logout-btn:focus-visible {
+    background: var(--color-surface-sunken);
+    color: var(--color-brick);
+}
+
 
 /* ========================================================================
    Suggested shelf header
@@ -4191,3 +4223,37 @@ body { padding-bottom: 48px; }
 .note-link:focus-visible { color: var(--color-brick); }
 
 .your-note .note-link { color: var(--color-navy); }
+
+
+/* ========================================================================
+   Login screen
+
+   The only page a logged-out visitor can reach that so much as mentions
+   an account. Narrow and centered on top of .wrap's own gutter, rather
+   than the full-width layout every other page uses, since a form this
+   short reads as lost on a wide page.
+   ======================================================================== */
+
+.login-card {
+    max-width: 360px;
+    margin: 40px auto 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.login-label {
+    font-size: 13px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-muted);
+    margin: 14px 0 4px;
+}
+
+.login-label:first-of-type { margin-top: 4px; }
+
+.login-input { padding: 12px 16px; }
+
+.login-submit {
+    justify-content: center;
+    width: 100%;
+    margin-top: 18px;
+}

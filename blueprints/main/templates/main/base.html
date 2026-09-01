@@ -73,6 +73,11 @@
                  width="616" height="118" alt="Treks and the City">
         </a>
 
+        {# The whole Manage menu -- and everything it links to -- is
+           behind the one login. A logged-out visitor gets a header with
+           just the wordmark; nothing here hints that an edit surface
+           exists at all. #}
+        {% if session.get('logged_in') %}
         <nav class="topnav">
             {# No view switcher any more: the map IS the app, and the
                wordmark to the left is the way back to it. What is left
@@ -131,9 +136,20 @@
                         <span class="manage-text">Import
                             <small>Load a Google Takeout export</small></span>
                     </a>
+
+                    {# POST-only so a stray link or a browser prefetch can
+                       never end the session on its own. #}
+                    <form method="post" action="{{ url_for('auth.logout') }}"
+                          class="manage-logout-form">
+                        <button type="submit" class="manage-logout-btn">
+                            <span class="manage-text">Log out
+                                <small>End this session</small></span>
+                        </button>
+                    </form>
                 </div>
             </details>
         </nav>
+        {% endif %}
     </div>
 </header>
 
@@ -150,7 +166,10 @@
    nothing. #}
 {% block back_link %}{% endblock %}
 
-{% if review_count and request.endpoint != 'tagging.review' %}
+{# Both banners link into gated Manage pages, so they stay behind the
+   same login the menu itself is behind -- a logged-out visitor sees no
+   trace of the review queue or the closures list either. #}
+{% if session.get('logged_in') and review_count and request.endpoint != 'tagging.review' %}
 <div class="wrap">
     <a class="review-banner" href="{{ url_for('tagging.review') }}"
        data-tip="Places where the lookup returned something that did not match well. They stay off the maps until you confirm or reject them.">
@@ -161,7 +180,7 @@
 </div>
 {% endif %}
 
-{% if closed_count and request.endpoint != 'tagging.closures_view' %}
+{% if session.get('logged_in') and closed_count and request.endpoint != 'tagging.closures_view' %}
 <div class="wrap">
     <a class="closed-banner" href="{{ url_for('tagging.closures_view') }}"
        data-tip="Places Google now reports as closed. Remove them individually or all at once.">

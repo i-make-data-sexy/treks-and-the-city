@@ -17,6 +17,44 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 
+# The password hash behind the default login (see AUTH_PASSWORD_HASH
+# below), so a fresh clone has a working account with no setup. It is a
+# werkzeug scrypt hash of "ch@ngeme!", the password Annie asked this app
+# to launch with -- change it (see the comment on _resolve_auth_password_
+# hash) rather than reading anything back out of this string.
+_DEFAULT_AUTH_PASSWORD_HASH = (
+    "scrypt:32768:8:1$7TSTpwHhY1X0uFp8$19ea0e9a7980ea3034406f3a39f2532a"
+    "c14f46edaebf7a0fcd039e0a07c162730f04160890d7b4f4e10d288e32127c65c1"
+    "b66d4be33fcb74b28432c7599cdcda"
+)
+
+
+def _resolve_auth_password_hash():
+    """
+    Works out the password hash the one account logs in against.
+
+    AUTH_PASSWORD_HASH wins when set -- a precomputed werkzeug hash, for
+    when you'd rather not put the plain password in .env at all. Failing
+    that, AUTH_PASSWORD (plain text) is hashed once here, which is the
+    easy way to reset the password: edit .env, restart the app. With
+    neither set, the app still boots, logging in with anniecushing /
+    ch@ngeme! (see _DEFAULT_AUTH_PASSWORD_HASH above).
+
+    Returns:
+        str: A werkzeug password hash, suitable for check_password_hash
+    """
+    precomputed = os.environ.get("AUTH_PASSWORD_HASH")
+    if precomputed:
+        return precomputed
+
+    plain = os.environ.get("AUTH_PASSWORD")
+    if plain:
+        from werkzeug.security import generate_password_hash
+        return generate_password_hash(plain)
+
+    return _DEFAULT_AUTH_PASSWORD_HASH
+
+
 class Config:
     """
     Base configuration shared by every environment.
@@ -46,6 +84,27 @@ class Config:
 
     APPLICATION_ROOT = os.environ.get("APPLICATION_ROOT", "/")
 
+    # ---------------------------------------------------------------
+    # The one account that can reach the Manage menu and everything it
+    # links to (lists, tags, review, closures, seasonal, no pin, import).
+    # Reset by editing .env and restarting -- see _resolve_auth_password_
+    # hash for the two ways to set a new password.
+    # ---------------------------------------------------------------
+    AUTH_USERNAME = os.environ.get("AUTH_USERNAME", "anniecushing")
+    AUTH_PASSWORD_HASH = _resolve_auth_password_hash()
+
+    # A signed-in session lasts 30 days, so the installed phone app
+    # doesn't ask you to log back in every time it reopens.
+    PERMANENT_SESSION_LIFETIME = 60 * 60 * 24 * 30
+
+    # Belt-and-suspenders on top of Flask's own HttpOnly default: never
+    # readable from JS, and never sent on a cross-site request. Secure
+    # (HTTPS-only) is turned on in ProdConfig -- forcing it here would
+    # stop the login cookie from being set at all over local http.
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = False
+
 
 class DevConfig(Config):
     """
@@ -61,6 +120,7 @@ class ProdConfig(Config):
     """
 
     DEBUG = False
+    SESSION_COOKIE_SECURE = True
 
 
 def get_config():

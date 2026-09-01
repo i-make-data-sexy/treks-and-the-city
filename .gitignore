@@ -12,6 +12,9 @@ __pycache__/
 # ========================================================================
 .env
 .env.*
+# The template README points people to (a real filename despite the
+# .env.* pattern above) -- carries placeholders only, never real secrets.
+!.env.example
 .env.local
 .env.*.local
 *.bak

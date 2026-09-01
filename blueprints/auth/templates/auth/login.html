@@ -1,0 +1,27 @@
+{% extends "main/base.html" %}
+
+{% block title %}Log in · Treks and the City{% endblock %}
+{% block page_kind %}login{% endblock %}
+{% block heading %}Log in{% endblock %}
+
+{% block content %}
+<main class="wrap">
+    <form class="card login-card" method="post" novalidate>
+        <input type="hidden" name="next" value="{{ next }}">
+
+        {% if error %}
+        <p class="note error-note">{{ error }}</p>
+        {% endif %}
+
+        <label class="login-label" for="login-username">Username</label>
+        <input class="search-input login-input" type="text" id="login-username"
+               name="username" autocomplete="username" required autofocus>
+
+        <label class="login-label" for="login-password">Password</label>
+        <input class="search-input login-input" type="password" id="login-password"
+               name="password" autocomplete="current-password" required>
+
+        <button class="action primary login-submit" type="submit">Log in</button>
+    </form>
+</main>
+{% endblock %}

@@ -96,6 +96,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
+        # Every route this suite exercises now sits behind the one
+        # account (see services/auth.py). Setting the session key
+        # directly is the standard Flask-testing shortcut for "already
+        # logged in" -- it skips the login form entirely, which keeps
+        # this suite decoupled from the actual credentials.
+        with self.client.session_transaction() as sess:
+            sess["logged_in"] = True
+
         with self.app.app_context():
             conn = db.connect_standalone(path)
             cur = conn.execute(

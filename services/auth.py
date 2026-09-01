@@ -1,0 +1,144 @@
+"""
+Session-based login for the one account that can edit this library.
+
+There is exactly one user. A username and a password hash, both read from
+the environment (see config.py), decide whether a browser session is
+trusted. Everything reachable from the header's Manage menu -- lists,
+tags, review, closures, seasonal, no pin, import -- checks this before
+doing anything; the read-only map and search screens never do, and never
+call anything in this file.
+"""
+
+import secrets
+import time
+from functools import wraps
+
+from flask import current_app, redirect, request, session, url_for
+from werkzeug.security import check_password_hash
+
+SESSION_KEY = "logged_in"
+
+# Per-worker, in-memory brute-force throttle. Gunicorn runs this app as
+# several processes with nothing shared between them (no Redis, no DB
+# table), so a caller spread across workers gets a higher effective
+# ceiling than the numbers below suggest. That tradeoff is deliberate --
+# it still cuts a naive password-guessing script down by roughly the
+# worker count for zero added infrastructure, which is the right amount
+# of defense for a single-account personal app sitting on a public URL.
+_MAX_ATTEMPTS = 5
+_LOCKOUT_SECONDS = 15 * 60
+_failed_attempts = {}
+
+
+def is_logged_in():
+    """
+    Reports whether the current session is the logged-in account.
+
+    Returns:
+        bool: True once verify_credentials has succeeded this session
+    """
+    return bool(session.get(SESSION_KEY))
+
+
+def _client_key():
+    """
+    Identifies the caller for the login throttle.
+
+    Returns:
+        str: The caller's IP address, as Werkzeug resolves it
+    """
+    return request.remote_addr or "unknown"
+
+
+def is_locked_out():
+    """
+    Reports whether this caller has failed too many attempts recently.
+
+    Returns:
+        bool: True while the caller is inside its lockout window
+    """
+    entry = _failed_attempts.get(_client_key())
+    if not entry:
+        return False
+
+    count, first_seen = entry
+    if time.time() - first_seen > _LOCKOUT_SECONDS:
+        _failed_attempts.pop(_client_key(), None)
+        return False
+
+    return count >= _MAX_ATTEMPTS
+
+
+def _record_failure():
+    """
+    Notes one more failed attempt from this caller, starting its window
+    on the first failure so it expires _LOCKOUT_SECONDS after that.
+    """
+    key = _client_key()
+    count, first_seen = _failed_attempts.get(key, (0, time.time()))
+    _failed_attempts[key] = (count + 1, first_seen)
+
+
+def _clear_failures():
+    """
+    Forgets this caller's failed attempts after a successful login.
+    """
+    _failed_attempts.pop(_client_key(), None)
+
+
+def verify_credentials(username, password):
+    """
+    Checks a submitted username and password against the one account.
+
+    Records the attempt against the per-caller throttle either way, and
+    pauses briefly on a wrong guess so a script gains little by trying
+    faster than a real person would type.
+
+    Args:
+        username (str): The submitted username
+        password (str): The submitted password
+
+    Returns:
+        bool: True when both match
+    """
+    expected_user = current_app.config["AUTH_USERNAME"]
+    expected_hash = current_app.config["AUTH_PASSWORD_HASH"]
+
+    # compare_digest keeps the username check constant-time too, so a
+    # wrong username can't be timed apart from a wrong password
+    username_ok = secrets.compare_digest(username or "", expected_user)
+    password_ok = check_password_hash(expected_hash, password or "")
+
+    if username_ok and password_ok:
+        _clear_failures()
+        return True
+
+    _record_failure()
+    time.sleep(0.5)
+    return False
+
+
+def login_required(view):
+    """
+    Wraps a view so it redirects to the login screen when logged out.
+
+    Use this on any individual route outside the tagging blueprint (see
+    that blueprint's own before_request for how it covers itself in one
+    place). The wrapped view carries the original URL through as
+    ?next=..., so login lands back where the visit was headed.
+
+    Args:
+        view (callable): The view function to protect
+
+    Returns:
+        callable: The wrapped view
+    """
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not is_logged_in():
+            next_url = request.full_path if request.query_string else request.path
+            return redirect(url_for("auth.login", next=next_url))
+        return view(*args, **kwargs)
+
+    return wrapped

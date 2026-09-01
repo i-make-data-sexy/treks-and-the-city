@@ -177,6 +177,17 @@ you get natural language query parsing and the enrichment pass. With
 `GOOGLE_MAPS_API_KEY` set you can extend it to live discovery search for
 places you have not saved.
 
+## Logging in
+
+Search and the map are open to anyone with the URL. Manage -- lists, tags,
+review, closures, seasonal, no pin, and import -- is behind one account,
+and the Manage button itself is only ever shown once you are logged in.
+
+With no `AUTH_*` variables set, that account is `anniecushing` /
+`ch@ngeme!`. Reset it by setting `AUTH_PASSWORD` (or a precomputed
+`AUTH_PASSWORD_HASH`, see `.env.example`) and restarting -- there is no
+in-app change-password screen.
+
 ## Layout
 
 ```

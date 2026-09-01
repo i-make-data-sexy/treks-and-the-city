@@ -14,6 +14,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
 
 from services import (ai_lookup, closures, lists, mapview, membership,
                       resolver, search, suggest, tags)
+from services.auth import is_logged_in
 from services.db import get_db
 
 tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
@@ -26,6 +27,42 @@ tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
 # only by DEFAULT_EXCLUSIONS.
 DEFAULT_LISTS = []
 DEFAULT_EXCLUSIONS = ["outside-nyc"]
+
+
+# Every route on this blueprint edits the library -- except these three,
+# which only ever redirect an old URL into the read-only map at "/". Gating
+# the blueprint itself, rather than each view, means a route added here
+# later is locked down by default and has to opt out on purpose, not the
+# other way around.
+_PUBLIC_ENDPOINTS = {
+    "tagging.list_detail",
+    "tagging.map_view",
+    "tagging.legacy_map_filter_paths",
+}
+
+
+@tagging_bp.before_request
+def _require_login_for_management():
+    """
+    Locks every management route on this blueprint behind the one login.
+
+    A JSON endpoint (path under /api/) gets a 401 rather than a redirect,
+    since the fetch() calls that hit these expect JSON back -- they only
+    ever fire from an already-gated page, so this only matters if a
+    session expires mid-visit.
+
+    Returns:
+        Response: A redirect or 401 when logged out, otherwise None (Flask
+            treats a before_request returning None as "carry on")
+    """
+    if request.endpoint in _PUBLIC_ENDPOINTS or is_logged_in():
+        return None
+
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "login required"}), 401
+
+    next_url = request.full_path if request.query_string else request.path
+    return redirect(url_for("auth.login", next=next_url))
 
 
 # ========================================================================

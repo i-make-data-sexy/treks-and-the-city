@@ -1,5 +1,5 @@
-{# One place's badge row, faceted by a 3-way toggle: List (default),
-   Tag, Source. The toggle replaces the old "LIST"/"TAG"/"SOURCE"
+{# One place's badge row, faceted by a 3-way toggle: Lists (default),
+   Tags, Sources. The toggle replaces the old "LIST"/"TAG"/"SOURCE"
    prefixes inside each chip -- the selected facet already says what
    kind you are looking at, and the colors still distinguish them at a
    glance wherever badges appear without the toggle.
@@ -26,14 +26,14 @@
 {% if place.tag_refs or source_refs %}
 <div class="facet-toggle" role="group" aria-label="Which badges to show">
     <button type="button" class="facet-btn is-active" data-facet-btn="list"
-            aria-pressed="true">List</button>
+            aria-pressed="true">Lists</button>
     {% if place.tag_refs %}
     <button type="button" class="facet-btn" data-facet-btn="tag"
-            aria-pressed="false">Tag</button>
+            aria-pressed="false">Tags</button>
     {% endif %}
     {% if source_refs %}
     <button type="button" class="facet-btn" data-facet-btn="source"
-            aria-pressed="false">Source</button>
+            aria-pressed="false">Sources</button>
     {% endif %}
 </div>
 {% endif %}

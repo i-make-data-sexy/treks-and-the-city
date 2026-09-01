@@ -2265,6 +2265,14 @@ kbd {
        skew at the source instead of eyeballing a transform to fake a
        centered box around lopsided ink. */
     font-variant-numeric: lining-nums tabular-nums;
+    /* With Annie's 10px label and 7px sub, the digits and the meta
+       stack now stand the same height (19.5px vs 20px of actual ink),
+       so they read as a matched pair. The last 1.5px is the slack
+       Playfair leaves above its caps inside the line box, which no
+       amount of box centering can see -- measured off the rendered
+       pixels (ink top/bottom of each block), not eyeballed. Lining
+       digits are uniform height, so this holds for any count. */
+    transform: translateY(-1.5px);
 }
 
 .map-counts-meta {
@@ -2282,7 +2290,7 @@ kbd {
 }
 
 .map-counts-label {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -2290,9 +2298,9 @@ kbd {
 }
 
 .map-counts-sub {
-    font-size: 9px;
+    font-size: 7px;
     color: rgba(245, 238, 221, 0.6);   /* --color-cream at reduced opacity */
-    margin-top: -6px;
+    margin-top: -7px;
 }
 
 .place-head {

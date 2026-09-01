@@ -1,8 +1,8 @@
-{# One place's badge row, faceted by a 3-way toggle: Lists (default),
-   Tags, Sources. The toggle replaces the old "LIST"/"TAG"/"SOURCE"
-   prefixes inside each chip -- the selected facet already says what
-   kind you are looking at, and the colors still distinguish them at a
-   glance wherever badges appear without the toggle.
+{# One place's badge row, faceted by a 3-way toggle. The toggle
+   replaces the old "LIST"/"TAG"/"SOURCE" prefixes inside each chip --
+   the selected facet already says what kind you are looking at, and
+   the colors still distinguish them at a glance wherever badges
+   appear without the toggle.
 
    Every chip is a real link. On a filter surface (the search and map
    screens, marked data-chip-mode="filter" on their <main>), app.js
@@ -15,30 +15,44 @@
 
    Expects `place` (with list_refs/tag_refs), and optionally
    selected_lists / selected_tags / selected_sources for marking chips
-   that are already active filters. #}
+   that are already active filters.
+
+   Facet order + default: a place's own listing page (place.html sets
+   show_title false) opens on Tags -- that is the facet a visitor to
+   one place cares about first. Everywhere else (search results, the
+   no-pin list) keeps Lists first, since those are the surfaces you
+   filter FROM and Lists is how this app has always been organized. #}
 {% set source_refs = place.note|media_sources %}
 {% set on_lists = selected_lists|default([]) %}
 {% set on_tags = selected_tags|default([]) %}
 {% set on_sources = selected_sources|default([]) %}
+{% set is_detail = not show_title|default(true) %}
+
+{% set facets = [] %}
+{% if is_detail %}
+    {% if place.tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
+    {% set _ = facets.append('list') %}
+{% else %}
+    {% set _ = facets.append('list') %}
+    {% if place.tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
+{% endif %}
+{% if source_refs %}{% set _ = facets.append('source') %}{% endif %}
+{% set default_facet = facets[0] %}
+{% set facet_labels = {'list': 'Lists', 'tag': 'Tags', 'source': 'Sources'} %}
 
 {# A one-option toggle is furniture, so it only renders when there is
    genuinely more than one facet to switch between #}
-{% if place.tag_refs or source_refs %}
+{% if facets|length > 1 %}
 <div class="facet-toggle" role="group" aria-label="Which badges to show">
-    <button type="button" class="facet-btn is-active" data-facet-btn="list"
-            aria-pressed="true">Lists</button>
-    {% if place.tag_refs %}
-    <button type="button" class="facet-btn" data-facet-btn="tag"
-            aria-pressed="false">Tags</button>
-    {% endif %}
-    {% if source_refs %}
-    <button type="button" class="facet-btn" data-facet-btn="source"
-            aria-pressed="false">Sources</button>
-    {% endif %}
+    {% for f in facets %}
+    <button type="button" class="facet-btn {{ 'is-active' if f == default_facet else '' }}"
+            data-facet-btn="{{ f }}"
+            aria-pressed="{{ 'true' if f == default_facet else 'false' }}">{{ facet_labels[f] }}</button>
+    {% endfor %}
 </div>
 {% endif %}
 
-<div class="badges" data-badges data-facet="list">
+<div class="badges" data-badges data-facet="{{ default_facet }}">
     {% for ref in place.list_refs %}
     <a class="badge list facet-list {{ 'is-on' if ref.slug in on_lists else '' }}"
        data-chip="list" data-chip-value="{{ ref.slug }}"

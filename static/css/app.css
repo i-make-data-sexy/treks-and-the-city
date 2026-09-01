@@ -955,13 +955,13 @@ mark {
 }
 
 /* No LIST/TAG/SOURCE prefixes inside the chips anymore -- the facet
-   toggle above the row names the kind, and the colors (brick list,
-   violet tag, gold source) carry it wherever badges appear without a
+   toggle above the row names the kind, and the colors (violet list,
+   brick tag, gold source) carry it wherever badges appear without a
    toggle. */
 .badge.list {
-    /* Brick for lists, violet for tags, gold for sources -- and no
-       navy, since the titles already own it */
-    background: var(--color-brick);
+    /* Violet for lists, brick (red) for tags, gold for sources -- and
+       no navy, since the titles already own it */
+    background: var(--color-violet);
     color: #fff;
 }
 
@@ -981,10 +981,12 @@ mark {
 /* ========================================================================
    Facet badges
 
-   The card badge row shows one facet at a time: List (default), Tag,
-   or Source, switched by the small segmented toggle above it. Status
-   badges (visited, no pin, on N lists) carry no facet class, so they
-   stay visible in every state.
+   The card badge row shows one facet at a time -- List, Tag, or
+   Source -- switched by the small segmented toggle above it. A
+   place's own listing page defaults to Tag; everywhere else defaults
+   to List (see _facet_badges.html). Status badges (visited, no pin,
+   on N lists) carry no facet class, so they stay visible in every
+   state.
    ======================================================================== */
 
 .facet-toggle {
@@ -1012,7 +1014,7 @@ mark {
 }
 
 /* The active facet wears its own chips' colors at the same strength the
-   badges do -- brick for lists, violet for tags, gold for sources -- so
+   badges do -- violet for lists, brick for tags, gold for sources -- so
    the toggle and the row it reveals read as one thing. The neutral rule
    is only the fallback. */
 .facet-btn.is-active {
@@ -1021,12 +1023,12 @@ mark {
 }
 
 .facet-btn[data-facet-btn="list"].is-active {
-    background: var(--color-brick);
+    background: var(--color-violet);
     color: #fff;
 }
 
 .facet-btn[data-facet-btn="tag"].is-active {
-    background: var(--color-violet);
+    background: var(--color-brick);
     color: #fff;
 }
 
@@ -1551,7 +1553,7 @@ kbd {
 
 /* Tag badges on result cards, distinct from list badges */
 .badge.tag {
-    background: var(--color-violet);
+    background: var(--color-brick);
     color: #fff;
     text-transform: lowercase;
 }

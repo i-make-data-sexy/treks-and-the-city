@@ -2302,6 +2302,46 @@ kbd {
     margin-bottom: 14px;
 }
 
+/* Near me's own count-and-page bar, sitting right under the gallery it
+   describes. Same shape as .map-bar above (a flex row that wraps on a
+   narrow phone) but its own class, since it's about paging the closest
+   matches rather than the removed-places bucket. */
+.near-me-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 0;
+    border-top: 1px solid var(--color-border);
+    margin-top: 4px;
+}
+
+.near-me-pager-summary {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.near-me-pager-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    /* Pushes the nav to the row's right edge on a wide screen without
+       fighting .near-me-pager's own justify-content once the summary
+       wraps to its own line on a phone. */
+    margin-left: auto;
+}
+
+.near-me-pager-btn { min-height: 40px; }
+
+.near-me-pager-page {
+    font-size: 13px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+}
+
 /* Plain count caption, kept for pages that never grew a map above them
    to sit flush against (e.g. no_pin.html's "N with no pin"). The map
    view's own count now uses the .map-counts-plaque below instead. */

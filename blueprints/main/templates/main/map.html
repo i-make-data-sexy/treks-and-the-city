@@ -55,18 +55,20 @@
             <button class="search-button" type="submit">Go</button>
         </div>
 
-        {# Sorts the card gallery by distance from wherever the device
-           says you are right now -- see the Near me section of app.js
-           for the geolocation prompt and services/mapview.sort_by_distance
-           for the ordering. Sits under the search row rather than
-           inside it, so it's a deliberate tap on its own row, not a
-           fourth control crowded into an already-tight field on a
+        {# Narrows to the mapview.NEAR_ME_PAGE_SIZE closest places (that
+           still meet every other filter) to wherever the device says
+           you are right now, zooms the map to fit them, and paginates
+           the rest -- see the Near me section of app.js for the
+           geolocation prompt and mapview.nearest_page() for the
+           filtering/paging itself. Sits under the search row rather
+           than inside it, so it's a deliberate tap on its own row, not
+           a fourth control crowded into an already-tight field on a
            phone. Turning it back off is done from the chip in the well
            below, same as any other filter. #}
         <div class="near-me-row">
             <button type="button" class="near-me-btn {{ 'is-active' if near_value else '' }}"
                     data-near-me-btn
-                    data-tip="Uses your device's location to sort the cards below with the closest ones first.">
+                    data-tip="Uses your device's location to zoom the map to the 10 closest places that match your filters, with more pages beyond that.">
                 {% include "main/_pin_icon.html" %}
                 <span>Near me</span>
             </button>
@@ -421,6 +423,11 @@
 
     {% if markers %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
+    {# Only present while "near me" is on -- see the "You are here"
+       section of app.js, which folds this into the map's fit bounds
+       so the zoom reads as "here, and what's closest to it" rather
+       than just fitting whatever pins happen to be on the page. #}
+    <script type="application/json" id="near-point">{{ near_point | tojson }}</script>
     <div id="list-map" class="list-map"></div>
     {% endif %}
 
@@ -478,7 +485,10 @@
        app.js just adds or drops that param and reloads, no fetch()
        involved -- so the open gallery survives a refresh, a shared
        link, or the back button the same way show_removed does above. #}
-    {% set cards_open = show_excluded or show_all_cards %}
+    {# Near me opens the gallery too -- paginating through a folded-away
+       list makes no sense, and the whole point of the closest-10 view
+       is browsing the cards, not just watching pins move on the map. #}
+    {% set cards_open = show_excluded or show_all_cards or near_value %}
     <button type="button" class="cards-reveal {{ 'is-open' if cards_open else '' }}"
             data-cards-toggle aria-expanded="{{ 'true' if cards_open else 'false' }}"
             aria-controls="card-gallery">
@@ -593,6 +603,45 @@
     </article>
     {% endfor %}
     </div>
+
+    {# Near me's own count-and-page bar. Only reached inside the
+       {% if places %} branch above, so near_total is always at least 1
+       here -- an empty near-me result falls through to the "Nothing
+       matches those filters" empty state instead (see the {% else %}
+       further down), same as every other filter that comes up empty.
+       The summary states the range ("1-10 of 47") rather than just a
+       bare "10 of 47", since with a page in play "10 of 47" leaves you
+       guessing where you actually are in the sorted list. The buttons
+       read Closer/Farther rather than Prev/Next -- paging here always
+       moves along one axis, distance, not through an arbitrary list.
+       10 is mapview.NEAR_ME_PAGE_SIZE; kept a literal here the way the
+       5,000-row cap notice above does, since it's the app's one page
+       size, not a value that varies per request. #}
+    {% if near_value %}
+    <div class="near-me-pager">
+        <p class="near-me-pager-summary">
+            {% set range_start = (near_page - 1) * 10 + 1 %}
+            {% set range_end = range_start + places|length - 1 %}
+            Showing {{ range_start }}&ndash;{{ range_end }} of {{ near_total }}
+            nearby, closest first.
+        </p>
+        {% if near_total_pages > 1 %}
+        <div class="near-me-pager-nav">
+            {% if near_page > 1 %}
+            <a class="action near-me-pager-btn"
+               href="{{ filter_url('main.index', selected_lists, selected_tags,
+                         **dict(mp, page=none if near_page == 2 else near_page - 1)) }}">&larr; Closer</a>
+            {% endif %}
+            <span class="near-me-pager-page">Page {{ near_page }} of {{ near_total_pages }}</span>
+            {% if near_page < near_total_pages %}
+            <a class="action near-me-pager-btn"
+               href="{{ filter_url('main.index', selected_lists, selected_tags,
+                         **dict(mp, page=near_page + 1)) }}">Farther &rarr;</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
 
     {# One shared shell for the pin modal. Tapping a pin clones that
        place's card (from the gallery above, hidden or not) into the

@@ -63,6 +63,13 @@
    on its own. Turning it back off is done from the chip well like any
    other filter -- data-chip-label below is what earns it a chip.
 
+   The narrowing to the closest 10, the pagination, and the map's zoom
+   to fit whichever page is showing all happen server-side (see
+   mapview.nearest_page() and render_map()) -- this file's only job is
+   getting the coordinates and handing them off. The one piece that IS
+   client-side is the "You are here" marker, in the map-init section
+   further down.
+
    A plain click handler, not a form "submit" listener: Go and Apply
    don't fire a native submit at all any more (see "Submitting the
    filter form ourselves"), so a submit listener here would never run.
@@ -1260,8 +1267,21 @@
 
     var host = document.getElementById("list-map");
     var data = document.getElementById("map-data");
+    var nearPointData = document.getElementById("near-point");
     var markers = {};
     var map = null;
+
+    // [lat, lng] while "near me" is on, else null -- see the "You are
+    // here" section further down for how this folds into the map's
+    // fit bounds.
+    var nearPoint = null;
+    if (nearPointData) {
+        try {
+            nearPoint = JSON.parse(nearPointData.textContent) || null;
+        } catch (error) {
+            nearPoint = null;
+        }
+    }
 
     /* Brand navy for pins that pass the current filters, a muted gray for
        the rest. Kept in sync with --color-navy in variables.css by hand:
@@ -1269,6 +1289,10 @@
        custom property. */
     var IN_COLOR = "#1D3557";
     var OUT_COLOR = "#9aa3ac";
+    var NEAR_ME_COLOR = "#613D8F"; // --color-violet; unused by any place
+                                    // pin, so "you are here" reads as its
+                                    // own kind of mark rather than one
+                                    // more navy dot
 
     /* Polygon-select tuning, in on-screen pixels since these compare
        Leaflet containerPoints, not lat/lng. See the "Polygon select"
@@ -1391,6 +1415,22 @@
                 markers[place.id] = { marker: marker, excluded: place.excluded };
                 bounds.push([place.lat, place.lng]);
             });
+
+            // "You are here" -- a small violet dot for wherever Near me
+            // measured from, folded into the same bounds every place pin
+            // is, so the initial zoom (and Reset view, further down)
+            // frames you alongside whatever's closest rather than
+            // fitting the pins alone and leaving you off-screen.
+            if (nearPoint) {
+                L.circleMarker(nearPoint, {
+                    radius: 8,
+                    weight: 2,
+                    color: "#fff",
+                    fillColor: NEAR_ME_COLOR,
+                    fillOpacity: 1
+                }).bindTooltip("You are here").addTo(map);
+                bounds.push(nearPoint);
+            }
 
             map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
             map.on("click", function () {
@@ -1690,6 +1730,12 @@
                 bounds.push(entry.marker.getLatLng());
             }
         });
+
+        // Keeps you in the reframed view too, same as the initial fit --
+        // see the "You are here" comment above.
+        if (nearPoint) {
+            bounds.push(nearPoint);
+        }
 
         if (bounds.length) {
             // Once the fit settles, THAT frame is the new "everything

@@ -495,6 +495,16 @@ def render_map():
     near = mapview.parse_near(request.args.get("near"))
     near_value = request.args.get("near") if near else ""
 
+    # The page of nearest results, only meaningful while "near" is on.
+    # A bad or missing value falls back to page 1 rather than erroring
+    # -- mapview.nearest_page() clamps it into range regardless, so a
+    # stale ?page= left over from a longer result set can't strand you
+    # on a blank page once a filter narrows things down.
+    try:
+        near_page = max(1, int(request.args.get("page", 1)))
+    except ValueError:
+        near_page = 1
+
     query = (request.args.get("q") or "").strip() or None
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the
@@ -624,12 +634,20 @@ def render_map():
     places = mapview.apply_locations(places, location_slugs)
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
+    # Captured here, before "near me" narrows things further below --
+    # excluded_by_filter is specifically what Exclude dropped, and
+    # counting near-me's own narrowing against it would blame the
+    # wrong control for why the count went down.
+    excluded_by_filter = before - len(places)
 
-    # Nearest first when "near me" is on. A sort, not a filter -- it
-    # never drops a place, it just puts the closest ones at the top of
-    # the card gallery and tags each with how far away it is.
+    # "Near me" is a zoom-and-filter, not just a sort: it narrows to the
+    # closest page_size matches, paginated, and the map/card
+    # gallery/count all key off this same places list afterward, so the
+    # zoom naturally fits whichever page you're on.
+    near_result = None
     if near:
-        places = mapview.sort_by_distance(places, *near)
+        near_result = mapview.nearest_page(places, *near, page=near_page)
+        places = near_result["places"]
 
     # Why this place answered that search, ready for the card to fold away
     for place in places:
@@ -644,10 +662,14 @@ def render_map():
         locations=mapview.LOCATIONS,
         selected_locations=location_slugs,
         near_value=near_value,
+        near_point=list(near) if near else None,
+        near_page=near_result["page"] if near_result else 1,
+        near_total_pages=near_result["total_pages"] if near_result else 1,
+        near_total=near_result["total"] if near_result else 0,
         removed_count=mapview.removed_count(conn),
         available=mapview.available_filters(conn, exclude, query, only_ids),
         selected_exclusions=exclude,
-        excluded_by_filter=before - len(places),
+        excluded_by_filter=excluded_by_filter,
         hit_cap=before >= 5000,
         stats=mapview.map_stats(conn, places),
         markers=[

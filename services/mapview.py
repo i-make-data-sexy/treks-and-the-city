@@ -353,6 +353,12 @@ def apply_exclusions(places, exclude_slugs):
 #   Near me
 # ========================================================================
 
+# Cards per page once "near me" narrows to the closest matches -- a fixed
+# number rather than something configurable, since the point is a short,
+# scannable list, not a size knob.
+NEAR_ME_PAGE_SIZE = 10
+
+
 def parse_near(raw):
     """
     Reads the "near" query param into a (lat, lng) pair.
@@ -439,6 +445,52 @@ def sort_by_distance(places, lat, lng):
         key=lambda p: p["distance_mi"] if p["distance_mi"] is not None
              else float("inf")
     )
+
+
+def nearest_page(places, lat, lng, page=1, page_size=NEAR_ME_PAGE_SIZE):
+    """
+    Narrows to one page of the closest places to a point.
+
+    "Near me" is a filter here, not just a sort -- unlike
+    sort_by_distance() above, a place with no confirmed location is
+    dropped rather than parked at the end. There's no "closest" to rank
+    it against, and the whole point of this view is a short, confident
+    list of what's actually nearby, so an unplaceable pin has nothing
+    to contribute to it.
+
+    Args:
+        places (list): Output of the place query, already filtered
+        lat, lng (float): Where "near" is measured from
+        page (int): The 1-indexed page to return; out-of-range values
+            clamp into [1, total_pages]
+        page_size (int): Cards per page
+
+    Returns:
+        dict: {
+            "places": this page's places, nearest first, each carrying
+                distance_mi,
+            "page": the page actually returned, after clamping,
+            "total_pages": how many pages exist (at least 1),
+            "total": how many placeable places matched before paging,
+        }
+    """
+    placeable = [
+        place for place in places
+        if place.get("lat") is not None and place.get("lng") is not None
+    ]
+    ranked = sort_by_distance(placeable, lat, lng)
+
+    total = len(ranked)
+    total_pages = max(1, math.ceil(total / page_size))
+    page = min(max(page, 1), total_pages)
+    start = (page - 1) * page_size
+
+    return {
+        "places": ranked[start:start + page_size],
+        "page": page,
+        "total_pages": total_pages,
+        "total": total,
+    }
 
 
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,

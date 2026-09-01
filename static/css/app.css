@@ -4182,6 +4182,22 @@ body { padding-bottom: 48px; }
     color: var(--color-brick);
 }
 
+/* Muted at rest, matching the pencil/trash icons everywhere else in the
+   app, so this row reads as an action rather than a plain nav link
+   without needing a hover to tell the two apart. */
+.manage-logout-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    color: var(--color-text-muted);
+}
+
+.manage-logout-icon svg { width: 16px; height: 16px; }
+
+.manage-logout-btn:hover .manage-logout-icon,
+.manage-logout-btn:focus-visible .manage-logout-icon {
+    color: var(--color-brick);
+}
+
 
 /* ========================================================================
    Suggested shelf header

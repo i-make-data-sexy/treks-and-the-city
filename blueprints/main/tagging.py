@@ -22,7 +22,9 @@ tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
 # The filters a cold open starts on. See render_map() for when they apply
 # -- only a bare "/" with no query string at all. A slug that no longer
 # exists is dropped rather than filtering the map down to nothing.
-DEFAULT_LISTS = ["nyc-restaurants"]
+# No list is preselected -- a cold open starts on every list, narrowed
+# only by DEFAULT_EXCLUSIONS.
+DEFAULT_LISTS = []
 DEFAULT_EXCLUSIONS = ["outside-nyc"]
 
 
@@ -462,13 +464,14 @@ def render_map():
 
     exclude = [e for e in request.args.getlist("exclude") if e]
 
-    # Opening the app cold lands you on the filters you actually want
-    # almost every time, rather than on all 558 places at once. Keyed on
-    # the query string being completely empty, which is what a bare visit
-    # to "/" looks like. A link in from a badge carries its own filter,
-    # and asking for everything carries ?all=1 (see the clean-filter-URLs
-    # section of app.js), so pressing Apply with nothing ticked, or Clear
-    # all, genuinely clears rather than snapping back to these.
+    # Opening the app cold starts you on every list, narrowed only by the
+    # outside-NYC exclusion below -- not every list AND every place
+    # outside the city too. Keyed on the query string being completely
+    # empty, which is what a bare visit to "/" looks like. A link in from
+    # a badge carries its own filter, and asking for everything carries
+    # ?all=1 (see the clean-filter-URLs section of app.js), so pressing
+    # Apply with nothing ticked, or Clear all, genuinely clears rather
+    # than snapping back to these.
     all_lists = search.all_lists(conn)
 
     if not request.args:

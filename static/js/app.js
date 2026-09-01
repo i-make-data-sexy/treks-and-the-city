@@ -1260,6 +1260,10 @@
                                  // (see styleFor below) -- the one
                                  // accent against the navy/grey
                                  // in-or-out colour the rest carry
+    var GOLD_STROKE = "#D29235"; // gold darkened a step, so the
+                                 // selected pin's ring reads as an
+                                 // edge instead of melting into its
+                                 // own fill (Annie's pick, 2026-08-31)
 
     var drawing = false;
     var vertices = [];
@@ -1291,7 +1295,7 @@
         return {
             radius: focused ? 10 : 7,
             weight: 2,
-            color: focused ? GOLD : (excluded ? OUT_COLOR : IN_COLOR),
+            color: focused ? GOLD_STROKE : (excluded ? OUT_COLOR : IN_COLOR),
             fillColor: focused ? GOLD : (excluded ? OUT_COLOR : IN_COLOR),
             fillOpacity: excluded ? 0.25 : 0.65
         };

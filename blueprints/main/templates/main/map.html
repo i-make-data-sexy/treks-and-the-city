@@ -619,30 +619,35 @@
        point (device location, or the map's own current bounds) and
        page through the rest the same way, so there's nothing about
        the bar itself that needs to differ, just the point it's
-       measured from. Only reached inside the {% if places %} branch
-       above, so near_total is always at least 1 here -- an empty
-       result falls through to the "Nothing matches those filters"
-       empty state instead (see the {% else %} further down), same as
-       every other filter that comes up empty. The summary states the
-       range ("1-10 of 47") rather than just a bare "10 of 47", since
-       with a page in play "10 of 47" leaves you guessing where you
-       actually are in the sorted list. The buttons read Closer/Farther
-       rather than Prev/Next -- paging here always moves along one
-       axis, distance, not through an arbitrary list. 10 is
+       measured from and its copy (see near_value below). Only reached
+       inside the {% if places %} branch above, so near_total is always
+       at least 1 here -- an empty result falls through to the "Nothing
+       matches those filters" empty state instead (see the {% else %}
+       further down), same as every other filter that comes up empty.
+       The summary states the range ("1-10 of 47") rather than just a
+       bare "10 of 47", since with a page in play "10 of 47" leaves you
+       guessing where you actually are in the sorted list. 10 is
        mapview.NEAR_ME_PAGE_SIZE; kept a literal here the way the
        5,000-row cap notice above does, since it's the app's one page
        size, not a value that varies per request. #}
     {% if near_value or viewport_value %}
+    {# near_value decides which copy renders, not viewport_value --
+       render_map() gives near priority whenever a hand-edited URL
+       somehow carries both (see its own comment on that), so the
+       wording has to follow the same priority or it would describe a
+       search that isn't the one that actually ran. Near me's paging
+       moves along one real axis, distance from where you are, so
+       Closer/Farther says something true. Update has no "you" to be
+       close to or far from -- it's paging through a sorted list, same
+       as anywhere else in the app, so it reads Previous/Next instead
+       rather than stretching the distance metaphor onto an arbitrary
+       viewport center. #}
+    {% set prev_label = '&larr; Closer' if near_value else '&larr; Previous' %}
+    {% set next_label = 'Farther &rarr;' if near_value else 'Next &rarr;' %}
     <div class="near-me-pager">
         <p class="near-me-pager-summary">
             {% set range_start = (near_page - 1) * 10 + 1 %}
             {% set range_end = range_start + places|length - 1 %}
-            {# near_value decides which copy renders, not viewport_value
-               -- render_map() gives near priority whenever a hand-edited
-               URL somehow carries both (see its own comment on that),
-               so the wording has to follow the same priority or it
-               would describe a search that isn't the one that actually
-               ran. #}
             {% if near_value %}
             Showing {{ range_start }}&ndash;{{ range_end }} of {{ near_total }}
             nearby, closest first.
@@ -656,13 +661,13 @@
             {% if near_page > 1 %}
             <a class="action near-me-pager-btn"
                href="{{ filter_url('main.index', selected_lists, selected_tags,
-                         **dict(mp, page=none if near_page == 2 else near_page - 1)) }}">&larr; Closer</a>
+                         **dict(mp, page=none if near_page == 2 else near_page - 1)) }}">{{ prev_label|safe }}</a>
             {% endif %}
             <span class="near-me-pager-page">Page {{ near_page }} of {{ near_total_pages }}</span>
             {% if near_page < near_total_pages %}
             <a class="action near-me-pager-btn"
                href="{{ filter_url('main.index', selected_lists, selected_tags,
-                         **dict(mp, page=near_page + 1)) }}">Farther &rarr;</a>
+                         **dict(mp, page=near_page + 1)) }}">{{ next_label|safe }}</a>
             {% endif %}
         </div>
         {% endif %}

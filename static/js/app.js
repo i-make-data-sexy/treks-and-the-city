@@ -1508,7 +1508,11 @@
         // so both need updating here rather than one shared text node.
         var showingEl = view.querySelector("[data-showing-count]");
         if (showingEl) {
-            showingEl.textContent = showing;
+            // Pinned to en-US rather than the browser's locale so this
+            // can't disagree with the comma the server rendered (some
+            // locales group with periods), or with the "5,000" in the
+            // cap notice.
+            showingEl.textContent = showing.toLocaleString("en-US");
             var plaque = showingEl.closest(".map-counts-plaque");
             var labelEl = plaque && plaque.querySelector(".map-counts-label");
             if (labelEl) {

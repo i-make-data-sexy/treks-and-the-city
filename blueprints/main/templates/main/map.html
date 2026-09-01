@@ -405,7 +405,10 @@
     {% set showing_count = stats.total - stats.excluded %}
     <div class="map-counts-plaque {{ 'is-under-map' if markers else '' }}"
          role="status" aria-live="polite">
-        <span class="map-counts-number" data-showing-count>{{ showing_count }}</span>
+        {# Comma-grouped past 999, matching the "5,000" in the cap notice
+           below. recount() in app.js formats the same way when it
+           updates this without a reload. #}
+        <span class="map-counts-number" data-showing-count>{{ "{:,}".format(showing_count) }}</span>
         <div class="map-counts-meta">
             <span class="map-counts-divider" aria-hidden="true"></span>
             <span class="map-counts-label">{{ 'Listing' if showing_count == 1 else 'Listings' }}</span>

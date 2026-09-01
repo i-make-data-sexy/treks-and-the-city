@@ -2070,9 +2070,21 @@ kbd {
 
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
-/* Reset view, stacked beneath Select area in the map's top-right
-   corner: same pill chrome, no armed/decided states -- it only ever
-   does the one thing. */
+/* Reset view and Select area share the map's top-right corner as one
+   ROW, Reset view on the left (Annie's call, 2026-08-31). Leaflet
+   stacks a corner's controls vertically by default; row-reverse keeps
+   Select area (added first) hard against the corner and slots Reset
+   view to its left, with Leaflet's own 10px control margins providing
+   the gap. Scoped to the collection map so the listing page's little
+   pin map keeps Leaflet's defaults. */
+[data-mapview] .leaflet-top.leaflet-right {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+}
+
+/* Same pill chrome as Select area, no armed/decided states -- it only
+   ever does the one thing. */
 .map-reset-view {
     gap: 6px;
     min-height: 34px;

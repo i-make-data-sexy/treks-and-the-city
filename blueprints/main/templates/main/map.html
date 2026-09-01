@@ -381,8 +381,13 @@
            is ticked, so a chip appears the moment you tick rather than
            after Apply, and its x unticks the box it came from. Reads in
            a fixed order (list, tag, source, other, exclusion) however the
-           panes happen to be laid out. #}
-        <div class="filter-well" data-filter-chips hidden></div>
+           panes happen to be laid out. data-clear-url is the same
+           deliberate-empty destination as the dropdowns' own Clear all
+           links; app.js appends a clear-everything button at the well's
+           right edge pointing at it. #}
+        <div class="filter-well" data-filter-chips hidden
+             data-clear-url="{{ url_for('main.index', all='1',
+                show_removed='1' if show_excluded else none) }}"></div>
     </div>
 </form>
 

@@ -3327,6 +3327,24 @@ function addBaseTiles(map) {
             row.appendChild(chip);
         });
 
+        // One tap to drop every filter at once, sitting at the well's
+        // right edge. A plain link to the same deliberate-empty URL as
+        // the dropdowns' own Clear all (all=1 keeps the cold-open
+        // defaults from snapping back). Rebuilt along with the chips
+        // since this render pass empties the row first.
+        var clearUrl = row.getAttribute("data-clear-url");
+
+        if (picked.length && clearUrl) {
+            var clearAll = document.createElement("a");
+
+            clearAll.className = "chip-well-clear";
+            clearAll.href = clearUrl;
+            clearAll.setAttribute("data-tip", "Clear all filters");
+            clearAll.setAttribute("aria-label", "Clear all filters");
+            clearAll.textContent = "×";
+            row.appendChild(clearAll);
+        }
+
         // "in" counts everything the Include side produced, "out" the
         // exclusions, so each summary reports only its own pane
         counts.forEach(function (badge) {

@@ -474,10 +474,10 @@
              {% if place.trusted %}data-has-pin="1"{% endif %}>
 
         <div class="place-head">
-            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a>{% if place.original_name %}
-                <span class="was-called"
-                      data-tip="You saved this as {{ place.original_name }}. It was renamed when you confirmed the match.">you saved it as {{ place.original_name }}</span>
-                {% endif %}</h3>
+            {# No "you saved it as ..." line here -- useful provenance on
+               the review screen, noise on a browse card (dropped at
+               Annie's call, 2026-08-31) #}
+            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
             <div class="icon-actions">
                 <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
                    data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">

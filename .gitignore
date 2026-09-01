@@ -36,6 +36,11 @@ venv/
 # ========================================================================
 .DS_Store
 Icon?
+# Icon? (above) is meant for macOS's hidden per-folder custom-icon
+# marker file, but it also matches the literal word "icons" (Icon + one
+# more character), which silently excluded static/icons/ -- the app's
+# real home-screen icons -- from git entirely. Carve that path back in.
+!static/icons/
 
 # ========================================================================
 #   Project Specific

@@ -8,7 +8,7 @@
    you still get something useful on the subway.
    ======================================================================== */
 
-const CACHE_NAME = "treks-v4";
+const CACHE_NAME = "treks-v5";
 
 // A service worker has no document to read the app-prefix meta tag from,
 // so it derives the same prefix from its own registration scope instead

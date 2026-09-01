@@ -256,17 +256,17 @@ a {
 .search-button:hover { filter: brightness(1.08); }
 .search-button:active { transform: scale(0.97); }
 
-.near-me-row { margin-top: 10px; }
-
-/* A pill under the search row rather than a fourth control crowded into
-   it -- on mobile, the primary way this gets used, a stray tap in the
-   search field shouldn't also fire a location prompt. 44px tall for
-   the same thumb-target reason .search-button is. Outlined at rest,
-   filled navy once a location has actually been captured -- the same
-   is-active treatment .search-mode gives a checked switch. */
+/* Right of Go in .search-row -- flex-shrink: 0 and white-space: nowrap
+   keep it a fixed pill so the input (the row's one flex: 1 child) is
+   what gives up width first on a narrow phone. 44px tall for the same
+   thumb-target reason .search-button is. Outlined at rest, filled navy
+   once a location has actually been captured -- the same is-active
+   treatment .search-mode gives a checked switch. */
 .near-me-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     gap: 6px;
     min-height: 44px;
     padding: 8px 16px;
@@ -277,6 +277,7 @@ a {
     font-family: inherit;
     font-size: 14px;
     font-weight: var(--font-weight-bold);
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
@@ -299,6 +300,17 @@ a {
 .near-me-btn:focus-visible {
     outline: 2px solid var(--color-navy);
     outline-offset: 2px;
+}
+
+/* Three controls now share the search row (the field, Go, Near me), so
+   below 480px the visible label drops and the pin carries the button
+   alone -- the field is what needs the room on a phone, not this
+   button's text. Its aria-label (see map.html) keeps the accessible
+   name either way, since display: none also removes text from the
+   accessibility tree, not just the eye. */
+@media (max-width: 480px) {
+    .near-me-btn { padding: 8px 12px; }
+    .near-me-btn span { display: none; }
 }
 
 

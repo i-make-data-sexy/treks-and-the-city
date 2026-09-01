@@ -53,21 +53,21 @@
                 </div>
             </div>
             <button class="search-button" type="submit">Go</button>
-        </div>
 
-        {# Narrows to the mapview.NEAR_ME_PAGE_SIZE closest places (that
-           still meet every other filter) to wherever the device says
-           you are right now, zooms the map to fit them, and paginates
-           the rest -- see the Near me section of app.js for the
-           geolocation prompt and mapview.nearest_page() for the
-           filtering/paging itself. Sits under the search row rather
-           than inside it, so it's a deliberate tap on its own row, not
-           a fourth control crowded into an already-tight field on a
-           phone. Turning it back off is done from the chip in the well
-           below, same as any other filter. #}
-        <div class="near-me-row">
+            {# Narrows to the mapview.NEAR_ME_PAGE_SIZE closest places
+               (that still meet every other filter) to wherever the
+               device says you are right now, zooms the map to fit
+               them, and paginates the rest -- see the Near me section
+               of app.js for the geolocation prompt and
+               mapview.nearest_page() for the filtering/paging itself.
+               Right of Go rather than a row of its own, since both are
+               one-tap actions on the search field; the label collapses
+               to just the pin below 480px (see the near-me-btn rules
+               in app.css) so the search input still has room to
+               breathe on a phone. Turning it back off is done from the
+               chip in the well below, same as any other filter. #}
             <button type="button" class="near-me-btn {{ 'is-active' if near_value else '' }}"
-                    data-near-me-btn
+                    data-near-me-btn aria-label="Near me"
                     data-tip="Uses your device's location to zoom the map to the 10 closest places that match your filters, with more pages beyond that.">
                 {% include "main/_pin_icon.html" %}
                 <span>Near me</span>

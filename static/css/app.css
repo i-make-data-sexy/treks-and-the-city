@@ -303,37 +303,27 @@ a {
 
 .chip:hover { border-color: var(--color-border); }
 
-/* Colour says WHAT kind of filter this is (list, tag, source, other),
-   the same regardless of which side it is on -- the chip-mark icon just
-   below is what tells an include from an exclude. Splitting the two
-   independent classes (chip-kind-* / chip-side-*) is what lets "outside
-   manhattan" (an excluded tag) read as the same purple as "manhattan"
-   (an included one). */
-.chip.chip-kind-list {
-    background: var(--color-brick);
-    border-color: var(--color-brick);
-    color: #fff;
-}
-
-.chip.chip-kind-tag {
-    background: var(--color-violet);
-    border-color: var(--color-violet);
-    color: #fff;
-}
-
-/* The same gold the source badges wear */
-.chip.chip-kind-source {
-    background: var(--color-gold);
-    border-color: var(--color-gold);
+/* Colour used to say WHAT kind of filter this is (list, tag, source,
+   other), with the chip-mark icon carrying include-vs-exclude on top of
+   that. Four kind colours plus two marks was too much going on in one
+   small pill, and the read that actually matters at a glance is
+   include-or-exclude, not list-or-tag. So the fill now carries SIDE
+   instead: a light tint of navy for what's kept in, a light tint of
+   brick for what's dropped, both built the same way every other tint
+   in the app is built (the base role mixed toward white), so nothing
+   outside the fixed palette gets introduced. The chip-kind-* classes
+   below still land on the DOM (see CHIP_CLASS in app.js) but no longer
+   carry a fill -- kept for a future pass rather than ripped out. */
+.chip.chip-side-in {
+    background: color-mix(in srgb, var(--color-navy) 10%, white);
+    border-color: color-mix(in srgb, var(--color-navy) 28%, white);
     color: var(--color-navy);
 }
 
-/* The built-in toggles (from a reel, never been, greatest hits, price)
-   and the built-in geo/seasonal exclusions -- neither a list nor a tag */
-.chip.chip-kind-other {
-    background: var(--color-navy);
-    border-color: var(--color-navy);
-    color: #fff;
+.chip.chip-side-out {
+    background: color-mix(in srgb, var(--color-brick) 11%, white);
+    border-color: color-mix(in srgb, var(--color-brick) 30%, white);
+    color: var(--color-brick);
 }
 
 /* ================================================
@@ -492,23 +482,17 @@ a {
     background-size: contain;
 }
 
-/* A tick: this is kept in. Side, not kind, decides the icon -- an
-   excluded list or tag wears the same colour as an included one, so the
-   tick vs. the barred circle below is the only thing marking which. */
+/* A tick: this is kept in, drawn in navy to match the tint's text. Kind
+   no longer touches the fill (see .chip-side-in above), so this is the
+   only ink the mark needs now -- no more per-kind override for a gold
+   background that doesn't exist any more. */
 .chip-side-in .chip-mark {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
-}
-
-/* A barred circle: this is dropped */
-.chip-side-out .chip-mark {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23ffffff' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M3.8 12.2L12.2 3.8' stroke-linecap='round'/%3E%3C/svg%3E");
-}
-
-/* Gold pills carry navy text, so their mark is drawn in navy too. Source
-   is always an Include-side filter (there is no exclude-by-source), so
-   this only ever needs to override the tick. */
-.chip-kind-source.chip-side-in .chip-mark {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231D3557' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
+}
+
+/* A barred circle: this is dropped, drawn in brick to match */
+.chip-side-out .chip-mark {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23C1440E' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M3.8 12.2L12.2 3.8' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
 /* On a phone the pair splits the row between them rather than stacking:
@@ -928,7 +912,7 @@ mark {
 
    Gold is the one role that cannot take white text (2.2:1, unreadable),
    so gold pills carry navy instead, at 5.7:1. That is already how
-   .chip.chip-kind-source and .nav-badge.is-warm behave.
+   .nav-badge.is-warm behaves.
 
    A badge with no role -- a plain fact, a price, a rating, a "no" -- is
    deliberately left on the neutral fill below. Colour on this row means

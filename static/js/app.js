@@ -73,6 +73,13 @@
    A plain click handler, not a form "submit" listener: Go and Apply
    don't fire a native submit at all any more (see "Submitting the
    filter form ourselves"), so a submit listener here would never run.
+
+   Near me's map-side twin is Update (see the "Search this area"
+   section further down), which anchors the same closest-page view to
+   the map's own current bounds instead of the device's location. The
+   two are alternate ways to answer the same question, so turning one
+   on drops the other rather than leaving the server to guess which
+   point to sort from.
    ======================================================================== */
 
 (function () {
@@ -123,6 +130,16 @@
                     + "," + position.coords.longitude.toFixed(6);
                 field.setAttribute("data-chip-label", "near me");
                 field.setAttribute("data-chip-kind", "other");
+
+                // Near me and Update anchor the same closest-page view
+                // to two different points -- drop Update's viewport
+                // field so the two can't both be on at once (see the
+                // "Search this area" section further down for the
+                // matching removal there).
+                var viewportField = form.querySelector('input[name="viewport"]');
+                if (viewportField) {
+                    viewportField.parentNode.removeChild(viewportField);
+                }
 
                 button.disabled = false;
                 button.classList.remove("is-locating");
@@ -1441,6 +1458,11 @@
                 }
             });
             setupPolygonSelect();
+            // Between the two -- see the "Search this area" section
+            // further down for why its visibility is wired to Reset
+            // view's own fitted-view signal, which addResetViewControl()
+            // sets up last.
+            addSearchAreaControl();
             // After Select area, so it stacks beneath that button in
             // the same corner
             addResetViewControl();
@@ -1749,22 +1771,26 @@
     }
 
     /* ================================================
-         Reset view visibility
+         Reset view / Update visibility
 
-         The button only exists while there is something to reset:
-         hidden whenever the map is sitting at its fitted
-         everything-in-view frame (page load, or right after a reset),
-         shown the moment a pan, a zoom, or Show on map walks the view
-         away from it. fittedView is the center/zoom of the last
+         Both buttons only exist while there is something for them to
+         do: hidden whenever the map is sitting at its fitted
+         everything-in-view frame (page load, or right after a reset or
+         a search-this-area reload), shown the moment a pan, a zoom, or
+         Show on map walks the view away from it -- there's nothing new
+         for Update to fetch, and nothing for Reset view to undo, until
+         that's happened. fittedView is the center/zoom of the last
          fit-everything frame; every moveend compares against it.
        ================================================ */
 
     // Bare declarations on purpose: the map-init block above runs
-    // before this line does, and addResetViewControl() (called from
-    // it) already assigns both. An "= null" here would execute AFTER
-    // that and silently wipe the assignments -- var hoisting covers
-    // the declaration, not an initializer.
+    // before this line does, and addSearchAreaControl() /
+    // addResetViewControl() (both called from it) already assign all
+    // three. An "= null" here would execute AFTER that and silently
+    // wipe the assignments -- var hoisting covers the declaration, not
+    // an initializer.
     var resetButton;
+    var searchAreaButton;
     var fittedView;
 
     function rememberFittedView() {
@@ -1785,8 +1811,13 @@
     }
 
     function updateResetVisibility() {
+        var fitted = viewIsFitted();
+
         if (resetButton) {
-            resetButton.hidden = viewIsFitted();
+            resetButton.hidden = fitted;
+        }
+        if (searchAreaButton) {
+            searchAreaButton.hidden = fitted;
         }
     }
 
@@ -1839,6 +1870,119 @@
         // control exists, so the current frame is the fitted one
         rememberFittedView();
         map.on("moveend", updateResetVisibility);
+    }
+
+    /* ================================================
+         Search this area
+
+         Google Maps' familiar move: pan or zoom away and a control
+         offers to re-run the search against whatever's on screen now,
+         rather than the frame the page loaded with. Its visibility
+         rides the exact same fitted-view signal Reset view already
+         tracks above -- there's nothing new to fetch until the view
+         has actually moved, so the two buttons show and hide together
+         (see updateResetVisibility()).
+
+         Unlike Near me this reads no device location at all -- it
+         narrows to whatever's inside the map's own current bounds,
+         sorted from the bounds' own center outward, the same
+         closest-10-at-a-time paging Near me already gives (see
+         mapview.viewport_page() on the server, the map-side twin of
+         nearest_page()). Tapping it applies through the same
+         debounced path every other filter uses (see "Applying a
+         filter" further down), same as Near me.
+       ================================================ */
+
+    function searchThisArea() {
+        if (!map) {
+            return;
+        }
+
+        var form = document.querySelector("[data-search-form]");
+
+        if (!form) {
+            return;
+        }
+
+        var bounds = map.getBounds();
+        var field = form.querySelector('input[name="viewport"]');
+
+        if (!field) {
+            field = document.createElement("input");
+            field.type = "hidden";
+            field.name = "viewport";
+            form.appendChild(field);
+        }
+
+        field.value = [
+            bounds.getSouth(), bounds.getWest(),
+            bounds.getNorth(), bounds.getEast()
+        ].map(function (n) { return n.toFixed(6); }).join(",");
+        field.setAttribute("data-chip-label", "this area");
+        field.setAttribute("data-chip-kind", "other");
+
+        // Near me and this are alternate ways to anchor the same
+        // closest-page view -- drop near me's own field so the server
+        // never has to guess which point to sort from (see the Near
+        // me section above for the matching removal there). Named
+        // nearInput rather than nearField to keep it distinct from the
+        // unrelated nearField() helper in that earlier section --
+        // different closures, but no reason to court the confusion.
+        var nearInput = form.querySelector('input[name="near"]');
+        if (nearInput) {
+            nearInput.parentNode.removeChild(nearInput);
+        }
+
+        // Same trick Near me uses: a synthetic change fires the chip
+        // well's redraw right away, ahead of the reload filters:apply
+        // queues up below.
+        field.dispatchEvent(new Event("change", { bubbles: true }));
+        form.dispatchEvent(new CustomEvent("filters:apply", { bubbles: true }));
+    }
+
+    // Rendered on the map itself, matching Reset view's own chrome --
+    // the map is where "this area" means something.
+    function addSearchAreaControl() {
+        // Two curved arrows chasing each other -- the standard
+        // refresh/update glyph.
+        var UPDATE_ICON =
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+            + 'aria-hidden="true">'
+            + '<path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>'
+            + '<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36'
+            + 'A9 9 0 0 0 20.49 15"/></svg>';
+
+        var SearchAreaControl = L.Control.extend({
+            options: { position: "topright" },
+            onAdd: function () {
+                var container = L.DomUtil.create("div", "map-search-area-control");
+                var button = L.DomUtil.create(
+                    "button", "action map-search-area-btn", container
+                );
+
+                button.type = "button";
+                button.setAttribute("data-tip",
+                    "Narrows the list to the 10 places closest to the "
+                    + "center of what's on screen right now, and pages "
+                    + "outward from there.");
+                button.innerHTML = UPDATE_ICON + "<span>Update</span>";
+
+                // Starts put away, same reasoning as Reset view: the
+                // page just loaded, so the view IS the fitted frame
+                // and there's nothing new to fetch yet.
+                button.hidden = true;
+                searchAreaButton = button;
+
+                // Same guard as Select area / Reset view: a click on
+                // the button must not double as a map click underneath it
+                L.DomEvent.disableClickPropagation(container);
+                L.DomEvent.on(button, "click", searchThisArea);
+                return container;
+            }
+        });
+
+        new SearchAreaControl().addTo(map);
     }
 
     function save(ids, excluded) {

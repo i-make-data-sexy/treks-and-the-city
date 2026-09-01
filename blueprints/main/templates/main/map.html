@@ -74,6 +74,14 @@
             </button>
             <input type="hidden" name="near" value="{{ near_value }}"
                    {% if near_value %}data-chip-label="near me" data-chip-kind="other"{% endif %}>
+
+            {# The map's own "Update" control (top-right corner of
+               #list-map, see the "Search this area" section of app.js)
+               writes here instead of near above -- same closest-page
+               narrowing, anchored to whatever's on screen right now
+               rather than the device's location. #}
+            <input type="hidden" name="viewport" value="{{ viewport_value }}"
+                   {% if viewport_value %}data-chip-label="this area" data-chip-kind="other"{% endif %}>
         </div>
 
         {% if bad_pattern %}
@@ -116,6 +124,7 @@
                      'source': selected_sources or none,
                      'location': selected_locations or none,
                      'near': near_value or none,
+                     'viewport': viewport_value or none,
                      'media': '1' if has_media else none,
                      'visited': '1' if visited else none,
                      'unvisited': '1' if unvisited else none,
@@ -485,10 +494,11 @@
        app.js just adds or drops that param and reloads, no fetch()
        involved -- so the open gallery survives a refresh, a shared
        link, or the back button the same way show_removed does above. #}
-    {# Near me opens the gallery too -- paginating through a folded-away
-       list makes no sense, and the whole point of the closest-10 view
-       is browsing the cards, not just watching pins move on the map. #}
-    {% set cards_open = show_excluded or show_all_cards or near_value %}
+    {# Near me and Update both open the gallery too -- paginating
+       through a folded-away list makes no sense, and the whole point
+       of either closest-10 view is browsing the cards, not just
+       watching pins move on the map. #}
+    {% set cards_open = show_excluded or show_all_cards or near_value or viewport_value %}
     <button type="button" class="cards-reveal {{ 'is-open' if cards_open else '' }}"
             data-cards-toggle aria-expanded="{{ 'true' if cards_open else 'false' }}"
             aria-controls="card-gallery">
@@ -604,26 +614,42 @@
     {% endfor %}
     </div>
 
-    {# Near me's own count-and-page bar. Only reached inside the
-       {% if places %} branch above, so near_total is always at least 1
-       here -- an empty near-me result falls through to the "Nothing
-       matches those filters" empty state instead (see the {% else %}
-       further down), same as every other filter that comes up empty.
-       The summary states the range ("1-10 of 47") rather than just a
-       bare "10 of 47", since with a page in play "10 of 47" leaves you
-       guessing where you actually are in the sorted list. The buttons
-       read Closer/Farther rather than Prev/Next -- paging here always
-       moves along one axis, distance, not through an arbitrary list.
-       10 is mapview.NEAR_ME_PAGE_SIZE; kept a literal here the way the
+    {# Near me and Update share this one count-and-page bar -- both
+       narrow to mapview.NEAR_ME_PAGE_SIZE places at a time around a
+       point (device location, or the map's own current bounds) and
+       page through the rest the same way, so there's nothing about
+       the bar itself that needs to differ, just the point it's
+       measured from. Only reached inside the {% if places %} branch
+       above, so near_total is always at least 1 here -- an empty
+       result falls through to the "Nothing matches those filters"
+       empty state instead (see the {% else %} further down), same as
+       every other filter that comes up empty. The summary states the
+       range ("1-10 of 47") rather than just a bare "10 of 47", since
+       with a page in play "10 of 47" leaves you guessing where you
+       actually are in the sorted list. The buttons read Closer/Farther
+       rather than Prev/Next -- paging here always moves along one
+       axis, distance, not through an arbitrary list. 10 is
+       mapview.NEAR_ME_PAGE_SIZE; kept a literal here the way the
        5,000-row cap notice above does, since it's the app's one page
        size, not a value that varies per request. #}
-    {% if near_value %}
+    {% if near_value or viewport_value %}
     <div class="near-me-pager">
         <p class="near-me-pager-summary">
             {% set range_start = (near_page - 1) * 10 + 1 %}
             {% set range_end = range_start + places|length - 1 %}
+            {# near_value decides which copy renders, not viewport_value
+               -- render_map() gives near priority whenever a hand-edited
+               URL somehow carries both (see its own comment on that),
+               so the wording has to follow the same priority or it
+               would describe a search that isn't the one that actually
+               ran. #}
+            {% if near_value %}
             Showing {{ range_start }}&ndash;{{ range_end }} of {{ near_total }}
             nearby, closest first.
+            {% else %}
+            Showing {{ range_start }}&ndash;{{ range_end }} of {{ near_total }}
+            in this view, closest to center first.
+            {% endif %}
         </p>
         {% if near_total_pages > 1 %}
         <div class="near-me-pager-nav">

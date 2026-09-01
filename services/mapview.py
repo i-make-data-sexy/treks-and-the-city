@@ -391,6 +391,46 @@ def parse_near(raw):
     return lat, lng
 
 
+def parse_viewport(raw):
+    """
+    Reads the "viewport" query param into a (south, west, north, east) box.
+
+    One comma-joined string built client-side from the map's own current
+    bounds when Update is tapped (see the "Search this area" section of
+    app.js), the same shape parse_near() reads "near" in -- four numbers
+    rather than four separate params, so turning it off from the chip
+    well is removing one hidden input rather than four.
+
+    Args:
+        raw (str): The raw "viewport" query value, or None
+
+    Returns:
+        tuple: (south, west, north, east) as floats, or None when raw is
+            missing or does not parse to four real coordinates with the
+            box the right way up (south at or below north)
+    """
+    if not raw:
+        return None
+
+    parts = raw.split(",")
+    if len(parts) != 4:
+        return None
+
+    try:
+        south, west, north, east = (float(part) for part in parts)
+    except ValueError:
+        return None
+
+    if not (-90 <= south <= 90 and -90 <= north <= 90
+            and -180 <= west <= 180 and -180 <= east <= 180):
+        return None
+
+    if south > north:
+        return None
+
+    return south, west, north, east
+
+
 def _distance_miles(lat1, lng1, lat2, lng2):
     """
     The great-circle distance between two coordinates, in miles.
@@ -491,6 +531,62 @@ def nearest_page(places, lat, lng, page=1, page_size=NEAR_ME_PAGE_SIZE):
         "total_pages": total_pages,
         "total": total,
     }
+
+
+def within_bounds(places, south, west, north, east):
+    """
+    Keeps only places whose coordinates fall inside a map viewport.
+
+    Args:
+        places (list): Output of the place query
+        south, west, north, east (float): The viewport's own bounds, as
+            read straight off the map when Update is tapped -- see
+            parse_viewport()
+
+    Returns:
+        list: The places sitting inside the box. A place with no
+            confirmed location can't be judged in or out of a box, so
+            it's dropped -- the same "nothing to contribute to a short,
+            confident list" call nearest_page() makes for near me.
+    """
+    return [
+        place for place in places
+        if place.get("lat") is not None and place.get("lng") is not None
+        and south <= place["lat"] <= north and west <= place["lng"] <= east
+    ]
+
+
+def viewport_page(places, bounds, page=1, page_size=NEAR_ME_PAGE_SIZE):
+    """
+    Narrows to one page of the places inside the current map viewport,
+    the ones closest to its own center first.
+
+    The map's own twin of nearest_page() above: near me sorts from
+    wherever the device says you are, this sorts from wherever you have
+    just panned or zoomed to -- and unlike near me it drops anything
+    outside the box too, fitting the list to the view instead of just
+    re-sorting whatever near me would have kept regardless of distance.
+
+    Args:
+        places (list): Output of the place query, already filtered
+        bounds (tuple): (south, west, north, east), as returned by
+            parse_viewport()
+        page (int): The 1-indexed page to return; out-of-range values
+            clamp into [1, total_pages]
+        page_size (int): Cards per page
+
+    Returns:
+        dict: Same shape as nearest_page() -- "places" (nearest the
+            box's center first, each carrying distance_mi), "page",
+            "total_pages", "total"
+    """
+    south, west, north, east = bounds
+    inside = within_bounds(places, south, west, north, east)
+    center_lat = (south + north) / 2
+    center_lng = (west + east) / 2
+
+    return nearest_page(inside, center_lat, center_lng,
+                        page=page, page_size=page_size)
 
 
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,

@@ -495,11 +495,22 @@ def render_map():
     near = mapview.parse_near(request.args.get("near"))
     near_value = request.args.get("near") if near else ""
 
-    # The page of nearest results, only meaningful while "near" is on.
-    # A bad or missing value falls back to page 1 rather than erroring
-    # -- mapview.nearest_page() clamps it into range regardless, so a
-    # stale ?page= left over from a longer result set can't strand you
-    # on a blank page once a filter narrows things down.
+    # "Update" -- the map's own current bounds, written into the form
+    # by app.js when that button is tapped (see the "Search this area"
+    # section there). Near me and Update are alternate ways to anchor
+    # the same closest-page view -- device location, or whatever's on
+    # screen -- so app.js keeps them mutually exclusive on the client
+    # side; near takes precedence here too, on the off chance a
+    # hand-edited URL carries both.
+    viewport = mapview.parse_viewport(request.args.get("viewport"))
+    viewport_value = request.args.get("viewport") if viewport else ""
+
+    # The page of nearest results, only meaningful while "near" or
+    # "viewport" is on. A bad or missing value falls back to page 1
+    # rather than erroring -- mapview.nearest_page() clamps it into
+    # range regardless, so a stale ?page= left over from a longer
+    # result set can't strand you on a blank page once a filter
+    # narrows things down.
     try:
         near_page = max(1, int(request.args.get("page", 1)))
     except ValueError:
@@ -640,13 +651,19 @@ def render_map():
     # wrong control for why the count went down.
     excluded_by_filter = before - len(places)
 
-    # "Near me" is a zoom-and-filter, not just a sort: it narrows to the
-    # closest page_size matches, paginated, and the map/card
-    # gallery/count all key off this same places list afterward, so the
-    # zoom naturally fits whichever page you're on.
+    # "Near me" and "Update" are both a zoom-and-filter, not just a
+    # sort: each narrows to the closest page_size matches to its own
+    # point (device location, or the map's own current bounds) and
+    # the map/card gallery/count all key off this same places list
+    # afterward, so the zoom naturally fits whichever page you're on.
+    # near wins if a hand-edited URL somehow carries both -- see the
+    # "Update" comment above.
     near_result = None
     if near:
         near_result = mapview.nearest_page(places, *near, page=near_page)
+        places = near_result["places"]
+    elif viewport:
+        near_result = mapview.viewport_page(places, viewport, page=near_page)
         places = near_result["places"]
 
     # Why this place answered that search, ready for the card to fold away
@@ -663,6 +680,7 @@ def render_map():
         selected_locations=location_slugs,
         near_value=near_value,
         near_point=list(near) if near else None,
+        viewport_value=viewport_value,
         near_page=near_result["page"] if near_result else 1,
         near_total_pages=near_result["total_pages"] if near_result else 1,
         near_total=near_result["total"] if near_result else 0,

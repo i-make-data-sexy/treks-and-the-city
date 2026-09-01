@@ -2443,8 +2443,13 @@
    stay in the DOM while hidden, which is what lets the pin modal clone
    them and lets a polygon selection's applyState() keep every card in
    sync whether the gallery is open or not. The review-removed mode
-   renders with the gallery already open (see map.html), so this only
-   wires the toggle; it never decides the starting state.
+   renders with the gallery already open (see map.html).
+
+   Whether the gallery is open lives in the URL, not in JS-held state --
+   toggling it just adds or drops ?cards=all and reloads, the same
+   ?all=1 / show_removed style as the rest of this screen's filters (see
+   the chip-tap handler above). No fetch() involved, so the open gallery
+   survives a refresh, a shared link, or the back button.
    ======================================================================== */
 
 (function () {
@@ -2457,18 +2462,17 @@
         return;
     }
 
-    var label = toggle.querySelector("[data-cards-toggle-label]");
-
     toggle.addEventListener("click", function () {
-        var opening = gallery.hidden;
+        var params = new URLSearchParams(window.location.search);
 
-        gallery.hidden = !opening;
-        toggle.classList.toggle("is-open", opening);
-        toggle.setAttribute("aria-expanded", opening ? "true" : "false");
-
-        if (label) {
-            label.textContent = opening ? "Hide cards" : "View all cards";
+        if (params.get("cards") === "all") {
+            params.delete("cards");
+        } else {
+            params.set("cards", "all");
         }
+
+        var qs = params.toString();
+        window.location.href = window.location.pathname + (qs ? "?" + qs : "");
     });
 }());
 

@@ -63,6 +63,7 @@
         <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
         <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
         {% if show_excluded %}<input type="hidden" name="show_removed" value="1">{% endif %}
+        {% if show_all_cards %}<input type="hidden" name="cards" value="all">{% endif %}
 
         {# Source has no pane in either dropdown (it is set by tapping a
            source chip on a card), so hidden inputs carry the selection
@@ -100,6 +101,7 @@
                      'price_max': price_max or none,
                      'include_free': '1' if include_free else none,
                      'show_removed': '1' if show_excluded else none,
+                     'cards': 'all' if show_all_cards else none,
                      'exclude': selected_exclusions} %}
 
         {# Include and Exclude are the same control twice, side by side,
@@ -451,8 +453,12 @@
        (tap a pin, get that place's card as a modal), and the full set
        sits folded behind this reveal for whoever wants to browse.
        Reviewing removed places is a browse-the-cards job by definition,
-       so that mode opens with the gallery already showing. #}
-    {% set cards_open = show_excluded %}
+       so that mode opens with the gallery already showing. The reveal
+       itself is driven by ?cards=all rather than by JS-held state --
+       app.js just adds or drops that param and reloads, no fetch()
+       involved -- so the open gallery survives a refresh, a shared
+       link, or the back button the same way show_removed does above. #}
+    {% set cards_open = show_excluded or show_all_cards %}
     <button type="button" class="cards-reveal {{ 'is-open' if cards_open else '' }}"
             data-cards-toggle aria-expanded="{{ 'true' if cards_open else 'false' }}"
             aria-controls="card-gallery">

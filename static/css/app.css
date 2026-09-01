@@ -2948,6 +2948,25 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 .card-gallery .place-card { margin-bottom: 0; }
 
+/* Three action pills have to hold one row inside a gallery column,
+   which tops out around 300px inside the 720px page (and the phone
+   column is no wider), so they trade a size down for the fit: tighter
+   card padding, tighter pill padding, smaller type, no wrapping. The
+   modal keeps the standard pill size -- it only ever shows two. */
+.card-gallery .place-card { padding: 16px 14px; }
+
+.card-gallery .card-actions {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+.card-gallery .card-actions .action {
+    min-height: 32px;
+    padding: 5px 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
 /* ========================================================================
    Pin modal
 

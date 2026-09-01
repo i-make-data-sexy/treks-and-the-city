@@ -511,11 +511,14 @@
             {%- elif not place.trusted %}no confirmed location yet{% endif %}
         </p>
 
-        {# No badge row here any more: with the cards folded into a
-           two-up gallery (and doubling as the pin modal), the Lists /
-           Tags / Sources chips crowded what a card is for at a glance --
-           the name, the address, and what you can do next. The chips
-           still live on the listing page and the tagging screen. #}
+        {# The facts strip the search cards already wear: stars with the
+           rating count, the place type, the price tier, and a closed
+           warning when one applies. It replaced the Lists / Tags /
+           Sources badge row here -- what a card needs at a glance is
+           what the place IS, not which lists it sits on (those chips
+           still live on the listing page and the tagging screen). #}
+        {% set google = place|google_details %}
+        {% include "main/_place_facts.html" %}
 
         {# Why this place answered the search. A card gives a name, an
            address, and chips, none of which says why "mango" surfaced

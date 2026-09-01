@@ -13,12 +13,50 @@
    Rows carry data-count and nothing here is sorted: the sort controls at
    the foot of each panel own the order, and app.js applies the default
    (count, descending) on load. One implementation of the sort rather
-   than one here and another there. #}
+   than one here and another there.
+
+   Neither pane sits behind a "hidden" here any more -- the panel's All
+   tab is the default, so both start visible and the Lists/Tags/Preferences
+   tabs narrow down from there (see the filter-tabs wiring in app.js).
+   The dropdown-section-title paragraph at the top of each pane only
+   shows on the All tab, where more than one section is on screen at
+   once and needs a label to say which is which.
+
+   The "where" group is deliberately left out of this Tags pane. Its
+   four tags (nyc/manhattan/outside-manhattan/nj) still exist -- the
+   tagging screen can still apply them by hand -- but the Location
+   section inside Preferences (see map.html) now filters on computed
+   geography instead of these tags, so this pane never renders the
+   group as a filter. #}
+
+{# One tag's checkbox row. Pulled out so every place that renders a tag
+   checkbox (right now just option_panes' Tags loop) uses one definition
+   rather than keeping copies of the same markup in sync by hand. #}
+{% macro _tag_row(mode, tag, count, selected_tags, selected_exclusions) %}
+{% set out = mode == 'out' %}
+<label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
+    <input type="checkbox"
+           name="{{ 'exclude' if out else 'tag' }}"
+           value="{{ ('tag.' ~ tag.slug) if out else tag.slug }}"
+           data-chip-label="{{ tag.name }}"
+           data-chip-kind="tag"
+           {% if out %}data-chip-side="out"{% endif %}
+           {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }}
+           {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
+    <span>{{ tag.name }}</span>
+    <span class="dropdown-count">{{ count }}</span>
+</label>
+{% endmacro %}
+
 {% macro option_panes(mode, all_lists, tag_groups, available,
                       selected_lists, selected_tags, selected_exclusions) %}
 {% set out = mode == 'out' %}
 <div class="dropdown-scroll">
     <div data-filter-pane="lists">
+        {# Only shown on the All tab -- app.js hides it the moment a
+           single pane is picked, since the active tab already says
+           "Lists" at that point. #}
+        <p class="dropdown-section-title" data-section-title>Lists</p>
         {% set shown_lists = [] %}
         {% for lst in all_lists %}
         {% if available.lists.get(lst.slug) or lst.slug in selected_lists
@@ -50,9 +88,13 @@
         {% endif %}
     </div>
 
-    <div data-filter-pane="tags" hidden>
+    {# No "hidden" here -- the All tab is the default view, so every
+       pane starts visible and app.js narrows down from there rather
+       than widening out. #}
+    <div data-filter-pane="tags">
+        <p class="dropdown-section-title" data-section-title>Tags</p>
         {% set used_tags = [] %}
-        {% for group in tag_groups %}{% for tag in group.tags %}
+        {% for group in tag_groups if group.slug != 'where' %}{% for tag in group.tags %}
         {% if available.tags.get(tag.slug) or tag.slug in selected_tags
               or ('tag.' ~ tag.slug) in selected_exclusions %}
         {% set _ = used_tags.append(tag) %}{% endif %}
@@ -63,7 +105,7 @@
            they will show up here as filters.</p>
         {% endif %}
 
-        {% for group in tag_groups %}
+        {% for group in tag_groups if group.slug != 'where' %}
         {% set shown = [] %}
         {% for tag in group.tags %}
         {% if available.tags.get(tag.slug) or tag.slug in selected_tags
@@ -76,19 +118,7 @@
            scattering a group's tags through the others #}
         <p class="dropdown-group" data-group>{{ group.name }}</p>
         {% for tag in shown %}
-        {% set count = available.tags.get(tag.slug, 0) %}
-        <label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
-            <input type="checkbox"
-                   name="{{ 'exclude' if out else 'tag' }}"
-                   value="{{ ('tag.' ~ tag.slug) if out else tag.slug }}"
-                   data-chip-label="{{ tag.name }}"
-                   data-chip-kind="tag"
-                   {% if out %}data-chip-side="out"{% endif %}
-                   {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }}
-                   {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
-            <span>{{ tag.name }}</span>
-            <span class="dropdown-count">{{ count }}</span>
-        </label>
+        {{ _tag_row(mode, tag, available.tags.get(tag.slug, 0), selected_tags, selected_exclusions) }}
         {% endfor %}
         {% endif %}
         {% endfor %}

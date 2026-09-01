@@ -74,7 +74,7 @@ a {
     background: var(--color-surface);
     color: var(--color-text);
     border-bottom: 1px solid rgba(222, 222, 222, 0.6);
-    padding: calc(14px + var(--safe-top)) 0 14px;
+    padding: calc(10px + var(--safe-top)) 0 10px;
 }
 
 
@@ -153,16 +153,16 @@ a {
     transform: translateY(-50%);
     display: flex;
     align-items: center;
-    gap: 2px;
+    /* gap: 2px; */
 }
 
 .search-mode {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 30px;
+    /* min-width: 30px; */
     height: 30px;
-    padding: 0 6px;
+    padding: 0 4px;
     border-radius: var(--radius-sm);
     cursor: pointer;
     font-size: 13px;
@@ -218,7 +218,7 @@ a {
 .search-clear {
     position: absolute;
     top: 50%;
-    right: 110px;
+    right: 75px;
     transform: translateY(-50%);
     width: 28px;
     height: 28px;
@@ -782,6 +782,22 @@ mark {
 .toggle-switch input:checked + .toggle-track .toggle-thumb {
     transform: translateX(16px);
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+/* "Only show active options" gets navy rather than the shared violet --
+   it lives in the filter dropdown, where navy is already the accent for
+   everything else active (the open dropdown border, the active tab,
+   checkbox accent-color), so this toggle reads as part of that same UI
+   instead of standing out in the separate on/off-preference violet used
+   everywhere else. Same specificity as the rule above (one class +
+   input:checked + one class), so this has to come after it in the
+   stylesheet to win the cascade -- a higher-specificity selector wasn't
+   needed here. */
+.sort-only-active input:checked + .toggle-track {
+    background: var(--color-navy);
+    box-shadow: inset 0 0 0 rgba(0, 0, 0, 0),
+                0 1px 3px rgba(29, 53, 87, 0.35),
+                0 3px 10px -2px rgba(29, 53, 87, 0.45);
 }
 
 /* Someone who has asked for less motion gets the state, not the slide */
@@ -1950,9 +1966,12 @@ kbd {
 
 .list-map {
     height: 380px;
-    margin: 16px 0 8px;
+    margin: 16px 0 0;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    /* Square bottom corners -- the count plaque sits flush underneath
+       with no gap (see .map-counts-plaque.is-under-map), so together
+       they read as one shape rather than two stacked rounded boxes. */
+    border-radius: var(--radius) var(--radius) 0 0;
     background: var(--color-surface-sunken);
     z-index: 0;   /* Keep Leaflet panes under the sticky search bar */
 }
@@ -1979,6 +1998,31 @@ kbd {
 
 .leaflet-popup-content { font-family: var(--font-family-main); font-size: 14px; }
 .leaflet-popup-content a { color: var(--color-navy); }
+
+/* The tile provider's required credit (see addBaseTiles() in app.js),
+   restyled to read as a quiet caption instead of Leaflet's default loud
+   gray pill -- smaller, muted, a faint wash instead of an opaque white
+   bar. The wording itself is untouched; only how it looks changes.
+   Leaflet's own "Leaflet | (flag)" mark that used to sit in front of it
+   is turned off at the source (map.attributionControl.setPrefix(false)
+   in app.js), not hidden here.
+
+   leaflet.min.css loads AFTER this stylesheet in base.html, and its
+   .leaflet-container .leaflet-control-attribution background rule is
+   two classes deep -- a tie against a once-repeated class here still
+   loses on load order. Repeating the class a second time (three deep)
+   clears that, so this wins no matter the load order -- no !important
+   needed. */
+.leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution {
+    padding: 1px 6px;
+    background: rgba(255, 255, 255, 0.55);
+    font-family: var(--font-family-main);
+    font-size: 10px;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+}
+
+.leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution a { color: var(--color-text-muted); }
 
 
 /* ========================================================================
@@ -2168,6 +2212,9 @@ kbd {
     margin-bottom: 14px;
 }
 
+/* Plain count caption, kept for pages that never grew a map above them
+   to sit flush against (e.g. no_pin.html's "N with no pin"). The map
+   view's own count now uses the .map-counts-plaque below instead. */
 .map-counts {
     margin: 0;
     font-size: 14px;
@@ -2176,6 +2223,91 @@ kbd {
 }
 
 .map-counts span { color: var(--color-text); font-weight: var(--font-weight-bold); }
+
+/* The listing-count plaque. Full-width (fills the same container as
+   the map above it) and short on purpose -- a slim navy stat bar, not
+   a headline. .is-under-map squares the top corners so it sits flush
+   against the map with no gap (see .list-map above); without a map
+   (no markers) it falls back to rounded on all four corners. */
+.map-counts-plaque {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 16px 0;
+    padding: 10px 20px;
+    background: var(--color-navy);
+    border-radius: var(--radius);
+}
+
+.map-counts-plaque.is-under-map {
+    margin-top: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.map-counts-number {
+    font-family: var(--font-family-headings);
+    font-weight: 600;
+    font-size: 26.5px;
+    line-height: 1;
+    color: var(--color-gold);
+    /* Playfair Display's default digits are old-style figures -- "9"
+       carries a descender below the baseline, same as body-text
+       numerals. That skews the glyph's bounding box low, so its
+       geometric center never matches where the digits visually look
+       centered no matter how the box itself is positioned (confirmed
+       against a Figma mockup with the two boxes' center handles
+       connected -- they don't align, because the box is lying about
+       where the ink actually sits). lining-nums swaps in the flat,
+       uniform-height digits built for stat displays, tables, and
+       anywhere numerals sit outside running prose -- eliminates the
+       skew at the source instead of eyeballing a transform to fake a
+       centered box around lopsided ink. */
+    font-variant-numeric: lining-nums tabular-nums;
+    /* The size is Annie's eye, not a formula: 28.5px made the digits'
+       ink span the stack exactly (dashed rule down to the tail of the
+       "g" in "along") but read too heavy next to a 10px label, so
+       26.5px is the one that looks right. It leaves the digits inset
+       about 0.7px at the top and 1px at the bottom of that span, which
+       is under the threshold where an edge reads as ragged.
+
+       The shift is measured, though. Box math is no help here (a
+       26.5px box holds under 20px of ink and Playfair doesn't split
+       the leftover evenly), so -3px comes off the rendered pixels --
+       the first and last rows of non-background in each block.
+       Lining figures are uniform height, so it holds for any count. */
+    transform: translateY(-3px);
+}
+
+.map-counts-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+}
+
+.map-counts-divider {
+    display: block;
+    width: 51px;
+    border-top: 1px dashed var(--color-gold);
+    margin-bottom: -3px;
+}
+
+.map-counts-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-cream);
+}
+
+.map-counts-sub {
+    font-size: 7px;
+    color: rgba(245, 238, 221, 0.6);   /* --color-cream at reduced opacity */
+    margin-top: -7px;
+}
 
 .place-head {
     display: flex;
@@ -2313,8 +2445,6 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     color: var(--color-brick);
 }
 
-.filtered-out { color: var(--color-brick); }
-
 
 /* ========================================================================
    Include dropdown
@@ -2361,6 +2491,56 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 /* Name left, count then caret right. The count only renders when
    something is ticked, so an untouched control is just its name. */
 .filter-name { font-weight: var(--font-weight-bold); }
+
+/* The house info-icon, ported field-for-field from the /model-safety
+   reference: a small italic serif "i" in a muted circle, lifted to a
+   true superscript. --sm-muted there maps to --color-text-muted here;
+   everything else (size, border, font, weight, style, line-height) is
+   copied as given, not reinterpreted.
+
+   vertical-align only works because the icon is nested inside
+   .filter-name rather than sitting as a direct child of <summary> --
+   <summary> is display:inline-flex, which blockifies its own direct
+   children (flex items aren't inline-level boxes, so vertical-align on
+   one does nothing); one level deeper, inside .filter-name's own
+   ordinary inline content, the icon is a normal inline-level box again
+   and vertical-align works exactly as the reference expects.
+
+   Hover/focus turns it gold, the same accent every other active control
+   in this dropdown uses -- the one addition on top of the reference,
+   not a deviation from it. Still a <button>, not a span, so it stays
+   keyboard-focusable and never reads as a decorative glyph. This is the
+   pattern to reach for anywhere else in the app a tooltip needs its own
+   dedicated trigger rather than riding on an element that already does
+   something else on click. */
+.info-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 10px;
+    height: 10px;
+    margin-left: 2px;
+    padding: 0;
+    border: 1px solid var(--color-text-muted);
+    border-radius: 50%;
+    background: none;
+    color: var(--color-text-muted);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 8px;
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: super;
+    cursor: help;
+    transition: color .15s ease, border-color .15s ease;
+}
+
+.info-icon:hover,
+.info-icon:focus-visible {
+    color: var(--color-gold);
+    border-color: var(--color-gold);
+}
 
 .filter-count {
     margin-left: auto;
@@ -2435,12 +2615,64 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     padding: 0 4px;
 }
 
+/* On the All tab, Lists/Tags/Other all sit in the scroll area at once.
+   Rather than styling the boundary on the heading, the rule lands on
+   whichever pane comes after another VISIBLE one -- so a single picked
+   tab (only one pane ever unhidden) never grows a stray rule above it,
+   the panes compose correctly no matter how many end up shown, and a
+   pane a search has emptied out (see the .is-hidden rule below) drops
+   out of the chain along with its own divider rather than leaving one
+   standing over nothing. */
+[data-filter-pane]:not([hidden]):not(.is-hidden)
+    ~ [data-filter-pane]:not([hidden]):not(.is-hidden) {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: var(--rule);
+}
+
+/* One per pane, naming the section (Lists / Tags / Preferences).
+   Only shown on the All tab -- see the filter-tabs wiring in app.js --
+   since a single picked tab already says which section this is. */
+.dropdown-section-title {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-navy);
+}
+
 .dropdown-group {
     margin: 10px 0 4px;
     font-size: 11px;
     letter-spacing: .08em;
     text-transform: uppercase;
     color: var(--color-text-muted);
+}
+
+/* Location's own heading sits on a row with the Disable tooltips toggle,
+   the one control in Preferences that isn't Location/Cost/Experience.
+   flex-wrap so a narrow phone drops the toggle to its own line rather
+   than crushing it against the heading. */
+.dropdown-group-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+}
+
+.dropdown-group-row .dropdown-group { margin: 10px 0 4px; }
+
+.tooltip-disable-toggle {
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+}
+.tooltip-disable-toggle .toggle-track { width: 32px; height: 19px; }
+.tooltip-disable-toggle .toggle-thumb { width: 15px; height: 15px; }
+.tooltip-disable-toggle input:checked + .toggle-track .toggle-thumb {
+    transform: translateX(13px);
 }
 
 .dropdown-scroll .shelf-title {
@@ -2482,7 +2714,13 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     font-variant-numeric: tabular-nums;
 }
 
-.dropdown-row.is-hidden { display: none; }
+/* Search hides a row directly, a tag subgroup heading once nothing
+   under it still matches, and a whole pane (section title, dotted
+   divider, and all) once every row inside it is gone -- see
+   hideEmptyHeadings() in app.js. */
+.dropdown-row.is-hidden,
+.dropdown-group.is-hidden,
+[data-filter-pane].is-hidden { display: none; }
 
 .dropdown-actions {
     display: flex;
@@ -2633,10 +2871,12 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .filter-group .chip { min-height: 40px; padding: 8px 16px; }
 
 /* The map deserves room around it, and more height now that it is the
-   main event on this screen */
+   main event on this screen. Bottom margin stays 0 -- [data-mapview]
+   .list-map is more specific than the base .list-map rule, so it's the
+   one that actually decides whether the count plaque sits flush. */
 [data-mapview] .list-map {
     height: 440px;
-    margin: 22px 0 6px;
+    margin: 22px 0 0;
 }
 
 @media (min-width: 700px) {
@@ -2656,8 +2896,6 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 [data-mapview] .place-head { margin-bottom: 6px; }
 [data-mapview] .card-actions { margin-top: 12px; }
 [data-mapview] .badges { margin: 10px 0 12px; }
-
-.app-header { padding-top: calc(16px + var(--safe-top)); padding-bottom: 16px; }
 
 .review-banner { margin: 18px 0 6px; padding: 14px 16px; }
 

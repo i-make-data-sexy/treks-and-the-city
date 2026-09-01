@@ -240,162 +240,304 @@
    Price tier slider
 
    A dual-handle range slider for Google's own $ tier (1 through 4). It
-   lives inside the filter dropdown's Other tab, so it never submits the
-   form itself -- dragging or arrow keys write the chosen bounds into the
-   hidden price fields, and the panel's Apply button is the one submit,
-   same as every other control in the panel.
+   lives inside the filter dropdown's Preferences tab, so it never
+   submits the form itself -- dragging or arrow keys write the chosen
+   bounds into the hidden price fields, and the panel's Apply button is
+   the one submit, same as every other control in the panel.
+
+   There is exactly one price range, but two widgets showing it -- Cost
+   now renders inside both Include's and Exclude's own Preferences pane
+   (see map.html), both reading and writing the same shared hidden
+   min/max inputs. Each widget is wired independently by setupSlider()
+   below, and every widget re-renders itself on the shared price:change /
+   price:reset events, whichever widget actually caused them, so dragging
+   one moves the other's handles too rather than leaving it stale.
    ======================================================================== */
 
 (function () {
     "use strict";
 
-    var slider = document.querySelector("[data-price-slider]");
-    if (!slider) {
+    var sliders = document.querySelectorAll("[data-price-slider]");
+    if (!sliders.length) {
         return;
     }
 
     var form = document.querySelector("[data-search-form]");
-    var track = slider.querySelector(".price-slider-track");
-    var range = slider.querySelector("[data-price-range]");
-    var minHandle = slider.querySelector('[data-handle="min"]');
-    var maxHandle = slider.querySelector('[data-handle="max"]');
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
 
     var STEPS = 4; // $, $$, $$$, $$$$
-    var minValue = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
-    var maxValue = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
-    var activeHandle = null;
 
     /**
-     * Converts a step value (1-4) into a left-offset percentage.
+     * Wires one slider widget to the shared hidden min/max inputs.
+     *
+     * Args:
+     *     slider (Element): One [data-price-slider]
      */
-    function percentFor(value) {
-        return ((value - 1) / (STEPS - 1)) * 100;
-    }
+    function setupSlider(slider) {
+        var track = slider.querySelector(".price-slider-track");
+        var range = slider.querySelector("[data-price-range]");
+        var minHandle = slider.querySelector('[data-handle="min"]');
+        var maxHandle = slider.querySelector('[data-handle="max"]');
 
-    /**
-     * Positions both handles and the highlighted range between them to
-     * match the current minValue/maxValue.
-     */
-    function render() {
-        var minPercent = percentFor(minValue);
-        var maxPercent = percentFor(maxValue);
+        var minValue = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
+        var maxValue = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
+        var activeHandle = null;
 
-        minHandle.style.left = minPercent + "%";
-        maxHandle.style.left = maxPercent + "%";
-        range.style.left = minPercent + "%";
-        range.style.width = (maxPercent - minPercent) + "%";
+        /**
+         * Converts a step value (1-4) into a left-offset percentage.
+         */
+        function percentFor(value) {
+            return ((value - 1) / (STEPS - 1)) * 100;
+        }
 
-        minHandle.setAttribute("aria-valuenow", minValue);
-        maxHandle.setAttribute("aria-valuenow", maxValue);
-    }
+        /**
+         * Positions both handles and the highlighted range between them
+         * to match the current minValue/maxValue.
+         */
+        function render() {
+            var minPercent = percentFor(minValue);
+            var maxPercent = percentFor(maxValue);
 
-    /**
-     * Reads a pointer's x position and snaps it to the nearest of the
-     * four price steps.
-     */
-    function stepFromPointer(clientX) {
-        var rect = track.getBoundingClientRect();
-        var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-        return Math.round(ratio * (STEPS - 1)) + 1;
-    }
+            minHandle.style.left = minPercent + "%";
+            maxHandle.style.left = maxPercent + "%";
+            range.style.left = minPercent + "%";
+            range.style.width = (maxPercent - minPercent) + "%";
 
-    /**
-     * Writes the current values into the hidden fields. The panel's
-     * Apply button does the actual submitting, so moving the slider and
-     * then closing the panel without applying costs nothing.
-     */
-    function commit() {
-        minInput.value = minValue;
-        maxInput.value = maxValue;
+            minHandle.setAttribute("aria-valuenow", minValue);
+            maxHandle.setAttribute("aria-valuenow", maxValue);
+        }
 
-        // The chip row is built from these bounds, and a hidden input
-        // fires no change event of its own, so say so explicitly
-        form.dispatchEvent(new CustomEvent("price:change", {bubbles: true}));
-    }
+        /**
+         * Reads a pointer's x position and snaps it to the nearest of
+         * the four price steps.
+         */
+        function stepFromPointer(clientX) {
+            var rect = track.getBoundingClientRect();
+            var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+            return Math.round(ratio * (STEPS - 1)) + 1;
+        }
 
-    // Removing the price chip clears the bounds; the handles have to
-    // come back to the full range or the panel and the chips disagree
-    form.addEventListener("price:reset", function () {
-        minValue = 1;
-        maxValue = STEPS;
-        render();
-    });
+        /**
+         * Writes the current values into the shared hidden fields. The
+         * panel's Apply button does the actual submitting, so moving the
+         * slider and then closing the panel without applying costs
+         * nothing.
+         */
+        function commit() {
+            minInput.value = minValue;
+            maxInput.value = maxValue;
 
-    function bindHandle(handle, isMin) {
-        handle.addEventListener("pointerdown", function (event) {
-            activeHandle = isMin ? "min" : "max";
+            // The chip row is built from these bounds, and a hidden
+            // input fires no change event of its own, so say so
+            // explicitly. Every widget, this one included, listens for
+            // it below and re-renders from these same fields.
+            form.dispatchEvent(new CustomEvent("price:change", {bubbles: true}));
+        }
 
-            try {
-                handle.setPointerCapture(event.pointerId);
-            } catch (_) {
-                // Some older mobile browsers throw here; the drag still
-                // works without capture, it just tolerates the pointer
-                // leaving the handle a little less gracefully.
-            }
+        // Whichever widget the shared bounds actually changed through,
+        // every widget re-reads them here and redraws, so both stay in
+        // agreement regardless of which one you dragged.
+        form.addEventListener("price:change", function () {
+            var fromMin = parseInt(minInput.value, 10);
+            var fromMax = parseInt(maxInput.value, 10);
 
-            event.preventDefault();
+            minValue = fromMin >= 1 && fromMin <= STEPS ? fromMin : 1;
+            maxValue = fromMax >= 1 && fromMax <= STEPS ? fromMax : STEPS;
+            render();
         });
 
-        handle.addEventListener("keydown", function (event) {
-            var delta = 0;
+        // Removing the price chip clears the bounds; the handles have to
+        // come back to the full range or the panel and the chips disagree
+        form.addEventListener("price:reset", function () {
+            minValue = 1;
+            maxValue = STEPS;
+            render();
+        });
 
-            if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-                delta = -1;
-            } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-                delta = 1;
-            } else {
+        function bindHandle(handle, isMin) {
+            handle.addEventListener("pointerdown", function (event) {
+                activeHandle = isMin ? "min" : "max";
+
+                try {
+                    handle.setPointerCapture(event.pointerId);
+                } catch (_) {
+                    // Some older mobile browsers throw here; the drag
+                    // still works without capture, it just tolerates the
+                    // pointer leaving the handle a little less gracefully.
+                }
+
+                event.preventDefault();
+            });
+
+            handle.addEventListener("keydown", function (event) {
+                var delta = 0;
+
+                if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+                    delta = -1;
+                } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+                    delta = 1;
+                } else {
+                    return;
+                }
+
+                event.preventDefault();
+
+                var next = Math.max(1, Math.min(STEPS, (isMin ? minValue : maxValue) + delta));
+
+                if (isMin) {
+                    minValue = Math.min(next, maxValue);
+                } else {
+                    maxValue = Math.max(next, minValue);
+                }
+
+                render();
+                commit();
+            });
+        }
+
+        bindHandle(minHandle, true);
+        bindHandle(maxHandle, false);
+
+        slider.addEventListener("pointermove", function (event) {
+            if (!activeHandle) {
                 return;
             }
 
-            event.preventDefault();
+            var value = stepFromPointer(event.clientX);
 
-            var next = Math.max(1, Math.min(STEPS, (isMin ? minValue : maxValue) + delta));
-
-            if (isMin) {
-                minValue = Math.min(next, maxValue);
+            if (activeHandle === "min") {
+                minValue = Math.min(value, maxValue);
             } else {
-                maxValue = Math.max(next, minValue);
+                maxValue = Math.max(value, minValue);
             }
 
             render();
+        });
+
+        function releaseHandle() {
+            if (!activeHandle) {
+                return;
+            }
+
+            activeHandle = null;
             commit();
+        }
+
+        slider.addEventListener("pointerup", releaseHandle);
+        slider.addEventListener("pointercancel", releaseHandle);
+
+        render();
+    }
+
+    Array.prototype.forEach.call(sliders, setupSlider);
+}());
+
+
+/* ========================================================================
+   Duplicate controls stay in sync
+
+   Cost's "Include free" toggle renders once inside each of Include's and
+   Exclude's own Preferences pane (see map.html) -- two <input>s sharing
+   one name and value so only one is ever submitted, whichever you
+   ticked. Nothing else keeps two same-named checkboxes visually in
+   agreement on its own (the price slider handles this itself, above),
+   so this does: ticking one copies its checked state onto every other
+   checkbox sharing its exact name AND value.
+
+   Matching on name alone would be wrong -- every tag checkbox shares
+   name="tag" too, just with a different value per tag, and syncing by
+   name alone would tick every tag at once the moment you ticked one.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var form = document.querySelector("[data-search-form]");
+    if (!form) {
+        return;
+    }
+
+    form.addEventListener("change", function (event) {
+        var target = event.target;
+
+        if (target.type !== "checkbox" || !target.name) {
+            return;
+        }
+
+        var siblings = form.querySelectorAll(
+            'input[type="checkbox"][name="' + target.name + '"][value="' + target.value + '"]'
+        );
+
+        if (siblings.length < 2) {
+            return;
+        }
+
+        Array.prototype.forEach.call(siblings, function (input) {
+            if (input !== target) {
+                input.checked = target.checked;
+            }
+        });
+    });
+}());
+
+
+/* ========================================================================
+   Disable tooltips
+
+   A personal preference, not a filter -- like "Only show active
+   options", the checkbox carries no name and never rides in the URL.
+   Two copies exist (Include's Preferences pane and Exclude's, next to
+   each side's own Location heading), both driving and reading the same
+   tooltips-disabled class on <html> and the same localStorage key, so
+   ticking either one ticks both and the choice survives a reload.
+
+   The tooltip engine checks that class at the top of show() (see the
+   Tooltips section above) rather than this section adding or removing
+   listeners, so flipping the switch takes effect on the very next hover
+   with nothing else to coordinate.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var STORAGE_KEY = "tatc-tooltips-disabled";
+    var toggles = document.querySelectorAll("[data-disable-tooltips] input");
+
+    if (!toggles.length) {
+        return;
+    }
+
+    function apply(disabled) {
+        document.documentElement.classList.toggle("tooltips-disabled", disabled);
+        Array.prototype.forEach.call(toggles, function (input) {
+            input.checked = disabled;
         });
     }
 
-    bindHandle(minHandle, true);
-    bindHandle(maxHandle, false);
-
-    slider.addEventListener("pointermove", function (event) {
-        if (!activeHandle) {
-            return;
-        }
-
-        var value = stepFromPointer(event.clientX);
-
-        if (activeHandle === "min") {
-            minValue = Math.min(value, maxValue);
-        } else {
-            maxValue = Math.max(value, minValue);
-        }
-
-        render();
-    });
-
-    function releaseHandle() {
-        if (!activeHandle) {
-            return;
-        }
-
-        activeHandle = null;
-        commit();
+    var stored = null;
+    try {
+        stored = window.localStorage.getItem(STORAGE_KEY);
+    } catch (_) {
+        // Private browsing, or a browser blocking storage entirely -- the
+        // toggle still works for the rest of this visit, it just starts
+        // back at off next time instead of remembering.
     }
 
-    slider.addEventListener("pointerup", releaseHandle);
-    slider.addEventListener("pointercancel", releaseHandle);
+    apply(stored === "1");
 
-    render();
+    Array.prototype.forEach.call(toggles, function (input) {
+        input.addEventListener("change", function () {
+            apply(input.checked);
+
+            try {
+                window.localStorage.setItem(STORAGE_KEY, input.checked ? "1" : "0");
+            } catch (_) {
+                // Same fallback as above -- the preference just won't stick
+                // past this visit.
+            }
+        });
+    });
 }());
 
 
@@ -434,11 +576,19 @@
 /* ========================================================================
    Filter panel tabs
 
-   Lists, Tags, and Other inside each filter dropdown. Pure show/hide --
-   every pane's inputs stay in the form whether visible or not, so
-   switching tabs never loses a choice made on another tab. The
-   type-to-filter box only applies to the Lists and Tags panes (Other has
-   no rows to filter), so it hides itself on that tab.
+   All, Lists, Tags, and Preferences inside each filter dropdown. All is
+   the default and shows every pane at once, sectioned off by the dotted
+   rule between them (.dropdown-section-title, styled in app.css) -- a tab
+   only narrows down from there, so picking one is never required before
+   you can see or search anything. Pure show/hide either way -- every
+   pane's inputs stay in the form whether visible or not, so switching
+   tabs never loses a choice made on another tab. The type-to-filter box
+   scans every row in the panel regardless of which panes are showing
+   (see its own section below), so it already searches across whatever
+   the current tab reveals. It stays visible on the Preferences tab too
+   -- Location's rows are searchable, Cost and Experience aren't, but
+   hiding the box there would also strand a search typed on another tab
+   with no way to see or clear it without switching away first.
 
    Scoped per panel: Include and Exclude both have a full set of tabs
    now, and a document-wide query drove them as if they were one.
@@ -457,24 +607,32 @@
             }
 
             var panes = panel.querySelectorAll("[data-filter-pane]");
-            var search = panel.querySelector("[data-dropdown-search]");
+            var titles = panel.querySelectorAll("[data-section-title]");
 
             Array.prototype.forEach.call(tabs, function (tab) {
                 tab.addEventListener("click", function () {
                     var name = tab.getAttribute("data-filter-tab");
+                    var showAll = name === "all";
 
                     Array.prototype.forEach.call(tabs, function (other) {
                         other.classList.toggle("is-active", other === tab);
                     });
 
                     Array.prototype.forEach.call(panes, function (pane) {
-                        pane.hidden =
-                            pane.getAttribute("data-filter-pane") !== name;
+                        pane.hidden = !showAll
+                            && pane.getAttribute("data-filter-pane") !== name;
                     });
 
-                    if (search) {
-                        search.hidden = name === "other";
-                    }
+                    // The per-pane heading only earns its keep when more
+                    // than one section is on screen at once -- on a single
+                    // picked tab it would just repeat what the tab itself
+                    // already says.
+                    Array.prototype.forEach.call(titles, function (title) {
+                        title.hidden = !showAll;
+                    });
+
+                    // The search box itself stays put on every tab,
+                    // Preferences included -- see the comment above.
                 });
             });
         }
@@ -1163,6 +1321,15 @@
         if (places.length) {
             map = L.map(host, { scrollWheelZoom: false });
 
+            // Drops Leaflet's own "Leaflet | (flag)" mark from the front
+            // of the attribution -- Annie's call, not Leaflet's default;
+            // the tile provider's own required credit (set in
+            // addBaseTiles()) still shows in full. The attributionControl
+            // map option only takes a Boolean (whether to add the control
+            // at all), not an options object, so this has to be set via
+            // setPrefix() on the control Leaflet already created.
+            map.attributionControl.setPrefix(false);
+
             addBaseTiles(map);
 
             var bounds = [];
@@ -1269,10 +1436,9 @@
             // hidden excluded input always has to hold the OPPOSITE of
             // the place's current state (remove when included, restore
             // when excluded), so a bulk action that changes this place
-            // client-side -- "Exclude all shown", a polygon selection --
-            // has to keep the form in sync here, or a stale value would
-            // submit the wrong direction the next time this card's icon
-            // is clicked.
+            // client-side -- a polygon selection, say -- has to keep the
+            // form in sync here, or a stale value would submit the wrong
+            // direction the next time this card's icon is clicked.
             var form = card.querySelector("[data-toggle-place]");
             if (form) {
                 var excludedInput = form.querySelector('input[name="excluded"]');
@@ -1337,9 +1503,21 @@
         var out = view.querySelectorAll(".place-card.is-out").length;
         var showing = total - out;
 
+        // The count plaque splits the number and the "Listing(s)" word
+        // into separate elements (see .map-counts-plaque in map.html),
+        // so both need updating here rather than one shared text node.
         var showingEl = view.querySelector("[data-showing-count]");
         if (showingEl) {
-            showingEl.textContent = showing + " listing" + (showing === 1 ? "" : "s");
+            // Pinned to en-US rather than the browser's locale so this
+            // can't disagree with the comma the server rendered (some
+            // locales group with periods), or with the "5,000" in the
+            // cap notice.
+            showingEl.textContent = showing.toLocaleString("en-US");
+            var plaque = showingEl.closest(".map-counts-plaque");
+            var labelEl = plaque && plaque.querySelector(".map-counts-label");
+            if (labelEl) {
+                labelEl.textContent = showing === 1 ? "Listing" : "Listings";
+            }
         }
     }
 
@@ -1423,18 +1601,16 @@
         });
     }
 
-    // Undo selection's other half: puts back every place matching the
-    // filters in the URL right now, regardless of whether this page
-    // ever loaded a marker or card for it -- a removed place has
-    // neither by default, so save() (which only ever touches ids the
-    // client already knows about) can't reach it. This asks the server
-    // instead, then reloads, since the places it restores may be
-    // entirely new to this page and there's nothing in the DOM to patch
-    // them into.
-    // Shared by the Undo selection button below the map and the map's
-    // own Clear selection button (once it's showing that, i.e. once a
-    // polygon-select decision has landed) -- one restore-everything-
-    // matching-filters call, reused rather than rebuilt per caller.
+    // Puts back every place matching the filters in the URL right now,
+    // regardless of whether this page ever loaded a marker or card for
+    // it -- a removed place has neither by default, so save() (which
+    // only ever touches ids the client already knows about) can't reach
+    // it. This asks the server instead, then reloads, since the places
+    // it restores may be entirely new to this page and there's nothing
+    // in the DOM to patch them into.
+    // The map's own Clear selection button calls this once it's showing
+    // that (i.e. once a polygon-select decision has landed), undoing
+    // whatever Exclude/Include selected just did.
     function restoreFiltered(button) {
         console.log("[map] restoreFiltered() called -- restoring everything"
             + " matching the current filters:", window.location.search);
@@ -1908,10 +2084,10 @@
                     if (decided) {
                         // "Clear selection" here means undo what
                         // Exclude/Include just did to the database, not
-                        // just reset the drawing UI -- the exact same
-                        // restore-everything-matching-filters call the
-                        // Undo selection button below the map already
-                        // does correctly, reused rather than rebuilt.
+                        // just reset the drawing UI -- see
+                        // restoreFiltered() above for why that has to be
+                        // a real server round trip rather than a client-
+                        // side patch.
                         console.log("[map] Clear selection clicked after a"
                             + " decision -- restoring via restoreFiltered()");
                         restoreFiltered(toggleButton);
@@ -2021,28 +2197,12 @@
             return;
         }
 
-        var bulk = event.target.closest("[data-bulk]");
-        if (bulk) {
-            var excluded = bulk.getAttribute("data-bulk") === "1";
-
-            if (!excluded) {
-                // Undo selection needs to reach places this page never
-                // sent a marker for at all -- a removed place has none,
-                // by design (see Polygon select) -- so it can't be
-                // answered from markers the way Exclude all shown can.
-                // It's a real question against the database instead.
-                restoreFiltered(bulk);
-                return;
-            }
-
-            // Exclude all shown: every pin currently on the map is, by
-            // definition, currently included, so this only ever needs
-            // to reach what's already loaded.
-            var ids = Object.keys(markers).map(function (id) {
-                return parseInt(id, 10);
-            });
-            save(ids, excluded);
-        }
+        // The "Undo selection" / "Exclude all shown" buttons below the
+        // map that used to live here are gone -- Select area's own
+        // toggle button covers the same "undo what I just did" ground
+        // (see restoreFiltered() and its "Clear selection" caller
+        // above), and a broad "exclude everything currently showing"
+        // action with no confirm step was too easy to hit by accident.
     });
 }());
 
@@ -2076,6 +2236,11 @@
     // never hijacks into a zoom; a click hands the wheel to the map,
     // matching the collection map's behavior
     var map = L.map(host, { scrollWheelZoom: false }).setView([lat, lng], 15);
+
+    // Drops Leaflet's "Leaflet | (flag)" prefix, same as the collection
+    // map -- see the comment there for why this needs setPrefix() rather
+    // than a map option.
+    map.attributionControl.setPrefix(false);
 
     addBaseTiles(map);
 
@@ -2172,6 +2337,14 @@
 
 
     function show(target) {
+        // The Disable tooltips toggle (see its own section further down)
+        // sets this on <html>. Checked here, once, rather than each
+        // trigger unwiring itself, so flipping the switch takes effect
+        // on the very next hover with nothing else to coordinate.
+        if (document.documentElement.classList.contains("tooltips-disabled")) {
+            return;
+        }
+
         var text = target.getAttribute("data-tip");
 
         if (!text) {
@@ -2267,6 +2440,33 @@
 
 
 /* ========================================================================
+   An info-icon inside a <summary> doesn't toggle it
+
+   Include and Exclude's .info-icon (see app.css) sits inside their own
+   <summary>, which is already a click target -- clicking anywhere in a
+   summary, including its descendants, is what opens or closes the
+   <details> by default. Without this, tapping the icon to read its
+   tooltip would also fire that open/close, the two purposes fighting
+   over the same click. preventDefault() on the click, before the
+   browser gets to its own default handling, is what stops the toggle;
+   the icon still gets its hover/focus tooltip exactly as before, since
+   nothing here touches mouseover or focusin.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    document.addEventListener("click", function (event) {
+        var icon = event.target.closest(".info-icon");
+
+        if (icon && icon.closest("summary")) {
+            event.preventDefault();
+        }
+    });
+}());
+
+
+/* ========================================================================
    The Include and Exclude dropdowns
 
    Filters the options as you type, so finding one of 82 lists does not
@@ -2323,6 +2523,71 @@
     });
 
     /**
+     * Hides whatever a search has emptied out, so typing "exercise"
+     * drops "What it is" along with the rows under it rather than
+     * leaving a label sitting over empty space -- and on the All tab,
+     * drops the whole Lists section (heading, dotted rule and all)
+     * rather than leaving a stray divider above nothing.
+     *
+     * Covers two levels: a tag subgroup, whose rows run until the next
+     * [data-group]; and a whole [data-filter-pane], which is emptied
+     * the moment every .dropdown-row inside it is hidden. Hiding the
+     * pane itself (not just its [data-section-title]) is what pulls
+     * the sibling divider rule with it -- see the [data-filter-pane]
+     * sibling-combinator rule in app.css.
+     *
+     * A pane with no rows at all has nothing for the search to empty, so
+     * it is left alone either way. A pane that MIXES rows with other
+     * kinds of controls -- Preferences, where Location's rows sit
+     * alongside the Cost slider and Experience's toggles -- is also left
+     * alone at the whole-pane level: collapsing the entire pane because a
+     * search happened to empty out Location would wrongly take Cost and
+     * Experience down with it. Location's own [data-group] heading still
+     * collapses correctly on its own, from the loop above.
+     *
+     * Args:
+     *     dropdown (Element): The <details> the search box lives in
+     */
+    function hideEmptyHeadings(dropdown) {
+        Array.prototype.forEach.call(
+            dropdown.querySelectorAll("[data-group]"),
+            function (heading) {
+                var node = heading.nextElementSibling;
+                var any = false;
+
+                while (node && !node.hasAttribute("data-group")) {
+                    if (node.classList.contains("dropdown-row")
+                            && !node.classList.contains("is-hidden")) {
+                        any = true;
+                        break;
+                    }
+                    node = node.nextElementSibling;
+                }
+
+                heading.classList.toggle("is-hidden", !any);
+            }
+        );
+
+        Array.prototype.forEach.call(
+            dropdown.querySelectorAll("[data-filter-pane]"),
+            function (pane) {
+                var rows = pane.querySelectorAll(".dropdown-row");
+
+                if (!rows.length
+                        || pane.querySelector(".toggle-switch, .price-filter")) {
+                    return;
+                }
+
+                var any = Array.prototype.some.call(rows, function (row) {
+                    return !row.classList.contains("is-hidden");
+                });
+
+                pane.classList.toggle("is-hidden", !any);
+            }
+        );
+    }
+
+    /**
      * Wires one dropdown's type-to-filter box, when it has one.
      *
      * Args:
@@ -2347,6 +2612,8 @@
                         && label.indexOf(needle) === -1
                 );
             });
+
+            hideEmptyHeadings(dropdown);
         });
 
         // Typing should not be swallowed by the summary's toggle handling
@@ -2649,13 +2916,51 @@ function addBaseTiles(map) {
         }, TICK_DELAY);
     });
 
+    /**
+     * Strips ?open= from the address bar once this one reload has used
+     * it, so "come back to the panel you were just working in" only
+     * survives the ONE reload right after a tick -- not every hard
+     * refresh, or listing removal, from then on.
+     *
+     * Nothing else ever clears ?open=, so left alone it sits in the URL
+     * indefinitely: a hard refresh hours later still reopens whichever
+     * panel you last ticked something in, and removing a listing lands
+     * you right back on it too, since that form's own "next" field was
+     * baked in from this exact (still ?open=out-carrying) URL when the
+     * server rendered the page. Both looked like random bugs; both were
+     * this one param never expiring.
+     */
+    function cleanReopenParam() {
+        var url = new URL(window.location.href);
+
+        if (!url.searchParams.has("open")) {
+            return;
+        }
+
+        url.searchParams.delete("open");
+        window.history.replaceState(null, "", url);
+
+        // Every "Remove this place for good" form on the page baked in
+        // the pre-cleanup URL, ?open= included, as its own hidden next
+        // field when the server rendered this page -- update them to
+        // match, or a removal minutes from now would still redirect back
+        // to the stale, Exclude-reopening version.
+        var cleanNext = url.pathname + url.search;
+        Array.prototype.forEach.call(
+            document.querySelectorAll('input[name="next"]'),
+            function (input) { input.value = cleanNext; }
+        );
+    }
+
     // Waits for load rather than restoring straight away: scrollTop
     // silently clamps to 0 on an element whose content has not been laid
     // out yet, and the reopened panel has not been at this point.
     if (document.readyState === "complete") {
         restoreScroll();
+        cleanReopenParam();
     } else {
         window.addEventListener("load", restoreScroll);
+        window.addEventListener("load", cleanReopenParam);
     }
 }());
 

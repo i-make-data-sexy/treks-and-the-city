@@ -15,7 +15,7 @@ const SHELL_ASSETS = [
     "/static/css/variables.css",
     "/static/css/app.css",
     "/static/js/app.js",
-    "/static/img/logo-v3.png",
+    "/static/img/logo-v4.png",
     "/manifest.webmanifest"
 ];
 

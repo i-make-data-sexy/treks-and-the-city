@@ -170,16 +170,19 @@
       "color": "amber",
       "tags": [
         {
-          "name": "nyc"
+          "name": "all of nyc",
+          "slug": "nyc"
         },
         {
-          "name": "manhattan",
+          "name": "only manhattan",
+          "slug": "manhattan",
           "implies": [
             "nyc"
           ]
         },
         {
-          "name": "outside manhattan",
+          "name": "nyc -manhattan",
+          "slug": "outside-manhattan",
           "implies": [
             "nyc"
           ]

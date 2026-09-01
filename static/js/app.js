@@ -1255,9 +1255,11 @@
                                  // drag instead of a click
     var SAMPLE_MIN_DIST = 10;   // spacing between freehand-sampled
                                  // vertices
-    var GOLD = "#E9A23B";       // --color-gold; the shape's own line,
-                                 // distinct from the navy/grey in-or-out
-                                 // colour the pins themselves carry
+    var GOLD = "#E9A23B";       // --color-gold; the polygon shape's own
+                                 // line, and the SELECTED pin's fill
+                                 // (see styleFor below) -- the one
+                                 // accent against the navy/grey
+                                 // in-or-out colour the rest carry
 
     var drawing = false;
     var vertices = [];
@@ -1281,12 +1283,16 @@
          Drawing
        ================================================ */
 
+    // The selected pin (its modal is open, or Show on map just walked
+    // here) is the same pin as every other, just gold and 3px larger,
+    // so it stands out against the sea of navy without reading as a
+    // different kind of mark (Annie's call, 2026-08-31).
     function styleFor(excluded, focused) {
         return {
-            radius: focused ? 11 : 7,
-            weight: focused ? 3 : 2,
-            color: excluded ? OUT_COLOR : IN_COLOR,
-            fillColor: excluded ? OUT_COLOR : IN_COLOR,
+            radius: focused ? 10 : 7,
+            weight: 2,
+            color: focused ? GOLD : (excluded ? OUT_COLOR : IN_COLOR),
+            fillColor: focused ? GOLD : (excluded ? OUT_COLOR : IN_COLOR),
             fillOpacity: excluded ? 0.25 : 0.65
         };
     }
@@ -1398,12 +1404,46 @@
         ? modalOverlay.querySelector("[data-modal-body]")
         : null;
 
+    // Whichever pin's modal is open right now, so its gold selected
+    // style can be put back to plain navy when the modal closes
+    var selectedEntry = null;
+
+    function markSelected(placeId) {
+        var entry = markers[placeId];
+
+        if (selectedEntry && selectedEntry !== entry) {
+            selectedEntry.marker.setStyle(
+                styleFor(selectedEntry.excluded, false)
+            );
+        }
+
+        selectedEntry = entry || null;
+
+        if (entry) {
+            entry.marker.setStyle(styleFor(entry.excluded, true));
+        }
+    }
+
+    function clearSelected() {
+        if (selectedEntry) {
+            selectedEntry.marker.setStyle(
+                styleFor(selectedEntry.excluded, false)
+            );
+            selectedEntry = null;
+        }
+    }
+
     function openCardModal(placeId) {
         var card = document.getElementById("place-" + placeId);
 
         if (!modalOverlay || !modalBody || !card) {
             return;
         }
+
+        // The selected listing's pin goes gold for as long as its
+        // modal is up, so closing it leaves no doubt which dot you
+        // were just reading about
+        markSelected(placeId);
 
         var clone = card.cloneNode(true);
         clone.removeAttribute("id");
@@ -1420,6 +1460,7 @@
         if (!modalOverlay || modalOverlay.hidden) {
             return;
         }
+        clearSelected();
         modalOverlay.hidden = true;
         modalBody.innerHTML = "";
         document.body.classList.remove("has-modal");

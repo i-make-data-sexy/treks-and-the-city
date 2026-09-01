@@ -500,7 +500,15 @@
                       data-confirm-ok-label="Remove"
                       {% endif %}>
                     <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
-                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    {# request.full_path is path-plus-query with no
+                       SCRIPT_NAME -- correct locally, but on staging/prod
+                       (mounted under an app prefix) it lands you on
+                       "/?all=1" instead of "/tools/treks-and-the-city/?all=1"
+                       once exclude_place() redirects to it. Prepending
+                       request.script_root (empty locally, the app's own
+                       prefix on staging/prod) is what keeps the redirect
+                       inside the app. #}
+                    <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
                     <button type="submit" class="icon-btn icon-remove"
                             aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}"
                             data-tip="{{ 'Put this place back' if place.excluded

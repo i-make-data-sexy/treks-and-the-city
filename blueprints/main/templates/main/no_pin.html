@@ -38,7 +38,9 @@
                       data-confirm-ok-label="Remove"
                       {% endif %}>
                     <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
-                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    {# script_root prefix: see the matching comment in
+                       map.html for why this can't be bare request.full_path. #}
+                    <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
                     <button type="submit" class="icon-btn icon-remove"
                             aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}"
                             data-tip="{{ 'Put this place back' if place.excluded

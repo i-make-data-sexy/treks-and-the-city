@@ -2232,7 +2232,7 @@ kbd {
 .map-counts-plaque {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 5px;
     width: 100%;
     box-sizing: border-box;
     margin: 16px 0;
@@ -2249,7 +2249,7 @@ kbd {
 .map-counts-number {
     font-family: var(--font-family-headings);
     font-weight: 600;
-    font-size: 26px;
+    font-size: 28.5px;
     line-height: 1;
     color: var(--color-gold);
     /* Playfair Display's default digits are old-style figures -- "9"
@@ -2265,14 +2265,16 @@ kbd {
        skew at the source instead of eyeballing a transform to fake a
        centered box around lopsided ink. */
     font-variant-numeric: lining-nums tabular-nums;
-    /* With Annie's 10px label and 7px sub, the digits and the meta
-       stack now stand the same height (19.5px vs 20px of actual ink),
-       so they read as a matched pair. The last 1.5px is the slack
-       Playfair leaves above its caps inside the line box, which no
-       amount of box centering can see -- measured off the rendered
-       pixels (ink top/bottom of each block), not eyeballed. Lining
-       digits are uniform height, so this holds for any count. */
-    transform: translateY(-1.5px);
+    /* Sized and shifted so the digits' ink spans exactly the stack's
+       ink, top edge to bottom edge: the dashed rule down to the tail
+       of the "g" in "along". Both numbers come off the rendered
+       pixels -- the first and last rows of non-background in each
+       block -- rather than the boxes, which can't be trusted here (a
+       28.5px box holds 21px of ink, and Playfair doesn't split the
+       leftover evenly). At this pairing the ink measures 21.00px
+       against a 21.00px stack, with 0.00px left at both edges.
+       Lining figures are uniform height, so it holds for any count. */
+    transform: translateY(-3px);
 }
 
 .map-counts-meta {

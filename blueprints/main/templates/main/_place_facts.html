@@ -26,4 +26,13 @@
     {% if google.status_label %}
     <span class="badge fact status-fact is-closed">{{ google.status_label }}</span>
     {% endif %}
+
+    {# Set only on the home/map screen when "near me" is on -- see
+       sort_by_distance() in services/mapview.py. `is defined` guards
+       every other surface this partial renders on (the search screen,
+       the standalone listing page), where the key was never set at
+       all rather than set to None. #}
+    {% if place.distance_mi is defined and place.distance_mi is not none %}
+    <span class="badge fact">{{ place.distance_mi }} mi</span>
+    {% endif %}
 </div>

@@ -55,6 +55,25 @@
             <button class="search-button" type="submit">Go</button>
         </div>
 
+        {# Sorts the card gallery by distance from wherever the device
+           says you are right now -- see the Near me section of app.js
+           for the geolocation prompt and services/mapview.sort_by_distance
+           for the ordering. Sits under the search row rather than
+           inside it, so it's a deliberate tap on its own row, not a
+           fourth control crowded into an already-tight field on a
+           phone. Turning it back off is done from the chip in the well
+           below, same as any other filter. #}
+        <div class="near-me-row">
+            <button type="button" class="near-me-btn {{ 'is-active' if near_value else '' }}"
+                    data-near-me-btn
+                    data-tip="Uses your device's location to sort the cards below with the closest ones first.">
+                {% include "main/_pin_icon.html" %}
+                <span>Near me</span>
+            </button>
+            <input type="hidden" name="near" value="{{ near_value }}"
+                   {% if near_value %}data-chip-label="near me" data-chip-kind="other"{% endif %}>
+        </div>
+
         {% if bad_pattern %}
         <p class="search-error" role="alert">That is not a finished regular
            expression yet, so nothing was searched.</p>
@@ -94,6 +113,7 @@
         {% set mp = {'q': query or none,
                      'source': selected_sources or none,
                      'location': selected_locations or none,
+                     'near': near_value or none,
                      'media': '1' if has_media else none,
                      'visited': '1' if visited else none,
                      'unvisited': '1' if unvisited else none,

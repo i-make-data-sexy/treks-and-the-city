@@ -256,6 +256,51 @@ a {
 .search-button:hover { filter: brightness(1.08); }
 .search-button:active { transform: scale(0.97); }
 
+.near-me-row { margin-top: 10px; }
+
+/* A pill under the search row rather than a fourth control crowded into
+   it -- on mobile, the primary way this gets used, a stray tap in the
+   search field shouldn't also fire a location prompt. 44px tall for
+   the same thumb-target reason .search-button is. Outlined at rest,
+   filled navy once a location has actually been captured -- the same
+   is-active treatment .search-mode gives a checked switch. */
+.near-me-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.near-me-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+.near-me-btn:hover { background: var(--color-surface-sunken); }
+
+.near-me-btn.is-active {
+    background: var(--color-navy);
+    border-color: var(--color-navy);
+    color: #fff;
+}
+
+/* Between the tap and the browser's permission prompt or a slow GPS
+   fix -- disabled so a second tap can't fire a second request while
+   the first is still pending. */
+.near-me-btn.is-locating { opacity: .6; cursor: wait; }
+
+.near-me-btn:focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+}
+
 
 /* ================================================
      Filter chips

@@ -486,6 +486,15 @@ def render_map():
     tag_slugs = slug_params("tag")
     source_slugs = slug_params("source")
     location_slugs = slug_params("location")
+
+    # "Near me" -- the device's own coordinates, written into the form
+    # by app.js after a geolocation prompt (see the Near me section
+    # there). Garbage or unparseable input is treated as absent rather
+    # than passed through, so a hand-edited URL can't leave the "near
+    # me" chip showing with nothing actually sorted.
+    near = mapview.parse_near(request.args.get("near"))
+    near_value = request.args.get("near") if near else ""
+
     query = (request.args.get("q") or "").strip() or None
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the
@@ -616,6 +625,12 @@ def render_map():
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
 
+    # Nearest first when "near me" is on. A sort, not a filter -- it
+    # never drops a place, it just puts the closest ones at the top of
+    # the card gallery and tags each with how far away it is.
+    if near:
+        places = mapview.sort_by_distance(places, *near)
+
     # Why this place answered that search, ready for the card to fold away
     for place in places:
         place["match_preview"] = mapview.match_preview(
@@ -628,6 +643,7 @@ def render_map():
         exclusions=mapview.EXCLUSIONS,
         locations=mapview.LOCATIONS,
         selected_locations=location_slugs,
+        near_value=near_value,
         removed_count=mapview.removed_count(conn),
         available=mapview.available_filters(conn, exclude, query, only_ids),
         selected_exclusions=exclude,

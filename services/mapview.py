@@ -8,7 +8,11 @@ in Phoenix sitting on a New York list is obvious as a pin and invisible as
 a row of text.
 """
 
+import math
 import re
+
+# Earth's mean radius in miles, for the haversine distance "Near me" uses.
+EARTH_RADIUS_MI = 3958.8
 
 
 # The Exclude side of the Location section. All four read coordinates or
@@ -343,6 +347,98 @@ def apply_exclusions(places, exclude_slugs):
         kept.append(place)
 
     return kept
+
+
+# ========================================================================
+#   Near me
+# ========================================================================
+
+def parse_near(raw):
+    """
+    Reads the "near" query param into a (lat, lng) pair.
+
+    The value is one comma-joined string ("40.712800,-74.006000") rather
+    than two separate params, so turning it off from the chip well (see
+    the Live filter chips section of app.js) is removing one hidden
+    input instead of keeping a pair in sync.
+
+    Args:
+        raw (str): The raw "near" query value, or None
+
+    Returns:
+        tuple: (lat, lng) as floats, or None when raw is missing or
+            does not parse to a real coordinate pair
+    """
+    if not raw or "," not in raw:
+        return None
+
+    lat_str, _, lng_str = raw.partition(",")
+
+    try:
+        lat, lng = float(lat_str), float(lng_str)
+    except ValueError:
+        return None
+
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return None
+
+    return lat, lng
+
+
+def _distance_miles(lat1, lng1, lat2, lng2):
+    """
+    The great-circle distance between two coordinates, in miles.
+
+    Args:
+        lat1, lng1 (float): The first point
+        lat2, lng2 (float): The second point
+
+    Returns:
+        float: The distance in miles
+    """
+    lat1_r, lng1_r, lat2_r, lng2_r = (
+        math.radians(v) for v in (lat1, lng1, lat2, lng2)
+    )
+    d_lat = lat2_r - lat1_r
+    d_lng = lng2_r - lng1_r
+
+    a = (math.sin(d_lat / 2) ** 2
+         + math.cos(lat1_r) * math.cos(lat2_r) * math.sin(d_lng / 2) ** 2)
+
+    return EARTH_RADIUS_MI * 2 * math.asin(math.sqrt(a))
+
+
+def sort_by_distance(places, lat, lng):
+    """
+    Orders places by distance from a point, nearest first.
+
+    Every place gets a distance_mi field, rounded to one decimal, so the
+    card can show it. A place with no confirmed location can't be
+    measured -- it keeps distance_mi as None and sorts to the end,
+    the same "not knowing isn't the same as being out of range"
+    treatment the rest of this module gives an unplaced pin, rather
+    than dropping it from the list.
+
+    Args:
+        places (list): Output of the place query
+        lat, lng (float): Where "near" is measured from
+
+    Returns:
+        list: The same places, sorted nearest first
+    """
+    for place in places:
+        if place.get("lat") is None or place.get("lng") is None:
+            place["distance_mi"] = None
+        else:
+            place["distance_mi"] = round(
+                _distance_miles(lat, lng, place["lat"], place["lng"]), 1
+            )
+
+    return sorted(
+        places,
+        key=lambda p: p["distance_mi"] if p["distance_mi"] is not None
+             else float("inf")
+    )
 
 
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,

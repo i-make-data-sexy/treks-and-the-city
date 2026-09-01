@@ -49,83 +49,99 @@
             window.location.reload();
         });
     }
+}());
 
 
-    /* ================================================
-         Near me needs coordinates before submit
-       ================================================ */
+/* ========================================================================
+   Near me
+
+   Asks the browser for the device's own coordinates and writes them
+   into a hidden `near` field as "lat,lng" (see mapview.parse_near on
+   the server), then applies through the same debounced-apply path
+   every other filter uses (see "Applying a filter" further down) so it
+   composes with whatever else is already ticked instead of navigating
+   on its own. Turning it back off is done from the chip well like any
+   other filter -- data-chip-label below is what earns it a chip.
+
+   A plain click handler, not a form "submit" listener: Go and Apply
+   don't fire a native submit at all any more (see "Submitting the
+   filter form ourselves"), so a submit listener here would never run.
+   ======================================================================== */
+
+(function () {
+    "use strict";
 
     var form = document.querySelector("[data-search-form]");
+    var button = document.querySelector("[data-near-me-btn]");
 
-    /**
-     * Intercepts the search form's submit when the "near me" toggle in
-     * the filter panel is on but no coordinates have been captured yet,
-     * asks the browser for a position, then resubmits with it filled in.
-     * Every other submit passes straight through.
-     *
-     * Currently dead: no template renders [data-near-checkbox] or
-     * input[name="lat"] any more (map.html dropped them), so `near` and
-     * `lat` are always null and this never intercepts anything. If "near
-     * me" comes back, note that Go/Apply no longer fire a native submit
-     * event at all (see "Submitting the filter form ourselves" further
-     * down) -- this would need to move onto that click handler instead
-     * of a form "submit" listener to ever run again.
-     */
-    function bindNearMe() {
-        if (!form) {
-            return;
-        }
-
-        form.addEventListener("submit", function (event) {
-            var near = form.querySelector("[data-near-checkbox]");
-            var lat = form.querySelector('input[name="lat"]');
-
-            if (near && near.checked && lat && !lat.value) {
-                event.preventDefault();
-                requestLocation(function () {
-                    form.submit();
-                });
-            }
-        });
+    if (!form || !button) {
+        return;
     }
 
-
-    /* ================================================
-         Geolocation
-       ================================================ */
-
     /**
-     * Asks the browser for the current position and writes it into the
-     * form's hidden lat and lng fields before running the callback.
+     * The hidden `near` field, recreated if the chip well removed it.
+     *
+     * A chip's generic clear() deletes a non-checkbox input from the
+     * DOM outright rather than blanking it (see "Live filter chips"),
+     * so a second tap on Near me has to be able to bring the field
+     * back rather than assume it's still there.
      */
-    function requestLocation(done) {
+    function nearField() {
+        var input = form.querySelector('input[name="near"]');
+
+        if (!input) {
+            input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "near";
+            form.appendChild(input);
+        }
+
+        return input;
+    }
+
+    button.addEventListener("click", function () {
         if (!navigator.geolocation) {
-            done();
+            window.alert("This browser can't share your location.");
             return;
         }
+
+        button.disabled = true;
+        button.classList.add("is-locating");
 
         navigator.geolocation.getCurrentPosition(
             function (position) {
-                var lat = form.querySelector('input[name="lat"]');
-                var lng = form.querySelector('input[name="lng"]');
+                var field = nearField();
 
-                if (lat && lng) {
-                    lat.value = position.coords.latitude.toFixed(6);
-                    lng.value = position.coords.longitude.toFixed(6);
-                }
+                field.value = position.coords.latitude.toFixed(6)
+                    + "," + position.coords.longitude.toFixed(6);
+                field.setAttribute("data-chip-label", "near me");
+                field.setAttribute("data-chip-kind", "other");
 
-                done();
+                button.disabled = false;
+                button.classList.remove("is-locating");
+                button.classList.add("is-active");
+
+                // Sets .value directly rather than through user input,
+                // so nothing fires a native change event on its own --
+                // this is what tells the chip well (see Live filter
+                // chips) to redraw right away instead of waiting for
+                // the reload the line below queues up.
+                field.dispatchEvent(new Event("change", {bubbles: true}));
+                form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
             },
             function () {
-                // Denied or unavailable, fall back to the configured home point
-                done();
+                // Denied, unavailable, or timed out -- nothing to sort
+                // by, so say so rather than leaving the button spinning
+                button.disabled = false;
+                button.classList.remove("is-locating");
+                window.alert(
+                    "Couldn't get your location. Check that this site "
+                    + "has permission to see it and try again."
+                );
             },
             { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
         );
-    }
-
-
-    bindNearMe();
+    });
 }());
 
 

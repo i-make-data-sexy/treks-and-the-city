@@ -1001,13 +1001,13 @@ mark {
    can see they sit on different blocks, so the address is on every
    result card, not just review's. */
 .card .card-address {
-    font-size: 13px;
+    font-size: 15px;
     color: var(--color-text-muted);
     margin: 0 0 4px;
 }
 
 .card .note {
-    font-size: 14px;
+    font-size: 16px;
     margin: 0 0 10px;
     color: var(--color-text);
 }
@@ -3658,7 +3658,7 @@ main.wrap { padding-top: 18px; }
 /* Google's own "About" summary, styled like your own note so the two
    read as siblings rather than one looking like an afterthought. */
 .google-description {
-    font-size: 14px;
+    font-size: 16px;
     margin: 0 0 4px;
     color: var(--color-text);
 }
@@ -3731,14 +3731,14 @@ main.wrap { padding-top: 18px; }
 /* Website and phone are plain text/links, not chips -- a URL and a phone
    number are already scannable on their own and don't need a pill. */
 .google-fact {
-    font-size: 14px;
+    font-size: 16px;
     margin: 0 0 4px;
 }
 
 /* Plain rows, no bullet dots -- the fixed-width day column below is all
    the structure the list needs, and browser bullets read dated. */
 .hours-list {
-    font-size: 13px;
+    font-size: 15px;
     color: var(--color-text);
     margin: 0 0 4px;
     padding-left: 0;
@@ -3757,7 +3757,7 @@ main.wrap { padding-top: 18px; }
 }
 
 .amenity-list {
-    font-size: 14px;
+    font-size: 16px;
     color: var(--color-text);
     margin: 0 0 4px;
     padding-left: 0;

@@ -2791,50 +2791,6 @@
 
 
 /* ========================================================================
-   Card gallery reveal
-
-   The map screen's cards live in a two-up gallery that starts folded
-   away -- the map is the way in (a pin opens its card as a modal), and
-   this reveal is for whoever wants to browse the whole set. The cards
-   stay in the DOM while hidden, which is what lets the pin modal clone
-   them and lets a polygon selection's applyState() keep every card in
-   sync whether the gallery is open or not. The review-removed mode
-   renders with the gallery already open (see map.html).
-
-   One-way, not a toggle -- map.html only renders this button while the
-   gallery is folded away, and once open there's no button to fold it
-   back (Annie's call, 2026-09-01). A "Hide cards" state used to live
-   here too, but it didn't actually work whenever the gallery was open
-   for a reason other than ?cards=all (show_removed, near me, Update)
-   -- there was no ?cards=all in the URL for a click to strip, so the
-   reload just landed back on the same open page. Whether the gallery
-   is open lives in the URL either way, not in JS-held state -- this
-   just adds ?cards=all and reloads, the same ?all=1 / show_removed
-   style as the rest of this screen's filters (see the chip-tap handler
-   above). No fetch() involved, so the open gallery survives a refresh,
-   a shared link, or the back button.
-   ======================================================================== */
-
-(function () {
-    "use strict";
-
-    var toggle = document.querySelector("[data-cards-toggle]");
-    var gallery = document.querySelector("[data-card-gallery]");
-
-    if (!toggle || !gallery) {
-        return;
-    }
-
-    toggle.addEventListener("click", function () {
-        var params = new URLSearchParams(window.location.search);
-        params.set("cards", "all");
-
-        window.location.href = window.location.pathname + "?" + params.toString();
-    });
-}());
-
-
-/* ========================================================================
    Listing pin map
 
    The detail page's little map: one place, one pin, no filters. Only

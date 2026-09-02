@@ -520,13 +520,6 @@ def render_map():
     # occasional case, so that is what the toggle is for.
     show_excluded = request.args.get("show_removed") == "1"
 
-    # The card gallery starts folded behind "View all cards" (see
-    # map.html). Whether it opens rides in the URL rather than in JS
-    # state, the same way show_removed does above -- a reload, a share,
-    # or the back button all land on the gallery in the state you left
-    # it, with no fetch() involved.
-    show_all_cards = request.args.get("cards") == "all"
-
     exclude = [e for e in request.args.getlist("exclude") if e]
 
     # Opening the app cold starts you on every list, narrowed only by the
@@ -720,7 +713,6 @@ def render_map():
         use_regex=use_regex,
         bad_pattern=bad_pattern,
         show_excluded=show_excluded,
-        show_all_cards=show_all_cards,
         has_media=has_media,
         unvisited=unvisited,
         visited=visited,

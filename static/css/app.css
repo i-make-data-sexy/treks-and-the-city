@@ -3089,53 +3089,13 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 [data-mapview] .card-actions { margin-top: 12px; }
 
 /* ========================================================================
-   Card gallery reveal
+   Card gallery
 
-   The cards start folded away beneath the map -- a pin opens its card
-   as a modal, so the full list is a browse, not the default. The reveal
-   is a quiet centered link flanked by the house hairline. One-way (see
-   the matching comment in app.js): the markup only renders this at all
-   while the gallery is closed, so the chevron always points the same
-   direction -- no open/closed state of its own to style any more.
+   Renders open on every load, right under the map -- no click-to-reveal
+   gate any more (Annie's call, 2026-09-02; see the matching comment in
+   map.html). A pin still opens its own card as a modal, so this is just
+   the browse-everything view.
    ======================================================================== */
-
-.cards-reveal {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: 100%;
-    background: none;
-    border: none;
-    padding: 4px 0 20px;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: var(--font-weight-bolder);
-    color: var(--color-navy);
-    cursor: pointer;
-}
-
-/* The same hairline the rest of the app rules with, running out to
-   either side so the link reads as a seam in the page rather than a
-   floating button */
-.cards-reveal::before,
-.cards-reveal::after {
-    content: "";
-    flex: 1;
-    border-top: var(--rule);
-}
-
-.cards-reveal:hover,
-.cards-reveal:focus-visible {
-    color: var(--color-navy-tint-20);
-}
-
-/* Gold would be too faint this small, so the chevron wears the one
-   gold shade that holds up at glyph size on a light ground */
-.cards-reveal-chevron {
-    flex: 0 0 auto;
-    color: var(--color-gold-shade-40);
-}
 
 /* Two-up gallery on anything wider than a phone. minmax(0, 1fr) lets a
    long unbroken name shrink its column instead of blowing the grid
@@ -3146,11 +3106,6 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     gap: 14px;
     margin-bottom: 14px;
 }
-
-/* display: grid above would beat the browser's own [hidden] rule (author
-   styles always outrank the UA sheet), leaving the "hidden" gallery in
-   plain sight -- same trap the overlays guard against */
-.card-gallery[hidden] { display: none; }
 
 @media (min-width: 700px) {
     .card-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }

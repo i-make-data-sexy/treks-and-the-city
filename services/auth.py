@@ -12,6 +12,7 @@ call anything in this file.
 import secrets
 import time
 from functools import wraps
+from urllib.parse import urlparse
 
 from flask import current_app, redirect, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -122,6 +123,20 @@ def next_url_for_login():
     """
     Builds the ?next= value that sends login back where a visit was headed.
 
+    A GET is safe to point straight back at (request.path/full_path,
+    prefixed -- see below). A POST is not: after login, the browser
+    follows the redirect with a GET (redirects always downgrade to GET),
+    so pointing next at a POST-only action route -- log_visit, exclude,
+    a tag toggle -- lands on a 405 instead of ever running the action.
+    A logged-out click on Mark visited (or the trash icon on a public
+    card) would log in successfully and then hit that 405, which reads
+    as "logging in did nothing" -- exactly what surfaced this. For a
+    POST, send login back to wherever the form that submitted it lived
+    instead, so the visitor lands on a normal page, logged in, and can
+    just repeat the click that failed the first time. same_origin_path()
+    is the same referrer check _place_detail_back_link() already applies
+    in routes.py for the "back to search results" link.
+
     request.path/full_path are relative to the WSGI application (Werkzeug
     strips SCRIPT_NAME before either is set), which is correct while this
     app runs at "/" locally but wrong on staging/prod, where it's mounted
@@ -137,6 +152,21 @@ def next_url_for_login():
     Returns:
         str: The path (plus query string, if any) to send login back to
     """
+    if request.method != "GET":
+        ref = request.referrer or ""
+        parsed = urlparse(ref)
+        same_origin = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
+        if ref and same_origin:
+            # The referrer is the full URL the browser actually visited,
+            # which already carries the app prefix (it's a real browsing
+            # history entry, not something built from request.path) --
+            # unlike the GET branch below, script_root must NOT be added
+            # again here or the prefix ends up doubled.
+            return parsed.path + (("?" + parsed.query) if parsed.query else "")
+        # url_for() also resolves against the current SCRIPT_NAME on its
+        # own, so this needs no script_root prefix either.
+        return url_for("main.index")
+
     path = request.full_path if request.query_string else request.path
     return request.script_root + path
 

@@ -52,7 +52,10 @@
                     </label>
                 </div>
             </div>
-            <button class="search-button" type="submit">Go</button>
+            <button class="search-button" type="submit">
+                {% include "main/_search_icon.html" %}
+                <span>Go</span>
+            </button>
 
             {# Narrows to the mapview.NEAR_ME_PAGE_SIZE closest places
                (that still meet every other filter) to wherever the

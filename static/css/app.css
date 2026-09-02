@@ -116,7 +116,10 @@ a {
     width: 100%;
     font-family: inherit;
 
-    /* 16px minimum stops iOS Safari zooming the page on focus */
+    /* 16px minimum stops iOS Safari zooming the page on focus. Stays
+       the default for that reason -- the desktop-only override below
+       is what actually shrinks it, since a mouse/trackpad visit has no
+       such zoom to guard against. */
     font-size: 16px;
 
     /* Right padding clears the x plus the three mode switches */
@@ -127,6 +130,12 @@ a {
     color: var(--color-text);
     transition: background-color .15s ease, border-color .15s ease,
                 box-shadow .15s ease;
+}
+
+/* Desktop only -- see the 16px comment above for why phones keep the
+   larger size regardless of how wide their viewport happens to be. */
+@media (min-width: 501px) {
+    .search-input { font-size: 14px; }
 }
 
 .search-input::placeholder { color: var(--color-text-muted); }
@@ -237,7 +246,17 @@ a {
     color: var(--color-text);
 }
 
+/* inline-flex + the icon so Go reads the same way Near me does --
+   glyph, then label -- rather than a bare text button beside an
+   icon-carrying one. min-width matches .near-me-btn's own (see its
+   comment below) so the two sit at the same width regardless of which
+   label is actually longer. */
 .search-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 108px;
     font-family: inherit;
     font-size: 16px;
     font-weight: var(--font-weight-bold);
@@ -250,6 +269,8 @@ a {
     cursor: pointer;
     transition: filter .15s ease, transform .1s ease;
 }
+
+.search-button svg { width: 16px; height: 16px; flex-shrink: 0; }
 
 /* brightness() rather than a second navy, so hover stays inside the
    brand palette instead of introducing a new hex */
@@ -268,13 +289,17 @@ a {
    where the 20% tint sat too close to tell apart at a glance (Annie's
    call, 2026-09-02). Navy text throughout: both tints are lighter than
    full gold, so navy (5.7:1 on full gold, better still on either tint)
-   stays the right choice across the board. */
+   stays the right choice across the board. min-width matches
+   .search-button's own, so Go and Near me read as a matched pair at
+   the same width rather than Near me's icon+longer label naturally
+   outsizing Go's shorter one. */
 .near-me-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
     gap: 6px;
+    min-width: 108px;
     min-height: 44px;
     padding: 8px 16px;
     border: 1px solid var(--color-gold-tint-50);
@@ -2744,6 +2769,18 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     border-color: var(--color-gold);
 }
 
+/* Include and Exclude's own info icons specifically -- scoped to
+   .filter-name rather than a bare .info-icon, since the class is
+   meant to be reused elsewhere (see the comment above) and this is
+   about those two summaries, not every future use of the pattern.
+   Below 500px the "i" reads as one more small thing to tap in an
+   already-tight row; the tip itself still explains Include/Exclude
+   for anyone who taps into the panel, so nothing is actually lost,
+   just this one entry point to it. */
+@media (max-width: 500px) {
+    .filter-name .info-icon { display: none; }
+}
+
 .filter-count {
     margin-left: auto;
     min-width: 22px;
@@ -3686,6 +3723,28 @@ main.wrap { padding-top: 18px; }
     gap: 6px;
     font-weight: var(--font-weight-bold);
 }
+
+/* The note-worthy flag next to the distance chip (see
+   _place_facts.html). Round rather than a pill -- there's no label to
+   give it a pill's width, just the glyph -- but sized and margined to
+   sit in the same row as the text facts around it. Gold, not the
+   neutral badge fill, so it actually draws the eye; navy on gold is
+   the app's one non-negotiable pairing for that fill (see CLAUDE.md). */
+.note-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin: 0 4px 4px 0;
+    border-radius: 50%;
+    background: var(--color-gold);
+    color: var(--color-navy);
+    flex-shrink: 0;
+    cursor: default;
+}
+
+.note-badge svg { width: 13px; height: 13px; }
 
 /* The star row: two identical five-star strings stacked on top of each
    other. The back copy is light gray (the unfilled track); the front

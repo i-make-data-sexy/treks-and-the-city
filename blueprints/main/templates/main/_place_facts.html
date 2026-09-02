@@ -34,5 +34,17 @@
        all rather than set to None. #}
     {% if place.distance_mi is defined and place.distance_mi is not none %}
     <span class="badge fact">{{ place.distance_mi }} mi</span>
+
+    {# A note-worthy flag, right next to the distance it's keyed off of
+       -- browsing a page of nearby places is exactly when "which of
+       these did I leave myself a note about" is worth answering at a
+       glance, without opening each card. Gold rather than the neutral
+       fact chips around it, so it actually draws the eye instead of
+       reading as one more gray pill. #}
+    {% if place.note %}
+    <span class="note-badge" data-tip="View listings with notes, which often signifies something...noteworthy.">
+        {% include "main/_note_icon.html" %}
+    </span>
+    {% endif %}
     {% endif %}
 </div>

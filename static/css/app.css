@@ -4162,6 +4162,46 @@ body { padding-bottom: 48px; }
     .page-heading { padding-top: 20px; padding-bottom: 2px; }
 }
 
+/* Phones specifically -- narrower than the 700px breakpoint above, which
+   still treats the wordmark as a small, height-capped mark next to a
+   wrapped nav row. Below 500px the header has the row to itself anyway,
+   so the wordmark goes the other direction: full width, height along
+   for the ride, rather than staying small and centered in leftover
+   space. */
+@media (max-width: 500px) {
+    /* .brand has no width of its own -- it shrinks to fit the image --
+       so it has to be told to take the row before width: 100% on the
+       image below means anything. */
+    .brand { width: 100%; }
+
+    .brand-logo {
+        width: 100%;
+        max-width: none;
+        height: auto;
+        max-height: none;
+        /* The image is ALSO a flex item (of .brand), and a flex item's
+           default min-width is auto -- its own intrinsic size (620px,
+           from the width attribute in base.html) -- not 0. Without this
+           the image refuses to shrink below that regardless of the
+           width: 100% above, and overflows a phone-width screen. Same
+           fix, same reason, as .brand's own min-width: 0 further down. */
+        min-width: 0;
+    }
+
+    /* Match case / whole word / regex are power-user tools that just
+       eat thumb-reachable width on the smallest screens. Hidden here,
+       not removed -- a checkbox already on (from a wider screen, or a
+       shared ?case=1 link) keeps submitting with the form even while
+       its toggle is out of sight, so nothing about the search itself
+       changes, only whether there's room to reach it by touch. The
+       clear button and the input's own right padding both pull in to
+       match, so hiding the switches reclaims their space instead of
+       leaving a gap where they used to sit. */
+    .search-modes { display: none; }
+    .search-clear { right: 8px; }
+    .search-input { padding-right: 44px; }
+}
+
 
 /* ========================================================================
    Tag filter

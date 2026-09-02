@@ -1,10 +1,12 @@
 """
 Coverage for the "Update" (search this area) narrowing.
 
-mapview.viewport_page() is the map-side twin of the already-shipped
-nearest_page(): instead of anchoring to the device's own location it
-anchors to whatever box the map's own current bounds describe, and
-unlike nearest_page() it also drops anything the box doesn't cover.
+mapview.viewport_matches() is the map-side twin of nearest_matches():
+instead of anchoring to the device's own location it anchors to
+whatever box the map's own current bounds describe, and unlike
+nearest_matches() it also drops anything the box doesn't cover.
+Neither one caps or pages the result any more (Annie's call,
+2026-09-02) -- zooming the map is what controls how much comes back.
 Pure functions over plain dicts, so no app context or database is
 needed to pin them down.
 """
@@ -68,23 +70,23 @@ class WithinBoundsTest(unittest.TestCase):
         self.assertEqual([p["name"] for p in kept], ["Inside"])
 
 
-class ViewportPageTest(unittest.TestCase):
+class ViewportMatchesTest(unittest.TestCase):
     """
-    viewport_page() narrowing, sorting, and paginating together.
+    viewport_matches() narrowing and sorting, with no cap on the result.
     """
 
     def test_sorts_from_the_box_center_and_drops_whats_outside_it(self):
         # A tight box around (40.75, -73.98) -- its own center. "Near
         # the center" sits closer than "still inside, but toward an
         # edge"; "outside the box" is dropped entirely, the one thing
-        # nearest_page() alone would never do.
+        # nearest_matches() alone would never do.
         places = [
             {"name": "Near the center", "lat": 40.751, "lng": -73.981},
             {"name": "Near an edge", "lat": 40.77, "lng": -73.98},
             {"name": "Outside the box", "lat": 41.50, "lng": -73.98},
         ]
 
-        result = mapview.viewport_page(
+        result = mapview.viewport_matches(
             places, (40.70, -74.02, 40.80, -73.94)
         )
 
@@ -94,23 +96,20 @@ class ViewportPageTest(unittest.TestCase):
             ["Near the center", "Near an edge"],
         )
 
-    def test_paginates_at_the_shared_page_size(self):
+    def test_returns_every_match_with_no_cap(self):
+        # Used to page at 10 a time; now the whole set comes back on
+        # the one call, whatever its size.
         places = [
             {"name": "Place %d" % i, "lat": 40.75, "lng": -73.98 + i * 0.001}
             for i in range(15)
         ]
 
-        first = mapview.viewport_page(
-            places, (40.70, -74.02, 40.80, -73.94), page=1
-        )
-        second = mapview.viewport_page(
-            places, (40.70, -74.02, 40.80, -73.94), page=2
+        result = mapview.viewport_matches(
+            places, (40.70, -74.02, 40.80, -73.94)
         )
 
-        self.assertEqual(first["total"], 15)
-        self.assertEqual(first["total_pages"], 2)
-        self.assertEqual(len(first["places"]), mapview.NEAR_ME_PAGE_SIZE)
-        self.assertEqual(len(second["places"]), 5)
+        self.assertEqual(result["total"], 15)
+        self.assertEqual(len(result["places"]), 15)
 
 
 if __name__ == "__main__":

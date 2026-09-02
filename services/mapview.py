@@ -353,12 +353,6 @@ def apply_exclusions(places, exclude_slugs):
 #   Near me
 # ========================================================================
 
-# Cards per page once "near me" narrows to the closest matches -- a fixed
-# number rather than something configurable, since the point is a short,
-# scannable list, not a size knob.
-NEAR_ME_PAGE_SIZE = 10
-
-
 def parse_near(raw):
     """
     Reads the "near" query param into a (lat, lng) pair.
@@ -487,31 +481,32 @@ def sort_by_distance(places, lat, lng):
     )
 
 
-def nearest_page(places, lat, lng, page=1, page_size=NEAR_ME_PAGE_SIZE):
+def nearest_matches(places, lat, lng):
     """
-    Narrows to one page of the closest places to a point.
+    Narrows to every placeable match near a point, closest first.
 
     "Near me" is a filter here, not just a sort -- unlike
     sort_by_distance() above, a place with no confirmed location is
     dropped rather than parked at the end. There's no "closest" to rank
-    it against, and the whole point of this view is a short, confident
-    list of what's actually nearby, so an unplaceable pin has nothing
-    to contribute to it.
+    it against, and the whole point of this view is a confident list of
+    what's actually nearby, so an unplaceable pin has nothing to
+    contribute to it.
+
+    No page size, no cap -- this used to hand back one page of 10 at a
+    time (Closer/Farther paging through the rest), but the map already
+    zooms to fit whatever's returned, so zooming back out yourself is
+    the more direct way to widen what's showing than clicking through
+    pages ever was (Annie's call, 2026-09-02).
 
     Args:
         places (list): Output of the place query, already filtered
         lat, lng (float): Where "near" is measured from
-        page (int): The 1-indexed page to return; out-of-range values
-            clamp into [1, total_pages]
-        page_size (int): Cards per page
 
     Returns:
         dict: {
-            "places": this page's places, nearest first, each carrying
+            "places": every match, nearest first, each carrying
                 distance_mi,
-            "page": the page actually returned, after clamping,
-            "total_pages": how many pages exist (at least 1),
-            "total": how many placeable places matched before paging,
+            "total": how many placeable places matched,
         }
     """
     placeable = [
@@ -520,17 +515,7 @@ def nearest_page(places, lat, lng, page=1, page_size=NEAR_ME_PAGE_SIZE):
     ]
     ranked = sort_by_distance(placeable, lat, lng)
 
-    total = len(ranked)
-    total_pages = max(1, math.ceil(total / page_size))
-    page = min(max(page, 1), total_pages)
-    start = (page - 1) * page_size
-
-    return {
-        "places": ranked[start:start + page_size],
-        "page": page,
-        "total_pages": total_pages,
-        "total": total,
-    }
+    return {"places": ranked, "total": len(ranked)}
 
 
 def within_bounds(places, south, west, north, east):
@@ -547,7 +532,7 @@ def within_bounds(places, south, west, north, east):
         list: The places sitting inside the box. A place with no
             confirmed location can't be judged in or out of a box, so
             it's dropped -- the same "nothing to contribute to a short,
-            confident list" call nearest_page() makes for near me.
+            confident list" call nearest_matches() makes for near me.
     """
     return [
         place for place in places
@@ -556,37 +541,35 @@ def within_bounds(places, south, west, north, east):
     ]
 
 
-def viewport_page(places, bounds, page=1, page_size=NEAR_ME_PAGE_SIZE):
+def viewport_matches(places, bounds):
     """
-    Narrows to one page of the places inside the current map viewport,
-    the ones closest to its own center first.
+    Narrows to every place inside the current map viewport, the ones
+    closest to its own center first.
 
-    The map's own twin of nearest_page() above: near me sorts from
+    The map's own twin of nearest_matches() above: near me sorts from
     wherever the device says you are, this sorts from wherever you have
     just panned or zoomed to -- and unlike near me it drops anything
     outside the box too, fitting the list to the view instead of just
     re-sorting whatever near me would have kept regardless of distance.
+    No cap here either, for the same reason nearest_matches() dropped
+    its own -- zooming the map in or out IS the control now, on
+    whichever of the two is actually driving what's on screen.
 
     Args:
         places (list): Output of the place query, already filtered
         bounds (tuple): (south, west, north, east), as returned by
             parse_viewport()
-        page (int): The 1-indexed page to return; out-of-range values
-            clamp into [1, total_pages]
-        page_size (int): Cards per page
 
     Returns:
-        dict: Same shape as nearest_page() -- "places" (nearest the
-            box's center first, each carrying distance_mi), "page",
-            "total_pages", "total"
+        dict: Same shape as nearest_matches() -- "places" (nearest the
+            box's center first, each carrying distance_mi), "total"
     """
     south, west, north, east = bounds
     inside = within_bounds(places, south, west, north, east)
     center_lat = (south + north) / 2
     center_lng = (west + east) / 2
 
-    return nearest_page(inside, center_lat, center_lng,
-                        page=page, page_size=page_size)
+    return nearest_matches(inside, center_lat, center_lng)
 
 
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,

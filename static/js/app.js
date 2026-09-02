@@ -63,19 +63,21 @@
    on its own. A second tap -- or the chip well, like any other filter
    -- turns it back off; data-chip-label below is what earns it a chip.
 
-   The narrowing to the closest 10, the pagination, and the map's zoom
-   to fit whichever page is showing all happen server-side (see
-   mapview.nearest_page() and render_map()) -- this file's only job is
-   getting the coordinates and handing them off. The one piece that IS
-   client-side is the "You are here" marker, in the map-init section
-   further down.
+   The narrowing to every match and the map's zoom to fit all of them
+   both happen server-side (see mapview.nearest_matches() and
+   render_map()) -- this file's only job is getting the coordinates and
+   handing them off. The one piece that IS client-side is the "You are
+   here" marker, in the map-init section further down. There used to be
+   a fixed page of 10 with Closer/Farther paging through the rest;
+   zooming the map yourself is the more direct way to control how much
+   is showing, so that's gone (Annie's call, 2026-09-02).
 
    A plain click handler, not a form "submit" listener: Go and Apply
    don't fire a native submit at all any more (see "Submitting the
    filter form ourselves"), so a submit listener here would never run.
 
    Near me's map-side twin is Update (see the "Search this area"
-   section further down), which anchors the same closest-page view to
+   section further down), which anchors the same closest-first sort to
    the map's own current bounds instead of the device's location. The
    two are alternate ways to answer the same question, so turning one
    on drops the other rather than leaving the server to guess which
@@ -1960,13 +1962,13 @@
          (see updateResetVisibility()).
 
          Unlike Near me this reads no device location at all -- it
-         narrows to whatever's inside the map's own current bounds,
-         sorted from the bounds' own center outward, the same
-         closest-10-at-a-time paging Near me already gives (see
-         mapview.viewport_page() on the server, the map-side twin of
-         nearest_page()). Tapping it applies through the same
-         debounced path every other filter uses (see "Applying a
-         filter" further down), same as Near me.
+         narrows to everything inside the map's own current bounds,
+         sorted from the bounds' own center outward (see
+         mapview.viewport_matches() on the server, the map-side twin
+         of nearest_matches()). No cap on how many that is; zooming the
+         map before tapping this is what controls it. Tapping it
+         applies through the same debounced path every other filter
+         uses (see "Applying a filter" further down), same as Near me.
        ================================================ */
 
     function searchThisArea() {
@@ -2039,9 +2041,9 @@
 
                 button.type = "button";
                 button.setAttribute("data-tip",
-                    "Narrows the list to the 10 places closest to the "
-                    + "center of what's on screen right now, and pages "
-                    + "outward from there.");
+                    "Narrows the list to everything on screen right "
+                    + "now, closest to the center first. Zoom in or "
+                    + "out first to control how much that is.");
                 button.innerHTML = UPDATE_ICON + "<span>Update</span>";
 
                 // Starts put away, same reasoning as Reset view: the

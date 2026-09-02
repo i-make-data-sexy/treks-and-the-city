@@ -1495,7 +1495,30 @@
         // script tag), so there's always a real frame to open on even
         // with no pins to fit bounds to below.
         if (places.length || mapView) {
-            map = L.map(host, { scrollWheelZoom: false });
+            map = L.map(host, {
+                scrollWheelZoom: false,
+                // Leaflet's default zoomSnap (1) forces fitBounds() to
+                // settle on a whole zoom level, floored down far enough
+                // to guarantee everything fits -- which can leave up to
+                // an entire zoom level (2x) of pure margin around a
+                // cluster that would have fit closer at, say, 10.75.
+                // 0.25 lets it land on that in-between value instead,
+                // which is most of what was behind the default view
+                // still reading as loose after the padding pass below
+                // (Annie's call, 2026-09-02, comparing it against how
+                // tight a hand-zoom got). zoomDelta is left at its
+                // default (1) on purpose -- the +/- buttons should
+                // still feel like a normal single zoom step; only the
+                // fit and the wheel/pinch below move in the finer
+                // increment.
+                zoomSnap: 0.25,
+                // Slows Ctrl/Cmd-scroll and trackpad-pinch zoom (see
+                // setupWheelZoom() below) so one gesture doesn't blow
+                // past the level you meant to land on -- the default
+                // (60) reads as too twitchy on a trackpad to land on a
+                // specific zoom (Annie's call, 2026-09-02).
+                wheelPxPerZoomLevel: 120
+            });
 
             // Drops Leaflet's own "Leaflet | (flag)" mark from the front
             // of the attribution -- Annie's call, not Leaflet's default;
@@ -2821,7 +2844,13 @@
     // scrollWheelZoom starts off so scrolling the page past the map
     // never hijacks into a zoom -- setupWheelZoom() below is what turns
     // it selectively back on, matching the collection map's behavior.
-    var map = L.map(host, { scrollWheelZoom: false }).setView([lat, lng], 15);
+    // wheelPxPerZoomLevel matches the collection map's own slower value
+    // too, so a Ctrl/Cmd-scroll or trackpad pinch feels the same on
+    // both maps (Annie's call, 2026-09-02).
+    var map = L.map(host, {
+        scrollWheelZoom: false,
+        wheelPxPerZoomLevel: 120
+    }).setView([lat, lng], 15);
 
     // Drops Leaflet's "Leaflet | (flag)" prefix, same as the collection
     // map -- see the comment there for why this needs setPrefix() rather

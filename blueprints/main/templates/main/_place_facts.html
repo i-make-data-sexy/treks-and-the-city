@@ -49,7 +49,7 @@
        than needing its own click handler. #}
     {% if place.note %}
     <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}"
-       data-tip="View listings with notes, which often signifies something...noteworthy.">
+       data-tip="Listing includes a personal note. Select to highlight it on the listing's detail page.">
         {% include "main/_note_icon.html" %}
     </a>
     {% endif %}

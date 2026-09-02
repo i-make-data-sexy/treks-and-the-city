@@ -22,6 +22,21 @@
    show_title false also strips the listing page down to reading and
    doing: no facts strip, no View source, no Add tags, no note editor.
    Every edit lives on the tagging screen, one pencil per fact. #}
+{# clamped() is the same "Show more/less" macro _google_details.html
+   uses for every long block of text -- the note callout further down
+   clamps a long note exactly the same way one buried in the story
+   section already does, not spill out unclamped just because this
+   copy of it lives somewhere else on the page.
+   "with context" is required here: an import runs the WHOLE module's
+   top-level code, not just the macro definition, and
+   _google_details.html's own top level reads `place` to build its
+   `google` dict -- without context that reference is undefined and
+   the import itself throws, before this card renders anything at
+   all. `place` is already in scope here the same way it is at
+   `{% set google = place|google_details %}` below: this file is
+   {% include %}'d, not {% import %}'d, by its callers, so it shares
+   their context automatically. #}
+{% from "main/_google_details.html" import clamped with context %}
 {% macro actions() %}
 <div class="card-actions">
     {% set link = maps_link(place) %}
@@ -102,6 +117,35 @@
     {% if not show_title|default(true) and place.trusted %}
     <div id="listing-map" class="listing-map"
          data-lat="{{ place.lat }}" data-lng="{{ place.lng }}"></div>
+    {% endif %}
+
+    {# The note, just below the map -- this is the whole reason the
+       note-badge on a card (see _place_facts.html) links straight
+       here, at #note, instead of just flagging the card: id="note"
+       plus that fragment is what makes the browser jump straight to
+       it on arrival, no JS required (see #note's scroll-margin-top in
+       app.css, which keeps the jump from landing flush against the
+       viewport edge). Independent of place.trusted above -- an
+       unplaceable pin still gets no map, but a note written about the
+       place is no less real for that, so it always shows on its own.
+       skip_note (set by place.html when it includes this file) keeps
+       _google_details.html's own note section further down from
+       printing the same text a second time. #}
+    {% if not show_title|default(true) and place.note %}
+    <div class="note-callout" id="note">
+        <h2 class="detail-label">Note</h2>
+        {% call clamped(place.note|length) %}
+        <p class="note clamp-text">{{ place.note|linkify }}</p>
+        {% endcall %}
+        {# Landing here via the note-badge skips straight past the
+           name, the edit/delete icons, and the back link above --
+           this is the one-tap way back up to all of that. A bare "#"
+           href is the standard way to ask a browser to scroll to the
+           very top of the document; no id to keep in sync with. #}
+        <a class="note-back-to-top" href="#">
+            <span class="back-arrow" aria-hidden="true">&uarr;</span> Back to top
+        </a>
+    </div>
     {% endif %}
 
     {% if actions_top|default(false) %}{{ actions() }}{% endif %}

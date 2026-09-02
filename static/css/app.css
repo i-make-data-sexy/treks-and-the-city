@@ -10,6 +10,17 @@
     box-sizing: border-box;
 }
 
+/* In-page jumps (a card's note-badge landing on #note, the note
+   callout's own Back to top) glide instead of snapping. Someone who's
+   asked for less motion gets the instant jump instead. */
+html {
+    scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
+
 body {
     margin: 0;
     font-family: var(--font-family-main);
@@ -3483,20 +3494,34 @@ h2.detail-label {
 
 .google-details h2.detail-label:first-child { margin-top: 0; }
 
-/* The note callout at the very top of a listing page (see place.html)
-   -- the reason the note-badge link on a card (see _place_facts.html)
-   leads here at all. Gold-tinted, tying back to that badge's own
-   color, so arriving via the icon reads as "this is what you came
-   here for" instead of blending into the rest of the page. Sits
-   above .card, not inside it, so it needs its own label/text color
-   rather than the muted ones h2.detail-label and .card .note use
-   elsewhere -- gold-shade-40 is the one gold dark enough to read as
-   small text on its own tint (see CLAUDE.md). */
+/* The note callout, just below the map on a listing page (see
+   _place_card.html) -- the reason the note-badge link on a card (see
+   _place_facts.html) leads here at all. Gold-tinted, tying back to
+   that badge's own color, so arriving via the icon reads as "this is
+   what you came here for" instead of blending into the rest of the
+   page. Sits inside .card now rather than above it, so it needs its
+   own label/text color rather than the muted ones h2.detail-label and
+   .card .note use elsewhere -- gold-shade-40 is the one gold dark
+   enough to read as small text on its own tint (see CLAUDE.md). No
+   border-radius any more: a rounded floating box read right when this
+   sat above .card on its own, but boxed corners fight a straight
+   edge-to-edge rule, and it's a full-width in-card section like the
+   map above it and the story below it now, not an inset callout. */
 .note-callout {
     background: var(--color-gold-tint-50);
-    border-radius: var(--radius);
     padding: 14px 16px;
-    margin: 14px 0 18px;
+    margin: 14px 0;
+    /* The two dotted rules the section asked for -- one closing off
+       the map/badges above, one closing this off from the story
+       below, following the same margin-top/padding-top/border-top
+       shape every other in-card divider in this file uses (see
+       .google-details just above, which is the very next thing after
+       this and already draws its own top rule -- the two lines ending
+       up ~30px apart, not touching, reads as two separate section
+       breaks rather than a doubled-up one). #note's own scroll-margin
+       is set below, for the jump-to-note link on a card. */
+    border-top: var(--rule);
+    border-bottom: var(--rule);
 }
 
 .note-callout h2.detail-label {
@@ -3507,6 +3532,44 @@ h2.detail-label {
 .note-callout .note {
     margin: 0;
     color: var(--color-text);
+}
+
+/* Landing here via a card's note-badge (see _place_facts.html) jumps
+   straight to #note with no smooth-scroll compensation for a sticky
+   header, since the listing page has none -- this is just a little
+   breathing room so the callout doesn't land flush against the very
+   top edge of the viewport. */
+#note {
+    scroll-margin-top: 16px;
+}
+
+/* The one-tap way back up past the name, the edit/delete icons, and
+   the back link that a note-badge jump skips right over. Matches
+   .back-link's own quiet, small-caption treatment (see place.html's
+   back-row) so the two read as the same "wayfinding link" language,
+   just pointed the other direction. */
+.note-back-to-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--color-gold-shade-40);
+    text-decoration: none;
+}
+
+.note-back-to-top:hover,
+.note-back-to-top:focus-visible {
+    color: var(--color-text);
+}
+
+.note-back-to-top .back-arrow {
+    transition: transform .15s ease;
+}
+
+.note-back-to-top:hover .back-arrow,
+.note-back-to-top:focus-visible .back-arrow {
+    transform: translateY(-3px);
 }
 
 /* A label with a control beside it (the AI guess's delete trash on the
@@ -3710,13 +3773,13 @@ main.wrap { padding-top: 18px; }
     font-weight: var(--font-weight-bold);
 }
 
-/* The note-worthy flag next to the distance chip (see
-   _place_facts.html) -- the bare glyph, no circle or fill (Annie's
-   call, 2026-09-02: the circle read as one more chip competing with
-   the real fact badges around it). Gold rather than the muted-gray
-   the rest of this row's icons use, so it still draws the eye through
-   color alone; sized up well past a typical inline icon since it now
-   carries that job on its own, with nothing else marking it out. */
+/* The note-worthy flag next to the rating (see _place_facts.html) --
+   the bare glyph, no circle or fill (Annie's call, 2026-09-02: the
+   circle read as one more chip competing with the real fact badges
+   around it). Gold rather than the muted-gray the rest of this row's
+   icons use, so it still draws the eye through color alone; sized up
+   well past a typical inline icon since it now carries that job on
+   its own, with nothing else marking it out. */
 .note-badge {
     display: inline-flex;
     align-items: center;

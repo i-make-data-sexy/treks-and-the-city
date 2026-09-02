@@ -63,14 +63,17 @@
    on its own. A second tap -- or the chip well, like any other filter
    -- turns it back off; data-chip-label below is what earns it a chip.
 
-   The narrowing to every match and the map's zoom to fit all of them
-   both happen server-side (see mapview.nearest_matches() and
-   render_map()) -- this file's only job is getting the coordinates and
-   handing them off. The one piece that IS client-side is the "You are
-   here" marker, in the map-init section further down. There used to be
-   a fixed page of 10 with Closer/Farther paging through the rest;
-   zooming the map yourself is the more direct way to control how much
-   is showing, so that's gone (Annie's call, 2026-09-02).
+   The narrowing and the map's zoom to fit the result both happen
+   server-side (see mapview.nearest_matches() and render_map()) -- this
+   file's only job is getting the coordinates and handing them off. The
+   one piece that IS client-side is the "You are here" marker, in the
+   map-init section further down. There used to be a fixed page of 10
+   with Closer/Farther paging through the rest; that paging is gone
+   (Annie's call, 2026-09-02), but near me still caps at
+   mapview.NEAR_ME_DISPLAY_LIMIT closest matches, since there's no box
+   for the user to zoom that would otherwise bound the result the way
+   Update's viewport does -- see render_map()'s own comment on why near
+   me and Update can't share the same "zoom controls how much" story.
 
    A plain click handler, not a form "submit" listener: Go and Apply
    don't fire a native submit at all any more (see "Submitting the
@@ -83,10 +86,10 @@
    on drops the other rather than leaving the server to guess which
    point to sort from.
 
-   Below 500px, a cold landing (a bare "/", no filters at all -- the
-   exact case render_map() itself treats as the default) starts Near
-   me automatically rather than waiting for a tap, since a phone visit
-   is the case it was built for. See the bottom of this file for that.
+   A cold landing (a bare "/", no filters at all -- the exact case
+   render_map() itself treats as the default) starts Near me
+   automatically rather than waiting for a tap, on every device now
+   (Annie's call, 2026-09-02). See the bottom of this file for that.
    ======================================================================== */
 
 (function () {
@@ -221,7 +224,8 @@
         requestNearMe(false);
     });
 
-    // The mobile default described in this section's header comment.
+    // The default described in this section's header comment -- every
+    // device now, not just a narrow one (Annie's call, 2026-09-02).
     // window.location.search is the client-side read of the exact
     // condition render_map() itself checks server-side ("if not
     // request.args") for its own cold-open defaults, so this only ever
@@ -232,7 +236,7 @@
     // every time -- but a private window or a full quota just means
     // skipping that guard and trying once anyway rather than losing
     // the feature entirely.
-    if (window.innerWidth <= 500 && !window.location.search) {
+    if (!window.location.search) {
         var AUTO_KEY = "treks:near-me-auto-tried";
         var alreadyTried = false;
 
@@ -1486,25 +1490,7 @@
 
             var bounds = [];
 
-            // Near me has no cap on its result list any more (see the
-            // "Near me" section of app.js) -- every match gets a pin
-            // and a card, however many that is. But fitting the
-            // INITIAL zoom to literally all of them can span a huge
-            // area (the whole point of "near me" was a locally useful
-            // view, not a city-wide one) and reads as "the map didn't
-            // zoom" even though it zoomed exactly as asked. The server
-            // already sorts near-me results closest first, so this
-            // caps only what the fit uses -- the closest handful --
-            // while every marker still goes on the map; zooming out
-            // yourself is how you reach the rest, the same control
-            // that's always driven a normal browse. Viewport (Update)
-            // results are left alone: they're already bounded by
-            // whatever box the map was just zoomed to, so fitting to
-            // all of them can only ever match or tighten that, never
-            // stretch past it.
-            var NEAR_ME_FIT_LIMIT = 10;
-
-            places.forEach(function (place, index) {
+            places.forEach(function (place) {
                 var marker = L.circleMarker(
                     [place.lat, place.lng], styleFor(place.excluded, false)
                 ).addTo(map);
@@ -1529,10 +1515,7 @@
                 });
 
                 markers[place.id] = { marker: marker, excluded: place.excluded };
-
-                if (!nearPoint || index < NEAR_ME_FIT_LIMIT) {
-                    bounds.push([place.lat, place.lng]);
-                }
+                bounds.push([place.lat, place.lng]);
             });
 
             // "You are here" -- a small violet dot for wherever Near me

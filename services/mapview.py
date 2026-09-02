@@ -481,6 +481,19 @@ def sort_by_distance(places, lat, lng):
     )
 
 
+# How many of near me's closest matches render -- deliberately small,
+# so the pins, the cards, and the count all agree with each
+# other and with what the map's own initial zoom fits to (see the
+# map-init section of app.js, which fits bounds to exactly this many
+# for the same reason). render_map() is the one caller that applies
+# this; nearest_matches() itself stays uncapped below, since
+# viewport_matches() calls it too and Update's own result is never
+# capped -- it's already exactly what's inside the box the map was
+# just zoomed to, so there's nothing here for a display cap to
+# reconcile.
+NEAR_ME_DISPLAY_LIMIT = 10
+
+
 def nearest_matches(places, lat, lng):
     """
     Narrows to every placeable match near a point, closest first.
@@ -492,11 +505,10 @@ def nearest_matches(places, lat, lng):
     what's actually nearby, so an unplaceable pin has nothing to
     contribute to it.
 
-    No page size, no cap -- this used to hand back one page of 10 at a
-    time (Closer/Farther paging through the rest), but the map already
-    zooms to fit whatever's returned, so zooming back out yourself is
-    the more direct way to widen what's showing than clicking through
-    pages ever was (Annie's call, 2026-09-02).
+    Uncapped on purpose -- viewport_matches() below calls this too, and
+    Update's own result should never be capped (see
+    NEAR_ME_DISPLAY_LIMIT above). Whether to cap "near me" specifically
+    is left to render_map(), the one caller that actually needs to.
 
     Args:
         places (list): Output of the place query, already filtered

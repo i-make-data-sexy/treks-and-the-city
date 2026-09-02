@@ -3190,11 +3190,21 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     align-items: center;
 }
 
-/* Pins the note flag to the right edge of its row whether or not a
-   rating chip is sitting beside it -- an auto margin just consumes
-   whatever space is left, so a note-only row (no rating) still lands
-   at the right rather than the left. */
+/* Pins the note flag to the right edge of its row here, whether or not
+   a rating chip is sitting beside it -- an auto margin just consumes
+   whatever space is left. */
 .facts-strip-top .note-badge {
+    margin-left: auto;
+}
+
+/* The no-rating half of the same job (see _place_facts.html): with no
+   rating to share .facts-strip-top with, the note flag renders as a
+   plain last item in the ordinary .facts-strip chip row instead, and
+   needs the same right-pin there. Flex auto-margins resolve per line,
+   so this still lands at the right edge of whichever line the note
+   ends up on -- sharing the type/price/distance chips' row when there
+   is room, or alone on the next line, flush right, when there isn't. */
+.facts-strip > .note-badge {
     margin-left: auto;
 }
 

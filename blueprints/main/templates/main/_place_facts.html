@@ -14,10 +14,20 @@
        NEXT row flush left instead of landing at the right edge of this
        one. This wrapper is its own guaranteed row instead, so the note
        always ends up exactly where it's asked to be regardless of how
-       long the rating's own text runs. #}
-    {% if google.rating_percent is not none or place.note %}
+       long the rating's own text runs.
+
+       This row only exists when there's a rating for the note to share
+       it with. A note with no rating used to still get this same
+       full-width wrapper (see [data-mapview] .facts-strip-top in
+       app.css), which stranded it alone on its own row above the type/
+       price/distance chips -- an empty-looking row with nothing but the
+       glyph. Below, the no-rating case instead folds the note into the
+       ordinary chip row as a plain flex item pinned right (Annie's call,
+       2026-09-02). If a rating shows up later, the note moves back up
+       here automatically since this whole block is keyed off
+       google.rating_percent. #}
+    {% if google.rating_percent is not none %}
     <div class="facts-strip-top">
-        {% if google.rating_percent is not none %}
         <span class="badge fact rating-fact">
             <span class="star-rating" style="--fill: {{ google.rating_percent }}%"
                   role="img" aria-label="{{ google.rating_caption }} out of 5 stars">
@@ -26,7 +36,6 @@
             </span>
             {{ google.rating_caption }}
         </span>
-        {% endif %}
 
         {# A note-worthy flag -- the other signal on this strip you'd
            weigh before opening a card, and unlike distance (below) it's
@@ -65,5 +74,19 @@
        all rather than set to None. #}
     {% if place.distance_mi is defined and place.distance_mi is not none %}
     <span class="badge fact">{{ place.distance_mi }} mi</span>
+    {% endif %}
+
+    {# The no-rating half of the note flag (see the long comment up top).
+       Same badge, same #note link, same tip -- just placed as an
+       ordinary last item in this wrapping chip row instead of alone in
+       its own .facts-strip-top row. margin-left: auto on a flex item
+       still pins it to the right edge of whichever line it lands on,
+       type/price/distance included, so it never crowds the chips
+       beside it or reads as an empty row of its own. #}
+    {% if place.note and google.rating_percent is none %}
+    <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note"
+       data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
+        {% include "main/_note_icon.html" %}
+    </a>
     {% endif %}
 </div>

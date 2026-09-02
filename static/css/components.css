@@ -1,0 +1,77 @@
+/* ========================================================================
+   Components
+
+   Reusable UI pieces that aren't tied to one screen. app.css still holds
+   everything page-specific; this is where a shared shell lives once
+   there's a second use for it. Loaded after app.css (see base.html), so
+   a rule here can lean on app.css's cascade without repeating it.
+   ======================================================================== */
+
+
+/* ========================================================================
+   Notice modal
+
+   A branded stand-in for a plain alert() -- one thing to read, one way
+   to close it. Distinct from the confirm modal in base.html (a yes/no
+   question in front of a destructive action, so it stays plain and
+   button-forward): a notice has nothing to decide, so it borrows the
+   empty state's own voice instead (see .empty in app.css) -- an icon,
+   a Playfair Display heading, a quieter supporting line -- so it reads
+   as the app talking to you rather than a bare system dialog boxed in
+   over the page. Same z-index and overlay treatment as .confirm-overlay
+   on purpose, so the two stack the same way if a page ever needs both.
+   ======================================================================== */
+
+.notice-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(51, 51, 51, 0.55);
+}
+
+/* [hidden] and the class above tie on specificity, so this makes sure
+   hidden always wins regardless of source order */
+.notice-overlay[hidden] { display: none; }
+
+.notice-modal {
+    width: 100%;
+    max-width: 380px;
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    padding: 28px 24px 24px;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+}
+
+.notice-modal-icon {
+    font-size: 32px;
+    line-height: 1;
+    margin-bottom: 10px;
+}
+
+/* h2 already carries Playfair Display + navy globally (see app.css) --
+   this only tightens the spacing a modal needs versus a full page */
+.notice-modal h2 {
+    margin: 0 0 8px;
+}
+
+.notice-modal-message {
+    margin: 0 0 20px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+}
+
+.notice-modal-actions {
+    display: flex;
+    justify-content: center;
+}
+
+/* Filled and confident rather than the plain outlined default -- a
+   notice has exactly one thing to do, so its button should read that
+   way (same treatment .action.primary already gets elsewhere) */
+.notice-modal-actions .action.primary { margin-bottom: 0; }

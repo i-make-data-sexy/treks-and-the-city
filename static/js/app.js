@@ -2748,9 +2748,11 @@
    flag it lands on [data-mapview] with. The map above stays up with no
    pins on it rather than getting replaced with a page of text (see the
    map-init section further up); this modal is what actually tells you
-   why. Same confirm-overlay shell base.html already uses for the trash
-   icon's confirm, minus the Cancel/danger half of it -- there's nothing
-   to decide here, just something to read and close.
+   why. Markup and styling for the shell (.notice-overlay / .notice-modal)
+   live in map.html and components.css -- this is just open/close/dismiss
+   wiring, the same shape as the confirm modal's further down minus its
+   Cancel/danger half, since there's nothing to decide here, just
+   something to read and close.
    ======================================================================== */
 
 (function () {

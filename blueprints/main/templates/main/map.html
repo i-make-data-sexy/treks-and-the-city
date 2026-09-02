@@ -696,20 +696,22 @@
     {# A "search this area" that came up empty. The map stays up above
        (with no pins on it -- see show_map at the top of this file) so
        panning or zooming away from the empty pocket is right there;
-       this modal is just what says why, then gets out of the way. Same
-       shell as the confirm modal in base.html, minus its Cancel/danger
-       half -- there's nothing to decide here, just something to read
-       and dismiss. Auto-opens off data-viewport-empty on <main> above;
-       wired in the "Empty viewport notice" section of app.js. #}
-    <div class="confirm-overlay" id="empty-viewport-notice" hidden>
-        <div class="confirm-modal" role="alertdialog" aria-modal="true"
-             aria-labelledby="empty-viewport-message">
-            <p class="confirm-modal-message" id="empty-viewport-message">
-                No listings match your search criteria. Try panning or
-                zooming out.
-            </p>
-            <div class="confirm-modal-actions">
-                <button type="button" class="action" data-notice-dismiss>Got it</button>
+       this modal is just what says why, then gets out of the way. The
+       notice-modal shell (components.css) carries the same icon/heading
+       voice as the .empty state above rather than the confirm modal's
+       plain, decision-free shell -- there's nothing to choose between
+       here, just something to read and dismiss. Auto-opens off
+       data-viewport-empty on <main> above; wired in the "Empty viewport
+       notice" section of app.js. #}
+    <div class="notice-overlay" id="empty-viewport-notice" hidden>
+        <div class="notice-modal" role="alertdialog" aria-modal="true"
+             aria-labelledby="empty-viewport-message"
+             aria-describedby="empty-viewport-description">
+            <div class="notice-modal-icon" aria-hidden="true">&#128269;</div>
+            <h2 id="empty-viewport-message">No listings match your search criteria.</h2>
+            <p class="notice-modal-message" id="empty-viewport-description">Try panning or zooming out.</p>
+            <div class="notice-modal-actions">
+                <button type="button" class="action primary" data-notice-dismiss>Got it</button>
             </div>
         </div>
     </div>

@@ -40,11 +40,18 @@
        these did I leave myself a note about" is worth answering at a
        glance, without opening each card. Gold rather than the neutral
        fact chips around it, so it actually draws the eye instead of
-       reading as one more gray pill. #}
+       reading as one more gray pill. A real link to the listing page
+       (place.html itself puts the note at the top for exactly this
+       entry point -- see its own note block), not a bare span: this
+       card's own click-anywhere-to-open-the-listing delegation (see
+       the "Clicking the card" comment on the card itself) already
+       skips real links, so this just becomes one more of those rather
+       than needing its own click handler. #}
     {% if place.note %}
-    <span class="note-badge" data-tip="View listings with notes, which often signifies something...noteworthy.">
+    <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}"
+       data-tip="View listings with notes, which often signifies something...noteworthy.">
         {% include "main/_note_icon.html" %}
-    </span>
+    </a>
     {% endif %}
     {% endif %}
 </div>

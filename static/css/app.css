@@ -3510,6 +3510,32 @@ h2.detail-label {
 
 .google-details h2.detail-label:first-child { margin-top: 0; }
 
+/* The note callout at the very top of a listing page (see place.html)
+   -- the reason the note-badge link on a card (see _place_facts.html)
+   leads here at all. Gold-tinted, tying back to that badge's own
+   color, so arriving via the icon reads as "this is what you came
+   here for" instead of blending into the rest of the page. Sits
+   above .card, not inside it, so it needs its own label/text color
+   rather than the muted ones h2.detail-label and .card .note use
+   elsewhere -- gold-shade-40 is the one gold dark enough to read as
+   small text on its own tint (see CLAUDE.md). */
+.note-callout {
+    background: var(--color-gold-tint-50);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin: 14px 0 18px;
+}
+
+.note-callout h2.detail-label {
+    margin-top: 0;
+    color: var(--color-gold-shade-40);
+}
+
+.note-callout .note {
+    margin: 0;
+    color: var(--color-text);
+}
+
 /* A label with a control beside it (the AI guess's delete trash on the
    tagging page). The row takes over the label's margins so the pair
    sits exactly where the bare label would. */

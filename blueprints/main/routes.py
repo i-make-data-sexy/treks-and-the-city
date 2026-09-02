@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
-from services import importers, search
+from services import importers, search, tags
 from services.auth import login_required
 from services.db import get_db
 
@@ -262,6 +262,14 @@ def log_visit(place_id):
         (place_id, (request.form.get("note") or "").strip() or None),
     )
     conn.commit()
+
+    # The logged visit and the manual "visited" tag are supposed to read
+    # as the same signal (see mapview.visited_check) -- applying the tag
+    # here too is what makes a place logged through this button pick up
+    # a "visited" chip in the facet row immediately, the same as a place
+    # someone tagged visited by hand. Without this, the two signals only
+    # agreed for filtering, never for what the page actually shows.
+    tags.apply_tag(conn, place_id, "visited")
 
     return redirect(request.referrer or url_for("main.index"))
 

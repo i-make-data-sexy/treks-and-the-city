@@ -22,7 +22,27 @@
    one place cares about first. Everywhere else (search results, the
    no-pin list) keeps Lists first, since those are the surfaces you
    filter FROM and Lists is how this app has always been organized. #}
-{% set source_refs = place.note|media_sources %}
+{# Each facet's chips read alphabetically by whatever text the chip
+   itself shows, not the storage order the query happens to return
+   (list_refs has no ORDER BY at all; tag_refs comes back in
+   tags.sort_order, the shelf order from the tagging screen; sources
+   come back in the order the links first appear in the note). sort()
+   is case-insensitive by default, so "iced coffee" and "Ice cream"
+   interleave the way you'd expect rather than every capital letter
+   sorting before every lowercase one.
+
+   Sources are keyed by kind ("other") but shown by label ("website"),
+   so they're built into their own list with the label already resolved
+   before sorting -- sorting the raw kind would put "other" ahead of
+   "instagram" even though it reads as "website" on screen. #}
+{% set list_refs = place.list_refs | sort(attribute='name') %}
+{% set tag_refs = place.tag_refs | sort(attribute='name') %}
+{% set sourced = [] %}
+{% for src in place.note|media_sources %}
+{% set _ = sourced.append({'kind': src.kind, 'label': src.kind|media_label}) %}
+{% endfor %}
+{% set sourced = sourced | sort(attribute='label') %}
+
 {% set on_lists = selected_lists|default([]) %}
 {% set on_tags = selected_tags|default([]) %}
 {% set on_sources = selected_sources|default([]) %}
@@ -30,13 +50,13 @@
 
 {% set facets = [] %}
 {% if is_detail %}
-    {% if place.tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
+    {% if tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
     {% set _ = facets.append('list') %}
 {% else %}
     {% set _ = facets.append('list') %}
-    {% if place.tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
+    {% if tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
 {% endif %}
-{% if source_refs %}{% set _ = facets.append('source') %}{% endif %}
+{% if sourced %}{% set _ = facets.append('source') %}{% endif %}
 {% set default_facet = facets[0] %}
 {% set facet_labels = {'list': 'Lists', 'tag': 'Tags', 'source': 'Sources'} %}
 
@@ -53,13 +73,13 @@
 {% endif %}
 
 <div class="badges" data-badges data-facet="{{ default_facet }}">
-    {% for ref in place.list_refs %}
+    {% for ref in list_refs %}
     <a class="badge list facet-list {{ 'is-on' if ref.slug in on_lists else '' }}"
        data-chip="list" data-chip-value="{{ ref.slug }}"
        href="{{ url_for('main.index', **{'list': ref.slug}) }}">{{ ref.name }}</a>
     {% endfor %}
 
-    {% for ref in place.tag_refs %}
+    {% for ref in tag_refs %}
     <a class="badge tag facet-tag {{ 'is-on' if ref.slug in on_tags else '' }}"
        data-chip="tag" data-chip-value="{{ ref.slug }}"
        href="{{ url_for('main.index', tag=ref.slug) }}">{{ ref.name }}</a>
@@ -67,10 +87,13 @@
 
     {# Facet chips ONLY -- no status chips (visited, no pin, on N
        lists) ride along in this row. The map header's counts and each
-       page's own copy carry status; the chips are for filtering. #}
-    {% for src in source_refs %}
+       page's own copy carry status; the chips are for filtering.
+       ("visited" itself is a real tag, not a synthetic status chip --
+       see log_visit() in routes.py -- so it already comes through the
+       tag_refs loop above like any other tag.) #}
+    {% for src in sourced %}
     <a class="badge media source facet-source {{ 'is-on' if src.kind in on_sources else '' }}"
        data-chip="source" data-chip-value="{{ src.kind }}"
-       href="{{ url_for('main.index', source=src.kind) }}">{{ src.kind|media_label }}</a>
+       href="{{ url_for('main.index', source=src.kind) }}">{{ src.label }}</a>
     {% endfor %}
 </div>

@@ -60,8 +60,8 @@
    the server), then applies through the same debounced-apply path
    every other filter uses (see "Applying a filter" further down) so it
    composes with whatever else is already ticked instead of navigating
-   on its own. Turning it back off is done from the chip well like any
-   other filter -- data-chip-label below is what earns it a chip.
+   on its own. A second tap -- or the chip well, like any other filter
+   -- turns it back off; data-chip-label below is what earns it a chip.
 
    The narrowing to the closest 10, the pagination, and the map's zoom
    to fit whichever page is showing all happen server-side (see
@@ -80,6 +80,11 @@
    two are alternate ways to answer the same question, so turning one
    on drops the other rather than leaving the server to guess which
    point to sort from.
+
+   Below 500px, a cold landing (a bare "/", no filters at all -- the
+   exact case render_map() itself treats as the default) starts Near
+   me automatically rather than waiting for a tap, since a phone visit
+   is the case it was built for. See the bottom of this file for that.
    ======================================================================== */
 
 (function () {
@@ -113,9 +118,26 @@
         return input;
     }
 
-    button.addEventListener("click", function () {
+    /**
+     * Prompts for the device's location and turns Near me on.
+     *
+     * Shared by the click handler below and the automatic mobile
+     * default further down this file, so both go through the exact
+     * same success/failure handling.
+     *
+     * Args:
+     *     silent (bool): Suppresses the failure alert. The automatic
+     *         trigger is a background attempt nobody explicitly asked
+     *         for on this particular visit, so it should fail quietly
+     *         into the ordinary default view rather than interrupt
+     *         with a popup; a manual tap earns the alert, since the
+     *         person tapping is waiting on an answer.
+     */
+    function requestNearMe(silent) {
         if (!navigator.geolocation) {
-            window.alert("This browser can't share your location.");
+            if (!silent) {
+                window.alert("This browser can't share your location.");
+            }
             return;
         }
 
@@ -158,14 +180,71 @@
                 // by, so say so rather than leaving the button spinning
                 button.disabled = false;
                 button.classList.remove("is-locating");
-                window.alert(
-                    "Couldn't get your location. Check that this site "
-                    + "has permission to see it and try again."
-                );
+                if (!silent) {
+                    window.alert(
+                        "Couldn't get your location. Check that this site "
+                        + "has permission to see it and try again."
+                    );
+                }
             },
             { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
         );
+    }
+
+    /**
+     * Turns Near me back off -- a second tap's whole job.
+     *
+     * Same effect as pulling the chip from the well (see Live filter
+     * chips further down): drop the field, drop the class, reload
+     * through the normal debounced-apply path. Reachable from the
+     * button itself too, rather than only from the chip.
+     */
+    function clearNearMe() {
+        var field = form.querySelector('input[name="near"]');
+
+        if (field) {
+            field.parentNode.removeChild(field);
+        }
+
+        button.classList.remove("is-active");
+        form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
+    }
+
+    button.addEventListener("click", function () {
+        if (button.classList.contains("is-active")) {
+            clearNearMe();
+            return;
+        }
+
+        requestNearMe(false);
     });
+
+    // The mobile default described in this section's header comment.
+    // window.location.search is the client-side read of the exact
+    // condition render_map() itself checks server-side ("if not
+    // request.args") for its own cold-open defaults, so this only ever
+    // fires alongside that, never on top of an existing search or
+    // filter. Once per browser session (sessionStorage, not
+    // localStorage) -- so navigating back to a bare "/" later in the
+    // same visit, the logo included, doesn't re-prompt for location
+    // every time -- but a private window or a full quota just means
+    // skipping that guard and trying once anyway rather than losing
+    // the feature entirely.
+    if (window.innerWidth <= 500 && !window.location.search) {
+        var AUTO_KEY = "treks:near-me-auto-tried";
+        var alreadyTried = false;
+
+        try {
+            alreadyTried = !!window.sessionStorage.getItem(AUTO_KEY);
+            window.sessionStorage.setItem(AUTO_KEY, "1");
+        } catch (_) {
+            alreadyTried = false;
+        }
+
+        if (!alreadyTried) {
+            requestNearMe(true);
+        }
+    }
 }());
 
 
@@ -1450,13 +1529,7 @@
             }
 
             map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
-            map.on("click", function () {
-                // A vertex click is also a map click; don't let it flip
-                // scroll-wheel zoom back on mid-shape.
-                if (!drawing) {
-                    map.scrollWheelZoom.enable();
-                }
-            });
+            setupWheelZoom(map);
             // Select area is pulled for now -- it broke somewhere along
             // the way and isn't worth chasing this session. Everything
             // it depends on (the "Drawing" var block above, setupPolygonSelect()
@@ -2712,8 +2785,8 @@
     }
 
     // scrollWheelZoom starts off so scrolling the page past the map
-    // never hijacks into a zoom; a click hands the wheel to the map,
-    // matching the collection map's behavior
+    // never hijacks into a zoom -- setupWheelZoom() below is what turns
+    // it selectively back on, matching the collection map's behavior.
     var map = L.map(host, { scrollWheelZoom: false }).setView([lat, lng], 15);
 
     // Drops Leaflet's "Leaflet | (flag)" prefix, same as the collection
@@ -2731,7 +2804,7 @@
         fillOpacity: 0.65
     }).addTo(map);
 
-    map.on("click", function () { map.scrollWheelZoom.enable(); });
+    setupWheelZoom(map);
 }());
 
 
@@ -2824,6 +2897,16 @@
             return;
         }
 
+        // A touch device has no real hover, so this is what a tap that
+        // lingers even a moment used to fire the touch handler below and
+        // pop a bubble nobody asked for -- on a phone, that's most taps.
+        // matchMedia rather than a width check: a touch tablet in
+        // landscape can be wider than any phone breakpoint and still
+        // has no hover, and this is about the input, not the layout.
+        if (window.matchMedia && window.matchMedia("(hover: none)").matches) {
+            return;
+        }
+
         var text = target.getAttribute("data-tip");
 
         if (!text) {
@@ -2893,21 +2976,15 @@
         }
     }, true);
 
-    // On touch, a long press shows it without triggering the control
-    var pressTimer = null;
-
-    document.addEventListener("touchstart", function (event) {
-        var target = event.target.closest("[data-tip]");
-        if (!target) {
-            return;
-        }
-        pressTimer = setTimeout(function () { show(target); }, 400);
-    }, { passive: true });
-
-    document.addEventListener("touchend", function () {
-        clearTimeout(pressTimer);
-        setTimeout(hide, 2500);
-    }, { passive: true });
+    // No touch long-press handler here on purpose. There used to be one
+    // (show the bubble on a hold, without triggering the control), but
+    // on a phone even a normal tap lingers long enough to fire it --
+    // every tap on every button popped a tooltip, which is exactly the
+    // "blasted with tooltips" a touch device should never do. The
+    // hover: none check in show() above is what actually turns tooltips
+    // off on touch; removing this handler just stops it doing the work
+    // of triggering a bubble that show() would immediately refuse
+    // anyway.
 
     // A stranded bubble reads as a bug, so drop it whenever things move
     window.addEventListener("scroll", hide, true);
@@ -3148,6 +3225,89 @@ function addBaseTiles(map) {
                 + "and the GIS User Community"
         }
     ).addTo(map);
+}
+
+
+/* ========================================================================
+   Zooming a map without the +/- buttons
+
+   The +/- buttons and pinch (on touch, unlocked from the start -- see
+   Leaflet's own default touchZoom) were never the whole story on
+   mobile. Desktop had no matching "just works" gesture: scrollWheelZoom
+   starts disabled on both maps in this file, on purpose, so scrolling
+   the page past a map never hijacks into a zoom -- and the old fix (a
+   click on the map permanently re-enabled it) needed a click no touch
+   gesture ever needed, which is the asymmetry that prompted this.
+
+   This is Google Maps' own answer to the same problem: hold Ctrl (or
+   Cmd works too, functionally, though the hint below only mentions
+   Ctrl to match Google's own copy) and scroll to zoom; a plain scroll
+   still scrolls the page, exactly as before. The one piece that makes
+   this free on a trackpad -- no key actually held down for it -- is
+   that every browser delivers a genuine pinch gesture as a wheel event
+   with ctrlKey already set to true, with no real keydown involved, so
+   checking event.ctrlKey on the wheel event itself catches a literal
+   held Ctrl key AND a pinch in one read, no separate gesture-tracking
+   needed.
+
+   scrollWheelZoom stays permanently disabled; this function's own wheel
+   listener switches Leaflet's built-in handler on for exactly the
+   events it should act on and off for the rest, so Leaflet's own
+   zoom-around-cursor math still does the actual zooming -- this file
+   only ever decides whether that math gets to run for a given event.
+   ======================================================================== */
+
+/**
+ * Wires a map to zoom on Ctrl/Cmd + scroll (and a trackpad pinch),
+ * showing a brief hint over the map on a plain scroll instead.
+ *
+ * Args:
+ *     map (L.Map): A map constructed with scrollWheelZoom: false. This
+ *         is what turns it selectively back on.
+ */
+function setupWheelZoom(map) {
+    var container = map.getContainer();
+    var hint = null;
+    var hideTimer = null;
+
+    function showHint() {
+        if (!hint) {
+            hint = document.createElement("div");
+            hint.className = "map-zoom-hint";
+            hint.textContent = "Use Ctrl + scroll to zoom the map";
+            hint.setAttribute("aria-hidden", "true");
+            container.appendChild(hint);
+        }
+
+        hint.classList.add("is-visible");
+        window.clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(function () {
+            hint.classList.remove("is-visible");
+        }, 1500);
+    }
+
+    function hideHint() {
+        if (hint) {
+            hint.classList.remove("is-visible");
+        }
+        window.clearTimeout(hideTimer);
+    }
+
+    // Not passive: a plain scroll needs to keep scrolling the page (the
+    // default browser action), but a Ctrl/Cmd-held one needs that same
+    // default action stopped before it reaches the map, or the page
+    // would scroll AND the map would zoom on every tick.
+    container.addEventListener("wheel", function (event) {
+        if (event.ctrlKey || event.metaKey) {
+            event.preventDefault();
+            map.scrollWheelZoom.enable();
+            hideHint();
+            return;
+        }
+
+        map.scrollWheelZoom.disable();
+        showHint();
+    }, { passive: false });
 }
 
 

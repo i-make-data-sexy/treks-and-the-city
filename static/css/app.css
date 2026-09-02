@@ -259,12 +259,13 @@ a {
 /* Right of Go in .search-row -- flex-shrink: 0 and white-space: nowrap
    keep it a fixed pill so the input (the row's one flex: 1 child) is
    what gives up width first on a narrow phone. 44px tall for the same
-   thumb-target reason .search-button is. Gold at rest, the same fill
-   the app's other gold buttons use (.open-maps-button, the .is-warm
-   nav badge) -- navy text, since white on gold is 2.2:1. Once a
-   location is actually captured (is-active) the two colors swap to
-   navy-filled/gold-text, so "on" reads as a clear state change rather
-   than the same gold pill doing double duty. */
+   thumb-target reason .search-button is. A tint of gold at rest --
+   present, but reading as "available" rather than "on" -- stepping up
+   to full, saturated gold once a location is actually captured
+   (is-active), so the color's own intensity is the state change
+   instead of a swap to a different fill. Navy text throughout: the
+   tint is even lighter than full gold, so navy (5.7:1 on full gold,
+   better still on the tint) stays the right choice for both. */
 .near-me-btn {
     display: inline-flex;
     align-items: center;
@@ -273,9 +274,9 @@ a {
     gap: 6px;
     min-height: 44px;
     padding: 8px 16px;
-    border: 1px solid var(--color-gold);
+    border: 1px solid var(--color-gold-tint-20);
     border-radius: var(--radius);
-    background: var(--color-gold);
+    background: var(--color-gold-tint-20);
     color: var(--color-navy);
     font-family: inherit;
     font-size: 14px;
@@ -292,12 +293,12 @@ a {
 .near-me-btn:hover { filter: brightness(1.05); }
 
 .near-me-btn.is-active {
-    background: var(--color-navy);
-    border-color: var(--color-navy);
-    color: var(--color-gold);
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: var(--color-navy);
 }
 
-.near-me-btn.is-active:hover { filter: brightness(1.15); }
+.near-me-btn.is-active:hover { filter: brightness(1.08); }
 
 /* Between the tap and the browser's permission prompt or a slow GPS
    fix -- disabled so a second tap can't fire a second request while
@@ -2072,6 +2073,34 @@ kbd {
 @media (min-width: 700px) {
     .listing-map { height: 320px; }
 }
+
+/* Shown briefly, centered over either map, when you scroll it without
+   holding Ctrl/Cmd -- see setupWheelZoom() in app.js. A plain scroll
+   still scrolls the page as normal; this just explains the modifier
+   that actually zooms, since a click no longer hands the wheel to the
+   map the way it used to. Leaflet's own container is already
+   position: relative, which is what centers this inside whichever map
+   it's appended to. Opacity-only fade so it never nudges the map's own
+   layout while it appears or disappears. */
+.map-zoom-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1000;
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    font-size: 14px;
+    font-weight: var(--font-weight-bold);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .15s ease;
+}
+
+.map-zoom-hint.is-visible { opacity: 1; }
 
 .leaflet-popup-content { font-family: var(--font-family-main); font-size: 14px; }
 .leaflet-popup-content a { color: var(--color-navy); }

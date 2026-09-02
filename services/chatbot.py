@@ -1,0 +1,377 @@
+"""
+Runs one chatbot turn: a Sonnet tool-use loop over the saved library and,
+when the person has switched discovery on, real Google Places results,
+finishing with a forced present_results call so the UI always gets one
+predictable, renderable shape back.
+
+Streams as server-sent events so the caller (blueprints/chat/routes.py)
+can hand the response straight to the browser as it's generated. The
+event vocabulary is small on purpose -- this isn't prose being typed out
+character by character the way a plain RAG answer would be. The model
+mostly just decides which tools to call; the only real "content" is the
+final present_results payload, so that's delivered whole rather than
+faked into a typing animation:
+
+    {"type": "text", "text": "..."}          -- rare incidental assistant text
+    {"type": "tool_status", "tool": "...", "status": "start"|"done"}
+    {"type": "done", "summary": "...", "results": [...], "usage": {...}}
+    {"type": "error", "text": "..."}
+"""
+
+import json
+from datetime import datetime, timedelta
+
+import anthropic
+
+from services import chat_tools, llm, tags
+
+MAX_ITERATIONS = 4
+MAX_RESULTS = 10
+
+
+# ========================================================================
+#   Budget and rate limiting
+# ========================================================================
+#
+# chat_usage does three jobs from one table: the cost ledger the usage
+# page reads, the request log, and the rate-limit counter. A row is
+# reserved (reserve_usage_row) the moment a turn is allowed to start --
+# before the Anthropic call, not after it succeeds -- so a crash or a
+# lost connection mid-turn still counts toward the hourly cap the same
+# way a clean turn does. finalize_usage_row then fills in what actually
+# happened once the turn ends, however it ends.
+
+def check_rate_limit(conn, limit_per_hour):
+    """
+    True when another chatbot turn is allowed to start this hour.
+
+    Counts every chat_usage row in the last hour, including rows still
+    mid-turn or that ended in an error -- see the module docstring above
+    for why every attempt has to count, not just the billed ones.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        limit_per_hour (int): The configured hourly cap
+
+    Returns:
+        bool: True when under the cap
+    """
+    cutoff = (datetime.utcnow() - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
+    count = conn.execute(
+        "SELECT COUNT(*) FROM chat_usage WHERE created_at > ?", (cutoff,)
+    ).fetchone()[0]
+    return count < limit_per_hour
+
+
+def month_spend_cents(conn):
+    """
+    Total chatbot cost so far this calendar month.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        float: Cents spent since the 1st of the current month
+    """
+    month_start = datetime.utcnow().strftime("%Y-%m-01")
+    total = conn.execute(
+        "SELECT COALESCE(SUM(cost_cents), 0) FROM chat_usage WHERE created_at >= ?",
+        (month_start,),
+    ).fetchone()[0]
+    return total or 0.0
+
+
+def check_budget(conn, monthly_budget_cents):
+    """
+    True when the month's spend is still under the configured budget.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        monthly_budget_cents (float): The configured monthly cap
+
+    Returns:
+        bool: True when there's budget left
+    """
+    return month_spend_cents(conn) < monthly_budget_cents
+
+
+def reserve_usage_row(conn, model, scope, user_message):
+    """
+    Logs that a turn is starting, before the Anthropic call happens.
+
+    Call this only after check_rate_limit() and check_budget() both pass
+    -- it counts as an attempt from the moment it commits, so calling it
+    unconditionally would let a blocked request still eat into the next
+    caller's rate-limit window.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        model (str): The model this turn will call
+        scope (str): "saved" or "all"
+        user_message (str): The person's message, truncated for the log
+
+    Returns:
+        int: The new chat_usage row id, to pass to finalize_usage_row()
+    """
+    cursor = conn.execute(
+        "INSERT INTO chat_usage (model, scope, user_message) VALUES (?, ?, ?)",
+        (model, scope, (user_message or "")[:200]),
+    )
+    conn.commit()
+    return cursor.lastrowid
+
+
+def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
+    """
+    Fills in what a reserved chat_usage row actually cost.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        row_id (int): The id reserve_usage_row() returned
+        usage (anthropic.types.Usage): The response's usage object, or
+            None when the turn never got a billable response
+        places_lookups (int): How many Google Places calls this turn made
+        error (str): What went wrong, or None for a clean turn
+
+    Returns:
+        float: The cost recorded, in cents
+    """
+    model = conn.execute(
+        "SELECT model FROM chat_usage WHERE id = ?", (row_id,)
+    ).fetchone()["model"]
+    cost = llm.usage_cost_cents(model, usage) if usage else 0.0
+
+    conn.execute(
+        """
+        UPDATE chat_usage SET
+            input_tokens = ?, output_tokens = ?, cache_read_tokens = ?,
+            cache_creation_tokens = ?, places_lookups = ?, cost_cents = ?,
+            error = ?
+        WHERE id = ?
+        """,
+        (
+            getattr(usage, "input_tokens", 0) or 0 if usage else 0,
+            getattr(usage, "output_tokens", 0) or 0 if usage else 0,
+            getattr(usage, "cache_read_input_tokens", 0) or 0 if usage else 0,
+            getattr(usage, "cache_creation_input_tokens", 0) or 0 if usage else 0,
+            places_lookups, cost, error, row_id,
+        ),
+    )
+    conn.commit()
+
+    return cost
+
+
+# ========================================================================
+#   System prompt
+# ========================================================================
+
+def build_system_prompt(conn, scope):
+    """
+    Builds the instructions the model sees before the conversation.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        scope (str): "saved" (search_saved_places only) or "all" (also
+            search_new_places)
+
+    Returns:
+        str: The system prompt
+    """
+    tag_lines = "\n".join(
+        f"- {t['slug']} ({t['name']})" for t in tags.all_tags(conn)
+    )
+
+    discovery_note = (
+        "Discovery is ON for this turn: call search_new_places whenever "
+        "search_saved_places comes back thin, empty, or the question is "
+        "clearly about finding somewhere new rather than looking something "
+        "up. Prefer real, currently-open places over guessing."
+        if scope == "all" else
+        "Discovery is OFF for this turn: answer only from "
+        "search_saved_places. If nothing matches, say so plainly rather "
+        "than guessing at a place that might exist -- do not invent an "
+        "answer, and do not suggest turning discovery on unless the person "
+        "asks why nothing came back."
+    )
+
+    return f"""You are the search assistant inside Treks and the City, a
+private app that indexes one person's saved Google Maps places so they can
+search and filter them in plain English.
+
+You have up to {MAX_ITERATIONS} turns to use your tools, and you must end
+by calling present_results exactly once, even when you found nothing.
+Never answer in plain text instead of calling present_results -- the
+person only ever sees what that call's `summary` and `results` contain.
+
+Cap every result list at {MAX_RESULTS}. If more genuinely match, say so in
+the summary rather than trying to list them all.
+
+{discovery_note}
+
+The tag vocabulary you can filter search_saved_places by (use the slug,
+not the name):
+{tag_lines}
+
+Be concrete and brief in `summary` -- one to three sentences. The results
+render as their own cards below your summary, so do not repeat their
+names, addresses, or ratings inside the summary text."""
+
+
+# ========================================================================
+#   The turn
+# ========================================================================
+
+def run_chat_turn(conn, message, history, scope, config, usage_row_id):
+    """
+    Runs one full chatbot turn and streams the result as SSE events.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        message (str): The person's new message
+        history (list): Prior {"role", "content"} turns, already trimmed
+            to a reasonable window by the caller
+        scope (str): "saved" or "all"
+        config (dict): {"anthropic_key", "google_maps_key"}
+        usage_row_id (int): The row reserve_usage_row() already created
+            for this turn
+
+    Yields:
+        str: SSE-formatted event lines
+    """
+    model = llm.SONNET_MODEL
+    client = anthropic.Anthropic(api_key=config["anthropic_key"], max_retries=3)
+
+    system_prompt = build_system_prompt(conn, scope)
+
+    tools = [chat_tools.SEARCH_SAVED_TOOL, chat_tools.PRESENT_RESULTS_TOOL]
+    if scope == "all":
+        tools.append(chat_tools.SEARCH_NEW_TOOL)
+
+    messages = list(history) + [{"role": "user", "content": message}]
+
+    import requests
+    session = requests.Session()
+    places_lookups = 0
+    final_usage = None
+
+    try:
+        for iteration in range(MAX_ITERATIONS):
+            force_present = iteration == MAX_ITERATIONS - 1
+            stream_kwargs = {
+                "model": model,
+                "max_tokens": 4096,
+                "system": system_prompt,
+                "tools": tools,
+                "output_config": {"effort": "low"},
+            }
+            if force_present:
+                stream_kwargs["tool_choice"] = {
+                    "type": "tool", "name": "present_results",
+                }
+
+            with client.messages.stream(messages=messages, **stream_kwargs) as stream:
+                for text in stream.text_stream:
+                    yield f"data: {json.dumps({'type': 'text', 'text': text})}\n\n"
+                response = stream.get_final_message()
+
+            final_usage = response.usage
+
+            if response.stop_reason != "tool_use":
+                # The model answered in plain text instead of calling
+                # present_results -- treat it as a summary with no
+                # results rather than losing the response entirely.
+                text = "".join(
+                    b.text for b in response.content if getattr(b, "type", "") == "text"
+                )
+                cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups)
+                yield f"data: {json.dumps({'type': 'done', 'summary': text or 'I could not find an answer.', 'results': [], 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+                return
+
+            tool_use_blocks = [
+                b for b in response.content if getattr(b, "type", "") == "tool_use"
+            ]
+
+            present = next((b for b in tool_use_blocks if b.name == "present_results"), None)
+            if present is not None:
+                payload = present.input or {}
+                results = (payload.get("results") or [])[:MAX_RESULTS]
+                cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups)
+                yield f"data: {json.dumps({'type': 'done', 'summary': payload.get('summary', ''), 'results': results, 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+                return
+
+            # Run every other tool call this turn (parallel tool use is on
+            # by default), then return every tool_result in one user
+            # message -- splitting them across messages is what silently
+            # trains the model to stop calling tools in parallel.
+            assistant_blocks = []
+            for b in response.content:
+                btype = getattr(b, "type", None)
+                if btype == "text":
+                    assistant_blocks.append({"type": "text", "text": b.text})
+                elif btype == "tool_use":
+                    assistant_blocks.append({
+                        "type": "tool_use", "id": b.id, "name": b.name, "input": b.input,
+                    })
+
+            tool_results = []
+            for block in tool_use_blocks:
+                yield f"data: {json.dumps({'type': 'tool_status', 'tool': block.name, 'status': 'start'})}\n\n"
+
+                if block.name == "search_saved_places":
+                    result = chat_tools.run_search_saved_places(conn, block.input or {})
+                elif block.name == "search_new_places":
+                    places_lookups += 1
+                    result = chat_tools.run_search_new_places(
+                        session, config["google_maps_key"], block.input or {},
+                    )
+                else:
+                    result = {"error": f"Unknown tool {block.name}"}
+
+                yield f"data: {json.dumps({'type': 'tool_status', 'tool': block.name, 'status': 'done'})}\n\n"
+
+                tool_results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": json.dumps(result),
+                    "is_error": bool(result.get("error")),
+                })
+
+            messages = messages + [
+                {"role": "assistant", "content": assistant_blocks},
+                {"role": "user", "content": tool_results},
+            ]
+
+        # Exhausted MAX_ITERATIONS without present_results ever landing
+        # (the forced tool_choice on the last iteration should prevent
+        # this, but a model that still answers in text on a forced turn
+        # is not impossible) -- log what happened and tell the person
+        # plainly rather than hanging.
+        cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups,
+                                  error="no present_results after max iterations")
+        yield f"data: {json.dumps({'type': 'done', 'summary': 'That took more searching than expected. Try asking again, maybe more specifically.', 'results': [], 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+
+    except GeneratorExit:
+        # The browser tab closed or navigated away. Exiting the `with
+        # client.messages.stream(...)` block on the way out closes the
+        # connection, which stops Anthropic generating any more of this
+        # response. final_usage may still be None (a disconnect during
+        # the very first stream), in which case this records a 0-cost
+        # row -- which is honest, since a mid-token cancel gives no
+        # usage object to read a real count from -- but it still counts
+        # as an attempt for the rate limit, which is the point.
+        finalize_usage_row(conn, usage_row_id, final_usage, places_lookups,
+                           error="client disconnected")
+        raise
+    except anthropic.RateLimitError as error:
+        finalize_usage_row(conn, usage_row_id, None, places_lookups, error=str(error))
+        yield f"data: {json.dumps({'type': 'error', 'text': 'Anthropic is rate-limiting this key right now. Try again in a moment.'})}\n\n"
+    except anthropic.APIStatusError as error:
+        finalize_usage_row(conn, usage_row_id, None, places_lookups, error=str(error))
+        yield f"data: {json.dumps({'type': 'error', 'text': 'The chatbot is momentarily unavailable. Try again.'})}\n\n"
+    except anthropic.APIConnectionError as error:
+        finalize_usage_row(conn, usage_row_id, None, places_lookups, error=str(error))
+        yield f"data: {json.dumps({'type': 'error', 'text': 'Could not reach Anthropic. Check the connection and try again.'})}\n\n"
+    except Exception as error:  # noqa: BLE001 -- last resort, never leave the stream hanging
+        finalize_usage_row(conn, usage_row_id, None, places_lookups, error=str(error))
+        yield f"data: {json.dumps({'type': 'error', 'text': 'Something went wrong. Try again.'})}\n\n"

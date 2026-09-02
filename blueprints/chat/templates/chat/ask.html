@@ -1,0 +1,52 @@
+{% extends "main/base.html" %}
+
+{% block title %}Ask · Treks and the City{% endblock %}
+{% block page_kind %}chat{% endblock %}
+{% block heading %}Ask{% endblock %}
+
+{% block content %}
+<main class="wrap chat-page">
+    {# Saved-only is the default on every fresh visit -- discovery costs
+       a Google Places call on top of the Anthropic call, so it's an
+       opt-in rather than the starting state. #}
+    <div class="chat-scope" role="radiogroup" aria-label="Search scope">
+        <label>
+            <input type="radio" name="chat-scope" value="saved" checked>
+            Saved places only
+        </label>
+        <label>
+            <input type="radio" name="chat-scope" value="all">
+            All listings
+        </label>
+    </div>
+
+    <div id="chat-messages" class="chat-messages">
+        <p class="chat-empty-note" id="chat-empty-note">
+            Ask about anything in your saved lists -- "sort restaurants by
+            rating," "where can I find bone marrow," "museums under $20
+            near me." Switch to All listings to let it look for real
+            places you have not saved yet.
+        </p>
+    </div>
+
+    <form id="chat-form" class="chat-form" autocomplete="off">
+        <input type="text" id="chat-input" class="chat-input"
+               placeholder="Ask a question..." required
+               maxlength="500">
+        <button type="submit" class="action primary chat-send" id="chat-send">Ask</button>
+    </form>
+
+    {# Cloned into the add bar's list <select> whenever there is at least
+       one place checked. Built server-side once here rather than fetched
+       by JS, since the list roster rarely changes mid-session. #}
+    <template id="list-options-template">
+        {% for lst in lists %}
+        <option value="{{ lst.id }}">{{ lst.name }} ({{ lst.place_count }})</option>
+        {% endfor %}
+    </template>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/chat.js') }}"></script>
+{% endblock %}

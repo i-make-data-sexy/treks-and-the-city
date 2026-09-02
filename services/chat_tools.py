@@ -1,0 +1,309 @@
+"""
+The three tools the chatbot can call, and what running each one does.
+
+search_saved_places and search_new_places are genuine tools -- Claude
+decides when and how to call them, with the same structured arguments a
+person would build by hand on the search screen. present_results is
+different: it is forced as the model's last action so the response always
+comes back in one shape the UI can render as cards, rather than free text
+the client would have to parse for place names.
+
+Tool inputs stay structured (place_type, price_max, tag_slugs, ...) rather
+than a raw sentence, because Claude already did the natural-language
+understanding by choosing those arguments -- there is no second parsing
+pass here, unlike the plain search box's own parse_query().
+"""
+
+from services import search
+
+
+# ========================================================================
+#   Tool schemas
+# ========================================================================
+
+PLACE_TYPES = ["museum", "restaurant", "bar", "cafe", "park", "shop", "theater"]
+
+SEARCH_SAVED_TOOL = {
+    "name": "search_saved_places",
+    "description": (
+        "Search the places already saved in this library. Use structured "
+        "filters where the question maps to one (a type, a price cap, a "
+        "vibe word, a dish, a tag); use `text` for anything else specific "
+        "the person named, such as an ingredient or a feature that has no "
+        "filter of its own. Returns up to 10 places, ranked the way the "
+        "app itself ranks them unless sort_by asks for something else."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "text": {
+                "type": "string",
+                "description": (
+                    "Free text to match against each place's name, note, "
+                    "and dish index, e.g. 'hatch green chiles'. Leave out "
+                    "anything already captured by a structured field below."
+                ),
+            },
+            "place_type": {
+                "type": "string",
+                "enum": PLACE_TYPES,
+                "description": "The kind of place, when the question names one.",
+            },
+            "price_max": {
+                "type": "number",
+                "description": "A dollar cap, when the person named one (e.g. 'under $20' -> 20).",
+            },
+            "vibes": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Short adjectives such as creative, cozy, hidden, weird.",
+            },
+            "dish": {
+                "type": "string",
+                "description": "A specific food item, for restaurant questions only.",
+            },
+            "tag_slugs": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": (
+                    "Slugs from the tag vocabulary given in the system "
+                    "prompt, when the question maps cleanly onto one or "
+                    "more of them (e.g. 'kid-friendly' -> kid-friendly). "
+                    "Every tag given must be present on a result."
+                ),
+            },
+            "sort_by": {
+                "type": "string",
+                "enum": ["relevance", "rating", "price"],
+                "description": (
+                    "How to order results. 'relevance' is the app's own "
+                    "default ranking; use 'rating' or 'price' only when "
+                    "the person asked to sort or rank by one of those."
+                ),
+            },
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "How many results to return. Default and hard cap: 10.",
+            },
+        },
+    },
+}
+
+SEARCH_NEW_TOOL = {
+    "name": "search_new_places",
+    "description": (
+        "Search Google Places for real places that may not be saved in "
+        "this library yet -- use this when the saved search comes back "
+        "thin or empty, or the question is clearly about discovering "
+        "somewhere new rather than looking up something already saved. "
+        "Only call this when discovery is allowed for this turn (see the "
+        "system prompt). Returns up to 10 real candidates with an address "
+        "and, where Google has it, a rating and price level."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": (
+                    "What to search for, phrased the way a person would "
+                    "type it into Google Maps, e.g. 'birria tacos' or "
+                    "'zip line'."
+                ),
+            },
+            "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "How many candidates to return. Default and hard cap: 10.",
+            },
+        },
+        "required": ["query"],
+    },
+}
+
+PRESENT_RESULTS_TOOL = {
+    "name": "present_results",
+    "description": (
+        "Call this once, as the last thing you do, to hand back your "
+        "answer. Always call it, even when you found nothing -- an empty "
+        "results array with a summary explaining that is a valid answer."
+    ),
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "summary": {
+                "type": "string",
+                "description": (
+                    "A short, natural reply to the question, 1-3 "
+                    "sentences. The results themselves render as cards "
+                    "below this, so do not list them out here -- refer to "
+                    "them generally."
+                ),
+            },
+            "results": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "source": {
+                            "type": "string",
+                            "enum": ["saved", "new"],
+                            "description": (
+                                "'saved' for a place from search_saved_places, "
+                                "'new' for a place from search_new_places."
+                            ),
+                        },
+                        "place_id": {
+                            "type": "integer",
+                            "description": "Required when source is 'saved': the id field from that result.",
+                        },
+                        "google_place_id": {
+                            "type": "string",
+                            "description": "Required when source is 'new': the place_id field from that result.",
+                        },
+                        "name": {"type": "string"},
+                        "address": {"type": "string"},
+                        "lat": {
+                            "type": "number",
+                            "description": "Required when source is 'new': carry this through unchanged from the search_new_places result, so the place can be saved without a second lookup.",
+                        },
+                        "lng": {
+                            "type": "number",
+                            "description": "Required when source is 'new': carry this through unchanged from the search_new_places result.",
+                        },
+                        "rating": {"type": "number"},
+                        "price_level": {"type": "integer"},
+                        "why_matched": {
+                            "type": "string",
+                            "description": (
+                                "One short phrase, e.g. 'on NYC Tacos, rated "
+                                "4.6' or 'found near you, rated 4.3, $$'."
+                            ),
+                        },
+                    },
+                    "required": ["source", "name", "why_matched"],
+                },
+            },
+        },
+        "required": ["summary", "results"],
+    },
+}
+
+
+# ========================================================================
+#   Executors
+# ========================================================================
+
+def run_search_saved_places(conn, tool_input):
+    """
+    Runs search_saved_places against the local library.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        tool_input (dict): The tool call's parsed input
+
+    Returns:
+        dict: {"results": [...]} -- compact place dicts, never the raw
+            search_places() rows, so the tool_result stays small
+    """
+    filters = {
+        "text": tool_input.get("text") or "",
+        "place_type": tool_input.get("place_type"),
+        "price_max": tool_input.get("price_max"),
+        "vibes": tool_input.get("vibes") or [],
+        "dish": tool_input.get("dish"),
+    }
+
+    limit = min(int(tool_input.get("limit") or 10), 10)
+    sort_by = tool_input.get("sort_by") or None
+
+    rows = search.search_places(
+        conn, filters=filters, tag_slugs=tool_input.get("tag_slugs"),
+        sort_by=sort_by, limit=limit,
+    )
+
+    return {"results": [_compact_saved_row(row) for row in rows[:limit]]}
+
+
+def _compact_saved_row(row):
+    """
+    Trims one search_places() row to what the model actually needs to
+    reason about and cite -- the full row carries GROUP_CONCAT strings,
+    every enrichment column, and internal bookkeeping fields the tool
+    result has no use for.
+
+    Args:
+        row (dict): One row from search.search_places()
+
+    Returns:
+        dict: A compact projection
+    """
+    return {
+        "place_id": row["id"],
+        "name": row["name"],
+        "address": row.get("address"),
+        "rating": row.get("rating"),
+        "price_amount": row.get("price_amount"),
+        "price_level": row.get("price_level"),
+        "lists": row.get("lists") or [],
+        "tags": row.get("tags") or [],
+        "note": (row.get("note") or "")[:200] or None,
+        "unverified": row.get("unverified", False),
+    }
+
+
+def run_search_new_places(session, key, tool_input):
+    """
+    Runs search_new_places against Google Places API (New) Text Search.
+
+    Args:
+        session (requests.Session): Reused connection for the turn
+        key (str): Google Maps API key
+        tool_input (dict): The tool call's parsed input
+
+    Returns:
+        dict: {"results": [...]} on success, or {"error": "..."} when the
+            lookup failed -- Claude sees the error and can fall back to
+            search_saved_places or say it could not find anything
+    """
+    from services import resolver
+
+    query = (tool_input.get("query") or "").strip()
+    if not query:
+        return {"error": "A search query is required"}
+
+    limit = min(int(tool_input.get("limit") or 10), 10)
+
+    result = resolver.text_search_candidates(session, key, query, limit=limit)
+
+    if result["status"] != "ok":
+        return {"error": result.get("detail") or result["status"]}
+
+    return {"results": [_compact_new_candidate(c) for c in result["candidates"]]}
+
+
+def _compact_new_candidate(candidate):
+    """
+    Trims one text_search_candidates() candidate to what the model needs.
+
+    Args:
+        candidate (dict): One candidate from resolver.text_search_candidates()
+
+    Returns:
+        dict: A compact projection
+    """
+    return {
+        "google_place_id": candidate.get("place_id"),
+        "name": candidate.get("name"),
+        "address": candidate.get("address"),
+        "lat": candidate.get("lat"),
+        "lng": candidate.get("lng"),
+        "rating": candidate.get("rating"),
+        "price_level": candidate.get("price_level"),
+        "description": candidate.get("description"),
+        "business_status": candidate.get("business_status"),
+    }

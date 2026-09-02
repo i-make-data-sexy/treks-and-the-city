@@ -189,7 +189,12 @@ def _parse_with_claude(text, api_key, model):
     Args:
         text (str): The raw search box text
         api_key (str): Anthropic API key
-        model (str): Model id to call
+        model (str): Unused -- kept so parse_query()'s existing signature
+            and every caller of it stay unchanged. This is a narrow,
+            well-defined JSON-extraction task (lift a type/price/vibes/dish
+            out of a sentence), the textbook case for the cheaper model, so
+            it always calls Haiku regardless of what model the rest of the
+            app is configured to use for everything else.
 
     Returns:
         dict: Parsed filters, or None when the call fails for any reason
@@ -198,6 +203,8 @@ def _parse_with_claude(text, api_key, model):
         import anthropic
     except ImportError:
         return None
+
+    from services import llm
 
     schema_note = (
         "Return only JSON with these keys. "
@@ -212,7 +219,7 @@ def _parse_with_claude(text, api_key, model):
     try:
         client = anthropic.Anthropic(api_key=api_key)
         response = client.messages.create(
-            model=model or "claude-sonnet-5",
+            model=llm.HAIKU_MODEL,
             max_tokens=400,
             system=schema_note,
             messages=[{"role": "user", "content": text}],
@@ -338,7 +345,8 @@ def matches_source(row, source_kinds):
 
 def search_places(conn, filters=None, list_slugs=None, has_media=False,
                   media_kind=None, unvisited_only=False, min_lists=1,
-                  origin=None, tag_slugs=None, source_kinds=None, limit=200):
+                  origin=None, tag_slugs=None, source_kinds=None, limit=200,
+                  sort_by=None):
     """
     Runs a filtered search over saved places.
 
@@ -355,6 +363,12 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         source_kinds (list): Only places saved from any of these platforms
             (e.g., instagram, youtube), or None for no source filter
         limit (int): Maximum rows to return
+        sort_by (str): "rating" (highest first, unrated last), "price"
+            (cheapest first, unpriced last), or None/"relevance" for the
+            existing distance/vibe/name ordering below -- an explicit ask
+            (e.g. "sort by rating") wins over that default, but distance
+            still wins over an explicit sort_by, since "near me" is itself
+            a request to sort a particular way
 
     Returns:
         list: Result dicts ready to render, each carrying its own provenance
@@ -582,6 +596,17 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     if origin:
         rows.sort(key=lambda r: (r["distance_miles"] is None,
                                  r["distance_miles"] or 0))
+    elif sort_by == "rating":
+        # Highest rating first; a place Google never rated sorts last
+        # rather than tying with a genuine 0, which would misread as the
+        # worst-rated result instead of an unknown one.
+        rows.sort(key=lambda r: (r["rating"] is None, -(r["rating"] or 0),
+                                 r["name"].lower()))
+    elif sort_by == "price":
+        # Cheapest first; an unpriced place sorts last for the same reason
+        # an unrated one does above.
+        rows.sort(key=lambda r: (r["price_amount"] is None,
+                                 r["price_amount"] or 0, r["name"].lower()))
     elif wanted_vibes:
         # Best vibe match first, then confirmed before unverified
         rows.sort(key=lambda r: (-r["vibe_score"], r["unverified"],

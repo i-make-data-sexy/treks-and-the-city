@@ -78,6 +78,14 @@ class Config:
     # Claude model used for query parsing and enrichment
     ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5")
 
+    # The chatbot's own spending caps. Both are adjustable here without
+    # touching code -- bump them in .env and restart. The monthly budget
+    # blocks new turns once this month's logged cost (services/chatbot.py,
+    # month_spend_cents) reaches it; the hourly cap blocks a burst of
+    # turns regardless of cost, mostly to catch a runaway client loop.
+    CHAT_MONTHLY_BUDGET_CENTS = float(os.environ.get("CHAT_MONTHLY_BUDGET_CENTS", "500"))
+    CHAT_RATE_LIMIT_PER_HOUR = int(os.environ.get("CHAT_RATE_LIMIT_PER_HOUR", "20"))
+
     # Home coordinates, used as the default center for distance sorting
     HOME_LAT = float(os.environ.get("HOME_LAT", "40.7580"))
     HOME_LNG = float(os.environ.get("HOME_LNG", "-73.9855"))

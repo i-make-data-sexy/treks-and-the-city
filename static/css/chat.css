@@ -1,0 +1,275 @@
+/* ========================================================================
+    Ask -- the chatbot screen
+
+    Loaded only on chat/ask.html (see base.html's scripts block for why
+    the JS is split out too). Reuses the app's existing tokens throughout
+    rather than introducing new ones -- see variables.css.
+   ======================================================================== */
+
+.chat-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* -- Scope toggle -- */
+
+.chat-scope {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--color-surface-sunken);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.chat-scope label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.chat-scope input[type="radio"] {
+    accent-color: var(--color-navy);
+}
+
+.chat-scope .chat-scope-active {
+    color: var(--color-text);
+    font-weight: var(--font-weight-bolder);
+}
+
+/* -- Message list -- */
+
+.chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 120px;
+}
+
+.chat-message {
+    max-width: 100%;
+}
+
+.chat-message-text {
+    display: inline-block;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    line-height: var(--line-height-normal);
+    white-space: pre-wrap;
+}
+
+.chat-message.is-user .chat-message-text {
+    background: var(--color-navy);
+    color: #fff;
+}
+
+.chat-message.is-assistant .chat-message-text {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+}
+
+.chat-message.is-error .chat-message-text {
+    background: var(--color-surface);
+    border: 1px solid var(--color-brick);
+    color: var(--color-brick);
+}
+
+.chat-tool-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 13px;
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.chat-tool-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-gold);
+    animation: chat-pulse 1s ease-in-out infinite;
+}
+
+@keyframes chat-pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+}
+
+/* -- Result cards -- */
+
+.chat-results {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.chat-result-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--color-surface);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-xs);
+}
+
+.chat-result-card input[type="checkbox"] {
+    margin-top: 4px;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-navy);
+    flex: 0 0 auto;
+}
+
+.chat-result-body h4 {
+    margin: 0 0 2px;
+    font-family: var(--font-family-headings);
+    font-size: 18px;
+    font-weight: 400;
+}
+
+.chat-result-meta {
+    margin: 0 0 4px;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.chat-result-why {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text);
+}
+
+.chat-result-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    text-transform: lowercase;
+    margin-left: 6px;
+}
+
+.chat-result-badge.is-saved {
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+}
+
+.chat-result-badge.is-new {
+    background: var(--color-gold-tint-50, var(--color-gold-tint-20));
+    color: var(--color-gold-shade-40);
+}
+
+/* -- Add bar -- */
+
+.chat-add-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--color-navy);
+    color: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+}
+
+.chat-add-bar select,
+.chat-add-bar input[type="text"] {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+}
+
+.chat-add-count {
+    font-weight: var(--font-weight-bolder);
+    margin-right: auto;
+}
+
+.chat-add-bar .action.primary {
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: var(--color-navy);
+    margin-bottom: 0;
+}
+
+/* -- Input row -- */
+
+.chat-form {
+    display: flex;
+    gap: 10px;
+    padding-top: 10px;
+    background: var(--color-surface-sunken);
+}
+
+.chat-input {
+    flex: 1 1 auto;
+    font-family: inherit;
+    font-size: 16px; /* 16px stops iOS Safari zooming on focus */
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.chat-send {
+    flex: 0 0 auto;
+}
+
+.chat-empty-note {
+    color: var(--color-text-muted);
+    font-size: 15px;
+}
+
+/* -- Usage page -- */
+
+.usage-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.usage-tile {
+    flex: 1 1 160px;
+    background: var(--color-surface);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-xs);
+}
+
+.usage-tile-value {
+    display: block;
+    font-family: var(--font-family-headings);
+    font-size: 26px;
+}
+
+.usage-tile-label {
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.usage-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.usage-table th,
+.usage-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--color-border);
+}

@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="{{ static_url('css/variables.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/app.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/components.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/chat.css') }}">
 
     {# Leaflet draws the list map. OpenStreetMap tiles need no key, which
        keeps the Google key server side where it belongs. #}
@@ -80,6 +81,12 @@
            exists at all. #}
         {% if session.get('logged_in') %}
         <nav class="topnav">
+            {# Ask sits beside Manage rather than inside it -- it's a
+               screen you use, the way search is, not one that maintains
+               the library. #}
+            <a class="nav-ask {{ 'is-active' if request.endpoint == 'chat.ask' else '' }}"
+               href="{{ url_for('chat.ask') }}">Ask</a>
+
             {# No view switcher any more: the map IS the app, and the
                wordmark to the left is the way back to it. What is left
                here is everything that maintains the library rather than
@@ -88,7 +95,7 @@
                 'tagging.list_picker', 'tagging.edit_list', 'tagging.dashboard',
                 'tagging.tag_place', 'tagging.review', 'tagging.closures_view',
                 'tagging.seasonal_review', 'tagging.no_pin_view',
-                'main.import_screen') %}
+                'main.import_screen', 'chat.usage') %}
 
             <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
                      data-nav-manage>
@@ -136,6 +143,11 @@
                        class="{{ 'is-active' if request.endpoint == 'main.import_screen' else '' }}">
                         <span class="manage-text">Import
                             <small>Load a Google Takeout export</small></span>
+                    </a>
+                    <a href="{{ url_for('chat.usage') }}"
+                       class="{{ 'is-active' if request.endpoint == 'chat.usage' else '' }}">
+                        <span class="manage-text">Chat Usage
+                            <small>What Ask has cost, and this month's budget</small></span>
                     </a>
 
                     {# POST-only so a stray link or a browser prefetch can
@@ -221,5 +233,10 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="{{ static_url('js/app.js') }}"></script>
+{# Empty on every page except chat/ask.html. The chatbot's SSE handling
+   and result-card rendering are sizeable enough to warrant their own
+   file rather than growing app.js further, but they only ever run on
+   one page, so they load only there rather than on every request. #}
+{% block scripts %}{% endblock %}
 </body>
 </html>

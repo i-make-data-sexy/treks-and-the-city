@@ -429,6 +429,80 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     }
 
 
+def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10):
+    """
+    Runs one text search and returns several candidates, not just the
+    best one.
+
+    lookup() above answers "find the exact place I already saved" and
+    only ever trusts the first result. This answers a different question
+    -- "find real places matching this description that I have not saved
+    yet" -- for the chatbot's discovery mode, so it returns several
+    parsed candidates for a person (or the model) to choose from.
+
+    Args:
+        session (requests.Session): Reused connection
+        key (str): Google Maps API key
+        query (str): What to search for, e.g. "birria tacos"
+        bias_to_nyc (bool): Search around New York first
+        limit (int): Maximum candidates to return
+
+    Returns:
+        dict: {"status": "ok", "candidates": [...]} with each candidate
+            carrying the same fields parse_place_fields() returns plus
+            place_id/name/lat/lng, or a status describing why not
+    """
+    body = {"textQuery": query}
+
+    if bias_to_nyc:
+        body["locationBias"] = {
+            "circle": {"center": NYC_CENTER, "radius": NYC_RADIUS_M}
+        }
+
+    try:
+        response = session.post(
+            ENDPOINT,
+            headers={
+                "Content-Type": "application/json",
+                "X-Goog-Api-Key": key,
+                "X-Goog-FieldMask": FIELD_MASK,
+            },
+            json=body,
+            timeout=20,
+        )
+    except Exception as error:
+        return {"status": "error", "detail": str(error)}
+
+    if response.status_code == 429:
+        return {"status": "rate_limited"}
+
+    if response.status_code != 200:
+        detail = ""
+        try:
+            detail = response.json().get("error", {}).get("message", "")
+        except ValueError:
+            pass
+        return {"status": "error", "detail": f"HTTP {response.status_code} {detail}"}
+
+    try:
+        places = response.json().get("places", []) or []
+    except ValueError:
+        return {"status": "error", "detail": "Response was not JSON"}
+
+    candidates = []
+    for place in places[:limit]:
+        location = place.get("location", {}) or {}
+        candidates.append({
+            "place_id": place.get("id"),
+            "name": (place.get("displayName", {}) or {}).get("text"),
+            "lat": location.get("latitude"),
+            "lng": location.get("longitude"),
+            **parse_place_fields(place),
+        })
+
+    return {"status": "ok", "candidates": candidates}
+
+
 DETAILS_ENDPOINT = "https://places.googleapis.com/v1/places"
 
 

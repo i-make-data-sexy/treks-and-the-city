@@ -176,6 +176,28 @@ CREATE VIRTUAL TABLE IF NOT EXISTS places_fts USING fts5(
     note,
     summary
 );
+
+-- One row per chatbot turn, whether it was billed or blocked. Doubles as
+-- the rate-limit log (count rows in the last hour) and the source for the
+-- Chat Usage admin page (group by date for the daily cost table). Blocked
+-- and errored attempts get a row too, with cost_cents left at 0, so a
+-- runaway retry loop still trips the hourly cap.
+CREATE TABLE IF NOT EXISTS chat_usage (
+    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at              TEXT NOT NULL DEFAULT (datetime('now')),
+    model                   TEXT NOT NULL,
+    scope                   TEXT NOT NULL,   -- 'saved' or 'all'
+    input_tokens            INTEGER NOT NULL DEFAULT 0,
+    output_tokens           INTEGER NOT NULL DEFAULT 0,
+    cache_read_tokens       INTEGER NOT NULL DEFAULT 0,
+    cache_creation_tokens   INTEGER NOT NULL DEFAULT 0,
+    places_lookups          INTEGER NOT NULL DEFAULT 0,  -- Google Places calls this turn made
+    cost_cents              REAL NOT NULL DEFAULT 0,
+    user_message            TEXT,             -- first ~200 chars, for the usage log
+    error                   TEXT              -- set on a failed or blocked turn
+);
+
+CREATE INDEX IF NOT EXISTS idx_chat_usage_created ON chat_usage(created_at);
 """
 
 

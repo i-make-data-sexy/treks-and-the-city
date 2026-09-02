@@ -246,22 +246,23 @@ a {
     color: var(--color-text);
 }
 
-/* inline-flex + the icon so Go reads the same way Near me does --
-   glyph, then label -- rather than a bare text button beside an
-   icon-carrying one. min-width matches .near-me-btn's own (see its
-   comment below) so the two sit at the same width regardless of which
-   label is actually longer. */
+/* Square, icon-only (Annie's call, 2026-09-02: the text labels were
+   crowding the search field on a phone, and a matched icon pair reads
+   cleanly at any width without needing a label at all -- aria-label
+   carries the accessible name, data-tip explains the glyph on hover
+   for whoever can actually hover one). 44x44 is the same touch-target
+   size min-height already used, just applied to both dimensions so
+   the button is a true square rather than a wide pill around one
+   glyph. Sharing this exact size with .near-me-btn is what makes the
+   two match width -- no separate min-width rule needed once neither
+   one is sized around a label any more. */
 .search-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-width: 108px;
-    font-family: inherit;
-    font-size: 16px;
-    font-weight: var(--font-weight-bold);
-    padding: 12px 20px;
-    min-height: 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: none;
     border-radius: var(--radius);
     background: var(--color-navy);
@@ -270,51 +271,48 @@ a {
     transition: filter .15s ease, transform .1s ease;
 }
 
-.search-button svg { width: 16px; height: 16px; flex-shrink: 0; }
+.search-button svg { width: 18px; height: 18px; flex-shrink: 0; }
 
 /* brightness() rather than a second navy, so hover stays inside the
    brand palette instead of introducing a new hex */
 .search-button:hover { filter: brightness(1.08); }
 .search-button:active { transform: scale(0.97); }
 
-/* Right of Go in .search-row -- flex-shrink: 0 and white-space: nowrap
-   keep it a fixed pill so the input (the row's one flex: 1 child) is
-   what gives up width first on a narrow phone. 44px tall for the same
-   thumb-target reason .search-button is. A tint of gold at rest --
-   present, but reading as "available" rather than "on" -- stepping up
-   to full, saturated gold once a location is actually captured
+.search-button:focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+}
+
+/* Right of Go in .search-row -- flex-shrink: 0 keeps it a fixed square
+   so the input (the row's one flex: 1 child) is what gives up width
+   first on a narrow phone. Same 44x44 square as .search-button, for
+   the same reason (see its own comment above). A tint of gold at rest
+   -- present, but reading as "available" rather than "on" -- stepping
+   up to full, saturated gold once a location is actually captured
    (is-active), so the color's own intensity is the state change
    instead of a swap to a different fill. The 50% tint, not the 20%:
    the lighter step reads clearly as "not this one" next to full gold,
    where the 20% tint sat too close to tell apart at a glance (Annie's
    call, 2026-09-02). Navy text throughout: both tints are lighter than
    full gold, so navy (5.7:1 on full gold, better still on either tint)
-   stays the right choice across the board. min-width matches
-   .search-button's own, so Go and Near me read as a matched pair at
-   the same width rather than Near me's icon+longer label naturally
-   outsizing Go's shorter one. */
+   stays the right choice across the board. */
 .near-me-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    gap: 6px;
-    min-width: 108px;
-    min-height: 44px;
-    padding: 8px 16px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: 1px solid var(--color-gold-tint-50);
     border-radius: var(--radius);
     background: var(--color-gold-tint-50);
     color: var(--color-navy);
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: var(--font-weight-bold);
-    white-space: nowrap;
     cursor: pointer;
     transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
 
-.near-me-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.near-me-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
 
 /* brightness() rather than a second gold, the same trick .search-button
    uses to stay inside the brand palette on hover */
@@ -336,17 +334,6 @@ a {
 .near-me-btn:focus-visible {
     outline: 2px solid var(--color-navy);
     outline-offset: 2px;
-}
-
-/* Three controls now share the search row (the field, Go, Near me), so
-   below 480px the visible label drops and the pin carries the button
-   alone -- the field is what needs the room on a phone, not this
-   button's text. Its aria-label (see map.html) keeps the accessible
-   name either way, since display: none also removes text from the
-   accessibility tree, not just the eye. */
-@media (max-width: 480px) {
-    .near-me-btn { padding: 8px 12px; }
-    .near-me-btn span { display: none; }
 }
 
 

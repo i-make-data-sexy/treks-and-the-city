@@ -52,9 +52,17 @@
                     </label>
                 </div>
             </div>
-            <button class="search-button" type="submit">
+            {# Square, icon-only buttons -- the visible "Go"/"Near me"
+               labels are gone, not just hidden on a phone. aria-label
+               keeps the accessible name either way; data-tip is what
+               explains the icon on a device that can actually hover
+               one (see the tooltip section of app.js, which already
+               refuses to show a bubble at all on a touch device, so
+               there's nothing to turn off here for mobile specifically
+               -- it's already off everywhere touch is the input). #}
+            <button class="search-button" type="submit"
+                    aria-label="Search" data-tip="Search">
                 {% include "main/_search_icon.html" %}
-                <span>Go</span>
             </button>
 
             {# Narrows to the mapview.NEAR_ME_PAGE_SIZE closest places
@@ -64,16 +72,13 @@
                of app.js for the geolocation prompt and
                mapview.nearest_page() for the filtering/paging itself.
                Right of Go rather than a row of its own, since both are
-               one-tap actions on the search field; the label collapses
-               to just the pin below 480px (see the near-me-btn rules
-               in app.css) so the search input still has room to
-               breathe on a phone. Turning it back off is done from the
-               chip in the well below, same as any other filter. #}
+               one-tap actions on the search field. Turning it back off
+               is done from the chip in the well below, same as any
+               other filter. #}
             <button type="button" class="near-me-btn {{ 'is-active' if near_value else '' }}"
                     data-near-me-btn aria-label="Near me"
                     data-tip="Uses your device's location to zoom the map to the 10 closest places that match your filters, with more pages beyond that.">
                 {% include "main/_pin_icon.html" %}
-                <span>Near me</span>
             </button>
             <input type="hidden" name="near" value="{{ near_value }}"
                    {% if near_value %}data-chip-label="near me" data-chip-kind="other"{% endif %}>

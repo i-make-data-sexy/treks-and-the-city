@@ -532,19 +532,6 @@ def sort_by_distance(places, lat, lng):
     )
 
 
-# How many of near me's closest matches render -- deliberately small,
-# so the pins, the cards, and the count all agree with each
-# other and with what the map's own initial zoom fits to (see the
-# map-init section of app.js, which fits bounds to exactly this many
-# for the same reason). render_map() is the one caller that applies
-# this; nearest_matches() itself stays uncapped below, since
-# viewport_matches() calls it too and Update's own result is never
-# capped -- it's already exactly what's inside the box the map was
-# just zoomed to, so there's nothing here for a display cap to
-# reconcile.
-NEAR_ME_DISPLAY_LIMIT = 10
-
-
 def nearest_matches(places, lat, lng):
     """
     Narrows to every placeable match near a point, closest first.
@@ -556,10 +543,10 @@ def nearest_matches(places, lat, lng):
     what's actually nearby, so an unplaceable pin has nothing to
     contribute to it.
 
-    Uncapped on purpose -- viewport_matches() below calls this too, and
-    Update's own result should never be capped (see
-    NEAR_ME_DISPLAY_LIMIT above). Whether to cap "near me" specifically
-    is left to render_map(), the one caller that actually needs to.
+    Uncapped on purpose -- viewport_matches() and near_me_matches()
+    below both call this, and neither wants its own result capped by
+    this function underneath it. Whichever of the two render_map()
+    actually calls owns its own idea of how much to show.
 
     Args:
         places (list): Output of the place query, already filtered
@@ -606,22 +593,19 @@ def within_bounds(places, south, west, north, east):
 
 def viewport_matches(places, bounds):
     """
-    Narrows to every place inside the current map viewport, the ones
-    closest to its own center first.
+    Narrows to every place inside a box, the ones closest to its own
+    center first.
 
-    The map's own twin of nearest_matches() above: near me sorts from
-    wherever the device says you are, this sorts from wherever you have
-    just panned or zoomed to -- and unlike near me it drops anything
-    outside the box too, fitting the list to the view instead of just
-    re-sorting whatever near me would have kept regardless of distance.
-    No cap here either, for the same reason nearest_matches() dropped
-    its own -- zooming the map in or out IS the control now, on
-    whichever of the two is actually driving what's on screen.
+    The shared engine behind Update, which reads the box straight off
+    the map's own current pan/zoom (see the "Search this area" section
+    of app.js), and near_me_matches() below, which builds a box of its
+    own around a point instead of reading one off the map -- see that
+    function's own docstring for why. No cap here; zooming the map (or,
+    for near me, how far its search radius reaches) is the control.
 
     Args:
         places (list): Output of the place query, already filtered
-        bounds (tuple): (south, west, north, east), as returned by
-            parse_viewport()
+        bounds (tuple): (south, west, north, east)
 
     Returns:
         dict: Same shape as nearest_matches() -- "places" (nearest the
@@ -633,6 +617,116 @@ def viewport_matches(places, bounds):
     center_lng = (west + east) / 2
 
     return nearest_matches(inside, center_lat, center_lng)
+
+
+# Degrees of latitude are a fixed distance apart everywhere on Earth,
+# unlike degrees of longitude (see _radius_box() below, which needs
+# that difference to build a genuinely square box). Derived from
+# EARTH_RADIUS_MI via the plain arc-length formula (radius x radians),
+# rather than hand-typing the commonly-quoted "~69 miles" and letting
+# it drift out of sync with the constant the rest of this module
+# already measures distance with.
+MILES_PER_LAT_DEGREE = math.pi * EARTH_RADIUS_MI / 180
+
+# near_me_matches() below starts a search this wide around the device
+# (Annie's pick, 2026-09-01: a "what's around the corner" distance, not
+# "what's in the borough"), doubling out from there -- 0.75, 1.5, 3, 6,
+# 12 -- until something turns up or this ceiling is hit. Past 12 miles
+# "near me" has stopped meaning anything close to what the phrase
+# promises, so the search gives up on a box entirely rather than
+# doubling forever, and falls back to NEAR_ME_FALLBACK_COUNT below.
+NEAR_ME_START_RADIUS_MI = 0.75
+NEAR_ME_MAX_RADIUS_MI = 12
+
+# The last resort when literally nothing sits within
+# NEAR_ME_MAX_RADIUS_MI miles -- rather than hand back a genuinely
+# empty near me, fall back to the closest few regardless of distance,
+# however far that turns out to be. Deliberately small for the same
+# reason a hard cap used to apply to every near-me search: this is the
+# one path left where the result can't be bounded by a real box, so
+# the map's own fit-to-markers zoom (see the map-init section of
+# app.js) is the only thing keeping the view sane.
+NEAR_ME_FALLBACK_COUNT = 10
+
+
+def _radius_box(lat, lng, radius_mi):
+    """
+    A (south, west, north, east) box radius_mi out from a point in
+    every direction, in the same shape parse_viewport() reads off a
+    real map -- built so near_me_matches() below can hand it straight
+    to viewport_matches() rather than needing its own narrowing logic.
+
+    A degree of longitude covers less ground the closer you are to a
+    pole (it shrinks toward a single point at 90 degrees, where every
+    line of longitude meets), so converting radius_mi to a longitude
+    delta has to account for latitude; a degree of latitude is the
+    same distance everywhere, so that conversion doesn't.
+
+    Args:
+        lat, lng (float): The center point
+        radius_mi (float): How far out the box should reach, in every
+            direction, from that center
+
+    Returns:
+        tuple: (south, west, north, east), clamped to real coordinate
+            range in case a large enough radius would otherwise push
+            past the poles or the antimeridian
+    """
+    lat_delta = radius_mi / MILES_PER_LAT_DEGREE
+    miles_per_lng_degree = MILES_PER_LAT_DEGREE * math.cos(math.radians(lat))
+    # Guards the division for a center pinned exactly at a pole -- not
+    # a real place in this app's data, but cheap insurance against a
+    # ZeroDivisionError over a value that's already an edge case.
+    lng_delta = radius_mi / max(miles_per_lng_degree, 0.0001)
+
+    return (
+        max(-90, lat - lat_delta), max(-180, lng - lng_delta),
+        min(90, lat + lat_delta), min(180, lng + lng_delta),
+    )
+
+
+def near_me_matches(places, lat, lng):
+    """
+    Narrows to what's actually near a point, not just the closest
+    handful of it.
+
+    A fixed "closest 10" used to stand in for this. It read wrong two
+    ways at once: as a headcount rather than a distance, it could mean
+    a couple of blocks in a dense area or twenty-some miles somewhere
+    sparse and call both "near," and a genuine 11th match sitting just
+    past the cutoff -- close enough to land inside the exact same map
+    frame as the ten that did make it -- would vanish for no reason a
+    person looking at the map could see. This asks a geographic
+    question instead: what's within NEAR_ME_START_RADIUS_MI of you,
+    built into a box the same shape Update already reads off the map
+    and handed to viewport_matches() -- so near me and Update end up
+    driven by the exact same "narrow to a box, uncapped, let the box's
+    own size be the control" engine, seeded from a point instead of
+    read off a live pan/zoom. A starting radius with nothing in it
+    doubles outward (see NEAR_ME_MAX_RADIUS_MI) rather than coming back
+    empty just because the first, smaller guess missed everything nearby.
+
+    Args:
+        places (list): Output of the place query, already filtered
+        lat, lng (float): Where "near" is measured from
+
+    Returns:
+        dict: Same shape as nearest_matches() -- "places" (nearest
+            first, each carrying distance_mi), "total"
+    """
+    radius = NEAR_ME_START_RADIUS_MI
+
+    while radius <= NEAR_ME_MAX_RADIUS_MI:
+        result = viewport_matches(places, _radius_box(lat, lng, radius))
+        if result["total"]:
+            return result
+        radius *= 2
+
+    fallback = nearest_matches(places, lat, lng)
+    fallback["places"] = fallback["places"][:NEAR_ME_FALLBACK_COUNT]
+    fallback["total"] = len(fallback["places"])
+
+    return fallback
 
 
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,

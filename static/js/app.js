@@ -64,16 +64,16 @@
    -- turns it back off; data-chip-label below is what earns it a chip.
 
    The narrowing and the map's zoom to fit the result both happen
-   server-side (see mapview.nearest_matches() and render_map()) -- this
+   server-side (see mapview.near_me_matches() and render_map()) -- this
    file's only job is getting the coordinates and handing them off. The
    one piece that IS client-side is the "You are here" marker, in the
    map-init section further down. There used to be a fixed page of 10
    with Closer/Farther paging through the rest; that paging is gone
-   (Annie's call, 2026-09-02), but near me still caps at
-   mapview.NEAR_ME_DISPLAY_LIMIT closest matches, since there's no box
-   for the user to zoom that would otherwise bound the result the way
-   Update's viewport does -- see render_map()'s own comment on why near
-   me and Update can't share the same "zoom controls how much" story.
+   (Annie's call, 2026-09-02), and so is the fixed-headcount cap that
+   replaced it for a while after -- near me now searches an actual
+   radius around the device, widening on its own until something's
+   inside it, the same "narrow to a box, uncapped" engine Update's
+   viewport already uses (see near_me_matches()'s own docstring).
 
    A plain click handler, not a form "submit" listener: Go and Apply
    don't fire a native submit at all any more (see "Submitting the

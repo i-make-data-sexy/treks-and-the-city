@@ -1,14 +1,17 @@
 """
-Coverage for the "Update" (search this area) narrowing.
+Coverage for "Update" (search this area) and "near me", the map's two
+box-narrowed views.
 
-mapview.viewport_matches() is the map-side twin of nearest_matches():
-instead of anchoring to the device's own location it anchors to
-whatever box the map's own current bounds describe, and unlike
-nearest_matches() it also drops anything the box doesn't cover.
-Neither one caps or pages the result any more (Annie's call,
-2026-09-02) -- zooming the map is what controls how much comes back.
-Pure functions over plain dicts, so no app context or database is
-needed to pin them down.
+mapview.viewport_matches() anchors to whatever box the map's own
+current bounds describe; mapview.near_me_matches() below builds a box
+of its own around the device instead, widening it until something's
+inside, rather than anchoring to a fixed headcount of the closest
+matches regardless of distance the way it used to (Annie's call,
+2026-09-01). Neither one caps or pages a real box match (Annie's call,
+2026-09-02) -- zooming the map, or how far near me's own search
+radius reaches, is what controls how much comes back. Pure functions
+over plain dicts, so no app context or database is needed to pin them
+down.
 """
 
 import os
@@ -91,6 +94,87 @@ class ParseMapViewTest(unittest.TestCase):
     def test_out_of_range_zoom_is_none(self):
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,-1"))
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,25"))
+
+
+class NearMeMatchesTest(unittest.TestCase):
+    """
+    near_me_matches() searching an actual radius around a point instead
+    of just taking the closest handful of however far away they are.
+    """
+
+    CENTER = (40.751, -73.981)
+
+    def _place(self, name, lat_offset_mi=0, lng_offset_mi=0):
+        # A place lat_offset_mi/lng_offset_mi miles off self.CENTER,
+        # using mapview's own mile-to-degree conversion so a test's
+        # idea of "half a mile away" matches the function under test's.
+        lat = self.CENTER[0] + lat_offset_mi / mapview.MILES_PER_LAT_DEGREE
+        return {"name": name, "lat": lat, "lng": self.CENTER[1] + lng_offset_mi}
+
+    def test_finds_everything_within_the_starting_radius_uncapped(self):
+        # 15 places, all comfortably inside NEAR_ME_START_RADIUS_MI --
+        # the exact scenario a fixed "closest 10" cap used to truncate
+        # even though every one of them sits in the same tight cluster.
+        places = [
+            self._place("Place %d" % i, lat_offset_mi=0.3)
+            for i in range(15)
+        ]
+
+        result = mapview.near_me_matches(places, *self.CENTER)
+
+        self.assertEqual(result["total"], 15)
+        self.assertEqual(len(result["places"]), 15)
+
+    def test_drops_whats_outside_the_radius_it_settles_on(self):
+        close = self._place("Close", lat_offset_mi=0.3)
+        far = self._place("Far", lat_offset_mi=8)  # outside the 0.75mi
+        # starting radius, but well inside where the search would stop
+        # widening once Close is already found at the first radius --
+        # confirms this doesn't fall back to "everything, sorted" once
+        # a real box has a match.
+        result = mapview.near_me_matches([close, far], *self.CENTER)
+
+        self.assertEqual([p["name"] for p in result["places"]], ["Close"])
+
+    def test_widens_the_radius_when_nothing_is_close(self):
+        # Nothing inside 0.75mi; the next widening (1.5mi) reaches it.
+        place = self._place("A mile and change out", lat_offset_mi=1.3)
+
+        result = mapview.near_me_matches([place], *self.CENTER)
+
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["places"][0]["name"], "A mile and change out")
+
+    def test_falls_back_to_closest_beyond_the_max_radius(self):
+        # Nothing within NEAR_ME_MAX_RADIUS_MI at all -- the widening
+        # loop exhausts, so this only comes back via the fallback path.
+        place = self._place("Fifteen miles out", lat_offset_mi=15)
+
+        result = mapview.near_me_matches([place], *self.CENTER)
+
+        self.assertEqual(result["total"], 1)
+        self.assertEqual(result["places"][0]["name"], "Fifteen miles out")
+
+    def test_fallback_still_caps_at_near_me_fallback_count(self):
+        # Once there's truly nothing nearby at all, this is the one
+        # path left with no real box to bound it -- still capped, same
+        # as a fixed-headcount near me always was.
+        places = [
+            self._place("Place %d" % i, lat_offset_mi=15 + i)
+            for i in range(15)
+        ]
+
+        result = mapview.near_me_matches(places, *self.CENTER)
+
+        self.assertEqual(result["total"], mapview.NEAR_ME_FALLBACK_COUNT)
+
+    def test_drops_places_with_no_confirmed_location(self):
+        placed = self._place("Placed", lat_offset_mi=0.3)
+        unplaced = {"name": "Unplaced", "lat": None, "lng": None}
+
+        result = mapview.near_me_matches([placed, unplaced], *self.CENTER)
+
+        self.assertEqual([p["name"] for p in result["places"]], ["Placed"])
 
 
 class WithinBoundsTest(unittest.TestCase):

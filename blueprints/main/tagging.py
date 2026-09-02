@@ -654,24 +654,17 @@ def render_map():
     # sort: each narrows to matches near its own point (device
     # location, or the map's own current bounds), sorted closest
     # first, and the map/card gallery/count all key off this same
-    # places list afterward. Update has no cap -- its own result is
-    # already exactly what's inside the box the map was just zoomed
-    # to, so there's nothing to reconcile, and zooming yourself is what
-    # controls how many that is (Annie's call, 2026-09-02). Near me
-    # DOES cap, to NEAR_ME_DISPLAY_LIMIT: unlike Update it has no
-    # inherent geographic boundary of its own (nothing stops the
-    # closest match from being 20 miles off if nothing's any nearer),
-    # so leaving it uncapped meant the map's own initial zoom (fit to
-    # just the closest few, see the map-init section of app.js) no
-    # longer matched the count or the cards it was sitting above --
-    # capping both to the same number is what keeps them agreeing.
-    # near wins if a hand-edited URL somehow carries both -- see the
-    # "Update" comment above.
+    # places list afterward. Both are uncapped for the same reason --
+    # each is already exactly what's inside a real geographic box, so
+    # there's nothing left to reconcile. Update's box is whatever the
+    # map was just zoomed to; near me's is built around the device
+    # itself (see near_me_matches()'s own docstring for why a fixed
+    # box beats a fixed headcount, which is what used to stand in here
+    # before this box existed). near wins if a hand-edited URL somehow
+    # carries both.
     near_result = None
     if near:
-        near_result = mapview.nearest_matches(places, *near)
-        near_result["places"] = near_result["places"][:mapview.NEAR_ME_DISPLAY_LIMIT]
-        near_result["total"] = len(near_result["places"])
+        near_result = mapview.near_me_matches(places, *near)
         places = near_result["places"]
     elif viewport:
         near_result = mapview.viewport_matches(places, viewport)

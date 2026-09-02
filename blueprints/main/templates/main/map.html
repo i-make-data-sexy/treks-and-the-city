@@ -65,18 +65,18 @@
                 {% include "main/_search_icon.html" %}
             </button>
 
-            {# Narrows to the mapview.NEAR_ME_DISPLAY_LIMIT closest
-               places (that still meet every other filter) to wherever
-               the device says you are right now, and zooms the map to
-               fit them -- see the Near me section of app.js for the
-               geolocation prompt and mapview.nearest_matches() for the
-               sort/filter itself. Right of Go rather than a row of its
-               own, since both are one-tap actions on the search field.
-               Turning it back off is done from the chip in the well
-               below, same as any other filter. #}
+            {# Narrows to whatever's actually near wherever the device
+               says you are right now (that still meets every other
+               filter), and zooms the map to fit it -- see the Near me
+               section of app.js for the geolocation prompt and
+               mapview.near_me_matches() for the sort/filter itself.
+               Right of Go rather than a row of its own, since both are
+               one-tap actions on the search field. Turning it back off
+               is done from the chip in the well below, same as any
+               other filter. #}
             <button type="button" class="near-me-btn {{ 'is-active' if near_value else '' }}"
                     data-near-me-btn aria-label="Near me"
-                    data-tip="Uses your device's location to zoom the map to the 10 closest places that match your filters.">
+                    data-tip="Uses your device's location to zoom the map to what's actually nearby.">
                 {% include "main/_pin_icon.html" %}
             </button>
             <input type="hidden" name="near" value="{{ near_value }}"
@@ -627,24 +627,18 @@
     {% endfor %}
     </div>
 
-    {# Near me and Update share this one summary line, but they don't
-       narrow the same way any more. Update sorts and filters to every
-       match inside the map's own current bounds, uncapped -- zooming
-       yourself is what controls how many that is (see
-       viewport_matches() in services/mapview.py). Near me instead
-       anchors to device location with no box to filter by, so it
-       caps at mapview.NEAR_ME_DISPLAY_LIMIT closest matches (see
-       render_map() in blueprints/main/tagging.py) -- otherwise the
-       map's own initial fitBounds() would be zooming to fit however
-       many hundred places exist in the whole dataset, nowhere near
-       the device. There's no more paging through the rest 10 at a
-       time (Closer/Farther are gone -- Annie's call, 2026-09-02): for
-       Update the map IS the page-size control; for Near me the cap
-       itself is. Only reached inside the {% if places %} branch
-       above, so near_total is always at least 1 here -- an empty
-       result falls through to the "Nothing matches those filters"
-       empty state instead (see the {% else %} further down), same as
-       every other filter that comes up empty.
+    {# Near me and Update share this one summary line, and narrow the
+       same way now too: both sort and filter to every match inside a
+       real box, uncapped, so zooming controls how many that is --
+       Update's box is whatever the map's own current bounds are,
+       near me's is a search radius around the device that widens on
+       its own until something's inside it (see viewport_matches()
+       and near_me_matches() in services/mapview.py). Only reached
+       inside the {% if places %} branch above, so near_total is
+       always at least 1 here -- an empty result falls through to the
+       "Nothing matches those filters" empty state instead (see the
+       {% else %} further down), same as every other filter that
+       comes up empty.
        near_value decides which copy renders, not viewport_value --
        render_map() gives near priority whenever a hand-edited URL
        somehow carries both (see its own comment on that), so the

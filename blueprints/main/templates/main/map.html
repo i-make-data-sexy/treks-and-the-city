@@ -504,24 +504,34 @@
        Reviewing removed places is a browse-the-cards job by definition,
        so that mode opens with the gallery already showing. The reveal
        itself is driven by ?cards=all rather than by JS-held state --
-       app.js just adds or drops that param and reloads, no fetch()
-       involved -- so the open gallery survives a refresh, a shared
-       link, or the back button the same way show_removed does above. #}
+       app.js just adds that param and reloads, no fetch() involved --
+       so the open gallery survives a refresh, a shared link, or the
+       back button the same way show_removed does above. #}
     {# Near me and Update both open the gallery too -- a folded-away
        list is no way to browse a closest-first view, and the whole
        point of either is browsing the cards, not just watching pins
        move on the map. #}
     {% set cards_open = show_excluded or show_all_cards or near_value or viewport_value %}
-    <button type="button" class="cards-reveal {{ 'is-open' if cards_open else '' }}"
-            data-cards-toggle aria-expanded="{{ 'true' if cards_open else 'false' }}"
-            aria-controls="card-gallery">
-        <span data-cards-toggle-label>{{ 'Hide cards' if cards_open else 'View all cards' }}</span>
+    {# One-way now -- there's no button to fold the gallery back away
+       once it's open (Annie's call, 2026-09-01: the old "Hide cards"
+       state didn't actually work whenever the gallery opened for a
+       reason other than ?cards=all, e.g. show_removed/near/viewport,
+       since there was no ?cards=all in the URL for it to strip; the
+       reload just landed back on the exact same open state). Simplest
+       fix for a control that only ever needs to do the one thing that
+       worked: don't render it once there's nothing left for it to
+       open. #}
+    {% if not cards_open %}
+    <button type="button" class="cards-reveal" data-cards-toggle
+            aria-expanded="false" aria-controls="card-gallery">
+        <span>View all cards</span>
         <svg class="cards-reveal-chevron" viewBox="0 0 16 16" width="14" height="14"
              aria-hidden="true" focusable="false">
             <path d="M5.5 3l5 5-5 5" fill="none" stroke="currentColor"
                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
     </button>
+    {% endif %}
 
     <div class="card-gallery" id="card-gallery" data-card-gallery
          {{ '' if cards_open else 'hidden' }}>

@@ -2191,19 +2191,19 @@ kbd {
 
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
-/* Reset view and Update share the map's top-right corner as one ROW,
-   Update (added first now that Select area is pulled -- see the
-   map-init section of app.js) hard against the corner, Reset view to
-   its left. Leaflet stacks a corner's controls vertically by default;
+/* Whatever's in the map's top-right corner (Update today; Select area
+   too if it comes back -- this was never about a specific control,
+   just "whatever's in this corner") as one row hard against the
+   corner. Leaflet stacks a corner's controls vertically by default;
    row-reverse plus DOM order is what lines them up this way, with
-   Leaflet's own 10px control margins providing the gap. This rule
-   still applies unchanged if Select area comes back -- it was never
-   about these two specifically, just "whatever's in this corner".
-   Scoped to the collection map so the listing page's little pin map
-   keeps Leaflet's defaults. wrap is a defensive fallback for a narrow
-   phone where the controls plus their labels don't fit one line -- the
-   row-reverse main-start (right) still anchors correctly, it just
-   grows a second line downward instead of overflowing sideways. */
+   Leaflet's own 10px control margins providing the gap. A Reset view
+   button used to share this same row, to Update's left; removed
+   (Annie's call, 2026-09-01). Scoped to the collection map so the
+   listing page's little pin map keeps Leaflet's defaults. wrap is a
+   defensive fallback for a narrow phone where the controls plus their
+   labels don't fit one line -- the row-reverse main-start (right)
+   still anchors correctly, it just grows a second line downward
+   instead of overflowing sideways. */
 [data-mapview] .leaflet-top.leaflet-right {
     display: flex;
     flex-direction: row-reverse;
@@ -2211,30 +2211,12 @@ kbd {
     align-items: flex-start;
 }
 
-/* Only on stage while there is something to reset: hidden at the
-   fitted everything-in-view frame, shown once the view walks away
-   from it (see the "Reset view / Update visibility" section of
-   app.js, which drives Update's [hidden] the same way -- see
-   .map-search-area-btn below). The explicit [hidden] rule is the
-   usual guard against .action's inline-flex outranking the browser's
-   own hidden handling. */
-.map-reset-view[hidden] { display: none; }
-
-/* Same pill chrome as Select area, no armed/decided states -- it only
-   ever does the one thing. */
-.map-reset-view {
-    gap: 6px;
-    min-height: 34px;
-    padding: 6px 12px;
-    font-size: 13px;
-    box-shadow: var(--shadow-sm);
-}
-
-.map-reset-view svg { width: 15px; height: 15px; flex: 0 0 auto; }
-
-/* Update -- "search this area". Same [hidden] guard and the same pill
-   chrome as Reset view, since the two show and hide together (see
-   updateResetVisibility() in app.js). */
+/* Update -- "search this area". Only on stage while there is
+   something new for it to fetch: hidden at the fitted everything-
+   in-view frame, shown once the view walks away from it (see the
+   "Update visibility" section of app.js). The explicit [hidden] rule
+   is the usual guard against .action's inline-flex outranking the
+   browser's own hidden handling. */
 .map-search-area-btn[hidden] { display: none; }
 
 .map-search-area-btn {
@@ -3111,8 +3093,10 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
    The cards start folded away beneath the map -- a pin opens its card
    as a modal, so the full list is a browse, not the default. The reveal
-   is a quiet centered link flanked by the house hairline, with the
-   chevron turning down when the gallery is open.
+   is a quiet centered link flanked by the house hairline. One-way (see
+   the matching comment in app.js): the markup only renders this at all
+   while the gallery is closed, so the chevron always points the same
+   direction -- no open/closed state of its own to style any more.
    ======================================================================== */
 
 .cards-reveal {
@@ -3151,10 +3135,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .cards-reveal-chevron {
     flex: 0 0 auto;
     color: var(--color-gold-shade-40);
-    transition: transform 0.18s ease;
 }
-
-.cards-reveal.is-open .cards-reveal-chevron { transform: rotate(90deg); }
 
 /* Two-up gallery on anything wider than a phone. minmax(0, 1fr) lets a
    long unbroken name shrink its column instead of blowing the grid
@@ -3178,20 +3159,43 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .card-gallery .place-card { margin-bottom: 0; }
 
 /* On the map screen's cards (gallery and pin modal both -- the modal
-   clones a gallery card), the facts strip reads as two rows: the
-   rating chip alone on the first, type and price together on the
-   second. The 100% right margin is the flex line-break trick: chip +
-   margin can never share a line with the next item, so the wrap lands
-   exactly after it. flex-shrink and nowrap stop that same margin from
-   squeezing the chip's own text into a tall multi-line blob, and the
-   strip clips the (invisible) margin spill so it never grows a
-   horizontal scrollbar. */
+   clones a gallery card), the facts strip reads as two rows: rating
+   (and the note flag, right-aligned -- see .facts-strip-top below)
+   alone on the first, type and price together on the second. */
 [data-mapview] .facts-strip { overflow: hidden; }
 
+/* A rating chip that runs long ("4.5 (1,842 ratings)") still shouldn't
+   wrap into a tall multi-line blob just because its row is now shared
+   with the note flag. */
 [data-mapview] .facts-strip .rating-fact {
-    margin-right: 100%;
     flex-shrink: 0;
     white-space: nowrap;
+}
+
+/* Rating and the note flag's own row (see the matching comment in
+   _place_facts.html for why this is a real wrapper rather than just
+   two adjacent flex items). Full width only where the strip is meant
+   to read as two rows in the first place -- a width: 100% flex item
+   can never share a line with anything else in a wrapping flex row,
+   which is what pushes type/price/etc. down to start fresh on the
+   next line, the same job the old margin-right: 100% trick on
+   .rating-fact alone used to do before the note flag needed to share
+   this line too. */
+[data-mapview] .facts-strip-top {
+    width: 100%;
+}
+
+.facts-strip-top {
+    display: flex;
+    align-items: center;
+}
+
+/* Pins the note flag to the right edge of its row whether or not a
+   rating chip is sitting beside it -- an auto margin just consumes
+   whatever space is left, so a note-only row (no rating) still lands
+   at the right rather than the left. */
+.facts-strip-top .note-badge {
+    margin-left: auto;
 }
 
 /* Three action pills have to hold one row inside a gallery column,

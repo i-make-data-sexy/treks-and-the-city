@@ -1535,9 +1535,10 @@
 
             // "You are here" -- a small violet dot for wherever Near me
             // measured from, folded into the same bounds every place pin
-            // is, so the initial zoom (and Reset view, further down)
-            // frames you alongside whatever's closest rather than
-            // fitting the pins alone and leaving you off-screen.
+            // is, so the initial zoom (and fitToVisibleMarkers(),
+            // further down) frames you alongside whatever's closest
+            // rather than fitting the pins alone and leaving you
+            // off-screen.
             if (nearPoint) {
                 L.circleMarker(nearPoint, {
                     radius: 8,
@@ -1576,8 +1577,6 @@
             // by uncommenting this call once it's fixed.
             // setupPolygonSelect();
             addSearchAreaControl();
-            // Reset view stacks to Update's left in the same corner.
-            addResetViewControl();
         }
     }
 
@@ -1609,9 +1608,9 @@
     // The currently selected listing's pin (its modal is open, or Show
     // on map walked here). The gold is STICKY: it stays through a
     // modal close and a mouse-over, and only goes back to navy when a
-    // different listing takes the selection or Reset view re-frames
-    // everything. An expiring highlight kept vanishing right as the
-    // eye and the mouse reached the pin it was pointing out.
+    // different listing takes the selection or fitToVisibleMarkers()
+    // re-frames everything. An expiring highlight kept vanishing right
+    // as the eye and the mouse reached the pin it was pointing out.
     var selectedEntry = null;
 
     function markSelected(placeId) {
@@ -1717,9 +1716,10 @@
         }
 
         // The gold selected style STAYS until you select a different
-        // listing or hit Reset view -- an expiring highlight (the
-        // original 2.2s timer) kept vanishing right as the eye and the
-        // mouse arrived at the pin it was pointing out.
+        // listing or the view gets re-framed (see fitToVisibleMarkers())
+        // -- an expiring highlight (the original 2.2s timer) kept
+        // vanishing right as the eye and the mouse arrived at the pin
+        // it was pointing out.
         map.setView(entry.marker.getLatLng(), Math.max(map.getZoom(), 15));
         markSelected(placeId);
         host.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1873,35 +1873,38 @@
 
         if (bounds.length) {
             // Once the fit settles, THAT frame is the new "everything
-            // in view" home, so the Reset view button can put itself
-            // away (see rememberFittedView). If the view was already
-            // fitted, fitBounds moves nothing and moveend never fires,
-            // which is fine: the remembered frame is still the truth.
+            // in view" home, so Update can put itself away again (see
+            // rememberFittedView). If the view was already fitted,
+            // fitBounds moves nothing and moveend never fires, which
+            // is fine: the remembered frame is still the truth.
             map.once("moveend", rememberFittedView);
             map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
         }
     }
 
     /* ================================================
-         Reset view / Update visibility
+         Update visibility
 
-         Both buttons only exist while there is something for them to
-         do: hidden whenever the map is sitting at its fitted
-         everything-in-view frame (page load, or right after a reset or
-         a search-this-area reload), shown the moment a pan, a zoom, or
-         Show on map walks the view away from it -- there's nothing new
-         for Update to fetch, and nothing for Reset view to undo, until
-         that's happened. fittedView is the center/zoom of the last
-         fit-everything frame; every moveend compares against it.
+         Update only exists while there's something new for it to
+         fetch: hidden whenever the map is sitting at its fitted
+         everything-in-view frame (page load, or right after a
+         search-this-area reload), shown the moment a pan, a zoom, or
+         Show on map walks the view away from it. fittedView is the
+         center/zoom of the last fit-everything frame; every moveend
+         compares against it.
+
+         A Reset view button used to live here too, sharing this exact
+         signal (hidden/shown together, since there was nothing for
+         either to do until the view had moved) -- removed (Annie's
+         call, 2026-09-01), but the signal itself is still what drives
+         Update on its own, so it stays.
        ================================================ */
 
     // Bare declarations on purpose: the map-init block above runs
-    // before this line does, and addSearchAreaControl() /
-    // addResetViewControl() (both called from it) already assign all
-    // three. An "= null" here would execute AFTER that and silently
-    // wipe the assignments -- var hoisting covers the declaration, not
-    // an initializer.
-    var resetButton;
+    // before this line does, and addSearchAreaControl() (called from
+    // it) already assigns both. An "= null" here would execute AFTER
+    // that and silently wipe the assignment -- var hoisting covers the
+    // declaration, not an initializer.
     var searchAreaButton;
     var fittedView;
 
@@ -1909,7 +1912,7 @@
         if (map) {
             fittedView = { center: map.getCenter(), zoom: map.getZoom() };
         }
-        updateResetVisibility();
+        updateSearchAreaVisibility();
     }
 
     function viewIsFitted() {
@@ -1922,66 +1925,10 @@
             && map.getCenter().distanceTo(fittedView.center) < 10;
     }
 
-    function updateResetVisibility() {
-        var fitted = viewIsFitted();
-
-        if (resetButton) {
-            resetButton.hidden = fitted;
-        }
+    function updateSearchAreaVisibility() {
         if (searchAreaButton) {
-            searchAreaButton.hidden = fitted;
+            searchAreaButton.hidden = viewIsFitted();
         }
-    }
-
-    // The one-tap way back to the whole trek. Show on map zooms to a
-    // single pin, and ordinary panning or wheel-zooming frames one
-    // neighborhood; this control re-fits the view around every listing
-    // currently showing, exactly like a fresh page load does. Rendered
-    // on the map itself (a Leaflet control beside Select area, matching
-    // its chrome) since the map is where you find yourself stranded.
-    function addResetViewControl() {
-        // Four corner brackets pulling outward -- the standard
-        // fit-everything-in-frame glyph.
-        var RESET_ICON =
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-            + 'aria-hidden="true">'
-            + '<path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4'
-            + 'M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>';
-
-        var ResetControl = L.Control.extend({
-            options: { position: "topright" },
-            onAdd: function () {
-                var container = L.DomUtil.create("div", "map-reset-control");
-                var button = L.DomUtil.create(
-                    "button", "action map-reset-view", container
-                );
-
-                button.type = "button";
-                button.setAttribute("data-tip",
-                    "Zooms back out to fit every listing currently "
-                    + "on the map.");
-                button.innerHTML = RESET_ICON + "<span>Reset view</span>";
-
-                // Starts put away: the page just loaded, so the view IS
-                // the fitted frame. Every moveend from here re-decides.
-                button.hidden = true;
-                resetButton = button;
-
-                // Same guard as Select area: a click on the button must
-                // not double as a map click underneath it
-                L.DomEvent.disableClickPropagation(container);
-                L.DomEvent.on(button, "click", fitToVisibleMarkers);
-                return container;
-            }
-        });
-
-        new ResetControl().addTo(map);
-
-        // The load-time fitBounds already settled by the time this
-        // control exists, so the current frame is the fitted one
-        rememberFittedView();
-        map.on("moveend", updateResetVisibility);
     }
 
     /* ================================================
@@ -1990,10 +1937,13 @@
          Google Maps' familiar move: pan or zoom away and a control
          offers to re-run the search against whatever's on screen now,
          rather than the frame the page loaded with. Its visibility
-         rides the exact same fitted-view signal Reset view already
-         tracks above -- there's nothing new to fetch until the view
-         has actually moved, so the two buttons show and hide together
-         (see updateResetVisibility()).
+         rides the fitted-view signal above -- there's nothing new to
+         fetch until the view has actually moved (see
+         updateSearchAreaVisibility()). A Reset view button used to
+         share that exact signal, hidden and shown alongside Update;
+         removed (Annie's call, 2026-09-01), leaving Update to track
+         it alone -- see addSearchAreaControl()'s own moveend wiring
+         below for what used to be Reset view's job to set up.
 
          Unlike Near me this reads no device location at all -- it
          narrows to everything inside the map's own current bounds,
@@ -2076,8 +2026,8 @@
         form.dispatchEvent(new CustomEvent("filters:apply", { bubbles: true }));
     }
 
-    // Rendered on the map itself, matching Reset view's own chrome --
-    // the map is where "this area" means something.
+    // Rendered on the map itself, in the same pill chrome as Select
+    // area -- the map is where "this area" means something.
     function addSearchAreaControl() {
         // Two curved arrows chasing each other -- the standard
         // refresh/update glyph.
@@ -2104,14 +2054,14 @@
                     + "out first to control how much that is.");
                 button.innerHTML = UPDATE_ICON + "<span>Update</span>";
 
-                // Starts put away, same reasoning as Reset view: the
-                // page just loaded, so the view IS the fitted frame
-                // and there's nothing new to fetch yet.
+                // Starts put away: the page just loaded, so the view
+                // IS the fitted frame and there's nothing new to fetch
+                // yet.
                 button.hidden = true;
                 searchAreaButton = button;
 
-                // Same guard as Select area / Reset view: a click on
-                // the button must not double as a map click underneath it
+                // Same guard as Select area: a click on the button
+                // must not double as a map click underneath it
                 L.DomEvent.disableClickPropagation(container);
                 L.DomEvent.on(button, "click", searchThisArea);
                 return container;
@@ -2119,6 +2069,14 @@
         });
 
         new SearchAreaControl().addTo(map);
+
+        // The load-time fitBounds already settled by the time this
+        // control exists, so the current frame is the fitted one --
+        // this used to be Reset view's job to establish (both buttons
+        // shared the one signal), but with Reset view gone Update has
+        // to set its own baseline and keep listening for itself.
+        rememberFittedView();
+        map.on("moveend", updateSearchAreaVisibility);
     }
 
     function save(ids, excluded) {
@@ -2787,11 +2745,18 @@
    sync whether the gallery is open or not. The review-removed mode
    renders with the gallery already open (see map.html).
 
-   Whether the gallery is open lives in the URL, not in JS-held state --
-   toggling it just adds or drops ?cards=all and reloads, the same
-   ?all=1 / show_removed style as the rest of this screen's filters (see
-   the chip-tap handler above). No fetch() involved, so the open gallery
-   survives a refresh, a shared link, or the back button.
+   One-way, not a toggle -- map.html only renders this button while the
+   gallery is folded away, and once open there's no button to fold it
+   back (Annie's call, 2026-09-01). A "Hide cards" state used to live
+   here too, but it didn't actually work whenever the gallery was open
+   for a reason other than ?cards=all (show_removed, near me, Update)
+   -- there was no ?cards=all in the URL for a click to strip, so the
+   reload just landed back on the same open page. Whether the gallery
+   is open lives in the URL either way, not in JS-held state -- this
+   just adds ?cards=all and reloads, the same ?all=1 / show_removed
+   style as the rest of this screen's filters (see the chip-tap handler
+   above). No fetch() involved, so the open gallery survives a refresh,
+   a shared link, or the back button.
    ======================================================================== */
 
 (function () {
@@ -2806,15 +2771,9 @@
 
     toggle.addEventListener("click", function () {
         var params = new URLSearchParams(window.location.search);
+        params.set("cards", "all");
 
-        if (params.get("cards") === "all") {
-            params.delete("cards");
-        } else {
-            params.set("cards", "all");
-        }
-
-        var qs = params.toString();
-        window.location.href = window.location.pathname + (qs ? "?" + qs : "");
+        window.location.href = window.location.pathname + "?" + params.toString();
     });
 }());
 

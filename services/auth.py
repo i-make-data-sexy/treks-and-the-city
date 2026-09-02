@@ -118,6 +118,29 @@ def verify_credentials(username, password):
     return False
 
 
+def next_url_for_login():
+    """
+    Builds the ?next= value that sends login back where a visit was headed.
+
+    request.path/full_path are relative to the WSGI application (Werkzeug
+    strips SCRIPT_NAME before either is set), which is correct while this
+    app runs at "/" locally but wrong on staging/prod, where it's mounted
+    under an app prefix. A bare path handed to the login screen and then
+    redirected to as-is would land one level too shallow there -- e.g.
+    "/places/9/visit/" instead of "/tools/treks-and-the-city/places/9/visit/"
+    -- which 404s on a domain serving other apps at other prefixes.
+    request.script_root is that missing prefix ("" locally, the app's own
+    prefix on staging/prod -- see the matching comment on the "next" hidden
+    field in _place_card.html), so prepending it is what keeps the
+    redirect inside this app everywhere it runs.
+
+    Returns:
+        str: The path (plus query string, if any) to send login back to
+    """
+    path = request.full_path if request.query_string else request.path
+    return request.script_root + path
+
+
 def login_required(view):
     """
     Wraps a view so it redirects to the login screen when logged out.
@@ -137,8 +160,7 @@ def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not is_logged_in():
-            next_url = request.full_path if request.query_string else request.path
-            return redirect(url_for("auth.login", next=next_url))
+            return redirect(url_for("auth.login", next=next_url_for_login()))
         return view(*args, **kwargs)
 
     return wrapped

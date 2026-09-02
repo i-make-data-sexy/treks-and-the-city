@@ -14,7 +14,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
 
 from services import (ai_lookup, closures, lists, mapview, membership,
                       resolver, search, suggest, tags)
-from services.auth import is_logged_in
+from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
 tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
@@ -61,8 +61,7 @@ def _require_login_for_management():
     if request.path.startswith("/api/"):
         return jsonify({"error": "login required"}), 401
 
-    next_url = request.full_path if request.query_string else request.path
-    return redirect(url_for("auth.login", next=next_url))
+    return redirect(url_for("auth.login", next=next_url_for_login()))
 
 
 # ========================================================================

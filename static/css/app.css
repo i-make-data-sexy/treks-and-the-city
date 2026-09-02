@@ -263,9 +263,12 @@ a {
    present, but reading as "available" rather than "on" -- stepping up
    to full, saturated gold once a location is actually captured
    (is-active), so the color's own intensity is the state change
-   instead of a swap to a different fill. Navy text throughout: the
-   tint is even lighter than full gold, so navy (5.7:1 on full gold,
-   better still on the tint) stays the right choice for both. */
+   instead of a swap to a different fill. The 50% tint, not the 20%:
+   the lighter step reads clearly as "not this one" next to full gold,
+   where the 20% tint sat too close to tell apart at a glance (Annie's
+   call, 2026-09-02). Navy text throughout: both tints are lighter than
+   full gold, so navy (5.7:1 on full gold, better still on either tint)
+   stays the right choice across the board. */
 .near-me-btn {
     display: inline-flex;
     align-items: center;
@@ -274,9 +277,9 @@ a {
     gap: 6px;
     min-height: 44px;
     padding: 8px 16px;
-    border: 1px solid var(--color-gold-tint-20);
+    border: 1px solid var(--color-gold-tint-50);
     border-radius: var(--radius);
-    background: var(--color-gold-tint-20);
+    background: var(--color-gold-tint-50);
     color: var(--color-navy);
     font-family: inherit;
     font-size: 14px;

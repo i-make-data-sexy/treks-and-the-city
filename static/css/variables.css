@@ -42,6 +42,13 @@
     --color-gold: #E9A23B;
     --color-gold-tint-20: #EDB562;
 
+    /* A second, lighter step for gold specifically -- the Near me
+       button's rest state, where full gold is reserved for "on" and
+       the 20% tint alone read too close to it to tell apart at a
+       glance. Not a general-purpose token; it exists for that one
+       state-intensity distinction. */
+    --color-gold-tint-50: #F4D09D;
+
     --color-brick: #C1440E;
     --color-brick-tint-20: #CD693E;
 

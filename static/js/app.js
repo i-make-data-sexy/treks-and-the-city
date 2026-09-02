@@ -1489,7 +1489,13 @@
             places = [];
         }
 
-        if (places.length) {
+        // A "search this area" that came back with nothing still gets a
+        // map: view.dataset.viewportEmpty (see map.html's viewport_empty)
+        // means this is exactly that case, and it only ever arrives
+        // alongside mapView -- the exact camera Update was tapped from --
+        // so there's always a real frame to open on even with zero pins
+        // to fit bounds to below.
+        if (places.length || (view.dataset.viewportEmpty === "1" && mapView)) {
             map = L.map(host, { scrollWheelZoom: false });
 
             // Drops Leaflet's own "Leaflet | (flag)" mark from the front
@@ -2730,6 +2736,54 @@
         // (see restoreFiltered() and its "Clear selection" caller
         // above), and a broad "exclude everything currently showing"
         // action with no confirm step was too easy to hit by accident.
+    });
+}());
+
+
+/* ========================================================================
+   Empty viewport notice
+
+   Trips when a "search this area" (Update) zoomed to a box with nothing
+   in it -- see viewport_empty in render_map() and the data-viewport-empty
+   flag it lands on [data-mapview] with. The map above stays up with no
+   pins on it rather than getting replaced with a page of text (see the
+   map-init section further up); this modal is what actually tells you
+   why. Same confirm-overlay shell base.html already uses for the trash
+   icon's confirm, minus the Cancel/danger half of it -- there's nothing
+   to decide here, just something to read and close.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var view = document.querySelector("[data-mapview]");
+    var overlay = document.getElementById("empty-viewport-notice");
+
+    if (!view || !overlay || view.dataset.viewportEmpty !== "1") {
+        return;
+    }
+
+    var dismissButton = overlay.querySelector("[data-notice-dismiss]");
+
+    function closeModal() {
+        overlay.hidden = true;
+    }
+
+    overlay.hidden = false;
+    dismissButton.focus();
+
+    dismissButton.addEventListener("click", closeModal);
+
+    overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !overlay.hidden) {
+            closeModal();
+        }
     });
 }());
 

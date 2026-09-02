@@ -431,13 +431,20 @@
     </div>
 </form>
 
+{# A "search this area" that lands on a box with nothing in it still has
+   a map view -- see viewport_empty in render_map(). It only counts here
+   alongside map_view (the exact camera Update was tapped from): with no
+   camera to reopen on, there is no sane frame left to draw a map at, so
+   that case falls through to the ordinary empty state below instead. #}
+{% set show_map = markers or (viewport_empty and map_view) %}
 <main class="wrap" data-mapview data-chip-mode="filter"
       data-search-terms="{{ search_terms | join('|') }}"
       data-mark-case="{{ '1' if match_case else '' }}"
       data-mark-word="{{ '1' if whole_word else '' }}"
-      data-mark-regex="{{ '1' if use_regex else '' }}">
+      data-mark-regex="{{ '1' if use_regex else '' }}"
+      data-viewport-empty="{{ '1' if (viewport_empty and map_view) else '' }}">
 
-    {% if markers %}
+    {% if show_map %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
     {# Only present while "near me" is on -- see the "You are here"
        section of app.js, which folds this into the map's fit bounds
@@ -448,7 +455,9 @@
        when it parsed cleanly (see map_view in render_map()). The
        map-init section of app.js reads this to put the camera back
        exactly where Update was tapped from, via setView(), instead of
-       re-deriving a view from the viewport box with fitBounds(). #}
+       re-deriving a view from the viewport box with fitBounds(). Also
+       what a zero-result Update reopens on -- with no pins to fit
+       bounds to, this is the only camera position left to draw from. #}
     <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
     <div id="list-map" class="list-map"></div>
     {% endif %}
@@ -459,7 +468,7 @@
        is-under-map squares off the top corners so the two read as one
        flush shape (see .list-map / .map-counts-plaque in app.css). #}
     {% set showing_count = stats.total - stats.excluded %}
-    <div class="map-counts-plaque {{ 'is-under-map' if markers else '' }}"
+    <div class="map-counts-plaque {{ 'is-under-map' if show_map else '' }}"
          role="status" aria-live="polite">
         {# Comma-grouped past 999, matching the "5,000" in the cap notice
            below. recount() in app.js formats the same way when it
@@ -645,10 +654,13 @@
        its own until something's inside it (see viewport_matches()
        and near_me_matches() in services/mapview.py). Only reached
        inside the {% if places %} branch above, so near_total is
-       always at least 1 here -- an empty result falls through to the
-       "Nothing matches those filters" empty state instead (see the
-       {% else %} further down), same as every other filter that
-       comes up empty.
+       always at least 1 here. A Near me result can't come up empty on
+       its own (see near_me_matches()'s own widening search); an empty
+       Update result falls through to the viewport_empty branch below
+       instead, which keeps the map up rather than replacing it with
+       the "Nothing matches those filters" empty state every other
+       empty filter still lands on ({% elif %} / {% else %} further
+       down).
        near_value decides which copy renders, not viewport_value --
        render_map() gives near priority whenever a hand-edited URL
        somehow carries both (see its own comment on that), so the
@@ -680,21 +692,32 @@
         </div>
     </div>
 
+    {% elif viewport_empty and map_view %}
+    {# A "search this area" that came up empty. The map stays up above
+       (with no pins on it -- see show_map at the top of this file) so
+       panning or zooming away from the empty pocket is right there;
+       this modal is just what says why, then gets out of the way. Same
+       shell as the confirm modal in base.html, minus its Cancel/danger
+       half -- there's nothing to decide here, just something to read
+       and dismiss. Auto-opens off data-viewport-empty on <main> above;
+       wired in the "Empty viewport notice" section of app.js. #}
+    <div class="confirm-overlay" id="empty-viewport-notice" hidden>
+        <div class="confirm-modal" role="alertdialog" aria-modal="true"
+             aria-labelledby="empty-viewport-message">
+            <p class="confirm-modal-message" id="empty-viewport-message">
+                No listings match your search criteria. Try panning or
+                zooming out.
+            </p>
+            <div class="confirm-modal-actions">
+                <button type="button" class="action" data-notice-dismiss>Got it</button>
+            </div>
+        </div>
+    </div>
+
     {% else %}
     <div class="empty">
         <div class="big">&#128269;</div>
         <h2>Nothing matches those filters</h2>
-        {# Exclude runs after Include (see the Exclude tooltip), so a
-           zero count with excluded_by_filter > 0 means Include actually
-           found something and Exclude then dropped every last one of
-           it -- a veto wiping out a vote, not "nothing matched" in the
-           ordinary sense. Both numbers are already computed in
-           render_map() for the "N removed" stat, so this is free. #}
-        {% if excluded_by_filter %}
-        <p>Your Include and Exclude filters may be canceling each other
-           out: {{ excluded_by_filter }} listing{{ '' if excluded_by_filter == 1 else 's' }}
-           matched Include, then got dropped by Exclude.</p>
-        {% endif %}
         <p>Loosen a filter, or clear them to see everything.</p>
     </div>
     {% endif %}

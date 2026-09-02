@@ -639,16 +639,12 @@ def render_map():
         only_ids=only_ids,
     )
     # Location narrows like every other Include filter, so it runs before
-    # `before` is captured -- excluded_by_filter is specifically what the
-    # Exclude side dropped, not what Location already narrowed away.
+    # `before` is captured -- the hit_cap check further down (see
+    # render_template()) reads it as the pre-Exclude count, the same one
+    # the 5,000-row cap in filtered_places() would have applied against.
     places = mapview.apply_locations(places, location_slugs)
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
-    # Captured here, before "near me" narrows things further below --
-    # excluded_by_filter is specifically what Exclude dropped, and
-    # counting near-me's own narrowing against it would blame the
-    # wrong control for why the count went down.
-    excluded_by_filter = before - len(places)
 
     # "Near me" and "Update" are both a zoom-and-filter, not just a
     # sort: each narrows to matches near its own point (device
@@ -670,6 +666,18 @@ def render_map():
         near_result = mapview.viewport_matches(places, viewport)
         places = near_result["places"]
 
+    # Near me always widens its own search box until something turns up
+    # (see near_me_matches()'s own docstring), so it can only ever come
+    # back with nothing if the filters already zeroed out `places`
+    # before it ran -- the ordinary "Nothing matches those filters" page
+    # covers that. Update has no such widening: zoom in far enough and
+    # the box it reads off the map can genuinely hold nothing. That's
+    # not a dead end the way an empty filter is -- panning or zooming
+    # back out is right there on the same screen -- so it gets its own
+    # map.html branch that keeps the map up (see viewport_empty there)
+    # instead of replacing it with the empty state's wall of text.
+    viewport_empty = bool(viewport) and not places
+
     # Why this place answered that search, ready for the card to fold away
     for place in places:
         place["match_preview"] = mapview.match_preview(
@@ -686,11 +694,11 @@ def render_map():
         near_point=list(near) if near else None,
         viewport_value=viewport_value,
         map_view=list(map_view) if (viewport and map_view) else None,
+        viewport_empty=viewport_empty,
         near_total=near_result["total"] if near_result else 0,
         removed_count=mapview.removed_count(conn),
         available=mapview.available_filters(conn, exclude, query, only_ids),
         selected_exclusions=exclude,
-        excluded_by_filter=excluded_by_filter,
         hit_cap=before >= 5000,
         stats=mapview.map_stats(conn, places),
         markers=[

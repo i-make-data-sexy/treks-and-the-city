@@ -425,6 +425,57 @@ def parse_viewport(raw):
     return south, west, north, east
 
 
+def parse_map_view(raw):
+    """
+    Reads the "view" query param into a (lat, lng, zoom) exact camera.
+
+    viewport (above) is a box, not a camera -- it survives being
+    recomputed from a fresh fitBounds() because it only decides which
+    places match, not where the map settles afterward. That "settle"
+    part is what this parses: Update also stows the map's own
+    getCenter()/getZoom() at the moment it's tapped, so the next page
+    load can put the camera back exactly where the person left it with
+    map.setView() instead of re-deriving a view from viewport with
+    fitBounds() -- which pads the box out and so, however slightly,
+    never reproduces the same zoom you actually had (see the map-init
+    section of app.js for where this gets used).
+
+    Comma-joined like near() and viewport() above, for the same
+    one-hidden-input-to-remove reason -- three numbers instead of a
+    pair kept in sync by hand.
+
+    Args:
+        raw (str): The raw "view" query value, or None
+
+    Returns:
+        tuple: (lat, lng, zoom) with lat/lng as floats and zoom as an
+            int, or None when raw is missing or does not parse to a
+            real camera. Zoom is bounded loosely (0-24) just to catch
+            garbage -- Leaflet clamps to whatever the tile layer can
+            actually serve on its own, so there's no need to match
+            that ceiling exactly here.
+    """
+    if not raw:
+        return None
+
+    parts = raw.split(",")
+    if len(parts) != 3:
+        return None
+
+    try:
+        lat, lng, zoom = float(parts[0]), float(parts[1]), float(parts[2])
+    except ValueError:
+        return None
+
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return None
+
+    if not (0 <= zoom <= 24):
+        return None
+
+    return lat, lng, int(round(zoom))
+
+
 def _distance_miles(lat1, lng1, lat2, lng2):
     """
     The great-circle distance between two coordinates, in miles.

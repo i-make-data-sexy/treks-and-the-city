@@ -160,12 +160,17 @@
 
                 // Near me and Update anchor the same closest-page view
                 // to two different points -- drop Update's viewport
-                // field so the two can't both be on at once (see the
-                // "Search this area" section further down for the
-                // matching removal there).
+                // field (and its view companion, the exact camera --
+                // see the "Search this area" section further down for
+                // where that's written) so the two can't both be on
+                // at once.
                 var viewportField = form.querySelector('input[name="viewport"]');
                 if (viewportField) {
                     viewportField.parentNode.removeChild(viewportField);
+                }
+                var viewField = form.querySelector('input[name="view"]');
+                if (viewField) {
+                    viewField.parentNode.removeChild(viewField);
                 }
 
                 button.disabled = false;
@@ -1370,6 +1375,7 @@
     var host = document.getElementById("list-map");
     var data = document.getElementById("map-data");
     var nearPointData = document.getElementById("near-point");
+    var mapViewData = document.getElementById("map-view");
     var markers = {};
     var map = null;
 
@@ -1382,6 +1388,19 @@
             nearPoint = JSON.parse(nearPointData.textContent) || null;
         } catch (error) {
             nearPoint = null;
+        }
+    }
+
+    // [lat, lng, zoom] right after Update, else null -- see the
+    // map-init section further down for how this takes over from the
+    // usual fitBounds() call, and the "Search this area" section for
+    // where it's captured and written on the way out.
+    var mapView = null;
+    if (mapViewData) {
+        try {
+            mapView = JSON.parse(mapViewData.textContent) || null;
+        } catch (error) {
+            mapView = null;
         }
     }
 
@@ -1534,7 +1553,22 @@
                 bounds.push(nearPoint);
             }
 
-            map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+            // Right after Update, put the camera back exactly where it
+            // was tapped from rather than re-deriving a view from the
+            // viewport box: fitBounds() pads the box out by 30px and
+            // picks whatever zoom level fits that padded box, which is
+            // reliably a little looser than the zoom the box came from
+            // in the first place -- the "zooms out a bit" Annie saw
+            // (2026-09-02). mapView only ever arrives alongside
+            // viewport, never near me (see map_view in render_map()),
+            // so there's no nearPoint marker for this frame to strand
+            // off-screen the way skipping fitBounds would for that
+            // other mode.
+            if (mapView) {
+                map.setView([mapView[0], mapView[1]], mapView[2]);
+            } else {
+                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+            }
             setupWheelZoom(map);
             // Select area is pulled for now -- it broke somewhere along
             // the way and isn't worth chasing this session. Everything
@@ -2002,6 +2036,30 @@
         ].map(function (n) { return n.toFixed(6); }).join(",");
         field.setAttribute("data-chip-label", "this area");
         field.setAttribute("data-chip-kind", "other");
+
+        // The exact camera at the moment of tapping, alongside the
+        // box above -- see mapview.parse_map_view()'s own docstring
+        // for why a box alone (however faithfully re-filtered) can't
+        // reproduce the zoom it came from once fitBounds() gets
+        // involved again on the next load. No data-chip-label of its
+        // own: "this area" already says what's on, and a second chip
+        // repeating that would just be noise. data-chip-companion
+        // instead, so clearing the "this area" chip takes this along
+        // with it (see the Live filter chips section).
+        var center = map.getCenter();
+        var viewField = form.querySelector('input[name="view"]');
+
+        if (!viewField) {
+            viewField = document.createElement("input");
+            viewField.type = "hidden";
+            viewField.name = "view";
+            viewField.setAttribute("data-chip-companion", "viewport");
+            form.appendChild(viewField);
+        }
+
+        viewField.value = [
+            center.lat.toFixed(6), center.lng.toFixed(6), map.getZoom()
+        ].join(",");
 
         // Near me and this are alternate ways to anchor the same
         // closest-page view -- drop near me's own field so the server
@@ -3772,6 +3830,20 @@ function setupWheelZoom(map) {
                             input.checked = false;
                         } else {
                             input.parentNode.removeChild(input);
+
+                            // A field with no chip of its own (view,
+                            // riding along on viewport's -- see the
+                            // "Search this area" section) goes with
+                            // whichever field it named as its
+                            // companion, so clearing "this area" here
+                            // doesn't leave a stale camera behind for
+                            // some later reload to pick back up.
+                            var companion = form.querySelector(
+                                '[data-chip-companion="' + input.name + '"]'
+                            );
+                            if (companion) {
+                                companion.parentNode.removeChild(companion);
+                            }
                         }
                     }
                 });

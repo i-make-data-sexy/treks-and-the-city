@@ -52,6 +52,47 @@ class ParseViewportTest(unittest.TestCase):
         self.assertIsNone(mapview.parse_viewport("40.78,-74.02,40.70,-73.94"))
 
 
+class ParseMapViewTest(unittest.TestCase):
+    """
+    parse_map_view() reading the "view" query value -- the exact camera
+    Update was tapped from, distinct from parse_viewport()'s box.
+    """
+
+    def test_parses_a_real_camera(self):
+        self.assertEqual(
+            mapview.parse_map_view("40.751000,-73.981000,14"),
+            (40.751, -73.981, 14),
+        )
+
+    def test_rounds_a_fractional_zoom(self):
+        # Leaflet's own zoomSnap keeps zoom on whole numbers by
+        # default, but a hand-edited URL or a future zoomSnap change
+        # shouldn't crash the parse -- it should just land on the
+        # nearest whole level.
+        self.assertEqual(
+            mapview.parse_map_view("40.75,-73.98,14.6"),
+            (40.75, -73.98, 15),
+        )
+
+    def test_missing_value_is_none(self):
+        self.assertIsNone(mapview.parse_map_view(None))
+        self.assertIsNone(mapview.parse_map_view(""))
+
+    def test_wrong_number_of_parts_is_none(self):
+        self.assertIsNone(mapview.parse_map_view("40.75,-73.98"))
+        self.assertIsNone(mapview.parse_map_view("40.75,-73.98,14,1"))
+
+    def test_unparseable_number_is_none(self):
+        self.assertIsNone(mapview.parse_map_view("a,b,c"))
+
+    def test_out_of_range_coordinate_is_none(self):
+        self.assertIsNone(mapview.parse_map_view("200,-73.98,14"))
+
+    def test_out_of_range_zoom_is_none(self):
+        self.assertIsNone(mapview.parse_map_view("40.75,-73.98,-1"))
+        self.assertIsNone(mapview.parse_map_view("40.75,-73.98,25"))
+
+
 class WithinBoundsTest(unittest.TestCase):
     """
     within_bounds() keeping only what sits inside the box.

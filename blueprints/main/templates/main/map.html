@@ -444,6 +444,12 @@
        so the zoom reads as "here, and what's closest to it" rather
        than just fitting whatever pins happen to be on the page. #}
     <script type="application/json" id="near-point">{{ near_point | tojson }}</script>
+    {# [lat, lng, zoom] -- only present right after Update, and only
+       when it parsed cleanly (see map_view in render_map()). The
+       map-init section of app.js reads this to put the camera back
+       exactly where Update was tapped from, via setView(), instead of
+       re-deriving a view from the viewport box with fitBounds(). #}
+    <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
     <div id="list-map" class="list-map"></div>
     {% endif %}
 

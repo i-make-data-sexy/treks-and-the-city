@@ -505,6 +505,16 @@ def render_map():
     viewport = mapview.parse_viewport(request.args.get("viewport"))
     viewport_value = request.args.get("viewport") if viewport else ""
 
+    # The exact camera Update was tapped from -- see parse_map_view()'s
+    # own docstring for why this rides alongside viewport rather than
+    # being derived from it. Only meaningful paired with viewport
+    # itself: a bare "view" with no "viewport" (a hand-edited URL, or a
+    # stale field left over from before near me cleared it) has nothing
+    # to confirm it against, so it's dropped rather than trusted on its
+    # own -- `if viewport else None` below, not `map_view`'s own
+    # truthiness.
+    map_view = mapview.parse_map_view(request.args.get("view"))
+
     query = (request.args.get("q") or "").strip() or None
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the
@@ -682,6 +692,7 @@ def render_map():
         near_value=near_value,
         near_point=list(near) if near else None,
         viewport_value=viewport_value,
+        map_view=list(map_view) if (viewport and map_view) else None,
         near_total=near_result["total"] if near_result else 0,
         removed_count=mapview.removed_count(conn),
         available=mapview.available_filters(conn, exclude, query, only_ids),

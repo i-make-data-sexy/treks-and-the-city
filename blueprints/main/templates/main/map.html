@@ -429,18 +429,19 @@
     </div>
 </form>
 
-{# A "search this area" that lands on a box with nothing in it still has
-   a map view -- see viewport_empty in render_map(). It only counts here
-   alongside map_view (the exact camera Update was tapped from): with no
-   camera to reopen on, there is no sane frame left to draw a map at, so
-   that case falls through to the ordinary empty state below instead. #}
-{% set show_map = markers or (viewport_empty and map_view) %}
+{# The map is always up now, even on zero results (Annie's call,
+   2026-09-02: a user should never land on a full page of "nothing
+   matches" text -- see the {% else %} branch further down). render_map()
+   guarantees map_view is populated whenever places is empty, so there
+   is always a camera to open on -- Update's own exact camera when that
+   is why results are empty, mapview.DEFAULT_MAP_VIEW otherwise. #}
+{% set show_map = True %}
 <main class="wrap" data-mapview data-chip-mode="filter"
       data-search-terms="{{ search_terms | join('|') }}"
       data-mark-case="{{ '1' if match_case else '' }}"
       data-mark-word="{{ '1' if whole_word else '' }}"
       data-mark-regex="{{ '1' if use_regex else '' }}"
-      data-viewport-empty="{{ '1' if (viewport_empty and map_view) else '' }}">
+      data-results-empty="{{ '1' if not places else '' }}">
 
     {% if show_map %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
@@ -449,13 +450,14 @@
        so the zoom reads as "here, and what's closest to it" rather
        than just fitting whatever pins happen to be on the page. #}
     <script type="application/json" id="near-point">{{ near_point | tojson }}</script>
-    {# [lat, lng, zoom] -- only present right after Update, and only
-       when it parsed cleanly (see map_view in render_map()). The
-       map-init section of app.js reads this to put the camera back
-       exactly where Update was tapped from, via setView(), instead of
-       re-deriving a view from the viewport box with fitBounds(). Also
-       what a zero-result Update reopens on -- with no pins to fit
-       bounds to, this is the only camera position left to draw from. #}
+    {# [lat, lng, zoom], or null. Present right after Update (and only
+       when it parsed cleanly) so the map-init section of app.js can
+       put the camera back exactly where Update was tapped from via
+       setView(), instead of re-deriving a view from the viewport box
+       with fitBounds(). Also present -- as mapview.DEFAULT_MAP_VIEW --
+       on any other empty result (see map_view in render_map()), since
+       there is otherwise no camera left to draw an empty map at. Null
+       only when there are places to fitBounds() to instead. #}
     <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
     <div id="list-map" class="list-map"></div>
     {% endif %}
@@ -628,11 +630,8 @@
        inside the {% if places %} branch above, so near_total is
        always at least 1 here. A Near me result can't come up empty on
        its own (see near_me_matches()'s own widening search); an empty
-       Update result falls through to the viewport_empty branch below
-       instead, which keeps the map up rather than replacing it with
-       the "Nothing matches those filters" empty state every other
-       empty filter still lands on ({% elif %} / {% else %} further
-       down).
+       Update result falls to the {% else %} branch below instead, same
+       as any other empty result.
        near_value decides which copy renders, not viewport_value --
        render_map() gives near priority whenever a hand-edited URL
        somehow carries both (see its own comment on that), so the
@@ -664,35 +663,42 @@
         </div>
     </div>
 
-    {% elif viewport_empty and map_view %}
-    {# A "search this area" that came up empty. The map stays up above
-       (with no pins on it -- see show_map at the top of this file) so
-       panning or zooming away from the empty pocket is right there;
-       this modal is just what says why, then gets out of the way. The
-       notice-modal shell (components.css) carries the same icon/heading
-       voice as the .empty state above rather than the confirm modal's
-       plain, decision-free shell -- there's nothing to choose between
-       here, just something to read and dismiss. Auto-opens off
-       data-viewport-empty on <main> above; wired in the "Empty viewport
-       notice" section of app.js. #}
-    <div class="notice-overlay" id="empty-viewport-notice" hidden>
+    {% else %}
+    {# No results, of any kind -- filters too narrow, a search term
+       nothing matches, or an Update box with nothing in it. The map
+       stays up above either way (empty of pins, on map_view's fallback
+       camera -- see show_map at the top of this file and DEFAULT_MAP_VIEW
+       in services/mapview.py) rather than getting replaced with a full
+       page of text (Annie's call, 2026-09-02: a user should never land
+       on a dead end with no map to work from). This modal is just what
+       says why, then gets out of the way. The notice-modal shell
+       (components.css) carries the same icon/heading voice as .empty
+       elsewhere in the app rather than the confirm modal's plain,
+       decision-free shell -- there's nothing to choose between here,
+       just something to read and dismiss. Auto-opens off
+       data-results-empty on <main> above; wired in the "Empty results
+       notice" section of app.js.
+       Copy varies by cause: an Update box with nothing in it
+       (viewport_empty) suggests panning or zooming since the map right
+       there is how you'd do that; any other empty result -- filters,
+       tags, or a search term too narrow -- suggests loosening or
+       clearing them instead, since there's no box to zoom out of. #}
+    <div class="notice-overlay" id="empty-results-notice" hidden>
         <div class="notice-modal" role="alertdialog" aria-modal="true"
-             aria-labelledby="empty-viewport-message"
-             aria-describedby="empty-viewport-description">
+             aria-labelledby="empty-results-message"
+             aria-describedby="empty-results-description">
             <div class="notice-modal-icon" aria-hidden="true">&#128269;</div>
-            <h2 id="empty-viewport-message">No listings match your search criteria.</h2>
-            <p class="notice-modal-message" id="empty-viewport-description">Try panning or zooming out.</p>
+            {% if viewport_empty %}
+            <h2 id="empty-results-message">No listings match your search criteria.</h2>
+            <p class="notice-modal-message" id="empty-results-description">Try panning or zooming out.</p>
+            {% else %}
+            <h2 id="empty-results-message">Nothing matches those filters</h2>
+            <p class="notice-modal-message" id="empty-results-description">Loosen a filter, or clear them to see everything.</p>
+            {% endif %}
             <div class="notice-modal-actions">
                 <button type="button" class="action primary" data-notice-dismiss>Got it</button>
             </div>
         </div>
-    </div>
-
-    {% else %}
-    <div class="empty">
-        <div class="big">&#128269;</div>
-        <h2>Nothing matches those filters</h2>
-        <p>Loosen a filter, or clear them to see everything.</p>
     </div>
     {% endif %}
 </main>

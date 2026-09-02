@@ -661,14 +661,27 @@ def render_map():
     # Near me always widens its own search box until something turns up
     # (see near_me_matches()'s own docstring), so it can only ever come
     # back with nothing if the filters already zeroed out `places`
-    # before it ran -- the ordinary "Nothing matches those filters" page
-    # covers that. Update has no such widening: zoom in far enough and
-    # the box it reads off the map can genuinely hold nothing. That's
-    # not a dead end the way an empty filter is -- panning or zooming
-    # back out is right there on the same screen -- so it gets its own
-    # map.html branch that keeps the map up (see viewport_empty there)
-    # instead of replacing it with the empty state's wall of text.
+    # before it ran. Update has no such widening: zoom in far enough
+    # and the box it reads off the map can genuinely hold nothing.
+    # Either way the map stays up now (see map.html), empty of pins,
+    # with a notice modal over it -- viewport_empty only decides which
+    # copy that modal shows (Update's "pan or zoom out" reads oddly for
+    # a plain filter mismatch, and vice versa).
     viewport_empty = bool(viewport) and not places
+
+    # The camera an empty map opens on. Update's own exact camera wins
+    # when there is one (view.tojson on the client re-centers there
+    # instead of re-deriving a view with fitBounds, which would have
+    # nothing to fit anyway). Any other empty result -- filters, tags,
+    # or a search term too narrow -- has no camera of its own to reopen
+    # on, so it falls back to a standing wide view of the city rather
+    # than leaving the map with nowhere to point.
+    if viewport and map_view:
+        resolved_map_view = list(map_view)
+    elif not places:
+        resolved_map_view = mapview.DEFAULT_MAP_VIEW
+    else:
+        resolved_map_view = None
 
     # Why this place answered that search, ready for the card to fold away
     for place in places:
@@ -685,7 +698,7 @@ def render_map():
         near_value=near_value,
         near_point=list(near) if near else None,
         viewport_value=viewport_value,
-        map_view=list(map_view) if (viewport and map_view) else None,
+        map_view=resolved_map_view,
         viewport_empty=viewport_empty,
         near_total=near_result["total"] if near_result else 0,
         removed_count=mapview.removed_count(conn),

@@ -1,17 +1,24 @@
 """
-Regression guard for an empty "search this area" (Update).
+Regression guard for every shape of "zero results" on the map screen.
 
-2026-09: zooming into a box with nothing in it rendered a blank page --
-markers was empty, so map.html's {% if markers %} guard skipped the map
-entirely, and the page fell through to the general "Nothing matches
-those filters" empty state as if no map screen had ever loaded. Update
-has no fallback the way near_me_matches() does (see viewport_empty's own
-comment in render_map()), so zooming in far enough is a real dead end a
-person can land on, not just a hand-edited URL. The map has to stay up
--- panning or zooming back out is the actual fix, and it lives on the
-map that would otherwise have vanished -- with a modal explaining why
-there's nothing on it. Run this before touching viewport_empty, the
-show_map condition in map.html, or the map-init guard in app.js again.
+2026-09: zooming into an empty "search this area" (Update) box rendered
+a blank page -- markers was empty, so map.html's {% if markers %} guard
+skipped the map entirely, and the page fell through to the general
+"Nothing matches those filters" empty state as if no map screen had ever
+loaded. The first fix kept the map up for that one case only, on
+Update's own exact camera, and left every other empty result (a plain
+filter or search mismatch) on the old full-page "wall of text" state.
+
+2026-09-02 (later the same day): Annie's call -- a user should never
+land on that full-page dead end at all. The map now stays up on EVERY
+empty result, pins-less, with a notice modal over it explaining why
+(render_map() always hands the template a map_view to open on: Update's
+own camera when that's why results are empty, services/mapview.py's
+DEFAULT_MAP_VIEW fallback otherwise). Only the modal's copy still varies
+by cause -- viewport_empty is a wording switch now, not a "does the map
+even render" switch. Run this before touching viewport_empty,
+DEFAULT_MAP_VIEW, resolved_map_view, the show_map/map_view setup in
+map.html, or the map-init guard in app.js again.
 """
 
 import os
@@ -37,8 +44,9 @@ class TestingConfig(Config):
 
 class ViewportEmptyTest(unittest.TestCase):
     """
-    Asserts what renders when Update zooms to a box with nothing in it,
-    versus every other shape of empty result.
+    Asserts what renders across every shape of empty result -- an empty
+    Update box, an ordinary empty filter, and a malformed viewport --
+    and confirms the map (and its notice modal) stays up for all three.
     """
 
     def setUp(self):
@@ -89,8 +97,11 @@ class ViewportEmptyTest(unittest.TestCase):
 
         self.assertEqual(resp.status_code, 200)
         self.assertIn('id="list-map"', html)
-        self.assertIn('id="empty-viewport-notice"', html)
-        self.assertIn('data-viewport-empty="1"', html)
+        self.assertIn('id="empty-results-notice"', html)
+        self.assertIn('data-results-empty="1"', html)
+        # The Update-specific wording, not the generic filter wording --
+        # confirms viewport_empty picked the right copy branch.
+        self.assertIn("No listings match your search criteria.", html)
         self.assertNotIn("Nothing matches those filters", html)
 
     def test_a_viewport_search_with_a_match_is_unaffected(self):
@@ -100,32 +111,40 @@ class ViewportEmptyTest(unittest.TestCase):
         html = resp.get_data(as_text=True)
 
         self.assertIn('id="list-map"', html)
-        self.assertNotIn('id="empty-viewport-notice"', html)
-        self.assertNotIn('data-viewport-empty="1"', html)
+        self.assertNotIn('id="empty-results-notice"', html)
+        self.assertNotIn('data-results-empty="1"', html)
 
-    def test_an_ordinary_empty_filter_keeps_the_old_empty_state(self):
+    def test_an_ordinary_empty_filter_also_keeps_the_map_up(self):
         # No viewport at all -- an Include/Exclude combination (or a
-        # search) that matches nothing is a different situation than an
-        # empty box, and still gets the plain "Nothing matches those
-        # filters" page with no map.
+        # search) that matches nothing used to fall through to a
+        # full-page "Nothing matches those filters" state with no map.
+        # It gets the same map-stays-up notice modal now, just with the
+        # filter-specific wording rather than Update's.
         resp = self.client.get("/?all=1&q=zzz-nomatch-zzz")
         html = resp.get_data(as_text=True)
 
-        self.assertNotIn('id="list-map"', html)
-        self.assertNotIn('id="empty-viewport-notice"', html)
+        self.assertIn('id="list-map"', html)
+        self.assertIn('id="empty-results-notice"', html)
+        self.assertIn('data-results-empty="1"', html)
         self.assertIn("Nothing matches those filters", html)
+        self.assertNotIn("No listings match your search criteria.", html)
+        # The old full-page empty state is gone from this screen entirely.
+        self.assertNotIn('class="empty"', html)
 
-    def test_a_malformed_viewport_with_no_view_falls_back_safely(self):
-        # A hand-edited URL could carry viewport without the view
-        # param Update always pairs it with -- with no camera to
-        # reopen the map on, this falls back to the ordinary empty
-        # state rather than trying (and failing) to draw a map.
+    def test_a_malformed_viewport_with_no_view_still_shows_a_map(self):
+        # A hand-edited URL could carry viewport without the view param
+        # Update always pairs it with. There's no exact camera to
+        # reopen on, but the map still comes up now -- on
+        # DEFAULT_MAP_VIEW's standing fallback -- rather than falling
+        # back to a mapless page the way it used to.
         resp = self.client.get("/?all=1&viewport=0,150,1,151")
         html = resp.get_data(as_text=True)
 
-        self.assertNotIn('id="list-map"', html)
-        self.assertNotIn('id="empty-viewport-notice"', html)
-        self.assertIn("Nothing matches those filters", html)
+        self.assertIn('id="list-map"', html)
+        self.assertIn('id="empty-results-notice"', html)
+        # viewport was present, so this is still viewport_empty's cause
+        # even without an exact camera -- the Update wording applies.
+        self.assertIn("No listings match your search criteria.", html)
 
 
 if __name__ == "__main__":

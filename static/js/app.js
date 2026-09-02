@@ -1489,13 +1489,12 @@
             places = [];
         }
 
-        // A "search this area" that came back with nothing still gets a
-        // map: view.dataset.viewportEmpty (see map.html's viewport_empty)
-        // means this is exactly that case, and it only ever arrives
-        // alongside mapView -- the exact camera Update was tapped from --
-        // so there's always a real frame to open on even with zero pins
-        // to fit bounds to below.
-        if (places.length || (view.dataset.viewportEmpty === "1" && mapView)) {
+        // Zero places still gets a map -- render_map() always hands
+        // over a mapView in that case (Update's own camera, or the
+        // standing DEFAULT_MAP_VIEW fallback; see map.html's map-view
+        // script tag), so there's always a real frame to open on even
+        // with no pins to fit bounds to below.
+        if (places.length || mapView) {
             map = L.map(host, { scrollWheelZoom: false });
 
             // Drops Leaflet's own "Leaflet | (flag)" mark from the front
@@ -2741,15 +2740,15 @@
 
 
 /* ========================================================================
-   Empty viewport notice
+   Empty results notice
 
-   Trips when a "search this area" (Update) zoomed to a box with nothing
-   in it -- see viewport_empty in render_map() and the data-viewport-empty
-   flag it lands on [data-mapview] with. The map above stays up with no
-   pins on it rather than getting replaced with a page of text (see the
-   map-init section further up); this modal is what actually tells you
-   why. Markup and styling for the shell (.notice-overlay / .notice-modal)
-   live in map.html and components.css -- this is just open/close/dismiss
+   Trips whenever the filters, a search term, or an Update box came back
+   with nothing -- see the data-results-empty flag [data-mapview] lands
+   on in map.html. The map above stays up with no pins on it rather than
+   getting replaced with a page of text (see the map-init section
+   further up); this modal is what actually tells you why. Markup and
+   styling for the shell (.notice-overlay / .notice-modal) live in
+   map.html and components.css -- this is just open/close/dismiss
    wiring, the same shape as the confirm modal's further down minus its
    Cancel/danger half, since there's nothing to decide here, just
    something to read and close.
@@ -2759,9 +2758,9 @@
     "use strict";
 
     var view = document.querySelector("[data-mapview]");
-    var overlay = document.getElementById("empty-viewport-notice");
+    var overlay = document.getElementById("empty-results-notice");
 
-    if (!view || !overlay || view.dataset.viewportEmpty !== "1") {
+    if (!view || !overlay || view.dataset.resultsEmpty !== "1") {
         return;
     }
 

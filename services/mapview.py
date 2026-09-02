@@ -14,6 +14,16 @@ import re
 # Earth's mean radius in miles, for the haversine distance "Near me" uses.
 EARTH_RADIUS_MI = 3958.8
 
+# [lat, lng, zoom] the map opens on when there are zero places to fit
+# bounds to and no Update camera to reopen on either -- the ordinary
+# "your filters matched nothing" case (see render_map()'s map_view). A
+# map with nothing to frame itself against still needs somewhere to
+# point; this is a wide-enough view of the five boroughs (plus a sliver
+# of NJ and Long Island) that panning to real results from here is
+# never more than a scroll away, the same shape as EXCLUSIONS' own
+# "Outside NYC" boundary.
+DEFAULT_MAP_VIEW = [40.7128, -73.9700, 10]
+
 
 # The Exclude side of the Location section. All four read coordinates or
 # a geocoded address rather than tags, so they work on places you have

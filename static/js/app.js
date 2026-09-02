@@ -235,26 +235,22 @@
     // condition render_map() itself checks server-side ("if not
     // request.args") for its own cold-open defaults, so this only ever
     // fires alongside that, never on top of an existing search or
-    // filter. Once per browser session (sessionStorage, not
-    // localStorage) -- so navigating back to a bare "/" later in the
-    // same visit, the logo included, doesn't re-prompt for location
-    // every time -- but a private window or a full quota just means
-    // skipping that guard and trying once anyway rather than losing
-    // the feature entirely.
+    // filter.
+    //
+    // Fires on every bare "/" landing, not just the first one per
+    // browser session -- a once-per-session sessionStorage guard used
+    // to live here, but it meant the FIRST load in a tab was the only
+    // one that ever asked; every reload after that (or a second visit
+    // in the same tab) silently did nothing, which read as "it just
+    // doesn't default any more" (Annie caught this on desktop,
+    // 2026-09-01). That guard was solving a problem the browser
+    // already solves better: once you answer the permission prompt --
+    // Allow or Block -- the browser remembers that choice itself and
+    // won't ask again on its own. Calling this every time only
+    // re-prompts for someone who hasn't answered yet, which is the one
+    // case where asking again is correct, not a nuisance.
     if (!window.location.search) {
-        var AUTO_KEY = "treks:near-me-auto-tried";
-        var alreadyTried = false;
-
-        try {
-            alreadyTried = !!window.sessionStorage.getItem(AUTO_KEY);
-            window.sessionStorage.setItem(AUTO_KEY, "1");
-        } catch (_) {
-            alreadyTried = false;
-        }
-
-        if (!alreadyTried) {
-            requestNearMe(true);
-        }
+        requestNearMe(true);
     }
 }());
 

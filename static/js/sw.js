@@ -23,7 +23,7 @@ const SHELL_ASSETS = [
     SCOPE + "static/css/variables.css",
     SCOPE + "static/css/app.css",
     SCOPE + "static/js/app.js",
-    SCOPE + "static/img/logo-v4.png",
+    SCOPE + "static/img/logo-v5.png",
     SCOPE + "manifest.webmanifest"
 ];
 

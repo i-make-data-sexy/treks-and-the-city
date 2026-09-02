@@ -3725,26 +3725,23 @@ main.wrap { padding-top: 18px; }
 }
 
 /* The note-worthy flag next to the distance chip (see
-   _place_facts.html). Round rather than a pill -- there's no label to
-   give it a pill's width, just the glyph -- but sized and margined to
-   sit in the same row as the text facts around it. Gold, not the
-   neutral badge fill, so it actually draws the eye; navy on gold is
-   the app's one non-negotiable pairing for that fill (see CLAUDE.md). */
+   _place_facts.html) -- the bare glyph, no circle or fill (Annie's
+   call, 2026-09-02: the circle read as one more chip competing with
+   the real fact badges around it). Gold rather than the muted-gray
+   the rest of this row's icons use, so it still draws the eye through
+   color alone; sized up well past a typical inline icon since it now
+   carries that job on its own, with nothing else marking it out. */
 .note-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
     margin: 0 4px 4px 0;
-    border-radius: 50%;
-    background: var(--color-gold);
-    color: var(--color-navy);
+    color: var(--color-gold);
     flex-shrink: 0;
     cursor: default;
 }
 
-.note-badge svg { width: 13px; height: 13px; }
+.note-badge svg { width: 20px; height: 20px; }
 
 /* The star row: two identical five-star strings stacked on top of each
    other. The back copy is light gray (the unfilled track); the front

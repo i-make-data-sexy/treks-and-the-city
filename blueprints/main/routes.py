@@ -244,10 +244,18 @@ def import_screen():
 # ========================================================================
 
 @main_bp.route("/places/<int:place_id>/visit/", methods=["POST"])
+@login_required
 def log_visit(place_id):
     """
     Records a visit to a place, which feeds the passport and the
     never-visited filter.
+
+    Writes data, so it's gated the same as every other edit in the app
+    (the pencil, the trash icon, everything under Manage) even though
+    this route lives on main_bp rather than the tagging blueprint, which
+    gates its own routes wholesale via before_request. Without this, the
+    map and search screens being public meant anyone with the URL could
+    POST here directly, no login needed.
 
     Args:
         place_id (int): The place row id

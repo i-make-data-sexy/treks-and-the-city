@@ -1486,7 +1486,25 @@
 
             var bounds = [];
 
-            places.forEach(function (place) {
+            // Near me has no cap on its result list any more (see the
+            // "Near me" section of app.js) -- every match gets a pin
+            // and a card, however many that is. But fitting the
+            // INITIAL zoom to literally all of them can span a huge
+            // area (the whole point of "near me" was a locally useful
+            // view, not a city-wide one) and reads as "the map didn't
+            // zoom" even though it zoomed exactly as asked. The server
+            // already sorts near-me results closest first, so this
+            // caps only what the fit uses -- the closest handful --
+            // while every marker still goes on the map; zooming out
+            // yourself is how you reach the rest, the same control
+            // that's always driven a normal browse. Viewport (Update)
+            // results are left alone: they're already bounded by
+            // whatever box the map was just zoomed to, so fitting to
+            // all of them can only ever match or tighten that, never
+            // stretch past it.
+            var NEAR_ME_FIT_LIMIT = 10;
+
+            places.forEach(function (place, index) {
                 var marker = L.circleMarker(
                     [place.lat, place.lng], styleFor(place.excluded, false)
                 ).addTo(map);
@@ -1511,7 +1529,10 @@
                 });
 
                 markers[place.id] = { marker: marker, excluded: place.excluded };
-                bounds.push([place.lat, place.lng]);
+
+                if (!nearPoint || index < NEAR_ME_FIT_LIMIT) {
+                    bounds.push([place.lat, place.lng]);
+                }
             });
 
             // "You are here" -- a small violet dot for wherever Near me

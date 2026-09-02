@@ -1557,7 +1557,7 @@
 
             // Right after Update, put the camera back exactly where it
             // was tapped from rather than re-deriving a view from the
-            // viewport box: fitBounds() pads the box out by 30px and
+            // viewport box: fitBounds() pads the box out by 20px and
             // picks whatever zoom level fits that padded box, which is
             // reliably a little looser than the zoom the box came from
             // in the first place -- the "zooms out a bit" Annie saw
@@ -1569,7 +1569,11 @@
             if (mapView) {
                 map.setView([mapView[0], mapView[1]], mapView[2]);
             } else {
-                map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+                // 20px, not Leaflet's cushier default -- pins should
+                // sit close to the frame's edge, not float in a wide
+                // margin of empty ocean/sky (Annie's call, 2026-09-02:
+                // the default-view zoom read as much too loose).
+                map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
             }
             setupWheelZoom(map);
             // Select area is pulled for now -- it broke somewhere along
@@ -1883,7 +1887,7 @@
             // fitBounds moves nothing and moveend never fires, which
             // is fine: the remembered frame is still the truth.
             map.once("moveend", rememberFittedView);
-            map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+            map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
         }
     }
 
@@ -2400,7 +2404,7 @@
                     // Isolating to an area is exactly the moment the map
                     // should stop showing wherever it happened to be
                     // sitting before and frame the area you just kept.
-                    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+                    map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
                 });
                 actions.appendChild(includeButton);
             }

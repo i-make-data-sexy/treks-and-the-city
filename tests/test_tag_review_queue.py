@@ -159,6 +159,23 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         self.assertNotIn("Tag all", html)
         self.assertNotIn("Hide this list", html)
 
+    def test_scope_callout_and_progress_bar_are_gone(self):
+        # 2026-09-04: the list-count callout ("N lists in the app... /
+        # Choose lists, or hide several at once") and its progress bar
+        # were chrome the page didn't need to do its job -- the same
+        # tagged/untagged fraction is already stated in plain text
+        # right below, and "Choose lists" already has its own home
+        # under Manage > Lists. The plain-text meta line stays.
+        self._seed_place("Google Only Cafe", source="google")
+        self._login()
+
+        html = self.client.get("/tags/").get_data(as_text=True)
+        self.assertNotIn("lists in the app", html)
+        self.assertNotIn("Choose lists, or hide several at once", html)
+        self.assertNotIn('class="scope-callout"', html)
+        self.assertNotIn('class="progress-bar"', html)
+        self.assertIn("places tagged", html)
+
     def test_queue_renders_before_your_vocabulary(self):
         # The queue is the page's primary content now, not something
         # buried below the taxonomy shelves. Matches the <h2> itself

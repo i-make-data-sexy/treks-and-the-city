@@ -7,18 +7,6 @@
 {% block content %}
 <main class="wrap">
 
-    <a class="scope-callout" href="{{ url_for('tagging.list_picker') }}">
-        <span class="scope-count">{{ list_count }}</span>
-        <span class="scope-text">
-            {{ 'list' if list_count == 1 else 'lists' }} in the app.
-            {%- if hidden_count %} {{ hidden_count }} hidden.{% endif %}
-            <span class="scope-cta">Choose lists, or hide several at once</span>
-        </span>
-    </a>
-
-    <div class="progress-bar" aria-hidden="true">
-        <span style="width: {{ progress.percent }}%"></span>
-    </div>
     <p class="result-meta">
         {{ progress.tagged }} of {{ progress.total }} places tagged
         &middot; {{ progress.untagged }} to go

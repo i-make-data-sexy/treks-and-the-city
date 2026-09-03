@@ -80,8 +80,14 @@ def dashboard():
     straight into tag_place(), is the page's whole job now. That also
     means this route no longer needs to build a suggestion set for
     every list (suggest.suggest_for_list() per list) just to throw it
-    away unrendered; the scope-callout at the top only ever needed a
-    count.
+    away unrendered.
+
+    The list-count scope-callout and its progress bar are gone too
+    (Annie's call, 2026-09-04) -- "how many lists are in the app" and
+    the same tagged/untagged percentage the meta line below already
+    states as a fraction were chrome the page didn't need to do its
+    job, and "Choose lists, or hide several at once" already has its
+    own real home under Manage.
 
     Returns:
         str: Rendered HTML for the tagging dashboard
@@ -105,12 +111,6 @@ def dashboard():
 
     return render_template(
         "main/tags.html",
-        hidden_count=conn.execute(
-            "SELECT COUNT(*) FROM lists WHERE archived = 1"
-        ).fetchone()[0],
-        list_count=conn.execute(
-            "SELECT COUNT(*) FROM lists WHERE archived = 0"
-        ).fetchone()[0],
         tag_added=request.args.get("tag_added"),
         tag_error=request.args.get("tag_error"),
         progress=tags.tagging_progress(conn),

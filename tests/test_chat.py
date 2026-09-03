@@ -9,6 +9,7 @@ TestingConfig subclass, create_app() run against it exactly like a real
 boot. No real Anthropic or Google Places calls happen anywhere here.
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -394,6 +395,45 @@ class ChatTurnTest(ChatTestBase):
             ).fetchone()
             self.assertEqual(row["input_tokens"], 200)
             self.assertGreater(row["cost_cents"], 0)
+
+    def test_a_non_array_results_field_degrades_to_an_empty_list(self):
+        # present_results' own schema declares `results` as an array, but
+        # a tool call is still just JSON the model wrote -- this is what
+        # actually reached the client as "results.forEach is not a
+        # function": the model handed back a bare string for `results`
+        # instead of an array, [:MAX_RESULTS] silently sliced the string
+        # rather than erroring, and a JSON string reached the browser
+        # where an array was expected.
+        usage = SimpleNamespace(input_tokens=150, output_tokens=60,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        response = FakeResponse(
+            content=[FakeToolUseBlock(
+                "tool_1", "present_results",
+                {"summary": "Top-rated spots.", "results": "not actually a list"},
+            )],
+            stop_reason="tool_use",
+            usage=usage,
+        )
+
+        with self.app.app_context():
+            conn = get_db()
+            row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "all", "top rated")
+
+            original_client_cls = chatbot.anthropic.Anthropic
+            chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(response)
+            try:
+                events = list(chatbot.run_chat_turn(
+                    conn, "top rated", [], "all",
+                    {"anthropic_key": "test", "google_maps_key": "test"},
+                    row_id,
+                ))
+            finally:
+                chatbot.anthropic.Anthropic = original_client_cls
+
+            done_events = [e for e in events if '"type": "done"' in e]
+            self.assertEqual(len(done_events), 1)
+            payload = json.loads(done_events[0].split("data: ", 1)[1])
+            self.assertEqual(payload["results"], [])
 
     def test_done_event_reports_which_search_tools_actually_ran(self):
         # The point of tools_used: the UI shows a "Searched X and Y" line

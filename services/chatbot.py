@@ -325,7 +325,19 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
             present = next((b for b in tool_use_blocks if b.name == "present_results"), None)
             if present is not None:
                 payload = present.input or {}
-                results = (payload.get("results") or [])[:MAX_RESULTS]
+
+                # present_results' schema declares `results` as an array,
+                # but a tool call is still just JSON the model wrote --
+                # it can occasionally hand back something else for a
+                # field (a bare string has been seen in practice) even
+                # with tool_choice forcing the call. Slicing a string
+                # here used to silently turn it into a short string
+                # instead of a list, which the browser then hit as
+                # "results.forEach is not a function" with nothing
+                # upstream showing anything went wrong. Guard the type
+                # explicitly rather than trusting the schema held.
+                raw_results = payload.get("results")
+                results = raw_results[:MAX_RESULTS] if isinstance(raw_results, list) else []
 
                 # The text the model wrote in this same response already
                 # streamed to the client via stream.text_stream above, so

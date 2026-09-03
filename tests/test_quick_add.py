@@ -1,0 +1,213 @@
+"""
+Tests for Quick Add -- logging a pasted Google Maps link, then resolving
+and filing it later, distinct from capture()'s immediate share-sheet
+write. Follows tests/test_auth.py's pattern.
+"""
+
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from app import create_app
+from config import Config
+from services import quick_saves
+from services.db import get_db
+
+
+class TestingConfig(Config):
+    TESTING = True
+    DATABASE_PATH = None
+    AUTH_USERNAME = "testuser"
+
+    AUTH_PASSWORD_HASH = (
+        "scrypt:32768:8:1$QQcWHb2paHer9HK9$296ecf15097e18d0d180e9c59e2e"
+        "e4519b29388997aa988cd06850b9b24e60f382a67be8d74cd3616f42b289e7"
+        "da38eb1af11548eb6b1288871adf129683dfa8"
+    )
+
+
+class QuickAddTestBase(unittest.TestCase):
+
+    def setUp(self):
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+        self.app.config["TESTING"] = True
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def _login(self):
+        with self.client.session_transaction() as sess:
+            sess["logged_in"] = True
+
+
+class QuickAddAuthTest(QuickAddTestBase):
+
+    def test_page_redirects_when_logged_out(self):
+        resp = self.client.get("/manage/quick-add/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp.headers["Location"])
+
+    def test_page_loads_once_logged_in(self):
+        self._login()
+        resp = self.client.get("/manage/quick-add/")
+        self.assertEqual(resp.status_code, 200)
+
+    def test_nav_shows_quick_add_link_once_logged_in(self):
+        self._login()
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn("Quick Add", html)
+
+
+class LogSaveTest(QuickAddTestBase):
+
+    def test_posting_the_capture_form_logs_a_pending_save(self):
+        self._login()
+        resp = self.client.post("/manage/quick-add/", data={
+            "maps_url": "https://www.google.com/maps/place/Blue+Bottle+Coffee/",
+            "list_hint": "Coffee",
+            "note": "try the cortado",
+        })
+        self.assertEqual(resp.status_code, 302)
+
+        with self.app.app_context():
+            rows = quick_saves.pending_saves(get_db())
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["resolved_name"], "Blue Bottle Coffee")
+            self.assertEqual(rows[0]["list_hint"], "Coffee")
+            self.assertEqual(rows[0]["note"], "try the cortado")
+            self.assertEqual(rows[0]["status"], "pending")
+
+    def test_blank_url_logs_nothing(self):
+        self._login()
+        self.client.post("/manage/quick-add/", data={"maps_url": "  "})
+
+        with self.app.app_context():
+            self.assertEqual(quick_saves.pending_count(get_db()), 0)
+
+    def test_pending_count_feeds_the_nav_badge(self):
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(get_db(), "https://maps.google.com/?q=Some+Place")
+
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn("nav-badge", html)
+
+
+class AddAndDiscardTest(QuickAddTestBase):
+
+    def setUp(self):
+        super().setUp()
+        with self.app.app_context():
+            self.save_id = quick_saves.log_save(
+                get_db(),
+                "https://www.google.com/maps/place/Test+Place/@40.73,-73.99,17z"
+                "/data=!3m1!4b1!4m6!3m5!1s0x0:0x123!8m2!3d40.73!4d-73.99",
+                list_hint="Weekend Plans",
+            )
+
+    def test_adding_creates_a_place_and_links_the_new_list(self):
+        self._login()
+        resp = self.client.post(
+            f"/manage/quick-add/{self.save_id}/add/",
+            data={"new_list_name": "Weekend Plans", "note": ""},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertNotIn("add_error", resp.headers.get("Location", ""))
+
+        with self.app.app_context():
+            conn = get_db()
+            place = conn.execute(
+                "SELECT * FROM places WHERE name = 'Test Place'"
+            ).fetchone()
+            self.assertIsNotNone(place)
+            self.assertAlmostEqual(place["lat"], 40.73, places=2)
+
+            linked = conn.execute(
+                "SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+                " WHERE pl.place_id = ? AND l.name = 'Weekend Plans'",
+                (place["id"],),
+            ).fetchone()
+            self.assertIsNotNone(linked)
+
+            row = conn.execute(
+                "SELECT status, added_place_id FROM quick_saves WHERE id = ?",
+                (self.save_id,),
+            ).fetchone()
+            self.assertEqual(row["status"], "added")
+            self.assertEqual(row["added_place_id"], place["id"])
+
+    def test_added_save_drops_out_of_pending(self):
+        self._login()
+        self.client.post(
+            f"/manage/quick-add/{self.save_id}/add/",
+            data={"new_list_name": "Weekend Plans"},
+        )
+
+        with self.app.app_context():
+            self.assertEqual(quick_saves.pending_count(get_db()), 0)
+
+    def test_add_with_no_list_chosen_is_an_error_not_a_write(self):
+        self._login()
+        resp = self.client.post(f"/manage/quick-add/{self.save_id}/add/", data={})
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("add_error", resp.headers["Location"])
+
+        with self.app.app_context():
+            self.assertEqual(quick_saves.pending_count(get_db()), 1)
+
+    def test_discard_removes_the_pending_row_without_creating_a_place(self):
+        self._login()
+        resp = self.client.post(f"/manage/quick-add/{self.save_id}/discard/")
+        self.assertEqual(resp.status_code, 302)
+
+        with self.app.app_context():
+            conn = get_db()
+            self.assertEqual(quick_saves.pending_count(conn), 0)
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) FROM places").fetchone()[0], 0
+            )
+
+    def test_add_and_discard_require_login(self):
+        resp = self.client.post(f"/manage/quick-add/{self.save_id}/add/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp.headers["Location"])
+
+        resp = self.client.post(f"/manage/quick-add/{self.save_id}/discard/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp.headers["Location"])
+
+
+class ResolveMapsUrlTest(unittest.TestCase):
+    """Unit tests for the extracted resolver.resolve_maps_url() helper."""
+
+    def test_a_direct_link_needs_no_network_call(self):
+        from services.resolver import resolve_maps_url
+
+        parsed, resolved_url = resolve_maps_url(
+            "https://www.google.com/maps/place/Test+Place/@1.0,2.0,17z"
+        )
+        self.assertEqual(parsed["lat"], 1.0)
+        self.assertEqual(parsed["lng"], 2.0)
+        self.assertEqual(resolved_url, "https://www.google.com/maps/place/Test+Place/@1.0,2.0,17z")
+
+    def test_empty_url_returns_all_none(self):
+        from services.resolver import resolve_maps_url
+
+        parsed, resolved_url = resolve_maps_url(None)
+        self.assertIsNone(parsed["lat"])
+        self.assertIsNone(resolved_url)
+
+
+if __name__ == "__main__":
+    unittest.main()

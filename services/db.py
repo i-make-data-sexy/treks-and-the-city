@@ -198,6 +198,26 @@ CREATE TABLE IF NOT EXISTS chat_usage (
 );
 
 CREATE INDEX IF NOT EXISTS idx_chat_usage_created ON chat_usage(created_at);
+
+-- A save logged from the Quick Add screen: paste a Google Maps URL the
+-- moment you save something on your phone, without stopping to resolve
+-- and file it right then. Sits here as 'pending' until you come back and
+-- run Add, which is the same import pipeline every other place in this
+-- app goes through -- this table only ever holds the queue, never the
+-- place data itself once added.
+CREATE TABLE IF NOT EXISTS quick_saves (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    maps_url        TEXT NOT NULL,
+    list_hint       TEXT,             -- the list name typed at capture time, if any
+    note            TEXT,
+    resolved_name   TEXT,             -- best-guess name, parsed from the URL at capture time
+    status          TEXT NOT NULL DEFAULT 'pending',  -- 'pending' or 'added'
+    added_place_id  INTEGER REFERENCES places(id),
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    added_at        TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_quick_saves_status ON quick_saves(status);
 """
 
 

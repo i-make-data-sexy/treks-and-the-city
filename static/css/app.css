@@ -1270,6 +1270,53 @@ a.badge.is-on {
     color: var(--color-text-muted);
 }
 
+/* ========================================================================
+    Quick Add
+   ======================================================================== */
+
+.quick-add-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.quick-add-form input {
+    flex: 1 1 200px;
+    font-family: inherit;
+    font-size: 16px; /* 16px stops iOS Safari zooming on focus */
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+}
+
+.quick-save-card { display: flex; flex-direction: column; gap: 6px; }
+
+.quick-save-untitled { color: var(--color-text-muted); font-style: italic; }
+
+.quick-save-meta {
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+.quick-save-add-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.quick-save-add-form select,
+.quick-save-add-form input {
+    flex: 1 1 160px;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+}
+
 pre.log {
     background: var(--color-surface);
     border: 1px solid var(--color-border);

@@ -95,7 +95,7 @@
                 'tagging.list_picker', 'tagging.edit_list', 'tagging.dashboard',
                 'tagging.tag_place', 'tagging.review', 'tagging.closures_view',
                 'tagging.seasonal_review', 'tagging.no_pin_view',
-                'main.import_screen', 'chat.usage') %}
+                'main.import_screen', 'chat.usage', 'quick_add.quick_add') %}
 
             <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
                      data-nav-manage>
@@ -138,6 +138,12 @@
                        class="{{ 'is-active' if request.endpoint == 'tagging.no_pin_view' else '' }}">
                         <span class="manage-text">No Pin
                             <small>Places with no confirmed location</small></span>
+                    </a>
+                    <a href="{{ url_for('quick_add.quick_add') }}"
+                       class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
+                        <span class="manage-text">Quick Add
+                            <small>Paste a Google Maps link, file it later</small></span>
+                        {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('main.import_screen') }}"
                        class="{{ 'is-active' if request.endpoint == 'main.import_screen' else '' }}">

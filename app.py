@@ -58,12 +58,14 @@ def create_app(config_class=None):
 
     from blueprints.auth.routes import auth_bp
     from blueprints.chat.routes import chat_bp
+    from blueprints.main.quick_add import quick_add_bp
     from blueprints.main.routes import main_bp
     from blueprints.main.tagging import tagging_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(tagging_bp)
     app.register_blueprint(chat_bp)
+    app.register_blueprint(quick_add_bp)
 
     register_pwa_routes(app)
     register_review_banner(app)
@@ -430,15 +432,17 @@ def register_review_banner(app):
             # One function answers both the badge and the page, so they
             # cannot drift apart the way two hand-written queries did
             from services.closures import closed_count
+            from services.quick_saves import pending_count
             from services.resolver import review_count as count_reviews
 
             conn = get_db()
 
             return {"review_count": count_reviews(conn),
-                    "closed_count": closed_count(conn)}
+                    "closed_count": closed_count(conn),
+                    "quick_save_count": pending_count(conn)}
         except Exception:
             # A banner is never worth breaking a page over
-            return {"review_count": 0, "closed_count": 0}
+            return {"review_count": 0, "closed_count": 0, "quick_save_count": 0}
 
 
 # ========================================================================

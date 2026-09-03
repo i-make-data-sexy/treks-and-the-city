@@ -1,0 +1,79 @@
+{% extends "main/base.html" %}
+
+{% block title %}Quick Add · Treks and the City{% endblock %}
+{% block heading %}Quick Add{% endblock %}
+
+{% block content %}
+<main class="wrap">
+    <p class="note">Paste a Google Maps link the moment you save
+       somewhere -- no need to pick a list or stop what you're doing.
+       Everything sits here until you come back and add it, whenever
+       that is.</p>
+
+    <form method="post" class="quick-add-form">
+        <input type="url" name="maps_url" placeholder="Paste a Google Maps link"
+               required autocomplete="off">
+        <input type="text" name="list_hint" placeholder="list (optional)"
+               list="quick-add-list-names" maxlength="80" autocomplete="off">
+        <input type="text" name="note" placeholder="note (optional)"
+               maxlength="240" autocomplete="off">
+        <button class="action primary" type="submit">Log it</button>
+    </form>
+
+    <datalist id="quick-add-list-names">
+        {% for lst in lists %}
+        <option value="{{ lst.name }}">
+        {% endfor %}
+    </datalist>
+
+    {% if request.args.get('add_error') %}
+    <p class="note error-note">{{ request.args.get('add_error') }}</p>
+    {% endif %}
+
+    {% if pending %}
+    <h2>Waiting ({{ pending|length }})</h2>
+    {% for row in pending %}
+    <article class="card quick-save-card">
+        <div class="place-head">
+            <h3>
+                {% if row.resolved_name %}{{ row.resolved_name }}
+                {% else %}<span class="quick-save-untitled">Untitled -- open the link to see what it is</span>
+                {% endif %}
+            </h3>
+        </div>
+        <p class="card-address">
+            <a href="{{ row.maps_url }}" target="_blank" rel="noopener">{{ row.maps_url }}</a>
+        </p>
+        {% if row.note %}<p class="note">{{ row.note }}</p>{% endif %}
+        <p class="quick-save-meta">Saved {{ row.created_at }}
+            {%- if row.list_hint %} &middot; meant for "{{ row.list_hint }}"{% endif %}</p>
+
+        <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}"
+              class="quick-save-add-form">
+            <select name="list_id">
+                <option value="">Choose a list…</option>
+                {% for lst in lists %}
+                <option value="{{ lst.id }}" {{ 'selected' if lst.id == row.matched_list_id else '' }}>
+                    {{ lst.name }} ({{ lst.place_count }})
+                </option>
+                {% endfor %}
+            </select>
+            <input type="text" name="new_list_name" placeholder="or a new list name"
+                   value="{{ row.unmatched_hint }}" maxlength="80" autocomplete="off">
+            <input type="text" name="note" placeholder="note" value="{{ row.note or '' }}"
+                   maxlength="240" autocomplete="off">
+            <button class="action primary" type="submit">Add</button>
+        </form>
+
+        <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}"
+              data-confirm-remove="Discard this save? There is no undo."
+              data-confirm-ok-label="Discard">
+            <button class="action" type="submit">Discard</button>
+        </form>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p class="note">Nothing waiting. Paste a link above to log one.</p>
+    {% endif %}
+</main>
+{% endblock %}

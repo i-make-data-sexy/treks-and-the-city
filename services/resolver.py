@@ -1319,6 +1319,52 @@ def mark_okay(conn, place_id, address=None):
     conn.commit()
 
 
+def resolve_maps_url(url, timeout=8):
+    """
+    Parses whatever identifiers a Google Maps link carries, expanding a
+    short share link first when the URL itself carries nothing.
+
+    Short share links (maps.app.goo.gl and friends) encode no identifiers
+    in the URL text itself -- everything is on the other side of the
+    redirect -- so this follows one before falling back to
+    parse_maps_url()'s plain regex parse.
+
+    Args:
+        url (str): A Google Maps URL, or None
+        timeout (int): Seconds to wait when expanding a short link
+
+    Returns:
+        dict: parse_maps_url()'s shape (place_id, cid, lat, lng, name),
+            all None when the URL is empty or nothing could be resolved
+        str: The final URL a short link expanded to, or the original URL
+            unchanged when it was not a short link (or expansion failed)
+    """
+    from urllib.parse import urlparse
+
+    from services.importers import parse_maps_url
+
+    if not url:
+        return parse_maps_url(None), url
+
+    parsed = parse_maps_url(url)
+    resolved_url = url
+
+    if parsed["lat"] is None:
+        host = (urlparse(url).netloc or "").lower()
+        if host.endswith("goo.gl") or host == "g.co":
+            try:
+                import requests
+
+                response = requests.get(url, allow_redirects=True,
+                                        timeout=timeout)
+                resolved_url = response.url
+                parsed = parse_maps_url(resolved_url)
+            except Exception:
+                pass
+
+    return parsed, resolved_url
+
+
 def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     """
     Adopts a hand-pasted Google Maps link as this place's confirmed pin.
@@ -1329,10 +1375,6 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     what graduates a place off the no-pin list the moment a real link
     is attached, instead of it sitting there flagged pinless forever.
 
-    Short share links (maps.app.goo.gl and friends) carry nothing in
-    the URL itself, so those are expanded by following their redirect
-    first. A link with no findable coordinates changes nothing.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -1342,26 +1384,10 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     Returns:
         bool: True when a pin was adopted
     """
-    from urllib.parse import urlparse
-
-    from services.importers import parse_maps_url
-
     if not url:
         return False
 
-    parsed = parse_maps_url(url)
-
-    if parsed["lat"] is None:
-        host = (urlparse(url).netloc or "").lower()
-        if host.endswith("goo.gl") or host == "g.co":
-            try:
-                import requests
-
-                response = requests.get(url, allow_redirects=True,
-                                        timeout=timeout)
-                parsed = parse_maps_url(response.url)
-            except Exception:
-                return False
+    parsed, _ = resolve_maps_url(url, timeout)
 
     if parsed["lat"] is None or parsed["lng"] is None:
         return False

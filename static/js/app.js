@@ -1011,6 +1011,14 @@
 (function () {
     "use strict";
 
+    // Each IIFE in this file has its own function scope, so the read
+    // from the meta tag has to happen again here -- the copy at the
+    // top of this file (Service worker registration) only covers that
+    // one closure. Missing it is what silently threw "APP_PREFIX is
+    // not defined" on staging/prod, since this fetch below runs the
+    // moment the button is clicked (Annie's report, 2026-09-04).
+    var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
+
     document.addEventListener("click", function (event) {
         var button = event.target.closest("[data-restroom-search-button]");
 
@@ -1123,6 +1131,10 @@
 
 (function () {
     "use strict";
+
+    // See the restroom-search section above for why this has to be
+    // read again in every closure that needs it.
+    var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
 
     var tagger = document.querySelector("[data-tagger]");
 
@@ -1401,6 +1413,12 @@ document.addEventListener("click", function (event) {
     if (!view) {
         return;
     }
+
+    // See the restroom-search section (top of file) for why this has
+    // to be read again in every closure that needs it -- this one big
+    // map-init IIFE is what the exclude and restore-filtered fetches
+    // further down both live inside.
+    var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
 
     var host = document.getElementById("list-map");
     var data = document.getElementById("map-data");
@@ -4389,6 +4407,12 @@ function setupWheelZoom(map) {
 
 (function () {
     "use strict";
+
+    // See the restroom-search section (top of file) for why this has
+    // to be read again in every closure that needs it. Missing it
+    // here specifically is what made Confirm all throw "APP_PREFIX is
+    // not defined" instead of saving anything (Annie's report, 2026-09-04).
+    var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
 
     var tagger = document.querySelector("[data-tagger]");
     var button = document.querySelector("[data-confirm-all]");

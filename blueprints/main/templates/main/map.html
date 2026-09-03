@@ -432,9 +432,15 @@
 {# The map is always up now, even on zero results (Annie's call,
    2026-09-02: a user should never land on a full page of "nothing
    matches" text -- see the {% else %} branch further down). render_map()
-   guarantees map_view is populated whenever places is empty, so there
-   is always a camera to open on -- Update's own exact camera when that
-   is why results are empty, mapview.DEFAULT_MAP_VIEW otherwise. #}
+   guarantees map_view is populated whenever there's nothing TRUSTED to
+   fit bounds to -- an empty `places`, or a `places` that matched
+   something but nothing confirmed enough to place a pin for (2026-09-03:
+   a search that hit exactly one place, but too unreviewed to trust its
+   geocode, used to leave map_view empty here too, and app.js never
+   creates the map at all without either a marker or a map_view -- no
+   tiles, no modal, nothing) -- so there is always a camera to open on:
+   Update's own exact camera when that's why results are empty,
+   mapview.DEFAULT_MAP_VIEW otherwise. #}
 {% set show_map = True %}
 <main class="wrap" data-mapview data-chip-mode="filter"
       data-search-terms="{{ search_terms | join('|') }}"
@@ -455,9 +461,13 @@
        put the camera back exactly where Update was tapped from via
        setView(), instead of re-deriving a view from the viewport box
        with fitBounds(). Also present -- as mapview.DEFAULT_MAP_VIEW --
-       on any other empty result (see map_view in render_map()), since
-       there is otherwise no camera left to draw an empty map at. Null
-       only when there are places to fitBounds() to instead. #}
+       whenever `markers` below would otherwise come back empty (see
+       map_view in render_map()), since there is otherwise no camera
+       left to draw a pin-less map at. That can now happen alongside
+       Near me too, not only an empty Update box or a plain filter
+       mismatch -- see the trusted-marker note on resolved_map_view in
+       render_map(). Null only when there's a trusted place to
+       fitBounds() to instead. #}
     <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
     <div id="list-map" class="list-map"></div>
     {% endif %}

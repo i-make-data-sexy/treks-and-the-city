@@ -146,6 +146,66 @@ class ViewportEmptyTest(unittest.TestCase):
         # even without an exact camera -- the Update wording applies.
         self.assertIn("No listings match your search criteria.", html)
 
+    def test_a_real_but_untrusted_match_still_shows_a_map(self):
+        """
+        2026-09-03: render_map() used to hand the template a map_view
+        only when `places` (its own full result list) was completely
+        empty. A place with real coordinates but nothing confirmed about
+        it yet -- no accepted review, no confident match_score -- earns
+        no marker (see the `trusted` flag in mapview.filtered_places()),
+        so a filter that only turned up rows like that left `places`
+        non-empty (a real card, a real count) but `markers` empty AND
+        map_view still None. app.js only creates the map at all with
+        either a marker or a map_view (see the map-init section), so the
+        whole map area rendered blank -- no tiles, no pins, no notice
+        modal, nothing. That is the exact "just no map" state that must
+        never happen, whether or not there is technically a result.
+        """
+        with self.app.app_context():
+            conn = db.connect_standalone(self.db_path)
+            cur = conn.execute(
+                "INSERT INTO lists (name, slug, kind) "
+                "VALUES ('Untrusted List', 'untrusted-list', 'saved_list')"
+            )
+            list_id = cur.lastrowid
+            conn.execute(
+                """
+                INSERT INTO places (name, lat, lng, excluded, review_status,
+                                     match_score, slug)
+                VALUES ('Unreviewed Spot', 40.72, -73.98, 0, NULL, NULL,
+                        'unreviewed-spot')
+                """
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'unreviewed-spot'"
+            ).fetchone()["id"]
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (place_id, list_id),
+            )
+            conn.commit()
+            conn.close()
+
+        # Scoped to the new list alone, so the trusted "NYC Place" from
+        # setUp() never enters the result set -- this has to be a case
+        # with one real, matched, but wholly untrusted place.
+        resp = self.client.get("/?list=untrusted-list")
+        html = resp.get_data(as_text=True)
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("Unreviewed Spot", html)  # a real card renders
+        self.assertIn('id="list-map"', html)  # the map itself is up
+        # Confirms this actually reproduces the bug's precondition: zero
+        # trusted markers even though a place matched.
+        self.assertIn('id="map-data">[]</script>', html)
+        # A genuine match exists -- this is not the "nothing matched"
+        # state, so the empty-results notice must not fire for it.
+        self.assertNotIn('data-results-empty="1"', html)
+        # The fix itself: with nothing trusted to fitBounds() to, the
+        # map still needs a camera of its own (DEFAULT_MAP_VIEW) rather
+        # than a null map_view, which is what left the map uncreated.
+        self.assertNotIn('id="map-view">null</script>', html)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1523,11 +1523,14 @@ document.addEventListener("click", function (event) {
             places = [];
         }
 
-        // Zero places still gets a map -- render_map() always hands
-        // over a mapView in that case (Update's own camera, or the
-        // standing DEFAULT_MAP_VIEW fallback; see map.html's map-view
-        // script tag), so there's always a real frame to open on even
-        // with no pins to fit bounds to below.
+        // Zero markers still gets a map -- `places` here is map-data's
+        // trusted-only list (see markers in render_map()), and
+        // render_map() always hands over a mapView whenever that list
+        // is empty (Update's own camera, or the standing
+        // DEFAULT_MAP_VIEW fallback; see map.html's map-view script
+        // tag and the trusted-marker note on resolved_map_view in
+        // render_map()), so there's always a real frame to open on
+        // even with no pins to fit bounds to below.
         if (places.length || mapView) {
             map = L.map(host, {
                 scrollWheelZoom: false,
@@ -1618,11 +1621,17 @@ document.addEventListener("click", function (event) {
             // picks whatever zoom level fits that padded box, which is
             // reliably a little looser than the zoom the box came from
             // in the first place -- the "zooms out a bit" Annie saw
-            // (2026-09-02). mapView only ever arrives alongside
-            // viewport, never near me (see map_view in render_map()),
-            // so there's no nearPoint marker for this frame to strand
-            // off-screen the way skipping fitBounds would for that
-            // other mode.
+            // (2026-09-02). mapView can also arrive alongside Near me
+            // now (2026-09-03): a search that matched something too
+            // unreviewed to trust its geocode leaves zero trusted
+            // markers, so render_map() falls back to
+            // mapview.DEFAULT_MAP_VIEW so the map has somewhere to
+            // point at all -- see the trusted-marker note on
+            // resolved_map_view there. That fallback is the standing
+            // wide five-borough view, so a real nearPoint marker still
+            // lands inside it in the ordinary case; it just isn't
+            // fitBounds()-framed tight around it the way a true Update
+            // camera is.
             if (mapView) {
                 map.setView([mapView[0], mapView[1]], mapView[2]);
             } else {
@@ -3605,6 +3614,38 @@ function setupWheelZoom(map) {
         }
     }
 
+    /**
+     * Drops the Near me filter, same effect as a second tap on the Near
+     * me button itself (see clearNearMe() in that section) -- duplicated
+     * here rather than shared across the two closures, since each
+     * behavior in this file owns its own scope and neither reaches into
+     * the other's variables.
+     *
+     * Searching by text and Near me are two different ways of finding a
+     * place -- one asks "what matches this sentence", the other "what's
+     * near wherever the device is standing right now" -- and leaving
+     * Near me on top of a text search silently ANDs the two together.
+     * That combination can narrow a real, on-topic match down to
+     * something confusing or empty with no clue why (2026-09-03: Annie
+     * searched a saved place by name with Near me still on from the
+     * cold-open default and got back one card that looked unrelated to
+     * what she typed). A search is its own answer to "where do I want
+     * to look"; Near me's device-location narrowing shouldn't silently
+     * ride along on top of it.
+     */
+    function dropNearMeForSearch() {
+        var field = form.querySelector('input[name="near"]');
+
+        if (field) {
+            field.parentNode.removeChild(field);
+        }
+
+        var nearMeButton = document.querySelector("[data-near-me-btn]");
+        if (nearMeButton) {
+            nearMeButton.classList.remove("is-active");
+        }
+    }
+
     // Apply and Go: whatever is ticked, applied now, dropdowns closed.
     Array.prototype.forEach.call(
         form.querySelectorAll('button[type="submit"]'),
@@ -3612,6 +3653,23 @@ function setupWheelZoom(map) {
             button.addEventListener("click", function (event) {
                 event.preventDefault();
                 window.clearTimeout(pending);
+
+                // Only the search button actually runs a search (Enter
+                // in the search box submits the form via this same
+                // button -- see the file header comment -- and the
+                // match-case/whole-word/regex switches click it too).
+                // The Include/Exclude dropdowns' own Apply buttons are
+                // a different submit button entirely and shouldn't drop
+                // Near me just because old search text happens to still
+                // be sitting in the box.
+                if (button.classList.contains("search-button")) {
+                    var searchBox = form.querySelector(".search-input");
+
+                    if (searchBox && searchBox.value.trim()) {
+                        dropNearMeForSearch();
+                    }
+                }
+
                 apply(null);
             });
         }

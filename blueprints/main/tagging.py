@@ -672,13 +672,28 @@ def render_map():
     # The camera an empty map opens on. Update's own exact camera wins
     # when there is one (view.tojson on the client re-centers there
     # instead of re-deriving a view with fitBounds, which would have
-    # nothing to fit anyway). Any other empty result -- filters, tags,
-    # or a search term too narrow -- has no camera of its own to reopen
+    # nothing to fit anyway). Any other result with nothing to fit
+    # bounds to -- an empty `places`, or a `places` that isn't empty but
+    # holds no TRUSTED match (see the trusted flag in
+    # mapview.filtered_places()) -- has no camera of its own to reopen
     # on, so it falls back to a standing wide view of the city rather
     # than leaving the map with nowhere to point.
+    #
+    # 2026-09-03: this used to key off `not places` alone. A search that
+    # matched one real place with no confirmed location yet (pending
+    # review, or too low a match_score to trust the geocode) left
+    # `places` non-empty -- one card, one "1 Listing" count -- but zero
+    # TRUSTED rows, so `markers` below came back empty too. app.js only
+    # creates the map at all `if (places.length || mapView)` (its
+    # `places` is this response's `markers`, not the fuller list here),
+    # so with neither, the map never rendered: no tiles, no pins, no
+    # notice modal, nothing -- the exact "just no map" state that must
+    # never happen. Checking every place's trusted flag, not just
+    # whether the list is empty, is what keeps `mapView` populated for
+    # that case too.
     if viewport and map_view:
         resolved_map_view = list(map_view)
-    elif not places:
+    elif not any(place["trusted"] for place in places):
         resolved_map_view = mapview.DEFAULT_MAP_VIEW
     else:
         resolved_map_view = None

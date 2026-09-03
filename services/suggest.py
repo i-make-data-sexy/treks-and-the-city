@@ -198,6 +198,41 @@ def google_tag_overrides(place):
     return overrides, suppressed
 
 
+def apply_google_confirmed_tags(conn, place_id, google_data):
+    """
+    Applies every tag Google has directly confirmed, skipping the
+    tagging screen's suggested-chip step entirely for these.
+
+    Deliberately narrower than the tagging screen's own suggestions: only
+    google_tag_overrides()'s high-confidence answers land here, never a
+    keyword guess off the name or note -- those still wait for a real
+    click, same as ever. The chatbot's add flow is the current caller,
+    since that's the one place a place gets written with fresh Google
+    detail data and no human in the loop to confirm a chip.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place to tag
+        google_data (dict): Any dict carrying the Google detail fields
+            google_tag_overrides() reads -- a fetch_place_details()
+            result and a places-table row both work, since they share
+            the same field names
+
+    Returns:
+        list: The tag slugs actually applied
+    """
+    from services import tags as tags_service
+
+    overrides, _suppressed = google_tag_overrides(google_data)
+
+    applied = []
+    for slug in overrides:
+        if tags_service.apply_tag(conn, place_id, slug):
+            applied.append(slug)
+
+    return applied
+
+
 # ========================================================================
 #   Geography
 # ========================================================================
@@ -384,6 +419,82 @@ def location_tags_for(place):
 #   Putting it together
 # ========================================================================
 
+def _is_coffee_shop_exception(tag_name, hit, text_blob):
+    """
+    True when "shop" is only matching because of "coffee shop".
+
+    A coffee shop is not a retail shop, unless it also reads as a
+    museum, bookstore, or similar combo venue that genuinely sells
+    things alongside the coffee.
+    """
+    if tag_name != "shop" or hit != "shop":
+        return False
+
+    has_caffeine = any(matches_keyword(text_blob, w) for w in KEYWORD_TAGS["caffeine"])
+    has_combo_venue = any(matches_keyword(text_blob, w) for w in COMBO_VENUE_WORDS)
+    return has_caffeine and not has_combo_venue
+
+
+def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
+    """
+    Matches a bag of lowercased text against the tag vocabulary and
+    KEYWORD_TAGS, the keyword half of suggest_for_place() -- shared with
+    suggest_from_text() below so a pending Quick Add save (no place row,
+    no Google data, no coordinates yet) reads the exact same signal a
+    saved place would, including the coffee-shop and library exceptions.
+
+    Args:
+        known (dict): slug -> tag name, every tag in the vocabulary
+        haystacks (dict): source label -> lowercased text to search
+        place_name (str): The lowercased name alone, for the
+            NOT_ACTUALLY_FREE "library" exception, which only reads the
+            name and not the note or list
+        locked (set): Slugs to skip outright -- suggest_for_place() locks
+            out whatever google_tag_overrides() already answered
+
+    Returns:
+        dict: slug -> the reason text for its suggestion chip
+    """
+    reasons = {}
+
+    # A tag always matches its own name first. Missing this is why a list
+    # called "NYC Exercise" never suggested exercise: the keyword table
+    # listed hike and yoga but not the word itself. Reading the vocabulary
+    # here also means any tag you add to taxonomy.json works immediately.
+    for slug, tag_name in known.items():
+        if slug in locked:
+            continue
+        for source, text_blob in haystacks.items():
+            if (text_blob and matches_keyword(text_blob, tag_name)
+                    and not _is_coffee_shop_exception(tag_name, tag_name, text_blob)):
+                reasons.setdefault(slug, f'"{tag_name}" in {source}')
+                break
+
+    for tag_name, words in KEYWORD_TAGS.items():
+        if tag_name.replace(" ", "-") in locked:
+            continue
+        for source, text_blob in haystacks.items():
+            if not text_blob:
+                continue
+            hit = next((w for w in words if matches_keyword(text_blob, w)), None)
+            if hit:
+                # "library" is a reliable signal for free, except the two
+                # named exceptions below: a paid museum and a retail shop
+                # that both happen to carry "library" in their own name.
+                if (tag_name == "free" and hit == "library"
+                        and any(ex in place_name for ex in NOT_ACTUALLY_FREE)):
+                    continue
+
+                if _is_coffee_shop_exception(tag_name, hit, text_blob):
+                    continue
+
+                slug = tag_name.replace(" ", "-")
+                reasons.setdefault(slug, f'"{hit.strip()}" in {source}')
+                break
+
+    return reasons
+
+
 def suggest_for_place(conn, place):
     """
     Builds the suggested tag list for one place.
@@ -416,67 +527,18 @@ def suggest_for_place(conn, place):
         )
     }
 
-    reasons = {}
-
-    place_name = (place.get("name") or "").lower()
-
     # Google's own answer, where it has one, replaces the keyword guess
     # entirely for that tag rather than racing it. locked holds every slug
-    # Google has spoken to either way -- suggested or ruled out -- so the
-    # two loops below skip it outright instead of merely losing a tiebreak.
+    # Google has spoken to either way -- suggested or ruled out -- so
+    # _keyword_tag_reasons skips it outright instead of merely losing a
+    # tiebreak.
     google_overrides, google_suppressed = google_tag_overrides(place)
-    reasons.update(google_overrides)
     locked = set(google_overrides) | google_suppressed
 
-    def is_coffee_shop_exception(tag_name, hit, text_blob):
-        """
-        True when "shop" is only matching because of "coffee shop".
-
-        A coffee shop is not a retail shop, unless it also reads as a
-        museum, bookstore, or similar combo venue that genuinely sells
-        things alongside the coffee.
-        """
-        if tag_name != "shop" or hit != "shop":
-            return False
-
-        has_caffeine = any(matches_keyword(text_blob, w) for w in KEYWORD_TAGS["caffeine"])
-        has_combo_venue = any(matches_keyword(text_blob, w) for w in COMBO_VENUE_WORDS)
-        return has_caffeine and not has_combo_venue
-
-    # A tag always matches its own name first. Missing this is why a list
-    # called "NYC Exercise" never suggested exercise: the keyword table
-    # listed hike and yoga but not the word itself. Reading the vocabulary
-    # here also means any tag you add to taxonomy.json works immediately.
-    for slug, tag_name in known.items():
-        if slug in locked:
-            continue
-        for source, text_blob in haystacks.items():
-            if (text_blob and matches_keyword(text_blob, tag_name)
-                    and not is_coffee_shop_exception(tag_name, tag_name, text_blob)):
-                reasons.setdefault(slug, f'"{tag_name}" in {source}')
-                break
-
-    for tag_name, words in KEYWORD_TAGS.items():
-        if tag_name.replace(" ", "-") in locked:
-            continue
-        for source, text_blob in haystacks.items():
-            if not text_blob:
-                continue
-            hit = next((w for w in words if matches_keyword(text_blob, w)), None)
-            if hit:
-                # "library" is a reliable signal for free, except the two
-                # named exceptions below: a paid museum and a retail shop
-                # that both happen to carry "library" in their own name.
-                if (tag_name == "free" and hit == "library"
-                        and any(ex in place_name for ex in NOT_ACTUALLY_FREE)):
-                    continue
-
-                if is_coffee_shop_exception(tag_name, hit, text_blob):
-                    continue
-
-                slug = tag_name.replace(" ", "-")
-                reasons.setdefault(slug, f'"{hit.strip()}" in {source}')
-                break
+    reasons = dict(google_overrides)
+    reasons.update(_keyword_tag_reasons(
+        known, haystacks, place_name=(place.get("name") or "").lower(), locked=locked,
+    ))
 
     # A place you saved off a reel or a video is a viral one by definition
     if place.get("media_url"):
@@ -500,6 +562,46 @@ def suggest_for_place(conn, place):
         {"slug": slug, "name": known[slug], "reason": reason}
         for slug, reason in reasons.items()
         if slug in known and slug not in applied
+    ]
+
+
+def suggest_from_text(conn, name=None, note=None, list_hint=None):
+    """
+    A lighter suggest_for_place() for text that has no place row yet --
+    Quick Add's pending queue, where a save is only a pasted link, a
+    resolved name guess, a note, and a list hint typed by hand.
+
+    No place row means no google_tag_overrides() (there is no Google
+    detail data until the place is actually resolved) and no
+    location_tags_for() (a pending save carries no coordinates -- see
+    the quick_saves schema), so this only ever runs the keyword half of
+    suggest_for_place(). It also can't drop anything "already applied",
+    since there's nothing to apply to yet.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        name (str): The place's resolved (or guessed) name, if any
+        note (str): The note typed alongside the save, if any
+        list_hint (str): The list name typed alongside the save, if any
+
+    Returns:
+        list: Dicts with slug, name, and the reason the tag was suggested
+    """
+    haystacks = {
+        "your list name": (list_hint or "").lower(),
+        "the name": (name or "").lower(),
+        "your note": (note or "").lower(),
+    }
+
+    known = {
+        row["slug"]: row["name"] for row in conn.execute("SELECT slug, name FROM tags")
+    }
+
+    reasons = _keyword_tag_reasons(known, haystacks, place_name=(name or "").lower())
+
+    return [
+        {"slug": slug, "name": known[slug], "reason": reason}
+        for slug, reason in reasons.items()
     ]
 
 

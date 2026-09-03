@@ -15,6 +15,7 @@ from app import create_app
 from config import Config
 from services import quick_saves
 from services.db import get_db
+from services.suggest import suggest_from_text
 
 
 class TestingConfig(Config):
@@ -184,6 +185,116 @@ class AddAndDiscardTest(QuickAddTestBase):
         self.assertIn("/login/", resp.headers["Location"])
 
         resp = self.client.post(f"/manage/quick-add/{self.save_id}/discard/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp.headers["Location"])
+
+
+class SuggestedTagsTest(QuickAddTestBase):
+
+    def test_suggest_from_text_reads_name_note_and_list_hint(self):
+        with self.app.app_context():
+            suggestions = suggest_from_text(
+                get_db(), name="Blue Bottle Coffee",
+                note="try the cortado", list_hint="Coffee Spots",
+            )
+        slugs = {s["slug"] for s in suggestions}
+        self.assertIn("caffeine", slugs)
+
+    def test_suggest_from_text_with_nothing_to_go_on_suggests_nothing(self):
+        with self.app.app_context():
+            suggestions = suggest_from_text(get_db())
+        self.assertEqual(suggestions, [])
+
+    def test_a_waiting_row_shows_suggested_tag_chips_guessed_from_its_text(self):
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(), "https://www.google.com/maps/place/Blue+Bottle+Coffee/",
+                list_hint="Coffee Spots",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        # "coffee" in the list hint is enough on its own to guess caffeine,
+        # even with no note and before the place is resolved at all.
+        self.assertIn('value="caffeine"', html)
+        self.assertIn("is-suggested", html)
+        # Unchecked -- a guess never applies itself.
+        self.assertNotIn('value="caffeine" checked', html)
+
+    def test_checking_a_suggested_tag_applies_it_once_the_place_is_added(self):
+        self._login()
+        with self.app.app_context():
+            save_id = quick_saves.log_save(
+                get_db(),
+                "https://www.google.com/maps/place/Blue+Bottle+Coffee/@40.73,-73.99,17z",
+            )
+
+        resp = self.client.post(f"/manage/quick-add/{save_id}/add/", data={
+            "list_name": "Coffee Spots", "tags": ["caffeine"],
+        })
+        self.assertEqual(resp.status_code, 302)
+
+        with self.app.app_context():
+            applied = {
+                row["slug"] for row in get_db().execute(
+                    "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+                    " JOIN places p ON p.id = pt.place_id WHERE p.name = 'Blue Bottle Coffee'"
+                )
+            }
+            self.assertIn("caffeine", applied)
+
+    def test_an_unchecked_suggestion_is_never_applied(self):
+        self._login()
+        with self.app.app_context():
+            save_id = quick_saves.log_save(
+                get_db(),
+                "https://www.google.com/maps/place/Blue+Bottle+Coffee/@40.73,-73.99,17z",
+            )
+
+        self.client.post(f"/manage/quick-add/{save_id}/add/", data={"list_name": "Coffee Spots"})
+
+        with self.app.app_context():
+            count = get_db().execute(
+                "SELECT COUNT(*) FROM place_tags pt JOIN places p ON p.id = pt.place_id"
+                " WHERE p.name = 'Blue Bottle Coffee'"
+            ).fetchone()[0]
+            self.assertEqual(count, 0)
+
+    def test_a_resave_row_shows_suggested_tags_from_the_real_place_row(self):
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, note) "
+                "VALUES ('The Coffee Bar', 'the-coffee-bar', 'gplace-9', '')"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'the-coffee-bar'"
+            ).fetchone()["id"]
+            conn.commit()
+            save_id = quick_saves.log_already_added(
+                conn, "https://www.google.com/maps/search/?api=1&query=The+Coffee+Bar",
+                place_id, "The Coffee Bar",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn('value="caffeine"', html)
+        self.assertIn(f"/manage/quick-add/{save_id}/apply-tags/", html)
+
+        resp = self.client.post(f"/manage/quick-add/{save_id}/apply-tags/", data={"tags": ["caffeine"]})
+        self.assertEqual(resp.status_code, 302)
+
+        with self.app.app_context():
+            applied = {
+                row["slug"] for row in get_db().execute(
+                    "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+                    " WHERE pt.place_id = ?", (place_id,)
+                )
+            }
+            self.assertIn("caffeine", applied)
+
+    def test_apply_tags_requires_login(self):
+        resp = self.client.post("/manage/quick-add/1/apply-tags/", data={"tags": ["caffeine"]})
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
 

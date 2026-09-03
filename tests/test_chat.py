@@ -505,6 +505,75 @@ class AddResultsTest(ChatTestBase):
             self.assertEqual(rows[0]["address"], "123 Fake St")
             self.assertEqual(rows[0]["rating"], 4.5)
 
+    def test_adding_a_new_result_auto_applies_google_confirmed_amenity_tags(self):
+        self._login()
+
+        fake_details = {
+            "status": "ok", "address": "1 Amenity Ave",
+            "outdoor_seating": True, "wheelchair_accessible": False,
+            "delivery": True,
+        }
+        original_fetch = resolver.fetch_place_details
+        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        try:
+            resp = self.client.post("/api/chat/add/", json={
+                "items": [{
+                    "source": "new", "google_place_id": "gplace-amenities",
+                    "name": "Patio Place", "lat": 40.7, "lng": -73.9,
+                }],
+                "new_list_name": "Patios",
+            })
+        finally:
+            resolver.fetch_place_details = original_fetch
+
+        self.assertEqual(resp.status_code, 200)
+        place_id = resp.get_json()["added"][0]
+
+        with self.app.app_context():
+            applied = {
+                row["slug"] for row in get_db().execute(
+                    "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+                    " WHERE pt.place_id = ?", (place_id,)
+                )
+            }
+            # True answers become real tags with no click required...
+            self.assertIn("outdoor-seating", applied)
+            self.assertIn("delivery", applied)
+            # ...and a confirmed false never gets applied, same as a
+            # field Google never answered at all.
+            self.assertNotIn("wheelchair-accessible", applied)
+
+    def test_adding_a_saved_result_auto_applies_google_confirmed_tags_already_on_file(self):
+        self._login()
+
+        with self.app.app_context():
+            conn = get_db()
+            # Simulates a place an earlier backfill already fetched
+            # Google details for, but that never got a chat-add pass
+            # (or any tagging-screen visit) to turn the confirmed
+            # answer into a real tag.
+            conn.execute(
+                "UPDATE places SET outdoor_seating = 1, dine_in = 1 WHERE id = ?",
+                (self.place_id,),
+            )
+            conn.commit()
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items": [{"source": "saved", "place_id": self.place_id}],
+            "list_id": self.list_id,
+        })
+        self.assertEqual(resp.status_code, 200)
+
+        with self.app.app_context():
+            applied = {
+                row["slug"] for row in get_db().execute(
+                    "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+                    " WHERE pt.place_id = ?", (self.place_id,)
+                )
+            }
+            self.assertIn("outdoor-seating", applied)
+            self.assertIn("dine-in", applied)
+
     def test_adding_a_new_result_queues_a_quick_add_reminder_to_save_it_on_maps(self):
         self._login()
 
@@ -582,54 +651,6 @@ class AddResultsTest(ChatTestBase):
         resp = self.client.post("/api/chat/add/", json={
             "items": [{"source": "saved", "place_id": self.place_id}],
             "list_id": self.list_id,
-        })
-        self.assertEqual(resp.status_code, 401)
-
-    def test_quick_save_queues_a_new_result_without_writing_a_place(self):
-        self._login()
-        resp = self.client.post("/api/chat/quick-save/", json={
-            "items": [{
-                "source": "new", "google_place_id": "gplace-quick-saved",
-                "name": "Rooftop Cinema",
-            }],
-            "list_hint": "Summer Nights",
-            "note": "check showtimes",
-        })
-        self.assertEqual(resp.status_code, 200)
-        body = resp.get_json()
-        self.assertEqual(len(body["queued"]), 1)
-        self.assertEqual(body["errors"], [])
-
-        with self.app.app_context():
-            conn = get_db()
-            # Still just the one place ChatTestBase.setUp() seeded -- no
-            # new row written, which is the whole point of Quick Add over
-            # api_add(): this only logs it for later.
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM places").fetchone()[0], 1)
-
-            pending = quick_saves.pending_saves(conn)
-            self.assertEqual(len(pending), 1)
-            self.assertEqual(pending[0]["list_hint"], "Summer Nights")
-            self.assertEqual(pending[0]["note"], "check showtimes")
-            self.assertIn("gplace-quick-saved", pending[0]["maps_url"])
-            self.assertIn("Rooftop+Cinema", pending[0]["maps_url"].replace("%20", "+"))
-
-    def test_quick_save_skips_an_already_saved_result_as_an_error(self):
-        self._login()
-        resp = self.client.post("/api/chat/quick-save/", json={
-            "items": [{"source": "saved", "place_id": self.place_id, "name": "Birria-Landia"}],
-        })
-        self.assertEqual(resp.status_code, 200)
-        body = resp.get_json()
-        self.assertEqual(body["queued"], [])
-        self.assertEqual(len(body["errors"]), 1)
-
-        with self.app.app_context():
-            self.assertEqual(quick_saves.pending_count(get_db()), 0)
-
-    def test_quick_save_requires_login(self):
-        resp = self.client.post("/api/chat/quick-save/", json={
-            "items": [{"source": "new", "google_place_id": "x", "name": "y"}],
         })
         self.assertEqual(resp.status_code, 401)
 

@@ -10,7 +10,7 @@ data, so a before_request covers the whole blueprint.
 from flask import (Blueprint, jsonify, redirect, render_template, request,
                    url_for)
 
-from services import importers, quick_saves, search
+from services import importers, quick_saves, search, suggest, tags
 from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
@@ -75,6 +75,28 @@ def quick_add():
         # "existing vs. new" choice to make here.
         row["list_hint"] = (row.get("list_hint") or "").strip()
 
+        # Same keyword guessing the tagging screen runs, just against
+        # text alone -- there's no place row yet to run the full
+        # suggest_for_place() against (no Google data, no coordinates).
+        # Nothing here applies itself; see suggest.py's own rule. The
+        # checkboxes ride along in the Add form below and only become
+        # real tags once that form is submitted.
+        row["suggested_tags"] = suggest.suggest_from_text(
+            conn, name=row.get("resolved_name"), note=row.get("note"),
+            list_hint=row["list_hint"],
+        )
+
+    for row in to_resave:
+        # A real place row exists for these, so the full suggestion
+        # pass runs -- Google's own confirmed answers already landed as
+        # real tags when this got added (see
+        # suggest.apply_google_confirmed_tags), so what's left here is
+        # only ever a keyword guess still waiting on a click.
+        place_row = conn.execute(
+            "SELECT * FROM places WHERE id = ?", (row["added_place_id"],)
+        ).fetchone()
+        row["suggested_tags"] = suggest.suggest_for_place(conn, dict(place_row)) if place_row else []
+
     return render_template(
         "main/quick_add.html", to_file=to_file, to_resave=to_resave, lists=all_lists,
     )
@@ -102,6 +124,37 @@ def add(save_id):
 
     if result["status"] != "ok":
         return redirect(url_for("quick_add.quick_add", add_error=result["detail"]))
+
+    # Whichever suggested chips were left checked -- unchecked ones (see
+    # quick_add.html) are guesses nobody confirmed, so they're just
+    # dropped rather than applied.
+    for slug in request.form.getlist("tags"):
+        tags.apply_tag(conn, result["place_id"], slug)
+
+    return redirect(url_for("quick_add.quick_add"))
+
+
+@quick_add_bp.route("/manage/quick-add/<int:save_id>/apply-tags/", methods=["POST"])
+def apply_tags(save_id):
+    """
+    Applies whichever suggested tags got checked on an already-added
+    (added_place_id set) row -- the resave section's own equivalent of
+    add()'s tag handling, split into its own route since those rows have
+    no Add form of their own to ride along with.
+
+    Returns:
+        Response: Redirect back to Quick Add
+    """
+    conn = get_db()
+
+    row = conn.execute(
+        "SELECT added_place_id FROM quick_saves WHERE id = ? AND status = 'pending'",
+        (save_id,),
+    ).fetchone()
+
+    if row and row["added_place_id"]:
+        for slug in request.form.getlist("tags"):
+            tags.apply_tag(conn, row["added_place_id"], slug)
 
     return redirect(url_for("quick_add.quick_add"))
 

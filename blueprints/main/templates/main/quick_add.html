@@ -64,6 +64,21 @@
                    maxlength="80" autocomplete="off" required>
             <input type="text" name="note" placeholder="note" value="{{ row.note or '' }}"
                    maxlength="240" autocomplete="off">
+            {% if row.suggested_tags %}
+            {# Guessed from the name/note/list alone -- there's no place row
+               yet to run the full tagging-screen suggestion pass against.
+               Unchecked by default, same as every other suggestion in the
+               app: a guess only becomes a real tag once you check the box
+               and hit Add. #}
+            <div class="tag-row quick-save-tags">
+                {% for s in row.suggested_tags %}
+                <label class="tag-chip is-checkbox is-suggested" title="Suggested because {{ s.reason }}">
+                    <input type="checkbox" name="tags" value="{{ s.slug }}">
+                    {{ s.name }}
+                </label>
+                {% endfor %}
+            </div>
+            {% endif %}
             <button class="action primary" type="submit">Add</button>
         </form>
     </article>
@@ -83,6 +98,25 @@
         </div>
         <p class="quick-save-meta">Added to your app
             {%- if row.list_hint %} under "{{ row.list_hint }}"{% endif %} &middot; {{ row.created_at }}</p>
+
+        {% if row.suggested_tags %}
+        {# A real place row exists here, so this runs the full tagging-
+           screen suggestion pass -- whatever Google already confirmed
+           landed as a real tag automatically when this got added; what's
+           left is only ever a keyword guess still waiting on a click. #}
+        <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}"
+              class="quick-save-tags-form">
+            <div class="tag-row quick-save-tags">
+                {% for s in row.suggested_tags %}
+                <label class="tag-chip is-checkbox is-suggested" title="Suggested because {{ s.reason }}">
+                    <input type="checkbox" name="tags" value="{{ s.slug }}">
+                    {{ s.name }}
+                </label>
+                {% endfor %}
+            </div>
+            <button class="action" type="submit">Apply tags</button>
+        </form>
+        {% endif %}
 
         <div class="quick-save-resave-actions">
             <a class="action primary" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>

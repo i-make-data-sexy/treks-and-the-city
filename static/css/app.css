@@ -1316,6 +1316,23 @@ a.badge.is-on {
     border: 1px solid var(--color-border);
 }
 
+/* Forced onto its own line (flex-basis: 100%) inside the flex-wrap Add
+   form, so a suggested chip never squeezes in next to the list-name or
+   note inputs. Shared by the Waiting section's Add form and the resave
+   section's own small apply-tags form. */
+.quick-save-tags {
+    flex-basis: 100%;
+    margin: 2px 0;
+}
+
+.quick-save-tags-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+
 /* Already added to the app -- lighter tint than the plain .card so it
    reads as "almost done" next to the fuller Waiting cards above. */
 .quick-save-resave {

@@ -2,7 +2,10 @@
 
 {% block title %}Chat Usage · Treks and the City{% endblock %}
 {% block page_kind %}chat-usage{% endblock %}
-{% block heading %}Chat Usage{% endblock %}
+{% block heading %}Chat Usage{# The house info-icon (see .info-icon in
+    app.css) -- data-tip is plain text, so the two env var names below
+    can't carry the <code> styling the old standalone note used. #}<button
+    type="button" class="info-icon" data-tip="Both caps are set in .env -- CHAT_MONTHLY_BUDGET_CENTS and CHAT_RATE_LIMIT_PER_HOUR -- and take effect on the next restart, no code change needed." aria-label="How the usage caps work">i</button>{% endblock %}
 
 {% block content %}
 <main class="wrap">
@@ -27,11 +30,6 @@
         </div>
     </div>
 
-    <p class="note">Both caps are set in <code>.env</code> --
-       <code>CHAT_MONTHLY_BUDGET_CENTS</code> and
-       <code>CHAT_RATE_LIMIT_PER_HOUR</code> -- and take effect on the next
-       restart, no code change needed.</p>
-
     {% if days %}
     <table class="usage-table">
         <thead>
@@ -52,7 +50,7 @@
                 <td>{{ day.input_tokens or 0 }}</td>
                 <td>{{ day.output_tokens or 0 }}</td>
                 <td>{{ day.places_lookups or 0 }}</td>
-                <td>${{ "%.4f"|format((day.cost_cents or 0) / 100) }}</td>
+                <td>${{ "%.2f"|format((day.cost_cents or 0) / 100) }}</td>
             </tr>
             {% endfor %}
         </tbody>

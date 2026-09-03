@@ -12,7 +12,7 @@ from datetime import datetime
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
-from services import chatbot, importers, llm, membership, resolver, search
+from services import chatbot, importers, llm, membership, resolver, search, tags
 from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
@@ -49,7 +49,15 @@ def ask():
     Returns:
         str: Rendered HTML
     """
-    return render_template("chat/ask.html", lists=search.all_lists(get_db()))
+    conn = get_db()
+    return render_template(
+        "chat/ask.html",
+        lists=search.all_lists(conn),
+        # place_id=None here, unlike the tagging screen's own use of this
+        # function, so every tag starts un-applied -- this is a fresh
+        # picker for places not yet added, not an editor for one place.
+        tag_groups=tags.grouped_tags(conn),
+    )
 
 
 @chat_bp.route("/manage/chat-usage/")
@@ -197,6 +205,10 @@ def api_add():
     it through the same import pipeline every Takeout/capture record goes
     through, so it dedups and slugs exactly the same way.
 
+    Tags, when given, apply to every place in the batch the same way the
+    note does -- this is a quick first pass, not a replacement for the
+    tagging screen's per-place editor.
+
     Returns:
         Response: JSON {"added": [place ids], "errors": [...]}
     """
@@ -218,6 +230,13 @@ def api_add():
             return jsonify({"error": "Pick a list first"}), 400
 
     note = (payload.get("note") or "").strip() or None
+
+    tag_slugs = payload.get("tags") or []
+    if isinstance(tag_slugs, str):
+        tag_slugs = [tag_slugs]
+    # apply_tag() silently no-ops on a slug that doesn't exist, so a stray
+    # value here just does nothing rather than erroring the whole add.
+    tag_slugs = [s for s in tag_slugs if isinstance(s, str) and s.strip()]
 
     added = []
     errors = []
@@ -244,6 +263,9 @@ def api_add():
                     (note, place_id),
                 )
                 conn.commit()
+
+            for slug in tag_slugs:
+                tags.apply_tag(conn, place_id, slug)
 
             added.append(place_id)
             continue
@@ -294,6 +316,10 @@ def api_add():
             # it, so this does too.
             resolver.save_place_details(conn, new_local_id, details)
             conn.commit()
+
+            for slug in tag_slugs:
+                tags.apply_tag(conn, new_local_id, slug)
+
             added.append(new_local_id)
         else:
             errors.append({"item": item, "error": "Could not save this place"})

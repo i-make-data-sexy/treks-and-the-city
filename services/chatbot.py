@@ -215,7 +215,14 @@ not the name):
 
 Be concrete and brief in `summary` -- one to three sentences. The results
 render as their own cards below your summary, so do not repeat their
-names, addresses, or ratings inside the summary text."""
+names, addresses, or ratings inside the summary text.
+
+Every result's `address` field must carry through whatever address the
+matching search result had -- never drop it, and never leave it blank
+just because it was already in your summary. The same goes for `slug`
+on a 'saved' result and `lat`/`lng`/`google_place_id` on a 'new' one --
+copy them through unchanged, since the app uses them to link each result
+to its own page or to Google Maps."""
 
 
 # ========================================================================

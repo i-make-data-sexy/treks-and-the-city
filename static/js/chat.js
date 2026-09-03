@@ -232,17 +232,68 @@
          Result cards
        ================================================ */
 
+    // Where a result's name should link to. A saved place gets its own
+    // listing page, matching every other card in the app. A new one has
+    // no page yet, so it opens the same Google Maps deep link
+    // app.py's maps_link() builds server-side for a resolved place id --
+    // name plus query_place_id, which opens the real listing rather than
+    // a bare dropped pin.
+    function resultLink(result) {
+        if (result.source === "saved" && result.slug) {
+            return APP_PREFIX + "/listing/" + encodeURIComponent(result.slug) + "/";
+        }
+        if (result.source === "new" && result.google_place_id) {
+            return "https://www.google.com/maps/search/?api=1&query="
+                + encodeURIComponent(result.name || "")
+                + "&query_place_id=" + encodeURIComponent(result.google_place_id);
+        }
+        return null;
+    }
+
     function renderResults(container, results) {
+        if (!results.length) return;
+
+        // Scoped to this one answer's results, not the whole conversation
+        // -- a later question's results get their own Select all, so
+        // checking it never reaches back into an earlier answer.
+        var selectAll = document.createElement("label");
+        selectAll.className = "chat-select-all";
+
+        var selectAllBox = document.createElement("input");
+        selectAllBox.type = "checkbox";
+
+        var selectAllText = document.createElement("span");
+        selectAllText.textContent = "Select all";
+
+        selectAll.appendChild(selectAllBox);
+        selectAll.appendChild(selectAllText);
+        container.appendChild(selectAll);
+
+        selectAllBox.addEventListener("change", function () {
+            selectableCheckboxes(container).forEach(function (cb) {
+                if (cb.checked !== selectAllBox.checked) {
+                    cb.checked = selectAllBox.checked;
+                    cb.dispatchEvent(new Event("change"));
+                }
+            });
+        });
+
         results.forEach(function (result) {
             var key = String(nextResultKey++);
             resultsByKey[key] = result;
 
-            var card = document.createElement("label");
+            // A plain div, not a label wrapping everything -- the name
+            // below is a real link (to the place's own page, or to
+            // Google Maps when it has none yet), and nesting a link
+            // inside a label would make clicking it also toggle the
+            // checkbox.
+            var card = document.createElement("div");
             card.className = "chat-result-card";
 
             var checkbox = document.createElement("input");
             checkbox.type = "checkbox";
             checkbox.dataset.resultKey = key;
+            checkbox.setAttribute("aria-label", "Select " + (result.name || "this place"));
             checkbox.addEventListener("change", function () {
                 if (checkbox.checked) {
                     selectedKeys[key] = true;
@@ -250,13 +301,31 @@
                     delete selectedKeys[key];
                 }
                 updateAddBar();
+                syncSelectAll(container);
             });
 
             var body = document.createElement("div");
             body.className = "chat-result-body";
 
             var heading = document.createElement("h4");
-            heading.textContent = result.name || "Untitled place";
+
+            var link = resultLink(result);
+            var nameEl;
+            if (link) {
+                nameEl = document.createElement("a");
+                nameEl.className = "chat-result-link";
+                nameEl.href = link;
+                // A saved place's own page, or Google Maps for a new
+                // one -- either way this opens beside the chat rather
+                // than navigating away from it, since the conversation
+                // itself is not saved anywhere (see the module docstring).
+                nameEl.target = "_blank";
+                nameEl.rel = "noopener";
+            } else {
+                nameEl = document.createElement("span");
+            }
+            nameEl.textContent = result.name || "Untitled place";
+            heading.appendChild(nameEl);
 
             var badge = document.createElement("span");
             badge.className = "chat-result-badge " + (result.source === "new" ? "is-new" : "is-saved");
@@ -283,6 +352,33 @@
             card.appendChild(body);
             container.appendChild(card);
         });
+
+        syncSelectAll(container);
+    }
+
+    // The boxes Select all should actually touch -- once a result is
+    // added it's disabled and unchecked (see markAdded), and it has no
+    // business being swept back in by a later Select all click.
+    function selectableCheckboxes(container) {
+        return Array.prototype.slice
+            .call(container.querySelectorAll('input[type="checkbox"][data-result-key]'))
+            .filter(function (cb) { return !cb.disabled; });
+    }
+
+    // Keeps one results block's Select all box honest against its own
+    // checkboxes -- checked once every selectable box is, indeterminate
+    // while only some are, and hidden entirely once nothing is left to
+    // select (every result in this batch has already been added).
+    function syncSelectAll(container) {
+        var selectAllBox = container.querySelector(".chat-select-all input");
+        if (!selectAllBox) return;
+
+        var boxes = selectableCheckboxes(container);
+        var checkedCount = boxes.filter(function (cb) { return cb.checked; }).length;
+
+        selectAllBox.closest(".chat-select-all").hidden = boxes.length === 0;
+        selectAllBox.checked = boxes.length > 0 && checkedCount === boxes.length;
+        selectAllBox.indeterminate = checkedCount > 0 && checkedCount < boxes.length;
     }
 
     /* ================================================
@@ -352,15 +448,50 @@
         bar.appendChild(select);
         bar.appendChild(newList);
         bar.appendChild(note);
+        bar.appendChild(buildTagsDisclosure());
         bar.appendChild(submit);
 
         return bar;
+    }
+
+    // A collapsed-by-default picker so the bar itself stays one line
+    // until someone actually wants to tag the batch. Reuses the exact
+    // shelf markup and .tag-chip/.is-on classes the tagging screen
+    // itself uses (see tag_place.html), cloned from the template
+    // ask.html renders once server-side -- clicking a chip here only
+    // toggles its own look; nothing is applied until Add to list runs.
+    function buildTagsDisclosure() {
+        var details = document.createElement("details");
+        details.className = "chat-add-tags";
+
+        var summary = document.createElement("summary");
+        summary.textContent = "Tags (optional)";
+        details.appendChild(summary);
+
+        var template = document.getElementById("tag-shelves-template");
+        if (template) {
+            details.appendChild(template.content.cloneNode(true));
+        }
+
+        details.addEventListener("click", function (event) {
+            var chip = event.target.closest(".tag-chip");
+            if (!chip) return;
+
+            var isOn = chip.classList.toggle("is-on");
+            chip.setAttribute("aria-pressed", isOn ? "true" : "false");
+        });
+
+        return details;
     }
 
     function submitAdd(bar, submitButton) {
         var listId = bar.querySelector("#chat-add-list").value;
         var newListName = bar.querySelector("#chat-add-new-list").value.trim();
         var note = bar.querySelector("#chat-add-note").value.trim();
+        var tagSlugs = Array.prototype.map.call(
+            bar.querySelectorAll(".tag-chip.is-on"),
+            function (chip) { return chip.dataset.slug; }
+        );
 
         if (!listId && !newListName) {
             window.alert("Choose a list, or name a new one.");
@@ -391,6 +522,7 @@
                 list_id: listId || null,
                 new_list_name: newListName || null,
                 note: note || null,
+                tags: tagSlugs,
             }),
         }).then(function (response) {
             return response.json();
@@ -445,5 +577,14 @@
                 card.querySelector(".chat-result-body h4").appendChild(mark);
             }
         });
+
+        // The added items just went disabled, which can change (or
+        // empty out) what's left to select in any results block on the
+        // page -- a single Add can span several questions' worth of
+        // checked boxes, so every block gets a pass rather than just
+        // the one the caller happened to be looking at.
+        Array.prototype.forEach.call(
+            document.querySelectorAll(".chat-results"), syncSelectAll
+        );
     }
 })();

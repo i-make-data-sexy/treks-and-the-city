@@ -161,12 +161,19 @@ PRESENT_RESULTS_TOOL = {
                             "type": "integer",
                             "description": "Required when source is 'saved': the id field from that result.",
                         },
+                        "slug": {
+                            "type": "string",
+                            "description": "Required when source is 'saved': the slug field from that result, carried through unchanged -- it's what links to the place's own page.",
+                        },
                         "google_place_id": {
                             "type": "string",
                             "description": "Required when source is 'new': the place_id field from that result.",
                         },
                         "name": {"type": "string"},
-                        "address": {"type": "string"},
+                        "address": {
+                            "type": "string",
+                            "description": "Carry this through unchanged from the matching search result whenever it had one -- do not drop it.",
+                        },
                         "lat": {
                             "type": "number",
                             "description": "Required when source is 'new': carry this through unchanged from the search_new_places result, so the place can be saved without a second lookup.",
@@ -244,6 +251,7 @@ def _compact_saved_row(row):
     """
     return {
         "place_id": row["id"],
+        "slug": row.get("slug"),
         "name": row["name"],
         "address": row.get("address"),
         "rating": row.get("rating"),

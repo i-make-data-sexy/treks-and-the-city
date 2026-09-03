@@ -44,6 +44,24 @@
         <option value="{{ lst.id }}">{{ lst.name }} ({{ lst.place_count }})</option>
         {% endfor %}
     </template>
+
+    {# Same shelf markup the tagging screen itself uses (tag_place.html)
+       -- see .tag-shelf/.tag-chip in app.css -- but with nothing applied,
+       since this picks tags to apply to a batch of places, not one place
+       already on file. Cloned into the add bar's Tags disclosure. #}
+    <template id="tag-shelves-template">
+        {% for group in tag_groups %}
+        <section class="tag-shelf c-{{ group.color }}">
+            <h3 class="shelf-title">{{ group.name }}</h3>
+            <div class="tag-row">
+                {% for tag in group.tags %}
+                <button type="button" class="tag-chip" data-slug="{{ tag.slug }}"
+                        aria-pressed="false">{{ tag.name }}</button>
+                {% endfor %}
+            </div>
+        </section>
+        {% endfor %}
+    </template>
 </main>
 {% endblock %}
 

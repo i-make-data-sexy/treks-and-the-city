@@ -233,6 +233,16 @@ class SearchToolTest(ChatTestBase):
             names = [r["name"] for r in result["results"]]
             self.assertIn("Birria-Landia", names)
 
+    def test_run_search_saved_places_includes_the_slug(self):
+        # The chat UI links a saved result straight to its own listing
+        # page (/listing/<slug>/), which needs the slug in the tool
+        # result -- present_results can only carry through what it saw.
+        with self.app.app_context():
+            conn = get_db()
+            result = chat_tools.run_search_saved_places(conn, {"dish": "birria"})
+            row = next(r for r in result["results"] if r["name"] == "Birria-Landia")
+            self.assertEqual(row["slug"], "birria-landia")
+
     def test_run_search_saved_places_caps_at_ten(self):
         with self.app.app_context():
             conn = get_db()
@@ -475,6 +485,61 @@ class AddResultsTest(ChatTestBase):
             "list_id": self.list_id,
         })
         self.assertEqual(resp.status_code, 401)
+
+    def test_adding_a_saved_result_with_tags_applies_them(self):
+        self._login()
+
+        with self.app.app_context():
+            some_slug = get_db().execute("SELECT slug FROM tags LIMIT 1").fetchone()["slug"]
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items": [{"source": "saved", "place_id": self.place_id}],
+            "list_id": self.list_id,
+            "tags": [some_slug],
+        })
+        self.assertEqual(resp.status_code, 200)
+
+        with self.app.app_context():
+            applied = get_db().execute(
+                "SELECT 1 FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+                " WHERE pt.place_id = ? AND t.slug = ?",
+                (self.place_id, some_slug),
+            ).fetchone()
+            self.assertIsNotNone(applied)
+
+    def test_adding_a_new_result_with_tags_applies_them(self):
+        self._login()
+
+        with self.app.app_context():
+            some_slug = get_db().execute("SELECT slug FROM tags LIMIT 1").fetchone()["slug"]
+
+        fake_details = {"status": "ok", "address": "1 Tag St"}
+        original_fetch = resolver.fetch_place_details
+        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        try:
+            resp = self.client.post("/api/chat/add/", json={
+                "items": [{
+                    "source": "new", "google_place_id": "gplace-tagged",
+                    "name": "Tagged Spot", "lat": 3.0, "lng": 4.0,
+                }],
+                "new_list_name": "Tag Test List",
+                "tags": [some_slug],
+            })
+        finally:
+            resolver.fetch_place_details = original_fetch
+
+        self.assertEqual(resp.status_code, 200)
+        body = resp.get_json()
+        self.assertEqual(len(body["added"]), 1)
+
+        with self.app.app_context():
+            new_id = body["added"][0]
+            applied = get_db().execute(
+                "SELECT 1 FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+                " WHERE pt.place_id = ? AND t.slug = ?",
+                (new_id, some_slug),
+            ).fetchone()
+            self.assertIsNotNone(applied)
 
 
 if __name__ == "__main__":

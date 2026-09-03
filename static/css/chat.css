@@ -112,6 +112,24 @@
     margin-top: 10px;
 }
 
+.chat-select-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    padding: 4px 2px;
+    font-size: 13px;
+    font-weight: var(--font-weight-bolder);
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.chat-select-all input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-navy);
+}
+
 .chat-result-card {
     display: flex;
     align-items: flex-start;
@@ -136,6 +154,20 @@
     font-family: var(--font-family-headings);
     font-size: 18px;
     font-weight: 400;
+}
+
+/* Same treatment as .note-link -- underlined navy, brick on hover/focus --
+   so a linked result name reads the same as any other link in the app. */
+.chat-result-link {
+    color: var(--color-navy);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+}
+
+.chat-result-link:hover,
+.chat-result-link:focus-visible {
+    color: var(--color-brick);
 }
 
 .chat-result-meta {
@@ -202,6 +234,38 @@
     border-color: var(--color-gold);
     color: var(--color-navy);
     margin-bottom: 0;
+}
+
+/* Collapsed by default, and forced onto its own line (flex-basis: 100%)
+   so opening it doesn't reflow the list/note controls beside it. The
+   shelves render on their own light panel rather than straight on the
+   bar's navy background -- .tag-chip is readable on either, but
+   .shelf-title's muted gray is not. */
+.chat-add-tags {
+    flex-basis: 100%;
+    color: #fff;
+}
+
+.chat-add-tags summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: var(--font-weight-bolder);
+}
+
+.chat-add-tags[open] summary {
+    margin-bottom: 10px;
+}
+
+.chat-add-tags .tag-shelf {
+    margin: 0 0 12px;
+}
+
+.chat-add-tags .tag-shelf:last-child {
+    margin-bottom: 0;
+}
+
+.chat-add-tags .shelf-title {
+    color: var(--color-cream);
 }
 
 /* -- Input row -- */

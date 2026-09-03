@@ -256,7 +256,6 @@ def register_maps_links(app):
     Returns:
         None
     """
-    from urllib.parse import quote
 
     @app.context_processor
     def maps_helper():
@@ -291,15 +290,15 @@ def register_maps_links(app):
             Returns:
                 str: A Google Maps URL, or None when there is nothing to link
             """
+            from services.importers import google_maps_search_url
+
             override = place.get("maps_url_override")
             if override:
                 return override
 
             place_id = place.get("place_id")
             if place_id:
-                name = place.get("name") or ""
-                return ("https://www.google.com/maps/search/?api=1&query="
-                        + quote(name) + "&query_place_id=" + quote(place_id))
+                return google_maps_search_url(place.get("name"), place_id)
 
             saved = place.get("maps_url")
             if saved:

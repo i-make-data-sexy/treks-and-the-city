@@ -12,7 +12,7 @@ import json
 import re
 import zipfile
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 from xml.etree import ElementTree
 
 
@@ -193,6 +193,28 @@ def parse_maps_url(url):
         result["name"] = unquote(path_match.group(1)).replace("+", " ")
 
     return result
+
+
+def google_maps_search_url(name, place_id):
+    """
+    Builds the Google Maps link a Google place id opens best as -- the
+    real listing, with its name, hours, photos, and reviews attached,
+    rather than a bare dropped pin. The inverse of parse_maps_url(): that
+    one reads a place id out of a URL, this one builds a URL from one.
+
+    Shared by app.py's maps_link() (an already-saved place) and the
+    chatbot's "send to Quick Add" action (a place found but not saved
+    yet), so both point at the exact same link format.
+
+    Args:
+        name (str): The place's name, for the URL's query text
+        place_id (str): The Google place id
+
+    Returns:
+        str: A Google Maps URL
+    """
+    return ("https://www.google.com/maps/search/?api=1&query="
+            + quote(name or "") + "&query_place_id=" + quote(place_id))
 
 
 # ========================================================================

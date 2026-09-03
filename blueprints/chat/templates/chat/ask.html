@@ -41,7 +41,10 @@
        by JS, since the list roster rarely changes mid-session. #}
     <template id="list-options-template">
         {% for lst in lists %}
-        <option value="{{ lst.id }}">{{ lst.name }} ({{ lst.place_count }})</option>
+        {# data-name is the bare list name, separate from the "(N places)"
+           suffix the visible label carries -- Send to Quick Add uses it
+           as the list hint, which shouldn't show a stale place count. #}
+        <option value="{{ lst.id }}" data-name="{{ lst.name }}">{{ lst.name }} ({{ lst.place_count }})</option>
         {% endfor %}
     </template>
 

@@ -12,7 +12,7 @@ from datetime import datetime
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
-from services import chatbot, importers, llm, membership, resolver, search, tags
+from services import chatbot, importers, llm, membership, quick_saves, resolver, search, tags
 from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
@@ -325,3 +325,46 @@ def api_add():
             errors.append({"item": item, "error": "Could not save this place"})
 
     return jsonify({"added": added, "errors": errors})
+
+
+@chat_bp.route("/api/chat/quick-save/", methods=["POST"])
+def api_quick_save():
+    """
+    Logs one or more "not saved yet" chat results into Quick Add instead
+    of adding them to the library right away -- the alternative to
+    api_add() above, for when you'd rather just remember to save these
+    on Google Maps yourself and file them into the app later.
+
+    Only "new" results make sense here (a "saved" one is already in the
+    library, so there is nothing to queue); any "saved" item sent in is
+    skipped and reported back as an error rather than silently ignored.
+
+    Returns:
+        Response: JSON {"queued": [quick_saves row ids], "errors": [...]}
+    """
+    payload = request.get_json(silent=True) or {}
+    items = payload.get("items") or []
+    if not items:
+        return jsonify({"error": "No items to queue"}), 400
+
+    conn = get_db()
+    list_hint = (payload.get("list_hint") or "").strip() or None
+    note = (payload.get("note") or "").strip() or None
+
+    queued = []
+    errors = []
+
+    for item in items:
+        if item.get("source") != "new":
+            errors.append({"item": item, "error": "Only not-yet-saved results can be queued"})
+            continue
+
+        google_place_id = item.get("google_place_id")
+        if not google_place_id:
+            errors.append({"item": item, "error": "Missing Google place id"})
+            continue
+
+        maps_url = importers.google_maps_search_url(item.get("name"), google_place_id)
+        queued.append(quick_saves.log_save(conn, maps_url, list_hint=list_hint, note=note))
+
+    return jsonify({"queued": queued, "errors": errors})

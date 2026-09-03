@@ -467,12 +467,27 @@
             submitAdd(bar, submit);
         });
 
+        // The alternative to adding straight into the app: log the not-
+        // yet-saved ones in Quick Add instead, so you can open them on
+        // Google Maps and save them there yourself, then file them into
+        // the app whenever you get to it. Only makes sense for "new"
+        // results -- a "saved" one is already in the library, so
+        // submitQuickSave() below skips (and reports) any of those.
+        var quickSave = document.createElement("button");
+        quickSave.type = "button";
+        quickSave.className = "action";
+        quickSave.textContent = "Send to Quick Add instead";
+        quickSave.addEventListener("click", function () {
+            submitQuickSave(bar, quickSave);
+        });
+
         bar.appendChild(count);
         bar.appendChild(select);
         bar.appendChild(newList);
         bar.appendChild(note);
         bar.appendChild(buildTagsDisclosure());
         bar.appendChild(submit);
+        bar.appendChild(quickSave);
 
         return bar;
     }
@@ -567,12 +582,73 @@
         });
     }
 
-    function markAdded(keys, errors) {
-        var failedKeys = {};
-        // Errors don't carry back the original key, only the item -- match
-        // on object identity against resultsByKey, which is the only
-        // reliable link back since result rows have no id of their own
-        // yet at this point for a brand new place.
+    function submitQuickSave(bar, submitButton) {
+        var newListName = bar.querySelector("#chat-add-new-list").value.trim();
+        var listSelect = bar.querySelector("#chat-add-list");
+        var listOption = listSelect.options[listSelect.selectedIndex];
+        // The <select>'s own label carries a "(N places)" suffix that has
+        // no business showing up as a Quick Add list hint -- data-name is
+        // the bare name (see ask.html's list-options-template).
+        var listHint = newListName || (listOption && listOption.dataset.name) || "";
+        var note = bar.querySelector("#chat-add-note").value.trim();
+
+        var newKeys = Object.keys(selectedKeys).filter(function (key) {
+            return resultsByKey[key].source === "new";
+        });
+        var skippedCount = Object.keys(selectedKeys).length - newKeys.length;
+
+        if (!newKeys.length) {
+            window.alert(
+                "Nothing not-yet-saved is selected. Quick Add is for places "
+                + "that aren't in the app yet -- an already-saved result has "
+                + "nothing to queue."
+            );
+            return;
+        }
+
+        var items = newKeys.map(function (key) {
+            var result = resultsByKey[key];
+            return { source: "new", google_place_id: result.google_place_id, name: result.name };
+        });
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending…";
+
+        fetch(APP_PREFIX + "/api/chat/quick-save/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items: items, list_hint: listHint || null, note: note || null }),
+        }).then(function (response) {
+            return response.json();
+        }).then(function (body) {
+            markQueued(newKeys, body.errors || []);
+            newKeys.forEach(function (key) { delete selectedKeys[key]; });
+            updateAddBar();
+
+            var problems = (body.errors || []).length + skippedCount;
+            if (problems) {
+                window.alert(
+                    skippedCount
+                        ? skippedCount + " already-saved result(s) were left alone -- only "
+                          + "not-yet-saved places go to Quick Add."
+                        : problems + " place(s) could not be queued. See the console for details."
+                );
+                if (body.errors && body.errors.length) console.warn("quick-save errors:", body.errors);
+            }
+        }).catch(function () {
+            submitButton.disabled = false;
+            submitButton.textContent = "Send to Quick Add instead";
+            window.alert("Could not send these to Quick Add. Try again.");
+        });
+    }
+
+    // Matches each key back to whether the server reported it as an
+    // error -- errors don't carry the original key, only the item, so
+    // this compares on place_id/google_place_id instead, the only
+    // reliable link back since a brand new place has no id of its own
+    // until it's actually written. Shared by markAdded and markQueued.
+    function _failedKeys(keys, errors) {
+        var failed = {};
         errors.forEach(function (err) {
             keys.forEach(function (key) {
                 var result = resultsByKey[key];
@@ -580,11 +656,20 @@
                     (result.place_id && result.place_id === err.item.place_id) ||
                     (result.google_place_id && result.google_place_id === err.item.google_place_id)
                 )) {
-                    failedKeys[key] = true;
+                    failed[key] = true;
                 }
             });
         });
+        return failed;
+    }
 
+    // Disables each key's checkbox and, for whichever ones didn't fail,
+    // marks the card with a small badge -- "added" once it's a real
+    // place in the library, "queued" once it's sitting in Quick Add.
+    // Either way the card stops being selectable, so every results
+    // block on the page gets a resync (one Add or Send can span several
+    // questions' worth of checked boxes).
+    function _markHandled(keys, failedKeys, badgeText) {
         keys.forEach(function (key) {
             var checkbox = document.querySelector('input[data-result-key="' + key + '"]');
             if (!checkbox) return;
@@ -596,18 +681,21 @@
             if (card && !failedKeys[key]) {
                 var mark = document.createElement("span");
                 mark.className = "chat-result-badge is-saved";
-                mark.textContent = "added";
+                mark.textContent = badgeText;
                 card.querySelector(".chat-result-body h4").appendChild(mark);
             }
         });
 
-        // The added items just went disabled, which can change (or
-        // empty out) what's left to select in any results block on the
-        // page -- a single Add can span several questions' worth of
-        // checked boxes, so every block gets a pass rather than just
-        // the one the caller happened to be looking at.
         Array.prototype.forEach.call(
             document.querySelectorAll(".chat-results"), syncSelectAll
         );
+    }
+
+    function markAdded(keys, errors) {
+        _markHandled(keys, _failedKeys(keys, errors), "added");
+    }
+
+    function markQueued(keys, errors) {
+        _markHandled(keys, _failedKeys(keys, errors || []), "in Quick Add");
     }
 })();

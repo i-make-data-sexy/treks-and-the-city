@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app
 from config import Config
-from services import chat_tools, chatbot, resolver, search
+from services import chat_tools, chatbot, quick_saves, resolver, search
 from services.db import get_db
 
 
@@ -533,6 +533,54 @@ class AddResultsTest(ChatTestBase):
         resp = self.client.post("/api/chat/add/", json={
             "items": [{"source": "saved", "place_id": self.place_id}],
             "list_id": self.list_id,
+        })
+        self.assertEqual(resp.status_code, 401)
+
+    def test_quick_save_queues_a_new_result_without_writing_a_place(self):
+        self._login()
+        resp = self.client.post("/api/chat/quick-save/", json={
+            "items": [{
+                "source": "new", "google_place_id": "gplace-quick-saved",
+                "name": "Rooftop Cinema",
+            }],
+            "list_hint": "Summer Nights",
+            "note": "check showtimes",
+        })
+        self.assertEqual(resp.status_code, 200)
+        body = resp.get_json()
+        self.assertEqual(len(body["queued"]), 1)
+        self.assertEqual(body["errors"], [])
+
+        with self.app.app_context():
+            conn = get_db()
+            # Still just the one place ChatTestBase.setUp() seeded -- no
+            # new row written, which is the whole point of Quick Add over
+            # api_add(): this only logs it for later.
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM places").fetchone()[0], 1)
+
+            pending = quick_saves.pending_saves(conn)
+            self.assertEqual(len(pending), 1)
+            self.assertEqual(pending[0]["list_hint"], "Summer Nights")
+            self.assertEqual(pending[0]["note"], "check showtimes")
+            self.assertIn("gplace-quick-saved", pending[0]["maps_url"])
+            self.assertIn("Rooftop+Cinema", pending[0]["maps_url"].replace("%20", "+"))
+
+    def test_quick_save_skips_an_already_saved_result_as_an_error(self):
+        self._login()
+        resp = self.client.post("/api/chat/quick-save/", json={
+            "items": [{"source": "saved", "place_id": self.place_id, "name": "Birria-Landia"}],
+        })
+        self.assertEqual(resp.status_code, 200)
+        body = resp.get_json()
+        self.assertEqual(body["queued"], [])
+        self.assertEqual(len(body["errors"]), 1)
+
+        with self.app.app_context():
+            self.assertEqual(quick_saves.pending_count(get_db()), 0)
+
+    def test_quick_save_requires_login(self):
+        resp = self.client.post("/api/chat/quick-save/", json={
+            "items": [{"source": "new", "google_place_id": "x", "name": "y"}],
         })
         self.assertEqual(resp.status_code, 401)
 

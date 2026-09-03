@@ -570,53 +570,6 @@ def suggest_for_place(conn, place):
     ]
 
 
-def seasonal_candidates(conn):
-    """
-    Finds every place the suggester wants to tag seasonal, for the
-    seasonal-review queue (blueprints/main/tagging.py's seasonal_review())
-    and its own count to share, so the two can never disagree the way
-    two hand-written queries did for review_count and the review screen.
-
-    Every other suggestion was applied across the library in one pass
-    (scripts/apply_suggested_tags.py). Seasonal was held back because
-    its suggestions are not reliable enough to apply unseen: it reads a
-    keyword out of a name or a note, and a Christmas market and a place
-    that merely mentions summer come through it the same way. So this
-    is the queue instead, and it never grows to include a place that
-    already carries the tag, since suggest_for_place() only ever offers
-    a tag a place does not already have.
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-
-    Returns:
-        list: Dicts with id, name, slug, address, note, and the reason
-            it was suggested, sorted by name
-    """
-    rows = conn.execute("SELECT * FROM places WHERE excluded = 0").fetchall()
-    candidates = []
-
-    for row in rows:
-        place = dict(row)
-
-        for item in suggest_for_place(conn, place) or []:
-            if item["slug"] != "seasonal":
-                continue
-
-            candidates.append({
-                "id": place["id"],
-                "name": place["name"],
-                "slug": place["slug"],
-                "address": place["address"],
-                "note": (place["note"] or "")[:240],
-                "reason": item.get("reason") or "",
-            })
-            break
-
-    candidates.sort(key=lambda c: c["name"].lower())
-    return candidates
-
-
 def suggest_from_text(conn, name=None, note=None, list_hint=None):
     """
     A lighter suggest_for_place() for text that has no place row yet --

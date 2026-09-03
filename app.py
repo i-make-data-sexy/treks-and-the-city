@@ -410,11 +410,8 @@ def register_review_banner(app):
 
     Kept as a context processor so a banner or badge can appear wherever
     you happen to be, rather than only on a screen you might not visit.
-    Every value here is cheap enough to compute on every single request
-    (a handful of COUNT(*)-shaped queries, or -- for Seasonal -- a cache
-    read instead of the scan itself; see daily_review.cached_seasonal_
-    count()'s own docstring for why that one specifically cannot just
-    run live here).
+    Every value here is a cheap COUNT(*)-shaped query, safe to run on
+    every single request.
 
     Args:
         app (Flask): The application instance
@@ -437,7 +434,6 @@ def register_review_banner(app):
             # One function answers both the badge and the page, so they
             # cannot drift apart the way two hand-written queries did
             from services.closures import closed_count
-            from services.daily_review import cached_seasonal_count
             from services.mapview import no_pin_count
             from services.quick_saves import pending_count
             from services.resolver import review_count as count_reviews
@@ -449,12 +445,11 @@ def register_review_banner(app):
                     "closed_count": closed_count(conn),
                     "quick_save_count": pending_count(conn),
                     "tag_review_count": needs_tag_review_count(conn),
-                    "no_pin_count": no_pin_count(conn),
-                    "seasonal_count": cached_seasonal_count(conn)}
+                    "no_pin_count": no_pin_count(conn)}
         except Exception:
             # A banner is never worth breaking a page over
             return {"review_count": 0, "closed_count": 0, "quick_save_count": 0,
-                    "tag_review_count": 0, "no_pin_count": 0, "seasonal_count": 0}
+                    "tag_review_count": 0, "no_pin_count": 0}
 
 
 def register_daily_review(app):
@@ -466,9 +461,8 @@ def register_daily_review(app):
     docstring) -- the actual undone-tasks list is not computed here at
     all, only whether it is worth asking for. The modal shell in
     base.html reads this flag and, only when it is true, fetches
-    /api/daily-review/ once to build the list and mark today as shown --
-    so the list itself (seasonal_candidates() alone scans every saved
-    place) runs at most once a day, not once per request the way this
+    /api/daily-review/ once to build the list and mark today as shown,
+    so it runs at most once a day, not once per request the way this
     flag does.
 
     Args:

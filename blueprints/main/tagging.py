@@ -234,10 +234,8 @@ def api_daily_review():
 
     Fired by the daily review modal shell in base.html, only when the
     show_daily_review context-processor flag said today has not shown it
-    yet on any device -- so this route, and the per-place scan
-    suggest.seasonal_candidates() runs as part of daily_review.
-    undone_tasks(), only actually run about once a day, not once per
-    page load.
+    yet on any device -- so this route, and daily_review.undone_tasks(),
+    only actually run about once a day, not once per page load.
 
     Marking shown happens here, at the point a response is actually
     about to go out, rather than earlier when the flag was merely
@@ -248,8 +246,8 @@ def api_daily_review():
     Re-checks should_show_today() itself rather than trusting the caller,
     since two tabs open at once can both render the shell before either
     one's fetch has had a chance to mark today shown -- the second
-    request in returns an empty list instead of running the expensive
-    scan a second time for a day already answered.
+    request in returns an empty list instead of running the whole
+    checklist a second time for a day already answered.
 
     Returns:
         Response: JSON {"tasks": [...]}
@@ -787,42 +785,6 @@ def render_map():
         price_max=price_max,
         include_free=include_free,
     )
-
-
-@tagging_bp.route("/seasonal-review/")
-def seasonal_review():
-    """
-    Lists the places the suggester wants to tag seasonal, to judge by hand.
-
-    See suggest.seasonal_candidates() for why this stays a queue rather
-    than an auto-apply the way every other suggestion already got.
-
-    Returns:
-        str: Rendered HTML for the seasonal review screen
-    """
-    conn = get_db()
-
-    return render_template(
-        "main/seasonal_review.html", places=suggest.seasonal_candidates(conn)
-    )
-
-
-@tagging_bp.route("/seasonal-review/<int:place_id>/", methods=["POST"])
-def seasonal_apply(place_id):
-    """
-    Puts the seasonal tag on one place from the review queue.
-
-    Args:
-        place_id (int): The place row id
-
-    Returns:
-        Response: Redirect back to the queue, which the place has now left
-    """
-    conn = get_db()
-    tags.apply_tag(conn, place_id, "seasonal", source="manual")
-    conn.commit()
-
-    return redirect(url_for("tagging.seasonal_review"))
 
 
 @tagging_bp.route("/admin/no-pin/")

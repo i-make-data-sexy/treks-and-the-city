@@ -4572,16 +4572,17 @@ function setupWheelZoom(map) {
    Once a calendar day, across every device (see services/daily_review.py
    -- the check lives in the database, not localStorage), a modal
    checklist of everything still waiting: Quick Add, tags, review,
-   closures, no pin, and seasonal. data-show-daily-review on the shell
-   (base.html) is the only thing checked here -- it is already the
-   cheap, every-request "has today shown yet" flag, so this section's
-   entire job past that check is one fetch, populate the list, and wire
-   the usual notice-modal open/close.
+   closures, and no pin. data-show-daily-review on the shell (base.html)
+   is the only thing checked here -- it is already the cheap,
+   every-request "has today shown yet" flag, so this section's entire
+   job past that check is one fetch, populate the list, and wire the
+   usual notice-modal open/close.
 
    Deliberately does NOT run on every page load: should_show_today() on
-   the server is cheap, but the task list behind it is not (seasonal
-   candidates alone scans every saved place), so that only runs the one
-   time a day this fetch actually fires.
+   the server is cheap, but building the full checklist is still one
+   fetch's worth of work, not something worth paying for on every
+   request, so it only runs the one time a day this fetch actually
+   fires.
    ======================================================================== */
 
 (function () {

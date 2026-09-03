@@ -3744,17 +3744,6 @@ main.wrap { padding-top: 18px; }
     font-style: italic;
 }
 
-/* Why the suggester flagged a place, on the seasonal review queue. It is
-   the thing being judged, so it reads above the note rather than as a
-   footnote under it. */
-.seasonal-reason {
-    margin: 6px 0 8px;
-    padding-left: 12px;
-    border-left: var(--rule);
-    font-size: 14px;
-    color: var(--color-text);
-}
-
 .ai-flag {
     display: inline-block;
     font-size: 10px;

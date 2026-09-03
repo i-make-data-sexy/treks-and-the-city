@@ -4,7 +4,7 @@ Session-based login for the one account that can edit this library.
 There is exactly one user. A username and a password hash, both read from
 the environment (see config.py), decide whether a browser session is
 trusted. Everything reachable from the header's Manage menu -- lists,
-tags, review, closures, seasonal, no pin, import -- checks this before
+tags, review, closures, no pin, import -- checks this before
 doing anything; the read-only map and search screens never do, and never
 call anything in this file.
 """

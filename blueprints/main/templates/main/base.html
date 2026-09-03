@@ -113,51 +113,57 @@
                 </summary>
 
                 <div class="manage-panel">
+                    <p class="manage-group">Update metadata</p>
                     <a href="{{ url_for('tagging.list_picker') }}"
                        class="{{ 'is-active' if request.endpoint in ('tagging.list_picker', 'tagging.edit_list') else '' }}">
-                        <span class="manage-text">Lists
+                        <span class="manage-text">Manage lists
                             <small>Which of your saved lists count</small></span>
                     </a>
                     <a href="{{ url_for('tagging.dashboard') }}"
                        class="{{ 'is-active' if request.endpoint in ('tagging.dashboard', 'tagging.tag_place') else '' }}">
-                        <span class="manage-text">Tags
+                        <span class="manage-text">Manage tags
                             <small>Your vocabulary, and what still needs tagging</small></span>
                         {% if tag_review_count %}<span class="nav-badge">{{ tag_review_count|commas }}</span>{% endif %}
                     </a>
+
+                    <p class="manage-group">Manage listings</p>
                     <a href="{{ url_for('tagging.review') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
-                        <span class="manage-text">Review
+                        <span class="manage-text">Review matches
                             <small>Matches the lookup was unsure about</small></span>
                         {% if review_count %}<span class="nav-badge">{{ review_count|commas }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.closures_view') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.closures_view' else '' }}">
-                        <span class="manage-text">Closed
+                        <span class="manage-text">Remove closed listings
                             <small>Places that have shut since you saved them</small></span>
                         {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count|commas }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.no_pin_view') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.no_pin_view' else '' }}">
-                        <span class="manage-text">No Pin
+                        <span class="manage-text">Update addresses
                             <small>Places with no confirmed location</small></span>
                         {% if no_pin_count %}<span class="nav-badge">{{ no_pin_count|commas }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('quick_add.quick_add') }}"
                        class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
-                        <span class="manage-text">Quick Add
+                        <span class="manage-text">Add a listing
                             <small>Paste a Google Maps link, file it later</small></span>
                         {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
                     </a>
-                    <a href="{{ url_for('main.import_screen') }}"
-                       class="{{ 'is-active' if request.endpoint == 'main.import_screen' else '' }}">
-                        <span class="manage-text">Import
-                            <small>Load a Google Takeout export</small></span>
-                    </a>
+
+                    <p class="manage-group">Chat</p>
                     <a href="{{ url_for('chat.usage') }}"
                        class="{{ 'is-active' if request.endpoint == 'chat.usage' else '' }}">
-                        <span class="manage-text">Chat Usage
+                        <span class="manage-text">Review usage
                             <small>What Ask has cost, and this month's budget</small></span>
                     </a>
+
+                    {# Import (main.import_screen) is deliberately not
+                       listed here -- reorganized 2026-09-03 into named
+                       groups, and Import didn't fit one. Still reachable
+                       at /import/ by direct URL, and manage_here above
+                       still covers it so "Manage" reads as active there. #}
 
                     {# POST-only so a stray link or a browser prefetch can
                        never end the session on its own -- otherwise this

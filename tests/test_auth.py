@@ -1,8 +1,9 @@
 """
 Regression guard for the login gate.
 
-2026-09-01: Manage (lists, tags, review, closures, no pin, import)
-went from wide open to behind one account. This suite pins down
+2026-09-01: Manage (lists, tags, review, closures, no pin -- plus
+Import, gated on its own route) went from wide open to behind one
+account. This suite pins down
 the two ways that gate could quietly reopen -- a route on the tagging
 blueprint added later with no opt-out, or the header nav rendering the
 Manage button before the session has actually logged in -- plus the

@@ -4,9 +4,10 @@ Session-based login for the one account that can edit this library.
 There is exactly one user. A username and a password hash, both read from
 the environment (see config.py), decide whether a browser session is
 trusted. Everything reachable from the header's Manage menu -- lists,
-tags, review, closures, no pin, import -- checks this before
-doing anything; the read-only map and search screens never do, and never
-call anything in this file.
+tags, review, closures, no pin -- checks this before doing anything (as
+does Import, gated on its own route rather than being in the menu); the
+read-only map and search screens never do, and never call anything in
+this file.
 """
 
 import secrets

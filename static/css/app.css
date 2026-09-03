@@ -4444,9 +4444,11 @@ body { padding-bottom: 48px; }
 /* ========================================================================
    Manage menu
 
-   The five routes that maintain the library, behind one item, so Search
-   and Map stay first. Its badge sums the children's, so work waiting
-   inside is visible without opening it.
+   The routes that maintain the library, behind one item, so Search and
+   Map stay first. Its badge sums the children's, so work waiting inside
+   is visible without opening it. Grouped under .manage-group headers
+   (Update metadata / Manage listings / Chat, 2026-09-03) since a flat
+   list of seven links had started to run together.
 
    .topnav scrolls horizontally on narrow screens (overflow-x: auto), which
    also computes its overflow-y to auto and clips anything that pokes out
@@ -4483,6 +4485,23 @@ body { padding-bottom: 48px; }
     box-shadow: var(--shadow-lg);
     padding: 6px;
 }
+
+/* Same small uppercase treatment as .dropdown-group's filter-pane
+   headers, but with the links' own 12px horizontal padding so the
+   label lines up with the text below it rather than sitting flush
+   against the panel's 6px edge. first-child drops the top gap the
+   very first group would otherwise carry on top of the panel's own
+   padding, which read as an oversized gap under the summary. */
+.manage-group {
+    margin: 0;
+    padding: 10px 12px 4px;
+    font-size: 11px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.manage-group:first-child { padding-top: 4px; }
 
 /* The log out row is a <button> in a <form> (logging out is a POST, not
    navigation), not an <a> -- grouped into the same rule as the links

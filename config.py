@@ -94,7 +94,8 @@ class Config:
 
     # ---------------------------------------------------------------
     # The one account that can reach the Manage menu and everything it
-    # links to (lists, tags, review, closures, no pin, import).
+    # links to (lists, tags, review, closures, no pin), plus Import,
+    # gated on its own route rather than being in the menu.
     # Reset by editing .env and restarting -- see _resolve_auth_password_
     # hash for the two ways to set a new password.
     # ---------------------------------------------------------------

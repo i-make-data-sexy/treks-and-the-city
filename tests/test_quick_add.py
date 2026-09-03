@@ -65,10 +65,12 @@ class QuickAddAuthTest(QuickAddTestBase):
         resp = self.client.get("/manage/quick-add/")
         self.assertEqual(resp.status_code, 200)
 
-    def test_nav_shows_quick_add_link_once_logged_in(self):
+    def test_nav_shows_add_a_listing_link_once_logged_in(self):
+        # "Add a listing" is Quick Add's Manage-menu label, per the
+        # 2026-09-03 reorganization into named groups.
         self._login()
         html = self.client.get("/").get_data(as_text=True)
-        self.assertIn("Quick Add", html)
+        self.assertIn("Add a listing", html)
 
 
 class LogSaveTest(QuickAddTestBase):

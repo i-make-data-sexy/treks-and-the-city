@@ -108,7 +108,7 @@
                 <summary>
                     Manage
                     {% if manage_badge_total %}
-                    <span class="nav-badge">{{ manage_badge_total }}</span>
+                    <span class="nav-badge">{{ manage_badge_total|commas }}</span>
                     {% endif %}
                 </summary>
 
@@ -122,31 +122,31 @@
                        class="{{ 'is-active' if request.endpoint in ('tagging.dashboard', 'tagging.tag_place') else '' }}">
                         <span class="manage-text">Tags
                             <small>Your vocabulary, and what still needs tagging</small></span>
-                        {% if tag_review_count %}<span class="nav-badge">{{ tag_review_count }}</span>{% endif %}
+                        {% if tag_review_count %}<span class="nav-badge">{{ tag_review_count|commas }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.review') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
                         <span class="manage-text">Review
                             <small>Matches the lookup was unsure about</small></span>
-                        {% if review_count %}<span class="nav-badge">{{ review_count }}</span>{% endif %}
+                        {% if review_count %}<span class="nav-badge">{{ review_count|commas }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.closures_view') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.closures_view' else '' }}">
                         <span class="manage-text">Closed
                             <small>Places that have shut since you saved them</small></span>
-                        {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count }}</span>{% endif %}
+                        {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count|commas }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.no_pin_view') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.no_pin_view' else '' }}">
                         <span class="manage-text">No Pin
                             <small>Places with no confirmed location</small></span>
-                        {% if no_pin_count %}<span class="nav-badge">{{ no_pin_count }}</span>{% endif %}
+                        {% if no_pin_count %}<span class="nav-badge">{{ no_pin_count|commas }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('quick_add.quick_add') }}"
                        class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
                         <span class="manage-text">Quick Add
                             <small>Paste a Google Maps link, file it later</small></span>
-                        {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count }}</span>{% endif %}
+                        {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('main.import_screen') }}"
                        class="{{ 'is-active' if request.endpoint == 'main.import_screen' else '' }}">
@@ -197,7 +197,7 @@
 <div class="wrap">
     <a class="review-banner" href="{{ url_for('tagging.review') }}"
        data-tip="Places where the lookup returned something that did not match well. They stay off the maps until you confirm or reject them.">
-        <span class="review-count">{{ review_count }}</span>
+        <span class="review-count">{{ review_count|commas }}</span>
         <span>place{{ '' if review_count == 1 else 's' }} the lookup was
               unsure about. Worth a look before you trust the maps.</span>
     </a>
@@ -208,7 +208,7 @@
 <div class="wrap">
     <a class="closed-banner" href="{{ url_for('tagging.closures_view') }}"
        data-tip="Places Google now reports as closed. Remove them individually or all at once.">
-        <span class="closed-count">{{ closed_count }}</span>
+        <span class="closed-count">{{ closed_count|commas }}</span>
         <span>saved place{{ '' if closed_count == 1 else 's' }}
               {{ 'has' if closed_count == 1 else 'have' }} closed since you saved
               {{ 'it' if closed_count == 1 else 'them' }}.</span>

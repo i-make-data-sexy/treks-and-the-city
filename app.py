@@ -75,9 +75,39 @@ def create_app(config_class=None):
     register_filter_url_helper(app)
     register_membership_helpers(app)
     register_text_filters(app)
+    register_number_filters(app)
     register_google_details_filter(app)
 
     return app
+
+
+def register_number_filters(app):
+    """
+    Registers the template filter that adds thousands separators to a
+    whole-number count.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.template_filter("commas")
+    def commas(value):
+        """
+        Formats a count with a comma every three digits -- 49290 ->
+        "49,290". Below 1,000 this is a no-op ("142" stays "142"), so
+        it's safe to reach for on every count in the app rather than
+        only the ones a page happens to expect will cross the line.
+
+        Args:
+            value (int): The count to format, or None
+
+        Returns:
+            str: The count with thousands separators, "0" for None
+        """
+        return "{:,}".format(value or 0)
 
 
 def register_google_details_filter(app):

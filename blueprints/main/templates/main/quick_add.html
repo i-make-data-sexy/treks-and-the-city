@@ -31,7 +31,7 @@
     {% endif %}
 
     {% if to_file %}
-    <h2>Waiting ({{ to_file|length }})</h2>
+    <h2>Waiting ({{ to_file|length|commas }})</h2>
     {% for row in to_file %}
     <article class="card quick-save-card">
         <div class="place-head">
@@ -101,7 +101,7 @@
        into a list itself. What's still outstanding is the one step
        nothing here can do: actually saving the place on Google Maps. So
        there's no list picker, just the link and a way to check it off. #}
-    <h2>Still needs saving on Google Maps ({{ to_resave|length }})</h2>
+    <h2>Still needs saving on Google Maps ({{ to_resave|length|commas }})</h2>
     {% for row in to_resave %}
     <article class="card quick-save-card quick-save-resave">
         <div class="place-head">

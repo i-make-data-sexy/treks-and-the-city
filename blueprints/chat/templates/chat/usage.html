@@ -15,7 +15,7 @@
             <span class="usage-tile-label">spent this month, of ${{ "%.2f"|format(month_budget_cents / 100) }} budget</span>
         </div>
         <div class="usage-tile">
-            <span class="usage-tile-value">{{ month_requests }}</span>
+            <span class="usage-tile-value">{{ month_requests|commas }}</span>
             <span class="usage-tile-label">questions this month</span>
         </div>
         <div class="usage-tile">
@@ -46,10 +46,10 @@
             {% for day in days %}
             <tr>
                 <td>{{ day.day }}</td>
-                <td>{{ day.requests }}</td>
-                <td>{{ day.input_tokens or 0 }}</td>
-                <td>{{ day.output_tokens or 0 }}</td>
-                <td>{{ day.places_lookups or 0 }}</td>
+                <td>{{ day.requests|commas }}</td>
+                <td>{{ day.input_tokens|commas }}</td>
+                <td>{{ day.output_tokens|commas }}</td>
+                <td>{{ day.places_lookups|commas }}</td>
                 <td>${{ "%.2f"|format((day.cost_cents or 0) / 100) }}</td>
             </tr>
             {% endfor %}

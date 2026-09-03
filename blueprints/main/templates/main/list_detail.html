@@ -3,7 +3,7 @@
 {% block title %}{{ list_row.name }} · Treks and the City{% endblock %}
 {% block heading %}{{ list_row.name }}{% endblock %}
 {% block tagline %}
-    {{ places|length }} place{{ '' if places|length == 1 else 's' }}
+    {{ places|length|commas }} place{{ '' if places|length == 1 else 's' }}
     {%- if list_row.description %} &middot; {{ list_row.description }}{% endif %}
 {% endblock %}
 
@@ -27,8 +27,8 @@
 
     {% if unmapped and mapped %}
     <p class="result-meta">
-        {{ mapped|length }} on the map.
-        {{ unmapped|length }} not looked up yet, listed at the bottom.
+        {{ mapped|length|commas }} on the map.
+        {{ unmapped|length|commas }} not looked up yet, listed at the bottom.
     </p>
     {% endif %}
 

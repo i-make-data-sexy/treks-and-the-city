@@ -44,7 +44,7 @@
            {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }}
            {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
     <span>{{ tag.name }}</span>
-    <span class="dropdown-count">{{ count }}</span>
+    <span class="dropdown-count">{{ count|commas }}</span>
 </label>
 {% endmacro %}
 
@@ -76,13 +76,13 @@
                    {% if out %}{{ 'checked' if ('list.' ~ lst.slug) in selected_exclusions else '' }}
                    {% else %}{{ 'checked' if lst.slug in selected_lists else '' }}{% endif %}>
             <span>{{ lst.name }}</span>
-            <span class="dropdown-count">{{ count }}</span>
+            <span class="dropdown-count">{{ count|commas }}</span>
         </label>
         {% endfor %}
 
         {% set hidden_lists = all_lists | length - shown_lists | length %}
         {% if hidden_lists and selected_exclusions %}
-        <p class="dropdown-empty">{{ hidden_lists }} more
+        <p class="dropdown-empty">{{ hidden_lists|commas }} more
            {{ 'list' if hidden_lists == 1 else 'lists' }} have nothing left
            once your Exclude filters are applied, so they are not offered.</p>
         {% endif %}

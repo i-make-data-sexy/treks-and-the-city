@@ -483,7 +483,7 @@
         {# Comma-grouped past 999, matching the "5,000" in the cap notice
            below. recount() in app.js formats the same way when it
            updates this without a reload. #}
-        <span class="map-counts-number" data-showing-count>{{ "{:,}".format(showing_count) }}</span>
+        <span class="map-counts-number" data-showing-count>{{ showing_count|commas }}</span>
         <div class="map-counts-meta">
             <span class="map-counts-divider" aria-hidden="true"></span>
             <span class="map-counts-label">{{ 'Listing' if showing_count == 1 else 'Listings' }}</span>
@@ -650,9 +650,9 @@
     {% if near_value or viewport_value %}
     <p class="near-me-summary">
         {% if near_value %}
-        {{ near_total }} nearby, closest first.
+        {{ near_total|commas }} nearby, closest first.
         {% else %}
-        {{ near_total }} in this view, closest to center first.
+        {{ near_total|commas }} in this view, closest to center first.
         {% endif %}
     </p>
     {% endif %}

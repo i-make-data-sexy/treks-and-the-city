@@ -8,8 +8,8 @@
 <main class="wrap">
 
     <p class="result-meta">
-        {{ progress.tagged }} of {{ progress.total }} places tagged
-        &middot; {{ progress.untagged }} to go
+        {{ progress.tagged|commas }} of {{ progress.total|commas }} places tagged
+        &middot; {{ progress.untagged|commas }} to go
     </p>
 
     {% if progress.untagged %}
@@ -74,7 +74,7 @@
             {% for tag in group.tags %}
             <a class="tag-chip is-static" href="{{ url_for('main.index', tag=tag.slug) }}">
                 {{ tag.name }}
-                {% if tag.place_count %}<span class="chip-reason">{{ tag.place_count }}</span>{% endif %}
+                {% if tag.place_count %}<span class="chip-reason">{{ tag.place_count|commas }}</span>{% endif %}
             </a>
             {% endfor %}
         </div>

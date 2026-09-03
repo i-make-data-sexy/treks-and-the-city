@@ -8,19 +8,19 @@
 <main class="wrap">
     <div class="stat-row">
         <div class="stat">
-            <div class="value">{{ stats.places }}</div>
+            <div class="value">{{ stats.places|commas }}</div>
             <div class="label">places</div>
         </div>
         <div class="stat">
-            <div class="value">{{ stats.lists }}</div>
+            <div class="value">{{ stats.lists|commas }}</div>
             <div class="label">lists</div>
         </div>
         <div class="stat">
-            <div class="value">{{ stats.with_media }}</div>
+            <div class="value">{{ stats.with_media|commas }}</div>
             <div class="label">from video</div>
         </div>
         <div class="stat">
-            <div class="value">{{ stats.unvisited }}</div>
+            <div class="value">{{ stats.unvisited|commas }}</div>
             <div class="label">never been</div>
         </div>
     </div>
@@ -58,7 +58,7 @@
     <ul>
         {% for lst in lists %}
         <li><a href="{{ url_for('main.index', **{'list': lst.slug}) }}">{{ lst.name }}</a>
-            &middot; {{ lst.place_count }} places &middot; {{ lst.kind.replace('_', ' ') }}</li>
+            &middot; {{ lst.place_count|commas }} places &middot; {{ lst.kind.replace('_', ' ') }}</li>
         {% endfor %}
     </ul>
     {% endif %}

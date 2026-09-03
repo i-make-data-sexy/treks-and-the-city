@@ -2,7 +2,7 @@
 
 {% block title %}Tag {{ place.name }} · Treks and the City{% endblock %}
 {% block heading %}Edit Listing{% endblock %}
-{% block tagline %}{{ progress.tagged }} of {{ progress.total }} places tagged{% endblock %}
+{% block tagline %}{{ progress.tagged|commas }} of {{ progress.total|commas }} places tagged{% endblock %}
 
 {# A small "back" link under the H1, in place of the old bottom nav
    buttons. It returns you to the search you came from (filters and all)

@@ -71,7 +71,7 @@
             <details class="filter-dropdown" data-filter-dropdown>
                 <summary>
                     {%- if active_count -%}
-                    {{ active_count }} filter{{ '' if active_count == 1 else 's' }}
+                    {{ active_count|commas }} filter{{ '' if active_count == 1 else 's' }}
                     {%- else -%}
                     Filters
                     {%- endif -%}
@@ -98,7 +98,7 @@
                                 <input type="checkbox" name="list" value="{{ lst.slug }}"
                                        {{ 'checked' if lst.slug in selected_lists else '' }}>
                                 <span>{{ lst.name }}</span>
-                                <span class="dropdown-count">{{ lst.place_count }}</span>
+                                <span class="dropdown-count">{{ lst.place_count|commas }}</span>
                             </label>
                             {% endfor %}
                         </div>
@@ -117,7 +117,7 @@
                                 <input type="checkbox" name="tag" value="{{ tag.slug }}"
                                        {{ 'checked' if tag.slug in selected_tags else '' }}>
                                 <span>{{ tag.name }}</span>
-                                <span class="dropdown-count">{{ tag.place_count }}</span>
+                                <span class="dropdown-count">{{ tag.place_count|commas }}</span>
                             </label>
                             {% endfor %}
                             {% endif %}
@@ -263,11 +263,11 @@
         </div>
     {% else %}
         <p class="result-meta">
-            {{ results|length }} result{{ '' if results|length == 1 else 's' }}
+            {{ results|length|commas }} result{{ '' if results|length == 1 else 's' }}
             {%- if filters and filters.place_type %} &middot; type {{ filters.place_type }}{% endif %}
             {%- if filters and filters.price_max is not none %} &middot; under ${{ filters.price_max|int }}{% endif %}
             {%- if filters and filters.dish %} &middot; dish "{{ filters.dish }}"{% endif %}
-            &middot; {{ stats.places }} places across {{ stats.lists }} lists
+            &middot; {{ stats.places|commas }} places across {{ stats.lists|commas }} lists
         </p>
 
         {% for place in results %}

@@ -11,19 +11,19 @@
     {% if total %}
     <div class="stat-row">
         <div class="stat">
-            <div class="value">{{ total }}</div>
+            <div class="value">{{ total|commas }}</div>
             <div class="label">to review</div>
         </div>
         <div class="stat">
-            <div class="value">{{ weak|length }}</div>
+            <div class="value">{{ weak|length|commas }}</div>
             <div class="label">possibly wrong</div>
         </div>
         <div class="stat">
-            <div class="value">{{ duplicates|length }}</div>
+            <div class="value">{{ duplicates|length|commas }}</div>
             <div class="label">duplicates</div>
         </div>
         <div class="stat">
-            <div class="value">{{ unresolved|length }}</div>
+            <div class="value">{{ unresolved|length|commas }}</div>
             <div class="label">not found</div>
         </div>
     </div>
@@ -151,7 +151,7 @@
     <article class="card">
         <h3>{{ group.primary_name }}</h3>
         <p class="match-line">
-            {{ group.rows|length }} more listing{{ '' if group.rows|length == 1 else 's' }}
+            {{ group.rows|length|commas }} more listing{{ '' if group.rows|length == 1 else 's' }}
             saved as this same place
         </p>
         <p class="why">{{ group.address|short_address or 'no address returned' }}</p>
@@ -211,7 +211,7 @@
            says "Consolidate listing", no count. #}
         {% set single = group.rows|length == 1 %}
         {% set consolidate_label = 'Consolidate listing' if single
-           else 'Consolidate all ' ~ group.rows|length ~ ' listings' %}
+           else 'Consolidate all ' ~ (group.rows|length|commas) ~ ' listings' %}
 
         {# A name picker only when there is a real choice. Google's own
            name for the place is not always what either row was saved

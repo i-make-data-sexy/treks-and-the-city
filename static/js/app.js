@@ -1337,10 +1337,10 @@ document.addEventListener("click", function (event) {
         var placeOut = picker.querySelector("[data-places-total]");
 
         if (listOut) {
-            listOut.textContent = lists;
+            listOut.textContent = lists.toLocaleString("en-US");
         }
         if (placeOut) {
-            placeOut.textContent = places;
+            placeOut.textContent = places.toLocaleString("en-US");
         }
     }
 
@@ -2419,7 +2419,7 @@ document.addEventListener("click", function (event) {
         var countLine = document.createElement("p");
         countLine.className = "polygon-popup-count";
         countLine.textContent = count
-            ? count + " place" + (count === 1 ? "" : "s") + " in this area."
+            ? count.toLocaleString("en-US") + " place" + (count === 1 ? "" : "s") + " in this area."
             : "No places in this area.";
         body.appendChild(countLine);
 
@@ -4075,7 +4075,7 @@ function setupWheelZoom(map) {
                 return (item.side === "out") === (wanted === "out");
             }).length;
 
-            badge.textContent = total;
+            badge.textContent = total.toLocaleString("en-US");
             badge.hidden = !total;
         });
     }
@@ -4629,7 +4629,7 @@ function setupWheelZoom(map) {
 
         var count = document.createElement("span");
         count.className = "daily-review-count";
-        count.textContent = task.count;
+        count.textContent = task.count.toLocaleString("en-US");
 
         var text = document.createElement("span");
         var label = document.createElement("strong");

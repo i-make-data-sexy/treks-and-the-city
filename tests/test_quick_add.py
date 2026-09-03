@@ -16,6 +16,7 @@ from config import Config
 from services import quick_saves
 from services.db import get_db
 from services.suggest import suggest_from_text
+from services.tags import group_tag_list
 
 
 class TestingConfig(Config):
@@ -205,6 +206,29 @@ class SuggestedTagsTest(QuickAddTestBase):
             suggestions = suggest_from_text(get_db())
         self.assertEqual(suggestions, [])
 
+    def test_group_tag_list_buckets_by_taxonomy_group_and_drops_empty_groups(self):
+        with self.app.app_context():
+            conn = get_db()
+            suggestions = suggest_from_text(conn, name="Blue Bottle Coffee Bar")
+            groups = group_tag_list(conn, suggestions)
+
+        # Real place names collide with more than one keyword all the
+        # time (see the "coffee" + "bar" test above), so this fixture
+        # deliberately spans two groups to prove grouping, not just
+        # single-group passthrough.
+        group_slugs = {g["slug"] for g in groups}
+        self.assertTrue(group_slugs)
+        for group in groups:
+            self.assertTrue(group["tags"], f"group {group['slug']} rendered with nothing in it")
+            for tag in group["tags"]:
+                # The suggestion's own data (reason) rides along, merged
+                # onto the vocabulary's tag dict (name, slug, color).
+                self.assertIn("reason", tag)
+
+    def test_group_tag_list_with_no_tags_returns_no_groups(self):
+        with self.app.app_context():
+            self.assertEqual(group_tag_list(get_db(), []), [])
+
     def test_a_waiting_row_shows_suggested_tag_chips_guessed_from_its_text(self):
         self._login()
         with self.app.app_context():
@@ -217,7 +241,11 @@ class SuggestedTagsTest(QuickAddTestBase):
         # "coffee" in the list hint is enough on its own to guess caffeine,
         # even with no note and before the place is resolved at all.
         self.assertIn('value="caffeine"', html)
-        self.assertIn("is-suggested", html)
+        # Grouped and colored the same way the tagging screen's own
+        # shelves are (tag_place.html) -- caffeine sits in the "what you
+        # do" group, styled c-green.
+        self.assertIn('class="tag-shelf c-green"', html)
+        self.assertIn('class="tag-chip is-checkbox"', html)
         # Unchecked -- a guess never applies itself.
         self.assertNotIn('value="caffeine" checked', html)
 

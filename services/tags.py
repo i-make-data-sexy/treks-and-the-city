@@ -337,6 +337,40 @@ def grouped_tags(conn, place_id=None):
     return groups
 
 
+def group_tag_list(conn, tag_dicts):
+    """
+    Arranges an arbitrary subset of tags into the same group/color shape
+    grouped_tags() uses, so a smaller surface -- currently Quick Add's
+    suggested chips -- can render with the identical grouped, colored
+    look the tagging screen's own shelves use, instead of a second
+    visual language for "here are some tags to pick from."
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        tag_dicts (list): Dicts carrying at least a "slug", in any order
+            -- extra keys (suggest.py's suggestion lists carry "reason")
+            ride along untouched
+
+    Returns:
+        list: Group dicts (name, slug, color, tags), skipping any group
+            with nothing in tag_dicts, in taxonomy order
+    """
+    by_slug = {t["slug"]: t for t in tag_dicts}
+    if not by_slug:
+        return []
+
+    groups = []
+    for group in grouped_tags(conn):
+        matched = [
+            {**tag, **by_slug[tag["slug"]]}
+            for tag in group["tags"] if tag["slug"] in by_slug
+        ]
+        if matched:
+            groups.append({**group, "tags": matched})
+
+    return groups
+
+
 def tags_for_place(conn, place_id):
     """
     Returns the tags currently on one place.

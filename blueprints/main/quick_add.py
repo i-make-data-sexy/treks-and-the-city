@@ -85,6 +85,10 @@ def quick_add():
             conn, name=row.get("resolved_name"), note=row.get("note"),
             list_hint=row["list_hint"],
         )
+        # Grouped and colored the same way the tagging screen's own
+        # shelves are (see tag_place.html) -- rendered instead of the
+        # flat list above, which stays only for the length check below.
+        row["suggested_tag_groups"] = tags.group_tag_list(conn, row["suggested_tags"])
 
     for row in to_resave:
         # A real place row exists for these, so the full suggestion
@@ -96,6 +100,7 @@ def quick_add():
             "SELECT * FROM places WHERE id = ?", (row["added_place_id"],)
         ).fetchone()
         row["suggested_tags"] = suggest.suggest_for_place(conn, dict(place_row)) if place_row else []
+        row["suggested_tag_groups"] = tags.group_tag_list(conn, row["suggested_tags"])
 
     return render_template(
         "main/quick_add.html", to_file=to_file, to_resave=to_resave, lists=all_lists,

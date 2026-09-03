@@ -1184,6 +1184,7 @@ a.badge.is-on {
     align-items: center;
     min-height: 40px;
     padding: 8px 16px;
+    margin: 10px 0;
     border-radius: var(--radius-sm);
     border: 1px solid var(--color-border);
     background: var(--color-surface);
@@ -1207,7 +1208,7 @@ a.badge.is-on {
     background: var(--color-navy);
     border-color: var(--color-navy);
     color: #fff;
-    margin-bottom: 10px;
+    margin: 10px 0;
 }
 
 /* brightness() keeps the hover inside the brand palette -- the same
@@ -1317,12 +1318,24 @@ a.badge.is-on {
 }
 
 /* Forced onto its own line (flex-basis: 100%) inside the flex-wrap Add
-   form, so a suggested chip never squeezes in next to the list-name or
-   note inputs. Shared by the Waiting section's Add form and the resave
-   section's own small apply-tags form. */
+   form, so the shelves of suggested chips never squeeze in next to the
+   list-name or note inputs. Shared by the Waiting section's Add form
+   and the resave section's own small apply-tags form. Holds one or more
+   .tag-shelf sections (tag_place.html's own grouped/colored chip look --
+   see the .tag-chip.is-checkbox:has(input:checked) rules); the global
+   .tag-shelf margin is tightened here since a whole card is a much
+   smaller space than the tagging screen's own full page. */
 .quick-save-tags {
     flex-basis: 100%;
-    margin: 2px 0;
+    margin: 4px 0;
+}
+
+.quick-save-tags .tag-shelf {
+    margin: 10px 0;
+}
+
+.quick-save-tags .tag-shelf:first-child {
+    margin-top: 0;
 }
 
 .quick-save-tags-form {
@@ -1575,27 +1588,37 @@ pre.log {
    group's "color" value in taxonomy.json, so they are slot labels, not
    literal hues -- .c-green fills with violet under the current palette.
    Renaming them would mean rewriting the taxonomy data, so the names
-   stay and this comment carries the mapping. */
-.tag-chip.is-on {
+   stay and this comment carries the mapping.
+
+   :has(input:checked) paired onto every rule here is Quick Add's
+   suggested-tag chips -- a checkbox riding along in a plain form rather
+   than tag_place.html's live-toggle button, so there's no .is-on class
+   to add by hand. Checking the box IS "on" here, so it gets the exact
+   same fill with zero color logic duplicated. */
+.tag-chip.is-on,
+.tag-chip.is-checkbox:has(input:checked) {
     background: var(--color-navy);
     border-color: var(--color-navy);
     color: #fff;
 }
 
-.c-green .tag-chip.is-on {
+.c-green .tag-chip.is-on,
+.c-green .tag-chip.is-checkbox:has(input:checked) {
     background: var(--color-violet);
     border-color: var(--color-violet);
 }
 
 /* Navy rather than white on the gold shelf, the same as every other
    gold fill in the app -- white on gold is 2.2:1 */
-.c-amber .tag-chip.is-on {
+.c-amber .tag-chip.is-on,
+.c-amber .tag-chip.is-checkbox:has(input:checked) {
     background: var(--color-gold);
     border-color: var(--color-gold);
     color: var(--color-navy);
 }
 
-.c-rose .tag-chip.is-on {
+.c-rose .tag-chip.is-on,
+.c-rose .tag-chip.is-checkbox:has(input:checked) {
     background: var(--color-brick);
     border-color: var(--color-brick);
 }

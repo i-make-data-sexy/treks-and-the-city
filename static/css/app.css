@@ -4513,19 +4513,11 @@ body { padding-bottom: 48px; }
     padding: 6px;
 }
 
-/* The divider lives on the wrapper, full width, so it still reads as a
-   clean line under the header the way it did when the button itself
-   spanned the row. The button inside sizes to its own glyph instead of
-   stretching -- a bare chevron in a width: 100% row left a wide dead
-   strip of empty space next to it with nothing to click and nothing to
-   look at. Always present regardless of whether .manage-panel is
-   visible beside the submenu, since the mobile "over" fallback covers
-   it entirely and this is the only way back there. */
-.manage-submenu-head {
-    margin-bottom: 4px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--color-border);
-}
+/* No divider here on purpose -- a border spanning the full row read as
+   the exact same dead space as the button used to, just moved a few
+   pixels down instead of gone. A small bottom margin is enough to
+   separate the compact back button from the first link below it. */
+.manage-submenu-head { margin-bottom: 2px; }
 
 /* A bare chevron, not the group name -- repeating "Update metadata" as
    a heading right on top of the trigger that already reads "Update

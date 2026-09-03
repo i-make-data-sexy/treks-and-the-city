@@ -1227,6 +1227,40 @@
 
 
 /* ========================================================================
+   Check every suggested tag at once
+
+   Quick Add's suggested-tag chips are plain checkboxes riding along in
+   an ordinary form -- no live-toggle fetch like the tagging screen's
+   own "Confirm all" (see the Tagging section above), since there's no
+   place row yet for most of them to toggle a tag on. So "Apply all"
+   only has to check every box in that same form; the form's existing
+   submit (Add, or Apply tags) does the actual work.
+
+   Delegated on the document rather than scoped to one container, since
+   Quick Add can render this button once per pending save.
+   ======================================================================== */
+
+document.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-check-all-tags]");
+    if (!button) {
+        return;
+    }
+
+    event.preventDefault();
+
+    var form = button.closest("form");
+    if (!form) {
+        return;
+    }
+
+    var boxes = form.querySelectorAll(".quick-save-tags input[type=\"checkbox\"]");
+    Array.prototype.forEach.call(boxes, function (box) {
+        box.checked = true;
+    });
+});
+
+
+/* ========================================================================
    List picker
 
    Keeps the violet "included" styling in step with the checkboxes, and

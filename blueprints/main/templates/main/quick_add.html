@@ -78,6 +78,9 @@
                 </label>
                 {% endfor %}
             </div>
+            {% if row.suggested_tags|length > 1 %}
+            <button type="button" class="action" data-check-all-tags>Apply all</button>
+            {% endif %}
             {% endif %}
             <button class="action primary" type="submit">Add</button>
         </form>
@@ -114,7 +117,10 @@
                 </label>
                 {% endfor %}
             </div>
-            <button class="action" type="submit">Apply tags</button>
+            {% if row.suggested_tags|length > 1 %}
+            <button type="button" class="action" data-check-all-tags>Apply all</button>
+            {% endif %}
+            <button class="action primary" type="submit">Apply tags</button>
         </form>
         {% endif %}
 

@@ -298,6 +298,63 @@ class SuggestedTagsTest(QuickAddTestBase):
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
 
+    def test_apply_all_button_shows_once_more_than_one_tag_is_suggested(self):
+        self._login()
+        with self.app.app_context():
+            # "coffee shop" reads as both caffeine and, via the combo-venue
+            # exception, a real shop -- two suggestions from one save.
+            quick_saves.log_save(
+                get_db(), "https://www.google.com/maps/place/The+Coffee+Bookshop/",
+                list_hint="Coffee Spots",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertGreaterEqual(html.count('value="caffeine"') + html.count('value="shop"'), 2)
+        self.assertIn("data-check-all-tags", html)
+
+    def test_apply_all_button_is_absent_with_only_one_suggestion(self):
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            # A name with no keyword collisions at all, so
+            # outdoor_seating (not yet applied -- this bypasses the
+            # chat-add flow that would have applied it automatically)
+            # is the one and only suggestion.
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, note, outdoor_seating) "
+                "VALUES ('Zzqx Newplace', 'zzqx-newplace', 'gplace-solo', '', 1)"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'zzqx-newplace'"
+            ).fetchone()["id"]
+            conn.commit()
+            quick_saves.log_already_added(
+                conn, "https://www.google.com/maps/search/?api=1&query=Zzqx+Newplace",
+                place_id, "Zzqx Newplace",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn('value="outdoor-seating"', html)
+        self.assertNotIn("data-check-all-tags", html)
+
+    def test_apply_all_checks_every_box_in_its_own_form_only(self):
+        # This is a client-side (app.js) interaction with no server route
+        # of its own, so there's no request to make here -- confirming
+        # the markup (button + checkboxes scoped inside the same <form>)
+        # is what the JS's form.closest() scoping depends on.
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(), "https://www.google.com/maps/place/The+Coffee+Bookshop/",
+                list_hint="Coffee Spots",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        form_start = html.index("quick-save-add-form")
+        button_pos = html.index("data-check-all-tags")
+        form_end = html.index("</form>", form_start)
+        self.assertTrue(form_start < button_pos < form_end)
+
 
 class AlreadyAddedReminderTest(QuickAddTestBase):
 

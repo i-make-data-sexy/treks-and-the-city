@@ -163,8 +163,9 @@
                 </div>
 
                 <div class="manage-submenu" id="manage-submenu-metadata" data-manage-submenu hidden>
-                    <button type="button" class="manage-submenu-back" data-manage-submenu-back>
-                        <span aria-hidden="true">&lsaquo;</span> Update metadata
+                    <button type="button" class="manage-submenu-back" data-manage-submenu-back
+                            aria-label="Back to Manage">
+                        <span aria-hidden="true">&lsaquo;</span>
                     </button>
                     <a href="{{ url_for('tagging.list_picker') }}"
                        class="{{ 'is-active' if request.endpoint in ('tagging.list_picker', 'tagging.edit_list') else '' }}">
@@ -180,8 +181,9 @@
                 </div>
 
                 <div class="manage-submenu" id="manage-submenu-listings" data-manage-submenu hidden>
-                    <button type="button" class="manage-submenu-back" data-manage-submenu-back>
-                        <span aria-hidden="true">&lsaquo;</span> Manage listings
+                    <button type="button" class="manage-submenu-back" data-manage-submenu-back
+                            aria-label="Back to Manage">
+                        <span aria-hidden="true">&lsaquo;</span>
                     </button>
                     <a href="{{ url_for('tagging.review') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
@@ -210,8 +212,9 @@
                 </div>
 
                 <div class="manage-submenu" id="manage-submenu-chat" data-manage-submenu hidden>
-                    <button type="button" class="manage-submenu-back" data-manage-submenu-back>
-                        <span aria-hidden="true">&lsaquo;</span> Chat
+                    <button type="button" class="manage-submenu-back" data-manage-submenu-back
+                            aria-label="Back to Manage">
+                        <span aria-hidden="true">&lsaquo;</span>
                     </button>
                     <a href="{{ url_for('chat.usage') }}"
                        class="{{ 'is-active' if request.endpoint == 'chat.usage' else '' }}">

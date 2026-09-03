@@ -4513,17 +4513,21 @@ body { padding-bottom: 48px; }
     padding: 6px;
 }
 
-/* The row that opens a flyout, at the top of it, so the group name
-   travels with its submenu and there's always a way back that doesn't
-   depend on there being room to see .manage-panel's own trigger row
-   underneath (the mobile "over" case covers it entirely). Bottom-
-   bordered and muted rather than styled like the links below it, so it
-   doesn't read as one more destination in the list. */
+/* A bare chevron, not the group name -- repeating "Update metadata" as
+   a heading right on top of the trigger that already reads "Update
+   metadata" (visible right beside it whenever there's room) was pure
+   duplication. The button still spans the full row (see the shared
+   width: 100% below) so the tap target stays generous despite the
+   glyph being the only content, and aria-label carries the name for
+   anyone not reading it visually. Always present regardless of
+   whether .manage-panel is visible beside it, since the mobile "over"
+   case covers it entirely and this is the only way back there.
+   Bottom-bordered and muted rather than styled like the links below
+   it, so it doesn't read as one more destination in the list. */
 .manage-submenu-back {
     margin-bottom: 4px;
     padding-bottom: 10px !important;
     border-bottom: 1px solid var(--color-border) !important;
-    font-weight: var(--font-weight-bold);
     color: var(--color-text-muted) !important;
 }
 

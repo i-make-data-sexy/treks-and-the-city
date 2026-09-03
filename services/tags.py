@@ -448,14 +448,24 @@ def list_tag_state(conn, list_id):
 # confirmed_tags's source="google"). Google's own confirmed answers are
 # real facts, not a guess, so they never need a click to confirm -- but
 # they also do not substitute for the one thing that does: a keyword tag
-# a person has actually looked at and applied. Shared here so the
-# tagging dashboard's queue, its own progress bar, and the daily review
-# count (services/daily_review.py) can never drift out of sync with
-# each other the way two hand-written queries did for review_count and
-# the review screen.
+# a person has actually looked at and applied.
 NEEDS_TAG_REVIEW_CLAUSE = (
     "NOT EXISTS (SELECT 1 FROM place_tags pt"
     "             WHERE pt.place_id = p.id AND pt.source != 'google')"
+)
+
+# The full "still needs a keyword-tag pass" scope: NEEDS_TAG_REVIEW_CLAUSE
+# on its own, plus never a place you removed, plus only a place that
+# actually sits on a list you kept. Shared here as one fragment (not
+# three call sites each writing their own copy) so the dashboard's
+# queue, its progress bar, the Manage-menu badge / daily review count
+# (services/daily_review.py), and next_needing_tag() below can never
+# drift out of sync with each other the way two hand-written queries
+# once did for review_count and the review screen.
+NEEDS_TAG_REVIEW_SCOPE = (
+    NEEDS_TAG_REVIEW_CLAUSE + " AND p.excluded = 0"
+    " AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+    "              WHERE pl.place_id = p.id AND l.archived = 0)"
 )
 
 
@@ -464,7 +474,7 @@ def needs_tag_review_count(conn):
     Counts places still waiting on a keyword-tag pass.
 
     The badge/modal and the dashboard's own queue must agree, so both
-    read NEEDS_TAG_REVIEW_CLAUSE rather than each writing their own copy
+    read NEEDS_TAG_REVIEW_SCOPE rather than each writing their own copy
     of the same condition.
 
     Args:
@@ -475,14 +485,57 @@ def needs_tag_review_count(conn):
             what Google already confirmed on its own
     """
     return conn.execute(
-        f"""
-        SELECT COUNT(*) FROM places p
-         WHERE {NEEDS_TAG_REVIEW_CLAUSE}
-           AND p.excluded = 0
-           AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
-                        WHERE pl.place_id = p.id AND l.archived = 0)
-        """
+        f"SELECT COUNT(*) FROM places p WHERE {NEEDS_TAG_REVIEW_SCOPE}"
     ).fetchone()[0]
+
+
+def next_needing_tag(conn, after_name=None, after_id=0):
+    """
+    The next place still needing a keyword-tag pass, in the exact
+    alphabetical order the /tags/ dashboard's own queue uses.
+
+    Powers the tagging screen's Commit button (Annie's call, 2026-09-04:
+    finishing one place should hand you straight to the next one, no
+    detour back through the dashboard). Ties on name are broken by id
+    so two places sharing a name -- a chain's two locations, say -- are
+    still ordered consistently rather than one silently shadowing the
+    other.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        after_name (str): Only return a place sorting after this name;
+            None (the default) returns the very first one in the queue,
+            the same place "Start tagging" jumps to
+        after_id (int): The id to break a name tie against; ignored
+            when after_name is None
+
+    Returns:
+        dict: {"id": int, "slug": str, "name": str}, or None when
+            nothing is left in the queue
+    """
+    if after_name is None:
+        row = conn.execute(
+            f"""
+            SELECT id, slug, name FROM places p
+             WHERE {NEEDS_TAG_REVIEW_SCOPE}
+             ORDER BY p.name COLLATE NOCASE, p.id
+             LIMIT 1
+            """
+        ).fetchone()
+    else:
+        row = conn.execute(
+            f"""
+            SELECT id, slug, name FROM places p
+             WHERE {NEEDS_TAG_REVIEW_SCOPE}
+               AND (p.name COLLATE NOCASE > ?
+                    OR (p.name COLLATE NOCASE = ? AND p.id > ?))
+             ORDER BY p.name COLLATE NOCASE, p.id
+             LIMIT 1
+            """,
+            (after_name, after_name, after_id),
+        ).fetchone()
+
+    return dict(row) if row else None
 
 
 def tagging_progress(conn):

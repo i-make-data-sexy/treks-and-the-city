@@ -96,12 +96,8 @@ def dashboard():
                       FROM place_lists pl JOIN lists l ON l.id = pl.list_id
                      WHERE pl.place_id = p.id AND l.archived = 0) AS list_names
               FROM places p
-             WHERE {tags.NEEDS_TAG_REVIEW_CLAUSE}
-               AND p.excluded = 0
-               AND EXISTS (SELECT 1 FROM place_lists pl
-                             JOIN lists l ON l.id = pl.list_id
-                            WHERE pl.place_id = p.id AND l.archived = 0)
-             ORDER BY p.name COLLATE NOCASE
+             WHERE {tags.NEEDS_TAG_REVIEW_SCOPE}
+             ORDER BY p.name COLLATE NOCASE, p.id
              LIMIT 60
             """
         )
@@ -204,9 +200,21 @@ def tag_place(slug):
         )
     ]
 
+    # Where the Commit button at the bottom sends you -- the next place
+    # still needing a keyword-tag pass, in the exact order the /tags/
+    # queue itself uses, computed once at render time the same way the
+    # back link above already is. Nothing left in the queue lands you
+    # back on the dashboard instead of a dead link.
+    next_place = tags.next_needing_tag(conn, after_name=place["name"], after_id=place_id)
+    next_url = (
+        url_for("tagging.tag_place", slug=next_place["slug"]) if next_place
+        else url_for("tagging.dashboard")
+    )
+
     return render_template(
         "main/tag_place.html",
         place=place,
+        next_url=next_url,
         groups=tags.grouped_tags(conn, place_id),
         suggestions=suggest.suggest_for_place(conn, place),
         applied=tags.tags_for_place(conn, place_id),

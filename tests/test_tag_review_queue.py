@@ -39,7 +39,12 @@ class TestingConfig(Config):
     )
 
 
-class TagReviewQueueTest(unittest.TestCase):
+class TagReviewQueueTestBase(unittest.TestCase):
+    """
+    Shared setup only -- no test_* methods here, so the two other test
+    classes below that build on this one don't also re-run every test
+    in TagReviewQueueTest a second time under their own name.
+    """
 
     def setUp(self):
         fd, path = tempfile.mkstemp(suffix=".db")
@@ -95,6 +100,9 @@ class TagReviewQueueTest(unittest.TestCase):
                 )
             conn.commit()
         return place_id
+
+
+class TagReviewQueueTest(TagReviewQueueTestBase):
 
     def test_a_completely_untagged_place_counts(self):
         self._seed_place("Bare Cafe")
@@ -173,6 +181,92 @@ class TagReviewQueueTest(unittest.TestCase):
 
         html = self.client.get("/tags/").get_data(as_text=True)
         self.assertIn('href="/listing/google-only-cafe/edit"', html)
+
+
+class NextNeedingTagTest(TagReviewQueueTestBase):
+    """
+    tags.next_needing_tag() -- the tagging screen's Commit button target,
+    walking the exact same queue order the dashboard itself lists in.
+    """
+
+    def test_with_no_after_name_returns_the_first_in_the_queue(self):
+        self._seed_place("Bare Zebra Cafe")
+        self._seed_place("Bare Apple Cafe")
+
+        with self.app.app_context():
+            first = tags.next_needing_tag(get_db())
+
+        self.assertEqual(first["name"], "Bare Apple Cafe")
+
+    def test_returns_the_next_place_alphabetically_after_the_given_one(self):
+        apple_id = self._seed_place("Bare Apple Cafe")
+        self._seed_place("Bare Middle Cafe")
+        self._seed_place("Bare Zebra Cafe")
+
+        with self.app.app_context():
+            nxt = tags.next_needing_tag(get_db(), after_name="Bare Apple Cafe", after_id=apple_id)
+
+        self.assertEqual(nxt["name"], "Bare Middle Cafe")
+
+    def test_a_place_already_reviewed_is_skipped(self):
+        apple_id = self._seed_place("Bare Apple Cafe")
+        self._seed_place("Bare Middle Cafe", source="manual")
+        self._seed_place("Bare Zebra Cafe")
+
+        with self.app.app_context():
+            nxt = tags.next_needing_tag(get_db(), after_name="Bare Apple Cafe", after_id=apple_id)
+
+        self.assertEqual(nxt["name"], "Bare Zebra Cafe")
+
+    def test_returns_none_when_nothing_is_left(self):
+        only_id = self._seed_place("Only Cafe")
+
+        with self.app.app_context():
+            nxt = tags.next_needing_tag(get_db(), after_name="Only Cafe", after_id=only_id)
+
+        self.assertIsNone(nxt)
+
+    def test_a_name_tie_is_broken_by_id(self):
+        # Two places can share a name (a chain's two locations); ordering
+        # has to stay well-defined rather than one silently shadowing
+        # the other or getting skipped.
+        first_id = self._seed_place("Twin Cafe")
+        with self.app.app_context():
+            conn = get_db()
+            second_id = conn.execute(
+                "INSERT INTO places (name, slug) VALUES ('Twin Cafe', 'twin-cafe-2')"
+            ).lastrowid
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (second_id, self.list_id),
+            )
+            conn.commit()
+
+            nxt = tags.next_needing_tag(get_db(), after_name="Twin Cafe", after_id=first_id)
+
+        self.assertEqual(nxt["id"], second_id)
+
+
+class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
+    """
+    The "Commit & next" button on the per-place tag editor.
+    """
+
+    def test_commit_button_links_to_the_next_place_in_the_queue(self):
+        self._seed_place("Bare Apple Cafe")
+        self._seed_place("Bare Zebra Cafe")
+        self._login()
+
+        html = self.client.get("/listing/bare-apple-cafe/edit").get_data(as_text=True)
+        self.assertIn("Commit", html)
+        self.assertIn('href="/listing/bare-zebra-cafe/edit"', html)
+
+    def test_commit_button_falls_back_to_the_dashboard_when_the_queue_ends(self):
+        self._seed_place("Only Cafe")
+        self._login()
+
+        html = self.client.get("/listing/only-cafe/edit").get_data(as_text=True)
+        self.assertIn('href="/tags/"', html)
 
 
 if __name__ == "__main__":

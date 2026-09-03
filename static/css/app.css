@@ -4446,16 +4446,23 @@ body { padding-bottom: 48px; }
 
    The routes that maintain the library, behind one item, so Search and
    Map stay first. Its badge sums the children's, so work waiting inside
-   is visible without opening it. Grouped under .manage-group headers
-   (Update metadata / Manage listings / Chat, 2026-09-03) since a flat
-   list of seven links had started to run together.
+   is visible without opening it. Three groups (Update metadata / Manage
+   listings / Chat, 2026-09-03) since a flat list of seven links had
+   started to run together -- each is a .manage-group-trigger row in
+   .manage-panel that opens its own .manage-submenu flyout, rather than
+   an always-visible header, per Annie's preference for real submenus
+   over an in-panel accordion.
 
    .topnav scrolls horizontally on narrow screens (overflow-x: auto), which
    also computes its overflow-y to auto and clips anything that pokes out
    of its box. An absolutely-positioned .manage-panel got clipped there, so
    it opened but was invisible. Fixed positioning, set by JS from the
    summary's own position (same trick as .tip above), escapes that clip
-   the way .tip escapes its containers.
+   the way .tip escapes its containers. .manage-submenu is positioned the
+   same way, from its trigger's position -- see the Manage submenu
+   section in app.js for how it picks beside-right / beside-left / over,
+   the last one being the mobile fallback where there's no room to
+   either side of .manage-panel.
    ======================================================================== */
 
 .nav-manage { position: relative; flex: 0 0 auto; }
@@ -4486,29 +4493,50 @@ body { padding-bottom: 48px; }
     padding: 6px;
 }
 
-/* Same small uppercase treatment as .dropdown-group's filter-pane
-   headers, but with the links' own 12px horizontal padding so the
-   label lines up with the text below it rather than sitting flush
-   against the panel's 6px edge. first-child drops the top gap the
-   very first group would otherwise carry on top of the panel's own
-   padding, which read as an oversized gap under the summary. */
-.manage-group {
-    margin: 0;
-    padding: 10px 12px 4px;
-    font-size: 11px;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
+/* The flyout itself -- same chrome as .manage-panel (it reads as a
+   second instance of the same menu, not a different kind of surface),
+   a step above it in z-index so the mobile "no room beside" fallback
+   (app.js positions it directly over .manage-panel there) reads as
+   covering the group list rather than fighting it for a top layer. */
+.manage-submenu {
+    position: fixed;
+    z-index: 61;
+    /* Matches .manage-panel's own width formula exactly -- when app.js
+       falls back to placing this directly over the panel (no room to
+       either side), a mismatched width would leave a sliver of the
+       panel showing past one edge. */
+    width: min(320px, calc(100vw - 32px));
+    background: var(--color-surface);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 6px;
 }
 
-.manage-group:first-child { padding-top: 4px; }
+/* The row that opens a flyout, at the top of it, so the group name
+   travels with its submenu and there's always a way back that doesn't
+   depend on there being room to see .manage-panel's own trigger row
+   underneath (the mobile "over" case covers it entirely). Bottom-
+   bordered and muted rather than styled like the links below it, so it
+   doesn't read as one more destination in the list. */
+.manage-submenu-back {
+    margin-bottom: 4px;
+    padding-bottom: 10px !important;
+    border-bottom: 1px solid var(--color-border) !important;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-muted) !important;
+}
+
+.manage-submenu-back span { font-size: 17px; }
 
 /* The log out row is a <button> in a <form> (logging out is a POST, not
    navigation), not an <a> -- grouped into the same rule as the links
-   above rather than a lookalike rule of its own, so the two can never
-   drift apart and it reads as one more row in the menu. */
+   and group triggers above rather than a lookalike rule of its own, so
+   they can never drift apart and it reads as one more row in the menu. */
 .manage-panel a,
-.manage-panel button {
+.manage-panel button,
+.manage-submenu a,
+.manage-submenu button {
     display: flex;
     align-items: center;
     width: 100%;
@@ -4530,14 +4558,29 @@ body { padding-bottom: 48px; }
 .manage-panel a:hover,
 .manage-panel a:focus-visible,
 .manage-panel button:hover,
-.manage-panel button:focus-visible {
+.manage-panel button:focus-visible,
+.manage-submenu a:hover,
+.manage-submenu a:focus-visible,
+.manage-submenu button:hover,
+.manage-submenu button:focus-visible {
     background: var(--color-surface-sunken);
     color: var(--color-brick);
 }
 
-.manage-panel a.is-active {
+.manage-panel a.is-active,
+.manage-submenu a.is-active {
     background: rgba(193, 68, 14, 0.08);
     color: var(--color-brick);
+}
+
+.manage-group-label { flex: 1; min-width: 0; }
+
+/* Muted so the eye lands on the label and the badge, the same way a
+   disclosure caret usually reads as chrome rather than content. */
+.manage-group-arrow {
+    font-size: 20px;
+    line-height: 1;
+    color: var(--color-text-muted);
 }
 
 .manage-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
@@ -4549,7 +4592,9 @@ body { padding-bottom: 48px; }
 }
 
 .manage-panel a:hover .manage-text small,
-.manage-panel button:hover .manage-text small {
+.manage-panel button:hover .manage-text small,
+.manage-submenu a:hover .manage-text small,
+.manage-submenu button:hover .manage-text small {
     color: var(--color-text-muted);
 }
 

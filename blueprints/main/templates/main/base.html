@@ -112,8 +112,61 @@
                     {% endif %}
                 </summary>
 
+                {% set metadata_badge = tag_review_count %}
+                {% set listings_badge = review_count + closed_count + no_pin_count + quick_save_count %}
                 <div class="manage-panel">
-                    <p class="manage-group">Update metadata</p>
+                    {# Each group is a trigger row plus its own fixed-
+                       position flyout (.manage-submenu, positioned by
+                       app.js beside the panel, or over it when there's
+                       no room -- see the Manage submenu section there).
+                       The badge on a trigger sums its own submenu's
+                       badges, same relationship manage_badge_total has
+                       to these three. #}
+                    <button type="button" class="manage-group-trigger"
+                            data-manage-submenu-trigger aria-haspopup="true"
+                            aria-expanded="false" aria-controls="manage-submenu-metadata">
+                        <span class="manage-group-label">Update metadata</span>
+                        {% if metadata_badge %}<span class="nav-badge">{{ metadata_badge|commas }}</span>{% endif %}
+                        <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
+                    </button>
+                    <button type="button" class="manage-group-trigger"
+                            data-manage-submenu-trigger aria-haspopup="true"
+                            aria-expanded="false" aria-controls="manage-submenu-listings">
+                        <span class="manage-group-label">Manage listings</span>
+                        {% if listings_badge %}<span class="nav-badge">{{ listings_badge|commas }}</span>{% endif %}
+                        <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
+                    </button>
+                    <button type="button" class="manage-group-trigger"
+                            data-manage-submenu-trigger aria-haspopup="true"
+                            aria-expanded="false" aria-controls="manage-submenu-chat">
+                        <span class="manage-group-label">Chat</span>
+                        <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
+                    </button>
+
+                    {# Import (main.import_screen) is deliberately not
+                       listed here -- reorganized 2026-09-03 into named
+                       groups (then into submenus), and Import didn't fit
+                       one. Still reachable at /import/ by direct URL, and
+                       manage_here above still covers it so "Manage" reads
+                       as active there. #}
+
+                    {# POST-only so a stray link or a browser prefetch can
+                       never end the session on its own -- otherwise this
+                       row is styled and laid out exactly like the links
+                       above it (see .manage-panel a, .manage-panel
+                       button in app.css). #}
+                    <form method="post" action="{{ url_for('auth.logout') }}">
+                        <button type="submit">
+                            <span class="manage-text">Log out
+                                <small>End this session</small></span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="manage-submenu" id="manage-submenu-metadata" data-manage-submenu hidden>
+                    <button type="button" class="manage-submenu-back" data-manage-submenu-back>
+                        <span aria-hidden="true">&lsaquo;</span> Update metadata
+                    </button>
                     <a href="{{ url_for('tagging.list_picker') }}"
                        class="{{ 'is-active' if request.endpoint in ('tagging.list_picker', 'tagging.edit_list') else '' }}">
                         <span class="manage-text">Manage lists
@@ -125,8 +178,12 @@
                             <small>Your vocabulary, and what still needs tagging</small></span>
                         {% if tag_review_count %}<span class="nav-badge">{{ tag_review_count|commas }}</span>{% endif %}
                     </a>
+                </div>
 
-                    <p class="manage-group">Manage listings</p>
+                <div class="manage-submenu" id="manage-submenu-listings" data-manage-submenu hidden>
+                    <button type="button" class="manage-submenu-back" data-manage-submenu-back>
+                        <span aria-hidden="true">&lsaquo;</span> Manage listings
+                    </button>
                     <a href="{{ url_for('tagging.review') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
                         <span class="manage-text">Review matches
@@ -151,31 +208,17 @@
                             <small>Paste a Google Maps link, file it later</small></span>
                         {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
                     </a>
+                </div>
 
-                    <p class="manage-group">Chat</p>
+                <div class="manage-submenu" id="manage-submenu-chat" data-manage-submenu hidden>
+                    <button type="button" class="manage-submenu-back" data-manage-submenu-back>
+                        <span aria-hidden="true">&lsaquo;</span> Chat
+                    </button>
                     <a href="{{ url_for('chat.usage') }}"
                        class="{{ 'is-active' if request.endpoint == 'chat.usage' else '' }}">
                         <span class="manage-text">Review usage
                             <small>What Ask has cost, and this month's budget</small></span>
                     </a>
-
-                    {# Import (main.import_screen) is deliberately not
-                       listed here -- reorganized 2026-09-03 into named
-                       groups, and Import didn't fit one. Still reachable
-                       at /import/ by direct URL, and manage_here above
-                       still covers it so "Manage" reads as active there. #}
-
-                    {# POST-only so a stray link or a browser prefetch can
-                       never end the session on its own -- otherwise this
-                       row is styled and laid out exactly like the links
-                       above it (see .manage-panel a, .manage-panel
-                       button in app.css). #}
-                    <form method="post" action="{{ url_for('auth.logout') }}">
-                        <button type="submit">
-                            <span class="manage-text">Log out
-                                <small>End this session</small></span>
-                        </button>
-                    </form>
                 </div>
             </details>
         </nav>

@@ -4330,12 +4330,17 @@ function setupWheelZoom(map) {
     menu.addEventListener("toggle", function () {
         if (menu.open) {
             positionPanel();
+        } else {
+            closeSubmenu();
         }
     });
 
     window.addEventListener("resize", function () {
         if (menu.open) {
             positionPanel();
+            if (openTrigger) {
+                positionSubmenu(openTrigger);
+            }
         }
     });
 
@@ -4353,9 +4358,123 @@ function setupWheelZoom(map) {
 
     document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && menu.open) {
-            menu.open = false;
+            // One Escape backs out of an open submenu first, matching the
+            // back button; a second closes the whole menu, same as it
+            // always has -- rather than both collapsing in one keypress.
+            if (openTrigger) {
+                closeSubmenu();
+            } else {
+                menu.open = false;
+            }
         }
     });
+
+    /* ------------------------------------------------------------------
+       Submenus (Update metadata / Manage listings / Chat)
+
+       Each trigger opens its own .manage-submenu, a second fixed-
+       position flyout -- .manage-panel stays put and visible underneath
+       it. positionSubmenu tries beside the panel first (right, then
+       left), and only falls back to covering the panel directly when
+       neither side has room, which in practice is every phone-width
+       viewport: .manage-panel already claims nearly the full width
+       there (min(320px, 100vw - 32px)), so there is no room to either
+       side of it at all.
+       ------------------------------------------------------------------ */
+
+    var triggers = menu.querySelectorAll("[data-manage-submenu-trigger]");
+    var openTrigger = null;
+
+    function submenuFor(trigger) {
+        var id = trigger.getAttribute("aria-controls");
+        return id ? document.getElementById(id) : null;
+    }
+
+    function positionSubmenu(trigger) {
+        var submenu = submenuFor(trigger);
+        if (!submenu) {
+            return;
+        }
+
+        var triggerRect = trigger.getBoundingClientRect();
+        var panelRect = panel.getBoundingClientRect();
+        var submenuRect = submenu.getBoundingClientRect();
+        var gap = 6;
+
+        var left, top, isOver;
+        if (panelRect.right + gap + submenuRect.width <= window.innerWidth - margin) {
+            // Room to the right -- the natural cascading direction.
+            left = panelRect.right + gap;
+            isOver = false;
+        } else if (panelRect.left - gap - submenuRect.width >= margin) {
+            // No room on the right (menu opened near the right edge) --
+            // cascade left instead.
+            left = panelRect.left - gap - submenuRect.width;
+            isOver = false;
+        } else {
+            // Neither side has room (narrow viewport, where .manage-panel
+            // already claims nearly the full width) -- cover the panel
+            // in place rather than spilling off-screen.
+            left = panelRect.left;
+            isOver = true;
+        }
+
+        // Beside the panel, top-align with the row that opened it, the
+        // usual cascading-menu feel, clamped so a submenu near the
+        // bottom of the screen doesn't run off it. Covering the panel,
+        // match its top exactly so the overlay lines up edge to edge.
+        top = isOver
+            ? panelRect.top
+            : Math.min(triggerRect.top, window.innerHeight - submenuRect.height - margin);
+
+        submenu.style.left = left + "px";
+        submenu.style.top = Math.max(margin, top) + "px";
+    }
+
+    function closeSubmenu() {
+        if (!openTrigger) {
+            return;
+        }
+
+        var submenu = submenuFor(openTrigger);
+        if (submenu) {
+            submenu.hidden = true;
+        }
+        openTrigger.setAttribute("aria-expanded", "false");
+        openTrigger = null;
+    }
+
+    function openSubmenu(trigger) {
+        if (trigger === openTrigger) {
+            closeSubmenu();
+            return;
+        }
+
+        closeSubmenu();
+
+        var submenu = submenuFor(trigger);
+        if (!submenu) {
+            return;
+        }
+
+        submenu.hidden = false;
+        trigger.setAttribute("aria-expanded", "true");
+        openTrigger = trigger;
+        positionSubmenu(trigger);
+    }
+
+    Array.prototype.forEach.call(triggers, function (trigger) {
+        trigger.addEventListener("click", function () {
+            openSubmenu(trigger);
+        });
+    });
+
+    Array.prototype.forEach.call(
+        menu.querySelectorAll("[data-manage-submenu-back]"),
+        function (backButton) {
+            backButton.addEventListener("click", closeSubmenu);
+        }
+    );
 }());
 
 

@@ -214,9 +214,11 @@ def api_add():
     note does -- this is a quick first pass, not a replacement for the
     tagging screen's per-place editor. Every place in the batch also
     picks up whatever tags Google itself has already confirmed (see
-    suggest.apply_google_confirmed_tags) -- those are real answers, not
-    a keyword guess, so they skip the usual "click to confirm" step. A
-    keyword-guessed tag is the only kind still left for the tagging
+    suggest.apply_google_confirmed_tags, called for the "new" branch as
+    a side effect of resolver.save_place_details, and directly here for
+    "saved") -- those are real answers, not a keyword guess, so they
+    skip the usual "click to confirm" step. A keyword-guessed tag is the
+    only kind still left for the tagging
     screen to offer as a suggestion.
 
     Returns:
@@ -357,12 +359,11 @@ def api_add():
                 tags.apply_tag(conn, new_local_id, slug)
 
             # Google-confirmed facts (outdoor seating, wheelchair access,
-            # and the rest of google_tag_overrides()) become real tags
-            # right away rather than waiting as suggested chips on the
-            # tagging screen -- there's a human in the loop for the tags
-            # picked above, but these are Google's own structured answer,
-            # not a guess, so there's nothing to confirm.
-            suggest.apply_google_confirmed_tags(conn, new_local_id, details)
+            # and the rest of google_tag_overrides()) already became real
+            # tags as a side effect of save_place_details() above -- no
+            # separate call needed here now, since that is the one place
+            # every caller of it funnels through (see its own docstring,
+            # 2026-09-04).
 
             # The app now knows this place, but Google Maps itself doesn't
             # yet -- queue a Quick Add reminder so that manual step isn't

@@ -575,7 +575,8 @@ PLACE_DETAIL_FIELDS = (
 
 def save_place_details(conn, place_id, result):
     """
-    Writes a fetch_place_details() (or lookup()) result onto a place.
+    Writes a fetch_place_details() (or lookup()) result onto a place,
+    and applies whatever it directly confirms as a real tag.
 
     Every field in PLACE_DETAIL_FIELDS is COALESCEd, so a value already on
     file -- from an earlier, narrower backfill, or typed in by hand -- is
@@ -589,6 +590,18 @@ def save_place_details(conn, place_id, result):
     know is a real answer, not a reason to ask again, so it is left null
     rather than retried forever.
 
+    2026-09-04: Annie's call -- anything Google itself confirms (outdoor
+    seating, wheelchair access, and the rest of suggest.
+    google_tag_overrides()) is never a suggestion, it is a fact, so it
+    gets applied the moment it lands here rather than waiting to be
+    shown as a chip on the tagging screen. This is the one place every
+    caller of this function funnels through (the chatbot's immediate
+    add, and resolver.backfill_place_details()'s bulk catch-up alike),
+    so putting the auto-apply here rather than in each caller is what
+    guarantees it can never be missed by a caller that forgot to ask
+    for it -- see scripts/backfill_google_confirmed_tags.py for the
+    one-time catch-up on data saved before this existed here.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local place row id
@@ -597,6 +610,8 @@ def save_place_details(conn, place_id, result):
     Returns:
         None
     """
+    from services.suggest import apply_google_confirmed_tags
+
     assignments = ", ".join(
         f"{field} = COALESCE({field}, ?)" for field in PLACE_DETAIL_FIELDS
     )
@@ -614,6 +629,13 @@ def save_place_details(conn, place_id, result):
         """,
         (*params, result.get("business_status"), place_id),
     )
+
+    # Reads straight from `result`, not a re-fetched row -- correct here
+    # because this only ever runs on a place's first Place Details save
+    # (backfill_place_details() gates on details_fetched_at IS NULL, and
+    # the chatbot's add flow only reaches this for a brand-new place),
+    # so what was just written above and what `result` says agree.
+    apply_google_confirmed_tags(conn, place_id, result)
 
 
 def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,

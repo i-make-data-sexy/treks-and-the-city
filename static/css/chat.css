@@ -79,6 +79,16 @@
     color: var(--color-brick);
 }
 
+/* No display: property here on purpose -- a <p> is block by default and
+   the browser's own [hidden] rule already beats a bare type selector,
+   so this hides correctly without needing the override .chat-tool-status
+   and .chat-select-all both need above. */
+.chat-searched-note {
+    margin: -6px 0 8px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
 .chat-tool-status {
     display: inline-flex;
     align-items: center;
@@ -87,6 +97,15 @@
     font-size: 13px;
     color: var(--color-text-muted);
     font-style: italic;
+}
+
+/* The class rule above sets display on its own, which otherwise beats
+   the browser's own [hidden] { display: none } default -- both are
+   one-class-equivalent specificity, and this stylesheet loads after the
+   UA one, so without this the pulsing dot never actually disappears
+   when JS sets el.hidden = true. */
+.chat-tool-status[hidden] {
+    display: none;
 }
 
 .chat-tool-status::before {
@@ -122,6 +141,12 @@
     font-weight: var(--font-weight-bolder);
     color: var(--color-text-muted);
     cursor: pointer;
+}
+
+/* Same [hidden]-losing-to-display fight as .chat-tool-status above --
+   syncSelectAll() hides this once nothing in the batch is selectable. */
+.chat-select-all[hidden] {
+    display: none;
 }
 
 .chat-select-all input[type="checkbox"] {

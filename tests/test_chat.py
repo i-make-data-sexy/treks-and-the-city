@@ -328,16 +328,25 @@ class FakeStream:
 
 
 class FakeMessages:
-    def __init__(self, response):
-        self._response = response
+    """
+    Hands back one FakeResponse per call to .stream(), in order -- a
+    single response works for a one-turn test; a list lets a test drive
+    a multi-iteration tool loop (e.g. a search call, then present_results).
+    """
+
+    def __init__(self, responses):
+        self._responses = responses if isinstance(responses, list) else [responses]
+        self._calls = 0
 
     def stream(self, **kwargs):
-        return FakeStream(self._response)
+        response = self._responses[min(self._calls, len(self._responses) - 1)]
+        self._calls += 1
+        return FakeStream(response)
 
 
 class FakeAnthropicClient:
-    def __init__(self, response, **kwargs):
-        self.messages = FakeMessages(response)
+    def __init__(self, responses, **kwargs):
+        self.messages = FakeMessages(responses)
 
 
 class ChatTurnTest(ChatTestBase):
@@ -385,6 +394,47 @@ class ChatTurnTest(ChatTestBase):
             ).fetchone()
             self.assertEqual(row["input_tokens"], 200)
             self.assertGreater(row["cost_cents"], 0)
+
+    def test_done_event_reports_which_search_tools_actually_ran(self):
+        # The point of tools_used: the UI shows a "Searched X and Y" line
+        # from this rather than leaving the person to infer it from the
+        # result badges -- see chat.js's finish().
+        usage = SimpleNamespace(input_tokens=100, output_tokens=40,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        search_turn = FakeResponse(
+            content=[FakeToolUseBlock("tool_1", "search_saved_places", {"dish": "birria"})],
+            stop_reason="tool_use",
+            usage=usage,
+        )
+        present_turn = FakeResponse(
+            content=[FakeToolUseBlock(
+                "tool_2", "present_results",
+                {"summary": "Found it.", "results": []},
+            )],
+            stop_reason="tool_use",
+            usage=usage,
+        )
+
+        with self.app.app_context():
+            conn = get_db()
+            row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "birria tacos")
+
+            original_client_cls = chatbot.anthropic.Anthropic
+            chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(
+                [search_turn, present_turn]
+            )
+            try:
+                events = list(chatbot.run_chat_turn(
+                    conn, "birria tacos", [], "saved",
+                    {"anthropic_key": "test", "google_maps_key": "test"},
+                    row_id,
+                ))
+            finally:
+                chatbot.anthropic.Anthropic = original_client_cls
+
+            done_events = [e for e in events if '"type": "done"' in e]
+            self.assertEqual(len(done_events), 1)
+            self.assertIn('"tools_used": ["search_saved_places"]', done_events[0])
 
 
 # ========================================================================

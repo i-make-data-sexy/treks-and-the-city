@@ -183,10 +183,19 @@ def build_system_prompt(conn, scope):
     )
 
     discovery_note = (
-        "Discovery is ON for this turn: call search_new_places whenever "
-        "search_saved_places comes back thin, empty, or the question is "
-        "clearly about finding somewhere new rather than looking something "
-        "up. Prefer real, currently-open places over guessing."
+        "Discovery is ON for this turn. The person explicitly asked to see "
+        "beyond their saved places, so that's a standing instruction for "
+        "this question, not a last resort to reach for only when "
+        "search_saved_places comes back empty. Call search_new_places on "
+        "every question here, in parallel with search_saved_places, UNLESS "
+        "the question is unambiguously and explicitly only about saved "
+        "data (e.g. 'in my NYC Tacos list', 'that I've already saved', "
+        "'on my map') -- in that narrow case, saved data is the actual "
+        "answer and reaching outside it would be wrong, not thorough. "
+        "When both tools return results, don't silently drop the new ones "
+        "just because saved already had enough -- blend them, and let each "
+        "result's own source (saved vs. new) speak for itself. Prefer "
+        "real, currently-open places over guessing."
         if scope == "all" else
         "Discovery is OFF for this turn: answer only from "
         "search_saved_places. If nothing matches, say so plainly rather "
@@ -261,6 +270,11 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
     session = requests.Session()
     places_lookups = 0
     final_usage = None
+    # Which search tools this turn actually called, surfaced in the done
+    # event so the UI can show what was searched rather than leaving the
+    # person to infer it from the result badges -- see the "searched"
+    # caption in chat.js.
+    tools_called = set()
 
     try:
         for iteration in range(MAX_ITERATIONS):
@@ -292,7 +306,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
                     b.text for b in response.content if getattr(b, "type", "") == "text"
                 )
                 cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups)
-                yield f"data: {json.dumps({'type': 'done', 'summary': text or 'I could not find an answer.', 'results': [], 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+                yield f"data: {json.dumps({'type': 'done', 'summary': text or 'I could not find an answer.', 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
                 return
 
             tool_use_blocks = [
@@ -304,7 +318,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
                 payload = present.input or {}
                 results = (payload.get("results") or [])[:MAX_RESULTS]
                 cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups)
-                yield f"data: {json.dumps({'type': 'done', 'summary': payload.get('summary', ''), 'results': results, 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+                yield f"data: {json.dumps({'type': 'done', 'summary': payload.get('summary', ''), 'results': results, 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
                 return
 
             # Run every other tool call this turn (parallel tool use is on
@@ -326,8 +340,10 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
                 yield f"data: {json.dumps({'type': 'tool_status', 'tool': block.name, 'status': 'start'})}\n\n"
 
                 if block.name == "search_saved_places":
+                    tools_called.add(block.name)
                     result = chat_tools.run_search_saved_places(conn, block.input or {})
                 elif block.name == "search_new_places":
+                    tools_called.add(block.name)
                     places_lookups += 1
                     result = chat_tools.run_search_new_places(
                         session, config["google_maps_key"], block.input or {},
@@ -356,7 +372,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
         # plainly rather than hanging.
         cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups,
                                   error="no present_results after max iterations")
-        yield f"data: {json.dumps({'type': 'done', 'summary': 'That took more searching than expected. Try asking again, maybe more specifically.', 'results': [], 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+        yield f"data: {json.dumps({'type': 'done', 'summary': 'That took more searching than expected. Try asking again, maybe more specifically.', 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
 
     except GeneratorExit:
         # The browser tab closed or navigated away. Exiting the `with

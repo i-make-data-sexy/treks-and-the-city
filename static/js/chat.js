@@ -89,7 +89,7 @@
         } else if (evt.type === "tool_status") {
             assistant.setToolStatus(evt.tool, evt.status);
         } else if (evt.type === "done") {
-            assistant.finish(evt.summary, evt.results || []);
+            assistant.finish(evt.summary, evt.results || [], evt.tools_used || []);
             history.push({ role: "user", content: getLastUserMessage() });
             history.push({ role: "assistant", content: evt.summary || "" });
         } else if (evt.type === "error") {
@@ -183,11 +183,20 @@
         var bubble = document.createElement("p");
         bubble.className = "chat-message-text";
 
+        // What actually got searched, spelled out rather than left for
+        // the result badges to imply -- flipping "All listings" on is a
+        // promise that Google gets checked too, so this is the one place
+        // to confirm that promise was kept for this specific question.
+        var searchedNote = document.createElement("p");
+        searchedNote.className = "chat-searched-note";
+        searchedNote.hidden = true;
+
         var resultsEl = document.createElement("div");
         resultsEl.className = "chat-results";
 
         wrap.appendChild(status);
         wrap.appendChild(bubble);
+        wrap.appendChild(searchedNote);
         wrap.appendChild(resultsEl);
         messagesEl.appendChild(wrap);
 
@@ -196,6 +205,11 @@
         var TOOL_LABELS = {
             search_saved_places: "Searching your saved places",
             search_new_places: "Searching Google for new places",
+        };
+
+        var SEARCHED_LABELS = {
+            search_saved_places: "your saved places",
+            search_new_places: "Google Maps",
         };
 
         return {
@@ -213,9 +227,18 @@
                 }
                 wrap.scrollIntoView({ behavior: "smooth", block: "end" });
             },
-            finish: function (summary, results) {
+            finish: function (summary, results, toolsUsed) {
                 status.hidden = true;
                 bubble.textContent = summary || "";
+
+                var labels = (toolsUsed || []).map(function (tool) {
+                    return SEARCHED_LABELS[tool];
+                }).filter(Boolean);
+                if (labels.length) {
+                    searchedNote.textContent = "Searched " + labels.join(" and ") + ".";
+                    searchedNote.hidden = false;
+                }
+
                 renderResults(resultsEl, results);
                 wrap.scrollIntoView({ behavior: "smooth", block: "end" });
             },

@@ -406,10 +406,15 @@ def register_static_versioning(app):
 
 def register_review_banner(app):
     """
-    Makes the count of places needing review available to every template.
+    Makes every Manage-menu badge count available to every template.
 
-    Kept as a context processor so the banner can appear wherever you
-    happen to be, rather than only on a screen you might not visit.
+    Kept as a context processor so a banner or badge can appear wherever
+    you happen to be, rather than only on a screen you might not visit.
+    Every value here is cheap enough to compute on every single request
+    (a handful of COUNT(*)-shaped queries, or -- for Seasonal -- a cache
+    read instead of the scan itself; see daily_review.cached_seasonal_
+    count()'s own docstring for why that one specifically cannot just
+    run live here).
 
     Args:
         app (Flask): The application instance
@@ -421,10 +426,10 @@ def register_review_banner(app):
     @app.context_processor
     def review_count():
         """
-        Counts flagged places for the banner.
+        Counts every Manage-menu bucket for its nav badge.
 
         Returns:
-            dict: A review_count value for the templates
+            dict: One *_count value per badge for the templates
         """
         from services.db import get_db
 
@@ -432,17 +437,24 @@ def register_review_banner(app):
             # One function answers both the badge and the page, so they
             # cannot drift apart the way two hand-written queries did
             from services.closures import closed_count
+            from services.daily_review import cached_seasonal_count
+            from services.mapview import no_pin_count
             from services.quick_saves import pending_count
             from services.resolver import review_count as count_reviews
+            from services.tags import needs_tag_review_count
 
             conn = get_db()
 
             return {"review_count": count_reviews(conn),
                     "closed_count": closed_count(conn),
-                    "quick_save_count": pending_count(conn)}
+                    "quick_save_count": pending_count(conn),
+                    "tag_review_count": needs_tag_review_count(conn),
+                    "no_pin_count": no_pin_count(conn),
+                    "seasonal_count": cached_seasonal_count(conn)}
         except Exception:
             # A banner is never worth breaking a page over
-            return {"review_count": 0, "closed_count": 0, "quick_save_count": 0}
+            return {"review_count": 0, "closed_count": 0, "quick_save_count": 0,
+                    "tag_review_count": 0, "no_pin_count": 0, "seasonal_count": 0}
 
 
 def register_daily_review(app):

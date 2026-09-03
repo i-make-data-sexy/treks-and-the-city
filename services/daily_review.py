@@ -21,10 +21,15 @@ should_show_today() said yes.
 
 from datetime import datetime, timezone
 
-# The one app_state row this module owns. A real key rather than a
-# dedicated table, since a second standalone flag later (if one ever
-# shows up) can share the same tiny table without its own migration.
+# The two app_state rows this module owns. A real key rather than a
+# dedicated table for each, since a second standalone flag later (if
+# one ever shows up) can share the same tiny table without its own
+# migration.
 SHOWN_KEY = "daily_review_shown_on"
+
+# The Seasonal nav badge's own cache -- see cached_seasonal_count() and
+# the caching note on undone_tasks() below for why this exists at all.
+SEASONAL_CACHE_KEY = "seasonal_count_cache"
 
 
 def _today():
@@ -85,6 +90,55 @@ def mark_shown_today(conn):
     conn.commit()
 
 
+def cached_seasonal_count(conn):
+    """
+    Reads the Seasonal nav badge's own cached count, without ever
+    running suggest.seasonal_candidates() itself.
+
+    That scan (suggest_for_place() over every saved place) is cheap
+    enough once a day but not on every request, which is what a nav
+    badge needs to be -- see the Manage panel in base.html, present on
+    every page. undone_tasks() below is the only thing that refreshes
+    this, once a day, as a side effect of the daily modal's own scan --
+    so the badge can be up to a day behind a place you just tagged
+    seasonal yourself, the same trade the modal itself already makes.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: The count as of the last daily review run, 0 before the
+            very first one has happened
+    """
+    row = conn.execute(
+        "SELECT value FROM app_state WHERE key = ?", (SEASONAL_CACHE_KEY,)
+    ).fetchone()
+
+    try:
+        return int(row["value"]) if row else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _cache_seasonal_count(conn, count):
+    """
+    Stamps the Seasonal nav badge's cache with a freshly computed count.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        count (int): The just-computed seasonal candidate count
+
+    Returns:
+        None
+    """
+    conn.execute(
+        "INSERT INTO app_state (key, value) VALUES (?, ?)"
+        " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (SEASONAL_CACHE_KEY, str(count)),
+    )
+    conn.commit()
+
+
 def undone_tasks(conn):
     """
     Builds the daily modal's checklist.
@@ -95,7 +149,10 @@ def undone_tasks(conn):
     screen yourself. Genuinely not cheap -- seasonal_candidates() scans
     every saved place -- so this only ever runs once a day, from the
     /api/daily-review/ route, never from a context processor that would
-    run it on every request.
+    run it on every request. That same seasonal count is cached here
+    (see _cache_seasonal_count()) so the Seasonal nav badge, which DOES
+    render on every request, can read a cheap number instead of paying
+    for the scan itself.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -109,6 +166,9 @@ def undone_tasks(conn):
 
     from services import closures, mapview, quick_saves, resolver, suggest, tags
 
+    seasonal_count = len(suggest.seasonal_candidates(conn))
+    _cache_seasonal_count(conn, seasonal_count)
+
     buckets = [
         ("Quick Add", quick_saves.pending_count(conn), "quick_add.quick_add",
          "Pasted links still waiting to be filed."),
@@ -120,7 +180,7 @@ def undone_tasks(conn):
          "Places Google now reports as closed."),
         ("No Pin", mapview.no_pin_count(conn), "tagging.no_pin_view",
          "Places with no confirmed location."),
-        ("Seasonal", len(suggest.seasonal_candidates(conn)), "tagging.seasonal_review",
+        ("Seasonal", seasonal_count, "tagging.seasonal_review",
          "Seasonal tag suggestions worth a second look."),
     ]
 

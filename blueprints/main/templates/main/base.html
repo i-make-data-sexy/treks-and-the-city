@@ -97,12 +97,18 @@
                 'tagging.seasonal_review', 'tagging.no_pin_view',
                 'main.import_screen', 'chat.usage', 'quick_add.quick_add') %}
 
+            {# One sum across every badge below, not just review/closed --
+               it grew to match once Tags/No Pin/Seasonal got their own
+               badges (2026-09-03), so this reads as "everything waiting
+               on you across Manage" rather than two buckets out of six. #}
+            {% set manage_badge_total = review_count + closed_count + quick_save_count
+                                       + tag_review_count + no_pin_count + seasonal_count %}
             <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
                      data-nav-manage>
                 <summary>
                     Manage
-                    {% if review_count or closed_count %}
-                    <span class="nav-badge">{{ review_count + closed_count }}</span>
+                    {% if manage_badge_total %}
+                    <span class="nav-badge">{{ manage_badge_total }}</span>
                     {% endif %}
                 </summary>
 
@@ -116,6 +122,7 @@
                        class="{{ 'is-active' if request.endpoint in ('tagging.dashboard', 'tagging.tag_place') else '' }}">
                         <span class="manage-text">Tags
                             <small>Your vocabulary, and bulk tagging</small></span>
+                        {% if tag_review_count %}<span class="nav-badge">{{ tag_review_count }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.review') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
@@ -133,11 +140,17 @@
                        class="{{ 'is-active' if request.endpoint == 'tagging.seasonal_review' else '' }}">
                         <span class="manage-text">Seasonal
                             <small>Suggestions worth a second look</small></span>
+                        {# Cached, up to a day behind -- see
+                           daily_review.cached_seasonal_count()'s own
+                           docstring for why this one badge can't just
+                           run live like the others. #}
+                        {% if seasonal_count %}<span class="nav-badge">{{ seasonal_count }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.no_pin_view') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.no_pin_view' else '' }}">
                         <span class="manage-text">No Pin
                             <small>Places with no confirmed location</small></span>
+                        {% if no_pin_count %}<span class="nav-badge">{{ no_pin_count }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('quick_add.quick_add') }}"
                        class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">

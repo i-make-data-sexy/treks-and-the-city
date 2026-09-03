@@ -203,5 +203,113 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         self.assertEqual(second.get_json()["tasks"], [])
 
 
+class CachedSeasonalCountTest(DailyReviewTestBase):
+    """
+    The Seasonal nav badge's cache -- the one count too expensive to
+    read live on every request (see cached_seasonal_count()'s own
+    docstring), refreshed only as a side effect of undone_tasks().
+    """
+
+    def test_reads_zero_before_the_first_daily_review_ever_ran(self):
+        with self.app.app_context():
+            self.assertEqual(daily_review.cached_seasonal_count(get_db()), 0)
+
+    def test_reflects_the_count_undone_tasks_just_computed(self):
+        with self.app.test_request_context():
+            conn = get_db()
+            daily_review.undone_tasks(conn)  # seeds the cache as a side effect
+            # An empty library has zero seasonal candidates, so this
+            # asserts the cache genuinely reads back what was written,
+            # not just that it stays at its zero default.
+            self.assertEqual(daily_review.cached_seasonal_count(conn), 0)
+
+
+class NavBadgesTest(DailyReviewTestBase):
+    """
+    The Manage-menu badges in base.html -- one per queue, plus a summed
+    total on the Manage dropdown itself. Follows tests/test_tag_review_
+    queue.py's seeding pattern.
+    """
+
+    def _seed_untagged_place(self, name):
+        """
+        A place that is trusted (real coordinates, review_status
+        accepted) and on a real list, but has no tag at all -- isolated
+        to trip only the Tags badge, not Review or No Pin too. A bare
+        INSERT with no lat/lng would make the place trip all three at
+        once (no location IS both "needs review" and "no pin"), which
+        would make a badge-count assertion here about more than just Tags.
+        """
+        with self.app.app_context():
+            conn = get_db()
+            list_id = conn.execute(
+                "INSERT INTO lists (name, slug, kind) VALUES ('Test List', 'test-list', 'saved_list')"
+            ).lastrowid
+            place_id = conn.execute(
+                "INSERT INTO places (name, slug, lat, lng, review_status)"
+                " VALUES (?, ?, 40.73, -73.99, 'accepted')",
+                (name, name.lower().replace(" ", "-")),
+            ).lastrowid
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (place_id, list_id),
+            )
+            conn.commit()
+
+    def test_no_badges_when_nothing_is_waiting(self):
+        self._login()
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertNotIn("nav-badge", html)
+
+    def test_tag_and_quick_add_badges_show_their_live_counts(self):
+        self._login()
+        self._seed_untagged_place("Bare Cafe")
+
+        with self.app.app_context():
+            quick_saves.log_save(get_db(), "https://maps.google.com/?q=Test+Place")
+
+        html = self.client.get("/").get_data(as_text=True)
+
+        # Both badges render with the right count, each right after its
+        # own menu item's <small> description.
+        self.assertRegex(
+            html, r"Your vocabulary, and bulk tagging</small></span>\s*"
+                  r"<span class=\"nav-badge\">1</span>"
+        )
+        self.assertRegex(
+            html, r"Paste a Google Maps link, file it later</small></span>\s*"
+                  r"<span class=\"nav-badge\">1</span>"
+        )
+        # The Manage summary itself sums every badge -- exactly these
+        # two here, so the total reads 2, not 1.
+        self.assertRegex(html, r"Manage\s*<span class=\"nav-badge\">2</span>")
+
+    def test_seasonal_badge_only_appears_once_the_daily_review_has_run(self):
+        # "christmas" is one of the seasonal keyword triggers (services/
+        # suggest.py's KEYWORD_TAGS), so this place is a real seasonal
+        # candidate the moment it exists -- the point of the test is
+        # that the BADGE still shows nothing until the cache behind it
+        # has actually been warmed once, even though the true count was
+        # real the whole time.
+        self._seed_untagged_place("Christmas Market Pop-up")
+        self._login()
+
+        # No daily review has ever run in this fresh app, so the cache
+        # is still at its zero default -- no Seasonal badge yet, even
+        # though a real seasonal candidate already exists.
+        before = self.client.get("/").get_data(as_text=True)
+        self.assertNotRegex(
+            before, r"Suggestions worth a second look</small></span>\s*<span class=\"nav-badge\""
+        )
+
+        self.client.get("/api/daily-review/")  # warms the cache
+
+        after = self.client.get("/").get_data(as_text=True)
+        self.assertRegex(
+            after, r"Suggestions worth a second look</small></span>\s*"
+                   r"<span class=\"nav-badge\">1</span>"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

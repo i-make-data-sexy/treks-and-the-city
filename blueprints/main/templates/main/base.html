@@ -163,10 +163,12 @@
                 </div>
 
                 <div class="manage-submenu" id="manage-submenu-metadata" data-manage-submenu hidden>
-                    <button type="button" class="manage-submenu-back" data-manage-submenu-back
-                            aria-label="Back to Manage">
-                        <span aria-hidden="true">&lsaquo;</span>
-                    </button>
+                    <div class="manage-submenu-head">
+                        <button type="button" class="manage-submenu-back" data-manage-submenu-back
+                                aria-label="Back to Manage">
+                            <span aria-hidden="true">&lsaquo;</span>
+                        </button>
+                    </div>
                     <a href="{{ url_for('tagging.list_picker') }}"
                        class="{{ 'is-active' if request.endpoint in ('tagging.list_picker', 'tagging.edit_list') else '' }}">
                         <span class="manage-text">Manage lists
@@ -181,10 +183,12 @@
                 </div>
 
                 <div class="manage-submenu" id="manage-submenu-listings" data-manage-submenu hidden>
-                    <button type="button" class="manage-submenu-back" data-manage-submenu-back
-                            aria-label="Back to Manage">
-                        <span aria-hidden="true">&lsaquo;</span>
-                    </button>
+                    <div class="manage-submenu-head">
+                        <button type="button" class="manage-submenu-back" data-manage-submenu-back
+                                aria-label="Back to Manage">
+                            <span aria-hidden="true">&lsaquo;</span>
+                        </button>
+                    </div>
                     <a href="{{ url_for('tagging.review') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
                         <span class="manage-text">Review matches
@@ -212,10 +216,12 @@
                 </div>
 
                 <div class="manage-submenu" id="manage-submenu-chat" data-manage-submenu hidden>
-                    <button type="button" class="manage-submenu-back" data-manage-submenu-back
-                            aria-label="Back to Manage">
-                        <span aria-hidden="true">&lsaquo;</span>
-                    </button>
+                    <div class="manage-submenu-head">
+                        <button type="button" class="manage-submenu-back" data-manage-submenu-back
+                                aria-label="Back to Manage">
+                            <span aria-hidden="true">&lsaquo;</span>
+                        </button>
+                    </div>
                     <a href="{{ url_for('chat.usage') }}"
                        class="{{ 'is-active' if request.endpoint == 'chat.usage' else '' }}">
                         <span class="manage-text">Review usage

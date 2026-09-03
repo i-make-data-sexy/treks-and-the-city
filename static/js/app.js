@@ -4385,6 +4385,14 @@ function setupWheelZoom(map) {
     var triggers = menu.querySelectorAll("[data-manage-submenu-trigger]");
     var openTrigger = null;
 
+    // Decided once, up front, so openSubmenu below can read it -- a
+    // touch "device" can still match :hover in some browsers on the
+    // first tap, which pointer: fine rules out, matching how the
+    // tooltip engine (further down this file) tells touch and mouse
+    // apart.
+    var canHover = window.matchMedia
+        && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
     function submenuFor(trigger) {
         var id = trigger.getAttribute("aria-controls");
         return id ? document.getElementById(id) : null;
@@ -4431,7 +4439,22 @@ function setupWheelZoom(map) {
         submenu.style.top = Math.max(margin, top) + "px";
     }
 
+    // A pending close, set by the hover leave-delay below, has to be
+    // cancelled by any deliberate close (back button, outside click,
+    // Escape) too, or a leftover timer could hide a submenu a moment
+    // after something else already opened a different one.
+    var closeTimer = null;
+
+    function cancelPendingClose() {
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+    }
+
     function closeSubmenu() {
+        cancelPendingClose();
+
         if (!openTrigger) {
             return;
         }
@@ -4444,9 +4467,13 @@ function setupWheelZoom(map) {
         openTrigger = null;
     }
 
-    function openSubmenu(trigger) {
+    // Always opens (switching from whatever else was open, if anything)
+    // -- what hovering onto a trigger should do. openSubmenu below wraps
+    // this with the toggle a click needs instead.
+    function reallyOpenSubmenu(trigger) {
+        cancelPendingClose();
+
         if (trigger === openTrigger) {
-            closeSubmenu();
             return;
         }
 
@@ -4463,6 +4490,20 @@ function setupWheelZoom(map) {
         positionSubmenu(trigger);
     }
 
+    function openSubmenu(trigger) {
+        // Toggle-closing a second tap on the same trigger only makes
+        // sense where a click is the sole way in -- touch. On a device
+        // that can hover, the trigger is already open by the time a
+        // click could land on it, and closing what hover just opened
+        // reads as the menu fighting the person who opened it.
+        if (!canHover && trigger === openTrigger) {
+            closeSubmenu();
+            return;
+        }
+
+        reallyOpenSubmenu(trigger);
+    }
+
     Array.prototype.forEach.call(triggers, function (trigger) {
         trigger.addEventListener("click", function () {
             openSubmenu(trigger);
@@ -4475,6 +4516,40 @@ function setupWheelZoom(map) {
             backButton.addEventListener("click", closeSubmenu);
         }
     );
+
+    /* --------------------------------------------------------------
+       Hover, for anything with a real pointer (canHover, above).
+
+       The 200ms close delay is what makes moving the cursor from a
+       trigger into its (non-adjacent, cascaded) submenu work: without
+       it, the gap between them is dead space that closes the menu the
+       instant the cursor crosses it. Hovering the submenu itself, or
+       any other trigger, cancels the pending close -- only leaving
+       both with nothing re-entered in time actually closes it.
+       -------------------------------------------------------------- */
+
+    if (canHover) {
+        var CLOSE_DELAY = 200;
+
+        Array.prototype.forEach.call(triggers, function (trigger) {
+            trigger.addEventListener("mouseenter", function () {
+                reallyOpenSubmenu(trigger);
+            });
+            trigger.addEventListener("mouseleave", function () {
+                closeTimer = setTimeout(closeSubmenu, CLOSE_DELAY);
+            });
+        });
+
+        Array.prototype.forEach.call(
+            menu.querySelectorAll("[data-manage-submenu]"),
+            function (submenu) {
+                submenu.addEventListener("mouseenter", cancelPendingClose);
+                submenu.addEventListener("mouseleave", function () {
+                    closeTimer = setTimeout(closeSubmenu, CLOSE_DELAY);
+                });
+            }
+        );
+    }
 }());
 
 

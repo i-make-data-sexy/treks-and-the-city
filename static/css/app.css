@@ -4513,25 +4513,33 @@ body { padding-bottom: 48px; }
     padding: 6px;
 }
 
+/* The divider lives on the wrapper, full width, so it still reads as a
+   clean line under the header the way it did when the button itself
+   spanned the row. The button inside sizes to its own glyph instead of
+   stretching -- a bare chevron in a width: 100% row left a wide dead
+   strip of empty space next to it with nothing to click and nothing to
+   look at. Always present regardless of whether .manage-panel is
+   visible beside the submenu, since the mobile "over" fallback covers
+   it entirely and this is the only way back there. */
+.manage-submenu-head {
+    margin-bottom: 4px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--color-border);
+}
+
 /* A bare chevron, not the group name -- repeating "Update metadata" as
    a heading right on top of the trigger that already reads "Update
    metadata" (visible right beside it whenever there's room) was pure
-   duplication. The button still spans the full row (see the shared
-   width: 100% below) so the tap target stays generous despite the
-   glyph being the only content, and aria-label carries the name for
-   anyone not reading it visually. Always present regardless of
-   whether .manage-panel is visible beside it, since the mobile "over"
-   case covers it entirely and this is the only way back there.
-   Bottom-bordered and muted rather than styled like the links below
-   it, so it doesn't read as one more destination in the list. */
+   duplication. aria-label carries the name for anyone not reading it
+   visually. width/padding override the shared row rule below (it still
+   applies display/color/hover for free, being a .manage-submenu button)
+   since a bare icon wants a small square tap target, not a full row. */
 .manage-submenu-back {
-    margin-bottom: 4px;
-    padding-bottom: 10px !important;
-    border-bottom: 1px solid var(--color-border) !important;
+    width: auto !important;
+    padding: 5px 7px !important;
     color: var(--color-text-muted) !important;
+    font-size: 17px !important;
 }
-
-.manage-submenu-back span { font-size: 17px; }
 
 /* The log out row is a <button> in a <form> (logging out is a POST, not
    navigation), not an <a> -- grouped into the same rule as the links

@@ -69,6 +69,7 @@ def create_app(config_class=None):
 
     register_pwa_routes(app)
     register_review_banner(app)
+    register_daily_review(app)
     register_static_versioning(app)
     register_maps_links(app)
     register_filter_url_helper(app)
@@ -442,6 +443,46 @@ def register_review_banner(app):
         except Exception:
             # A banner is never worth breaking a page over
             return {"review_count": 0, "closed_count": 0, "quick_save_count": 0}
+
+
+def register_daily_review(app):
+    """
+    Makes today's "has the daily review modal already shown" flag
+    available to every template.
+
+    Cheap by design (see daily_review.should_show_today()'s own
+    docstring) -- the actual undone-tasks list is not computed here at
+    all, only whether it is worth asking for. The modal shell in
+    base.html reads this flag and, only when it is true, fetches
+    /api/daily-review/ once to build the list and mark today as shown --
+    so the list itself (seasonal_candidates() alone scans every saved
+    place) runs at most once a day, not once per request the way this
+    flag does.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def daily_review_flag():
+        """
+        Checks whether today's modal still needs to show.
+
+        Returns:
+            dict: A show_daily_review value for the templates
+        """
+        from services.daily_review import should_show_today
+        from services.db import get_db
+
+        try:
+            return {"show_daily_review": should_show_today(get_db())}
+        except Exception:
+            # Same call as the review banner above -- deciding whether
+            # to show a modal is never worth breaking a page over
+            return {"show_daily_review": False}
 
 
 # ========================================================================

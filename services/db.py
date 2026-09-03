@@ -218,6 +218,17 @@ CREATE TABLE IF NOT EXISTS quick_saves (
 );
 
 CREATE INDEX IF NOT EXISTS idx_quick_saves_status ON quick_saves(status);
+
+-- A tiny, general-purpose place for state that belongs to the app as a
+-- whole rather than to any one place, list, or tag. The only row it
+-- holds today is the daily review modal's last-shown date (see
+-- services/daily_review.py) -- a real key/value shape rather than a
+-- single dedicated column, so a second standalone flag later does not
+-- need its own migration.
+CREATE TABLE IF NOT EXISTS app_state (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
 """
 
 

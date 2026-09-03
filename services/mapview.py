@@ -924,6 +924,25 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
     return rows
 
 
+def no_pin_count(conn):
+    """
+    Counts places with no trusted, confirmed location -- the same set
+    the No Pin screen lists (see no_pin_view() in
+    blueprints/main/tagging.py), minus its own self-heal pass there
+    (adopting a pin from a hand-pasted maps_url_override). That pass is
+    a write, and a badge/count has no business mutating the database
+    just to answer how many rows there are -- it runs the moment you
+    actually open the No Pin screen instead.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many in-scope places have no pin to draw
+    """
+    return sum(1 for place in filtered_places(conn) if not place["trusted"])
+
+
 def set_excluded(conn, place_ids, excluded):
     """
     Includes or excludes a set of places.

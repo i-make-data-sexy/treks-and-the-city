@@ -443,6 +443,48 @@ def list_tag_state(conn, list_id):
     }
 
 
+# A place counts as still needing a keyword-tag pass when every tag it
+# carries, if any, came only from Google (see suggest.apply_google_
+# confirmed_tags's source="google"). Google's own confirmed answers are
+# real facts, not a guess, so they never need a click to confirm -- but
+# they also do not substitute for the one thing that does: a keyword tag
+# a person has actually looked at and applied. Shared here so the
+# tagging dashboard's queue, its own progress bar, and the daily review
+# count (services/daily_review.py) can never drift out of sync with
+# each other the way two hand-written queries did for review_count and
+# the review screen.
+NEEDS_TAG_REVIEW_CLAUSE = (
+    "NOT EXISTS (SELECT 1 FROM place_tags pt"
+    "             WHERE pt.place_id = p.id AND pt.source != 'google')"
+)
+
+
+def needs_tag_review_count(conn):
+    """
+    Counts places still waiting on a keyword-tag pass.
+
+    The badge/modal and the dashboard's own queue must agree, so both
+    read NEEDS_TAG_REVIEW_CLAUSE rather than each writing their own copy
+    of the same condition.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many in-scope, non-excluded places have no tag beyond
+            what Google already confirmed on its own
+    """
+    return conn.execute(
+        f"""
+        SELECT COUNT(*) FROM places p
+         WHERE {NEEDS_TAG_REVIEW_CLAUSE}
+           AND p.excluded = 0
+           AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                        WHERE pl.place_id = p.id AND l.archived = 0)
+        """
+    ).fetchone()[0]
+
+
 def tagging_progress(conn):
     """
     Returns how far through the collection the tagging has got.
@@ -451,7 +493,8 @@ def tagging_progress(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        dict: Total places, how many carry at least one tag, and the percent
+        dict: Total places, how many carry at least one reviewed tag,
+            and the percent
     """
     # Only count places on lists you kept, and never a place you removed
     # (closed, wrong, whatever the reason) -- an excluded place is never
@@ -467,9 +510,14 @@ def tagging_progress(conn):
         f"SELECT COUNT(*) FROM places p WHERE {in_scope}"
     ).fetchone()[0]
 
+    # "Tagged" means a keyword tag has actually been reviewed, not just
+    # that Google's own confirmed facts landed on the row automatically
+    # -- same NEEDS_TAG_REVIEW_CLAUSE the dashboard's queue reads, so a
+    # place can never show as both "done" in the percentage and "still
+    # needs a look" in the queue underneath it on the very same page.
     tagged = conn.execute(
         f"SELECT COUNT(*) FROM places p WHERE {in_scope}"
-        "   AND EXISTS (SELECT 1 FROM place_tags pt WHERE pt.place_id = p.id)"
+        f"   AND NOT ({NEEDS_TAG_REVIEW_CLAUSE})"
     ).fetchone()[0]
 
     return {
@@ -492,7 +540,11 @@ def apply_tag(conn, place_id, tag_slug, source="manual"):
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         tag_slug (str): Slug of the tag to apply
-        source (str): manual, bulk, or implied
+        source (str): manual, bulk, implied, or google -- google marks a
+            tag Google itself confirmed (see
+            suggest.apply_google_confirmed_tags), which
+            needs_tag_review_count() below reads to tell "Google already
+            answered this" apart from "a person has actually looked"
 
     Returns:
         list: Slugs actually added, including implied ones

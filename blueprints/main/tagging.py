@@ -71,7 +71,8 @@ def _require_login_for_management():
 @tagging_bp.route("/tags/")
 def dashboard():
     """
-    Shows tagging progress, bulk actions, and the queue of untagged places.
+    Shows tagging progress, bulk actions, and the queue of places still
+    waiting on a keyword-tag pass.
 
     Returns:
         str: Rendered HTML for the tagging dashboard
@@ -80,14 +81,13 @@ def dashboard():
 
     queue = [
         dict(row) for row in conn.execute(
-            """
+            f"""
             SELECT p.id, p.slug, p.name, p.note, p.media_kind,
                    (SELECT GROUP_CONCAT(l.name, ' | ')
                       FROM place_lists pl JOIN lists l ON l.id = pl.list_id
                      WHERE pl.place_id = p.id AND l.archived = 0) AS list_names
               FROM places p
-             WHERE NOT EXISTS (SELECT 1 FROM place_tags pt
-                                WHERE pt.place_id = p.id)
+             WHERE {tags.NEEDS_TAG_REVIEW_CLAUSE}
                AND p.excluded = 0
                AND EXISTS (SELECT 1 FROM place_lists pl
                              JOIN lists l ON l.id = pl.list_id
@@ -227,6 +227,46 @@ def tag_place(slug):
 # ========================================================================
 #   Actions
 # ========================================================================
+
+@tagging_bp.route("/api/daily-review/")
+def api_daily_review():
+    """
+    Builds today's undone-tasks checklist, and marks today as shown.
+
+    Fired by the daily review modal shell in base.html, only when the
+    show_daily_review context-processor flag said today has not shown it
+    yet on any device -- so this route, and the per-place scan
+    suggest.seasonal_candidates() runs as part of daily_review.
+    undone_tasks(), only actually run about once a day, not once per
+    page load.
+
+    Marking shown happens here, at the point a response is actually
+    about to go out, rather than earlier when the flag was merely
+    checked -- so a page that renders the (still-hidden) shell but never
+    runs this fetch, say with JS disabled, leaves today still eligible
+    to try again on the next page load instead of silently never showing.
+
+    Re-checks should_show_today() itself rather than trusting the caller,
+    since two tabs open at once can both render the shell before either
+    one's fetch has had a chance to mark today shown -- the second
+    request in returns an empty list instead of running the expensive
+    scan a second time for a day already answered.
+
+    Returns:
+        Response: JSON {"tasks": [...]}
+    """
+    from services import daily_review
+
+    conn = get_db()
+
+    if not daily_review.should_show_today(conn):
+        return jsonify({"tasks": []})
+
+    tasks = daily_review.undone_tasks(conn)
+    daily_review.mark_shown_today(conn)
+
+    return jsonify({"tasks": tasks})
+
 
 @tagging_bp.route("/api/tags/toggle/", methods=["POST"])
 def api_toggle():
@@ -755,43 +795,17 @@ def seasonal_review():
     """
     Lists the places the suggester wants to tag seasonal, to judge by hand.
 
-    Every other suggestion was applied across the library in one pass
-    (scripts/apply_suggested_tags.py). Seasonal was held back because its
-    suggestions are not reliable enough to apply unseen: it reads a
-    keyword out of a name or a note, and a Christmas market and a place
-    that merely mentions summer come through it the same way.
-
-    So this is the queue instead. Each row says why it was suggested, and
-    a place drops off it the moment the tag goes on, since a suggestion
-    is only ever offered for a tag a place does not already carry.
+    See suggest.seasonal_candidates() for why this stays a queue rather
+    than an auto-apply the way every other suggestion already got.
 
     Returns:
         str: Rendered HTML for the seasonal review screen
     """
     conn = get_db()
-    rows = conn.execute("SELECT * FROM places WHERE excluded = 0").fetchall()
-    candidates = []
 
-    for row in rows:
-        place = dict(row)
-
-        for item in suggest.suggest_for_place(conn, place) or []:
-            if item["slug"] != "seasonal":
-                continue
-
-            candidates.append({
-                "id": place["id"],
-                "name": place["name"],
-                "slug": place["slug"],
-                "address": place["address"],
-                "note": (place["note"] or "")[:240],
-                "reason": item.get("reason") or "",
-            })
-            break
-
-    candidates.sort(key=lambda c: c["name"].lower())
-
-    return render_template("main/seasonal_review.html", places=candidates)
+    return render_template(
+        "main/seasonal_review.html", places=suggest.seasonal_candidates(conn)
+    )
 
 
 @tagging_bp.route("/seasonal-review/<int:place_id>/", methods=["POST"])

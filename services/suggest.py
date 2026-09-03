@@ -210,6 +210,11 @@ def apply_google_confirmed_tags(conn, place_id, google_data):
     since that's the one place a place gets written with fresh Google
     detail data and no human in the loop to confirm a chip.
 
+    Applied with source="google" rather than the "manual" default, so a
+    place carrying only these can still be told apart from one that has
+    actually had a keyword tag confirmed -- see tags.needs_tag_review's
+    WHERE clause, which is exactly this distinction.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place to tag
@@ -227,7 +232,7 @@ def apply_google_confirmed_tags(conn, place_id, google_data):
 
     applied = []
     for slug in overrides:
-        if tags_service.apply_tag(conn, place_id, slug):
+        if tags_service.apply_tag(conn, place_id, slug, source="google"):
             applied.append(slug)
 
     return applied
@@ -563,6 +568,53 @@ def suggest_for_place(conn, place):
         for slug, reason in reasons.items()
         if slug in known and slug not in applied
     ]
+
+
+def seasonal_candidates(conn):
+    """
+    Finds every place the suggester wants to tag seasonal, for the
+    seasonal-review queue (blueprints/main/tagging.py's seasonal_review())
+    and its own count to share, so the two can never disagree the way
+    two hand-written queries did for review_count and the review screen.
+
+    Every other suggestion was applied across the library in one pass
+    (scripts/apply_suggested_tags.py). Seasonal was held back because
+    its suggestions are not reliable enough to apply unseen: it reads a
+    keyword out of a name or a note, and a Christmas market and a place
+    that merely mentions summer come through it the same way. So this
+    is the queue instead, and it never grows to include a place that
+    already carries the tag, since suggest_for_place() only ever offers
+    a tag a place does not already have.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list: Dicts with id, name, slug, address, note, and the reason
+            it was suggested, sorted by name
+    """
+    rows = conn.execute("SELECT * FROM places WHERE excluded = 0").fetchall()
+    candidates = []
+
+    for row in rows:
+        place = dict(row)
+
+        for item in suggest_for_place(conn, place) or []:
+            if item["slug"] != "seasonal":
+                continue
+
+            candidates.append({
+                "id": place["id"],
+                "name": place["name"],
+                "slug": place["slug"],
+                "address": place["address"],
+                "note": (place["note"] or "")[:240],
+                "reason": item.get("reason") or "",
+            })
+            break
+
+    candidates.sort(key=lambda c: c["name"].lower())
+    return candidates
 
 
 def suggest_from_text(conn, name=None, note=None, list_hint=None):

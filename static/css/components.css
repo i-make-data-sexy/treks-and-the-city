@@ -75,3 +75,61 @@
    notice has exactly one thing to do, so its button should read that
    way (same treatment .action.primary already gets elsewhere) */
 .notice-modal-actions .action.primary { margin-bottom: 0; }
+
+
+/* ========================================================================
+   Daily review modal
+
+   A wider, left-aligned variant of .notice-modal above -- that shell's
+   380px/centered shape was tuned for one short sentence, and this one
+   holds up to six rows of real content, which reads cramped and
+   ping-pongs the eye centered. Each row borrows the review/closed
+   banners' own shape (a big tabular count beside the text) rather than
+   inventing a third visual language for "here's what's waiting."
+   ======================================================================== */
+
+.daily-review-modal {
+    max-width: 440px;
+    text-align: left;
+}
+
+.daily-review-modal .notice-modal-icon,
+.daily-review-modal h2 {
+    text-align: center;
+}
+
+.daily-review-list {
+    list-style: none;
+    margin: 18px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.daily-review-list a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: rgba(29, 53, 87, 0.05);
+    color: var(--color-text);
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.daily-review-list a:hover,
+.daily-review-list a:focus-visible {
+    background: rgba(29, 53, 87, 0.1);
+}
+
+.daily-review-count {
+    flex: 0 0 auto;
+    min-width: 22px;
+    font-size: 20px;
+    line-height: 1;
+    color: var(--color-navy);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}

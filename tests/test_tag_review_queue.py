@@ -1,0 +1,143 @@
+"""
+Tests for the broadened "needs a keyword-tag pass" queue -- services/
+tags.py's NEEDS_TAG_REVIEW_CLAUSE / needs_tag_review_count(), and the
+/tags/ dashboard's queue and progress bar that share it. Follows tests/
+test_quick_add.py's pattern.
+
+2026-09-03: a place could carry only tags Google itself confirmed (see
+suggest.apply_google_confirmed_tags's source="google") and still have
+zero tags a person had actually looked at. The old queue only checked
+whether ANY tag existed at all, so a chat-added place with a Google-
+confirmed amenity tag silently dropped off the "still needs review"
+list the moment it was added, even though its keyword-guessed tags
+were never offered for confirmation. This file pins down the fix: a
+place with only Google-sourced tags still counts as needing a look.
+"""
+
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from app import create_app
+from config import Config
+from services import tags
+from services.db import get_db
+
+
+class TestingConfig(Config):
+    TESTING = True
+    DATABASE_PATH = None
+    AUTH_USERNAME = "testuser"
+
+    AUTH_PASSWORD_HASH = (
+        "scrypt:32768:8:1$QQcWHb2paHer9HK9$296ecf15097e18d0d180e9c59e2e"
+        "e4519b29388997aa988cd06850b9b24e60f382a67be8d74cd3616f42b289e7"
+        "da38eb1af11548eb6b1288871adf129683dfa8"
+    )
+
+
+class TagReviewQueueTest(unittest.TestCase):
+
+    def setUp(self):
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+        self.app.config["TESTING"] = True
+        self.client = self.app.test_client()
+
+        with self.app.app_context():
+            conn = get_db()
+            self.list_id = conn.execute(
+                "INSERT INTO lists (name, slug, kind) VALUES ('Test List', 'test-list', 'saved_list')"
+            ).lastrowid
+            self.tag_slug = conn.execute(
+                "SELECT slug FROM tags LIMIT 1"
+            ).fetchone()["slug"]
+            conn.commit()
+
+    def tearDown(self):
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def _login(self):
+        with self.client.session_transaction() as sess:
+            sess["logged_in"] = True
+
+    def _seed_place(self, name, source=None):
+        """
+        Adds one listed place, optionally with one tag under the given
+        source ("google", "manual", or None for no tag at all).
+        """
+        with self.app.app_context():
+            conn = get_db()
+            slug = name.lower().replace(" ", "-")
+            place_id = conn.execute(
+                "INSERT INTO places (name, slug) VALUES (?, ?)", (name, slug)
+            ).lastrowid
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (place_id, self.list_id),
+            )
+            if source:
+                tag_id = conn.execute(
+                    "SELECT id FROM tags WHERE slug = ?", (self.tag_slug,)
+                ).fetchone()["id"]
+                conn.execute(
+                    "INSERT INTO place_tags (place_id, tag_id, source) VALUES (?, ?, ?)",
+                    (place_id, tag_id, source),
+                )
+            conn.commit()
+        return place_id
+
+    def test_a_completely_untagged_place_counts(self):
+        self._seed_place("Bare Cafe")
+        with self.app.app_context():
+            self.assertEqual(tags.needs_tag_review_count(get_db()), 1)
+
+    def test_a_google_only_tagged_place_still_counts(self):
+        self._seed_place("Google Only Cafe", source="google")
+        with self.app.app_context():
+            self.assertEqual(tags.needs_tag_review_count(get_db()), 1)
+
+    def test_a_manually_tagged_place_does_not_count(self):
+        self._seed_place("Reviewed Cafe", source="manual")
+        with self.app.app_context():
+            self.assertEqual(tags.needs_tag_review_count(get_db()), 0)
+
+    def test_an_implied_tag_also_clears_the_queue(self):
+        # apply_tag() always writes an implied tag with source='implied',
+        # regardless of the triggering tag's own source -- a person
+        # picking a tag that implies another is still a real human
+        # decision, so it counts the same as 'manual' here.
+        self._seed_place("Implied Cafe", source="implied")
+        with self.app.app_context():
+            self.assertEqual(tags.needs_tag_review_count(get_db()), 0)
+
+    def test_dashboard_queue_lists_the_google_only_place(self):
+        self._seed_place("Google Only Cafe", source="google")
+        self._login()
+
+        html = self.client.get("/tags/").get_data(as_text=True)
+        self.assertIn("Google Only Cafe", html)
+
+    def test_progress_bar_does_not_count_google_only_as_tagged(self):
+        self._seed_place("Google Only Cafe", source="google")
+        self._seed_place("Reviewed Cafe", source="manual")
+
+        with self.app.app_context():
+            progress = tags.tagging_progress(get_db())
+
+        self.assertEqual(progress["total"], 2)
+        self.assertEqual(progress["tagged"], 1)
+        self.assertEqual(progress["untagged"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

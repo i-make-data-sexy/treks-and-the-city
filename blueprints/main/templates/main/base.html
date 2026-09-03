@@ -221,6 +221,38 @@
 
 {% block content %}{% endblock %}
 
+{# The daily "Undone tasks" modal -- see services/daily_review.py and
+   the "Daily review" section of app.js. Gated on session.get('logged_in')
+   the same way the two banners above are: the underlying context
+   processor (app.py's register_daily_review()) does not check login on
+   its own, so this if is what keeps a logged-out visitor from seeing
+   any trace that Manage data exists, same principle as the nav menu
+   itself. Markup always present (hidden) once logged in, so the shell
+   exists before the JS decides whether to open it; data-show-daily-review
+   is the cheap, every-request flag saying only whether today has shown
+   yet -- the actual task list, and marking today shown, come from one
+   fetch to /api/daily-review/ that only fires when this is "1". #}
+{% if session.get('logged_in') %}
+<div class="notice-overlay" id="daily-review-overlay" hidden
+     data-show-daily-review="{{ '1' if show_daily_review else '' }}">
+    <div class="notice-modal daily-review-modal" role="alertdialog" aria-modal="true"
+         aria-labelledby="daily-review-heading">
+        <div class="notice-modal-icon" aria-hidden="true">&#128203;</div>
+        <h2 id="daily-review-heading">Today's undone tasks</h2>
+        <ul class="daily-review-list" data-daily-review-list></ul>
+        {# Shown instead of the list on a genuinely empty day -- the
+           modal already announced itself by opening, so staying silent
+           here would read as though nothing happened. #}
+        <p class="notice-modal-message" data-daily-review-empty hidden>
+            Nothing waiting on you today.
+        </p>
+        <div class="notice-modal-actions">
+            <button type="button" class="action primary" data-daily-review-dismiss>Got it</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 {# One shared, branded stand-in for window.confirm(), used by any form
    marked data-confirm-remove. See the "Confirm modal" section of app.js
    and app.css. Lives once here rather than per-page, since a raw

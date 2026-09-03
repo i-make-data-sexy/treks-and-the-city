@@ -4540,3 +4540,122 @@ function setupWheelZoom(map) {
         }
     });
 }());
+
+
+/* ========================================================================
+   Daily review
+
+   Once a calendar day, across every device (see services/daily_review.py
+   -- the check lives in the database, not localStorage), a modal
+   checklist of everything still waiting: Quick Add, tags, review,
+   closures, no pin, and seasonal. data-show-daily-review on the shell
+   (base.html) is the only thing checked here -- it is already the
+   cheap, every-request "has today shown yet" flag, so this section's
+   entire job past that check is one fetch, populate the list, and wire
+   the usual notice-modal open/close.
+
+   Deliberately does NOT run on every page load: should_show_today() on
+   the server is cheap, but the task list behind it is not (seasonal
+   candidates alone scans every saved place), so that only runs the one
+   time a day this fetch actually fires.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var overlay = document.getElementById("daily-review-overlay");
+
+    if (!overlay || overlay.dataset.showDailyReview !== "1") {
+        return;
+    }
+
+    var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
+    var list = overlay.querySelector("[data-daily-review-list]");
+    var emptyMessage = overlay.querySelector("[data-daily-review-empty]");
+    var dismissButton = overlay.querySelector("[data-daily-review-dismiss]");
+
+    function closeModal() {
+        overlay.hidden = true;
+    }
+
+    /**
+     * Renders one task as a list item: a count, a label, and the
+     * description, all inside one link to that bucket's own screen.
+     * Built with the DOM rather than innerHTML since every value here
+     * (unlike a place name or note elsewhere in the app) comes straight
+     * from the server's own hardcoded strings, but there is no reason
+     * to be the one place in this file that reaches for the riskier
+     * tool anyway.
+     *
+     * Args:
+     *     task (object): {label, count, url, description}
+     *
+     * Returns:
+     *     Element: The <li> to append
+     */
+    function taskItem(task) {
+        var item = document.createElement("li");
+        var link = document.createElement("a");
+        // task.url already carries the app's own path prefix -- it came
+        // from Flask's url_for() server-side, which resolves it the same
+        // way every other href in this app does. Only the bare literal
+        // fetch path below needs APP_PREFIX prepended by hand.
+        link.href = task.url;
+
+        var count = document.createElement("span");
+        count.className = "daily-review-count";
+        count.textContent = task.count;
+
+        var text = document.createElement("span");
+        var label = document.createElement("strong");
+        label.textContent = task.label;
+        text.appendChild(label);
+        text.appendChild(document.createTextNode(" — " + task.description));
+
+        link.appendChild(count);
+        link.appendChild(text);
+        item.appendChild(link);
+
+        return item;
+    }
+
+    fetch(APP_PREFIX + "/api/daily-review/", { credentials: "same-origin" })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (data) {
+            var tasks = (data && data.tasks) || [];
+
+            if (tasks.length) {
+                tasks.forEach(function (task) { list.appendChild(taskItem(task)); });
+            } else {
+                // Still worth a quiet "all clear" rather than staying
+                // silent -- the modal already announced itself by
+                // opening, so saying nothing here would read as broken
+                // rather than as good news.
+                emptyMessage.hidden = false;
+            }
+
+            overlay.hidden = false;
+            dismissButton.focus();
+        })
+        .catch(function () {
+            // A failed fetch just means the modal does not show today --
+            // no worse off than not having this feature at all, and
+            // today stays eligible to try again on the next page load
+            // (mark_shown_today() only runs server-side once this fetch
+            // actually reaches it).
+        });
+
+    dismissButton.addEventListener("click", closeModal);
+
+    overlay.addEventListener("click", function (event) {
+        if (event.target === overlay) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !overlay.hidden) {
+            closeModal();
+        }
+    });
+}());

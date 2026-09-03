@@ -583,6 +583,82 @@ class AddResultsTest(ChatTestBase):
             # field Google never answered at all.
             self.assertNotIn("wheelchair-accessible", applied)
 
+    def test_adding_a_new_result_marks_it_reviewed(self):
+        # 2026-09-03: a brand-new place written from a live Google Place
+        # Details lookup by its own place id used to leave review_status
+        # and match_score both unset, same as an ordinary unresolved
+        # Takeout import -- which meant it drew no pin and sat in the
+        # review/no-pin queues for a second, redundant approval on a
+        # match that was never actually uncertain. This is the fix:
+        # a chat add IS the confirmation, so it should read the same as
+        # resolver.accept() would for a match you looked at by hand.
+        self._login()
+
+        fake_details = {"status": "ok", "address": "1 Confirmed Way"}
+        original_fetch = resolver.fetch_place_details
+        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        try:
+            resp = self.client.post("/api/chat/add/", json={
+                "items": [{
+                    "source": "new", "google_place_id": "gplace-reviewed",
+                    "name": "Confirmed Cafe", "lat": 40.7, "lng": -73.9,
+                }],
+                "new_list_name": "Confirmed",
+            })
+        finally:
+            resolver.fetch_place_details = original_fetch
+
+        self.assertEqual(resp.status_code, 200)
+        place_id = resp.get_json()["added"][0]
+
+        with self.app.app_context():
+            row = get_db().execute(
+                "SELECT review_status, match_score, lat FROM places WHERE id = ?",
+                (place_id,),
+            ).fetchone()
+            self.assertEqual(row["review_status"], "accepted")
+            self.assertEqual(row["match_score"], 1.0)
+            # trusted, per mapview.filtered_places(), is exactly this:
+            # a real coordinate plus review_status accepted or a
+            # confident match_score -- confirming both is what actually
+            # buys the place its pin.
+            self.assertIsNotNone(row["lat"])
+
+    def test_adding_a_new_result_tags_google_confirmed_facts_with_google_source(self):
+        # The source column is what needs_tag_review_count() (services/
+        # tags.py) reads to tell "Google already answered this" apart
+        # from "a person has actually confirmed a keyword tag" -- a tag
+        # applied here with the old "manual" default would have made a
+        # place with only Google-confirmed tags silently disappear from
+        # the tagging queue with no keyword pass ever offered for it.
+        self._login()
+
+        fake_details = {"status": "ok", "address": "1 Amenity Ave",
+                        "outdoor_seating": True}
+        original_fetch = resolver.fetch_place_details
+        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        try:
+            resp = self.client.post("/api/chat/add/", json={
+                "items": [{
+                    "source": "new", "google_place_id": "gplace-source-check",
+                    "name": "Source Check Cafe", "lat": 40.7, "lng": -73.9,
+                }],
+                "new_list_name": "Source Check",
+            })
+        finally:
+            resolver.fetch_place_details = original_fetch
+
+        self.assertEqual(resp.status_code, 200)
+        place_id = resp.get_json()["added"][0]
+
+        with self.app.app_context():
+            row = get_db().execute(
+                "SELECT pt.source FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+                " WHERE pt.place_id = ? AND t.slug = 'outdoor-seating'",
+                (place_id,),
+            ).fetchone()
+            self.assertEqual(row["source"], "google")
+
     def test_adding_a_saved_result_auto_applies_google_confirmed_tags_already_on_file(self):
         self._login()
 

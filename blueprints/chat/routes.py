@@ -204,14 +204,20 @@ def api_add():
     re-fetches full details by its Google place id (rather than trusting
     the chat-time snapshot, which may be a few minutes stale) and writes
     it through the same import pipeline every Takeout/capture record goes
-    through, so it dedups and slugs exactly the same way.
+    through, so it dedups and slugs exactly the same way. A brand-new
+    place is also marked reviewed right away (resolver.accept) -- the
+    Google place id lookup that just resolved it IS the confirmation, so
+    it gets a pin immediately instead of waiting behind a second,
+    redundant look on the review or no-pin screens.
 
     Tags, when given, apply to every place in the batch the same way the
     note does -- this is a quick first pass, not a replacement for the
     tagging screen's per-place editor. Every place in the batch also
     picks up whatever tags Google itself has already confirmed (see
     suggest.apply_google_confirmed_tags) -- those are real answers, not
-    a keyword guess, so they skip the usual "click to confirm" step.
+    a keyword guess, so they skip the usual "click to confirm" step. A
+    keyword-guessed tag is the only kind still left for the tagging
+    screen to offer as a suggestion.
 
     Returns:
         Response: JSON {"added": [place ids], "errors": [...]}
@@ -334,6 +340,18 @@ def api_add():
             # it, so this does too.
             resolver.save_place_details(conn, new_local_id, details)
             conn.commit()
+
+            # This place was written from a live Google Place Details
+            # lookup by its own place id (google_place_id above), not a
+            # name the resolver had to guess a match for -- that is
+            # exactly the confidence resolver.accept() exists to record
+            # for a match you have looked at and confirmed by hand.
+            # Leaving review_status/match_score unset here would send it
+            # straight into the no-pin and review queues for a second,
+            # redundant approval pass on a place that was never actually
+            # uncertain (Annie's call, 2026-09-03: adding a place should
+            # add its pin, not a follow-up chore).
+            resolver.accept(conn, new_local_id)
 
             for slug in tag_slugs:
                 tags.apply_tag(conn, new_local_id, slug)

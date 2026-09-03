@@ -23,7 +23,6 @@
     var formEl = document.getElementById("chat-form");
     var inputEl = document.getElementById("chat-input");
     var sendEl = document.getElementById("chat-send");
-    var emptyNoteEl = document.getElementById("chat-empty-note");
 
     if (!messagesEl || !formEl || !inputEl) return;
 
@@ -55,10 +54,6 @@
         if (!message) return;
 
         var scope = getScope();
-
-        if (emptyNoteEl) {
-            emptyNoteEl.hidden = true;
-        }
 
         appendUserMessage(message);
         inputEl.value = "";

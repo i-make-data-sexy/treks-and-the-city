@@ -121,7 +121,7 @@
                     <a href="{{ url_for('tagging.dashboard') }}"
                        class="{{ 'is-active' if request.endpoint in ('tagging.dashboard', 'tagging.tag_place') else '' }}">
                         <span class="manage-text">Tags
-                            <small>Your vocabulary, and bulk tagging</small></span>
+                            <small>Your vocabulary, and what still needs tagging</small></span>
                         {% if tag_review_count %}<span class="nav-badge">{{ tag_review_count }}</span>{% endif %}
                     </a>
                     <a href="{{ url_for('tagging.review') }}"

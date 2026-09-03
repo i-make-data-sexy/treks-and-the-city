@@ -273,7 +273,7 @@ class NavBadgesTest(DailyReviewTestBase):
         # Both badges render with the right count, each right after its
         # own menu item's <small> description.
         self.assertRegex(
-            html, r"Your vocabulary, and bulk tagging</small></span>\s*"
+            html, r"Your vocabulary, and what still needs tagging</small></span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
         )
         self.assertRegex(

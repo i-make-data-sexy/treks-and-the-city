@@ -138,6 +138,42 @@ class TagReviewQueueTest(unittest.TestCase):
         self.assertEqual(progress["tagged"], 1)
         self.assertEqual(progress["untagged"], 1)
 
+    def test_bulk_tag_a_whole_list_section_is_gone(self):
+        # 2026-09-03: the "tag a whole list at once" UI was only ever
+        # needed once, to bootstrap the taxonomy -- Annie's call to drop
+        # it in favor of the queue itself being the page's primary
+        # content. This pins down that it stays gone.
+        self._seed_place("Google Only Cafe", source="google")
+        self._login()
+
+        html = self.client.get("/tags/").get_data(as_text=True)
+        self.assertNotIn("Tag a whole list at once", html)
+        self.assertNotIn("Tag all", html)
+        self.assertNotIn("Hide this list", html)
+
+    def test_queue_renders_before_your_vocabulary(self):
+        # The queue is the page's primary content now, not something
+        # buried below the taxonomy shelves. Matches the <h2> itself
+        # (not a bare substring search), since the nav's own "Your
+        # vocabulary, and what still needs tagging" menu blurb also
+        # contains "Your vocabulary" and renders earlier in the page,
+        # in the header above the actual content.
+        self._seed_place("Google Only Cafe", source="google")
+        self._login()
+
+        html = self.client.get("/tags/").get_data(as_text=True)
+        self.assertLess(html.find("<h2>Needs tagging</h2>"),
+                        html.find("<h2>Your vocabulary</h2>"))
+
+    def test_queue_row_still_links_straight_to_the_editor(self):
+        # "No extra clicks" -- every row in the queue is itself the link
+        # into that place's tag editor, same as before the reorder.
+        self._seed_place("Google Only Cafe", source="google")
+        self._login()
+
+        html = self.client.get("/tags/").get_data(as_text=True)
+        self.assertIn('href="/listing/google-only-cafe/edit"', html)
+
 
 if __name__ == "__main__":
     unittest.main()

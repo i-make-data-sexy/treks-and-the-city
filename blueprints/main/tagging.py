@@ -71,8 +71,17 @@ def _require_login_for_management():
 @tagging_bp.route("/tags/")
 def dashboard():
     """
-    Shows tagging progress, bulk actions, and the queue of places still
-    waiting on a keyword-tag pass.
+    Shows tagging progress and the queue of places still waiting on a
+    keyword-tag pass.
+
+    The "tag a whole list at once" bulk UI this page used to lead with
+    is gone (Annie's call, 2026-09-03: it was only ever needed once, to
+    bootstrap the taxonomy) -- the queue itself, one tap per place
+    straight into tag_place(), is the page's whole job now. That also
+    means this route no longer needs to build a suggestion set for
+    every list (suggest.suggest_for_list() per list) just to throw it
+    away unrendered; the scope-callout at the top only ever needed a
+    count.
 
     Returns:
         str: Rendered HTML for the tagging dashboard
@@ -98,38 +107,20 @@ def dashboard():
         )
     ]
 
-    # Per list, what the whole list looks like it has in common
-    lists_out = []
-    for row in conn.execute(
-        """
-        SELECT l.id, l.name, l.slug, l.kind,
-               COUNT(pl.place_id) AS place_count
-          FROM lists l LEFT JOIN place_lists pl ON pl.list_id = l.id
-         WHERE l.archived = 0
-         GROUP BY l.id
-         ORDER BY l.name COLLATE NOCASE
-        """
-    ):
-        entry = dict(row)
-        entry["suggested"] = suggest.suggest_for_list(conn, entry["id"])
-        entry["suggested_slugs"] = {s["slug"] for s in entry["suggested"]}
-        entry.update(tags.list_tag_state(conn, entry["id"]))
-        lists_out.append(entry)
-
     return render_template(
         "main/tags.html",
         hidden_count=conn.execute(
             "SELECT COUNT(*) FROM lists WHERE archived = 1"
         ).fetchone()[0],
+        list_count=conn.execute(
+            "SELECT COUNT(*) FROM lists WHERE archived = 0"
+        ).fetchone()[0],
         tag_added=request.args.get("tag_added"),
         tag_error=request.args.get("tag_error"),
-        just_hid=request.args.get("hid"),
-        just_hid_name=request.args.get("name"),
         progress=tags.tagging_progress(conn),
         groups=tags.grouped_tags(conn),
         vocabulary=tags.all_tags(conn),
         queue=queue,
-        lists=lists_out,
     )
 
 

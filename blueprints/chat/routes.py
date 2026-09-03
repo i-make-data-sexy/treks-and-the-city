@@ -223,11 +223,17 @@ def api_add():
     new_list_name = (payload.get("new_list_name") or "").strip()
     if new_list_name:
         list_id = importers.upsert_list(conn, new_list_name, "saved_list", "chatbot")
+        list_name_for_hint = new_list_name
     else:
         try:
             list_id = int(payload.get("list_id"))
         except (TypeError, ValueError):
             return jsonify({"error": "Pick a list first"}), 400
+        # For the Quick Add reminder below -- display only, so a list
+        # that's somehow gone by the time this runs just leaves it blank
+        # rather than failing the add.
+        row = conn.execute("SELECT name FROM lists WHERE id = ?", (list_id,)).fetchone()
+        list_name_for_hint = row["name"] if row else None
 
     note = (payload.get("note") or "").strip() or None
 
@@ -320,6 +326,16 @@ def api_add():
             for slug in tag_slugs:
                 tags.apply_tag(conn, new_local_id, slug)
 
+            # The app now knows this place, but Google Maps itself doesn't
+            # yet -- queue a Quick Add reminder so that manual step isn't
+            # forgotten. Only this path needs one: a Takeout import or a
+            # capture() share-sheet save already exists on Maps by
+            # definition, so neither of those queues anything.
+            quick_saves.log_already_added(
+                conn, importers.google_maps_search_url(record["name"], google_place_id),
+                new_local_id, record["name"], list_hint=list_name_for_hint, note=note,
+            )
+
             added.append(new_local_id)
         else:
             errors.append({"item": item, "error": "Could not save this place"})
@@ -365,6 +381,9 @@ def api_quick_save():
             continue
 
         maps_url = importers.google_maps_search_url(item.get("name"), google_place_id)
-        queued.append(quick_saves.log_save(conn, maps_url, list_hint=list_hint, note=note))
+        queued.append(quick_saves.log_save(
+            conn, maps_url, list_hint=list_hint, note=note,
+            resolved_name=item.get("name"),
+        ))
 
     return jsonify({"queued": queued, "errors": errors})

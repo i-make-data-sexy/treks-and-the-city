@@ -120,7 +120,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         self._login()
         resp = self.client.post(
             f"/manage/quick-add/{self.save_id}/add/",
-            data={"new_list_name": "Weekend Plans", "note": ""},
+            data={"list_name": "Weekend Plans", "note": ""},
         )
         self.assertEqual(resp.status_code, 302)
         self.assertNotIn("add_error", resp.headers.get("Location", ""))
@@ -151,7 +151,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         self._login()
         self.client.post(
             f"/manage/quick-add/{self.save_id}/add/",
-            data={"new_list_name": "Weekend Plans"},
+            data={"list_name": "Weekend Plans"},
         )
 
         with self.app.app_context():
@@ -186,6 +186,96 @@ class AddAndDiscardTest(QuickAddTestBase):
         resp = self.client.post(f"/manage/quick-add/{self.save_id}/discard/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
+
+
+class AlreadyAddedReminderTest(QuickAddTestBase):
+
+    def test_a_reminder_row_shows_in_the_resave_section_not_waiting(self):
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, note) "
+                "VALUES ('Zip Line Park', 'zip-line-park', 'gplace-1', '')"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'zip-line-park'"
+            ).fetchone()["id"]
+            conn.commit()
+            quick_saves.log_already_added(
+                conn, "https://www.google.com/maps/search/?api=1&query=Zip+Line+Park"
+                      "&query_place_id=gplace-1",
+                place_id, "Zip Line Park", list_hint="Adrenaline",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("Still needs saving on Google Maps", html)
+        self.assertIn("Zip Line Park", html)
+        self.assertIn("Mark saved on Maps", html)
+        # Not in the Waiting/add-flow section -- it has nothing to add,
+        # it's already in the app.
+        self.assertNotIn('name="list_name"', html.split("Still needs saving")[0])
+
+    def test_discard_dismisses_a_reminder_row_the_same_as_a_plain_pending_one(self):
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, note) "
+                "VALUES ('Loop Park', 'loop-park', 'gplace-2', '')"
+            )
+            place_id = conn.execute("SELECT id FROM places WHERE slug = 'loop-park'").fetchone()["id"]
+            conn.commit()
+            save_id = quick_saves.log_already_added(
+                conn, "https://www.google.com/maps/search/?api=1&query=Loop+Park",
+                place_id, "Loop Park",
+            )
+
+        resp = self.client.post(f"/manage/quick-add/{save_id}/discard/")
+        self.assertEqual(resp.status_code, 302)
+
+        with self.app.app_context():
+            self.assertEqual(quick_saves.pending_count(get_db()), 0)
+            # Dismissing the reminder never touches the place itself.
+            self.assertEqual(
+                get_db().execute("SELECT COUNT(*) FROM places").fetchone()[0], 1
+            )
+
+
+class ParseMapsUrlNameTest(unittest.TestCase):
+    """
+    The /maps/search/?api=1&query=... shape is what
+    importers.google_maps_search_url() itself builds -- the chatbot's
+    "Send to Quick Add" writes exactly this, so a name needs to come back
+    out of it or the row shows up "Untitled" (the bug the screenshot
+    caught).
+    """
+
+    def test_extracts_the_name_from_a_search_query_link(self):
+        from services.importers import parse_maps_url
+
+        parsed = parse_maps_url(
+            "https://www.google.com/maps/search/?api=1&query=Birria-Landia"
+            "&query_place_id=ChIJabc123"
+        )
+        self.assertEqual(parsed["name"], "Birria-Landia")
+        self.assertEqual(parsed["place_id"], "ChIJabc123")
+
+    def test_a_bare_coordinate_query_is_not_mistaken_for_a_name(self):
+        from services.importers import parse_maps_url
+
+        parsed = parse_maps_url(
+            "https://www.google.com/maps/search/?api=1&query=40.73,-73.99"
+        )
+        self.assertIsNone(parsed["name"])
+
+    def test_the_place_path_shape_still_wins_when_both_are_present(self):
+        from services.importers import parse_maps_url
+
+        parsed = parse_maps_url(
+            "https://www.google.com/maps/place/Path+Name/?query=Query+Name"
+        )
+        self.assertEqual(parsed["name"], "Path Name")
 
 
 class ResolveMapsUrlTest(unittest.TestCase):

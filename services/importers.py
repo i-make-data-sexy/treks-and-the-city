@@ -191,6 +191,16 @@ def parse_maps_url(url):
     path_match = re.search(r"/maps/place/([^/@]+)", parsed.path)
     if path_match:
         result["name"] = unquote(path_match.group(1)).replace("+", " ")
+    elif "query" in query and query["query"]:
+        # /maps/search/?api=1&query=<name>&query_place_id=<id> is the shape
+        # google_maps_search_url() itself builds (the chatbot's "Send to
+        # Quick Add" link is exactly this), so a paste of one of our own
+        # links should resolve a name too. Skip it when query looks like a
+        # bare "lat,lng" pair instead of a name -- Maps uses that same
+        # param for a coordinate-only search link.
+        candidate = query["query"][0].strip()
+        if not re.fullmatch(r"-?\d+\.\d+,-?\d+\.\d+", candidate):
+            result["name"] = candidate
 
     return result
 

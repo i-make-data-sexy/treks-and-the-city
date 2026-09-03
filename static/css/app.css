@@ -1307,7 +1307,6 @@ a.badge.is-on {
     margin-top: 8px;
 }
 
-.quick-save-add-form select,
 .quick-save-add-form input {
     flex: 1 1 160px;
     font-family: inherit;
@@ -1315,6 +1314,24 @@ a.badge.is-on {
     padding: 8px 10px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--color-border);
+}
+
+/* Already added to the app -- lighter tint than the plain .card so it
+   reads as "almost done" next to the fuller Waiting cards above. */
+.quick-save-resave {
+    background: var(--color-surface-sunken);
+}
+
+.quick-save-resave-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.quick-save-resave-actions .action.primary {
+    margin-bottom: 0;
 }
 
 pre.log {

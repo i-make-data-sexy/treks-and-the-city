@@ -57,19 +57,27 @@ def quick_add():
         return redirect(url_for("quick_add.quick_add"))
 
     all_lists = search.all_lists(conn)
-    list_names = {lst["name"].lower(): lst for lst in all_lists}
 
-    pending = quick_saves.pending_saves(conn)
-    for row in pending:
-        # Pre-select the list picker when the typed hint matches a list
-        # that already exists, case-insensitively -- otherwise it's
-        # offered back as the starting text for "or a new list name".
-        hint = (row.get("list_hint") or "").strip()
-        matched = list_names.get(hint.lower()) if hint else None
-        row["matched_list_id"] = matched["id"] if matched else None
-        row["unmatched_hint"] = "" if matched else hint
+    # Split into two queues, not one -- a plain paste still needs the
+    # full add flow (pick a list, confirm a note), but a row the chatbot
+    # already added to the app (added_place_id set) only needs the one
+    # manual step left: actually saving it on Google Maps. Mixing them
+    # into one form-per-row list was the "chaotic" menu.
+    to_file = []
+    to_resave = []
+    for row in quick_saves.pending_saves(conn):
+        (to_resave if row["added_place_id"] else to_file).append(row)
 
-    return render_template("main/quick_add.html", pending=pending, lists=all_lists)
+    for row in to_file:
+        # Prefills the list-name field with whatever hint came in --
+        # upsert_list() at Add time either matches an existing list by
+        # that exact name or creates one, so there's no separate
+        # "existing vs. new" choice to make here.
+        row["list_hint"] = (row.get("list_hint") or "").strip()
+
+    return render_template(
+        "main/quick_add.html", to_file=to_file, to_resave=to_resave, lists=all_lists,
+    )
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/add/", methods=["POST"])
@@ -82,15 +90,14 @@ def add(save_id):
     """
     conn = get_db()
 
-    new_list_name = (request.form.get("new_list_name") or "").strip()
-    if new_list_name:
-        list_id = importers.upsert_list(conn, new_list_name, "saved_list", "quick-add")
-    else:
-        try:
-            list_id = int(request.form.get("list_id"))
-        except (TypeError, ValueError):
-            return redirect(url_for("quick_add.quick_add", add_error="Pick a list first"))
+    # One field for the list, matched or created by name -- upsert_list()
+    # already does the "does this list exist?" check, so there's no
+    # separate picker-vs-new-name choice for the form to offer.
+    list_name = (request.form.get("list_name") or "").strip()
+    if not list_name:
+        return redirect(url_for("quick_add.quick_add", add_error="Name a list first"))
 
+    list_id = importers.upsert_list(conn, list_name, "saved_list", "quick-add")
     result = quick_saves.add(conn, save_id, list_id, note=request.form.get("note"))
 
     if result["status"] != "ok":

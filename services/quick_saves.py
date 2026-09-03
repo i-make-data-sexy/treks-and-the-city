@@ -12,7 +12,7 @@ several at once, later rather than mid-save.
 from services import importers
 
 
-def log_save(conn, maps_url, list_hint=None, note=None):
+def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None):
     """
     Records one pasted Google Maps link as pending.
 
@@ -26,17 +26,60 @@ def log_save(conn, maps_url, list_hint=None, note=None):
         maps_url (str): The pasted Google Maps URL
         list_hint (str): The list name typed alongside it, if any
         note (str): An optional note
+        resolved_name (str): The place's name, when the caller already
+            knows it (e.g. the chatbot's "Send to Quick Add", which is
+            queuing a result it already has a name for) -- skips the
+            URL-parsing guess entirely rather than round-tripping a name
+            back out of the very link that was just built from it
 
     Returns:
         int: The new quick_saves row id
     """
-    parsed = importers.parse_maps_url(maps_url)
+    name = (resolved_name or "").strip() or importers.parse_maps_url(maps_url)["name"]
 
     cursor = conn.execute(
         "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name) "
         "VALUES (?, ?, ?, ?)",
         (maps_url.strip(), (list_hint or "").strip() or None,
-         (note or "").strip() or None, parsed["name"]),
+         (note or "").strip() or None, name),
+    )
+    conn.commit()
+
+    return cursor.lastrowid
+
+
+def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, note=None):
+    """
+    Queues a reminder for a place that's already in the app's library but
+    still needs the one manual step nothing here can do for you: actually
+    saving it on Google Maps.
+
+    A row from here still carries status 'pending' -- it belongs in the
+    same "Waiting" list as an ordinary paste, it just doesn't need the
+    Add flow (this place already has a list and a place row). The
+    template tells the two apart by added_place_id being set, and shows
+    "Open in Google Maps" + "Mark saved on Maps" instead of the picker.
+    Dismissing it reuses discard() unchanged -- it only ever deletes the
+    row, and that's exactly right here whether "done" means "I added it"
+    or "I saved it on Maps."
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        maps_url (str): A Google Maps link for the place
+        place_id (int): The places.id this reminder is already linked to
+        resolved_name (str): The place's name, already known -- never
+            worth a guess here
+        list_hint (str): The list it was filed under, for display only
+        note (str): The note carried over from the add, if any
+
+    Returns:
+        int: The new quick_saves row id
+    """
+    cursor = conn.execute(
+        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name, added_place_id) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (maps_url.strip(), (list_hint or "").strip() or None,
+         (note or "").strip() or None, (resolved_name or "").strip() or None, place_id),
     )
     conn.commit()
 

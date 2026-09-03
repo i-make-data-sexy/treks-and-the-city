@@ -210,11 +210,20 @@ search and filter them in plain English.
 
 You have up to {MAX_ITERATIONS} turns to use your tools, and you must end
 by calling present_results exactly once, even when you found nothing.
-Never answer in plain text instead of calling present_results -- the
-person only ever sees what that call's `summary` and `results` contain.
+
+Write your actual answer as ordinary text, not inside the tool call --
+the person watches this text appear as you write it, which is the whole
+point, so writing the answer only inside present_results' `summary` field
+means they see nothing until the very end and then everything at once.
+On the turn you call present_results, write the answer as text first,
+then call present_results right after with just the `results` array.
+present_results' own `summary` field is a fallback only, for the rare
+turn where you have no room left to write text first -- leave it
+matching whatever you already wrote, or fill it in fresh if that
+happens.
 
 Cap every result list at {MAX_RESULTS}. If more genuinely match, say so in
-the summary rather than trying to list them all.
+your answer rather than trying to list them all.
 
 {discovery_note}
 
@@ -222,9 +231,9 @@ The tag vocabulary you can filter search_saved_places by (use the slug,
 not the name):
 {tag_lines}
 
-Be concrete and brief in `summary` -- one to three sentences. The results
-render as their own cards below your summary, so do not repeat their
-names, addresses, or ratings inside the summary text.
+Be concrete and brief in your answer -- one to three sentences. The
+results render as their own cards below it, so do not repeat their
+names, addresses, or ratings inside the text.
 
 Every result's `address` field must carry through whatever address the
 matching search result had -- never drop it, and never leave it blank
@@ -317,8 +326,22 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
             if present is not None:
                 payload = present.input or {}
                 results = (payload.get("results") or [])[:MAX_RESULTS]
+
+                # The text the model wrote in this same response already
+                # streamed to the client via stream.text_stream above, so
+                # that's the real answer -- present_results' own summary
+                # field is only a fallback for the turn tool_choice forces
+                # present_results with no text alongside it (the last
+                # iteration). Preferring the streamed text is what makes
+                # the answer appear progressively instead of arriving all
+                # at once with the results.
+                streamed_text = "".join(
+                    b.text for b in response.content if getattr(b, "type", "") == "text"
+                ).strip()
+                summary = streamed_text or payload.get("summary", "")
+
                 cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups)
-                yield f"data: {json.dumps({'type': 'done', 'summary': payload.get('summary', ''), 'results': results, 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+                yield f"data: {json.dumps({'type': 'done', 'summary': summary, 'results': results, 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
                 return
 
             # Run every other tool call this turn (parallel tool use is on

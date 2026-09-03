@@ -137,10 +137,13 @@ PRESENT_RESULTS_TOOL = {
             "summary": {
                 "type": "string",
                 "description": (
-                    "A short, natural reply to the question, 1-3 "
-                    "sentences. The results themselves render as cards "
-                    "below this, so do not list them out here -- refer to "
-                    "them generally."
+                    "A fallback only -- write your real answer as ordinary "
+                    "text before this call so it streams to the person as "
+                    "you write it, and match that text here. Only write a "
+                    "fresh one here if this call had no text before it. "
+                    "1-3 sentences either way; the results themselves "
+                    "render as cards below this, so do not list them out "
+                    "here -- refer to them generally."
                 ),
             },
             "results": {

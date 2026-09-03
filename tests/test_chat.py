@@ -505,6 +505,55 @@ class AddResultsTest(ChatTestBase):
             self.assertEqual(rows[0]["address"], "123 Fake St")
             self.assertEqual(rows[0]["rating"], 4.5)
 
+    def test_adding_a_new_result_queues_a_quick_add_reminder_to_save_it_on_maps(self):
+        self._login()
+
+        fake_details = {"status": "ok", "address": "1 Adrenaline Way"}
+        original_fetch = resolver.fetch_place_details
+        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        try:
+            resp = self.client.post("/api/chat/add/", json={
+                "items": [{
+                    "source": "new", "google_place_id": "gplace-needs-resave",
+                    "name": "Zip Line Adventure", "lat": 40.7, "lng": -73.9,
+                }],
+                "new_list_name": "Adrenaline",
+            })
+        finally:
+            resolver.fetch_place_details = original_fetch
+
+        self.assertEqual(resp.status_code, 200)
+        added_place_id = resp.get_json()["added"][0]
+
+        with self.app.app_context():
+            # The place is already in the app, but nobody's saved it on
+            # Google Maps yet -- that reminder is what makes this row
+            # different from an ordinary Quick Add paste.
+            rows = quick_saves.pending_saves(get_db())
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["resolved_name"], "Zip Line Adventure")
+            self.assertEqual(rows[0]["added_place_id"], added_place_id)
+            self.assertEqual(rows[0]["list_hint"], "Adrenaline")
+            self.assertIn("gplace-needs-resave", rows[0]["maps_url"])
+
+        # A "saved" result already exists on Maps by definition -- it
+        # shouldn't pick up a reminder too.
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO lists (name, slug, kind) VALUES ('Coffee', 'coffee', 'saved_list')"
+            )
+            coffee_list_id = conn.execute("SELECT id FROM lists WHERE slug = 'coffee'").fetchone()["id"]
+            conn.commit()
+
+        self.client.post("/api/chat/add/", json={
+            "items": [{"source": "saved", "place_id": self.place_id}],
+            "list_id": coffee_list_id,
+        })
+
+        with self.app.app_context():
+            self.assertEqual(len(quick_saves.pending_saves(get_db())), 1)
+
     def test_adding_the_same_new_place_twice_does_not_duplicate(self):
         self._login()
 

@@ -171,9 +171,17 @@
         var wrap = document.createElement("div");
         wrap.className = "chat-message is-assistant";
 
+        // Shown from the moment the question is sent, not just once a
+        // tool call starts -- there's real network + model latency
+        // before the first token or tool call ever reaches the client,
+        // and leaving that gap blank is what "nothing, then boom" was
+        // about. The first bit of real content (a streamed chunk of
+        // text, or a tool starting) replaces "Thinking…" with whatever
+        // is actually happening.
         var status = document.createElement("p");
         status.className = "chat-tool-status";
-        status.hidden = true;
+        status.textContent = "Thinking…";
+        status.hidden = false;
 
         var bubble = document.createElement("p");
         bubble.className = "chat-message-text";
@@ -209,6 +217,9 @@
 
         return {
             appendText: function (chunk) {
+                // Real answer text is now arriving -- "Thinking…" (or
+                // whatever tool status was showing) has done its job.
+                status.hidden = true;
                 text += chunk;
                 bubble.textContent = text;
                 wrap.scrollIntoView({ behavior: "smooth", block: "end" });

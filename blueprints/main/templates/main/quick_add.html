@@ -30,9 +30,9 @@
     <p class="note error-note">{{ request.args.get('add_error') }}</p>
     {% endif %}
 
-    {% if pending %}
-    <h2>Waiting ({{ pending|length }})</h2>
-    {% for row in pending %}
+    {% if to_file %}
+    <h2>Waiting ({{ to_file|length }})</h2>
+    {% for row in to_file %}
     <article class="card quick-save-card">
         <div class="place-head">
             <h3>
@@ -40,39 +40,61 @@
                 {% else %}<span class="quick-save-untitled">Untitled -- open the link to see what it is</span>
                 {% endif %}
             </h3>
+            <div class="icon-actions">
+                <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}"
+                      data-confirm-remove="Discard this save? There is no undo."
+                      data-confirm-ok-label="Discard">
+                    <button type="submit" class="icon-btn icon-remove"
+                            data-tip="Discard this save." aria-label="Discard this save">
+                        {% include "main/_trash_icon.html" %}
+                    </button>
+                </form>
+            </div>
         </div>
         <p class="card-address">
-            <a href="{{ row.maps_url }}" target="_blank" rel="noopener">{{ row.maps_url }}</a>
+            <a class="note-link" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
         </p>
         {% if row.note %}<p class="note">{{ row.note }}</p>{% endif %}
-        <p class="quick-save-meta">Saved {{ row.created_at }}
-            {%- if row.list_hint %} &middot; meant for "{{ row.list_hint }}"{% endif %}</p>
+        <p class="quick-save-meta">Saved {{ row.created_at }}</p>
 
         <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}"
               class="quick-save-add-form">
-            <select name="list_id">
-                <option value="">Choose a list…</option>
-                {% for lst in lists %}
-                <option value="{{ lst.id }}" {{ 'selected' if lst.id == row.matched_list_id else '' }}>
-                    {{ lst.name }} ({{ lst.place_count }})
-                </option>
-                {% endfor %}
-            </select>
-            <input type="text" name="new_list_name" placeholder="or a new list name"
-                   value="{{ row.unmatched_hint }}" maxlength="80" autocomplete="off">
+            <input type="text" name="list_name" list="quick-add-list-names"
+                   placeholder="List name" value="{{ row.list_hint }}"
+                   maxlength="80" autocomplete="off" required>
             <input type="text" name="note" placeholder="note" value="{{ row.note or '' }}"
                    maxlength="240" autocomplete="off">
             <button class="action primary" type="submit">Add</button>
         </form>
-
-        <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}"
-              data-confirm-remove="Discard this save? There is no undo."
-              data-confirm-ok-label="Discard">
-            <button class="action" type="submit">Discard</button>
-        </form>
     </article>
     {% endfor %}
-    {% else %}
+    {% endif %}
+
+    {% if to_resave %}
+    {# These are already in the app -- the chatbot's Add flow filed them
+       into a list itself. What's still outstanding is the one step
+       nothing here can do: actually saving the place on Google Maps. So
+       there's no list picker, just the link and a way to check it off. #}
+    <h2>Still needs saving on Google Maps ({{ to_resave|length }})</h2>
+    {% for row in to_resave %}
+    <article class="card quick-save-card quick-save-resave">
+        <div class="place-head">
+            <h3>{{ row.resolved_name or "Untitled" }}</h3>
+        </div>
+        <p class="quick-save-meta">Added to your app
+            {%- if row.list_hint %} under "{{ row.list_hint }}"{% endif %} &middot; {{ row.created_at }}</p>
+
+        <div class="quick-save-resave-actions">
+            <a class="action primary" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
+            <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}">
+                <button type="submit" class="action">Mark saved on Maps</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+    {% endif %}
+
+    {% if not to_file and not to_resave %}
     <p class="note">Nothing waiting. Paste a link above to log one.</p>
     {% endif %}
 </main>

@@ -409,6 +409,16 @@
     flex: 0 0 auto;
 }
 
+/* Without a flex-grow, this sizes to its content instead of filling the
+   row -- which left the badge's margin-left: auto pushing against the
+   name's own width rather than the card's right edge, so badges landed
+   at a different spot on every card. min-width: 0 lets a long name still
+   wrap instead of overflowing the card. */
+.chat-result-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 /* The name, with its badge pushed out to the card's top-right corner.
    Flex rather than absolute positioning, so a long name wraps against
    the badge instead of running underneath it. */

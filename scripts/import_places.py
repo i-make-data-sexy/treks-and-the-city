@@ -112,7 +112,8 @@ def merge(conn, places):
     Returns:
         dict: Counts of what happened
     """
-    counts = {"created": 0, "updated": 0, "linked": 0, "tagged": 0, "lists_made": 0}
+    counts = {"created": 0, "updated": 0, "linked": 0, "tagged": 0,
+              "lists_made": 0, "vouched": 0}
 
     # Group by list so each list is upserted once and written in a batch,
     # the same shape import_file() hands the writer.
@@ -136,6 +137,32 @@ def merge(conn, places):
         counts["created"] += stats["created"]
         counts["updated"] += stats["updated"]
         counts["linked"] += stats["linked"]
+
+    # The map hides a place until its match is vouched for, so a merged
+    # place needs the confirmation it already earned in the library it
+    # came from -- otherwise it lands off the map and in the review
+    # queue, asking to be confirmed a second time.
+    #
+    # Only ever fills a blank. A place the target already had keeps its
+    # own verdict, including a deliberate rejection, which is not ours to
+    # overturn from another database.
+    for place in places:
+        row_id = importers.find_existing_place(conn, _record_for(place))
+        if not row_id or not place.get("review_status"):
+            continue
+
+        conn.execute(
+            """
+            UPDATE places SET
+                review_status = COALESCE(review_status, ?),
+                match_score   = COALESCE(match_score, ?),
+                resolved_name = COALESCE(resolved_name, ?)
+            WHERE id = ?
+            """,
+            (place.get("review_status"), place.get("match_score"),
+             place.get("resolved_name"), row_id),
+        )
+        counts["vouched"] += 1
 
     # Tags after the places exist, since a tag needs something to hang on
     for place in places:
@@ -191,6 +218,10 @@ def main():
 
     if report["missing_lists"]:
         print(f"  lists that would be created: {', '.join(report['missing_lists'])}")
+    unvouched = [p for p in places if not p.get("review_status")]
+    if unvouched:
+        print(f"  {len(unvouched)} carry no confirmed match, so they will land in the"
+              f" review queue rather than on the map")
     if report["missing_tags"]:
         print(f"  tags this database does not know, which will be skipped: "
               f"{', '.join(report['missing_tags'])}")
@@ -207,7 +238,8 @@ def main():
     counts = merge(conn, places)
     print(f"\nDone. created {counts['created']}, filled in {counts['updated']},"
           f" list links {counts['linked']}, tags applied {counts['tagged']},"
-          f" lists created {counts['lists_made']}")
+          f" lists created {counts['lists_made']},"
+          f" map-ready {counts['vouched']}")
     print("\nThe new places have no Google details yet (ratings, hours, and the"
           " rest). Run scripts/resolve_places.py to fetch them.")
 

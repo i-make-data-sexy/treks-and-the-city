@@ -72,7 +72,14 @@ def fetch_places(conn, since=None, list_name=None):
     rows = conn.execute(
         f"""
         SELECT p.id, p.place_id, p.cid, p.name, p.note, p.address,
-               p.lat, p.lng, p.maps_url, p.saved_at, p.created_at
+               p.lat, p.lng, p.maps_url, p.saved_at, p.created_at,
+               -- Carried because the map hides a place until one of them
+               -- vouches for it (see services/mapview.py: accepted, or a
+               -- match score of 0.6+). Leave them behind and every merged
+               -- place lands off the map and in the review queue instead,
+               -- waiting to be re-confirmed by hand -- work that was
+               -- already done once, in the library it came from.
+               p.review_status, p.match_score, p.resolved_name
           FROM places p
          WHERE {' AND '.join(clauses)}
          ORDER BY p.created_at, p.id

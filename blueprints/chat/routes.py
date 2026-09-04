@@ -12,8 +12,8 @@ from datetime import datetime
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
-from services import (chatbot, importers, llm, membership, quick_saves,
-                      resolver, search, suggest, tags)
+from services import (chat_db, chatbot, importers, llm, membership,
+                      quick_saves, resolver, search, suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
@@ -67,10 +67,16 @@ def usage():
     Shows what the chatbot has cost, day by day, against the configured
     monthly budget.
 
+    Reads the shared chat usage ledger (services/chat_db.py), not the
+    main app database -- staging and production each keep their own
+    places.db, but this table can be pointed at the same file on both
+    (CHAT_DB_PATH), so this page is one combined total rather than each
+    environment only ever seeing its own half.
+
     Returns:
         str: Rendered HTML
     """
-    conn = get_db()
+    conn = chat_db.get_chat_db()
     config = current_app.config
 
     days = [
@@ -96,6 +102,24 @@ def usage():
         "SELECT COUNT(*) FROM chat_usage WHERE created_at >= ?", (month_start,)
     ).fetchone()[0]
 
+    # Purely a transparency line under the tiles -- "is this really
+    # combined?" -- so it only needs this month's split, not history,
+    # and only renders (see usage.html) when more than one environment
+    # has actually logged something.
+    env_spend = [
+        dict(row) for row in conn.execute(
+            """
+            SELECT COALESCE(source_env, 'local') AS source_env,
+                   SUM(cost_cents) AS cost_cents
+              FROM chat_usage
+             WHERE created_at >= ?
+             GROUP BY COALESCE(source_env, 'local')
+             ORDER BY cost_cents DESC
+            """,
+            (month_start,),
+        )
+    ]
+
     return render_template(
         "chat/usage.html",
         days=days,
@@ -103,6 +127,7 @@ def usage():
         month_budget_cents=config["CHAT_MONTHLY_BUDGET_CENTS"],
         month_requests=month_requests,
         rate_limit_per_hour=config["CHAT_RATE_LIMIT_PER_HOUR"],
+        env_spend=env_spend,
     )
 
 
@@ -139,6 +164,11 @@ def api_chat():
             the turn is blocked before it starts
     """
     conn = get_db()
+    # A separate connection -- possibly to a separate database file, see
+    # services/chat_db.py -- so the rate limit, the budget, and the
+    # eventual cost all read against the shared ledger rather than
+    # against just this environment's own places.db.
+    chat_conn = chat_db.get_chat_db()
     config = current_app.config
 
     payload = request.get_json(silent=True) or {}
@@ -158,19 +188,21 @@ def api_chat():
                      "Switch to saved places only, or add the key.",
         }), 400
 
-    if not chatbot.check_rate_limit(conn, config["CHAT_RATE_LIMIT_PER_HOUR"]):
+    if not chatbot.check_rate_limit(chat_conn, config["CHAT_RATE_LIMIT_PER_HOUR"]):
         return jsonify({
             "error": f"That's {config['CHAT_RATE_LIMIT_PER_HOUR']} questions in "
                      "the last hour. Try again shortly.",
         }), 429
 
-    if not chatbot.check_budget(conn, config["CHAT_MONTHLY_BUDGET_CENTS"]):
+    if not chatbot.check_budget(chat_conn, config["CHAT_MONTHLY_BUDGET_CENTS"]):
         return jsonify({
             "error": "The chatbot has used this month's budget. Raise "
                      "CHAT_MONTHLY_BUDGET_CENTS in .env to keep going.",
         }), 402
 
-    usage_row_id = chatbot.reserve_usage_row(conn, llm.SONNET_MODEL, scope, message)
+    usage_row_id = chatbot.reserve_usage_row(
+        chat_conn, llm.SONNET_MODEL, scope, message, source_env=config.get("APP_ENV"),
+    )
 
     run_config = {
         "anthropic_key": config["ANTHROPIC_API_KEY"],
@@ -179,7 +211,9 @@ def api_chat():
 
     return Response(
         stream_with_context(
-            chatbot.run_chat_turn(conn, message, history, scope, run_config, usage_row_id)
+            chatbot.run_chat_turn(
+                conn, message, history, scope, run_config, usage_row_id, chat_conn,
+            )
         ),
         mimetype="text/event-stream",
         headers={

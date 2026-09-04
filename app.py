@@ -12,7 +12,7 @@ from pathlib import Path
 from flask import Flask, request, send_from_directory
 
 from config import get_config
-from services import db
+from services import chat_db, db
 
 
 def create_app(config_class=None):
@@ -29,6 +29,7 @@ def create_app(config_class=None):
     app.config.from_object(config_class or get_config())
 
     db.init_app(app)
+    chat_db.init_app(app)
 
     # Create the schema on boot so a fresh clone just runs
     with app.app_context():
@@ -39,6 +40,13 @@ def create_app(config_class=None):
 
         conn = db.connect_standalone(app.config["DATABASE_PATH"])
         db.init_schema(conn)
+
+        # The chat usage ledger is its own database (see
+        # services/chat_db.py for why), so it gets its own schema call
+        # rather than piggybacking on the one above.
+        chat_conn = chat_db.connect_standalone(chat_db.resolve_chat_db_path(app.config))
+        chat_db.init_schema(chat_conn)
+        chat_conn.close()
 
         # Keep the tag vocabulary in step with taxonomy.json on every boot,
         # so editing that file is all it takes to change the taxonomy

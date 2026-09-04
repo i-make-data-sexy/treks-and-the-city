@@ -40,6 +40,13 @@ MAX_RESULTS = 10
 # lost connection mid-turn still counts toward the hourly cap the same
 # way a clean turn does. finalize_usage_row then fills in what actually
 # happened once the turn ends, however it ends.
+#
+# Every function below takes a `conn` that must be the chat usage ledger
+# connection (services/chat_db.get_chat_db()), NOT the main app database
+# connection (services/db.get_db()) -- the ledger has lived in its own
+# database, separate from places.db, since 2026-09-04, so staging and
+# production can be pointed at the same file and share one real total.
+# See services/chat_db.py's module docstring for why.
 
 def check_rate_limit(conn, limit_per_hour):
     """
@@ -50,7 +57,8 @@ def check_rate_limit(conn, limit_per_hour):
     for why every attempt has to count, not just the billed ones.
 
     Args:
-        conn (sqlite3.Connection): Open database connection
+        conn (sqlite3.Connection): Open connection to the chat usage
+            ledger (services/chat_db.get_chat_db())
         limit_per_hour (int): The configured hourly cap
 
     Returns:
@@ -68,7 +76,8 @@ def month_spend_cents(conn):
     Total chatbot cost so far this calendar month.
 
     Args:
-        conn (sqlite3.Connection): Open database connection
+        conn (sqlite3.Connection): Open connection to the chat usage
+            ledger (services/chat_db.get_chat_db())
 
     Returns:
         float: Cents spent since the 1st of the current month
@@ -86,7 +95,8 @@ def check_budget(conn, monthly_budget_cents):
     True when the month's spend is still under the configured budget.
 
     Args:
-        conn (sqlite3.Connection): Open database connection
+        conn (sqlite3.Connection): Open connection to the chat usage
+            ledger (services/chat_db.get_chat_db())
         monthly_budget_cents (float): The configured monthly cap
 
     Returns:
@@ -95,7 +105,7 @@ def check_budget(conn, monthly_budget_cents):
     return month_spend_cents(conn) < monthly_budget_cents
 
 
-def reserve_usage_row(conn, model, scope, user_message):
+def reserve_usage_row(conn, model, scope, user_message, source_env=None):
     """
     Logs that a turn is starting, before the Anthropic call happens.
 
@@ -105,17 +115,22 @@ def reserve_usage_row(conn, model, scope, user_message):
     caller's rate-limit window.
 
     Args:
-        conn (sqlite3.Connection): Open database connection
+        conn (sqlite3.Connection): Open connection to the chat usage
+            ledger (services/chat_db.get_chat_db())
         model (str): The model this turn will call
         scope (str): "saved" or "all"
         user_message (str): The person's message, truncated for the log
+        source_env (str): Which deployment is logging this ("staging",
+            "production", or "local") -- config's APP_ENV. A label only;
+            it plays no part in the caps or totals above.
 
     Returns:
         int: The new chat_usage row id, to pass to finalize_usage_row()
     """
     cursor = conn.execute(
-        "INSERT INTO chat_usage (model, scope, user_message) VALUES (?, ?, ?)",
-        (model, scope, (user_message or "")[:200]),
+        "INSERT INTO chat_usage (model, scope, user_message, source_env) "
+        "VALUES (?, ?, ?, ?)",
+        (model, scope, (user_message or "")[:200], source_env),
     )
     conn.commit()
     return cursor.lastrowid
@@ -126,7 +141,8 @@ def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
     Fills in what a reserved chat_usage row actually cost.
 
     Args:
-        conn (sqlite3.Connection): Open database connection
+        conn (sqlite3.Connection): Open connection to the chat usage
+            ledger (services/chat_db.get_chat_db())
         row_id (int): The id reserve_usage_row() returned
         usage (anthropic.types.Usage): The response's usage object, or
             None when the turn never got a billable response
@@ -247,12 +263,13 @@ to its own page or to Google Maps."""
 #   The turn
 # ========================================================================
 
-def run_chat_turn(conn, message, history, scope, config, usage_row_id):
+def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn):
     """
     Runs one full chatbot turn and streams the result as SSE events.
 
     Args:
-        conn (sqlite3.Connection): Open database connection
+        conn (sqlite3.Connection): Open connection to the main app
+            database (services/db.get_db()) -- searches the saved library
         message (str): The person's new message
         history (list): Prior {"role", "content"} turns, already trimmed
             to a reasonable window by the caller
@@ -260,6 +277,10 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
         config (dict): {"anthropic_key", "google_maps_key"}
         usage_row_id (int): The row reserve_usage_row() already created
             for this turn
+        chat_conn (sqlite3.Connection): Open connection to the chat usage
+            ledger (services/chat_db.get_chat_db()) -- a separate
+            database from conn above, so finalize_usage_row() below is
+            pointed at it explicitly rather than at conn
 
     Yields:
         str: SSE-formatted event lines
@@ -314,7 +335,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
                 text = "".join(
                     b.text for b in response.content if getattr(b, "type", "") == "text"
                 )
-                cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups)
+                cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
                 yield f"data: {json.dumps({'type': 'done', 'summary': text or 'I could not find an answer.', 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
                 return
 
@@ -352,7 +373,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
                 ).strip()
                 summary = streamed_text or payload.get("summary", "")
 
-                cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups)
+                cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
                 yield f"data: {json.dumps({'type': 'done', 'summary': summary, 'results': results, 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
                 return
 
@@ -405,7 +426,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
         # this, but a model that still answers in text on a forced turn
         # is not impossible) -- log what happened and tell the person
         # plainly rather than hanging.
-        cost = finalize_usage_row(conn, usage_row_id, final_usage, places_lookups,
+        cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups,
                                   error="no present_results after max iterations")
         yield f"data: {json.dumps({'type': 'done', 'summary': 'That took more searching than expected. Try asking again, maybe more specifically.', 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
 
@@ -418,18 +439,18 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id):
         # row -- which is honest, since a mid-token cancel gives no
         # usage object to read a real count from -- but it still counts
         # as an attempt for the rate limit, which is the point.
-        finalize_usage_row(conn, usage_row_id, final_usage, places_lookups,
+        finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups,
                            error="client disconnected")
         raise
     except anthropic.RateLimitError as error:
-        finalize_usage_row(conn, usage_row_id, None, places_lookups, error=str(error))
+        finalize_usage_row(chat_conn, usage_row_id, None, places_lookups, error=str(error))
         yield f"data: {json.dumps({'type': 'error', 'text': 'Anthropic is rate-limiting this key right now. Try again in a moment.'})}\n\n"
     except anthropic.APIStatusError as error:
-        finalize_usage_row(conn, usage_row_id, None, places_lookups, error=str(error))
+        finalize_usage_row(chat_conn, usage_row_id, None, places_lookups, error=str(error))
         yield f"data: {json.dumps({'type': 'error', 'text': 'The chatbot is momentarily unavailable. Try again.'})}\n\n"
     except anthropic.APIConnectionError as error:
-        finalize_usage_row(conn, usage_row_id, None, places_lookups, error=str(error))
+        finalize_usage_row(chat_conn, usage_row_id, None, places_lookups, error=str(error))
         yield f"data: {json.dumps({'type': 'error', 'text': 'Could not reach Anthropic. Check the connection and try again.'})}\n\n"
     except Exception as error:  # noqa: BLE001 -- last resort, never leave the stream hanging
-        finalize_usage_row(conn, usage_row_id, None, places_lookups, error=str(error))
+        finalize_usage_row(chat_conn, usage_row_id, None, places_lookups, error=str(error))
         yield f"data: {json.dumps({'type': 'error', 'text': 'Something went wrong. Try again.'})}\n\n"

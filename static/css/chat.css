@@ -345,6 +345,16 @@
     color: var(--color-text-muted);
 }
 
+/* The staging/production split under the month-spend tile -- see
+   env_spend in blueprints/chat/routes.py's usage(). Smaller than the
+   label above it since it's a secondary detail, not a second stat. */
+.usage-tile-breakdown {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--color-text-muted);
+}
+
 .usage-table {
     width: 100%;
     border-collapse: collapse;

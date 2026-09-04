@@ -58,4 +58,13 @@ data/places.db
 data/places.db-*
 data/backups/
 data/imports/
+
+# The chat usage ledger (services/chat_db.py). Locally it defaults to
+# sitting beside places.db, named after it (places.db -> places-chat.db)
+# -- see chat_db.resolve_chat_db_path(). Matches any *-chat.db so a
+# renamed local DATABASE_PATH doesn't leave a stray file untracked here.
+data/*-chat.db
+data/*-chat.db-*
+data/chat_usage.db
+data/chat_usage.db-*
 logs/

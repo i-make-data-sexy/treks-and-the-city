@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app
 from config import Config
-from services import chat_tools, chatbot, quick_saves, resolver, search
+from services import chat_db, chat_tools, chatbot, quick_saves, resolver, search
 from services.db import get_db
 
 
@@ -134,7 +134,7 @@ class ChatCapsTest(ChatTestBase):
 
     def _seed_usage(self, count, cost_cents=0.0, minutes_ago=0):
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             stamp = (datetime.utcnow() - timedelta(minutes=minutes_ago)).strftime(
                 "%Y-%m-%d %H:%M:%S"
             )
@@ -148,38 +148,38 @@ class ChatCapsTest(ChatTestBase):
 
     def test_rate_limit_blocks_at_cap(self):
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             self._seed_usage(20, minutes_ago=5)
             self.assertFalse(chatbot.check_rate_limit(conn, limit_per_hour=20))
 
     def test_rate_limit_allows_under_cap(self):
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             self._seed_usage(19, minutes_ago=5)
             self.assertTrue(chatbot.check_rate_limit(conn, limit_per_hour=20))
 
     def test_rate_limit_window_expires(self):
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             self._seed_usage(20, minutes_ago=90)  # more than an hour ago
             self.assertTrue(chatbot.check_rate_limit(conn, limit_per_hour=20))
 
     def test_budget_blocks_once_month_spend_reaches_cap(self):
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             self._seed_usage(1, cost_cents=500.0)
             self.assertFalse(chatbot.check_budget(conn, monthly_budget_cents=500))
 
     def test_budget_allows_under_cap(self):
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             self._seed_usage(1, cost_cents=100.0)
             self.assertTrue(chatbot.check_budget(conn, monthly_budget_cents=500))
 
     def test_api_chat_blocked_returns_429_without_reserving_a_row(self):
         self._login()
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             self._seed_usage(20, minutes_ago=5)
 
         resp = self.client.post("/api/chat/", json={"message": "hi"})
@@ -188,7 +188,9 @@ class ChatCapsTest(ChatTestBase):
         with self.app.app_context():
             # Still exactly the 20 seeded rows -- a blocked attempt must
             # not itself count toward the next window.
-            count = get_db().execute("SELECT COUNT(*) FROM chat_usage").fetchone()[0]
+            count = chat_db.get_chat_db().execute(
+                "SELECT COUNT(*) FROM chat_usage"
+            ).fetchone()[0]
             self.assertEqual(count, 20)
 
     def test_reserve_usage_row_counts_before_the_api_call(self):
@@ -196,7 +198,7 @@ class ChatCapsTest(ChatTestBase):
         # exists the moment a turn is allowed to start, not only once it
         # finishes -- see the module docstring in services/chatbot.py.
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
             row = conn.execute(
                 "SELECT model, scope, cost_cents FROM chat_usage WHERE id = ?", (row_id,)
@@ -207,7 +209,7 @@ class ChatCapsTest(ChatTestBase):
 
     def test_finalize_usage_row_records_cost(self):
         with self.app.app_context():
-            conn = get_db()
+            conn = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
             usage = SimpleNamespace(input_tokens=1000, output_tokens=500,
                                     cache_read_input_tokens=0, cache_creation_input_tokens=0)
@@ -219,6 +221,115 @@ class ChatCapsTest(ChatTestBase):
             ).fetchone()
             self.assertEqual(row["input_tokens"], 1000)
             self.assertAlmostEqual(row["cost_cents"], cost)
+
+    def test_reserve_usage_row_records_source_env(self):
+        with self.app.app_context():
+            conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(
+                conn, "claude-sonnet-5", "saved", "hi", source_env="staging",
+            )
+            row = conn.execute(
+                "SELECT source_env FROM chat_usage WHERE id = ?", (row_id,)
+            ).fetchone()
+            self.assertEqual(row["source_env"], "staging")
+
+
+# ========================================================================
+#   The shared ledger -- the whole point of splitting chat_usage into
+#   its own database (services/chat_db.py). Two Flask apps standing in
+#   for staging and production, each with their OWN places.db but
+#   pointed at the SAME chat_usage.db, must see one combined total.
+# ========================================================================
+
+class SharedLedgerTest(unittest.TestCase):
+
+    def setUp(self):
+        # Two separate places.db files (staging and production each keep
+        # their own real library on purpose), one shared chat_usage.db
+        # (the fix) -- all three are throwaway temp files, cleaned up in
+        # tearDown.
+        fd, self.staging_places = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(self.staging_places)
+
+        fd, self.prod_places = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(self.prod_places)
+
+        fd, self.shared_chat_db = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(self.shared_chat_db)
+
+        def make_config(database_path, app_env):
+            return type("SharedLedgerConfig", (TestingConfig,), {
+                "DATABASE_PATH": database_path,
+                "CHAT_DB_PATH": self.shared_chat_db,
+                "APP_ENV": app_env,
+            })
+
+        self.staging_app = create_app(make_config(self.staging_places, "staging"))
+        self.prod_app = create_app(make_config(self.prod_places, "production"))
+
+    def tearDown(self):
+        for path in (self.staging_places, self.prod_places, self.shared_chat_db):
+            if os.path.exists(path):
+                os.remove(path)
+            for sidecar in (f"{path}-wal", f"{path}-shm"):
+                if os.path.exists(sidecar):
+                    os.remove(sidecar)
+
+    def test_usage_logged_on_staging_counts_toward_productions_budget(self):
+        # Spend the whole $5 budget from "staging" alone.
+        with self.staging_app.app_context():
+            conn = chat_db.get_chat_db()
+            chatbot.reserve_usage_row(
+                conn, "claude-sonnet-5", "saved", "hi", source_env="staging",
+            )
+            row_id = conn.execute(
+                "SELECT id FROM chat_usage ORDER BY id DESC LIMIT 1"
+            ).fetchone()["id"]
+            conn.execute("UPDATE chat_usage SET cost_cents = 500 WHERE id = ?", (row_id,))
+            conn.commit()
+
+        # "Production" -- a different app instance, a different
+        # places.db -- reads the same spend and blocks on it, because
+        # it's the same real Anthropic key and the same real budget.
+        with self.prod_app.app_context():
+            conn = chat_db.get_chat_db()
+            self.assertFalse(chatbot.check_budget(conn, monthly_budget_cents=500))
+            self.assertEqual(chatbot.month_spend_cents(conn), 500)
+
+    def test_usage_page_on_either_environment_shows_the_combined_total(self):
+        with self.staging_app.app_context():
+            conn = chat_db.get_chat_db()
+            chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi", source_env="staging")
+
+        with self.prod_app.app_context():
+            conn = chat_db.get_chat_db()
+            chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi", source_env="production")
+
+        staging_client = self.staging_app.test_client()
+        with staging_client.session_transaction() as sess:
+            sess["logged_in"] = True
+        html = staging_client.get("/manage/chat-usage/").get_data(as_text=True)
+        # Both turns, though only one was ever sent through this app
+        # instance's own /api/chat/.
+        self.assertIn("2", html)
+
+    def test_a_places_db_wipe_does_not_touch_the_shared_ledger(self):
+        # Confirms the split actually happened -- deleting one
+        # environment's own database must never take the ledger with it.
+        with self.staging_app.app_context():
+            conn = chat_db.get_chat_db()
+            chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
+
+        os.remove(self.staging_places)
+
+        with self.prod_app.app_context():
+            count = chat_db.get_chat_db().execute(
+                "SELECT COUNT(*) FROM chat_usage"
+            ).fetchone()[0]
+            self.assertEqual(count, 1)
 
 
 # ========================================================================
@@ -372,7 +483,8 @@ class ChatTurnTest(ChatTestBase):
 
         with self.app.app_context():
             conn = get_db()
-            row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "birria tacos")
+            chat_conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "saved", "birria tacos")
 
             original_client_cls = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(response)
@@ -380,7 +492,7 @@ class ChatTurnTest(ChatTestBase):
                 events = list(chatbot.run_chat_turn(
                     conn, "birria tacos", [], "saved",
                     {"anthropic_key": "test", "google_maps_key": "test"},
-                    row_id,
+                    row_id, chat_conn,
                 ))
             finally:
                 chatbot.anthropic.Anthropic = original_client_cls
@@ -390,7 +502,7 @@ class ChatTurnTest(ChatTestBase):
             self.assertIn("Found one taco spot.", done_events[0])
             self.assertIn("Birria-Landia", done_events[0])
 
-            row = conn.execute(
+            row = chat_conn.execute(
                 "SELECT cost_cents, input_tokens FROM chat_usage WHERE id = ?", (row_id,)
             ).fetchone()
             self.assertEqual(row["input_tokens"], 200)
@@ -417,7 +529,8 @@ class ChatTurnTest(ChatTestBase):
 
         with self.app.app_context():
             conn = get_db()
-            row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "all", "top rated")
+            chat_conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "all", "top rated")
 
             original_client_cls = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(response)
@@ -425,7 +538,7 @@ class ChatTurnTest(ChatTestBase):
                 events = list(chatbot.run_chat_turn(
                     conn, "top rated", [], "all",
                     {"anthropic_key": "test", "google_maps_key": "test"},
-                    row_id,
+                    row_id, chat_conn,
                 ))
             finally:
                 chatbot.anthropic.Anthropic = original_client_cls
@@ -457,7 +570,8 @@ class ChatTurnTest(ChatTestBase):
 
         with self.app.app_context():
             conn = get_db()
-            row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "birria tacos")
+            chat_conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "saved", "birria tacos")
 
             original_client_cls = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(
@@ -467,7 +581,7 @@ class ChatTurnTest(ChatTestBase):
                 events = list(chatbot.run_chat_turn(
                     conn, "birria tacos", [], "saved",
                     {"anthropic_key": "test", "google_maps_key": "test"},
-                    row_id,
+                    row_id, chat_conn,
                 ))
             finally:
                 chatbot.anthropic.Anthropic = original_client_cls

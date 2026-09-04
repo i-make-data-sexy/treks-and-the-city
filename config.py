@@ -67,6 +67,25 @@ class Config:
         "DATABASE_PATH", str(BASE_DIR / "data" / "places.db")
     )
 
+    # The chat usage ledger (services/chat_db.py) is a separate SQLite
+    # file from DATABASE_PATH above, specifically so staging and
+    # production -- which each run their own places.db on purpose -- can
+    # be pointed at the SAME chat_usage.db and share one real-dollar
+    # total instead of each only seeing its own half. Left unset (the
+    # default for a local clone or a test run), it resolves to a file
+    # beside DATABASE_PATH -- see chat_db.resolve_chat_db_path(). Only
+    # set this explicitly on the server, to the same absolute path in
+    # both staging's and production's .env.
+    CHAT_DB_PATH = os.environ.get("CHAT_DB_PATH", "")
+
+    # Which deployment this process is. Purely a label recorded on each
+    # chat_usage row (see services/chat_db.py) so the usage page can show
+    # a per-environment breakdown even though the ledger itself, and
+    # every cap it enforces, is shared. FLASK_ENV can't do this job --
+    # both staging and production set FLASK_ENV=production (see
+    # DEPLOY.md) so ProdConfig applies to both.
+    APP_ENV = os.environ.get("APP_ENV", "local")
+
     # Where Takeout CSVs and My Maps KML files get dropped for import
     IMPORT_DIR = os.environ.get("IMPORT_DIR", str(BASE_DIR / "data" / "imports"))
 

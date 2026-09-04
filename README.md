@@ -177,6 +177,46 @@ you get natural language query parsing and the enrichment pass. With
 `GOOGLE_MAPS_API_KEY` set you can extend it to live discovery search for
 places you have not saved.
 
+### Sharing chat usage between staging and production
+
+Staging and production each keep their own `places.db` on purpose -- one
+is the real library, the other a scratch copy for testing changes. But
+both spend from the same Anthropic key, so the chat usage ledger
+(`chat_usage`, see `services/chat_db.py`) lives in its own database file
+rather than inside `places.db`, and can be pointed at one shared location
+so both environments' totals, and the monthly budget and hourly rate cap
+that guard them, are one real number instead of two that each think
+they're the whole picture.
+
+Locally this needs no setup -- `CHAT_DB_PATH` unset just puts the ledger
+beside `places.db`, same as before. On the server, set `CHAT_DB_PATH` in
+BOTH staging's and production's `.env` to the same absolute path, outside
+either app's own directory so a redeploy can never delete it, e.g.:
+
+```
+CHAT_DB_PATH=/home/anniecushing/apps/shared/treks-and-the-city/chat_usage.db
+```
+
+Also set `APP_ENV=staging` / `APP_ENV=production` in each `.env` -- a
+label only, recorded on each row so the usage page can show which
+environment logged it, but it plays no part in the shared total or caps.
+
+If either environment already has chat history in its old `places.db`,
+carry it over once with `scripts/migrate_chat_usage.py` (run with
+`--dry-run` first) so the combined total doesn't start from zero:
+
+```bash
+python3 scripts/migrate_chat_usage.py \
+    --source /home/anniecushing/apps/staging/treks-and-the-city/data/places.db \
+    --source-env staging \
+    --dest /home/anniecushing/apps/shared/treks-and-the-city/chat_usage.db
+
+python3 scripts/migrate_chat_usage.py \
+    --source /home/anniecushing/apps/treks-and-the-city/data/places.db \
+    --source-env production \
+    --dest /home/anniecushing/apps/shared/treks-and-the-city/chat_usage.db
+```
+
 ## Logging in
 
 Search and the map are open to anyone with the URL. Manage -- lists, tags,

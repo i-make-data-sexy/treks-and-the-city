@@ -177,27 +177,13 @@ CREATE VIRTUAL TABLE IF NOT EXISTS places_fts USING fts5(
     summary
 );
 
--- One row per chatbot turn, whether it was billed or blocked. Doubles as
--- the rate-limit log (count rows in the last hour) and the source for the
--- Chat Usage admin page (group by date for the daily cost table). Blocked
--- and errored attempts get a row too, with cost_cents left at 0, so a
--- runaway retry loop still trips the hourly cap.
-CREATE TABLE IF NOT EXISTS chat_usage (
-    id                      INTEGER PRIMARY KEY AUTOINCREMENT,
-    created_at              TEXT NOT NULL DEFAULT (datetime('now')),
-    model                   TEXT NOT NULL,
-    scope                   TEXT NOT NULL,   -- 'saved' or 'all'
-    input_tokens            INTEGER NOT NULL DEFAULT 0,
-    output_tokens           INTEGER NOT NULL DEFAULT 0,
-    cache_read_tokens       INTEGER NOT NULL DEFAULT 0,
-    cache_creation_tokens   INTEGER NOT NULL DEFAULT 0,
-    places_lookups          INTEGER NOT NULL DEFAULT 0,  -- Google Places calls this turn made
-    cost_cents              REAL NOT NULL DEFAULT 0,
-    user_message            TEXT,             -- first ~200 chars, for the usage log
-    error                   TEXT              -- set on a failed or blocked turn
-);
-
-CREATE INDEX IF NOT EXISTS idx_chat_usage_created ON chat_usage(created_at);
+-- Chat usage used to live here, but as of 2026-09-04 it's its own
+-- database (see services/chat_db.py) so staging and production -- two
+-- otherwise-separate places.db files -- can point at the same ledger
+-- file and share one real-dollar cost total instead of each thinking
+-- it's the whole picture. An older places.db may still carry an empty
+-- or stale chat_usage table from before the split; it's harmless and
+-- left alone rather than dropped.
 
 -- A save logged from the Quick Add screen: paste a Google Maps URL the
 -- moment you save something on your phone, without stopping to resolve
@@ -236,7 +222,7 @@ CREATE TABLE IF NOT EXISTS app_state (
 #   Connection handling
 # ========================================================================
 
-def _apply_pragmas(conn):
+def apply_pragmas(conn):
     """
     Applies the connection settings every caller needs.
 
@@ -244,7 +230,10 @@ def _apply_pragmas(conn):
     script holding a write lock blocks the web app entirely, so running
     the resolver takes the app down. WAL lets one writer and many readers
     work at once, and the busy timeout makes a competing write wait its
-    turn rather than failing instantly.
+    turn rather than failing instantly. Public (no leading underscore)
+    because services/chat_db.py's own connection helper -- a second
+    SQLite file that can sit on a different disk than this one, see its
+    module docstring -- reuses this rather than duplicating it.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -288,7 +277,7 @@ def get_db():
         g.db = sqlite3.connect(str(path), timeout=15)
         g.db.row_factory = sqlite3.Row
 
-        _apply_pragmas(g.db)
+        apply_pragmas(g.db)
 
     return g.db
 
@@ -428,7 +417,7 @@ def connect_standalone(database_path):
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), timeout=15)
     conn.row_factory = sqlite3.Row
-    _apply_pragmas(conn)
+    apply_pragmas(conn)
     return conn
 
 

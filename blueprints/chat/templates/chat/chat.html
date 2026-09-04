@@ -1,0 +1,163 @@
+{% extends "main/base.html" %}
+
+{% block title %}{{ chat_session.title if chat_session else 'Chat' }} · Treks and the City{% endblock %}
+{% block page_kind %}chat{% endblock %}
+
+{# A fresh thread is called Chat; once one is under way its own derived
+   title takes the H1, so the screen names the conversation you are in
+   rather than the feature you are using. #}
+{% block heading %}{{ chat_session.title if chat_session else 'Chat' }}{% endblock %}
+
+{% block heading_actions %}
+<div class="icon-actions">
+    {# The title is derived from the first question asked, which is a
+       good guess and sometimes only that. Same pencil-opens-a-hidden-
+       details pattern the tagging screen uses for a place's name (see
+       data-edit-toggle in app.js). #}
+    {% if chat_session %}
+    <button type="button" class="icon-btn icon-edit" data-edit-toggle="chat-title-editor"
+            aria-expanded="false" aria-label="Rename this conversation"
+            data-tip="Rename this conversation">
+        {% include "main/_pencil_icon.html" %}
+    </button>
+    {% endif %}
+    <a class="icon-btn" href="{{ url_for('chat.index') }}"
+       data-tip="Start a new conversation" aria-label="New conversation">
+        {% include "chat/_new_icon.html" %}
+    </a>
+    {# Waits until there is something behind it -- see _has_any_session
+       in blueprints/chat/routes.py. #}
+    {% if has_history %}
+    <a class="icon-btn" href="{{ url_for('chat.history') }}"
+       data-tip="Past conversations" aria-label="History">
+        {% include "chat/_history_icon.html" %}
+    </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{# The same small "back" link, and the same markup, the tagging and
+   listing screens use -- see .back-row/.back-link/.back-arrow in
+   app.css. It returns you to the map you came from, filters and all,
+   which is the point: Chat is usually opened from the floating button
+   while looking at a filtered map. See _map_back_link() in
+   blueprints/chat/routes.py. #}
+{% block back_link %}
+<div class="wrap back-row">
+    <a class="back-link" href="{{ back.url }}">
+        <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }}
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<main class="wrap chat-page"
+      data-chat-session="{{ chat_session.token if chat_session else '' }}">
+
+    {% if chat_session %}
+    <details class="rename-box chat-title-editor">
+        <summary>Rename</summary>
+        <form class="rename-form" method="post"
+              action="{{ url_for('chat.rename', token=chat_session.token) }}">
+            <input class="search-input" type="text" name="title"
+                   value="{{ chat_session.title }}" maxlength="120" autocomplete="off">
+            <button class="action primary" type="submit">Save name</button>
+        </form>
+    </details>
+    {% endif %}
+
+    {# What to search, and where. Two plain selects rather than a row of
+       chips: a third scope and four locations is more than a segmented
+       control can hold on a phone, and these are settings you set and
+       leave rather than flick between. #}
+    <div class="chat-filters">
+        <label class="chat-filter">
+            <span class="chat-filter-label">Listings</span>
+            <select id="chat-scope" name="chat-scope" class="chat-select">
+                {% for option in scope_options %}
+                <option value="{{ option.value }}"
+                        {{ 'selected' if option.value == scope else '' }}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label class="chat-filter">
+            <span class="chat-filter-label">Location</span>
+            <select id="chat-location" name="chat-location" class="chat-select">
+                {% for option in location_options %}
+                <option value="{{ option.value }}"
+                        {{ 'selected' if option.value == location else '' }}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+
+    <div id="chat-messages" class="chat-messages"></div>
+
+    {# The whole thread, handed to the browser to draw with the same code
+       that draws a live answer -- rendering saved turns in Jinja too
+       would mean two implementations of a result card that could drift
+       apart. Empty on a fresh conversation. #}
+    <script type="application/json" id="chat-seed">{{ messages|tojson }}</script>
+
+    <div class="chat-empty" {{ 'hidden' if messages else '' }}>
+        <p class="chat-empty-line">Ask about your saved places, or discover
+           somewhere new nearby.</p>
+        <div class="chat-prompts">
+            {% for prompt in suggested_prompts %}
+            <button type="button" class="chat-prompt" data-prompt>
+                <span class="chat-prompt-icon">{% include "chat/_pin_icon.html" %}</span>
+                <span class="chat-prompt-text">{{ prompt }}</span>
+                <span class="chat-prompt-chevron">{% include "chat/_chevron_icon.html" %}</span>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="chat-dock">
+        <form id="chat-form" class="chat-form" autocomplete="off">
+            <input type="text" id="chat-input" class="chat-input"
+                   placeholder="Let's explore..." required
+                   maxlength="500">
+            <button type="submit" class="chat-send" id="chat-send"
+                    aria-label="Send">
+                {% include "chat/_send_icon.html" %}
+            </button>
+        </form>
+    </div>
+
+    {# Cloned into each results block's add bar whenever something there
+       is checked. Built server-side once here rather than fetched by JS,
+       since the list roster rarely changes mid-session. #}
+    <template id="list-options-template">
+        {% for lst in lists %}
+        {# data-name is the bare list name, separate from the "(N places)"
+           suffix the visible label carries -- Send to Quick Add uses it
+           as the list hint, which shouldn't show a stale place count. #}
+        <option value="{{ lst.id }}" data-name="{{ lst.name }}">{{ lst.name }} ({{ lst.place_count|commas }})</option>
+        {% endfor %}
+    </template>
+
+    {# Same shelf markup the tagging screen itself uses (tag_place.html)
+       -- see .tag-shelf/.tag-chip in app.css -- but with nothing applied,
+       since this picks tags to apply to a batch of places, not one place
+       already on file. Cloned into the add bar's Tags disclosure. #}
+    <template id="tag-shelves-template">
+        {% for group in tag_groups %}
+        <section class="tag-shelf c-{{ group.color }}">
+            <h3 class="shelf-title">{{ group.name }}</h3>
+            <div class="tag-row">
+                {% for tag in group.tags %}
+                <button type="button" class="tag-chip" data-slug="{{ tag.slug }}"
+                        aria-pressed="false">{{ tag.name }}</button>
+                {% endfor %}
+            </div>
+        </section>
+        {% endfor %}
+    </template>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ static_url('js/chat.js') }}"></script>
+{% endblock %}

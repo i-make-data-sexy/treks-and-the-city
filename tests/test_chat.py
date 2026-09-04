@@ -21,7 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app
 from config import Config
-from services import chat_db, chat_tools, chatbot, quick_saves, resolver, search
+from services import (chat_db, chat_sessions, chat_tools, chatbot, geo,
+                      quick_saves, resolver, search)
 from services.db import get_db
 
 
@@ -101,8 +102,8 @@ class ChatTestBase(unittest.TestCase):
 
 class ChatAuthTest(ChatTestBase):
 
-    def test_ask_page_redirects_when_logged_out(self):
-        resp = self.client.get("/ask/")
+    def test_chat_page_redirects_when_logged_out(self):
+        resp = self.client.get("/chat/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
 
@@ -111,19 +112,82 @@ class ChatAuthTest(ChatTestBase):
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.get_json(), {"error": "login required"})
 
-    def test_ask_page_loads_once_logged_in(self):
+    def test_chat_page_loads_once_logged_in(self):
         self._login()
-        resp = self.client.get("/ask/")
+        resp = self.client.get("/chat/")
         self.assertEqual(resp.status_code, 200)
 
     def test_usage_page_requires_login(self):
         resp = self.client.get("/manage/chat-usage/")
         self.assertEqual(resp.status_code, 302)
 
-    def test_nav_shows_ask_link_once_logged_in(self):
+    def test_map_shows_the_chat_button_once_logged_in(self):
+        """The map screen's entry point is the floating button, not a nav pill."""
         self._login()
         html = self.client.get("/").get_data(as_text=True)
-        self.assertIn("nav-ask", html)
+        self.assertIn("chat-fab", html)
+        self.assertNotIn("nav-chat", html)
+
+    def test_other_screens_show_the_chat_nav_pill(self):
+        """
+        Away from the map and from Chat itself, the pill is how you get
+        there. On those two it is dropped -- the map has the floating
+        button, and the Chat screens would only be pointing at
+        themselves.
+        """
+        self._login()
+        html = self.client.get("/manage/chat-usage/").get_data(as_text=True)
+        self.assertIn("nav-chat", html)
+        self.assertNotIn("chat-fab", html)
+
+    def test_the_back_link_matches_every_other_one_in_the_app(self):
+        """
+        Same markup as the listing and tagging screens, which is what
+        gives it their padding, muted styling, navy hover and the arrow
+        that nudges left -- see .back-row/.back-link/.back-arrow in
+        app.css.
+        """
+        self._login()
+        for url in ("/chat/", "/chat/history/"):
+            html = self.client.get(url).get_data(as_text=True)
+            self.assertIn('<div class="wrap back-row">', html, url)
+            self.assertIn('<span class="back-arrow" aria-hidden="true">&larr;</span>',
+                          html, url)
+
+    def test_back_to_map_keeps_the_filters_you_came_from(self):
+        """
+        Chat is usually opened from the floating button while looking at
+        a filtered map, so a bare link home would undo the work that
+        prompted the question -- the same reason the listing page's back
+        link returns you to your search.
+        """
+        self._login()
+        filtered = "/?near=40.793937%2C-73.973675&exclude=outside-nyc"
+        html = self.client.get(
+            "/chat/", headers={"Referer": "http://localhost" + filtered}
+        ).get_data(as_text=True)
+        self.assertIn("near=40.793937", html)
+        self.assertIn("exclude=outside-nyc", html)
+
+    def test_back_to_map_falls_home_when_there_is_no_map_to_return_to(self):
+        self._login()
+        html = self.client.get(
+            "/chat/", headers={"Referer": "http://localhost/manage/chat-usage/"}
+        ).get_data(as_text=True)
+        self.assertIn('<a class="back-link" href="/">', html)
+
+    def test_the_chat_screens_drop_their_own_nav_pill(self):
+        self._login()
+        for url in ("/chat/", "/chat/history/"):
+            html = self.client.get(url).get_data(as_text=True)
+            self.assertNotIn("nav-chat", html, url)
+            self.assertIn("Back to map" if url == "/chat/" else "Back to Chat", html)
+
+    def test_the_old_ask_url_still_lands_on_chat(self):
+        self._login()
+        resp = self.client.get("/ask/")
+        self.assertEqual(resp.status_code, 301)
+        self.assertIn("/chat/", resp.headers["Location"])
 
 
 # ========================================================================
@@ -422,12 +486,30 @@ class FakeResponse:
         self.usage = usage
 
 
+class FakeStreamEvent:
+    """
+    One event off the stream, in the shape run_chat_turn reads: a `type`
+    plus whichever fields that type carries. The real SDK emits `text`
+    events (with .text) and `input_json` events (with .snapshot, its
+    running parse of the tool call being written).
+    """
+
+    def __init__(self, type, **fields):
+        self.type = type
+        for name, value in fields.items():
+            setattr(self, name, value)
+
+
 class FakeStream:
     """A context manager standing in for client.messages.stream(...)."""
 
-    def __init__(self, response):
+    def __init__(self, response, events=None):
         self._response = response
+        self._events = events or []
         self.text_stream = iter(())  # no incidental text in these tests
+
+    def __iter__(self):
+        return iter(self._events)
 
     def __enter__(self):
         return self
@@ -444,21 +526,25 @@ class FakeMessages:
     Hands back one FakeResponse per call to .stream(), in order -- a
     single response works for a one-turn test; a list lets a test drive
     a multi-iteration tool loop (e.g. a search call, then present_results).
+
+    `events` is what that stream emits on the way to the final message,
+    for the tests that care about what streams rather than what lands.
     """
 
-    def __init__(self, responses):
+    def __init__(self, responses, events=None):
         self._responses = responses if isinstance(responses, list) else [responses]
+        self._events = events
         self._calls = 0
 
     def stream(self, **kwargs):
         response = self._responses[min(self._calls, len(self._responses) - 1)]
         self._calls += 1
-        return FakeStream(response)
+        return FakeStream(response, self._events)
 
 
 class FakeAnthropicClient:
-    def __init__(self, responses, **kwargs):
-        self.messages = FakeMessages(responses)
+    def __init__(self, responses, events=None, **kwargs):
+        self.messages = FakeMessages(responses, events)
 
 
 class ChatTurnTest(ChatTestBase):
@@ -938,6 +1024,881 @@ class AddResultsTest(ChatTestBase):
                 (new_id, some_slug),
             ).fetchone()
             self.assertIsNotNone(applied)
+
+
+# ========================================================================
+#   Saved conversations
+#
+#   The screen used to keep nothing at all: a reload started over. These
+#   cover the reversal -- that a thread is created, appended to, read
+#   back for the model, and rendered again on the way in.
+# ========================================================================
+
+class ChatSessionTest(ChatTestBase):
+
+    def _present_response(self, summary="Found one taco spot.", results=None):
+        """One stubbed turn that goes straight to present_results."""
+        usage = SimpleNamespace(input_tokens=100, output_tokens=40,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        return FakeResponse(
+            content=[FakeToolUseBlock("tool_1", "present_results", {
+                "summary": summary,
+                "results": results if results is not None else [],
+            })],
+            stop_reason="tool_use",
+            usage=usage,
+        )
+
+    def _ask(self, message, scope="saved", token=None, summary="Found one taco spot."):
+        """Posts one question with the Anthropic client stubbed out."""
+        original = chatbot.anthropic.Anthropic
+        chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(
+            self._present_response(summary=summary)
+        )
+        try:
+            payload = {"message": message, "scope": scope}
+            if token:
+                payload["session_token"] = token
+            resp = self.client.post("/api/chat/", json=payload)
+            body = resp.get_data(as_text=True)
+        finally:
+            chatbot.anthropic.Anthropic = original
+        return resp, body
+
+    def _latest(self):
+        """The most recent saved conversation."""
+        with self.app.app_context():
+            return chat_sessions.recent_sessions(get_db())[0]
+
+    def test_first_question_creates_a_thread_and_announces_it(self):
+        self._login()
+        resp, body = self._ask("where can I get birria tacos")
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('"type": "session"', body)
+
+        with self.app.app_context():
+            sessions = chat_sessions.recent_sessions(get_db())
+            self.assertEqual(len(sessions), 1)
+            self.assertEqual(sessions[0]["title"], "where can I get birria tacos")
+
+    def test_both_sides_of_the_turn_are_saved(self):
+        self._login()
+        self._ask("birria tacos", summary="Birria-Landia is your spot.")
+
+        with self.app.app_context():
+            conn = get_db()
+            session_id = chat_sessions.recent_sessions(conn)[0]["id"]
+            messages = chat_sessions.messages_for_render(conn, session_id)
+
+        self.assertEqual([m["role"] for m in messages], ["user", "assistant"])
+        self.assertEqual(messages[0]["content"], "birria tacos")
+        self.assertEqual(messages[1]["content"], "Birria-Landia is your spot.")
+
+    def test_a_follow_up_carries_the_thread_to_the_model(self):
+        """The second question is answered with the first one in context."""
+        self._login()
+        self._ask("birria tacos")
+
+        session = self._latest()
+
+        seen = {}
+        original = chatbot.run_chat_turn
+
+        def spy(conn, message, history, scope, *args, **kwargs):
+            seen["history"] = history
+            return original(conn, message, history, scope, *args, **kwargs)
+
+        chatbot.run_chat_turn = spy
+        try:
+            self._ask("what about tortas", token=session["token"])
+        finally:
+            chatbot.run_chat_turn = original
+
+        self.assertEqual(
+            [turn["content"] for turn in seen["history"]],
+            ["birria tacos", "Found one taco spot."],
+        )
+
+    def test_a_follow_up_stays_in_the_same_thread(self):
+        self._login()
+        self._ask("birria tacos")
+
+        session = self._latest()
+        self._ask("what about tortas", token=session["token"])
+
+        with self.app.app_context():
+            conn = get_db()
+            self.assertEqual(len(chat_sessions.recent_sessions(conn)), 1)
+            self.assertEqual(len(chat_sessions.messages_for_render(conn, session["id"])), 4)
+
+    def test_changing_scope_mid_thread_is_remembered(self):
+        self._login()
+        self._ask("birria tacos", scope="saved")
+
+        session = self._latest()
+        self._ask("anywhere new", scope="new", token=session["token"])
+
+        self.assertEqual(self._latest()["scope"], "new")
+
+    def test_reopening_a_thread_renders_what_was_said(self):
+        self._login()
+        self._ask("birria tacos", summary="Birria-Landia is your spot.")
+
+        session = self._latest()
+        url = f"/chat/{session['token']}/"
+
+        html = self.client.get(url).get_data(as_text=True)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertIn("Birria-Landia is your spot.", html)
+        # The thread's own title takes the heading over the generic one
+        self.assertIn("birria tacos", html)
+
+    def test_a_thread_that_no_longer_exists_starts_a_fresh_one(self):
+        self._login()
+        resp = self.client.get("/chat/deadbeefdeadbeef/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/chat/", resp.headers["Location"])
+
+    def test_a_blocked_question_leaves_no_empty_thread_behind(self):
+        """Nothing is created for a turn the budget refuses to run."""
+        self._login()
+        self.app.config["CHAT_MONTHLY_BUDGET_CENTS"] = 0
+
+        resp = self.client.post("/api/chat/", json={"message": "hi", "scope": "saved"})
+        self.assertEqual(resp.status_code, 402)
+
+        with self.app.app_context():
+            self.assertEqual(chat_sessions.recent_sessions(get_db()), [])
+
+    def test_visiting_the_screen_without_asking_saves_nothing(self):
+        self._login()
+        self.client.get("/chat/")
+
+        with self.app.app_context():
+            self.assertEqual(chat_sessions.recent_sessions(get_db()), [])
+
+    def test_history_lists_the_thread(self):
+        self._login()
+        self._ask("birria tacos")
+
+        html = self.client.get("/chat/history/").get_data(as_text=True)
+        self.assertIn("birria tacos", html)
+        # Both menus a thread was asked under show on its row
+        self.assertIn("Saved only", html)
+        self.assertIn("All of NYC", html)
+
+    def test_adding_from_a_thread_credits_it(self):
+        self._login()
+        self._ask("birria tacos")
+
+        session = self._latest()
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items": [{"source": "saved", "place_id": self.place_id}],
+            "list_id": self.list_id,
+            "session_token": session["token"],
+        })
+        self.assertEqual(resp.status_code, 200)
+
+        self.assertEqual(self._latest()["places_added"], 1)
+
+    def test_a_long_question_is_cut_to_a_readable_title(self):
+        long_question = (
+            "where can I find somewhere quiet to read on a rainy afternoon "
+            "without paying too much for coffee"
+        )
+        title = chat_sessions.derive_title(long_question)
+        self.assertLessEqual(len(title), chat_sessions.MAX_TITLE_LENGTH + 1)
+        self.assertTrue(title.endswith("\u2026"))
+        # Cut on a word boundary, never mid-word
+        self.assertNotIn("afterno\u2026", title)
+
+    def test_a_thread_is_addressed_by_a_random_token_not_its_row_number(self):
+        self._login()
+        self._ask("birria tacos")
+
+        session = self._latest()
+        self.assertRegex(session["token"], r"^[0-9a-f]{16}$")
+        # Not "the id does not appear in the token" -- a random hex string
+        # contains any given digit most of the time, which made that
+        # assertion fail roughly nine runs in ten for the right reason and
+        # pass for the wrong one. What matters is that the URL carries
+        # something other than the row number.
+        self.assertNotEqual(session["token"], str(session["id"]))
+
+        html = self.client.get("/chat/history/").get_data(as_text=True)
+        self.assertIn(f"/chat/{session['token']}/", html)
+        self.assertNotIn(f'href="/chat/{session["id"]}/"', html)
+
+    def test_two_threads_get_different_tokens(self):
+        self._login()
+        self._ask("birria tacos")
+        self._ask("tortas")
+
+        with self.app.app_context():
+            tokens = [s["token"] for s in chat_sessions.recent_sessions(get_db())]
+        self.assertEqual(len(set(tokens)), 2)
+
+    def test_an_old_numeric_url_still_reaches_its_thread(self):
+        self._login()
+        self._ask("birria tacos")
+        session = self._latest()
+
+        resp = self.client.get(f"/chat/id/{session['id']}/")
+        self.assertEqual(resp.status_code, 301)
+        self.assertIn(session["token"], resp.headers["Location"])
+
+    def test_a_conversation_saved_before_tokens_existed_gets_one(self):
+        """
+        The column arrived after the rows could have, so init_schema
+        backfills it -- same as it does for place and list slugs.
+        """
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO chat_sessions (title, scope, location) VALUES (?, ?, ?)",
+                ("An older thread", "saved", "nyc"),
+            )
+            conn.commit()
+
+            filled = chat_sessions.backfill_tokens(conn)
+            self.assertEqual(filled, 1)
+
+            row = conn.execute(
+                "SELECT token FROM chat_sessions WHERE title = 'An older thread'"
+            ).fetchone()
+        self.assertRegex(row["token"], r"^[0-9a-f]{16}$")
+
+    def test_a_thread_can_be_renamed(self):
+        self._login()
+        self._ask("birria tacos")
+        session = self._latest()
+
+        resp = self.client.post(f"/chat/{session['token']}/rename/",
+                                data={"title": "  Taco   research  "})
+        self.assertEqual(resp.status_code, 302)
+
+        renamed = self._latest()
+        self.assertEqual(renamed["title"], "Taco research")
+        self.assertEqual(renamed["token"], session["token"])
+
+        html = self.client.get(f"/chat/{session['token']}/").get_data(as_text=True)
+        self.assertIn("Taco research", html)
+
+    def test_renaming_to_nothing_falls_back_to_the_question_asked(self):
+        """A row with no title at all would read as a broken thread."""
+        self._login()
+        self._ask("birria tacos")
+        session = self._latest()
+
+        self.client.post(f"/chat/{session['token']}/rename/", data={"title": "   "})
+        self.assertEqual(self._latest()["title"], "birria tacos")
+
+    def test_the_rename_control_only_appears_once_there_is_a_thread(self):
+        self._login()
+        fresh = self.client.get("/chat/").get_data(as_text=True)
+        self.assertNotIn("chat-title-editor", fresh)
+
+        self._ask("birria tacos")
+        opened = self.client.get(
+            f"/chat/{self._latest()['token']}/"
+        ).get_data(as_text=True)
+        self.assertIn("chat-title-editor", opened)
+
+    def test_the_answer_is_told_not_to_narrate_its_own_search(self):
+        with self.app.app_context():
+            prompt = chatbot.build_system_prompt(get_db(), "all", "nyc")
+        self.assertIn("never about your own search", prompt)
+        self.assertIn("what you discarded", prompt)
+
+    def test_a_short_question_keeps_its_own_wording(self):
+        self.assertEqual(chat_sessions.derive_title("any good tacos?"), "any good tacos?")
+
+    def test_the_model_window_always_starts_with_a_question(self):
+        """
+        The window is a slice out of the middle of a long thread, so it
+        can begin on an answer whose question fell off the end -- and the
+        API rejects a conversation that opens with an assistant turn,
+        failing the whole question rather than losing a little context.
+        """
+        with self.app.app_context():
+            conn = get_db()
+            session_id = chat_sessions.create_session(conn, "first question", "saved")
+
+            # More exchanges than the window holds, so it has to slice,
+            # plus one unanswered question on the end -- that odd count
+            # is what lands the slice on an answer rather than a
+            # question. An even thread happens to slice cleanly, so a
+            # test built on one would pass with the bug still in place.
+            for n in range(chat_sessions.MODEL_HISTORY_TURNS):
+                chat_sessions.append_message(conn, session_id, "user", f"question {n}")
+                chat_sessions.append_message(conn, session_id, "assistant", f"answer {n}")
+            chat_sessions.append_message(conn, session_id, "user", "unanswered")
+
+            history = chat_sessions.history_for_model(conn, session_id)
+
+        self.assertTrue(history)
+        self.assertEqual(history[0]["role"], "user")
+
+    def test_a_question_whose_answer_was_never_saved_is_dropped(self):
+        """
+        A turn that died mid-answer (closed tab, model error) leaves a
+        user message with nothing after it. The next question is about to
+        be appended right behind it, so it goes.
+        """
+        with self.app.app_context():
+            conn = get_db()
+            session_id = chat_sessions.create_session(conn, "first question", "saved")
+            chat_sessions.append_message(conn, session_id, "user", "first question")
+            chat_sessions.append_message(conn, session_id, "assistant", "first answer")
+            chat_sessions.append_message(conn, session_id, "user", "orphaned question")
+
+            history = chat_sessions.history_for_model(conn, session_id)
+
+        self.assertEqual([turn["role"] for turn in history], ["user", "assistant"])
+        self.assertEqual(history[-1]["content"], "first answer")
+
+    def test_a_thread_of_one_orphaned_question_sends_no_history(self):
+        with self.app.app_context():
+            conn = get_db()
+            session_id = chat_sessions.create_session(conn, "only question", "saved")
+            chat_sessions.append_message(conn, session_id, "user", "only question")
+
+            self.assertEqual(chat_sessions.history_for_model(conn, session_id), [])
+
+
+# ========================================================================
+#   New only
+#
+#   The scope's whole promise is "places you do not have yet", so what
+#   enforces it is which tools exist and what gets filtered before the
+#   model ever sees it -- not a line in the prompt.
+# ========================================================================
+
+class NewOnlyScopeTest(ChatTestBase):
+
+    def test_already_saved_places_are_filtered_out_of_discovery(self):
+        with self.app.app_context():
+            conn = get_db()
+            # gplace-1 is the seeded Birria-Landia; gplace-new is not on file
+            result = chat_tools.drop_already_saved(conn, {"results": [
+                {"google_place_id": "gplace-1", "name": "Birria-Landia"},
+                {"google_place_id": "gplace-new", "name": "Somewhere New"},
+            ]})
+
+        self.assertEqual([r["name"] for r in result["results"]], ["Somewhere New"])
+        self.assertEqual(result["already_saved_count"], 1)
+
+    def test_a_candidate_with_no_place_id_is_kept(self):
+        """Unmatchable is not the same as already-saved."""
+        with self.app.app_context():
+            result = chat_tools.drop_already_saved(get_db(), {"results": [
+                {"name": "No Id Here"},
+            ]})
+        self.assertEqual(len(result["results"]), 1)
+
+    def test_an_error_result_passes_straight_through(self):
+        with self.app.app_context():
+            result = chat_tools.drop_already_saved(get_db(), {"error": "lookup failed"})
+        self.assertEqual(result, {"error": "lookup failed"})
+
+    def _tools_offered_for(self, scope):
+        """
+        Runs one stubbed turn and reports which tools the model was given.
+
+        Which tools exist is how each scope is actually enforced -- a
+        prompt asking the model not to search saved places is a request,
+        not handing it the tool is a guarantee -- so this is what the
+        scope tests assert on.
+
+        Args:
+            scope (str): 'new', 'saved', or 'all'
+
+        Returns:
+            list: The tool names passed to the Anthropic client
+        """
+        captured = {}
+
+        class CapturingMessages(FakeMessages):
+            def stream(self, **kwargs):
+                captured["tools"] = [t["name"] for t in kwargs.get("tools", [])]
+                return super().stream(**kwargs)
+
+        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        response = FakeResponse(
+            content=[FakeToolUseBlock("t1", "present_results", {"summary": "none", "results": []})],
+            stop_reason="tool_use", usage=usage,
+        )
+
+        class CapturingClient:
+            def __init__(self, **kwargs):
+                self.messages = CapturingMessages(response)
+
+        with self.app.app_context():
+            conn = get_db()
+            chat_conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", scope, "a question")
+
+            original = chatbot.anthropic.Anthropic
+            chatbot.anthropic.Anthropic = lambda **kw: CapturingClient(**kw)
+            try:
+                list(chatbot.run_chat_turn(
+                    conn, "a question", [], scope,
+                    {"anthropic_key": "test", "google_maps_key": "test"},
+                    row_id, chat_conn,
+                ))
+            finally:
+                chatbot.anthropic.Anthropic = original
+
+        return captured["tools"]
+
+    def test_new_only_never_gets_the_saved_search_tool(self):
+        tools = self._tools_offered_for("new")
+        self.assertIn("search_new_places", tools)
+        self.assertNotIn("search_saved_places", tools)
+
+    def test_saved_only_never_gets_the_discovery_tool(self):
+        tools = self._tools_offered_for("saved")
+        self.assertIn("search_saved_places", tools)
+        self.assertNotIn("search_new_places", tools)
+
+    def test_all_listings_gets_both(self):
+        tools = self._tools_offered_for("all")
+        self.assertIn("search_saved_places", tools)
+        self.assertIn("search_new_places", tools)
+
+    def test_the_new_only_prompt_says_saved_places_were_filtered_out(self):
+        with self.app.app_context():
+            prompt = chatbot.build_system_prompt(get_db(), "new")
+        self.assertIn("discovery ONLY", prompt)
+        self.assertIn("filtered out", prompt)
+
+    def test_new_only_needs_a_maps_key(self):
+        self._login()
+        self.app.config["GOOGLE_MAPS_API_KEY"] = ""
+        resp = self.client.post("/api/chat/", json={"message": "hi", "scope": "new"})
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("GOOGLE_MAPS_API_KEY", resp.get_json()["error"])
+
+    def test_an_unknown_scope_falls_back_to_new(self):
+        self.assertEqual(chat_sessions.normalize_scope("nonsense"), "new")
+        self.assertEqual(chat_sessions.normalize_scope(None), "new")
+        self.assertEqual(chat_sessions.normalize_scope("all"), "all")
+
+
+# ========================================================================
+#   Location
+#
+#   Every option is a real box on the map rather than a string matched
+#   against an address, so both halves of a search -- Google's and the
+#   library's -- answer to the same definition of "in Manhattan".
+# ========================================================================
+
+class LocationTest(ChatTestBase):
+
+    # Times Square, Brooklyn Botanic Garden, a Catskills trailhead, and a
+    # Jersey City spot just across the water -- the last one being the
+    # case a box alone gets wrong, since every rectangle drawn around New
+    # York also covers northern New Jersey.
+    MANHATTAN = (40.7580, -73.9855, "1 Times Sq, New York, NY 10036, USA")
+    BROOKLYN = (40.6680, -73.9630, "990 Washington Ave, Brooklyn, NY 11225, USA")
+    CATSKILLS = (42.0300, -74.3000, "Phoenicia, NY 12464, USA")
+    NEW_JERSEY = (40.7280, -74.0780, "1 Exchange Pl, Jersey City, NJ 07302, USA")
+
+    def _seed(self, name, lat, lng, address=None):
+        """
+        Saves one place, on a list -- search_places only returns places
+        that are on one, so a bare row would never come back and every
+        assertion below would pass for the wrong reason.
+        """
+        with self.app.app_context():
+            conn = get_db()
+            cursor = conn.execute(
+                "INSERT INTO places (name, slug, lat, lng, address) VALUES (?, ?, ?, ?, ?)",
+                (name, name.lower().replace(" ", "-"), lat, lng, address),
+            )
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (cursor.lastrowid, self.list_id),
+            )
+            conn.commit()
+
+    def _names_within(self, location):
+        with self.app.app_context():
+            rows = search.search_places(
+                get_db(),
+                box=geo.box_for(location),
+                states=geo.states_for(location),
+                exclude_states=geo.excluded_states_for(location),
+                cities=geo.cities_for(location),
+            )
+        return {row["name"] for row in rows}
+
+    def setUp(self):
+        super().setUp()
+        self._seed("Times Square", *self.MANHATTAN)
+        self._seed("Botanic Garden", *self.BROOKLYN)
+        self._seed("Catskills Trail", *self.CATSKILLS)
+        self._seed("Jersey Spot", *self.NEW_JERSEY)
+
+    def test_manhattan_excludes_the_other_boroughs(self):
+        names = self._names_within("manhattan")
+        self.assertIn("Times Square", names)
+        self.assertNotIn("Botanic Garden", names)
+        self.assertNotIn("Jersey Spot", names)
+
+    def test_all_of_nyc_covers_the_boroughs_but_not_the_state(self):
+        names = self._names_within("nyc")
+        self.assertIn("Times Square", names)
+        self.assertIn("Botanic Garden", names)
+        self.assertNotIn("Catskills Trail", names)
+
+    def test_all_of_ny_reaches_upstate(self):
+        names = self._names_within("ny")
+        self.assertIn("Catskills Trail", names)
+        self.assertIn("Times Square", names)
+        self.assertNotIn("Jersey Spot", names)
+
+    def test_outside_ny_is_the_mirror_image(self):
+        names = self._names_within("outside_ny")
+        self.assertIn("Jersey Spot", names)
+        self.assertNotIn("Times Square", names)
+        self.assertNotIn("Catskills Trail", names)
+
+    def test_new_jersey_is_not_new_york_however_close_it_sits(self):
+        """
+        The case a box alone gets wrong. Jersey City is inside every
+        rectangle you can draw around New York, so only the address
+        settles it -- which is why the two mechanisms both exist.
+        """
+        for location in ("nyc", "manhattan", "ny"):
+            self.assertNotIn("Jersey Spot", self._names_within(location), location)
+
+        self.assertTrue(geo.contains(geo.NY_STATE_BOX, *self.NEW_JERSEY[:2]))
+        self.assertTrue(geo.contains(geo.NYC_BOX, *self.NEW_JERSEY[:2]))
+
+    def test_a_discovery_result_across_the_river_is_trimmed_too(self):
+        """The same rule, applied to what Google hands back."""
+        candidates = [
+            {"name": "Manhattan Spot", "address": "5 Ave, New York, NY 10011, USA"},
+            {"name": "Hoboken Spot", "address": "1 Hudson St, Hoboken, NJ 07030, USA"},
+        ]
+        kept = [c for c in candidates if geo.address_allowed("nyc", c["address"])]
+        self.assertEqual([c["name"] for c in kept], ["Manhattan Spot"])
+
+    def test_a_place_with_no_address_is_not_dropped_by_either_state_rule(self):
+        """
+        SQL's NOT of a NULL is NULL, not true -- so without an explicit
+        IS NULL arm, a place with no address on file passes "All of NY"
+        and is silently dropped by "Outside NY", which cannot both be
+        right. geo.address_allowed takes the same view: an address that
+        names no state breaks no rule.
+        """
+        # Coordinates in Manhattan, but nothing written down about where
+        # it is -- so only the boxless option can speak to it.
+        self._seed("Unaddressed Spot", 40.7580, -73.9855, None)
+        self.assertIn("Unaddressed Spot", self._names_within("outside_ny"))
+        self.assertTrue(geo.address_allowed("outside_ny", None))
+        self.assertTrue(geo.address_allowed("ny", None))
+
+    def test_a_place_with_no_coordinates_is_judged_on_its_address(self):
+        """
+        Roughly a tenth of the library has no coordinates on file.
+        Failing them at the box would put all of them out of reach of
+        Chat under every location at once, including the default -- so
+        they pass the box and the address decides, like everything else.
+        """
+        self._seed("Coordinateless Midtown", None, None,
+                   "1 W 34th St, New York, NY 10001, USA")
+        self._seed("Coordinateless Hoboken", None, None,
+                   "1 Hudson St, Hoboken, NJ 07030, USA")
+
+        manhattan = self._names_within("manhattan")
+        self.assertIn("Coordinateless Midtown", manhattan)
+
+        # ...and the filter still has teeth: the address rules out the
+        # one across the river even with nothing to place it by.
+        self.assertNotIn("Coordinateless Hoboken", manhattan)
+        self.assertNotIn("Coordinateless Hoboken", self._names_within("nyc"))
+        self.assertIn("Coordinateless Hoboken", self._names_within("outside_ny"))
+
+    def test_manhattan_only_excludes_the_other_boroughs(self):
+        """
+        The case a box gets wrong in the other direction. Brooklyn Bridge
+        Park sits INSIDE any rectangle drawn around Manhattan, and it is
+        as much New York as Midtown is, so neither the box nor the state
+        can rule it out -- only the city can.
+        """
+        self._seed("Brooklyn Bridge Park", 40.7003, -73.9967,
+                   "334 Furman St, Brooklyn, NY 11201, USA")
+        self._seed("Yankee Stadium", 40.8296, -73.9262,
+                   "1 E 161 St, Bronx, NY 10451, USA")
+
+        self.assertTrue(geo.contains(geo.MANHATTAN_BOX, 40.7003, -73.9967))
+
+        manhattan = self._names_within("manhattan")
+        self.assertIn("Times Square", manhattan)
+        self.assertNotIn("Brooklyn Bridge Park", manhattan)
+        self.assertNotIn("Yankee Stadium", manhattan)
+
+        # Both are still New York City, which is the whole distinction
+        nyc = self._names_within("nyc")
+        self.assertIn("Brooklyn Bridge Park", nyc)
+        self.assertIn("Yankee Stadium", nyc)
+
+    def test_google_gets_a_restriction_not_a_bias(self):
+        """
+        A bias would happily hand back Hoboken when Manhattan ran thin.
+        """
+        sent = {}
+
+        class FakeResponse:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"places": []}
+
+        class FakeSession:
+            def post(self, url, headers=None, json=None, timeout=None):
+                sent.update(json or {})
+                return FakeResponse()
+
+        chat_tools.run_search_new_places(
+            FakeSession(), "test-key", {"query": "coffee"}, location="manhattan",
+        )
+
+        self.assertIn("locationRestriction", sent)
+        self.assertNotIn("locationBias", sent)
+        rectangle = sent["locationRestriction"]["rectangle"]
+        self.assertAlmostEqual(rectangle["low"]["latitude"], geo.MANHATTAN_BOX[0])
+        self.assertAlmostEqual(rectangle["high"]["longitude"], geo.MANHATTAN_BOX[3])
+
+    def test_outside_ny_drops_the_new_york_bias(self):
+        """Biasing to New York on an explicitly not-New-York search is
+        exactly backwards."""
+        sent = {}
+
+        class FakeResponse:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"places": []}
+
+        class FakeSession:
+            def post(self, url, headers=None, json=None, timeout=None):
+                sent.update(json or {})
+                return FakeResponse()
+
+        chat_tools.run_search_new_places(
+            FakeSession(), "test-key", {"query": "coffee"}, location="outside_ny",
+        )
+
+        self.assertNotIn("locationBias", sent)
+        self.assertNotIn("locationRestriction", sent)
+
+    def test_the_prompt_says_where_it_is_looking(self):
+        with self.app.app_context():
+            prompt = chatbot.build_system_prompt(get_db(), "new", "manhattan")
+        self.assertIn("Manhattan", prompt)
+        self.assertIn("must not widen it", prompt)
+
+    def test_a_thread_remembers_where_it_was_looking(self):
+        self._login()
+
+        original = chatbot.anthropic.Anthropic
+        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        response = FakeResponse(
+            content=[FakeToolUseBlock("t1", "present_results", {"summary": "ok", "results": []})],
+            stop_reason="tool_use", usage=usage,
+        )
+        chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(response)
+        try:
+            self.client.post("/api/chat/", json={
+                "message": "hiking", "scope": "new", "location": "ny",
+            })
+        finally:
+            chatbot.anthropic.Anthropic = original
+
+        with self.app.app_context():
+            session = chat_sessions.recent_sessions(get_db())[0]
+        self.assertEqual(session["location"], "ny")
+
+        html = self.client.get(f"/chat/{session['token']}/").get_data(as_text=True)
+        self.assertIn('value="ny"\n                        selected', html)
+
+    def test_an_unknown_location_falls_back_to_nyc(self):
+        self.assertEqual(geo.normalize("mars"), "nyc")
+        self.assertEqual(geo.normalize(None), "nyc")
+        self.assertEqual(geo.normalize("manhattan"), "manhattan")
+
+
+# ========================================================================
+#   Streaming the results
+#
+#   present_results arrives as one tool call, but the SDK hands back a
+#   running parse of it, so cards can be drawn as they are written
+#   instead of all landing together at the end.
+# ========================================================================
+
+class ResultStreamingTest(ChatTestBase):
+
+    def test_a_finished_result_is_released_and_the_half_written_one_held(self):
+        snapshot = {"summary": "Two spots", "results": [
+            {"source": "new", "name": "First Place", "address": "1 Main St"},
+            {"source": "new", "name": "Second Pl"},   # still being written
+        ]}
+        ready = chatbot.stream_ready_results(snapshot, already_seen=0)
+        self.assertEqual([r["name"] for r in ready], ["First Place"])
+
+    def test_nothing_is_released_twice(self):
+        snapshot = {"results": [{"name": "A"}, {"name": "B"}, {"name": "C"}]}
+        first = chatbot.stream_ready_results(snapshot, already_seen=0)
+        self.assertEqual([r["name"] for r in first], ["A", "B"])
+        self.assertEqual(chatbot.stream_ready_results(snapshot, already_seen=2), [])
+
+    def test_another_tools_input_is_ignored(self):
+        """
+        Only present_results has a `results` array, which is what makes
+        this safe to run against every tool's input stream.
+        """
+        self.assertEqual(
+            chatbot.stream_ready_results({"text": "birria", "vibes": ["cozy"]}, 0), []
+        )
+        self.assertEqual(chatbot.stream_ready_results("not a dict", 0), [])
+        self.assertEqual(chatbot.stream_ready_results({"results": "oops"}, 0), [])
+
+    def test_cards_stream_out_as_the_model_writes_them(self):
+        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        final = FakeResponse(
+            content=[FakeToolUseBlock("t1", "present_results", {
+                "summary": "Three spots.",
+                "results": [{"source": "new", "name": "One"},
+                            {"source": "new", "name": "Two"},
+                            {"source": "new", "name": "Three"}],
+            })],
+            stop_reason="tool_use", usage=usage,
+        )
+
+        # The snapshot growing an entry at a time, the way the SDK
+        # reports a tool call being written.
+        events = [
+            FakeStreamEvent("input_json", snapshot={"results": [{"name": "One"}]}),
+            FakeStreamEvent("input_json", snapshot={"results": [
+                {"name": "One"}, {"name": "Two"}]}),
+            FakeStreamEvent("input_json", snapshot={"results": [
+                {"name": "One"}, {"name": "Two"}, {"name": "Three"}]}),
+        ]
+
+        with self.app.app_context():
+            conn = get_db()
+            chat_conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "new", "q")
+
+            original = chatbot.anthropic.Anthropic
+            chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(final, events)
+            try:
+                stream = list(chatbot.run_chat_turn(
+                    conn, "q", [], "new",
+                    {"anthropic_key": "test", "google_maps_key": "test"},
+                    row_id, chat_conn,
+                ))
+            finally:
+                chatbot.anthropic.Anthropic = original
+
+        streamed = [json.loads(e[6:]) for e in stream if '"type": "result"' in e]
+        self.assertEqual([e["result"]["name"] for e in streamed], ["One", "Two"])
+        self.assertEqual([e["index"] for e in streamed], [0, 1])
+
+        # The last card never streamed, so the done event has to carry
+        # the full set for the client to finish the list from.
+        done = [json.loads(e[6:]) for e in stream if '"type": "done"' in e][0]
+        self.assertEqual([r["name"] for r in done["results"]], ["One", "Two", "Three"])
+
+
+# ========================================================================
+#   How many results come back
+#
+#   Everything was capped at 10, in four separate places, which quietly
+#   truncated real answers -- ask for every pedestrian bridge in the city
+#   and you got ten of them with nothing saying there were more.
+# ========================================================================
+
+class ResultCountTest(ChatTestBase):
+
+    def _seed_many(self, count):
+        with self.app.app_context():
+            conn = get_db()
+            for n in range(count):
+                cursor = conn.execute(
+                    "INSERT INTO places (name, slug, lat, lng, address) VALUES (?, ?, ?, ?, ?)",
+                    (f"Bridge {n}", f"bridge-{n}", 40.75, -73.98,
+                     f"{n} Span Way, New York, NY 10001, USA"),
+                )
+                conn.execute("INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                             (cursor.lastrowid, self.list_id))
+            conn.commit()
+
+    def test_a_saved_search_can_return_more_than_ten(self):
+        self._seed_many(40)
+        with self.app.app_context():
+            found = chat_tools.run_search_saved_places(
+                get_db(), {"text": "Bridge", "limit": 40},
+            )
+        self.assertEqual(len(found["results"]), 40)
+
+    def test_a_saved_search_still_has_a_ceiling(self):
+        """Generous, but not a way to pull the whole library into one turn."""
+        self._seed_many(60)
+        with self.app.app_context():
+            found = chat_tools.run_search_saved_places(
+                get_db(), {"text": "Bridge", "limit": 5000},
+            )
+        self.assertEqual(len(found["results"]), chat_tools.SAVED_SEARCH_MAX)
+
+    def test_present_results_no_longer_caps_the_answer(self):
+        schema = chat_tools.PRESENT_RESULTS_TOOL["input_schema"]
+        self.assertNotIn("maxItems", schema["properties"]["results"])
+
+    def test_the_prompt_asks_for_every_match_rather_than_ten(self):
+        with self.app.app_context():
+            prompt = chatbot.build_system_prompt(get_db(), "all", "nyc")
+        self.assertNotIn("Cap every result list", prompt)
+        self.assertIn("not a sample", prompt)
+
+    def test_an_answer_of_twenty_five_survives_the_turn(self):
+        results = [{"source": "new", "name": f"Bridge {n}"} for n in range(25)]
+        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        final = FakeResponse(
+            content=[FakeToolUseBlock("t1", "present_results",
+                                      {"summary": "Twenty-five.", "results": results})],
+            stop_reason="tool_use", usage=usage,
+        )
+
+        with self.app.app_context():
+            conn = get_db()
+            chat_conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "new", "bridges")
+
+            original = chatbot.anthropic.Anthropic
+            chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(final)
+            try:
+                events = list(chatbot.run_chat_turn(
+                    conn, "bridges", [], "new",
+                    {"anthropic_key": "test", "google_maps_key": "test"},
+                    row_id, chat_conn,
+                ))
+            finally:
+                chatbot.anthropic.Anthropic = original
+
+        done = [json.loads(e[6:]) for e in events if '"type": "done"' in e][0]
+        self.assertEqual(len(done["results"]), 25)
 
 
 if __name__ == "__main__":

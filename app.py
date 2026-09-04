@@ -117,6 +117,51 @@ def register_number_filters(app):
         """
         return "{:,}".format(value or 0)
 
+    @app.template_filter("relative_time")
+    def relative_time(value):
+        """
+        Turns a stored timestamp into "2 hours ago".
+
+        Every timestamp in the database is written by SQLite's
+        datetime('now'), which is UTC, and this compares it against UTC
+        now -- so the answer is a duration and stays right regardless of
+        which timezone the person reading it is in.
+
+        Args:
+            value (str): A "YYYY-MM-DD HH:MM:SS" timestamp, or None
+
+        Returns:
+            str: A short relative phrase, or "" when there's no timestamp
+        """
+        from datetime import datetime
+
+        if not value:
+            return ""
+
+        try:
+            then = datetime.strptime(str(value)[:19], "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            # Never worth breaking a page over a timestamp that isn't one
+            return str(value)
+
+        seconds = max(0, (datetime.utcnow() - then).total_seconds())
+
+        if seconds < 90:
+            return "just now"
+        if seconds < 3600:
+            count, unit = int(seconds // 60), "minute"
+        elif seconds < 86400:
+            count, unit = int(seconds // 3600), "hour"
+        elif seconds < 604800:
+            count, unit = int(seconds // 86400), "day"
+        elif seconds < 2419200:
+            count, unit = int(seconds // 604800), "week"
+        else:
+            # Past a month, the actual date says more than a count of weeks
+            return then.strftime("%b %-d, %Y")
+
+        return f"{count} {unit}{'' if count == 1 else 's'} ago"
+
 
 def register_google_details_filter(app):
     """

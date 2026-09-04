@@ -1,23 +1,57 @@
 """
-Routes for the chatbot -- the "Ask" screen, the streaming chat endpoint,
-and adding what it finds back into the library.
+Routes for the chatbot -- the Chat screen, its saved conversations, the
+streaming chat endpoint, and adding what it finds back into the library.
 
 Gated the same way blueprints/main/tagging.py gates itself: every route
 here costs real money or writes data, so a before_request covers the
 whole blueprint rather than decorating each view.
+
+The screen was called "Ask" until 2026-09-04. The blueprint, its
+templates and its JS were always named for chat, so the rename mostly
+brought the label into line with the code; /ask/ still redirects here so
+an old bookmark or a pinned home-screen tile keeps working.
 """
 
+import json
 from datetime import datetime
+from urllib.parse import urlparse
 
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
-from services import (chat_db, chatbot, importers, llm, membership,
-                      quick_saves, resolver, search, suggest, tags)
+from services import (chat_db, chat_sessions, chatbot, geo, importers, llm,
+                      membership, quick_saves, resolver, search, suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
 chat_bp = Blueprint("chat", __name__, template_folder="templates")
+
+# The three search scopes, in menu order. New places leads because
+# discovery is what the screen is mostly for: the saved library already
+# has a search box of its own on every other screen, so opening Chat
+# scoped to what is already on file was answering the question the rest
+# of the app answers better.
+SCOPE_OPTIONS = [
+    {"value": "new", "label": "New only",
+     "hint": "Only places you have not saved yet"},
+    {"value": "saved", "label": "Saved only",
+     "hint": "Only your own saved places"},
+    {"value": "all", "label": "Both",
+     "hint": "Your saved places and new ones together"},
+]
+
+SCOPE_LABELS = {option["value"]: option["label"] for option in SCOPE_OPTIONS}
+
+DEFAULT_SCOPE = "new"
+
+# Shown on an empty conversation, as tappable starters. Deliberately
+# three: enough to show the range of what the thing answers, few enough
+# to read at a glance above the keyboard.
+SUGGESTED_PROMPTS = [
+    "What's a good date-night spot near me?",
+    "Find a quiet coffee shop with wifi",
+    "Where can I take out-of-town guests this weekend?",
+]
 
 
 @chat_bp.before_request
@@ -42,23 +76,208 @@ def _require_login():
 #   Screens
 # ========================================================================
 
-@chat_bp.route("/ask/")
-def ask():
+@chat_bp.route("/chat/")
+def index():
     """
-    Renders the chat screen.
+    Renders a fresh conversation.
+
+    Nothing is written for a visit that never asks anything -- the
+    session row is created by the first question (see api_chat), so
+    opening this screen and walking away leaves no empty thread in the
+    history.
+
+    Returns:
+        str: Rendered HTML
+    """
+    return _render_chat(session=None, messages=[])
+
+
+@chat_bp.route("/chat/<token>/")
+def thread(token):
+    """
+    Reopens a saved conversation, ready to carry on.
+
+    Addressed by its random token rather than its row number -- see
+    chat_sessions.new_token for why.
+
+    Args:
+        token (str): The conversation's URL-facing id
+
+    Returns:
+        str: Rendered HTML, or a redirect to a fresh chat when the
+            thread is gone
+    """
+    conn = get_db()
+    session = chat_sessions.get_session_by_token(conn, token)
+    if session is None:
+        return redirect(url_for("chat.index"))
+
+    return _render_chat(
+        session=session,
+        messages=chat_sessions.messages_for_render(conn, session["id"]),
+    )
+
+
+@chat_bp.route("/chat/id/<int:session_id>/")
+def thread_by_id(session_id):
+    """
+    Sends a conversation's old numeric URL to its token one.
+
+    Threads were addressed by row number until 2026-09-04. Nothing links
+    here any more, but a browser history entry or an open tab might.
+
+    Args:
+        session_id (int): The row number from the old URL
+
+    Returns:
+        Response: A redirect to the thread, or to a fresh chat
+    """
+    session = chat_sessions.get_session(get_db(), session_id)
+    if session is None:
+        return redirect(url_for("chat.index"))
+
+    return redirect(url_for("chat.thread", token=session["token"]), code=301)
+
+
+@chat_bp.route("/chat/<token>/rename/", methods=["POST"])
+def rename(token):
+    """
+    Renames a conversation.
+
+    Args:
+        token (str): The conversation's URL-facing id
+
+    Returns:
+        Response: A redirect back to the thread
+    """
+    conn = get_db()
+    session = chat_sessions.get_session_by_token(conn, token)
+    if session is None:
+        return redirect(url_for("chat.index"))
+
+    chat_sessions.rename(conn, session["id"], request.form.get("title", ""))
+    return redirect(url_for("chat.thread", token=token))
+
+
+@chat_bp.route("/chat/history/")
+def history():
+    """
+    Lists every saved conversation, newest first.
 
     Returns:
         str: Rendered HTML
     """
     conn = get_db()
     return render_template(
-        "chat/ask.html",
+        "chat/history.html",
+        sessions=chat_sessions.recent_sessions(conn),
+        scope_labels=SCOPE_LABELS,
+        location_label=geo.label_for,
+    )
+
+
+@chat_bp.route("/ask/")
+def ask():
+    """
+    Sends the screen's old URL to its new one.
+
+    Returns:
+        Response: A permanent redirect to the Chat screen
+    """
+    return redirect(url_for("chat.index"), code=301)
+
+
+def _render_chat(session, messages):
+    """
+    Renders the Chat screen for either a fresh or a resumed thread.
+
+    Args:
+        session (dict): The conversation being resumed, or None
+        messages (list): Its turns, ready to draw, or an empty list
+
+    Returns:
+        str: Rendered HTML
+    """
+    conn = get_db()
+    return render_template(
+        "chat/chat.html",
+        chat_session=session,
+        messages=messages,
+        scope=session["scope"] if session else DEFAULT_SCOPE,
+        scope_options=SCOPE_OPTIONS,
+        location=session["location"] if session else geo.DEFAULT_LOCATION,
+        location_options=geo.LOCATION_OPTIONS,
+        suggested_prompts=SUGGESTED_PROMPTS,
+        back=_map_back_link(),
+        has_history=bool(session) or _has_any_session(conn),
         lists=search.all_lists(conn),
         # place_id=None here, unlike the tagging screen's own use of this
         # function, so every tag starts un-applied -- this is a fresh
         # picker for places not yet added, not an editor for one place.
         tag_groups=tags.grouped_tags(conn),
     )
+
+
+def _is_search_path(path):
+    """
+    True when a path is one of the map / card-listing routes.
+
+    A third local copy of the same check main/routes.py and tagging.py
+    each keep, for the reason their own copies give: the blueprints
+    otherwise have no cause to know about each other, and a shared
+    helper would be the only thing tying them together.
+
+    Args:
+        path (str): The path portion of a URL
+
+    Returns:
+        bool: Whether the path is a map / card-listing route
+    """
+    if path == url_for("main.index"):
+        return True
+    return path.startswith("/list/") or path.startswith("/tag/")
+
+
+def _map_back_link():
+    """
+    Where the small "back" link under the Chat heading points.
+
+    Returns you to the map you came from, filters and all, the same way
+    the listing page's back link returns you to the search you came from
+    -- the common case, since Chat is usually opened from the floating
+    button while looking at a filtered map, and dropping those filters on
+    the way back would undo the work that prompted the question.
+
+    The label is "map" either way, since the map IS the home screen, so
+    it stays true whether the referrer carried filters or there was no
+    referrer at all.
+
+    Returns:
+        dict: {"url": str, "label": str} for the template
+    """
+    ref = request.referrer or ""
+    parsed = urlparse(ref)
+    same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
+    if ref and same_site and _is_search_path(parsed.path):
+        return {"url": ref, "label": "map"}
+    return {"url": url_for("main.index"), "label": "map"}
+
+
+def _has_any_session(conn):
+    """
+    Whether any conversation has ever been saved.
+
+    Drives whether the History control is worth showing at all -- an
+    empty history behind a button is a dead end, so the button waits
+    until there is something behind it.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        bool: True when at least one conversation exists
+    """
+    return conn.execute("SELECT 1 FROM chat_sessions LIMIT 1").fetchone() is not None
 
 
 @chat_bp.route("/manage/chat-usage/")
@@ -135,29 +354,16 @@ def usage():
 #   The chat itself
 # ========================================================================
 
-def _trim_history(raw_history):
-    """
-    Keeps the client-sent conversation to a sane window and shape.
-
-    Args:
-        raw_history (list): Whatever the client posted as history
-
-    Returns:
-        list: Up to the last 10 valid {"role", "content"} turns
-    """
-    trimmed = []
-    for turn in (raw_history or [])[-10:]:
-        role = turn.get("role")
-        content = turn.get("content")
-        if role in ("user", "assistant") and content:
-            trimmed.append({"role": role, "content": content})
-    return trimmed
-
-
 @chat_bp.route("/api/chat/", methods=["POST"])
 def api_chat():
     """
     Runs one chatbot turn and streams the answer back as SSE.
+
+    The conversation is read from and written to the database rather than
+    carried by the client. That is what makes a thread resumable, and it
+    also means the window the model is billed for is decided here (see
+    chat_sessions.history_for_model) instead of by whatever the browser
+    happened to post.
 
     Returns:
         Response: A text/event-stream response, or a plain JSON error when
@@ -176,16 +382,21 @@ def api_chat():
     if not message:
         return jsonify({"error": "A message is required"}), 400
 
-    scope = "all" if payload.get("scope") == "all" else "saved"
-    history = _trim_history(payload.get("history"))
+    scope = chat_sessions.normalize_scope(payload.get("scope"))
+    location = geo.normalize(payload.get("location"))
+
+    # An unknown or missing token starts a new thread rather than
+    # failing -- a conversation whose row was deleted mid-session should
+    # cost the person their history, not their question.
+    session = chat_sessions.get_session_by_token(conn, payload.get("session_token"))
 
     if not config.get("ANTHROPIC_API_KEY"):
         return jsonify({"error": "No ANTHROPIC_API_KEY configured"}), 400
 
-    if scope == "all" and not config.get("GOOGLE_MAPS_API_KEY"):
+    if scope in ("all", "new") and not config.get("GOOGLE_MAPS_API_KEY"):
         return jsonify({
-            "error": "All-listings discovery needs GOOGLE_MAPS_API_KEY. "
-                     "Switch to saved places only, or add the key.",
+            "error": "Searching for new places needs GOOGLE_MAPS_API_KEY. "
+                     "Switch to Saved only, or add the key.",
         }), 400
 
     if not chatbot.check_rate_limit(chat_conn, config["CHAT_RATE_LIMIT_PER_HOUR"]):
@@ -204,17 +415,73 @@ def api_chat():
         chat_conn, llm.SONNET_MODEL, scope, message, source_env=config.get("APP_ENV"),
     )
 
+    # Only now, once the turn is definitely going to run, does a thread
+    # come into existence -- a question blocked by the rate limit or the
+    # budget above leaves no empty conversation behind it.
+    if session is None:
+        session_id = chat_sessions.create_session(conn, message, scope, location)
+        session = chat_sessions.get_session(conn, session_id)
+        history = []
+    else:
+        session_id = session["id"]
+        history = chat_sessions.history_for_model(conn, session_id)
+        if session["scope"] != scope or session["location"] != location:
+            chat_sessions.set_filters(conn, session_id, scope, location)
+
+    chat_sessions.append_message(conn, session_id, "user", message)
+
+    def save_answer(summary, results, tools_used):
+        """
+        Writes the finished answer into the thread.
+
+        Args:
+            summary (str): The answer text
+            results (list): The result cards it produced
+            tools_used (list): Which search tools ran
+
+        Returns:
+            None
+        """
+        chat_sessions.append_message(
+            conn, session_id, "assistant", summary,
+            results=results, tools=tools_used,
+        )
+
     run_config = {
         "anthropic_key": config["ANTHROPIC_API_KEY"],
         "google_maps_key": config.get("GOOGLE_MAPS_API_KEY"),
     }
 
+    def stream():
+        """
+        Announces the thread, then streams the turn itself.
+
+        The session event goes first so the browser can put the
+        conversation's id and title in the address bar immediately. A
+        turn that dies halfway is then still a thread you can reopen,
+        rather than one whose id only ever arrived with a successful
+        answer.
+
+        Yields:
+            str: SSE-formatted event lines
+        """
+        yield (
+            "data: "
+            + json.dumps({
+                "type": "session",
+                "token": session["token"],
+                "title": session["title"],
+                "url": url_for("chat.thread", token=session["token"]),
+            })
+            + "\n\n"
+        )
+        yield from chatbot.run_chat_turn(
+            conn, message, history, scope, run_config, usage_row_id, chat_conn,
+            on_complete=save_answer, location=location,
+        )
+
     return Response(
-        stream_with_context(
-            chatbot.run_chat_turn(
-                conn, message, history, scope, run_config, usage_row_id, chat_conn,
-            )
-        ),
+        stream_with_context(stream()),
         mimetype="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -262,6 +529,14 @@ def api_add():
     items = payload.get("items") or []
     if not items:
         return jsonify({"error": "No items to add"}), 400
+
+    # Which conversation this add came from, so the History screen can
+    # show that a thread actually produced something. Optional, and an
+    # unknown token is simply not credited rather than failing the add.
+    from_session = chat_sessions.get_session_by_token(
+        get_db(), payload.get("session_token")
+    )
+    from_session_id = from_session["id"] if from_session else None
 
     conn = get_db()
     config = current_app.config
@@ -412,5 +687,7 @@ def api_add():
             added.append(new_local_id)
         else:
             errors.append({"item": item, "error": "Could not save this place"})
+
+    chat_sessions.bump_places_added(conn, from_session_id, len(added))
 
     return jsonify({"added": added, "errors": errors})

@@ -14,7 +14,7 @@ understanding by choosing those arguments -- there is no second parsing
 pass here, unlike the plain search box's own parse_query().
 """
 
-from services import search
+from services import geo, search
 
 
 # ========================================================================
@@ -23,6 +23,21 @@ from services import search
 
 PLACE_TYPES = ["museum", "restaurant", "bar", "cafe", "park", "shop", "theater"]
 
+# How many results each search can hand back.
+#
+# Both were 10, which was a number picked to keep a turn cheap rather than
+# one either source imposed -- and it quietly truncated real answers: ask
+# for every pedestrian bridge in the city and you got ten of them with no
+# sign there were more.
+#
+# The saved library is the person's own data and costs nothing but tokens
+# to read, so it is generous. Discovery stops at 20 because that is one
+# page of Google results; going past it means paging, which is a second
+# billed call per page.
+SAVED_SEARCH_MAX = 50
+SAVED_SEARCH_DEFAULT = 25
+NEW_SEARCH_MAX = 20
+
 SEARCH_SAVED_TOOL = {
     "name": "search_saved_places",
     "description": (
@@ -30,8 +45,8 @@ SEARCH_SAVED_TOOL = {
         "filters where the question maps to one (a type, a price cap, a "
         "vibe word, a dish, a tag); use `text` for anything else specific "
         "the person named, such as an ingredient or a feature that has no "
-        "filter of its own. Returns up to 10 places, ranked the way the "
-        "app itself ranks them unless sort_by asks for something else."
+        "filter of its own. Ranked the way the app itself ranks them "
+        "unless sort_by asks for something else."
     ),
     "input_schema": {
         "type": "object",
@@ -84,8 +99,13 @@ SEARCH_SAVED_TOOL = {
             "limit": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 10,
-                "description": "How many results to return. Default and hard cap: 10.",
+                "maximum": SAVED_SEARCH_MAX,
+                "description": (
+                    f"How many results to return, up to {SAVED_SEARCH_MAX}. "
+                    "Ask for as many as the question needs -- a question "
+                    "about a whole category ('every bridge I've saved') "
+                    "wants a high number, a specific one needs few."
+                ),
             },
         },
     },
@@ -116,8 +136,12 @@ SEARCH_NEW_TOOL = {
             "limit": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 10,
-                "description": "How many candidates to return. Default and hard cap: 10.",
+                "maximum": NEW_SEARCH_MAX,
+                "description": (
+                    f"How many candidates to return, up to {NEW_SEARCH_MAX}, "
+                    "which is everything one Google page holds. Ask for as "
+                    "many as the question needs."
+                ),
             },
         },
         "required": ["query"],
@@ -148,7 +172,6 @@ PRESENT_RESULTS_TOOL = {
             },
             "results": {
                 "type": "array",
-                "maxItems": 10,
                 "items": {
                     "type": "object",
                     "properties": {
@@ -208,13 +231,17 @@ PRESENT_RESULTS_TOOL = {
 #   Executors
 # ========================================================================
 
-def run_search_saved_places(conn, tool_input):
+def run_search_saved_places(conn, tool_input, location=None):
     """
     Runs search_saved_places against the local library.
 
     Args:
         conn (sqlite3.Connection): Open database connection
         tool_input (dict): The tool call's parsed input
+        location (str): The Location filter's value (see services/geo.py),
+            or None for anywhere. Applied here rather than offered to the
+            model as a tool argument -- it is the person's setting, not a
+            judgement call, so the model does not get to widen it.
 
     Returns:
         dict: {"results": [...]} -- compact place dicts, never the raw
@@ -228,12 +255,16 @@ def run_search_saved_places(conn, tool_input):
         "dish": tool_input.get("dish"),
     }
 
-    limit = min(int(tool_input.get("limit") or 10), 10)
+    limit = min(int(tool_input.get("limit") or SAVED_SEARCH_DEFAULT), SAVED_SEARCH_MAX)
     sort_by = tool_input.get("sort_by") or None
 
     rows = search.search_places(
         conn, filters=filters, tag_slugs=tool_input.get("tag_slugs"),
         sort_by=sort_by, limit=limit,
+        box=geo.box_for(location) if location else None,
+        states=geo.states_for(location) if location else None,
+        exclude_states=geo.excluded_states_for(location) if location else None,
+        cities=geo.cities_for(location) if location else None,
     )
 
     return {"results": [_compact_saved_row(row) for row in rows[:limit]]}
@@ -267,7 +298,7 @@ def _compact_saved_row(row):
     }
 
 
-def run_search_new_places(session, key, tool_input):
+def run_search_new_places(session, key, tool_input, location=None):
     """
     Runs search_new_places against Google Places API (New) Text Search.
 
@@ -275,6 +306,12 @@ def run_search_new_places(session, key, tool_input):
         session (requests.Session): Reused connection for the turn
         key (str): Google Maps API key
         tool_input (dict): The tool call's parsed input
+        location (str): The Location filter's value (see services/geo.py),
+            or None for the default NYC bias. A real restriction on the
+            Google call, not a bias, so "Manhattan only" cannot come back
+            with Hoboken when Manhattan runs thin -- and for "Outside NY",
+            which no restriction can express, the answers are filtered
+            once they land.
 
     Returns:
         dict: {"results": [...]} on success, or {"error": "..."} when the
@@ -287,14 +324,84 @@ def run_search_new_places(session, key, tool_input):
     if not query:
         return {"error": "A search query is required"}
 
-    limit = min(int(tool_input.get("limit") or 10), 10)
+    limit = min(int(tool_input.get("limit") or NEW_SEARCH_MAX), NEW_SEARCH_MAX)
 
-    result = resolver.text_search_candidates(session, key, query, limit=limit)
+    restriction = geo.google_restriction(location) if location else None
+
+    result = resolver.text_search_candidates(
+        session, key, query, limit=limit,
+        # A restriction and the standing NYC bias would fight; and when
+        # the ask is explicitly "outside NY" -- the one option with no
+        # restriction -- biasing to New York is exactly backwards.
+        bias_to_nyc=location is None,
+        restriction=restriction,
+    )
 
     if result["status"] != "ok":
         return {"error": result.get("detail") or result["status"]}
 
-    return {"results": [_compact_new_candidate(c) for c in result["candidates"]]}
+    candidates = [_compact_new_candidate(c) for c in result["candidates"]]
+
+    # The box Google was given is coarse (it has to be -- a rectangle is
+    # the only shape it takes), so the state rule trims what comes back
+    # to what was actually asked for.
+    if location:
+        candidates = [
+            c for c in candidates if geo.address_allowed(location, c.get("address"))
+        ]
+
+    return {"results": candidates}
+
+
+def drop_already_saved(conn, result):
+    """
+    Removes candidates the library already holds from a discovery result.
+
+    This is what gives the "New only" scope its meaning. Google will
+    happily return the coffee shop that has been on the map for two
+    years, and in a mode whose whole promise is "places you don't have
+    yet", that is noise. Matching is by Google place id, the same
+    identifier importers.write_records dedups on, so a place saved under
+    a different name still counts as already-saved.
+
+    A candidate with no place id of its own cannot be matched against
+    anything and is kept -- dropping it would silently lose a real
+    result to a missing field.
+
+    Args:
+        conn (sqlite3.Connection): Open connection to the main app database
+        result (dict): What run_search_new_places() returned
+
+    Returns:
+        dict: The same shape, with saved candidates filtered out. An
+            error result passes through untouched.
+    """
+    candidates = result.get("results")
+    if not candidates:
+        return result
+
+    google_ids = [c.get("google_place_id") for c in candidates if c.get("google_place_id")]
+    if not google_ids:
+        return result
+
+    placeholders = ",".join("?" * len(google_ids))
+    saved = {
+        row["place_id"] for row in conn.execute(
+            f"SELECT place_id FROM places WHERE place_id IN ({placeholders})",
+            google_ids,
+        )
+    }
+
+    kept = [c for c in candidates if c.get("google_place_id") not in saved]
+
+    # Say so rather than handing back a quietly shortened list -- an
+    # empty result reads very differently depending on whether nothing
+    # matched or everything that matched was already on file.
+    trimmed = dict(result)
+    trimmed["results"] = kept
+    if len(kept) < len(candidates):
+        trimmed["already_saved_count"] = len(candidates) - len(kept)
+    return trimmed
 
 
 def _compact_new_candidate(candidate):

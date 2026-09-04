@@ -1,0 +1,192 @@
+"""
+Exports saved places to a JSON bundle, to be merged into another copy of
+the library.
+
+The three databases -- local, staging, production -- are separate files
+that drift apart, because each is a real library someone has been using.
+data/places.db is gitignored, so a deploy moves code and never data, and
+copying one file over another would destroy whatever the target had that
+the source did not (production is carrying visits that exist nowhere
+else). So moving places between them is a MERGE, and this is its first
+half: pull out what you want to move, as data.
+
+The second half is scripts/import_places.py, which writes the bundle
+through the same importer every Takeout file goes through -- so a place
+the target already has is recognised and skipped rather than duplicated.
+
+Usage:
+
+    # Everything saved since a date, which is the usual case
+    python3 scripts/export_places.py --since 2026-09-01 -o finds.json
+
+    # One list by name
+    python3 scripts/export_places.py --list "NYC Bridges" -o bridges.json
+
+    # Look before you leap
+    python3 scripts/export_places.py --since 2026-09-01 --dry-run
+"""
+
+import argparse
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from config import get_config
+from services.db import connect_standalone
+
+
+def fetch_places(conn, since=None, list_name=None):
+    """
+    Reads the places to export, with everything needed to rebuild them.
+
+    A place is exported with its list memberships and tags by NAME and
+    SLUG rather than by id, since ids are per-database and mean nothing
+    in the target.
+
+    Args:
+        conn (sqlite3.Connection): Open connection to the source database
+        since (str): Only places created on or after this date, or None
+        list_name (str): Only places on this list, or None
+
+    Returns:
+        list: Place dicts ready to serialize
+    """
+    clauses = ["p.excluded = 0", "p.duplicate_of IS NULL"]
+    params = []
+
+    if since:
+        clauses.append("date(p.created_at) >= date(?)")
+        params.append(since)
+
+    if list_name:
+        clauses.append(
+            "p.id IN (SELECT pl.place_id FROM place_lists pl"
+            "          JOIN lists l ON l.id = pl.list_id"
+            "         WHERE l.name = ? COLLATE NOCASE)"
+        )
+        params.append(list_name)
+
+    rows = conn.execute(
+        f"""
+        SELECT p.id, p.place_id, p.cid, p.name, p.note, p.address,
+               p.lat, p.lng, p.maps_url, p.saved_at, p.created_at,
+               -- Carried because the map hides a place until one of them
+               -- vouches for it (see services/mapview.py: accepted, or a
+               -- match score of 0.6+). Leave them behind and every merged
+               -- place lands off the map and in the review queue instead,
+               -- waiting to be re-confirmed by hand -- work that was
+               -- already done once, in the library it came from.
+               p.review_status, p.match_score, p.resolved_name
+          FROM places p
+         WHERE {' AND '.join(clauses)}
+         ORDER BY p.created_at, p.id
+        """,
+        params,
+    ).fetchall()
+
+    places = []
+    for row in rows:
+        place = dict(row)
+        place_id = place.pop("id")
+
+        place["lists"] = [
+            r["name"] for r in conn.execute(
+                "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+                " WHERE pl.place_id = ? ORDER BY l.name",
+                (place_id,),
+            )
+        ]
+        place["tags"] = [
+            r["slug"] for r in conn.execute(
+                "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
+                " WHERE pt.place_id = ? ORDER BY t.slug",
+                (place_id,),
+            )
+        ]
+        places.append(place)
+
+    return places
+
+
+def summarize(places):
+    """
+    Prints what a bundle holds, so it can be read before it is moved.
+
+    Args:
+        places (list): The places about to be exported
+
+    Returns:
+        None
+    """
+    identified = sum(1 for p in places if p["place_id"])
+    lists = sorted({name for p in places for name in p["lists"]})
+    tags = sorted({slug for p in places for slug in p["tags"]})
+
+    print(f"  {len(places)} places")
+    print(f"      {identified} carry a Google place id (the key the merge dedups on)")
+    if len(places) - identified:
+        print(f"      {len(places) - identified} do not, and will be matched by name")
+    print(f"      across {len(lists)} list(s): {', '.join(lists) if lists else '(none)'}")
+    print(f"      with {len(tags)} distinct tag(s)")
+    for place in places[:8]:
+        print(f"        - {place['name']}")
+    if len(places) > 8:
+        print(f"        ... and {len(places) - 8} more")
+
+
+def main():
+    """
+    Parses the arguments and writes the bundle.
+
+    Returns:
+        None
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--since", help="Only places created on or after this date (YYYY-MM-DD)")
+    parser.add_argument("--list", dest="list_name", help="Only places on this list")
+    parser.add_argument("-o", "--out", help="Where to write the bundle")
+    parser.add_argument("--database", help="Source database, defaults to this app's own")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Print what would be exported and write nothing")
+    args = parser.parse_args()
+
+    if not args.since and not args.list_name:
+        parser.error("give --since, --list, or both -- exporting the whole library "
+                     "is rarely what you want and is easy to do by accident")
+
+    config = get_config()
+    path = args.database or config.DATABASE_PATH
+    conn = connect_standalone(path)
+
+    print(f"Reading {path}")
+    places = fetch_places(conn, since=args.since, list_name=args.list_name)
+
+    if not places:
+        print("  nothing matched -- nothing to export")
+        return
+
+    summarize(places)
+
+    if args.dry_run:
+        print("\n(dry run, nothing written)")
+        return
+
+    if not args.out:
+        parser.error("give -o/--out to say where the bundle should go")
+
+    bundle = {
+        "exported_at": datetime.utcnow().isoformat(timespec="seconds") + "Z",
+        "source": str(path),
+        "filters": {"since": args.since, "list": args.list_name},
+        "places": places,
+    }
+
+    Path(args.out).write_text(json.dumps(bundle, indent=2, ensure_ascii=False) + "\n")
+    print(f"\nWrote {args.out}")
+
+
+if __name__ == "__main__":
+    main()

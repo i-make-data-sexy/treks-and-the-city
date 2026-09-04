@@ -1,98 +1,235 @@
 /* ========================================================================
-    Ask -- the chatbot screen
+    Chat -- the chatbot screen, its saved conversations, and the usage log
 
-    Loaded only on chat/ask.html (see base.html's scripts block for why
-    the JS is split out too). Reuses the app's existing tokens throughout
-    rather than introducing new ones -- see variables.css.
+    Loaded only on the chat templates (see base.html's scripts block for
+    why the JS is split out too). Reuses the app's existing tokens
+    throughout rather than introducing new ones -- see variables.css.
    ======================================================================== */
 
 .chat-page {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
+
+    /* Room for the docked input below, which is fixed to the bottom of
+       the viewport and so takes itself out of the flow. A starting
+       value only -- chat.js measures the dock and keeps this in step as
+       it grows (the add bar, its extra fields), so the newest answer is
+       never left sitting behind it. */
+    padding-bottom: 96px;
 }
 
-/* -- Scope toggle -- */
 
-.chat-scope {
+/* ========================================================================
+   The two filter menus
+
+   What to search, and where. Plain selects rather than the row of chips
+   this started as: a third scope and four locations is more than a
+   segmented control can hold on a phone, and these are settings you set
+   and leave rather than flick between.
+   ======================================================================== */
+
+.chat-filters {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    background: var(--color-surface-sunken);
-    border-radius: var(--radius);
-    font-size: 14px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.chat-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.chat-filter-label {
+    font-size: 11.5px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .07em;
+    text-transform: uppercase;
     color: var(--color-text-muted);
 }
 
-.chat-scope label {
+/* The chevron is drawn here rather than left to the browser, whose own
+   select arrow is a different shape and weight on every platform. */
+.chat-select {
+    width: 100%;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+    padding: 10px 34px 10px 13px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F5F5F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    background-size: 14px 14px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.chat-select:hover { border-color: var(--color-text-muted); }
+
+.chat-select:focus {
+    outline: none;
+    border-color: var(--color-navy);
+    box-shadow: 0 0 0 3px rgba(29, 53, 87, .12);
+}
+
+
+/* ========================================================================
+   Empty state
+
+   Only on a conversation with nothing in it yet. The prompts send on
+   tap rather than filling the box -- see chat.js.
+   ======================================================================== */
+
+.chat-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 0 8px;
+    text-align: center;
+}
+
+.chat-empty[hidden] { display: none; }
+
+.chat-empty-line {
+    margin: 0;
+    max-width: 34ch;
+    font-size: 15px;
+    line-height: var(--line-height-normal);
+    color: var(--color-text-muted);
+}
+
+.chat-prompts {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+.chat-prompt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xs);
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--color-text);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.chat-prompt:hover,
+.chat-prompt:focus-visible {
+    border-color: var(--color-navy);
+    box-shadow: var(--shadow-sm);
+}
+
+.chat-prompt-icon {
+    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    cursor: pointer;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--color-surface-sunken);
+    color: var(--color-navy);
 }
 
-.chat-scope input[type="radio"] {
-    accent-color: var(--color-navy);
+.chat-prompt-icon svg { width: 15px; height: 15px; }
+
+.chat-prompt-text { flex: 1 1 auto; }
+
+.chat-prompt-chevron {
+    flex: 0 0 auto;
+    display: inline-flex;
+    color: var(--color-text-muted);
 }
 
-.chat-scope .chat-scope-active {
-    color: var(--color-text);
-    font-weight: var(--font-weight-bolder);
-}
+.chat-prompt-chevron svg { width: 14px; height: 14px; }
 
-/* -- Message list -- */
+
+/* ========================================================================
+   Message list
+   ======================================================================== */
 
 .chat-messages {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    min-height: 120px;
+    gap: 16px;
 }
 
-.chat-message {
-    max-width: 100%;
-}
+.chat-message { max-width: 100%; }
 
 .chat-message-text {
-    display: inline-block;
-    padding: 12px 16px;
-    border-radius: var(--radius);
     line-height: var(--line-height-normal);
     white-space: pre-wrap;
 }
 
+/* A question is a bubble, right-aligned, because it came from the
+   person. An answer is not: it sits flush on the page in the app's own
+   voice, which is what tells the two apart at a glance without a second
+   colour or an avatar. */
+.chat-message.is-user {
+    display: flex;
+    justify-content: flex-end;
+}
+
 .chat-message.is-user .chat-message-text {
+    max-width: 85%;
+    margin: 0;
+    padding: 11px 15px;
+    border-radius: var(--radius);
     background: var(--color-navy);
     color: #fff;
 }
 
 .chat-message.is-assistant .chat-message-text {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    margin: 0;
+    font-size: 16px;
     color: var(--color-text);
 }
 
 .chat-message.is-error .chat-message-text {
-    background: var(--color-surface);
+    padding: 11px 15px;
+    border-radius: var(--radius);
     border: 1px solid var(--color-brick);
+    background: var(--color-surface);
     color: var(--color-brick);
 }
 
-/* No display: property here on purpose -- a <p> is block by default and
-   the browser's own [hidden] rule already beats a bare type selector,
-   so this hides correctly without needing the override .chat-tool-status
-   and .chat-select-all both need above. */
 .chat-searched-note {
-    margin: -6px 0 8px;
+    margin: 6px 0 0;
     font-size: 12px;
     color: var(--color-text-muted);
 }
+
+/* No display property here on purpose -- a <p> is block by default and
+   the browser's own [hidden] rule already beats a bare type selector,
+   so this hides correctly without needing the override
+   .chat-tool-status and .chat-select-all both need below. */
 
 .chat-tool-status {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    margin: 0 0 6px;
     padding: 4px 0;
     font-size: 13px;
     color: var(--color-text-muted);
@@ -108,35 +245,88 @@
     display: none;
 }
 
-.chat-tool-status::before {
-    content: "";
-    width: 8px;
-    height: 8px;
+/* Gold, because waiting is the app's own voice speaking and gold is
+   what it uses for that everywhere else. A ring with one lit quarter
+   rather than a pulse: a pulse says "something is on", a spinner says
+   "something is happening", which is the honest message while a model
+   is working. */
+.chat-spinner {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
-    background: var(--color-gold);
-    animation: chat-pulse 1s ease-in-out infinite;
+    border: 2px solid var(--color-gold-tint-50, var(--color-gold-tint-20));
+    border-top-color: var(--color-gold);
+    animation: chat-spin .7s linear infinite;
 }
 
-@keyframes chat-pulse {
-    0%, 100% { opacity: 0.3; }
-    50% { opacity: 1; }
+@keyframes chat-spin {
+    to { transform: rotate(360deg); }
 }
 
-/* -- Result cards -- */
+/* The send button borrows the same ring while a question is in flight,
+   so the control you just pressed is itself the progress indicator. */
+.chat-send.is-busy svg { display: none; }
+
+.chat-send.is-busy::after {
+    content: "";
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .35);
+    border-top-color: #fff;
+    animation: chat-spin .7s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-spinner,
+    .chat-send.is-busy::after {
+        animation: none;
+        border-top-color: var(--color-gold);
+    }
+}
+
+
+/* ========================================================================
+   Result cards
+   ======================================================================== */
 
 .chat-results {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin-top: 10px;
+    margin-top: 12px;
+}
+
+/* Stays out of the way until the first card streams in. */
+.chat-results[hidden] { display: none; }
+
+.chat-result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Each card arriving on its own, as the model finishes writing it. */
+.chat-result-card {
+    animation: chat-card-in .22s ease-out;
+}
+
+@keyframes chat-card-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-result-card { animation: none; }
 }
 
 .chat-select-all {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     align-self: flex-start;
-    padding: 4px 2px;
+    padding: 2px;
     font-size: 13px;
     font-weight: var(--font-weight-bolder);
     color: var(--color-text-muted);
@@ -144,15 +334,60 @@
 }
 
 /* Same [hidden]-losing-to-display fight as .chat-tool-status above --
-   syncSelectAll() hides this once nothing in the batch is selectable. */
+   syncSelectAll() hides this while there are fewer than two selectable
+   results, since "select all" of one thing is just that thing. */
 .chat-select-all[hidden] {
     display: none;
 }
 
-.chat-select-all input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--color-navy);
+/* The switch. The checkbox stays real and keeps the keyboard and the
+   accessible name; .chat-toggle beside it is what renders. */
+.chat-toggle-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.chat-toggle {
+    position: relative;
+    flex: 0 0 auto;
+    width: 34px;
+    height: 19px;
+    border-radius: 999px;
+    background: var(--color-border);
+    transition: background-color .15s ease;
+}
+
+.chat-toggle-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+    transition: transform .15s ease;
+}
+
+.chat-toggle-input:checked + .chat-toggle {
+    background: var(--color-navy);
+}
+
+.chat-toggle-input:checked + .chat-toggle .chat-toggle-knob {
+    transform: translateX(15px);
+}
+
+.chat-toggle-input:focus-visible + .chat-toggle {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-toggle,
+    .chat-toggle-knob { transition: none; }
 }
 
 .chat-result-card {
@@ -174,7 +409,13 @@
     flex: 0 0 auto;
 }
 
+/* The name, with its badge pushed out to the card's top-right corner.
+   Flex rather than absolute positioning, so a long name wraps against
+   the badge instead of running underneath it. */
 .chat-result-body h4 {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     margin: 0 0 2px;
     font-family: var(--font-family-headings);
     font-size: 18px;
@@ -208,12 +449,19 @@
 }
 
 .chat-result-badge {
-    display: inline-block;
+    flex: 0 0 auto;
+    margin-left: auto;
     padding: 2px 9px;
     border-radius: 999px;
+    font-family: var(--font-family-main);
     font-size: 11px;
     text-transform: lowercase;
-    margin-left: 6px;
+    white-space: nowrap;
+
+    /* Nudged down to sit on the serif name's x-height rather than its
+       cap line, which reads as level where a true top alignment does
+       not. */
+    margin-top: 4px;
 }
 
 .chat-result-badge.is-saved {
@@ -226,97 +474,360 @@
     color: var(--color-gold-shade-40);
 }
 
-/* -- Add bar -- */
-
-.chat-add-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 14px;
-    background: var(--color-navy);
-    color: #fff;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
-}
-
-.chat-add-bar select,
-.chat-add-bar input[type="text"] {
-    font-family: inherit;
-    font-size: 14px;
-    padding: 8px 10px;
-    border-radius: var(--radius-sm);
-    border: 1px solid transparent;
-}
-
-.chat-add-count {
-    font-weight: var(--font-weight-bolder);
-    margin-right: auto;
-}
-
-.chat-add-bar .action.primary {
-    background: var(--color-gold);
-    border-color: var(--color-gold);
+/* Filed from a chat. Navy rather than the neutral "saved" grey, since
+   this one is reporting something that just happened. */
+.chat-result-badge.is-added {
+    background: rgba(29, 53, 87, 0.09);
     color: var(--color-navy);
-    margin-bottom: 0;
-}
-
-/* Collapsed by default, and forced onto its own line (flex-basis: 100%)
-   so opening it doesn't reflow the list/note controls beside it. The
-   shelves render on their own light panel rather than straight on the
-   bar's navy background -- .tag-chip is readable on either, but
-   .shelf-title's muted gray is not. */
-.chat-add-tags {
-    flex-basis: 100%;
-    color: #fff;
-}
-
-.chat-add-tags summary {
-    cursor: pointer;
-    font-size: 14px;
     font-weight: var(--font-weight-bolder);
 }
 
-.chat-add-tags[open] summary {
-    margin-bottom: 10px;
+
+/* ========================================================================
+   The dock -- the question box, pinned to the bottom of the screen
+
+   The conversation scrolls; asking the next question does not move. On a
+   phone this is the difference between a chat you can carry on and one
+   where the input is somewhere above the fold after three answers.
+   ======================================================================== */
+
+.chat-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 0 calc(12px + var(--safe-bottom));
+    background: var(--color-surface);
+    border-top: var(--rule);
 }
 
-.chat-add-tags .tag-shelf {
-    margin: 0 0 12px;
-}
+/* The dock spans the viewport; its contents line up with everything
+   above them.
 
-.chat-add-tags .tag-shelf:last-child {
-    margin-bottom: 0;
+   The gutter belongs on the child, not on the dock, because the child
+   is what carries the 720px measure -- and max-width applies to the
+   border box. Padding the dock instead makes the child 720px WIDE
+   INSIDE a narrower bar, which lands its edges 16px outside the .wrap
+   content box every other band on the page uses: the input hanging off
+   the left of the H1 and the send button off the right. Matching
+   .wrap's own `max-width` + `padding` is what keeps the two identical. */
+.chat-dock > * {
+    width: 100%;
+    max-width: var(--page-max);
+    margin: 0 auto;
+    padding: 0 16px;
 }
-
-.chat-add-tags .shelf-title {
-    color: var(--color-cream);
-}
-
-/* -- Input row -- */
 
 .chat-form {
     display: flex;
     gap: 10px;
-    padding-top: 10px;
-    background: var(--color-surface-sunken);
+    align-items: center;
 }
 
 .chat-input {
     flex: 1 1 auto;
+    min-width: 0;
     font-family: inherit;
     font-size: 16px; /* 16px stops iOS Safari zooming on focus */
     padding: 12px 16px;
     border-radius: var(--radius);
     border: 1px solid var(--color-border);
     background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.chat-input:focus {
+    outline: none;
+    border-color: var(--color-navy);
+    box-shadow: 0 0 0 3px rgba(29, 53, 87, .12);
 }
 
 .chat-send {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: var(--color-navy);
+    color: #fff;
+    cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
 }
 
-/* -- Usage page -- */
+.chat-send svg { width: 19px; height: 19px; }
+
+.chat-send:hover { filter: brightness(1.08); }
+.chat-send:active { transform: scale(0.95); }
+
+.chat-send:disabled {
+    cursor: default;
+    transform: none;
+}
+
+/* Only dimmed when it is disabled for some reason other than a question
+   already being in flight -- during a question it carries the spinner,
+   which should read as active rather than greyed out. */
+.chat-send:disabled:not(.is-busy) { opacity: .5; }
+
+
+/* ========================================================================
+   Add bar
+
+   Directly beneath the results it acts on, not parked in the dock: the
+   place you decide to save something is right under the list you just
+   read.
+   ======================================================================== */
+
+.chat-add-bar {
+    margin-top: 4px;
+    padding: 12px 14px;
+    background: var(--color-navy);
+    color: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    animation: chat-card-in .22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-add-bar { animation: none; }
+}
+
+/* The list picker and the button, together on one row. */
+.chat-add-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.chat-add-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.chat-add-submit {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-gold);
+    background: var(--color-gold);
+    color: var(--color-navy);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: var(--font-weight-bolder);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
+}
+
+/* The copy of the button that closes the expanded panel. Full width,
+   because by the time you reach it you have worked down a column of
+   fields and shelves, and a button the width of that column is the
+   obvious end of it. */
+.chat-add-submit.is-block {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+}
+
+.chat-add-submit:hover { filter: brightness(1.05); }
+.chat-add-submit:active { transform: scale(0.97); }
+.chat-add-submit:disabled { opacity: .6; cursor: default; transform: none; }
+
+/* Everything past "which list" is collapsed, so the bar stays one row
+   until there's a reason for it not to be. */
+.chat-add-more {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+.chat-add-more summary {
+    cursor: pointer;
+    font-weight: var(--font-weight-bolder);
+}
+
+.chat-add-more[open] summary { margin-bottom: 10px; }
+
+.chat-add-text {
+    display: block;
+    width: 100%;
+    margin-bottom: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 9px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+/* The shelves render on their own light panel rather than straight on
+   the bar's navy background -- .tag-chip is readable on either, but
+   .shelf-title's muted grey is not. */
+.chat-add-tags {
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.chat-add-tags .tag-shelf { margin: 0 0 12px; }
+.chat-add-tags .tag-shelf:last-child { margin-bottom: 0; }
+.chat-add-tags .shelf-title { color: var(--color-cream); }
+
+
+/* ========================================================================
+   Floating Chat button
+
+   Map screen only (see base.html). Bottom-right, clear of the home
+   indicator, sized past the 44px touch floor.
+   ======================================================================== */
+
+.chat-fab {
+    position: fixed;
+    right: 18px;
+    bottom: calc(20px + var(--safe-bottom));
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--color-navy);
+    color: #fff;
+    box-shadow: var(--shadow-lg);
+    transition: filter .15s ease, transform .12s ease;
+}
+
+.chat-fab svg { width: 25px; height: 25px; }
+
+.chat-fab:hover { filter: brightness(1.1); color: #fff; }
+.chat-fab:active { transform: scale(0.94); }
+
+.chat-fab:focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 3px;
+}
+
+/* A thin gold ring so the button reads as the app's own rather than a
+   generic dark circle dropped on the map. */
+.chat-fab::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid var(--color-gold);
+    opacity: .5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-fab { transition: none; }
+}
+
+
+/* ========================================================================
+   History
+   ======================================================================== */
+
+.chat-new-action { margin: 0; }
+
+.chat-session-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.chat-session-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--color-surface);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-xs);
+    color: var(--color-text);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.chat-session-row:hover,
+.chat-session-row:focus-visible {
+    border-color: var(--color-navy);
+    box-shadow: var(--shadow-sm);
+}
+
+.chat-session-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.chat-session-title {
+    display: block;
+    font-family: var(--font-family-headings);
+    font-size: 18px;
+    margin-bottom: 3px;
+}
+
+.chat-session-snippet {
+    display: block;
+    font-size: 14px;
+    color: var(--color-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-bottom: 7px;
+}
+
+.chat-session-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+}
+
+.chat-session-badge {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--color-surface-sunken);
+    font-size: 11px;
+    font-weight: var(--font-weight-bolder);
+    color: var(--color-navy);
+}
+
+.chat-session-badge.is-added {
+    background: rgba(29, 53, 87, 0.09);
+}
+
+.chat-session-chevron {
+    flex: 0 0 auto;
+    display: inline-flex;
+    color: var(--color-text-muted);
+}
+
+.chat-session-chevron svg { width: 15px; height: 15px; }
+
+
+/* ========================================================================
+   Usage page
+   ======================================================================== */
 
 .usage-tiles {
     display: flex;

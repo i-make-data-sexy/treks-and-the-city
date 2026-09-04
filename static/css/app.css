@@ -4656,10 +4656,11 @@ body { padding-bottom: 48px; }
 /* ========================================================================
    Login screen
 
-   The only page a logged-out visitor can reach that so much as mentions
-   an account. Narrow and centered on top of .wrap's own gutter, rather
-   than the full-width layout every other page uses, since a form this
-   short reads as lost on a wide page.
+   Reached either by the footer's "Log in" link (below) or by an action
+   a logged-out visitor tries anyway (login_required's own redirect).
+   Narrow and centered on top of .wrap's own gutter, rather than the
+   full-width layout every other page uses, since a form this short
+   reads as lost on a wide page.
    ======================================================================== */
 
 .login-card {
@@ -4685,3 +4686,31 @@ body { padding-bottom: 48px; }
     width: 100%;
     margin-top: 18px;
 }
+
+
+/* ========================================================================
+   Footer
+
+   Logged-out only (see base.html) -- the one way back into the login
+   screen once every gated nav entry point is hidden. Deliberately quiet:
+   a hairline rule and a muted link, so it reads as a utility at the
+   bottom of the page rather than a call to action competing with the
+   content above it.
+   ======================================================================== */
+
+.app-footer {
+    margin-top: 40px;
+    padding: 16px 0 calc(16px + var(--safe-bottom));
+    border-top: var(--rule);
+    text-align: center;
+}
+
+.footer-login {
+    display: inline-block;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.footer-login:hover,
+.footer-login:focus-visible { color: var(--color-navy); }

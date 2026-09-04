@@ -276,6 +276,21 @@
 
 {% block content %}{% endblock %}
 
+{# The one way back into a logged-out session. Every other login entry
+   point -- the Manage menu, the Chat nav pill, the floating Chat button
+   below -- is itself gated behind session.get('logged_in'), so a
+   logged-out visit has nothing to click through to /login/. That is
+   invisible on desktop, where typing the URL is always an option, but
+   the installed PWA (manifest.webmanifest sets display: standalone) has
+   no address bar at all -- with nothing on the page to click, a
+   logged-out PWA session was locked out for good. Hidden on the login
+   screen itself, where the form right above it already does the job. #}
+{% if not session.get('logged_in') and request.endpoint != 'auth.login' %}
+<footer class="app-footer">
+    <a class="footer-login" href="{{ login_url() }}">Log in</a>
+</footer>
+{% endif %}
+
 {# The floating Chat button, on the map screen only. The map is the one
    screen where a question tends to arrive while you are already looking
    at something ("what's good around here?"), and leaving the map to ask

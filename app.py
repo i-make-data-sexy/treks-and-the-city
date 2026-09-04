@@ -77,6 +77,7 @@ def create_app(config_class=None):
 
     register_pwa_routes(app)
     register_review_banner(app)
+    register_login_helper(app)
     register_daily_review(app)
     register_static_versioning(app)
     register_maps_links(app)
@@ -533,6 +534,48 @@ def register_review_banner(app):
             # A banner is never worth breaking a page over
             return {"review_count": 0, "closed_count": 0, "quick_save_count": 0,
                     "tag_review_count": 0, "no_pin_count": 0}
+
+
+def register_login_helper(app):
+    """
+    Gives templates a link back into the login screen.
+
+    Every other way into /login/ -- the Manage menu, the Chat nav pill,
+    the floating Chat button -- is itself hidden behind
+    session.get('logged_in'), so a logged-out visit has nothing to click
+    through to reach it otherwise. See the footer comment in base.html
+    for why that is a real dead end on the installed PWA, not just a
+    desktop inconvenience.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def login_helper():
+        """
+        Exposes a login_url callable that returns to wherever you were.
+
+        Returns:
+            dict: A login_url callable for the templates
+        """
+        from flask import url_for
+
+        from services.auth import next_url_for_login
+
+        def login_url():
+            """
+            Builds a login link carrying the current page as ?next=.
+
+            Returns:
+                str: The URL for the login screen
+            """
+            return url_for("auth.login", next=next_url_for_login())
+
+        return {"login_url": login_url}
 
 
 def register_daily_review(app):

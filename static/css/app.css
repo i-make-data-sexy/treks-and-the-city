@@ -4254,6 +4254,18 @@ main.wrap { padding-top: 18px; }
 
 .topnav::-webkit-scrollbar { display: none; }
 
+/* The last pill's own right padding sets its LABEL 12px inside the
+   page's content edge, while its invisible box sits flush on it. The eye
+   reads the label, so against a screen with strong vertical edges below
+   the header -- Chat's two menus and its cards -- the nav looks like it
+   overhangs. Pulling the last item out by exactly that padding puts the
+   label on the edge instead, and the pill keeps its full tap target and
+   its rounded hover fill, which now reaches into .wrap's gutter rather
+   than stopping short of it. */
+.topnav > :last-child {
+    margin-right: -12px;
+}
+
 /* Quiet pills on the light ground. Muted at rest, dark on hover, and
    the active section wears a soft navy fill -- the same soft-tint
    language the badges and banners now use, instead of the old pink

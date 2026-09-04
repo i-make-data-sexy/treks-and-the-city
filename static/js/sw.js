@@ -8,7 +8,14 @@
    you still get something useful on the subway.
    ======================================================================== */
 
-const CACHE_NAME = "treks-v5";
+// Bumped so this file is byte-different from what's already installed --
+// that's what makes a browser notice an update is available at all and
+// run through install/activate (which deletes every cache but this
+// one). The fetch handler below has been network-first for CSS/JS for a
+// while, so this shouldn't be needed going forward; it's a one-time
+// nudge for anyone whose install predates that and is still stuck on
+// whatever it cached before.
+const CACHE_NAME = "treks-v6";
 
 // A service worker has no document to read the app-prefix meta tag from,
 // so it derives the same prefix from its own registration scope instead

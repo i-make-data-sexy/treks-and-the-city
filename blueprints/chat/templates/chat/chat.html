@@ -25,11 +25,17 @@
 </div>
 {% endblock %}
 
-{# The way back, in the slot the tagging and listing screens already use
-   for theirs. The wordmark goes home too, but nothing says so. #}
+{# The same small "back" link, and the same markup, the tagging and
+   listing screens use -- see .back-row/.back-link/.back-arrow in
+   app.css. It returns you to the map you came from, filters and all,
+   which is the point: Chat is usually opened from the floating button
+   while looking at a filtered map. See _map_back_link() in
+   blueprints/chat/routes.py. #}
 {% block back_link %}
-<div class="wrap">
-    <a class="back-link" href="{{ url_for('main.index') }}">&lsaquo; Back to map</a>
+<div class="wrap back-row">
+    <a class="back-link" href="{{ back.url }}">
+        <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }}
+    </a>
 </div>
 {% endblock %}
 
@@ -43,7 +49,7 @@
        leave rather than flick between. #}
     <div class="chat-filters">
         <label class="chat-filter">
-            <span class="chat-filter-label">Show</span>
+            <span class="chat-filter-label">Listings</span>
             <select id="chat-scope" name="chat-scope" class="chat-select">
                 {% for option in scope_options %}
                 <option value="{{ option.value }}"
@@ -53,7 +59,7 @@
         </label>
 
         <label class="chat-filter">
-            <span class="chat-filter-label">Where</span>
+            <span class="chat-filter-label">Location</span>
             <select id="chat-location" name="chat-location" class="chat-select">
                 {% for option in location_options %}
                 <option value="{{ option.value }}"

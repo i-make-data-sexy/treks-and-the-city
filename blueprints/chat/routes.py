@@ -14,6 +14,7 @@ an old bookmark or a pinned home-screen tile keeps working.
 
 import json
 from datetime import datetime
+from urllib.parse import urlparse
 
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
@@ -31,9 +32,9 @@ chat_bp = Blueprint("chat", __name__, template_folder="templates")
 # scoped to what is already on file was answering the question the rest
 # of the app answers better.
 SCOPE_OPTIONS = [
-    {"value": "new", "label": "New places",
+    {"value": "new", "label": "New only",
      "hint": "Only places you have not saved yet"},
-    {"value": "saved", "label": "My saved places",
+    {"value": "saved", "label": "Saved only",
      "hint": "Only your own saved places"},
     {"value": "all", "label": "Both",
      "hint": "Your saved places and new ones together"},
@@ -163,6 +164,7 @@ def _render_chat(session, messages):
         location=session["location"] if session else geo.DEFAULT_LOCATION,
         location_options=geo.LOCATION_OPTIONS,
         suggested_prompts=SUGGESTED_PROMPTS,
+        back=_map_back_link(),
         has_history=bool(session) or _has_any_session(conn),
         lists=search.all_lists(conn),
         # place_id=None here, unlike the tagging screen's own use of this
@@ -170,6 +172,51 @@ def _render_chat(session, messages):
         # picker for places not yet added, not an editor for one place.
         tag_groups=tags.grouped_tags(conn),
     )
+
+
+def _is_search_path(path):
+    """
+    True when a path is one of the map / card-listing routes.
+
+    A third local copy of the same check main/routes.py and tagging.py
+    each keep, for the reason their own copies give: the blueprints
+    otherwise have no cause to know about each other, and a shared
+    helper would be the only thing tying them together.
+
+    Args:
+        path (str): The path portion of a URL
+
+    Returns:
+        bool: Whether the path is a map / card-listing route
+    """
+    if path == url_for("main.index"):
+        return True
+    return path.startswith("/list/") or path.startswith("/tag/")
+
+
+def _map_back_link():
+    """
+    Where the small "back" link under the Chat heading points.
+
+    Returns you to the map you came from, filters and all, the same way
+    the listing page's back link returns you to the search you came from
+    -- the common case, since Chat is usually opened from the floating
+    button while looking at a filtered map, and dropping those filters on
+    the way back would undo the work that prompted the question.
+
+    The label is "map" either way, since the map IS the home screen, so
+    it stays true whether the referrer carried filters or there was no
+    referrer at all.
+
+    Returns:
+        dict: {"url": str, "label": str} for the template
+    """
+    ref = request.referrer or ""
+    parsed = urlparse(ref)
+    same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
+    if ref and same_site and _is_search_path(parsed.path):
+        return {"url": ref, "label": "map"}
+    return {"url": url_for("main.index"), "label": "map"}
 
 
 def _has_any_session(conn):

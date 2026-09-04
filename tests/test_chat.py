@@ -140,6 +140,42 @@ class ChatAuthTest(ChatTestBase):
         self.assertIn("nav-chat", html)
         self.assertNotIn("chat-fab", html)
 
+    def test_the_back_link_matches_every_other_one_in_the_app(self):
+        """
+        Same markup as the listing and tagging screens, which is what
+        gives it their padding, muted styling, navy hover and the arrow
+        that nudges left -- see .back-row/.back-link/.back-arrow in
+        app.css.
+        """
+        self._login()
+        for url in ("/chat/", "/chat/history/"):
+            html = self.client.get(url).get_data(as_text=True)
+            self.assertIn('<div class="wrap back-row">', html, url)
+            self.assertIn('<span class="back-arrow" aria-hidden="true">&larr;</span>',
+                          html, url)
+
+    def test_back_to_map_keeps_the_filters_you_came_from(self):
+        """
+        Chat is usually opened from the floating button while looking at
+        a filtered map, so a bare link home would undo the work that
+        prompted the question -- the same reason the listing page's back
+        link returns you to your search.
+        """
+        self._login()
+        filtered = "/?near=40.793937%2C-73.973675&exclude=outside-nyc"
+        html = self.client.get(
+            "/chat/", headers={"Referer": "http://localhost" + filtered}
+        ).get_data(as_text=True)
+        self.assertIn("near=40.793937", html)
+        self.assertIn("exclude=outside-nyc", html)
+
+    def test_back_to_map_falls_home_when_there_is_no_map_to_return_to(self):
+        self._login()
+        html = self.client.get(
+            "/chat/", headers={"Referer": "http://localhost/manage/chat-usage/"}
+        ).get_data(as_text=True)
+        self.assertIn('<a class="back-link" href="/">', html)
+
     def test_the_chat_screens_drop_their_own_nav_pill(self):
         self._login()
         for url in ("/chat/", "/chat/history/"):
@@ -1151,7 +1187,7 @@ class ChatSessionTest(ChatTestBase):
         html = self.client.get("/chat/history/").get_data(as_text=True)
         self.assertIn("birria tacos", html)
         # Both menus a thread was asked under show on its row
-        self.assertIn("My saved places", html)
+        self.assertIn("Saved only", html)
         self.assertIn("All of NYC", html)
 
     def test_adding_from_a_thread_credits_it(self):

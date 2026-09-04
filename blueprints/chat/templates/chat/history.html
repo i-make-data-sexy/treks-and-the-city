@@ -8,11 +8,13 @@
 <a class="action primary chat-new-action" href="{{ url_for('chat.index') }}">New chat</a>
 {% endblock %}
 
-{# Same slot the tagging screen uses for its own way back -- see the
-   back_link block in main/base.html. #}
+{# Same slot, and the same markup, every other back link in the app
+   uses -- see .back-row/.back-link/.back-arrow in app.css. #}
 {% block back_link %}
-<div class="wrap">
-    <a class="back-link" href="{{ url_for('chat.index') }}">&lsaquo; Back to Chat</a>
+<div class="wrap back-row">
+    <a class="back-link" href="{{ url_for('chat.index') }}">
+        <span class="back-arrow" aria-hidden="true">&larr;</span> Back to Chat
+    </a>
 </div>
 {% endblock %}
 

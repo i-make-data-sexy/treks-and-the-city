@@ -6,10 +6,10 @@ three are now places where real saving happens -- a chat run on staging
 files its finds there, one run at home files them on the laptop. This
 gives every environment what the others have.
 
-It is a union, never a mirror: nothing is ever removed. See
-services/library_sync.py for what that means for deletions (they do not
-propagate) and why it is the right trade for something that runs
-unattended after a deploy.
+It is a union apart from deliberate deletions, which travel as
+tombstones so a removal sticks rather than being handed back by the
+next environment that had not heard about it. See
+services/tombstones.py for the two rules that keep that safe.
 
 Usage:
 
@@ -166,7 +166,7 @@ def main():
         return 0
 
     work = Path(tempfile.mkdtemp(prefix="library-sync-"))
-    bundles, holdings = {}, {}
+    bundles, holdings, deletions = {}, {}, {}
 
     print("Reading each library")
     for env in targets:
@@ -179,24 +179,34 @@ def main():
             bundles.pop(env)
             continue
         holdings[env] = sync.place_ids(sync.read_bundle(bundles[env]))
-        print(f"  {sync.ENVIRONMENTS[env]['label']:11} {count} places")
+        deletions[env] = sync.tombstone_ids(bundles[env])
+        note = f", {len(deletions[env])} deletions" if deletions[env] else ""
+        print(f"  {sync.ENVIRONMENTS[env]['label']:11} {count} places{note}")
 
     if len(holdings) < 2:
         print("\nFewer than two libraries could be read -- stopping")
         return 1
 
     missing = sync.plan_transfers(holdings)
+    unheard = sync.plan_deletions({e: deletions[e] for e in holdings})
+
     print("\nWhat each is missing")
     for line in sync.describe_plan(holdings, missing):
         print(line)
+    for env, ids in unheard.items():
+        if ids:
+            print(f"  {sync.ENVIRONMENTS[env]['label']:11} has not heard about "
+                  f"{len(ids)} deletion(s)")
 
-    if not any(missing.values()):
+    if not any(missing.values()) and not any(unheard.values()):
         print("\nAll libraries already agree. Nothing to do.")
         return 0
 
     print("\nMerging" + (" (dry run)" if args.dry_run else ""))
     for env in holdings:
-        if not missing[env]:
+        # A deletion to pass on counts as work even when this library is
+        # not missing a single place -- see library_sync.plan_deletions.
+        if not missing[env] and not unheard[env]:
             continue
 
         # Every other environment's bundle, merged in. The importer

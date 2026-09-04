@@ -1454,7 +1454,7 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     return True
 
 
-def delete_place(conn, place_id):
+def delete_place(conn, place_id, tombstone=True):
     """
     Removes a place from the library for good.
 
@@ -1463,13 +1463,39 @@ def delete_place(conn, place_id):
     keeps turning up in search. This takes the row, its lists, tags,
     visits, and saved dishes with it, and there is no undo.
 
+    It also leaves a tombstone (services/tombstones.py), so the removal
+    reaches the other environments on the next sync. Without one the
+    sync is a union and only ever adds, and the place would come back
+    from whichever library had not heard about the deletion.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
+        tombstone (bool): Whether to record the deletion for the sync.
+            False when the sync itself is the one deleting, since it is
+            already carrying the tombstone that sent it here.
 
     Returns:
         None
     """
+    if tombstone:
+        from services import tombstones
+
+        row = conn.execute(
+            "SELECT place_id, name FROM places WHERE id = ?", (place_id,)
+        ).fetchone()
+        if row:
+            tombstones.record(conn, row["place_id"], row["name"])
+
+    # quick_saves is the one table pointing at a place WITHOUT an
+    # ON DELETE CASCADE, so its row has to go by hand or the delete
+    # fails outright on a foreign key -- which is what made a place
+    # added through Chat or Quick Add impossible to remove at all. The
+    # row is a reminder to save this place on Google Maps too, and a
+    # reminder about a place being removed for good has nothing left to
+    # remind anyone of.
+    conn.execute("DELETE FROM quick_saves WHERE added_place_id = ?", (place_id,))
+
     # Cascades take place_lists, place_tags, visits, and dishes with it
     conn.execute("DELETE FROM places WHERE id = ?", (place_id,))
     conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))

@@ -8,15 +8,14 @@ real saving happens: a chat run on staging files a list there, and one
 run at home files it on the laptop, and neither knows about the other.
 That is what this reconciles.
 
-It is a union, never a mirror. Every environment ends up holding what
-every other one holds, and nothing is removed from any of them. That
-choice is what makes it safe to run unattended, and it has one honest
-consequence: DELETIONS DO NOT PROPAGATE. Remove a place in production
-and the next sync will bring it back from staging, because from the
-outside a deletion and a place-that-never-arrived look identical.
-Keeping a tombstone for every removal is the fix, and is a bigger piece
-of work than this; until then, remove a place in each environment, or
-run the removal screens after a sync rather than before one.
+It is a union with one exception. Every environment ends up holding
+what every other one holds, and nothing is removed except where a
+deletion was deliberately made: from the outside a deletion and a
+place-that-never-arrived look identical, so each removal leaves a
+tombstone behind (services/tombstones.py) and those travel alongside
+the places. A place saved again after it was deleted outranks the
+tombstone, wherever that tombstone has already reached, so re-adding
+something is as final as removing it.
 
 The writing is all done by scripts/import_places.py's merge, which goes
 through the same importer every Takeout file uses -- so a place another
@@ -161,6 +160,43 @@ def describe_plan(holdings, missing):
             + (f"-> {gap} to add" if gap else "-> already has everything")
         )
     return lines
+
+
+def tombstone_ids(bundle_path):
+    """
+    The deletions a bundle is carrying.
+
+    Args:
+        bundle_path (Path): The bundle file
+
+    Returns:
+        set: The Google place ids it records as deleted
+    """
+    data = json.loads(Path(bundle_path).read_text())
+    return {s["place_id"] for s in (data.get("deleted") or []) if s.get("place_id")}
+
+
+def plan_deletions(known):
+    """
+    Works out which deletions each environment has not heard about.
+
+    The missing-PLACES calculation cannot see these. A deletion means
+    another library holds something it should remove, and removing is
+    the one thing "what am I missing" never asks about -- so an
+    environment that is not missing a single place can still be a whole
+    deletion behind.
+
+    Args:
+        known (dict): {environment: set of tombstoned place ids}
+
+    Returns:
+        dict: {environment: set of deletions it has not seen}
+    """
+    everything = set()
+    for ids in known.values():
+        everything |= ids
+
+    return {env: everything - ids for env, ids in known.items()}
 
 
 def read_bundle(path):

@@ -167,11 +167,22 @@ def main():
     print(f"Reading {path}")
     places = fetch_places(conn, since=args.since, list_name=args.list_name)
 
-    if not places:
+    # Deletions ride along with the places, and are gathered BEFORE the
+    # empty check below: a library whose only change is a deletion has
+    # no places to send and everything to say. Returning early on an
+    # empty place list is what stopped a deletion ever leaving the
+    # library that made it.
+    from services import tombstones
+    stones = tombstones.all_tombstones(conn)
+
+    if not places and not stones:
         print("  nothing matched -- nothing to export")
         return
 
-    summarize(places)
+    if places:
+        summarize(places)
+    else:
+        print(f"  no places matched, but {len(stones)} deletions to carry")
 
     if args.dry_run:
         print("\n(dry run, nothing written)")
@@ -185,10 +196,11 @@ def main():
         "source": str(path),
         "filters": {"since": args.since, "list": args.list_name},
         "places": places,
+        "deleted": stones,
     }
 
     Path(args.out).write_text(json.dumps(bundle, indent=2, ensure_ascii=False) + "\n")
-    print(f"\nWrote {args.out}")
+    print(f"\nWrote {args.out}" + (f" ({len(stones)} recorded deletions)" if stones else ""))
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import get_config
-from services import importers, tags
+from services import importers, tags, tombstones
 from services.db import connect_standalone, init_schema
 
 
@@ -127,6 +127,15 @@ def merge(conn, places):
     }
 
     for list_name, members in sorted(by_list.items()):
+        # A place this library has deliberately deleted does not come
+        # back just because another one still holds it. The tombstone is
+        # the record of that decision; re-saving it there is what would
+        # overturn it (see tombstones.apply).
+        members = [p for p in members
+                   if not tombstones.is_deleted(conn, p.get("place_id"))]
+        if not members:
+            continue
+
         if list_name.lower() not in existing_lists:
             counts["lists_made"] += 1
 
@@ -200,8 +209,9 @@ def main():
 
     data = json.loads(Path(args.bundle).read_text())
     places = data.get("places") or []
-    if not places:
-        print("Bundle holds no places -- nothing to do")
+    stones = data.get("deleted") or []
+    if not places and not stones:
+        print("Bundle holds nothing -- nothing to do")
         return
 
     config = get_config()
@@ -211,6 +221,19 @@ def main():
 
     print(f"Bundle : {args.bundle} ({len(places)} places, exported {data.get('exported_at')})")
     print(f"Target : {path}\n")
+
+    # Deletions go first, so a place another library removed cannot be
+    # re-added by this same run -- the merge below skips anything
+    # tombstoned here, and the tombstone has to be in place for that to
+    # bite.
+    if stones and not args.dry_run:
+        applied = tombstones.apply(conn, stones)
+        print(f"  deletions: {applied['filed']} new here,"
+              f" {applied['removed']} places removed,"
+              f" {applied['outranked']} undone by a later re-save")
+    elif stones:
+        unseen = [s for s in stones if not tombstones.is_deleted(conn, s["place_id"])]
+        print(f"  {len(unseen)} deletions this library has not seen yet")
 
     report = plan(conn, places)
     print(f"  {len(report['new'])} would be added")

@@ -256,6 +256,24 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 CREATE INDEX IF NOT EXISTS idx_chat_messages_session
     ON chat_messages(session_id, id);
 
+-- One row per place removed for good (resolver.delete_place), so the
+-- removal can travel to the other environments the way the place itself
+-- does. Without it a sync is a union and only ever adds: delete a place
+-- in production and the next sync brings it back from staging, because
+-- from the outside "deleted here" and "never arrived here" look exactly
+-- the same.
+--
+-- Keyed by the Google place id rather than the row id, because that is
+-- the only identity meaning the same thing in every library. A place
+-- carrying no Google id cannot be tombstoned across environments at all
+-- -- it would have to be matched by name, and deleting the wrong place
+-- is far worse than failing to propagate one deletion.
+CREATE TABLE IF NOT EXISTS deleted_places (
+    place_id    TEXT PRIMARY KEY,   -- the Google place id
+    name        TEXT,               -- what it was called, for the log
+    deleted_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- A tiny, general-purpose place for state that belongs to the app as a
 -- whole rather than to any one place, list, or tag. The only row it
 -- holds today is the daily review modal's last-shown date (see

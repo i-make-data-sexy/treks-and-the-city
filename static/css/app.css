@@ -525,7 +525,7 @@ a {
 .filter-bar {
     display: flex;
     align-items: flex-start;
-    gap: 30px;
+    gap: 10px;
     margin-top: 12px;
 }
 

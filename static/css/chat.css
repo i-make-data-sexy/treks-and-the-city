@@ -21,58 +21,64 @@
 
 
 /* ========================================================================
-   Scope toggle
+   The two filter menus
 
-   Three exclusive scopes as one segmented control. Real radios carry the
-   value (arrow keys and screen readers both still work); the labels are
-   what render, and .is-on -- kept in step by chat.js -- is the fill.
+   What to search, and where. Plain selects rather than the row of chips
+   this started as: a third scope and four locations is more than a
+   segmented control can hold on a phone, and these are settings you set
+   and leave rather than flick between.
    ======================================================================== */
 
-.chat-scope {
-    display: inline-flex;
-    align-self: flex-start;
-    max-width: 100%;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 999px;
-    background: var(--color-surface-sunken);
+.chat-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
-.chat-scope-seg {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 7px 13px;
-    border-radius: 999px;
-    font-size: 13px;
+.chat-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.chat-filter-label {
+    font-size: 11.5px;
     font-weight: var(--font-weight-bolder);
+    letter-spacing: .07em;
+    text-transform: uppercase;
     color: var(--color-text-muted);
-    white-space: nowrap;
+}
+
+/* The chevron is drawn here rather than left to the browser, whose own
+   select arrow is a different shape and weight on every platform. */
+.chat-select {
+    width: 100%;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+    padding: 10px 34px 10px 13px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F5F5F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 11px center;
+    background-size: 14px 14px;
+    -webkit-appearance: none;
+    appearance: none;
     cursor: pointer;
-    transition: background-color .15s ease, color .15s ease;
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
 
-/* The radio itself stays in the DOM so the group keeps its keyboard
-   behaviour and its accessible name; the label is what renders. Same
-   pattern as .search-mode in app.css. */
-.chat-scope-seg input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-}
+.chat-select:hover { border-color: var(--color-text-muted); }
 
-.chat-scope-seg:hover { color: var(--color-text); }
-
-.chat-scope-seg.is-on {
-    background: var(--color-navy);
-    color: #fff;
-}
-
-.chat-scope-seg:has(input:focus-visible) {
-    outline: 2px solid var(--color-navy);
-    outline-offset: 2px;
+.chat-select:focus {
+    outline: none;
+    border-color: var(--color-navy);
+    box-shadow: 0 0 0 3px rgba(29, 53, 87, .12);
 }
 
 
@@ -239,22 +245,45 @@
     display: none;
 }
 
-.chat-tool-status::before {
-    content: "";
-    width: 8px;
-    height: 8px;
+/* Gold, because waiting is the app's own voice speaking and gold is
+   what it uses for that everywhere else. A ring with one lit quarter
+   rather than a pulse: a pulse says "something is on", a spinner says
+   "something is happening", which is the honest message while a model
+   is working. */
+.chat-spinner {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
-    background: var(--color-gold);
-    animation: chat-pulse 1s ease-in-out infinite;
+    border: 2px solid var(--color-gold-tint-50, var(--color-gold-tint-20));
+    border-top-color: var(--color-gold);
+    animation: chat-spin .7s linear infinite;
 }
 
-@keyframes chat-pulse {
-    0%, 100% { opacity: 0.3; }
-    50% { opacity: 1; }
+@keyframes chat-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* The send button borrows the same ring while a question is in flight,
+   so the control you just pressed is itself the progress indicator. */
+.chat-send.is-busy svg { display: none; }
+
+.chat-send.is-busy::after {
+    content: "";
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .35);
+    border-top-color: #fff;
+    animation: chat-spin .7s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .chat-tool-status::before { animation: none; opacity: .7; }
+    .chat-spinner,
+    .chat-send.is-busy::after {
+        animation: none;
+        border-top-color: var(--color-gold);
+    }
 }
 
 
@@ -267,6 +296,29 @@
     flex-direction: column;
     gap: 10px;
     margin-top: 12px;
+}
+
+/* Stays out of the way until the first card streams in. */
+.chat-results[hidden] { display: none; }
+
+.chat-result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Each card arriving on its own, as the model finishes writing it. */
+.chat-result-card {
+    animation: chat-card-in .22s ease-out;
+}
+
+@keyframes chat-card-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-result-card { animation: none; }
 }
 
 .chat-select-all {
@@ -282,7 +334,8 @@
 }
 
 /* Same [hidden]-losing-to-display fight as .chat-tool-status above --
-   syncSelectAll() hides this once nothing in the batch is selectable. */
+   syncSelectAll() hides this while there are fewer than two selectable
+   results, since "select all" of one thing is just that thing. */
 .chat-select-all[hidden] {
     display: none;
 }
@@ -418,7 +471,7 @@
 
 
 /* ========================================================================
-   The dock -- add bar and input, pinned to the bottom of the screen
+   The dock -- the question box, pinned to the bottom of the screen
 
    The conversation scrolls; asking the next question does not move. On a
    phone this is the difference between a chat you can carry on and one
@@ -492,20 +545,36 @@
 .chat-send:active { transform: scale(0.95); }
 
 .chat-send:disabled {
-    opacity: .5;
     cursor: default;
     transform: none;
 }
 
+/* Only dimmed when it is disabled for some reason other than a question
+   already being in flight -- during a question it carries the spinner,
+   which should read as active rather than greyed out. */
+.chat-send:disabled:not(.is-busy) { opacity: .5; }
 
-/* -- Add bar -- */
+
+/* ========================================================================
+   Add bar
+
+   Directly beneath the results it acts on, not parked in the dock: the
+   place you decide to save something is right under the list you just
+   read.
+   ======================================================================== */
 
 .chat-add-bar {
+    margin-top: 4px;
     padding: 12px 14px;
     background: var(--color-navy);
     color: #fff;
     border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-sm);
+    animation: chat-card-in .22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-add-bar { animation: none; }
 }
 
 /* The list picker and the button, together on one row. */

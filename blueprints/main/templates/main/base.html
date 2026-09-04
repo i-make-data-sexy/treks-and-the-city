@@ -83,13 +83,16 @@
         <nav class="topnav">
             {# Chat sits beside Manage rather than inside it -- it's a
                screen you use, the way search is, not one that maintains
-               the library. On the map screen itself it is dropped in
-               favour of the floating button at the bottom of this file:
-               there, the whole point is asking without leaving the map,
-               and one entry point per screen beats two. #}
-            {% if request.endpoint != 'main.index' %}
-            <a class="nav-chat {{ 'is-active' if request.blueprint == 'chat' and request.endpoint != 'chat.usage' else '' }}"
-               href="{{ url_for('chat.index') }}">Chat</a>
+               the library.
+
+               Two screens drop it. On the map, the floating button at the
+               bottom of this file is the way in, and one entry point per
+               screen beats two. On the Chat screens themselves it would
+               only ever point at where you already are; those carry a
+               "Back to map" link instead, which is the move actually
+               worth offering there. #}
+            {% if request.endpoint not in ('main.index', 'chat.index', 'chat.thread', 'chat.history') %}
+            <a class="nav-chat" href="{{ url_for('chat.index') }}">Chat</a>
             {% endif %}
 
             {# No view switcher any more: the map IS the app, and the

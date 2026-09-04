@@ -14,7 +14,7 @@ understanding by choosing those arguments -- there is no second parsing
 pass here, unlike the plain search box's own parse_query().
 """
 
-from services import search
+from services import geo, search
 
 
 # ========================================================================
@@ -208,13 +208,17 @@ PRESENT_RESULTS_TOOL = {
 #   Executors
 # ========================================================================
 
-def run_search_saved_places(conn, tool_input):
+def run_search_saved_places(conn, tool_input, location=None):
     """
     Runs search_saved_places against the local library.
 
     Args:
         conn (sqlite3.Connection): Open database connection
         tool_input (dict): The tool call's parsed input
+        location (str): The Location filter's value (see services/geo.py),
+            or None for anywhere. Applied here rather than offered to the
+            model as a tool argument -- it is the person's setting, not a
+            judgement call, so the model does not get to widen it.
 
     Returns:
         dict: {"results": [...]} -- compact place dicts, never the raw
@@ -234,6 +238,10 @@ def run_search_saved_places(conn, tool_input):
     rows = search.search_places(
         conn, filters=filters, tag_slugs=tool_input.get("tag_slugs"),
         sort_by=sort_by, limit=limit,
+        box=geo.box_for(location) if location else None,
+        states=geo.states_for(location) if location else None,
+        exclude_states=geo.excluded_states_for(location) if location else None,
+        cities=geo.cities_for(location) if location else None,
     )
 
     return {"results": [_compact_saved_row(row) for row in rows[:limit]]}
@@ -267,7 +275,7 @@ def _compact_saved_row(row):
     }
 
 
-def run_search_new_places(session, key, tool_input):
+def run_search_new_places(session, key, tool_input, location=None):
     """
     Runs search_new_places against Google Places API (New) Text Search.
 
@@ -275,6 +283,12 @@ def run_search_new_places(session, key, tool_input):
         session (requests.Session): Reused connection for the turn
         key (str): Google Maps API key
         tool_input (dict): The tool call's parsed input
+        location (str): The Location filter's value (see services/geo.py),
+            or None for the default NYC bias. A real restriction on the
+            Google call, not a bias, so "Manhattan only" cannot come back
+            with Hoboken when Manhattan runs thin -- and for "Outside NY",
+            which no restriction can express, the answers are filtered
+            once they land.
 
     Returns:
         dict: {"results": [...]} on success, or {"error": "..."} when the
@@ -289,12 +303,31 @@ def run_search_new_places(session, key, tool_input):
 
     limit = min(int(tool_input.get("limit") or 10), 10)
 
-    result = resolver.text_search_candidates(session, key, query, limit=limit)
+    restriction = geo.google_restriction(location) if location else None
+
+    result = resolver.text_search_candidates(
+        session, key, query, limit=limit,
+        # A restriction and the standing NYC bias would fight; and when
+        # the ask is explicitly "outside NY" -- the one option with no
+        # restriction -- biasing to New York is exactly backwards.
+        bias_to_nyc=location is None,
+        restriction=restriction,
+    )
 
     if result["status"] != "ok":
         return {"error": result.get("detail") or result["status"]}
 
-    return {"results": [_compact_new_candidate(c) for c in result["candidates"]]}
+    candidates = [_compact_new_candidate(c) for c in result["candidates"]]
+
+    # The box Google was given is coarse (it has to be -- a rectangle is
+    # the only shape it takes), so the state rule trims what comes back
+    # to what was actually asked for.
+    if location:
+        candidates = [
+            c for c in candidates if geo.address_allowed(location, c.get("address"))
+        ]
+
+    return {"results": candidates}
 
 
 def drop_already_saved(conn, result):

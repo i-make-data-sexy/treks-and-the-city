@@ -429,7 +429,8 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     }
 
 
-def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10):
+def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
+                           restriction=None):
     """
     Runs one text search and returns several candidates, not just the
     best one.
@@ -446,6 +447,10 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10):
         query (str): What to search for, e.g. "birria tacos"
         bias_to_nyc (bool): Search around New York first
         limit (int): Maximum candidates to return
+        restriction (dict): A Places locationRestriction body confining
+            the search to a rectangle (see services/geo.py). A hard
+            filter, unlike the bias above, so it wins when both are
+            somehow given -- an instruction beats a preference.
 
     Returns:
         dict: {"status": "ok", "candidates": [...]} with each candidate
@@ -454,7 +459,9 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10):
     """
     body = {"textQuery": query}
 
-    if bias_to_nyc:
+    if restriction:
+        body["locationRestriction"] = restriction
+    elif bias_to_nyc:
         body["locationBias"] = {
             "circle": {"center": NYC_CENTER, "radius": NYC_RADIUS_M}
         }

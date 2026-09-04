@@ -31,6 +31,7 @@
                     <span class="chat-session-meta">
                         <time datetime="{{ session.updated_at }}">{{ session.updated_at|relative_time }}</time>
                         <span class="chat-session-badge">{{ scope_labels.get(session.scope, session.scope) }}</span>
+                        <span class="chat-session-badge">{{ location_label(session.location) }}</span>
                         {# Only when a thread actually produced something,
                            so the badge always means something rather than
                            becoming furniture -- same rule as the nav

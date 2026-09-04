@@ -25,23 +25,42 @@
 </div>
 {% endblock %}
 
+{# The way back, in the slot the tagging and listing screens already use
+   for theirs. The wordmark goes home too, but nothing says so. #}
+{% block back_link %}
+<div class="wrap">
+    <a class="back-link" href="{{ url_for('main.index') }}">&lsaquo; Back to map</a>
+</div>
+{% endblock %}
+
 {% block content %}
 <main class="wrap chat-page"
       data-chat-session="{{ chat_session.id if chat_session else '' }}">
 
-    {# Three exclusive scopes, rendered as one segmented control. Real
-       radios underneath, so the arrow keys and a screen reader still get
-       a radio group; the labels are what actually render (see
-       .chat-scope in chat.css). #}
-    <div class="chat-scope" role="radiogroup" aria-label="What to search">
-        {% for option in scope_options %}
-        <label class="chat-scope-seg {{ 'is-on' if option.value == scope else '' }}"
-               data-tip="{{ option.hint }}">
-            <input type="radio" name="chat-scope" value="{{ option.value }}"
-                   {{ 'checked' if option.value == scope else '' }}>
-            <span>{{ option.label }}</span>
+    {# What to search, and where. Two plain selects rather than a row of
+       chips: a third scope and four locations is more than a segmented
+       control can hold on a phone, and these are settings you set and
+       leave rather than flick between. #}
+    <div class="chat-filters">
+        <label class="chat-filter">
+            <span class="chat-filter-label">Show</span>
+            <select id="chat-scope" name="chat-scope" class="chat-select">
+                {% for option in scope_options %}
+                <option value="{{ option.value }}"
+                        {{ 'selected' if option.value == scope else '' }}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
         </label>
-        {% endfor %}
+
+        <label class="chat-filter">
+            <span class="chat-filter-label">Where</span>
+            <select id="chat-location" name="chat-location" class="chat-select">
+                {% for option in location_options %}
+                <option value="{{ option.value }}"
+                        {{ 'selected' if option.value == location else '' }}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
     </div>
 
     <div id="chat-messages" class="chat-messages"></div>
@@ -69,7 +88,7 @@
     <div class="chat-dock">
         <form id="chat-form" class="chat-form" autocomplete="off">
             <input type="text" id="chat-input" class="chat-input"
-                   placeholder="Ask a question..." required
+                   placeholder="Let's explore..." required
                    maxlength="500">
             <button type="submit" class="chat-send" id="chat-send"
                     aria-label="Send">
@@ -78,9 +97,9 @@
         </form>
     </div>
 
-    {# Cloned into the add bar's list <select> whenever there is at least
-       one place checked. Built server-side once here rather than fetched
-       by JS, since the list roster rarely changes mid-session. #}
+    {# Cloned into each results block's add bar whenever something there
+       is checked. Built server-side once here rather than fetched by JS,
+       since the list roster rarely changes mid-session. #}
     <template id="list-options-template">
         {% for lst in lists %}
         {# data-name is the bare list name, separate from the "(N places)"

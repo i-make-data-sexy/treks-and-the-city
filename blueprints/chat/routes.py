@@ -18,24 +18,24 @@ from datetime import datetime
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
-from services import (chat_db, chat_sessions, chatbot, importers, llm,
+from services import (chat_db, chat_sessions, chatbot, geo, importers, llm,
                       membership, quick_saves, resolver, search, suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
 chat_bp = Blueprint("chat", __name__, template_folder="templates")
 
-# The three search scopes, in the order they render as segments. New only
-# leads because discovery is what the screen is mostly for: the saved
-# library already has a search box of its own on every other screen, so
-# opening Chat scoped to what is already on file was answering the
-# question the rest of the app answers better.
+# The three search scopes, in menu order. New places leads because
+# discovery is what the screen is mostly for: the saved library already
+# has a search box of its own on every other screen, so opening Chat
+# scoped to what is already on file was answering the question the rest
+# of the app answers better.
 SCOPE_OPTIONS = [
-    {"value": "new", "label": "New only",
+    {"value": "new", "label": "New places",
      "hint": "Only places you have not saved yet"},
-    {"value": "saved", "label": "Saved only",
+    {"value": "saved", "label": "My saved places",
      "hint": "Only your own saved places"},
-    {"value": "all", "label": "All listings",
+    {"value": "all", "label": "Both",
      "hint": "Your saved places and new ones together"},
 ]
 
@@ -127,6 +127,7 @@ def history():
         "chat/history.html",
         sessions=chat_sessions.recent_sessions(conn),
         scope_labels=SCOPE_LABELS,
+        location_label=geo.label_for,
     )
 
 
@@ -159,6 +160,8 @@ def _render_chat(session, messages):
         messages=messages,
         scope=session["scope"] if session else DEFAULT_SCOPE,
         scope_options=SCOPE_OPTIONS,
+        location=session["location"] if session else geo.DEFAULT_LOCATION,
+        location_options=geo.LOCATION_OPTIONS,
         suggested_prompts=SUGGESTED_PROMPTS,
         has_history=bool(session) or _has_any_session(conn),
         lists=search.all_lists(conn),
@@ -289,6 +292,7 @@ def api_chat():
         return jsonify({"error": "A message is required"}), 400
 
     scope = chat_sessions.normalize_scope(payload.get("scope"))
+    location = geo.normalize(payload.get("location"))
 
     # An unknown or missing session id starts a new thread rather than
     # failing -- a conversation whose row was deleted mid-session should
@@ -330,14 +334,14 @@ def api_chat():
     # come into existence -- a question blocked by the rate limit or the
     # budget above leaves no empty conversation behind it.
     if session is None:
-        session_id = chat_sessions.create_session(conn, message, scope)
+        session_id = chat_sessions.create_session(conn, message, scope, location)
         session = chat_sessions.get_session(conn, session_id)
         history = []
     else:
         session_id = session["id"]
         history = chat_sessions.history_for_model(conn, session_id)
-        if session["scope"] != scope:
-            chat_sessions.set_scope(conn, session_id, scope)
+        if session["scope"] != scope or session["location"] != location:
+            chat_sessions.set_filters(conn, session_id, scope, location)
 
     chat_sessions.append_message(conn, session_id, "user", message)
 
@@ -388,7 +392,7 @@ def api_chat():
         )
         yield from chatbot.run_chat_turn(
             conn, message, history, scope, run_config, usage_row_id, chat_conn,
-            on_complete=save_answer,
+            on_complete=save_answer, location=location,
         )
 
     return Response(

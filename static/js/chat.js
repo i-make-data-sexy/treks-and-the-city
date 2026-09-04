@@ -15,6 +15,13 @@
    this file sends a session id and renders whatever comes back, rather
    than carrying the conversation itself.
 
+   Both halves of an answer arrive progressively: the text as it is
+   written, and the result cards one at a time as the model finishes each
+   (the `result` event, see services/chatbot.py:stream_ready_results).
+   The `done` event carries the complete set, and rendering picks up from
+   whatever already landed, so nothing is drawn twice and nothing is
+   missed if a card never streamed.
+
    One rendering path, used twice: a saved thread arrives in the
    #chat-seed JSON block and is drawn by the same functions that draw a
    live answer, so a reopened conversation and a fresh one can never
@@ -31,6 +38,8 @@
     var formEl = document.getElementById("chat-form");
     var inputEl = document.getElementById("chat-input");
     var sendEl = document.getElementById("chat-send");
+    var scopeEl = document.getElementById("chat-scope");
+    var locationEl = document.getElementById("chat-location");
     var emptyEl = document.querySelector(".chat-empty");
     var dockEl = document.querySelector(".chat-dock");
 
@@ -41,24 +50,16 @@
     // its first event and the address bar is updated to match.
     var sessionId = (pageEl && pageEl.dataset.chatSession) || "";
 
-    // Every rendered result card, keyed by a made-up id so the add bar
-    // can look up what a checked box actually refers to. Cleared for
-    // nothing -- results from earlier in the conversation stay
-    // selectable for as long as the page is open.
+    // Every rendered result card, keyed by a made-up id so an add bar can
+    // look up what a checked box actually refers to.
     var resultsByKey = {};
     var nextResultKey = 1;
-    var selectedKeys = {};
-
-    var addBarEl = null;
 
     /* ================================================
          Keeping the conversation clear of the dock
 
-         The dock is fixed to the bottom of the viewport and changes
-         height -- the add bar appears when something is checked, and
-         grows again when its extra fields are opened. A fixed padding
-         guess would either waste space or, worse, hide the newest
-         answer behind the bar the moment it appeared.
+         The dock is fixed to the bottom of the viewport, so the page
+         needs padding underneath the conversation to match its height.
        ================================================ */
 
     function syncDockSpace() {
@@ -132,8 +133,6 @@
         var message = (rawMessage || "").trim();
         if (!message || inputEl.disabled) return;
 
-        var scope = getScope();
-
         hideEmptyState();
         appendUserMessage(message);
         inputEl.value = "";
@@ -141,7 +140,7 @@
 
         var assistant = appendAssistantMessage();
 
-        postChat(message, scope, function (evt) {
+        postChat(message, function (evt) {
             handleEvent(evt, assistant);
         }).catch(function (error) {
             assistant.setError(error.message || "Something went wrong.");
@@ -154,34 +153,19 @@
     function setBusy(busy) {
         inputEl.disabled = busy;
         sendEl.disabled = busy;
+        sendEl.classList.toggle("is-busy", busy);
     }
 
     function getScope() {
-        var checked = document.querySelector('input[name="chat-scope"]:checked');
-        return checked ? checked.value : "new";
+        return scopeEl ? scopeEl.value : "new";
+    }
+
+    function getLocation() {
+        return locationEl ? locationEl.value : "nyc";
     }
 
     function hideEmptyState() {
         if (emptyEl) emptyEl.hidden = true;
-    }
-
-    // Keeps the segmented control's own look in step with the radio that
-    // actually carries the value.
-    Array.prototype.forEach.call(
-        document.querySelectorAll('input[name="chat-scope"]'),
-        function (radio) {
-            radio.addEventListener("change", paintScope);
-        }
-    );
-
-    function paintScope() {
-        Array.prototype.forEach.call(
-            document.querySelectorAll(".chat-scope-seg"),
-            function (segment) {
-                var radio = segment.querySelector('input[name="chat-scope"]');
-                segment.classList.toggle("is-on", Boolean(radio && radio.checked));
-            }
-        );
     }
 
     function handleEvent(evt, assistant) {
@@ -191,6 +175,11 @@
             assistant.appendText(evt.text);
         } else if (evt.type === "tool_status") {
             assistant.setToolStatus(evt.tool, evt.status);
+        } else if (evt.type === "result") {
+            // The index matters: the server counts results the model
+            // closed but that had nothing worth drawing, so its numbering
+            // and a running client-side tally are not the same thing.
+            assistant.appendResult(evt.result, evt.index);
         } else if (evt.type === "done") {
             assistant.finish(evt.summary, evt.results || [], evt.tools_used || []);
         } else if (evt.type === "error") {
@@ -222,13 +211,14 @@
          Streaming the response
        ================================================ */
 
-    function postChat(message, scope, onEvent) {
+    function postChat(message, onEvent) {
         return fetch(APP_PREFIX + "/api/chat/", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 message: message,
-                scope: scope,
+                scope: getScope(),
+                location: getLocation(),
                 session_id: sessionId || null,
             }),
         }).then(function (response) {
@@ -307,8 +297,10 @@
         // is actually happening.
         var status = document.createElement("p");
         status.className = "chat-tool-status";
-        status.textContent = "Thinking…";
-        status.hidden = false;
+        status.appendChild(buildSpinner());
+        var statusText = document.createElement("span");
+        statusText.textContent = "Thinking…";
+        status.appendChild(statusText);
 
         // No bubble around an answer: it reads as the app talking back
         // in its own voice rather than as the other half of a text
@@ -318,20 +310,19 @@
         bubble.className = "chat-message-text";
 
         // What actually got searched, spelled out rather than left for
-        // the result badges to imply -- switching scope is a promise
+        // the result badges to imply -- the two menus are a promise
         // about where the answer comes from, so this is the one place to
         // confirm that promise was kept for this specific question.
         var searchedNote = document.createElement("p");
         searchedNote.className = "chat-searched-note";
         searchedNote.hidden = true;
 
-        var resultsEl = document.createElement("div");
-        resultsEl.className = "chat-results";
+        var results = buildResultsBlock();
 
         wrap.appendChild(status);
         wrap.appendChild(bubble);
         wrap.appendChild(searchedNote);
-        wrap.appendChild(resultsEl);
+        wrap.appendChild(results.element);
         messagesEl.appendChild(wrap);
 
         var text = "";
@@ -346,6 +337,11 @@
             search_new_places: "Google Maps",
         };
 
+        function setStatus(message) {
+            statusText.textContent = message;
+            status.hidden = false;
+        }
+
         return {
             appendText: function (chunk) {
                 // Real answer text is now arriving -- "Thinking…" (or
@@ -357,14 +353,19 @@
             },
             setToolStatus: function (tool, state) {
                 if (state === "start") {
-                    status.textContent = (TOOL_LABELS[tool] || "Searching") + "...";
-                    status.hidden = false;
+                    setStatus((TOOL_LABELS[tool] || "Searching") + "…");
                 } else {
                     status.hidden = true;
                 }
                 scrollToLatest(wrap);
             },
-            finish: function (summary, results, toolsUsed) {
+            // One card, the moment the model finishes writing it.
+            appendResult: function (result, index) {
+                status.hidden = true;
+                results.append(result, index);
+                scrollToLatest(wrap);
+            },
+            finish: function (summary, allResults, toolsUsed) {
                 status.hidden = true;
                 bubble.textContent = summary || "";
 
@@ -376,7 +377,11 @@
                     searchedNote.hidden = false;
                 }
 
-                renderResults(resultsEl, results);
+                // Whatever already streamed in stays put; this draws
+                // the tail the `result` events did not cover, and takes
+                // back anything that streamed but did not make the
+                // final answer.
+                results.reconcile(allResults);
                 scrollToLatest(wrap);
             },
             setError: function (message) {
@@ -388,36 +393,33 @@
         };
     }
 
-    /* ================================================
-         Result cards
-       ================================================ */
-
-    // Where a result's name should link to. A saved place gets its own
-    // listing page, matching every other card in the app. A new one has
-    // no page yet, so it opens the same Google Maps deep link
-    // app.py's maps_link() builds server-side for a resolved place id --
-    // name plus query_place_id, which opens the real listing rather than
-    // a bare dropped pin.
-    function resultLink(result) {
-        if (result.source === "saved" && result.slug) {
-            return APP_PREFIX + "/listing/" + encodeURIComponent(result.slug) + "/";
-        }
-        if (result.source === "new" && result.google_place_id) {
-            return "https://www.google.com/maps/search/?api=1&query="
-                + encodeURIComponent(result.name || "")
-                + "&query_place_id=" + encodeURIComponent(result.google_place_id);
-        }
-        return null;
+    // The gold ring that spins while an answer is on its way.
+    function buildSpinner() {
+        var spinner = document.createElement("span");
+        spinner.className = "chat-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        return spinner;
     }
 
-    function renderResults(container, results) {
-        if (!results.length) return;
+    /* ================================================
+         Result cards
 
-        // Scoped to this one answer's results, not the whole conversation
-        // -- a later question's results get their own Select all, so
-        // toggling it never reaches back into an earlier answer.
-        var selectAll = document.createElement("label");
-        selectAll.className = "chat-select-all";
+         Each answer owns its own block: its own Select all, its own
+         checked set, and its own add bar sitting directly beneath its
+         cards. Selection used to be one pool spanning the whole
+         conversation, with the add controls parked in the dock -- but
+         the place you decide to save something is right under the list
+         you just read, which is where these now are.
+       ================================================ */
+
+    function buildResultsBlock() {
+        var element = document.createElement("div");
+        element.className = "chat-results";
+        element.hidden = true;
+
+        var selectAllLabel = document.createElement("label");
+        selectAllLabel.className = "chat-select-all";
+        selectAllLabel.hidden = true;
 
         // A switch rather than a checkbox: the individual results carry
         // checkboxes, and a control that turns all of them on at once is
@@ -437,10 +439,65 @@
         var selectAllText = document.createElement("span");
         selectAllText.textContent = "Select all";
 
-        selectAll.appendChild(selectAllBox);
-        selectAll.appendChild(track);
-        selectAll.appendChild(selectAllText);
-        container.appendChild(selectAll);
+        selectAllLabel.appendChild(selectAllBox);
+        selectAllLabel.appendChild(track);
+        selectAllLabel.appendChild(selectAllText);
+
+        var list = document.createElement("div");
+        list.className = "chat-result-list";
+
+        element.appendChild(selectAllLabel);
+        element.appendChild(list);
+
+        var selectedKeys = {};
+        // Cards by the index the server gave them, so a card that
+        // streamed and one that only arrives with the final answer can
+        // never be drawn twice for the same result.
+        var cardsByIndex = {};
+        var addBar = null;
+
+        function selectableCheckboxes() {
+            return Array.prototype.slice
+                .call(list.querySelectorAll('input[type="checkbox"][data-result-key]'))
+                .filter(function (cb) { return !cb.disabled; });
+        }
+
+        // Keeps the Select all switch honest against its own checkboxes:
+        // on once every selectable box is, hidden entirely once nothing
+        // is left to select (everything here has been added already).
+        function syncSelectAll() {
+            var boxes = selectableCheckboxes();
+            var checked = boxes.filter(function (cb) { return cb.checked; }).length;
+
+            selectAllLabel.hidden = boxes.length < 2;
+            selectAllBox.checked = boxes.length > 0 && checked === boxes.length;
+        }
+
+        function selectedCount() {
+            return Object.keys(selectedKeys).length;
+        }
+
+        function syncAddBar() {
+            if (selectedCount() === 0) {
+                if (addBar) {
+                    addBar.remove();
+                    addBar = null;
+                }
+                return;
+            }
+            if (!addBar) {
+                addBar = buildAddBar(selectedKeys, onAdded);
+                element.appendChild(addBar);
+            }
+        }
+
+        // Once places are filed they stop being selectable, so the bar
+        // and the Select all switch both need a fresh look at what is
+        // left.
+        function onAdded() {
+            syncSelectAll();
+            syncAddBar();
+        }
 
         selectAllBox.addEventListener("change", function () {
             // Read the intent once, up front. Each result's own change
@@ -452,150 +509,190 @@
             // after one.
             var shouldCheck = selectAllBox.checked;
 
-            selectableCheckboxes(container).forEach(function (cb) {
+            selectableCheckboxes().forEach(function (cb) {
                 if (cb.checked !== shouldCheck) {
                     cb.checked = shouldCheck;
                     cb.dispatchEvent(new Event("change"));
                 }
             });
 
-            syncSelectAll(container);
+            syncSelectAll();
         });
 
-        results.forEach(function (result) {
+        function append(result, index) {
+            if (!result || !result.name) return;
+            if (cardsByIndex[index]) return;
+
+            element.hidden = false;
+
             var key = String(nextResultKey++);
             resultsByKey[key] = result;
 
-            // A plain div, not a label wrapping everything -- the name
-            // below is a real link (to the place's own page, or to
-            // Google Maps when it has none yet), and nesting a link
-            // inside a label would make clicking it also toggle the
-            // checkbox.
-            var card = document.createElement("div");
-            card.className = "chat-result-card";
-
-            var checkbox = document.createElement("input");
-            checkbox.type = "checkbox";
-            checkbox.dataset.resultKey = key;
-            checkbox.setAttribute("aria-label", "Select " + (result.name || "this place"));
-            checkbox.addEventListener("change", function () {
-                if (checkbox.checked) {
+            var card = buildResultCard(key, result, function (checked) {
+                if (checked) {
                     selectedKeys[key] = true;
                 } else {
                     delete selectedKeys[key];
                 }
-                updateAddBar();
-                syncSelectAll(container);
+                syncAddBar();
+                syncSelectAll();
             });
+            card.dataset.resultIndex = index;
+            cardsByIndex[index] = { card: card, key: key };
 
-            var body = document.createElement("div");
-            body.className = "chat-result-body";
+            // Keep the cards in the model's own order even if one
+            // arrives out of turn, by slotting it before the first card
+            // with a higher index rather than always appending.
+            var after = null;
+            Object.keys(cardsByIndex).forEach(function (other) {
+                if (Number(other) > Number(index)
+                    && (after === null || Number(other) < Number(after))) {
+                    after = other;
+                }
+            });
+            list.insertBefore(card, after === null ? null : cardsByIndex[after].card);
 
-            var heading = document.createElement("h4");
+            syncSelectAll();
 
-            var link = resultLink(result);
-            var nameEl;
-            if (link) {
-                nameEl = document.createElement("a");
-                nameEl.className = "chat-result-link";
-                nameEl.href = link;
-                // A saved place's own page, or Google Maps for a new
-                // one -- either way this opens beside the chat rather
-                // than navigating away from a conversation in progress.
-                nameEl.target = "_blank";
-                nameEl.rel = "noopener";
-            } else {
-                nameEl = document.createElement("span");
-            }
-            nameEl.textContent = result.name || "Untitled place";
-            heading.appendChild(nameEl);
+            // The add bar belongs under the cards, so a card arriving
+            // after it was opened goes above it.
+            if (addBar) element.appendChild(addBar);
+        }
 
-            var badge = document.createElement("span");
-            badge.className = "chat-result-badge " + (result.source === "new" ? "is-new" : "is-saved");
-            badge.textContent = result.source === "new" ? "not saved yet" : "saved";
-            heading.appendChild(badge);
+        // Takes a card back off the screen. Only used when the final
+        // answer turns out to be shorter than what streamed.
+        function removeAt(index) {
+            var entry = cardsByIndex[index];
+            if (!entry) return;
 
-            var meta = document.createElement("p");
-            meta.className = "chat-result-meta";
-            meta.textContent = [
-                result.address,
-                result.rating ? "★ " + result.rating : null,
-                result.price_level ? "$".repeat(result.price_level) : null,
-            ].filter(Boolean).join(" · ");
+            entry.card.remove();
+            delete selectedKeys[entry.key];
+            delete resultsByKey[entry.key];
+            delete cardsByIndex[index];
+        }
 
-            var why = document.createElement("p");
-            why.className = "chat-result-why";
-            why.textContent = result.why_matched || "";
+        return {
+            element: element,
+            append: append,
+            // Squares what is on screen with the answer that actually
+            // landed. Usually that just means drawing the last card or
+            // two, which never streamed. But an answer can also come
+            // back SHORTER than what streamed -- the model runs out of
+            // room mid-list, or the server truncates at MAX_RESULTS --
+            // and the extra cards have to go, or the screen would show
+            // places the saved thread does not have and offer to file
+            // them.
+            reconcile: function (allResults) {
+                var results = allResults || [];
 
-            body.appendChild(heading);
-            if (meta.textContent) body.appendChild(meta);
-            if (why.textContent) body.appendChild(why);
+                Object.keys(cardsByIndex).forEach(function (index) {
+                    if (Number(index) >= results.length) removeAt(index);
+                });
 
-            card.appendChild(checkbox);
-            card.appendChild(body);
-            container.appendChild(card);
+                results.forEach(append);
 
-            // A place filed since this answer was written comes back
-            // already marked (see chat_sessions._mark_already_saved), so
-            // reopening a thread never invites saving the same place a
-            // second time.
-            if (result.added) {
-                markCardAdded(checkbox);
-            }
+                if (!Object.keys(cardsByIndex).length) element.hidden = true;
+                syncSelectAll();
+                syncAddBar();
+            },
+        };
+    }
+
+    // Where a result's name should link to. A saved place gets its own
+    // listing page, matching every other card in the app. A new one has
+    // no page yet, so it opens the same Google Maps deep link
+    // app.py's maps_link() builds server-side for a resolved place id --
+    // name plus query_place_id, which opens the real listing rather than
+    // a bare dropped pin.
+    function resultLink(result) {
+        if (result.source === "saved" && result.slug) {
+            return APP_PREFIX + "/listing/" + encodeURIComponent(result.slug) + "/";
+        }
+        if (result.source === "new" && result.google_place_id) {
+            return "https://www.google.com/maps/search/?api=1&query="
+                + encodeURIComponent(result.name || "")
+                + "&query_place_id=" + encodeURIComponent(result.google_place_id);
+        }
+        return null;
+    }
+
+    function buildResultCard(key, result, onToggle) {
+        // A plain div, not a label wrapping everything -- the name below
+        // is a real link (to the place's own page, or to Google Maps
+        // when it has none yet), and nesting a link inside a label would
+        // make clicking it also toggle the checkbox.
+        var card = document.createElement("div");
+        card.className = "chat-result-card";
+
+        var checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.dataset.resultKey = key;
+        checkbox.setAttribute("aria-label", "Select " + (result.name || "this place"));
+        checkbox.addEventListener("change", function () {
+            onToggle(checkbox.checked);
         });
 
-        syncSelectAll(container);
-    }
+        var body = document.createElement("div");
+        body.className = "chat-result-body";
 
-    // The boxes Select all should actually touch -- once a result is
-    // added it's disabled and unchecked (see markCardAdded), and it has
-    // no business being swept back in by a later Select all.
-    function selectableCheckboxes(container) {
-        return Array.prototype.slice
-            .call(container.querySelectorAll('input[type="checkbox"][data-result-key]'))
-            .filter(function (cb) { return !cb.disabled; });
-    }
+        var heading = document.createElement("h4");
 
-    // Keeps one results block's Select all switch honest against its own
-    // checkboxes -- on once every selectable box is, and hidden entirely
-    // once nothing is left to select (every result in this batch has
-    // already been added).
-    function syncSelectAll(container) {
-        var selectAllBox = container.querySelector(".chat-select-all input");
-        if (!selectAllBox) return;
+        var link = resultLink(result);
+        var nameEl;
+        if (link) {
+            nameEl = document.createElement("a");
+            nameEl.className = "chat-result-link";
+            nameEl.href = link;
+            // A saved place's own page, or Google Maps for a new one --
+            // either way this opens beside the chat rather than
+            // navigating away from a conversation in progress.
+            nameEl.target = "_blank";
+            nameEl.rel = "noopener";
+        } else {
+            nameEl = document.createElement("span");
+        }
+        nameEl.textContent = result.name || "Untitled place";
+        heading.appendChild(nameEl);
 
-        var boxes = selectableCheckboxes(container);
-        var checkedCount = boxes.filter(function (cb) { return cb.checked; }).length;
+        var badge = document.createElement("span");
+        badge.className = "chat-result-badge " + (result.source === "new" ? "is-new" : "is-saved");
+        badge.textContent = result.source === "new" ? "not saved yet" : "saved";
+        heading.appendChild(badge);
 
-        selectAllBox.closest(".chat-select-all").hidden = boxes.length === 0;
-        selectAllBox.checked = boxes.length > 0 && checkedCount === boxes.length;
+        var meta = document.createElement("p");
+        meta.className = "chat-result-meta";
+        meta.textContent = [
+            result.address,
+            result.rating ? "★ " + result.rating : null,
+            result.price_level ? "$".repeat(result.price_level) : null,
+        ].filter(Boolean).join(" · ");
+
+        var why = document.createElement("p");
+        why.className = "chat-result-why";
+        why.textContent = result.why_matched || "";
+
+        body.appendChild(heading);
+        if (meta.textContent) body.appendChild(meta);
+        if (why.textContent) body.appendChild(why);
+
+        card.appendChild(checkbox);
+        card.appendChild(body);
+
+        // A place filed since this answer was written comes back already
+        // marked (see chat_sessions._mark_already_saved), so reopening a
+        // thread never invites saving the same place a second time.
+        if (result.added) {
+            markCardAdded(checkbox);
+        }
+
+        return card;
     }
 
     /* ================================================
          Add bar
        ================================================ */
 
-    function updateAddBar() {
-        var count = Object.keys(selectedKeys).length;
-
-        if (count === 0) {
-            if (addBarEl) {
-                addBarEl.remove();
-                addBarEl = null;
-            }
-            return;
-        }
-
-        if (!addBarEl) {
-            addBarEl = buildAddBar();
-            // Above the input rather than in the flow of the
-            // conversation, so it stays reachable however far back the
-            // checked results have scrolled.
-            (dockEl || formEl.parentNode).insertBefore(addBarEl, formEl);
-        }
-    }
-
-    function buildAddBar() {
+    function buildAddBar(selectedKeys, onAdded) {
         var bar = document.createElement("div");
         bar.className = "chat-add-bar";
 
@@ -606,8 +703,8 @@
         row.className = "chat-add-row";
 
         var select = document.createElement("select");
-        select.id = "chat-add-list";
         select.className = "chat-add-select";
+        select.setAttribute("aria-label", "List to add to");
         var placeholder = document.createElement("option");
         placeholder.value = "";
         placeholder.textContent = "Choose a list…";
@@ -622,23 +719,18 @@
         submit.type = "button";
         submit.className = "chat-add-submit";
         submit.textContent = "Add to list";
-        submit.addEventListener("click", function () {
-            submitAdd(bar, submit);
-        });
 
         row.appendChild(select);
         row.appendChild(submit);
 
         var newList = document.createElement("input");
         newList.type = "text";
-        newList.id = "chat-add-new-list";
         newList.className = "chat-add-text";
         newList.placeholder = "or a new list name";
         newList.maxLength = 80;
 
         var note = document.createElement("input");
         note.type = "text";
-        note.id = "chat-add-note";
         note.className = "chat-add-text";
         note.placeholder = "note for all (optional)";
         note.maxLength = 240;
@@ -654,6 +746,18 @@
 
         bar.appendChild(row);
         bar.appendChild(more);
+
+        submit.addEventListener("click", function () {
+            submitAdd({
+                bar: bar,
+                submit: submit,
+                selectedKeys: selectedKeys,
+                listId: select.value,
+                newListName: newList.value.trim(),
+                note: note.value.trim(),
+                onAdded: onAdded,
+            });
+        });
 
         return bar;
     }
@@ -683,21 +787,23 @@
         return holder;
     }
 
-    function submitAdd(bar, submitButton) {
-        var listId = bar.querySelector("#chat-add-list").value;
-        var newListName = bar.querySelector("#chat-add-new-list").value.trim();
-        var note = bar.querySelector("#chat-add-note").value.trim();
+    function submitAdd(options) {
+        var bar = options.bar;
+        var submitButton = options.submit;
+        var selectedKeys = options.selectedKeys;
+
+        if (!options.listId && !options.newListName) {
+            window.alert("Choose a list, or name a new one.");
+            return;
+        }
+
+        var keys = Object.keys(selectedKeys);
         var tagSlugs = Array.prototype.map.call(
             bar.querySelectorAll(".tag-chip.is-on"),
             function (chip) { return chip.dataset.slug; }
         );
 
-        if (!listId && !newListName) {
-            window.alert("Choose a list, or name a new one.");
-            return;
-        }
-
-        var items = Object.keys(selectedKeys).map(function (key) {
+        var items = keys.map(function (key) {
             var result = resultsByKey[key];
             return {
                 source: result.source,
@@ -718,9 +824,9 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 items: items,
-                list_id: listId || null,
-                new_list_name: newListName || null,
-                note: note || null,
+                list_id: options.listId || null,
+                new_list_name: options.newListName || null,
+                note: options.note || null,
                 tags: tagSlugs,
                 session_id: sessionId || null,
             }),
@@ -738,9 +844,9 @@
                 return body;
             });
         }).then(function (body) {
-            markAdded(Object.keys(selectedKeys), body.errors || []);
-            selectedKeys = {};
-            updateAddBar();
+            markAdded(keys, body.errors || []);
+            keys.forEach(function (key) { delete selectedKeys[key]; });
+            options.onAdded();
 
             if (body.errors && body.errors.length) {
                 window.alert(
@@ -794,9 +900,7 @@
     }
 
     // Disables each key's checkbox and, for whichever ones didn't fail,
-    // marks the card as added. Either way the card stops being
-    // selectable, so every results block on the page gets a resync (one
-    // Add can span several questions' worth of checked boxes).
+    // marks the card as added.
     function markAdded(keys, errors) {
         var failedKeys = _failedKeys(keys, errors);
 
@@ -811,9 +915,5 @@
             }
             markCardAdded(checkbox);
         });
-
-        Array.prototype.forEach.call(
-            document.querySelectorAll(".chat-results"), syncSelectAll
-        );
     }
 })();

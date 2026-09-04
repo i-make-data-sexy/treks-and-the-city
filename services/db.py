@@ -221,6 +221,7 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     title        TEXT NOT NULL,
     scope        TEXT NOT NULL DEFAULT 'new',  -- 'new', 'saved', or 'all'
+    location     TEXT NOT NULL DEFAULT 'nyc',  -- see services/geo.py
     places_added INTEGER NOT NULL DEFAULT 0,
     created_at   TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
@@ -508,6 +509,9 @@ def init_schema(conn):
 # has to be ALTERed on. Without this, adding a column means deleting the
 # database, which throws away every list choice and every tag in it.
 EXPECTED_COLUMNS = {
+    "chat_sessions": {
+        "location": "TEXT NOT NULL DEFAULT 'nyc'",
+    },
     "lists": {
         "slug": "TEXT",
         "description": "TEXT",

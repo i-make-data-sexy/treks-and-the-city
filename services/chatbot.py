@@ -5,15 +5,16 @@ finishing with a forced present_results call so the UI always gets one
 predictable, renderable shape back.
 
 Streams as server-sent events so the caller (blueprints/chat/routes.py)
-can hand the response straight to the browser as it's generated. The
-event vocabulary is small on purpose -- this isn't prose being typed out
-character by character the way a plain RAG answer would be. The model
-mostly just decides which tools to call; the only real "content" is the
-final present_results payload, so that's delivered whole rather than
-faked into a typing animation:
+can hand the response straight to the browser as it's generated. Both
+halves of an answer stream: the text as the model writes it, and the
+result cards one at a time as each is finished, read off the running
+parse of the present_results tool call (see stream_ready_results). The
+done event still carries the complete set, so a client that missed a
+card -- or joined late -- ends up with all of them either way:
 
-    {"type": "text", "text": "..."}          -- rare incidental assistant text
+    {"type": "text", "text": "..."}          -- the answer, as it's written
     {"type": "tool_status", "tool": "...", "status": "start"|"done"}
+    {"type": "result", "result": {...}, "index": 0}  -- one finished card
     {"type": "done", "summary": "...", "results": [...], "usage": {...}}
     {"type": "error", "text": "..."}
 """
@@ -221,7 +222,7 @@ DISCOVERY_NOTES = {
 }
 
 
-def build_system_prompt(conn, scope):
+def build_system_prompt(conn, scope, location=None):
     """
     Builds the instructions the model sees before the conversation.
 
@@ -229,6 +230,11 @@ def build_system_prompt(conn, scope):
         conn (sqlite3.Connection): Open database connection
         scope (str): "saved" (search_saved_places only), "new"
             (search_new_places only), or "all" (both)
+        location (str): The Location filter's value (see services/geo.py),
+            or None. The filter is already enforced on both searches
+            before the model sees a result, so this only tells it where
+            it is looking -- otherwise it writes "here are some places in
+            New York" over a list of Catskills trailheads.
 
     Returns:
         str: The system prompt
@@ -248,6 +254,18 @@ def build_system_prompt(conn, scope):
         )
 
     discovery_note = DISCOVERY_NOTES.get(scope, DISCOVERY_NOTES["saved"])
+
+    if location:
+        from services import geo
+        location_note = (
+            f"\nThis search is confined to {geo.phrase_for(location)}. That "
+            "is already applied to every search you run, so you do not need "
+            "to add it to your query and must not widen it. Say where you "
+            "looked if the answer comes back thin -- an empty list is much "
+            "easier to read as \"nothing there\" than as \"nothing anywhere\".\n"
+        )
+    else:
+        location_note = ""
 
     return f"""You are the search assistant inside Treks and the City, a
 private app that indexes one person's saved Google Maps places so they can
@@ -271,7 +289,7 @@ Cap every result list at {MAX_RESULTS}. If more genuinely match, say so in
 your answer rather than trying to list them all.
 
 {discovery_note}
-{tag_section}
+{location_note}{tag_section}
 Be concrete and brief in your answer -- one to three sentences. The
 results render as their own cards below it, so do not repeat their
 names, addresses, or ratings inside the text.
@@ -288,8 +306,48 @@ to its own page or to Google Maps."""
 #   The turn
 # ========================================================================
 
+def stream_ready_results(snapshot, already_seen):
+    """
+    Picks out the results the model has finished writing.
+
+    present_results arrives as one tool call, but the SDK hands back a
+    running parse of it as the JSON streams in (the `snapshot` on each
+    input_json event). So the results can be shown one at a time, as they
+    are written, instead of all landing together at the end -- which on a
+    ten-result answer is the difference between watching a list build and
+    staring at a spinner.
+
+    Only results the model has moved PAST are returned: the last entry in
+    the snapshot is usually still half-written (a name cut mid-word, an
+    address not started), and the `done` event carries the complete set
+    anyway, so the tail is left for it.
+
+    Args:
+        snapshot (object): The SDK's running parse of the tool input
+        already_seen (int): How many results this call has already
+            handed back, whether or not they were worth sending
+
+    Returns:
+        list: The newly closed results, oldest first, exactly as they
+            appear in the snapshot -- including any the caller will
+            decide not to send. Returning the whole slice is what keeps
+            the caller's index in step with the snapshot's; filtering
+            here would let the two drift and re-send a result.
+    """
+    if not isinstance(snapshot, dict):
+        return []
+
+    results = snapshot.get("results")
+    # The only tool with a `results` array is present_results, which is
+    # what makes this safe to run against every tool's input stream.
+    if not isinstance(results, list):
+        return []
+
+    return results[already_seen:-1] if len(results) - 1 > already_seen else []
+
+
 def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn,
-                  on_complete=None):
+                  on_complete=None, location=None):
     """
     Runs one full chatbot turn and streams the result as SSE events.
 
@@ -314,6 +372,8 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
             keeping it a callback rather than a session id argument is
             what keeps this module about running a turn rather than about
             what the app does with one afterwards.
+        location (str): The Location filter's value (see services/geo.py),
+            applied to both searches and named in the system prompt
 
     Yields:
         str: SSE-formatted event lines
@@ -321,7 +381,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     model = llm.SONNET_MODEL
     client = anthropic.Anthropic(api_key=config["anthropic_key"], max_retries=3)
 
-    system_prompt = build_system_prompt(conn, scope)
+    system_prompt = build_system_prompt(conn, scope, location)
 
     # Which tools exist at all is how each scope is actually enforced. A
     # prompt asking the model not to search saved places is a request; not
@@ -378,9 +438,25 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                     "type": "tool", "name": "present_results",
                 }
 
+            # Iterating the events rather than stream.text_stream, which
+            # only ever yields text: the results are written as a tool
+            # call, and streaming those out card by card (see
+            # stream_ready_results) is what this loop is for.
+            # Counts every result the snapshot has closed, sent or not, so
+            # it stays a straight index into that array.
+            results_seen = 0
             with client.messages.stream(messages=messages, **stream_kwargs) as stream:
-                for text in stream.text_stream:
-                    yield f"data: {json.dumps({'type': 'text', 'text': text})}\n\n"
+                for event in stream:
+                    if event.type == "text":
+                        yield f"data: {json.dumps({'type': 'text', 'text': event.text})}\n\n"
+                    elif event.type == "input_json":
+                        for result in stream_ready_results(event.snapshot, results_seen):
+                            results_seen += 1
+                            # A card with no name has nothing to draw. It
+                            # still counts above, and the done event will
+                            # carry it if it turns out to be real.
+                            if isinstance(result, dict) and result.get("name"):
+                                yield f"data: {json.dumps({'type': 'result', 'result': result, 'index': results_seen - 1})}\n\n"
                 response = stream.get_final_message()
 
             final_usage = response.usage
@@ -457,12 +533,15 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
 
                 if block.name == "search_saved_places":
                     tools_called.add(block.name)
-                    result = chat_tools.run_search_saved_places(conn, block.input or {})
+                    result = chat_tools.run_search_saved_places(
+                        conn, block.input or {}, location=location,
+                    )
                 elif block.name == "search_new_places":
                     tools_called.add(block.name)
                     places_lookups += 1
                     result = chat_tools.run_search_new_places(
                         session, config["google_maps_key"], block.input or {},
+                        location=location,
                     )
                     if scope == "new":
                         # "New only" means places not already on file, so

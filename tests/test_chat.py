@@ -21,8 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app
 from config import Config
-from services import (chat_db, chat_sessions, chat_tools, chatbot, quick_saves,
-                      resolver, search)
+from services import (chat_db, chat_sessions, chat_tools, chatbot, geo,
+                      quick_saves, resolver, search)
 from services.db import get_db
 
 
@@ -129,11 +129,23 @@ class ChatAuthTest(ChatTestBase):
         self.assertNotIn("nav-chat", html)
 
     def test_other_screens_show_the_chat_nav_pill(self):
-        """Everywhere but the map, the pill is how you reach Chat."""
+        """
+        Away from the map and from Chat itself, the pill is how you get
+        there. On those two it is dropped -- the map has the floating
+        button, and the Chat screens would only be pointing at
+        themselves.
+        """
         self._login()
-        html = self.client.get("/chat/history/").get_data(as_text=True)
+        html = self.client.get("/manage/chat-usage/").get_data(as_text=True)
         self.assertIn("nav-chat", html)
         self.assertNotIn("chat-fab", html)
+
+    def test_the_chat_screens_drop_their_own_nav_pill(self):
+        self._login()
+        for url in ("/chat/", "/chat/history/"):
+            html = self.client.get(url).get_data(as_text=True)
+            self.assertNotIn("nav-chat", html, url)
+            self.assertIn("Back to map" if url == "/chat/" else "Back to Chat", html)
 
     def test_the_old_ask_url_still_lands_on_chat(self):
         self._login()
@@ -438,12 +450,30 @@ class FakeResponse:
         self.usage = usage
 
 
+class FakeStreamEvent:
+    """
+    One event off the stream, in the shape run_chat_turn reads: a `type`
+    plus whichever fields that type carries. The real SDK emits `text`
+    events (with .text) and `input_json` events (with .snapshot, its
+    running parse of the tool call being written).
+    """
+
+    def __init__(self, type, **fields):
+        self.type = type
+        for name, value in fields.items():
+            setattr(self, name, value)
+
+
 class FakeStream:
     """A context manager standing in for client.messages.stream(...)."""
 
-    def __init__(self, response):
+    def __init__(self, response, events=None):
         self._response = response
+        self._events = events or []
         self.text_stream = iter(())  # no incidental text in these tests
+
+    def __iter__(self):
+        return iter(self._events)
 
     def __enter__(self):
         return self
@@ -460,21 +490,25 @@ class FakeMessages:
     Hands back one FakeResponse per call to .stream(), in order -- a
     single response works for a one-turn test; a list lets a test drive
     a multi-iteration tool loop (e.g. a search call, then present_results).
+
+    `events` is what that stream emits on the way to the final message,
+    for the tests that care about what streams rather than what lands.
     """
 
-    def __init__(self, responses):
+    def __init__(self, responses, events=None):
         self._responses = responses if isinstance(responses, list) else [responses]
+        self._events = events
         self._calls = 0
 
     def stream(self, **kwargs):
         response = self._responses[min(self._calls, len(self._responses) - 1)]
         self._calls += 1
-        return FakeStream(response)
+        return FakeStream(response, self._events)
 
 
 class FakeAnthropicClient:
-    def __init__(self, responses, **kwargs):
-        self.messages = FakeMessages(responses)
+    def __init__(self, responses, events=None, **kwargs):
+        self.messages = FakeMessages(responses, events)
 
 
 class ChatTurnTest(ChatTestBase):
@@ -1116,7 +1150,9 @@ class ChatSessionTest(ChatTestBase):
 
         html = self.client.get("/chat/history/").get_data(as_text=True)
         self.assertIn("birria tacos", html)
-        self.assertIn("Saved only", html)
+        # Both menus a thread was asked under show on its row
+        self.assertIn("My saved places", html)
+        self.assertIn("All of NYC", html)
 
     def test_adding_from_a_thread_credits_it(self):
         self._login()
@@ -1321,6 +1357,339 @@ class NewOnlyScopeTest(ChatTestBase):
         self.assertEqual(chat_sessions.normalize_scope("nonsense"), "new")
         self.assertEqual(chat_sessions.normalize_scope(None), "new")
         self.assertEqual(chat_sessions.normalize_scope("all"), "all")
+
+
+# ========================================================================
+#   Location
+#
+#   Every option is a real box on the map rather than a string matched
+#   against an address, so both halves of a search -- Google's and the
+#   library's -- answer to the same definition of "in Manhattan".
+# ========================================================================
+
+class LocationTest(ChatTestBase):
+
+    # Times Square, Brooklyn Botanic Garden, a Catskills trailhead, and a
+    # Jersey City spot just across the water -- the last one being the
+    # case a box alone gets wrong, since every rectangle drawn around New
+    # York also covers northern New Jersey.
+    MANHATTAN = (40.7580, -73.9855, "1 Times Sq, New York, NY 10036, USA")
+    BROOKLYN = (40.6680, -73.9630, "990 Washington Ave, Brooklyn, NY 11225, USA")
+    CATSKILLS = (42.0300, -74.3000, "Phoenicia, NY 12464, USA")
+    NEW_JERSEY = (40.7280, -74.0780, "1 Exchange Pl, Jersey City, NJ 07302, USA")
+
+    def _seed(self, name, lat, lng, address=None):
+        """
+        Saves one place, on a list -- search_places only returns places
+        that are on one, so a bare row would never come back and every
+        assertion below would pass for the wrong reason.
+        """
+        with self.app.app_context():
+            conn = get_db()
+            cursor = conn.execute(
+                "INSERT INTO places (name, slug, lat, lng, address) VALUES (?, ?, ?, ?, ?)",
+                (name, name.lower().replace(" ", "-"), lat, lng, address),
+            )
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (cursor.lastrowid, self.list_id),
+            )
+            conn.commit()
+
+    def _names_within(self, location):
+        with self.app.app_context():
+            rows = search.search_places(
+                get_db(),
+                box=geo.box_for(location),
+                states=geo.states_for(location),
+                exclude_states=geo.excluded_states_for(location),
+                cities=geo.cities_for(location),
+            )
+        return {row["name"] for row in rows}
+
+    def setUp(self):
+        super().setUp()
+        self._seed("Times Square", *self.MANHATTAN)
+        self._seed("Botanic Garden", *self.BROOKLYN)
+        self._seed("Catskills Trail", *self.CATSKILLS)
+        self._seed("Jersey Spot", *self.NEW_JERSEY)
+
+    def test_manhattan_excludes_the_other_boroughs(self):
+        names = self._names_within("manhattan")
+        self.assertIn("Times Square", names)
+        self.assertNotIn("Botanic Garden", names)
+        self.assertNotIn("Jersey Spot", names)
+
+    def test_all_of_nyc_covers_the_boroughs_but_not_the_state(self):
+        names = self._names_within("nyc")
+        self.assertIn("Times Square", names)
+        self.assertIn("Botanic Garden", names)
+        self.assertNotIn("Catskills Trail", names)
+
+    def test_all_of_ny_reaches_upstate(self):
+        names = self._names_within("ny")
+        self.assertIn("Catskills Trail", names)
+        self.assertIn("Times Square", names)
+        self.assertNotIn("Jersey Spot", names)
+
+    def test_outside_ny_is_the_mirror_image(self):
+        names = self._names_within("outside_ny")
+        self.assertIn("Jersey Spot", names)
+        self.assertNotIn("Times Square", names)
+        self.assertNotIn("Catskills Trail", names)
+
+    def test_new_jersey_is_not_new_york_however_close_it_sits(self):
+        """
+        The case a box alone gets wrong. Jersey City is inside every
+        rectangle you can draw around New York, so only the address
+        settles it -- which is why the two mechanisms both exist.
+        """
+        for location in ("nyc", "manhattan", "ny"):
+            self.assertNotIn("Jersey Spot", self._names_within(location), location)
+
+        self.assertTrue(geo.contains(geo.NY_STATE_BOX, *self.NEW_JERSEY[:2]))
+        self.assertTrue(geo.contains(geo.NYC_BOX, *self.NEW_JERSEY[:2]))
+
+    def test_a_discovery_result_across_the_river_is_trimmed_too(self):
+        """The same rule, applied to what Google hands back."""
+        candidates = [
+            {"name": "Manhattan Spot", "address": "5 Ave, New York, NY 10011, USA"},
+            {"name": "Hoboken Spot", "address": "1 Hudson St, Hoboken, NJ 07030, USA"},
+        ]
+        kept = [c for c in candidates if geo.address_allowed("nyc", c["address"])]
+        self.assertEqual([c["name"] for c in kept], ["Manhattan Spot"])
+
+    def test_a_place_with_no_address_is_not_dropped_by_either_state_rule(self):
+        """
+        SQL's NOT of a NULL is NULL, not true -- so without an explicit
+        IS NULL arm, a place with no address on file passes "All of NY"
+        and is silently dropped by "Outside NY", which cannot both be
+        right. geo.address_allowed takes the same view: an address that
+        names no state breaks no rule.
+        """
+        # Coordinates in Manhattan, but nothing written down about where
+        # it is -- so only the boxless option can speak to it.
+        self._seed("Unaddressed Spot", 40.7580, -73.9855, None)
+        self.assertIn("Unaddressed Spot", self._names_within("outside_ny"))
+        self.assertTrue(geo.address_allowed("outside_ny", None))
+        self.assertTrue(geo.address_allowed("ny", None))
+
+    def test_a_place_with_no_coordinates_is_judged_on_its_address(self):
+        """
+        Roughly a tenth of the library has no coordinates on file.
+        Failing them at the box would put all of them out of reach of
+        Chat under every location at once, including the default -- so
+        they pass the box and the address decides, like everything else.
+        """
+        self._seed("Coordinateless Midtown", None, None,
+                   "1 W 34th St, New York, NY 10001, USA")
+        self._seed("Coordinateless Hoboken", None, None,
+                   "1 Hudson St, Hoboken, NJ 07030, USA")
+
+        manhattan = self._names_within("manhattan")
+        self.assertIn("Coordinateless Midtown", manhattan)
+
+        # ...and the filter still has teeth: the address rules out the
+        # one across the river even with nothing to place it by.
+        self.assertNotIn("Coordinateless Hoboken", manhattan)
+        self.assertNotIn("Coordinateless Hoboken", self._names_within("nyc"))
+        self.assertIn("Coordinateless Hoboken", self._names_within("outside_ny"))
+
+    def test_manhattan_only_excludes_the_other_boroughs(self):
+        """
+        The case a box gets wrong in the other direction. Brooklyn Bridge
+        Park sits INSIDE any rectangle drawn around Manhattan, and it is
+        as much New York as Midtown is, so neither the box nor the state
+        can rule it out -- only the city can.
+        """
+        self._seed("Brooklyn Bridge Park", 40.7003, -73.9967,
+                   "334 Furman St, Brooklyn, NY 11201, USA")
+        self._seed("Yankee Stadium", 40.8296, -73.9262,
+                   "1 E 161 St, Bronx, NY 10451, USA")
+
+        self.assertTrue(geo.contains(geo.MANHATTAN_BOX, 40.7003, -73.9967))
+
+        manhattan = self._names_within("manhattan")
+        self.assertIn("Times Square", manhattan)
+        self.assertNotIn("Brooklyn Bridge Park", manhattan)
+        self.assertNotIn("Yankee Stadium", manhattan)
+
+        # Both are still New York City, which is the whole distinction
+        nyc = self._names_within("nyc")
+        self.assertIn("Brooklyn Bridge Park", nyc)
+        self.assertIn("Yankee Stadium", nyc)
+
+    def test_google_gets_a_restriction_not_a_bias(self):
+        """
+        A bias would happily hand back Hoboken when Manhattan ran thin.
+        """
+        sent = {}
+
+        class FakeResponse:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"places": []}
+
+        class FakeSession:
+            def post(self, url, headers=None, json=None, timeout=None):
+                sent.update(json or {})
+                return FakeResponse()
+
+        chat_tools.run_search_new_places(
+            FakeSession(), "test-key", {"query": "coffee"}, location="manhattan",
+        )
+
+        self.assertIn("locationRestriction", sent)
+        self.assertNotIn("locationBias", sent)
+        rectangle = sent["locationRestriction"]["rectangle"]
+        self.assertAlmostEqual(rectangle["low"]["latitude"], geo.MANHATTAN_BOX[0])
+        self.assertAlmostEqual(rectangle["high"]["longitude"], geo.MANHATTAN_BOX[3])
+
+    def test_outside_ny_drops_the_new_york_bias(self):
+        """Biasing to New York on an explicitly not-New-York search is
+        exactly backwards."""
+        sent = {}
+
+        class FakeResponse:
+            status_code = 200
+
+            @staticmethod
+            def json():
+                return {"places": []}
+
+        class FakeSession:
+            def post(self, url, headers=None, json=None, timeout=None):
+                sent.update(json or {})
+                return FakeResponse()
+
+        chat_tools.run_search_new_places(
+            FakeSession(), "test-key", {"query": "coffee"}, location="outside_ny",
+        )
+
+        self.assertNotIn("locationBias", sent)
+        self.assertNotIn("locationRestriction", sent)
+
+    def test_the_prompt_says_where_it_is_looking(self):
+        with self.app.app_context():
+            prompt = chatbot.build_system_prompt(get_db(), "new", "manhattan")
+        self.assertIn("Manhattan", prompt)
+        self.assertIn("must not widen it", prompt)
+
+    def test_a_thread_remembers_where_it_was_looking(self):
+        self._login()
+
+        original = chatbot.anthropic.Anthropic
+        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        response = FakeResponse(
+            content=[FakeToolUseBlock("t1", "present_results", {"summary": "ok", "results": []})],
+            stop_reason="tool_use", usage=usage,
+        )
+        chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(response)
+        try:
+            self.client.post("/api/chat/", json={
+                "message": "hiking", "scope": "new", "location": "ny",
+            })
+        finally:
+            chatbot.anthropic.Anthropic = original
+
+        with self.app.app_context():
+            session = chat_sessions.recent_sessions(get_db())[0]
+        self.assertEqual(session["location"], "ny")
+
+        html = self.client.get(f"/chat/{session['id']}/").get_data(as_text=True)
+        self.assertIn('value="ny"\n                        selected', html)
+
+    def test_an_unknown_location_falls_back_to_nyc(self):
+        self.assertEqual(geo.normalize("mars"), "nyc")
+        self.assertEqual(geo.normalize(None), "nyc")
+        self.assertEqual(geo.normalize("manhattan"), "manhattan")
+
+
+# ========================================================================
+#   Streaming the results
+#
+#   present_results arrives as one tool call, but the SDK hands back a
+#   running parse of it, so cards can be drawn as they are written
+#   instead of all landing together at the end.
+# ========================================================================
+
+class ResultStreamingTest(ChatTestBase):
+
+    def test_a_finished_result_is_released_and_the_half_written_one_held(self):
+        snapshot = {"summary": "Two spots", "results": [
+            {"source": "new", "name": "First Place", "address": "1 Main St"},
+            {"source": "new", "name": "Second Pl"},   # still being written
+        ]}
+        ready = chatbot.stream_ready_results(snapshot, already_seen=0)
+        self.assertEqual([r["name"] for r in ready], ["First Place"])
+
+    def test_nothing_is_released_twice(self):
+        snapshot = {"results": [{"name": "A"}, {"name": "B"}, {"name": "C"}]}
+        first = chatbot.stream_ready_results(snapshot, already_seen=0)
+        self.assertEqual([r["name"] for r in first], ["A", "B"])
+        self.assertEqual(chatbot.stream_ready_results(snapshot, already_seen=2), [])
+
+    def test_another_tools_input_is_ignored(self):
+        """
+        Only present_results has a `results` array, which is what makes
+        this safe to run against every tool's input stream.
+        """
+        self.assertEqual(
+            chatbot.stream_ready_results({"text": "birria", "vibes": ["cozy"]}, 0), []
+        )
+        self.assertEqual(chatbot.stream_ready_results("not a dict", 0), [])
+        self.assertEqual(chatbot.stream_ready_results({"results": "oops"}, 0), [])
+
+    def test_cards_stream_out_as_the_model_writes_them(self):
+        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        final = FakeResponse(
+            content=[FakeToolUseBlock("t1", "present_results", {
+                "summary": "Three spots.",
+                "results": [{"source": "new", "name": "One"},
+                            {"source": "new", "name": "Two"},
+                            {"source": "new", "name": "Three"}],
+            })],
+            stop_reason="tool_use", usage=usage,
+        )
+
+        # The snapshot growing an entry at a time, the way the SDK
+        # reports a tool call being written.
+        events = [
+            FakeStreamEvent("input_json", snapshot={"results": [{"name": "One"}]}),
+            FakeStreamEvent("input_json", snapshot={"results": [
+                {"name": "One"}, {"name": "Two"}]}),
+            FakeStreamEvent("input_json", snapshot={"results": [
+                {"name": "One"}, {"name": "Two"}, {"name": "Three"}]}),
+        ]
+
+        with self.app.app_context():
+            conn = get_db()
+            chat_conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "new", "q")
+
+            original = chatbot.anthropic.Anthropic
+            chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(final, events)
+            try:
+                stream = list(chatbot.run_chat_turn(
+                    conn, "q", [], "new",
+                    {"anthropic_key": "test", "google_maps_key": "test"},
+                    row_id, chat_conn,
+                ))
+            finally:
+                chatbot.anthropic.Anthropic = original
+
+        streamed = [json.loads(e[6:]) for e in stream if '"type": "result"' in e]
+        self.assertEqual([e["result"]["name"] for e in streamed], ["One", "Two"])
+        self.assertEqual([e["index"] for e in streamed], [0, 1])
+
+        # The last card never streamed, so the done event has to carry
+        # the full set for the client to finish the list from.
+        done = [json.loads(e[6:]) for e in stream if '"type": "done"' in e][0]
+        self.assertEqual([r["name"] for r in done["results"]], ["One", "Two", "Three"])
 
 
 if __name__ == "__main__":

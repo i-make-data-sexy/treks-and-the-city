@@ -23,6 +23,8 @@ Two windows matter here and they are not the same size:
 import json
 import re
 
+from services import geo
+
 MAX_TITLE_LENGTH = 48
 
 # How many prior turns ride along to the model on a follow-up question.
@@ -86,7 +88,7 @@ def normalize_scope(value):
 #   Writing
 # ========================================================================
 
-def create_session(conn, first_message, scope):
+def create_session(conn, first_message, scope, location=None):
     """
     Opens a new conversation, titled from its first question.
 
@@ -97,13 +99,14 @@ def create_session(conn, first_message, scope):
         conn (sqlite3.Connection): Open database connection
         first_message (str): The question that starts the thread
         scope (str): 'new', 'saved', or 'all'
+        location (str): Where to look (see services/geo.py)
 
     Returns:
         int: The new session's id
     """
     cursor = conn.execute(
-        "INSERT INTO chat_sessions (title, scope) VALUES (?, ?)",
-        (derive_title(first_message), normalize_scope(scope)),
+        "INSERT INTO chat_sessions (title, scope, location) VALUES (?, ?, ?)",
+        (derive_title(first_message), normalize_scope(scope), geo.normalize(location)),
     )
     conn.commit()
     return cursor.lastrowid
@@ -145,25 +148,26 @@ def append_message(conn, session_id, role, content, results=None, tools=None):
     return cursor.lastrowid
 
 
-def set_scope(conn, session_id, scope):
+def set_filters(conn, session_id, scope, location):
     """
-    Records the scope a thread is now being asked in.
+    Records the two menus a thread is now being asked under.
 
-    The toggle can move mid-conversation, and the thread remembers
-    wherever it was left, so reopening it comes back to the same setting
-    rather than the app's default.
+    Either can move mid-conversation, and the thread remembers wherever
+    it was left, so reopening it comes back to the same settings rather
+    than the app's defaults.
 
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation to update
         scope (str): 'new', 'saved', or 'all'
+        location (str): Where to look (see services/geo.py)
 
     Returns:
         None
     """
     conn.execute(
-        "UPDATE chat_sessions SET scope = ? WHERE id = ?",
-        (normalize_scope(scope), session_id),
+        "UPDATE chat_sessions SET scope = ?, location = ? WHERE id = ?",
+        (normalize_scope(scope), geo.normalize(location), session_id),
     )
     conn.commit()
 

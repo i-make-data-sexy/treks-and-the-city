@@ -346,7 +346,8 @@ def matches_source(row, source_kinds):
 def search_places(conn, filters=None, list_slugs=None, has_media=False,
                   media_kind=None, unvisited_only=False, min_lists=1,
                   origin=None, tag_slugs=None, source_kinds=None, limit=200,
-                  sort_by=None):
+                  sort_by=None, box=None, states=None, exclude_states=None,
+                  cities=None):
     """
     Runs a filtered search over saved places.
 
@@ -369,6 +370,18 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
             (e.g. "sort by rating") wins over that default, but distance
             still wins over an explicit sort_by, since "near me" is itself
             a request to sort a particular way
+        box (tuple): (south, west, north, east) to confine results to, or
+            None for anywhere. See services/geo.py -- the Chat screen's
+            Location filter is the only caller so far
+        states (list): Only places whose address names one of these state
+            codes, e.g. ("NY",). A place with no address still passes:
+            see geo.address_allowed for why that is the right side to
+            err on
+        exclude_states (list): The mirror -- drop places whose address
+            names one of these ("Outside NY")
+        cities (list): Only places whose address names one of these
+            cities. Manhattan is the only caller: a box cannot separate
+            it from Brooklyn, and neither can a state (see services/geo.py)
 
     Returns:
         list: Result dicts ready to render, each carrying its own provenance
@@ -467,6 +480,68 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         )
         params.extend(f"%{n}%" for n in needles)
         params.append(place_type)
+
+    # Where to look. The box is the coarse half of the filter, with the
+    # address rules below doing the precise work -- see services/geo.py.
+    #
+    # A place with no coordinates passes the box rather than failing it,
+    # and is then judged on its address like everything else. Failing it
+    # here would put roughly a tenth of the library out of reach of Chat
+    # under every location setting at once, including the default, which
+    # is a steep price for a coordinate nobody has filled in -- the
+    # address usually says where it is perfectly well.
+    if box:
+        south, west, north, east = box
+        clauses.append(
+            "(p.lat IS NULL OR p.lng IS NULL"
+            " OR (p.lat BETWEEN ? AND ? AND p.lng BETWEEN ? AND ?))"
+        )
+        params.extend([south, north, west, east])
+
+    # The precise half of the Location filter. A box around a state also
+    # covers its neighbours (see services/geo.py), so the state written
+    # in the address is what actually decides. Matched three ways because
+    # a state code can be followed by a ZIP, a comma, or the end of the
+    # string.
+    def _state_patterns(code):
+        return [f"%, {code} %", f"%, {code},%", f"%, {code}"]
+
+    if states:
+        matches = []
+        for code in states:
+            for pattern in _state_patterns(code):
+                matches.append("p.address LIKE ?")
+                params.append(pattern)
+        clauses.append(
+            "(p.address IS NULL OR p.address = '' OR " + " OR ".join(matches) + ")"
+        )
+
+    if cities:
+        matches = []
+        for city in cities:
+            matches.append("p.address LIKE ?")
+            params.append(f"%, {city}, %")
+        clauses.append(
+            "(p.address IS NULL OR p.address = '' OR " + " OR ".join(matches) + ")"
+        )
+
+    if exclude_states:
+        matches = []
+        for code in exclude_states:
+            for pattern in _state_patterns(code):
+                matches.append("p.address LIKE ?")
+                params.append(pattern)
+        # The IS NULL arm is load-bearing, not defensive: in SQL, NOT of
+        # a NULL is NULL rather than true, so without it every place
+        # with no address on file would be quietly dropped from this
+        # side of the filter while passing the one above -- the same
+        # place included by "All of NY" and excluded by "Outside NY".
+        # geo.address_allowed() takes the same view: an address that
+        # names no state breaks no rule.
+        clauses.append(
+            "(p.address IS NULL OR p.address = '' OR NOT ("
+            + " OR ".join(matches) + "))"
+        )
 
     if filters.get("price_max") is not None:
         clauses.append("(e.price_amount IS NULL OR e.price_amount <= ?)")

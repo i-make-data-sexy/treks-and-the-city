@@ -4267,9 +4267,8 @@ main.wrap { padding-top: 18px; }
 }
 
 /* Quiet pills on the light ground. Muted at rest, dark on hover, and
-   the active section wears a soft navy fill -- the same soft-tint
-   language the badges and banners now use, instead of the old pink
-   underline riding the dark band. */
+   the active section reads by its navy text and badge alone -- no fill
+   behind it -- instead of the old pink underline riding the dark band. */
 .topnav > a,
 .topnav summary {
     position: relative;
@@ -4307,7 +4306,6 @@ main.wrap { padding-top: 18px; }
 .topnav > a.is-active,
 .nav-manage.is-active > summary {
     color: var(--color-navy);
-    background: rgba(29, 53, 87, 0.09);
 }
 
 /* A count only appears when there is something to count, so it always

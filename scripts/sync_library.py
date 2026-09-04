@@ -6,10 +6,10 @@ three are now places where real saving happens -- a chat run on staging
 files its finds there, one run at home files them on the laptop. This
 gives every environment what the others have.
 
-It is a union, never a mirror: nothing is ever removed. See
-services/library_sync.py for what that means for deletions (they do not
-propagate) and why it is the right trade for something that runs
-unattended after a deploy.
+It is a union apart from deliberate deletions, which travel as
+tombstones so a removal sticks rather than being handed back by the
+next environment that had not heard about it. See
+services/tombstones.py for the two rules that keep that safe.
 
 Usage:
 

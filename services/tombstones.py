@@ -102,6 +102,72 @@ def is_deleted(conn, place_id):
     ).fetchone() is not None
 
 
+def reconcile(conn):
+    """
+    Drops any tombstone the library itself has since overruled.
+
+    A place saved again here, after it was deleted here, means the
+    deletion is over -- however that re-save happened, whether through
+    Chat, an import, or a sync. Without this the stale tombstone keeps
+    being exported, and keeps telling every other library to delete
+    something this one deliberately has.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many tombstones were dropped
+    """
+    stale = conn.execute(
+        "SELECT d.place_id FROM deleted_places d"
+        "  JOIN places p ON p.place_id = d.place_id"
+        " WHERE p.created_at > d.deleted_at"
+    ).fetchall()
+
+    for row in stale:
+        forget(conn, row["place_id"])
+
+    if stale:
+        conn.commit()
+    return len(stale)
+
+
+def blocks(conn, place):
+    """
+    Whether a tombstone should stop this place being written.
+
+    The mirror of the rule in apply(): there, a place already here is
+    kept when it was saved after the incoming deletion. Here, a place
+    ARRIVING is kept when it was saved after the deletion this library
+    already holds -- which is how a re-save in one environment reaches
+    the others rather than being blocked at every door by the tombstone
+    it has already overruled at home.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place (dict): An incoming place from a bundle
+
+    Returns:
+        bool: True when the tombstone stands and the place stays out
+    """
+    place_id = place.get("place_id")
+    if not place_id:
+        return False
+
+    row = conn.execute(
+        "SELECT deleted_at FROM deleted_places WHERE place_id = ?", (place_id,)
+    ).fetchone()
+    if not row:
+        return False
+
+    # Saved again after the deletion, so the deletion is over here too.
+    if (place.get("created_at") or "") > row["deleted_at"]:
+        forget(conn, place_id)
+        return False
+
+    return True
+
+
 def apply(conn, incoming):
     """
     Takes on another library's deletions and acts on them.

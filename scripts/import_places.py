@@ -131,8 +131,7 @@ def merge(conn, places):
         # back just because another one still holds it. The tombstone is
         # the record of that decision; re-saving it there is what would
         # overturn it (see tombstones.apply).
-        members = [p for p in members
-                   if not tombstones.is_deleted(conn, p.get("place_id"))]
+        members = [p for p in members if not tombstones.blocks(conn, p)]
         if not members:
             continue
 

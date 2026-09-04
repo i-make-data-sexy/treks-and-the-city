@@ -141,6 +141,56 @@ class DeletionPropagatesTest(TombstoneTestBase):
         with self.apps[1].app_context():
             self.assertFalse(tombstones.is_deleted(get_db(), "gp-met"))
 
+    def test_saving_it_again_reaches_a_library_that_already_deleted_it(self):
+        """
+        The mirror of the test above, and the one that bit in practice.
+        Once the deletion has travelled, EVERY library holds a tombstone
+        for it -- so saving the place again has to overrule the tombstone
+        at each door it arrives at, not only at the one it was saved
+        behind. Otherwise a deliberate re-save reaches nowhere.
+        """
+        self.add(self.apps[0], "The Met", "gp-met", created_at="2020-01-01 00:00:00")
+        self.sync(0, 1)
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        self.sync(0, 1)
+        self.assertNotIn("The Met", self.names(self.apps[1]))
+        with self.apps[1].app_context():
+            self.assertTrue(tombstones.is_deleted(get_db(), "gp-met"))
+
+        # Saved again where it was deleted, which is the later act
+        self.add(self.apps[0], "The Met", "gp-met", created_at="2099-01-01 00:00:00")
+
+        self.sync(0, 1)
+        self.assertIn("The Met", self.names(self.apps[1]))
+        with self.apps[1].app_context():
+            self.assertFalse(tombstones.is_deleted(get_db(), "gp-met"))
+
+    def test_a_library_drops_a_tombstone_it_has_overruled_itself(self):
+        """
+        Saving the place again here settles it here too. A tombstone left
+        standing over a place the library deliberately holds would keep
+        being handed to everyone else as a deletion.
+        """
+        self.add(self.apps[0], "The Met", "gp-met", created_at="2020-01-01 00:00:00")
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        self.add(self.apps[0], "The Met", "gp-met", created_at="2099-01-01 00:00:00")
+
+        self.sync(0, 1)          # exporting reconciles first
+        with self.apps[0].app_context():
+            self.assertFalse(tombstones.is_deleted(get_db(), "gp-met"))
+        with self.apps[1].app_context():
+            self.assertFalse(tombstones.is_deleted(get_db(), "gp-met"))
+        self.assertIn("The Met", self.names(self.apps[1]))
+
     def test_a_deletion_leaves_everything_else_alone(self):
         self.add(self.apps[0], "The Met", "gp-met")
         self.add(self.apps[0], "The Frick", "gp-frick")

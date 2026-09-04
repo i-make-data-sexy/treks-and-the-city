@@ -8,15 +8,14 @@ real saving happens: a chat run on staging files a list there, and one
 run at home files it on the laptop, and neither knows about the other.
 That is what this reconciles.
 
-It is a union, never a mirror. Every environment ends up holding what
-every other one holds, and nothing is removed from any of them. That
-choice is what makes it safe to run unattended, and it has one honest
-consequence: DELETIONS DO NOT PROPAGATE. Remove a place in production
-and the next sync will bring it back from staging, because from the
-outside a deletion and a place-that-never-arrived look identical.
-Keeping a tombstone for every removal is the fix, and is a bigger piece
-of work than this; until then, remove a place in each environment, or
-run the removal screens after a sync rather than before one.
+It is a union with one exception. Every environment ends up holding
+what every other one holds, and nothing is removed except where a
+deletion was deliberately made: from the outside a deletion and a
+place-that-never-arrived look identical, so each removal leaves a
+tombstone behind (services/tombstones.py) and those travel alongside
+the places. A place saved again after it was deleted outranks the
+tombstone, wherever that tombstone has already reached, so re-adding
+something is as final as removing it.
 
 The writing is all done by scripts/import_places.py's merge, which goes
 through the same importer every Takeout file uses -- so a place another

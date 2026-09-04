@@ -173,6 +173,10 @@ def main():
     # empty place list is what stopped a deletion ever leaving the
     # library that made it.
     from services import tombstones
+
+    # Drop any tombstone this library has already overruled by saving the
+    # place again, so a stale one is never handed to anyone else.
+    tombstones.reconcile(conn)
     stones = tombstones.all_tombstones(conn)
 
     if not places and not stones:

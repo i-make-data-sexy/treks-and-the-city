@@ -893,6 +893,11 @@
                 );
                 console.warn("chat add errors:", body.errors);
             }
+
+            // Anything whose note was appended to one already there
+            // comes back for a read-through. Already saved either way --
+            // see the note-merge section at the foot of this file.
+            openNoteMerge(body.merged || []);
         }).catch(function (error) {
             setButtons(false, "Add to list");
             window.alert(
@@ -960,6 +965,125 @@
                 return;
             }
             markCardAdded(checkbox);
+        });
+    }
+
+
+    /* ====================================================================
+       Note merge modal
+
+       An add that carried a note onto a place which already had one
+       appends rather than overwriting (services/notes.py), and says so
+       by naming those places in the response's "merged" list. Two notes
+       joined end to end rarely read as one, so this hands the joined
+       text straight back.
+
+       Nothing here is a save-or-lose-it prompt: the append is already
+       written. Dismissing keeps it exactly as the app joined it, and
+       Save replaces it with the version actually read through. That is
+       why closing on Esc or the backdrop is safe and needs no confirm.
+       ==================================================================== */
+
+    var noteMergeOverlay = document.getElementById("note-merge-overlay");
+    var noteMergeList = noteMergeOverlay
+        && noteMergeOverlay.querySelector("[data-note-merge-list]");
+    var noteMergeTemplate = document.getElementById("note-merge-item-template");
+
+    function openNoteMerge(mergedItems) {
+        if (!noteMergeOverlay || !noteMergeList || !noteMergeTemplate) return;
+        if (!mergedItems.length) return;
+
+        noteMergeList.textContent = "";
+
+        mergedItems.forEach(function (item) {
+            var row = noteMergeTemplate.content.firstElementChild.cloneNode(true);
+            row.querySelector("[data-note-merge-name]").textContent = item.name;
+
+            var input = row.querySelector("[data-note-merge-input]");
+            input.value = item.note || "";
+            input.dataset.placeId = item.place_id;
+            // What was written, to compare against on save -- an
+            // untouched note is not worth a request.
+            input.dataset.original = item.note || "";
+
+            noteMergeList.appendChild(row);
+        });
+
+        noteMergeOverlay.hidden = false;
+
+        var first = noteMergeList.querySelector("[data-note-merge-input]");
+        if (first) {
+            first.focus();
+            // Caret at the end, on the half just appended, rather than
+            // in front of text already read and settled.
+            first.setSelectionRange(first.value.length, first.value.length);
+        }
+    }
+
+    function closeNoteMerge() {
+        if (!noteMergeOverlay) return;
+        noteMergeOverlay.hidden = true;
+        noteMergeList.textContent = "";
+    }
+
+    function saveNoteMerge(button) {
+        var inputs = Array.prototype.slice.call(
+            noteMergeList.querySelectorAll("[data-note-merge-input]")
+        );
+        var changed = inputs.filter(function (input) {
+            return input.value !== input.dataset.original;
+        });
+
+        if (!changed.length) {
+            closeNoteMerge();
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Saving\u2026";
+
+        Promise.all(changed.map(function (input) {
+            return fetch(APP_PREFIX + "/api/chat/note/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    place_id: parseInt(input.dataset.placeId, 10),
+                    note: input.value,
+                }),
+            }).then(function (response) {
+                if (!response.ok) throw new Error("Could not save that note");
+                return response;
+            });
+        })).then(function () {
+            closeNoteMerge();
+        }).catch(function (error) {
+            // The joined note is still on the place, so nothing typed
+            // before this point is at risk -- only this edit is.
+            window.alert(
+                (error && error.message) || "Could not save these notes. Try again."
+            );
+        }).then(function () {
+            button.disabled = false;
+            button.textContent = "Save notes";
+        });
+    }
+
+    if (noteMergeOverlay) {
+        noteMergeOverlay.addEventListener("click", function (event) {
+            if (event.target.closest("[data-note-merge-save]")) {
+                saveNoteMerge(event.target.closest("[data-note-merge-save]"));
+                return;
+            }
+            if (event.target.closest("[data-note-merge-dismiss]")) {
+                closeNoteMerge();
+                return;
+            }
+            // The backdrop itself, not the sheet sitting on it.
+            if (event.target === noteMergeOverlay) closeNoteMerge();
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !noteMergeOverlay.hidden) closeNoteMerge();
         });
     }
 })();

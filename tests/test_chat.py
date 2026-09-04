@@ -681,6 +681,149 @@ class ChatTurnTest(ChatTestBase):
 #   Adding results back into the library
 # ========================================================================
 
+class NoteMergeTest(ChatTestBase):
+    """
+    A note typed into the add bar, landing on a place that already has
+    one. It used to be discarded silently; now it is appended and handed
+    back to be read through.
+    """
+
+    def _note(self):
+        with self.app.app_context():
+            return get_db().execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)
+            ).fetchone()["note"]
+
+    def test_a_note_is_appended_to_the_one_already_there(self):
+        self._login()
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items": [{"source": "saved", "place_id": self.place_id}],
+            "new_list_name": "Weekend",
+            "note": "Cash only, closes at 9",
+        })
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            self._note(), "Great birria tacos\n\nCash only, closes at 9")
+
+    def test_the_merge_comes_back_so_it_can_be_edited(self):
+        """
+        Two notes joined end to end rarely read as one, so the response
+        names what it joined -- that is what opens the modal.
+        """
+        self._login()
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items": [{"source": "saved", "place_id": self.place_id}],
+            "new_list_name": "Weekend",
+            "note": "Cash only",
+        })
+
+        merged = resp.get_json()["merged"]
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]["place_id"], self.place_id)
+        self.assertEqual(merged[0]["name"], "Birria-Landia")
+        self.assertEqual(merged[0]["note"], "Great birria tacos\n\nCash only")
+
+    def test_a_first_note_is_not_reported_as_a_merge(self):
+        """Nothing was joined, so there is nothing to read through."""
+        self._login()
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute("UPDATE places SET note = NULL WHERE id = ?", (self.place_id,))
+            conn.commit()
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items": [{"source": "saved", "place_id": self.place_id}],
+            "new_list_name": "Weekend",
+            "note": "Cash only",
+        })
+
+        self.assertEqual(resp.get_json()["merged"], [])
+        self.assertEqual(self._note(), "Cash only")
+
+    def test_adding_the_same_place_twice_with_the_same_note_says_it_once(self):
+        self._login()
+
+        for _ in range(2):
+            self.client.post("/api/chat/add/", json={
+                "items": [{"source": "saved", "place_id": self.place_id}],
+                "new_list_name": "Weekend",
+                "note": "Cash only",
+            })
+
+        self.assertEqual(self._note(), "Great birria tacos\n\nCash only")
+
+    def test_adding_without_a_note_leaves_the_existing_one_alone(self):
+        self._login()
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items": [{"source": "saved", "place_id": self.place_id}],
+            "new_list_name": "Weekend",
+        })
+
+        self.assertEqual(resp.get_json()["merged"], [])
+        self.assertEqual(self._note(), "Great birria tacos")
+
+    def test_a_new_result_that_is_already_saved_appends_too(self):
+        """
+        The discovery path writes through importers.write_records, which
+        only fills a BLANK note -- so this branch needs the append of its
+        own. It reaches a place already on file whenever "Both" or
+        "Saved only" put one in front of you again.
+        """
+        self._login()
+
+        fake_details = {"status": "ok", "address": "123 Fake St"}
+        original_fetch = resolver.fetch_place_details
+        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        try:
+            resp = self.client.post("/api/chat/add/", json={
+                "items": [{
+                    "source": "new", "google_place_id": "gplace-1",
+                    "name": "Birria-Landia", "lat": 40.7, "lng": -73.9,
+                }],
+                "new_list_name": "Weekend",
+                "note": "Cash only",
+            })
+        finally:
+            resolver.fetch_place_details = original_fetch
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self._note(), "Great birria tacos\n\nCash only")
+        self.assertEqual(len(resp.get_json()["merged"]), 1)
+
+    def test_the_edited_note_can_be_saved_back(self):
+        self._login()
+
+        resp = self.client.post("/api/chat/note/", json={
+            "place_id": self.place_id,
+            "note": "Great birria tacos. Cash only, closes at 9.",
+        })
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            self._note(), "Great birria tacos. Cash only, closes at 9.")
+
+    def test_saving_a_note_for_a_place_that_is_not_there(self):
+        self._login()
+        resp = self.client.post("/api/chat/note/", json={
+            "place_id": 9999, "note": "Nowhere"})
+        self.assertEqual(resp.status_code, 404)
+
+    def test_saving_a_note_needs_a_place_id(self):
+        self._login()
+        resp = self.client.post("/api/chat/note/", json={"note": "Nowhere"})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_the_note_route_is_behind_the_login(self):
+        resp = self.client.post("/api/chat/note/", json={
+            "place_id": self.place_id, "note": "Nowhere"})
+        self.assertEqual(resp.status_code, 401)
+
+
 class AddResultsTest(ChatTestBase):
 
     def test_adding_a_saved_result_links_it_to_the_chosen_list(self):

@@ -20,7 +20,8 @@ from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
 from services import (chat_db, chat_sessions, chatbot, geo, importers, llm,
-                      membership, quick_saves, resolver, search, suggest, tags)
+                      membership, notes, quick_saves, resolver, search,
+                      suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
@@ -495,6 +496,60 @@ def api_chat():
 #   Adding what it found
 # ========================================================================
 
+def _write_note(conn, place_id, note):
+    """
+    Puts a note on a place, appending to one already there.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row id
+        note (str): The note just written
+
+    Returns:
+        list: One entry describing the merge when two notes were
+            actually joined, so the caller can offer it back for
+            editing, and an empty list otherwise -- a blank note, a
+            first note, and a repeat all need nothing from anyone
+    """
+    row = conn.execute(
+        "SELECT name, note FROM places WHERE id = ?", (place_id,)).fetchone()
+    if not row:
+        return []
+
+    text, appended = notes.merge(row["note"], note)
+    notes.save(conn, place_id, text)
+
+    if not appended:
+        return []
+
+    return [{"place_id": place_id, "name": row["name"], "note": text}]
+
+
+@chat_bp.route("/api/chat/note/", methods=["POST"])
+def api_note():
+    """
+    Saves a note edited in the merge modal.
+
+    The modal opens holding two notes joined end to end, which is a
+    rescue rather than a finished note. This is where the version a
+    person has actually read comes back.
+
+    Returns:
+        Response: JSON, {"ok": true} once written
+    """
+    payload = request.get_json(silent=True) or {}
+
+    try:
+        place_id = int(payload.get("place_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Missing place id"}), 400
+
+    if not notes.save(get_db(), place_id, payload.get("note")):
+        return jsonify({"error": "No such place"}), 404
+
+    return jsonify({"ok": True})
+
+
 @chat_bp.route("/api/chat/add/", methods=["POST"])
 def api_add():
     """
@@ -567,6 +622,7 @@ def api_add():
 
     added = []
     errors = []
+    merged = []
     session = None
 
     for item in items:
@@ -582,14 +638,7 @@ def api_add():
             membership.add_to_list(conn, place_id, list_id)
 
             if note:
-                # Fill a blank note only -- never overwrite one already there,
-                # the same rule every other note-writer in the app follows.
-                conn.execute(
-                    "UPDATE places SET note = COALESCE(NULLIF(note, ''), ?),"
-                    "                  updated_at = datetime('now') WHERE id = ?",
-                    (note, place_id),
-                )
-                conn.commit()
+                merged.extend(_write_note(conn, place_id, note))
 
             for slug in tag_slugs:
                 tags.apply_tag(conn, place_id, slug)
@@ -642,6 +691,16 @@ def api_add():
         # path has none of -- it's already known from the chat result.
         record["place_id"] = google_place_id
 
+        # Read the note BEFORE the write, because write_records fills a
+        # blank one itself -- after it has run there is no way to tell a
+        # note that was already there from the one just written.
+        prior_id = importers.find_existing_place(conn, record)
+        prior_note = None
+        if prior_id:
+            prior = conn.execute(
+                "SELECT note FROM places WHERE id = ?", (prior_id,)).fetchone()
+            prior_note = prior["note"] if prior else None
+
         importers.write_records(conn, [record], list_id)
 
         new_local_id = importers.find_existing_place(conn, record)
@@ -663,6 +722,12 @@ def api_add():
             # uncertain (Annie's call, 2026-09-03: adding a place should
             # add its pin, not a follow-up chore).
             resolver.accept(conn, new_local_id)
+
+            # write_records only fills a BLANK note, so a place that
+            # already had one still needs the append (and the offer to
+            # edit it) that the saved branch above makes.
+            if note and prior_note:
+                merged.extend(_write_note(conn, new_local_id, note))
 
             for slug in tag_slugs:
                 tags.apply_tag(conn, new_local_id, slug)
@@ -690,4 +755,7 @@ def api_add():
 
     chat_sessions.bump_places_added(conn, from_session_id, len(added))
 
-    return jsonify({"added": added, "errors": errors})
+    # merged carries the places whose existing note the new one was
+    # appended to, so the client can offer them back for editing --
+    # joining two notes is a rescue, not a finished note.
+    return jsonify({"added": added, "errors": errors, "merged": merged})

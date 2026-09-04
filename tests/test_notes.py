@@ -1,0 +1,154 @@
+"""
+Joining and writing notes.
+
+The note is the one thing in the library written entirely by hand, so
+these cover the two ways an automatic write could damage one: losing
+what was just typed, and piling up the same words on every repeat.
+"""
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from app import create_app
+from config import Config
+from services import notes
+from services.db import get_db
+
+
+class TestingConfig(Config):
+    TESTING = True
+    DATABASE_PATH = None
+
+
+class MergeTest(unittest.TestCase):
+    """merge() is a pure function, so it needs no database."""
+
+    def test_a_first_note_is_written_as_is(self):
+        text, appended = notes.merge(None, "Great birria tacos")
+        self.assertEqual(text, "Great birria tacos")
+        self.assertFalse(appended)
+
+    def test_a_blank_incoming_note_leaves_the_existing_one_alone(self):
+        text, appended = notes.merge("Great birria tacos", "")
+        self.assertEqual(text, "Great birria tacos")
+        self.assertFalse(appended)
+
+    def test_a_second_note_is_appended_rather_than_dropped(self):
+        """
+        The whole point. The old rule filled a blank and discarded
+        anything else, so a note typed while re-adding a place went
+        nowhere with nothing said about it.
+        """
+        text, appended = notes.merge("Great birria tacos", "Cash only, closes at 9")
+        self.assertEqual(text, "Great birria tacos\n\nCash only, closes at 9")
+        self.assertTrue(appended)
+
+    def test_the_same_note_twice_is_not_appended_twice(self):
+        """
+        Re-adding the same place with the same note is a repeat, and a
+        sync replaying an old bundle is not a new note at all.
+        """
+        text, appended = notes.merge("Great birria tacos", "Great birria tacos")
+        self.assertEqual(text, "Great birria tacos")
+        self.assertFalse(appended)
+
+    def test_a_note_already_contained_in_the_existing_one_is_not_appended(self):
+        text, appended = notes.merge(
+            "Great birria tacos\n\nCash only", "Cash only")
+        self.assertEqual(text, "Great birria tacos\n\nCash only")
+        self.assertFalse(appended)
+
+    def test_surrounding_whitespace_does_not_make_a_note_look_new(self):
+        text, appended = notes.merge("Great birria tacos", "  Great birria tacos  ")
+        self.assertFalse(appended)
+        self.assertEqual(text, "Great birria tacos")
+
+    def test_two_blanks_stay_blank(self):
+        text, appended = notes.merge(None, None)
+        self.assertEqual(text, "")
+        self.assertFalse(appended)
+
+
+class SaveTest(unittest.TestCase):
+
+    def setUp(self):
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, note) "
+                "VALUES ('Birria-Landia', 'birria-landia', 'Great birria tacos')")
+            self.place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'birria-landia'").fetchone()["id"]
+            conn.commit()
+
+    def tearDown(self):
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def test_it_writes_the_note(self):
+        with self.app.app_context():
+            conn = get_db()
+            self.assertTrue(notes.save(conn, self.place_id, "Cash only"))
+            row = conn.execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
+            self.assertEqual(row["note"], "Cash only")
+
+    def test_the_search_index_moves_with_the_text(self):
+        """
+        Notes are searchable. Forgetting the index is the kind of thing
+        that goes unnoticed for months, which is why every writer goes
+        through save() rather than running its own UPDATE.
+        """
+        with self.app.app_context():
+            conn = get_db()
+            notes.save(conn, self.place_id, "Great birria tacos")
+            self.assertIsNotNone(conn.execute(
+                "SELECT rowid FROM places_fts WHERE places_fts MATCH 'tacos'"
+            ).fetchone())
+
+            notes.save(conn, self.place_id, "Closes at nine on Sundays")
+
+            hit = conn.execute(
+                "SELECT rowid FROM places_fts WHERE places_fts MATCH 'Sundays'"
+            ).fetchone()
+            self.assertIsNotNone(hit)
+            self.assertEqual(hit["rowid"], self.place_id)
+
+            # And a word only the replaced note carried is gone with it.
+            # "birria" would be the obvious thing to look for and is the
+            # wrong one -- it is in the place's NAME, which the index
+            # holds too, so it matches whatever the note says.
+            self.assertIsNone(conn.execute(
+                "SELECT rowid FROM places_fts WHERE places_fts MATCH 'tacos'"
+            ).fetchone())
+
+    def test_an_emptied_note_clears_rather_than_storing_an_empty_string(self):
+        """Keeps "has a note" a meaningful thing to ask about."""
+        with self.app.app_context():
+            conn = get_db()
+            notes.save(conn, self.place_id, "   ")
+            row = conn.execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
+            self.assertIsNone(row["note"])
+
+    def test_it_reports_a_place_that_does_not_exist(self):
+        with self.app.app_context():
+            self.assertFalse(notes.save(get_db(), 9999, "Nowhere"))
+
+
+if __name__ == "__main__":
+    unittest.main()

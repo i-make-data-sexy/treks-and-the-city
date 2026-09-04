@@ -13,7 +13,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
 from services import (ai_lookup, closures, lists, mapview, membership,
-                      resolver, search, suggest, tags)
+                      notes, resolver, search, suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
@@ -1020,9 +1020,8 @@ def edit_note(place_id):
     """
     Saves an edited note.
 
-    Notes are searchable, so the search index has to move with the text.
-    An emptied note clears rather than storing an empty string, which
-    keeps "has a note" a meaningful thing to ask about.
+    The writing itself is notes.save()'s, which every note-writer in the
+    app goes through -- see it for the search-index and empty-note rules.
 
     Args:
         place_id (int): The place row id
@@ -1030,23 +1029,7 @@ def edit_note(place_id):
     Returns:
         Response: Redirect back to where you came from
     """
-    conn = get_db()
-    note = (request.form.get("note") or "").strip() or None
-
-    row = conn.execute("SELECT name FROM places WHERE id = ?", (place_id,)).fetchone()
-
-    if row:
-        conn.execute(
-            "UPDATE places SET note = ?, updated_at = datetime('now') WHERE id = ?",
-            (note, place_id),
-        )
-        conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
-        conn.execute(
-            "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, '')",
-            (place_id, row["name"], note or ""),
-        )
-        conn.commit()
-
+    notes.save(get_db(), place_id, request.form.get("note"))
     return redirect(request.referrer or url_for("tagging.review"))
 
 

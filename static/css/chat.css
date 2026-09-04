@@ -878,3 +878,59 @@
     padding: 8px 10px;
     border-bottom: 1px solid var(--color-border);
 }
+
+
+/* ========================================================================
+   Note merge modal
+
+   Opens when a note typed into the add bar was appended to one the place
+   already had (services/notes.py). Another left-aligned variant of
+   .notice-modal, for the same reason .daily-review-modal is one: that
+   shell's 380px centered shape suits one short sentence, and this holds
+   editable prose, which reads cramped and centers badly.
+
+   Taller than it is wide on purpose -- the whole point is seeing both
+   halves of the note at once, so the textarea gets the room and the
+   chrome around it stays thin.
+   ======================================================================== */
+
+.note-merge-modal {
+    max-width: 560px;
+    text-align: left;
+}
+
+.note-merge-modal h2 {
+    margin: 0 0 6px;
+    text-align: center;
+}
+
+.note-merge-modal .notice-modal-message {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.note-merge-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    /* Several merged places at once is rare but possible -- a batch add
+       can carry a note onto more than one. Scroll the list rather than
+       letting the sheet grow past the viewport and strand its buttons. */
+    max-height: min(52vh, 460px);
+    overflow-y: auto;
+    margin-bottom: 20px;
+}
+
+.note-merge-item .detail-label {
+    margin: 0 0 6px;
+}
+
+.note-merge-modal .note-input {
+    width: 100%;
+    box-sizing: border-box;
+    /* The blank line between the two halves is the seam being edited,
+       so it has to be visible in the box, not just on the page. */
+    white-space: pre-wrap;
+    line-height: 1.5;
+    resize: vertical;
+}

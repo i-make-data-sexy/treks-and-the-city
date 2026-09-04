@@ -155,6 +155,47 @@
         </section>
         {% endfor %}
     </template>
+
+    {# Opens when a note you just typed was appended to one the place
+       already had. Two notes joined end to end almost never read as one,
+       so the joined text comes straight back to be edited rather than
+       being left as the app wrote it. Nothing here is unsaved -- the
+       append is already on the place; this is the pass for flow. Shell
+       borrows .notice-overlay from components.css so it stacks like
+       every other modal; .note-merge-* in chat.css is the wider,
+       left-aligned variant. #}
+    <div class="notice-overlay note-merge-overlay" id="note-merge-overlay" hidden>
+        <div class="notice-modal note-merge-modal" role="dialog" aria-modal="true"
+             aria-labelledby="note-merge-title">
+            <h2 id="note-merge-title">Two notes, one place</h2>
+            <p class="notice-modal-message">
+                Your note was added below the one already saved. Make it read
+                as one, or leave it as it is.
+            </p>
+
+            <div class="note-merge-list" data-note-merge-list></div>
+
+            <div class="notice-modal-actions">
+                <button type="button" class="action" data-note-merge-dismiss>
+                    Leave as is
+                </button>
+                <button type="button" class="action primary" data-note-merge-save>
+                    Save notes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {# One editor per place whose note was merged, cloned into the list
+       above. Usually there is exactly one. #}
+    <template id="note-merge-item-template">
+        <div class="note-merge-item">
+            <h3 class="detail-label" data-note-merge-name></h3>
+            <textarea class="search-input note-input" rows="7"
+                      data-note-merge-input
+                      aria-label="Note"></textarea>
+        </div>
+    </template>
 </main>
 {% endblock %}
 

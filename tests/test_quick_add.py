@@ -41,9 +41,9 @@ class QuickAddTestBase(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _login(self):
+    def _login(self, role="admin"):
         with self.client.session_transaction() as sess:
-            sess["role"] = "admin"
+            sess["role"] = role
 
 
 class QuickAddAuthTest(QuickAddTestBase):
@@ -244,6 +244,23 @@ class SuggestedTagsTest(QuickAddTestBase):
         # Unchecked -- a guess never applies itself.
         self.assertNotIn('value="caffeine" checked', html)
 
+    def test_a_waiting_row_hides_suggested_tags_for_the_chat_role(self):
+        # Destinee's role logs a place; Annie tags it afterward -- the
+        # same "coffee" hint that guesses caffeine for admin (the test
+        # above) shows no chips at all here, and the Add form is left
+        # with nothing but list name and note.
+        self._login(role="chat")
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(), "https://www.google.com/maps/place/Blue+Bottle+Coffee/",
+                list_hint="Coffee Spots",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertNotIn('value="caffeine"', html)
+        self.assertNotIn("tag-shelf", html)
+        self.assertNotIn("tag-chip", html)
+
     def test_checking_a_suggested_tag_applies_it_once_the_place_is_added(self):
         self._login()
         with self.app.app_context():
@@ -315,6 +332,32 @@ class SuggestedTagsTest(QuickAddTestBase):
                 )
             }
             self.assertIn("caffeine", applied)
+
+    def test_a_resave_row_hides_suggested_tags_and_the_apply_form_for_the_chat_role(self):
+        # Same gate as the waiting-row test above, on the other queue --
+        # the whole apply-tags form (tags plus its own submit button) is
+        # conditioned on suggested_tag_groups, so hiding it also removes
+        # the one control a chat session could otherwise use to apply a
+        # tag on an already-added place.
+        self._login(role="chat")
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, note) "
+                "VALUES ('The Coffee Bar', 'the-coffee-bar', 'gplace-9', '')"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'the-coffee-bar'"
+            ).fetchone()["id"]
+            conn.commit()
+            save_id = quick_saves.log_already_added(
+                conn, "https://www.google.com/maps/search/?api=1&query=The+Coffee+Bar",
+                place_id, "The Coffee Bar",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertNotIn('value="caffeine"', html)
+        self.assertNotIn(f"/manage/quick-add/{save_id}/apply-tags/", html)
 
     def test_apply_tags_requires_login(self):
         resp = self.client.post("/manage/quick-add/1/apply-tags/", data={"tags": ["caffeine"]})

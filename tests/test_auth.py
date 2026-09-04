@@ -202,24 +202,31 @@ class AuthGateTest(unittest.TestCase):
         self.assertIn("nav-manage", html)
         self.assertIn("Log out", html)
 
-    def test_home_page_hides_manage_nav_for_chat_only(self):
-        # Destinee's role: Chat and Add a listing are offered, Manage is
-        # not, and there's still a way to log out even without the
-        # Manage menu that normally holds it.
+    def test_home_page_shows_scoped_manage_nav_for_chat_only(self):
+        # Destinee's role: Chat and her own Manage menu are offered, but
+        # that Manage menu only holds Add a listing (Quick Add) and Log
+        # out -- none of admin's metadata/listings/chat submenus, and no
+        # badge (that count is Annie's queue to work, not hers).
         self._login(role="chat")
         html = self.client.get("/").get_data(as_text=True)
-        self.assertNotIn("nav-manage", html)
-        self.assertIn("nav-add-listing", html)
-        self.assertIn("nav-logout-chat", html)
+        self.assertIn("nav-manage", html)
+        self.assertIn("Add a listing", html)
         self.assertIn("Log out", html)
+        self.assertNotIn("nav-badge", html)
+        self.assertNotIn("Manage tags", html)
+        self.assertNotIn("Manage lists", html)
+        self.assertNotIn("Review matches", html)
+        self.assertNotIn("Remove closed listings", html)
+        self.assertNotIn("Update addresses", html)
+        self.assertNotIn("Past conversations", html)
+        self.assertNotIn("Review usage", html)
 
-    def test_admin_nav_has_no_standalone_add_listing_pill(self):
-        # Admin reaches Quick Add through Manage > Add a listing -- the
-        # standalone pill is the chat role's way in, not a duplicate
-        # entry point for admin.
+    def test_admin_nav_has_only_one_add_a_listing_entry(self):
+        # Admin reaches Quick Add through Manage > Add a listing -- one
+        # entry point, not a duplicate top-level pill alongside it.
         self._login(role="admin")
         html = self.client.get("/").get_data(as_text=True)
-        self.assertNotIn("nav-add-listing", html)
+        self.assertEqual(html.count("Add a listing"), 1)
 
     # -- The allowlist --
 

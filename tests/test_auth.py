@@ -39,7 +39,7 @@ class TestingConfig(Config):
     Config for an isolated, throwaway database per test run, with a
     fixed, known Google allowlist so this suite never depends on the
     real one -- and fake OAuth credentials so services.google_oauth
-    actually registers a client for login_google()/google_callback() to
+    actually registers a client for google_login()/google_callback() to
     run against (its network calls are mocked per-test below; only the
     client needs to exist).
     """
@@ -216,11 +216,11 @@ class AuthGateTest(unittest.TestCase):
     # -- Google Sign-In --
 
     def test_login_screen_shows_the_google_button_when_configured(self):
-        html = self.client.get("/login/").get_data(as_text=True)
+        html = self.client.get("/auth/login/").get_data(as_text=True)
         self.assertIn("Sign in with Google", html)
-        self.assertIn("/login/google/", html)
+        self.assertIn("/auth/google/", html)
 
-    def test_login_google_stashes_next_and_redirects_to_google(self):
+    def test_google_login_stashes_next_and_redirects_to_google(self):
         # authorize_redirect() itself is Authlib reaching out to Google's
         # real discovery endpoint -- mocked here so this test never makes
         # a network call; what's under test is only this route's own
@@ -229,26 +229,26 @@ class AuthGateTest(unittest.TestCase):
             google_oauth_client.google, "authorize_redirect",
             return_value=flask_redirect("https://accounts.google.com/mock"),
         ) as mock_redirect:
-            resp = self.client.get("/login/google/?next=/tags/")
+            resp = self.client.get("/auth/google/?next=/tags/")
 
         self.assertEqual(resp.status_code, 302)
         mock_redirect.assert_called_once()
         with self.client.session_transaction() as sess:
-            self.assertEqual(sess.get("post_login_next"), "/tags/")
+            self.assertEqual(sess.get("oauth_next"), "/tags/")
 
-    def test_login_google_drops_an_unsafe_next(self):
+    def test_google_login_drops_an_unsafe_next(self):
         with patch.object(
             google_oauth_client.google, "authorize_redirect",
             return_value=flask_redirect("https://accounts.google.com/mock"),
         ):
-            self.client.get("/login/google/?next=https://evil.example/steal")
+            self.client.get("/auth/google/?next=https://evil.example/steal")
 
         with self.client.session_transaction() as sess:
-            self.assertEqual(sess.get("post_login_next"), "")
+            self.assertEqual(sess.get("oauth_next"), "")
 
     def test_callback_starts_an_admin_session_for_an_allowed_email(self):
         with self.client.session_transaction() as sess:
-            sess["post_login_next"] = "/tags/"
+            sess["oauth_next"] = "/tags/"
 
         with patch.object(
             google_oauth_client.google, "authorize_access_token",
@@ -256,16 +256,16 @@ class AuthGateTest(unittest.TestCase):
                 "email": "admin@example.com", "email_verified": True,
             }},
         ):
-            resp = self.client.get("/login/google/callback/")
+            resp = self.client.get("/auth/google/callback/")
 
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp.headers["Location"], "/tags/")
         with self.client.session_transaction() as sess:
             self.assertEqual(sess.get("role"), "admin")
             self.assertEqual(sess.get("email"), "admin@example.com")
-        # post_login_next is popped, not left behind for the next login
+        # oauth_next is popped, not left behind for the next login
         with self.client.session_transaction() as sess:
-            self.assertNotIn("post_login_next", sess)
+            self.assertNotIn("oauth_next", sess)
 
     def test_callback_starts_a_chat_session_for_the_chat_email(self):
         with patch.object(
@@ -274,7 +274,7 @@ class AuthGateTest(unittest.TestCase):
                 "email": "chat@example.com", "email_verified": True,
             }},
         ):
-            self.client.get("/login/google/callback/")
+            self.client.get("/auth/google/callback/")
 
         with self.client.session_transaction() as sess:
             self.assertEqual(sess.get("role"), "chat")
@@ -286,7 +286,7 @@ class AuthGateTest(unittest.TestCase):
                 "email": "stranger@example.com", "email_verified": True,
             }},
         ):
-            resp = self.client.get("/login/google/callback/")
+            resp = self.client.get("/auth/google/callback/")
 
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -308,7 +308,7 @@ class AuthGateTest(unittest.TestCase):
                 "email": "admin@example.com", "email_verified": False,
             }},
         ):
-            resp = self.client.get("/login/google/callback/")
+            resp = self.client.get("/auth/google/callback/")
 
         self.assertIn("denied=1", resp.headers["Location"])
         with self.client.session_transaction() as sess:
@@ -316,7 +316,7 @@ class AuthGateTest(unittest.TestCase):
 
     def test_already_logged_in_visit_to_login_skips_straight_past_it(self):
         self._login(role="admin")
-        resp = self.client.get("/login/?next=/tags/")
+        resp = self.client.get("/auth/login/?next=/tags/")
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp.headers["Location"], "/tags/")
 
@@ -326,7 +326,7 @@ class AuthGateTest(unittest.TestCase):
         self._login(role="admin")
         self.assertEqual(self.client.get("/tags/").status_code, 200)
 
-        resp = self.client.post("/logout/")
+        resp = self.client.post("/auth/logout/")
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(self.client.get("/tags/").status_code, 302)
 
@@ -334,7 +334,7 @@ class AuthGateTest(unittest.TestCase):
         # GET must not be a valid way to end the session -- a stray link
         # or a browser prefetch could otherwise trigger it.
         self._login(role="admin")
-        resp = self.client.get("/logout/")
+        resp = self.client.get("/auth/logout/")
         self.assertEqual(resp.status_code, 405)
 
 
@@ -369,18 +369,18 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
             os.remove(self.db_path)
 
     def test_login_screen_still_renders(self):
-        resp = self.client.get("/login/")
+        resp = self.client.get("/auth/login/")
         self.assertEqual(resp.status_code, 200)
 
-    def test_login_google_redirects_back_to_login(self):
-        resp = self.client.get("/login/google/")
+    def test_google_login_redirects_back_to_login(self):
+        resp = self.client.get("/auth/google/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
 
     def test_config_denial_message_shows_on_the_login_screen(self):
         # No query param needed -- is_configured() reads the same app
         # config on a cold visit as it would on a bounce-back.
-        html = self.client.get("/login/").get_data(as_text=True)
+        html = self.client.get("/auth/login/").get_data(as_text=True)
         self.assertIn("isn't set up yet", html)
         self.assertNotIn("Sign in with Google", html)
 

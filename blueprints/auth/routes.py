@@ -17,12 +17,15 @@ from services.auth import (is_logged_in, next_url_for_login,
                            resolve_role_for_email, start_session)
 from services.google_oauth import is_configured, oauth
 
-auth_bp = Blueprint("auth", __name__, template_folder="templates")
+#: url_prefix, route names (google_login/google_callback), and the
+#: oauth_next session key all match the pattern Cloud Kingdom's own
+#: auth.py uses, so the two apps read the same way side by side.
+auth_bp = Blueprint("auth", __name__, url_prefix="/auth", template_folder="templates")
 
 # Where authorize_redirect() stashes the post-login destination while
-# Google owns the browser -- see login_google()'s docstring for why this
+# Google owns the browser -- see google_login()'s docstring for why this
 # can't just ride along on the redirect URI itself.
-_NEXT_SESSION_KEY = "post_login_next"
+_NEXT_SESSION_KEY = "oauth_next"
 
 
 def _safe_next(candidate):
@@ -69,8 +72,8 @@ def login():
 
     # configured drives its own message on its own -- no denied=config
     # query param needed, since is_configured() reads the same app
-    # config either way, whether this is a cold visit to /login/ or a
-    # bounce-back from login_google() below.
+    # config either way, whether this is a cold visit to /auth/login/ or
+    # a bounce-back from google_login() below.
     return render_template(
         "auth/login.html",
         next=next_url or "",
@@ -79,8 +82,8 @@ def login():
     )
 
 
-@auth_bp.route("/login/google/")
-def login_google():
+@auth_bp.route("/google/")
+def google_login():
     """
     Starts the Google OAuth handshake.
 
@@ -93,7 +96,8 @@ def login_google():
 
     Returns:
         Response: Redirect to Google's own sign-in screen, or back to
-            /login/ when this app has no Google credentials configured
+            /auth/login/ when this app has no Google credentials
+            configured
     """
     if not is_configured():
         return redirect(url_for("auth.login"))
@@ -103,7 +107,7 @@ def login_google():
     return oauth.google.authorize_redirect(redirect_uri)
 
 
-@auth_bp.route("/login/google/callback/")
+@auth_bp.route("/google/callback/")
 def google_callback():
     """
     Finishes the handshake Google sends the browser back from.
@@ -112,8 +116,8 @@ def google_callback():
     checks that email against the allowlists in config.py. An account
     that passes gets a session with the matching role; one that doesn't
     -- literally any Google account other than the three this app
-    knows about -- is sent back to /login/ with nothing set, no matter
-    how valid its Google sign-in was.
+    knows about -- is sent back to /auth/login/ with nothing set, no
+    matter how valid its Google sign-in was.
 
     Returns:
         Response: Redirect to wherever the visit was headed, or back to

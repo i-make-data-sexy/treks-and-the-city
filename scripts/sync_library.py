@@ -1,0 +1,217 @@
+"""
+Makes the library the same in all three environments.
+
+Local, staging and production each keep their own places.db, and all
+three are now places where real saving happens -- a chat run on staging
+files its finds there, one run at home files them on the laptop. This
+gives every environment what the others have.
+
+It is a union, never a mirror: nothing is ever removed. See
+services/library_sync.py for what that means for deletions (they do not
+propagate) and why it is the right trade for something that runs
+unattended after a deploy.
+
+Usage:
+
+    python3 scripts/sync_library.py --dry-run      # what would move
+    python3 scripts/sync_library.py                # move it
+    python3 scripts/sync_library.py --skip local   # server side only
+"""
+
+import argparse
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from services import library_sync as sync
+
+
+def export_local(out_path):
+    """
+    Writes this machine's whole library to a bundle.
+
+    Args:
+        out_path (Path): Where to write it
+
+    Returns:
+        int: How many places it holds
+    """
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "export_places.py"),
+         "--all", "-o", str(out_path)],
+        check=True, capture_output=True, text=True,
+    )
+    return len(sync.read_bundle(out_path))
+
+
+def export_remote(env, out_path):
+    """
+    Writes one server environment's library to a bundle and fetches it.
+
+    Args:
+        env (str): "staging" or "production"
+        out_path (Path): Where to put it on this machine
+
+    Returns:
+        int: How many places it holds
+    """
+    app_dir = sync.ENVIRONMENTS[env]["app_dir"]
+    remote_file = f"/tmp/library-{env}.json"
+
+    # Each environment runs its own checkout against its own database,
+    # rather than one nominated "toolbox" checkout driving them all.
+    # Otherwise a sync depends on some OTHER environment already having
+    # the sync code, which is exactly backwards on the deploy that first
+    # ships it.
+    sync.ssh(
+        f"cd {app_dir} && venv/bin/python3 scripts/export_places.py"
+        f" --all -o {remote_file}"
+    )
+    sync.scp_down(remote_file, out_path)
+    sync.ssh(f"rm -f {remote_file}")
+    return len(sync.read_bundle(out_path))
+
+
+def import_local(bundle_path, dry_run):
+    """
+    Merges a bundle into this machine's library.
+
+    Args:
+        bundle_path (Path): The bundle to merge
+        dry_run (bool): Report only
+
+    Returns:
+        str: The merge's own summary line
+    """
+    argv = [sys.executable, str(ROOT / "scripts" / "import_places.py"), str(bundle_path)]
+    if dry_run:
+        argv.append("--dry-run")
+
+    out = subprocess.run(argv, check=True, capture_output=True, text=True).stdout
+    return _summary_line(out)
+
+
+def import_remote(env, bundle_path, dry_run):
+    """
+    Merges a bundle into one server environment's library.
+
+    Args:
+        env (str): "staging" or "production"
+        bundle_path (Path): The bundle on this machine
+        dry_run (bool): Report only
+
+    Returns:
+        str: The merge's own summary line
+    """
+    app_dir = sync.ENVIRONMENTS[env]["app_dir"]
+    remote_file = f"/tmp/incoming-{env}.json"
+
+    sync.scp_up(bundle_path, remote_file)
+
+    flag = " --dry-run" if dry_run else ""
+    if not dry_run:
+        # A backup per environment per run, so any sync can be undone by
+        # putting one file back.
+        sync.ssh(
+            f"cd {app_dir} && mkdir -p data/backups && cp data/places.db"
+            f" data/backups/places-$(date +%Y%m%d-%H%M%S)-pre-sync.db"
+        )
+
+    out = sync.ssh(
+        f"cd {app_dir} && venv/bin/python3 scripts/import_places.py"
+        f" {remote_file}{flag}"
+    )
+    sync.ssh(f"rm -f {remote_file}")
+    return _summary_line(out)
+
+
+def _summary_line(output):
+    """
+    Pulls the one line worth repeating out of a merge's output.
+
+    Args:
+        output (str): Everything the merge printed
+
+    Returns:
+        str: Its summary
+    """
+    for line in reversed((output or "").splitlines()):
+        if line.startswith("Done.") or "would be added" in line:
+            return line.strip()
+    return "(no summary)"
+
+
+def main():
+    """
+    Reconciles every environment against every other one.
+
+    Returns:
+        int: 0 on success
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true",
+                        help="Report what would move and write nothing")
+    parser.add_argument("--skip", action="append", default=[],
+                        choices=sorted(sync.ENVIRONMENTS),
+                        help="Leave an environment out of this run")
+    args = parser.parse_args()
+
+    targets = [e for e in sync.ENVIRONMENTS if e not in args.skip]
+    if len(targets) < 2:
+        print("Nothing to reconcile -- a sync needs at least two environments")
+        return 0
+
+    work = Path(tempfile.mkdtemp(prefix="library-sync-"))
+    bundles, holdings = {}, {}
+
+    print("Reading each library")
+    for env in targets:
+        bundles[env] = work / f"{env}.json"
+        try:
+            count = (export_local(bundles[env]) if env == "local"
+                     else export_remote(env, bundles[env]))
+        except Exception as error:  # noqa: BLE001 -- one unreachable env should not sink the rest
+            print(f"  {env}: unreachable, leaving it out ({error})")
+            bundles.pop(env)
+            continue
+        holdings[env] = sync.place_ids(sync.read_bundle(bundles[env]))
+        print(f"  {sync.ENVIRONMENTS[env]['label']:11} {count} places")
+
+    if len(holdings) < 2:
+        print("\nFewer than two libraries could be read -- stopping")
+        return 1
+
+    missing = sync.plan_transfers(holdings)
+    print("\nWhat each is missing")
+    for line in sync.describe_plan(holdings, missing):
+        print(line)
+
+    if not any(missing.values()):
+        print("\nAll libraries already agree. Nothing to do.")
+        return 0
+
+    print("\nMerging" + (" (dry run)" if args.dry_run else ""))
+    for env in holdings:
+        if not missing[env]:
+            continue
+
+        # Every other environment's bundle, merged in. The importer
+        # dedups, so handing it places this one already has is free.
+        for source in holdings:
+            if source == env:
+                continue
+            summary = (import_local(bundles[source], args.dry_run) if env == "local"
+                       else import_remote(env, bundles[source], args.dry_run))
+            print(f"  {sync.ENVIRONMENTS[source]['label']} -> "
+                  f"{sync.ENVIRONMENTS[env]['label']}: {summary}")
+
+    print("\nDone." if not args.dry_run else "\n(dry run, nothing written)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

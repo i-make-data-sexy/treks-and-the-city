@@ -4,16 +4,18 @@ places saved on Google Maps. See services/quick_saves.py for why this
 is a separate step from capture()'s immediate share-sheet write.
 
 Gated behind a login, but -- unlike tagging_bp -- open to BOTH roles.
-Pasting a Google Maps link and filing it with a list, a note, and tags
-is exactly the kind of contribution the chat role exists for (Annie's
+Pasting a Google Maps link and filing it with a list and a note is
+exactly the kind of contribution the chat role exists for (Annie's
 call, 2026-09-04), so Destinee's account reaches this screen the same
-way it reaches Chat. The rest of Manage stays admin-only.
+way it reaches Chat. The rest of Manage stays admin-only, and so does
+the tag-suggestion step within this screen itself -- see quick_add()'s
+show_tag_suggestions below.
 """
 
 from flask import Blueprint, redirect, render_template, request, url_for
 
 from services import importers, quick_saves, search, suggest, tags
-from services.auth import is_logged_in, next_url_for_login
+from services.auth import is_admin, is_logged_in, next_url_for_login
 from services.db import get_db
 
 quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
@@ -58,6 +60,17 @@ def quick_add():
 
     all_lists = search.all_lists(conn)
 
+    # Only admin sees the suggested-tag chips (and, in turn, the Apply
+    # tags / Apply all buttons that ride along with them in the
+    # template -- both are conditioned on suggested_tag_groups being
+    # non-empty, so leaving it [] below is enough to hide the whole
+    # tagging step for the chat role, no template change needed). This
+    # role logs a place; Annie tags it afterward through her own Manage
+    # > Manage tags queue, the same place any place with no keyword tag
+    # yet already surfaces (see tags.needs_tag_review_count) -- so
+    # nothing here is skipped, just moved to where Annie already looks.
+    show_tag_suggestions = is_admin()
+
     # Split into two queues, not one -- a plain paste still needs the
     # full add flow (pick a list, confirm a note), but a row the chatbot
     # already added to the app (added_place_id set) only needs the one
@@ -75,6 +88,11 @@ def quick_add():
         # "existing vs. new" choice to make here.
         row["list_hint"] = (row.get("list_hint") or "").strip()
 
+        if not show_tag_suggestions:
+            row["suggested_tags"] = []
+            row["suggested_tag_groups"] = []
+            continue
+
         # Same keyword guessing the tagging screen runs, just against
         # text alone -- there's no place row yet to run the full
         # suggest_for_place() against (no Google data, no coordinates).
@@ -91,6 +109,11 @@ def quick_add():
         row["suggested_tag_groups"] = tags.group_tag_list(conn, row["suggested_tags"])
 
     for row in to_resave:
+        if not show_tag_suggestions:
+            row["suggested_tags"] = []
+            row["suggested_tag_groups"] = []
+            continue
+
         # A real place row exists for these, so the full suggestion
         # pass runs -- Google's own confirmed answers already landed as
         # real tags when this got added (see

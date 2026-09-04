@@ -232,30 +232,43 @@
                 </div>
             </details>
             {% else %}
-            {# The chat role's other capability besides Chat itself:
-               Quick Add, for pasting a Google Maps link and filing it
-               with a list, a note, and tags. Admin reaches the same
-               screen through Manage > Add a listing, so this pill only
-               renders for the chat role. Same pending-count badge the
-               Manage submenu entry carries -- it's the queue this
-               screen acts on, and the chat role can act on it too. #}
-            <a class="nav-add-listing {{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}"
-               href="{{ url_for('quick_add.quick_add') }}">
-                Add a listing
-                {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
-            </a>
+            {# The chat role's own Manage menu -- same details/summary
+               shape as admin's, just holding the one screen this role
+               actually reaches (Quick Add) plus Log out, instead of
+               admin's three submenus. Annie's call, 2026-09-04: a flat
+               "Add a listing" pill sitting loose beside Chat read as its
+               own separate feature rather than the one Manage-side thing
+               this role does, and it carried the pending-save badge and
+               the tag-suggestion checkboxes on the Quick Add screen
+               itself -- both of which are Annie's own queue to work, not
+               something to push at Destinee. Neither renders for this
+               role any more (see quick_add.py for the tag-suggestion
+               gate); she logs a place, Annie tags it. #}
+            {% set manage_here_chat = request.endpoint == 'quick_add.quick_add' %}
+            <details class="nav-manage {{ 'is-active' if manage_here_chat else '' }}"
+                     data-nav-manage>
+                <summary>Manage</summary>
+                <div class="manage-panel">
+                    <a href="{{ url_for('quick_add.quick_add') }}"
+                       class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
+                        <span class="manage-text">Add a listing
+                            <small>Paste a Google Maps link, file it later</small></span>
+                    </a>
 
-            {# A chat-only session has no Manage menu to find Log out
-               inside, so it gets this small standalone control instead.
-               POST-only, same reason the row inside Manage is a form
-               rather than a link -- a stray link or a browser prefetch
-               must never be able to end the session on its own. #}
-            <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout-chat">
-                <button type="submit"
-                        {% if session.get('email') %}title="Signed in as {{ session.get('email') }}"{% endif %}>
-                    Log out
-                </button>
-            </form>
+                    {# POST-only so a stray link or a browser prefetch can
+                       never end the session on its own -- same reason
+                       admin's own Log out row is a form rather than a
+                       link. #}
+                    <form method="post" action="{{ url_for('auth.logout') }}">
+                        <button type="submit">
+                            <span class="manage-text">Log out
+                                {% if session.get('email') %}
+                                <small>Signed in as {{ session.get('email') }}</small>
+                                {% endif %}</span>
+                        </button>
+                    </form>
+                </div>
+            </details>
             {% endif %}
         </nav>
         {% endif %}

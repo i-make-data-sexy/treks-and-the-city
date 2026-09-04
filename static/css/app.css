@@ -4527,6 +4527,14 @@ body { padding-bottom: 48px; }
    applies display/color/hover for free, being a .manage-submenu button)
    since a bare icon wants a small square tap target, not a full row. */
 .manage-submenu-back {
+    /* The shared row rule below sets display: flex, which is a block-
+       level box -- width: auto on a block box in normal flow means
+       "fill the container", not "shrink to content" (that only kicks
+       in for inline-level/flex-item/absolutely-positioned boxes). So
+       width: auto alone left this spanning the full row (hover
+       background included) no matter what the width said. inline-flex
+       is what actually makes it size to its own content. */
+    display: inline-flex !important;
     width: auto !important;
     padding: 5px 7px !important;
     color: var(--color-text-muted) !important;

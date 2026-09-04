@@ -147,15 +147,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--since", help="Only places created on or after this date (YYYY-MM-DD)")
     parser.add_argument("--list", dest="list_name", help="Only places on this list")
+    parser.add_argument("--all", action="store_true",
+                        help="The whole library. What scripts/sync_library.py uses, "
+                             "since a union needs to see everything to know what is missing")
     parser.add_argument("-o", "--out", help="Where to write the bundle")
     parser.add_argument("--database", help="Source database, defaults to this app's own")
     parser.add_argument("--dry-run", action="store_true",
                         help="Print what would be exported and write nothing")
     args = parser.parse_args()
 
-    if not args.since and not args.list_name:
-        parser.error("give --since, --list, or both -- exporting the whole library "
-                     "is rarely what you want and is easy to do by accident")
+    if not args.since and not args.list_name and not args.all:
+        parser.error("give --since, --list, or --all -- exporting the whole library "
+                     "is easy to do by accident, so it has to be asked for by name")
 
     config = get_config()
     path = args.database or config.DATABASE_PATH

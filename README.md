@@ -225,7 +225,9 @@ behind Google Sign-In, split into two roles:
 - **admin** reaches Manage (lists, tags, review, closures, seasonal, no
   pin, import) and Chat both. The Manage button itself is only ever
   shown to an admin session.
-- **chat** reaches Chat only.
+- **chat** reaches Chat, plus Quick Add for pasting a Google Maps link
+  and filing it with a list, a note, and tags. Nothing else under
+  Manage.
 
 Nobody else's Google account gets a session at all -- not "logged out",
 turned away outright, no matter how valid their own Google sign-in was.

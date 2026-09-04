@@ -59,9 +59,9 @@ SUGGESTED_PROMPTS = [
 def _require_login():
     """
     Locks every route on this blueprint behind a login -- either role.
-    Chat is the one thing a chat-only session (Destinee's account) is
-    allowed to reach, so unlike tagging_bp and quick_add_bp this checks
-    is_logged_in() rather than admin, and lets both roles through.
+    Chat is chat-role territory (as is Quick Add -- see quick_add_bp),
+    so unlike tagging_bp this checks is_logged_in() rather than admin,
+    and lets both roles through.
 
     Returns:
         Response: A redirect or 401 when logged out, otherwise None

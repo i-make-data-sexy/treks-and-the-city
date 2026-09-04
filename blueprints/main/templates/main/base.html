@@ -79,8 +79,9 @@
            header with just the wordmark; nothing here hints that Chat
            or an edit surface exists at all. Manage itself is admin-only
            within that -- see the role check around it below -- so a
-           chat-only session (Destinee's account) only ever sees Chat
-           and its own Log out control. #}
+           chat-only session (Destinee's account) sees Chat, an Add a
+           listing pill (Quick Add, the one Manage-side screen her role
+           reaches), and its own Log out control. #}
         {% if session.get('role') %}
         <nav class="topnav">
             {# Chat sits beside Manage rather than inside it -- it's a
@@ -231,6 +232,19 @@
                 </div>
             </details>
             {% else %}
+            {# The chat role's other capability besides Chat itself:
+               Quick Add, for pasting a Google Maps link and filing it
+               with a list, a note, and tags. Admin reaches the same
+               screen through Manage > Add a listing, so this pill only
+               renders for the chat role. Same pending-count badge the
+               Manage submenu entry carries -- it's the queue this
+               screen acts on, and the chat role can act on it too. #}
+            <a class="nav-add-listing {{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}"
+               href="{{ url_for('quick_add.quick_add') }}">
+                Add a listing
+                {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
+            </a>
+
             {# A chat-only session has no Manage menu to find Log out
                inside, so it gets this small standalone control instead.
                POST-only, same reason the row inside Manage is a form

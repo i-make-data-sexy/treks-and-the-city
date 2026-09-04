@@ -3,15 +3,17 @@ Routes for Quick Add -- a fast, log-it-now-file-it-later queue for
 places saved on Google Maps. See services/quick_saves.py for why this
 is a separate step from capture()'s immediate share-sheet write.
 
-Gated the same way tagging_bp gates itself: every route here writes
-data, so a before_request covers the whole blueprint, and it's
-admin-only -- a chat-only session never reaches it.
+Gated behind a login, but -- unlike tagging_bp -- open to BOTH roles.
+Pasting a Google Maps link and filing it with a list, a note, and tags
+is exactly the kind of contribution the chat role exists for (Annie's
+call, 2026-09-04), so Destinee's account reaches this screen the same
+way it reaches Chat. The rest of Manage stays admin-only.
 """
 
 from flask import Blueprint, redirect, render_template, request, url_for
 
 from services import importers, quick_saves, search, suggest, tags
-from services.auth import require_admin
+from services.auth import is_logged_in, next_url_for_login
 from services.db import get_db
 
 quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
@@ -20,13 +22,17 @@ quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
 @quick_add_bp.before_request
 def _require_login():
     """
-    Locks every route on this blueprint behind the admin role, same as
-    tagging_bp.before_request.
+    Locks every route on this blueprint behind a login -- either role,
+    same as chat_bp.before_request rather than tagging_bp's admin gate.
+    See the module docstring for why the chat role belongs here.
 
     Returns:
-        Response: A redirect or JSON error response, otherwise None
+        Response: A redirect when logged out, otherwise None
     """
-    return require_admin()
+    if is_logged_in():
+        return None
+
+    return redirect(url_for("auth.login", next=next_url_for_login()))
 
 
 @quick_add_bp.route("/manage/quick-add/", methods=["GET", "POST"])

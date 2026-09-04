@@ -158,12 +158,36 @@ class AuthGateTest(unittest.TestCase):
                 self.assertNotIn("/login/", resp.headers["Location"])
 
     def test_chat_reaches_both_roles(self):
-        # Chat is the one thing a chat-only session is allowed to reach,
-        # and admin reaches it too -- neither redirects away.
+        # Chat is chat-role territory, and admin reaches it too --
+        # neither redirects away.
         for role in ("admin", "chat"):
             with self.subTest(role=role):
                 self._login(role=role)
                 self.assertEqual(self.client.get("/chat/").status_code, 200)
+
+    def test_quick_add_reaches_both_roles(self):
+        # Quick Add is the one Manage-side screen the chat role reaches
+        # (pasting a Google Maps link with a list, a note, and tags) --
+        # Annie's call, 2026-09-04. Both roles get a 200, unlike the
+        # rest of Manage.
+        for role in ("admin", "chat"):
+            with self.subTest(role=role):
+                self._login(role=role)
+                self.assertEqual(
+                    self.client.get("/manage/quick-add/").status_code, 200
+                )
+
+    def test_quick_add_capture_works_for_the_chat_role(self):
+        # Not just the screen -- the actual paste-a-link write path.
+        self._login(role="chat")
+        resp = self.client.post("/manage/quick-add/", data={
+            "maps_url": "https://maps.google.com/?q=Test+Spot",
+            "list_hint": "Test List",
+            "note": "from the chat role",
+        })
+        self.assertEqual(resp.status_code, 302)
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("from the chat role", html)
 
     # -- The header nav --
 
@@ -179,14 +203,23 @@ class AuthGateTest(unittest.TestCase):
         self.assertIn("Log out", html)
 
     def test_home_page_hides_manage_nav_for_chat_only(self):
-        # Destinee's role: Chat is reachable but Manage is not offered,
-        # and there's still a way to log out even without the Manage
-        # menu that normally holds it.
+        # Destinee's role: Chat and Add a listing are offered, Manage is
+        # not, and there's still a way to log out even without the
+        # Manage menu that normally holds it.
         self._login(role="chat")
         html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("nav-manage", html)
+        self.assertIn("nav-add-listing", html)
         self.assertIn("nav-logout-chat", html)
         self.assertIn("Log out", html)
+
+    def test_admin_nav_has_no_standalone_add_listing_pill(self):
+        # Admin reaches Quick Add through Manage > Add a listing -- the
+        # standalone pill is the chat role's way in, not a duplicate
+        # entry point for admin.
+        self._login(role="admin")
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertNotIn("nav-add-listing", html)
 
     # -- The allowlist --
 

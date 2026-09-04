@@ -19,8 +19,9 @@ load_dotenv(BASE_DIR / ".env")
 
 # Who Google Sign-In lets in, and with which role -- see
 # services/auth.py's resolve_role_for_email. admin gets Manage and Chat
-# both; chat gets Chat only. Anyone else's Google account is turned away
-# at the callback, no matter how they got a link to /login/.
+# both; chat gets Chat plus Quick Add (add a listing from a Google Maps
+# link). Anyone else's Google account is turned away at the callback, no
+# matter how they got a link to the login screen.
 #
 # The defaults are the three real accounts this app is for, so a fresh
 # clone or a server deploy with no ADMIN_EMAILS/CHAT_EMAILS set in .env
@@ -112,9 +113,9 @@ class Config:
     # for how they're used and DEPLOY.md for the redirect URI each
     # environment needs registered on that OAuth client.
     #
-    # ADMIN_EMAILS reaches Manage and Chat both; CHAT_EMAILS reaches Chat
-    # only. See _DEFAULT_ADMIN_EMAILS/_DEFAULT_CHAT_EMAILS above for what
-    # they default to when unset.
+    # ADMIN_EMAILS reaches Manage and Chat both; CHAT_EMAILS reaches
+    # Chat and Quick Add. See _DEFAULT_ADMIN_EMAILS/_DEFAULT_CHAT_EMAILS
+    # above for what they default to when unset.
     # ---------------------------------------------------------------
     GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")

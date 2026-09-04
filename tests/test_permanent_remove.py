@@ -102,7 +102,7 @@ class PermanentRemoveTest(unittest.TestCase):
         # logged in" -- it skips the login form entirely, which keeps
         # this suite decoupled from the actual credentials.
         with self.client.session_transaction() as sess:
-            sess["logged_in"] = True
+            sess["role"] = "admin"
 
         with self.app.app_context():
             conn = db.connect_standalone(path)

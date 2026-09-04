@@ -14,7 +14,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
 
 from services import (ai_lookup, closures, lists, mapview, membership,
                       notes, resolver, search, suggest, tags)
-from services.auth import is_logged_in, next_url_for_login
+from services.auth import require_admin
 from services.db import get_db
 
 tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
@@ -44,24 +44,20 @@ _PUBLIC_ENDPOINTS = {
 @tagging_bp.before_request
 def _require_login_for_management():
     """
-    Locks every management route on this blueprint behind the one login.
+    Locks every management route on this blueprint behind the admin role.
 
-    A JSON endpoint (path under /api/) gets a 401 rather than a redirect,
-    since the fetch() calls that hit these expect JSON back -- they only
-    ever fire from an already-gated page, so this only matters if a
-    session expires mid-visit.
+    A chat-only session (Destinee's account) never reaches any of this --
+    Manage is admin-only. require_admin() covers the JSON-vs-redirect
+    split and the logged-out-vs-wrong-role split; see its own docstring.
 
     Returns:
-        Response: A redirect or 401 when logged out, otherwise None (Flask
-            treats a before_request returning None as "carry on")
+        Response: A redirect or JSON error response, otherwise None
+            (Flask treats a before_request returning None as "carry on")
     """
-    if request.endpoint in _PUBLIC_ENDPOINTS or is_logged_in():
+    if request.endpoint in _PUBLIC_ENDPOINTS:
         return None
 
-    if request.path.startswith("/api/"):
-        return jsonify({"error": "login required"}), 401
-
-    return redirect(url_for("auth.login", next=next_url_for_login()))
+    return require_admin()
 
 
 # ========================================================================

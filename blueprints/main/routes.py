@@ -13,7 +13,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
 from services import importers, search, tags
-from services.auth import login_required
+from services.auth import admin_required
 from services.db import get_db
 
 main_bp = Blueprint("main", __name__, template_folder="templates")
@@ -206,14 +206,15 @@ def legacy_place_path(slug):
 
 
 @main_bp.route("/import/", methods=["GET", "POST"])
-@login_required
+@admin_required
 def import_screen():
     """
     Shows the import screen and runs an import when the form is posted.
 
     The one route outside the tagging blueprint that the Manage menu
-    links to, so it carries its own @login_required rather than relying
-    on tagging_bp's before_request gate.
+    links to, so it carries its own @admin_required rather than relying
+    on tagging_bp's before_request gate. Admin-only, same as everything
+    else under Manage -- a chat-only session never reaches it.
 
     Returns:
         str: Rendered HTML for the import screen
@@ -244,7 +245,7 @@ def import_screen():
 # ========================================================================
 
 @main_bp.route("/places/<int:place_id>/visit/", methods=["POST"])
-@login_required
+@admin_required
 def log_visit(place_id):
     """
     Records a visit to a place, which feeds the passport and the
@@ -255,7 +256,8 @@ def log_visit(place_id):
     this route lives on main_bp rather than the tagging blueprint, which
     gates its own routes wholesale via before_request. Without this, the
     map and search screens being public meant anyone with the URL could
-    POST here directly, no login needed.
+    POST here directly, no login needed. Admin-only -- a chat-only
+    session hitting this directly gets sent to Chat instead.
 
     Args:
         place_id (int): The place row id

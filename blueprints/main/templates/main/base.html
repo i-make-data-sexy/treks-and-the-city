@@ -75,11 +75,13 @@
                  width="620" height="131" alt="Treks and the City">
         </a>
 
-        {# The whole Manage menu -- and everything it links to -- is
-           behind the one login. A logged-out visitor gets a header with
-           just the wordmark; nothing here hints that an edit surface
-           exists at all. #}
-        {% if session.get('logged_in') %}
+        {# The whole nav is behind a login. A logged-out visitor gets a
+           header with just the wordmark; nothing here hints that Chat
+           or an edit surface exists at all. Manage itself is admin-only
+           within that -- see the role check around it below -- so a
+           chat-only session (Destinee's account) only ever sees Chat
+           and its own Log out control. #}
+        {% if session.get('role') %}
         <nav class="topnav">
             {# Chat sits beside Manage rather than inside it -- it's a
                screen you use, the way search is, not one that maintains
@@ -95,6 +97,7 @@
             <a class="nav-chat" href="{{ url_for('chat.index') }}">Chat</a>
             {% endif %}
 
+            {% if session.get('role') == 'admin' %}
             {# No view switcher any more: the map IS the app, and the
                wordmark to the left is the way back to it. What is left
                here is everything that maintains the library rather than
@@ -165,7 +168,10 @@
                        button in app.css). #}
                     <form method="post" action="{{ url_for('auth.logout') }}">
                         <button type="submit">
-                            <span class="manage-text">Log out</span>
+                            <span class="manage-text">Log out
+                                {% if session.get('email') %}
+                                <small>Signed in as {{ session.get('email') }}</small>
+                                {% endif %}</span>
                         </button>
                     </form>
                 </div>
@@ -224,6 +230,19 @@
                     </a>
                 </div>
             </details>
+            {% else %}
+            {# A chat-only session has no Manage menu to find Log out
+               inside, so it gets this small standalone control instead.
+               POST-only, same reason the row inside Manage is a form
+               rather than a link -- a stray link or a browser prefetch
+               must never be able to end the session on its own. #}
+            <form method="post" action="{{ url_for('auth.logout') }}" class="nav-logout-chat">
+                <button type="submit"
+                        {% if session.get('email') %}title="Signed in as {{ session.get('email') }}"{% endif %}>
+                    Log out
+                </button>
+            </form>
+            {% endif %}
         </nav>
         {% endif %}
     </div>
@@ -242,10 +261,11 @@
    nothing. #}
 {% block back_link %}{% endblock %}
 
-{# Both banners link into gated Manage pages, so they stay behind the
-   same login the menu itself is behind -- a logged-out visitor sees no
-   trace of the review queue or the closures list either. #}
-{% if session.get('logged_in') and review_count and request.endpoint != 'tagging.review' %}
+{# Both banners link into admin-only Manage pages, so they stay behind
+   the same admin check Manage itself is behind -- neither a logged-out
+   visitor nor a chat-only session sees any trace of the review queue or
+   the closures list. #}
+{% if session.get('role') == 'admin' and review_count and request.endpoint != 'tagging.review' %}
 <div class="wrap">
     <a class="review-banner" href="{{ url_for('tagging.review') }}"
        data-tip="Places where the lookup returned something that did not match well. They stay off the maps until you confirm or reject them.">
@@ -256,7 +276,7 @@
 </div>
 {% endif %}
 
-{% if session.get('logged_in') and closed_count and request.endpoint != 'tagging.closures_view' %}
+{% if session.get('role') == 'admin' and closed_count and request.endpoint != 'tagging.closures_view' %}
 <div class="wrap">
     <a class="closed-banner" href="{{ url_for('tagging.closures_view') }}"
        data-tip="Places Google now reports as closed. Remove them individually or all at once.">
@@ -278,14 +298,14 @@
 
 {# The one way back into a logged-out session. Every other login entry
    point -- the Manage menu, the Chat nav pill, the floating Chat button
-   below -- is itself gated behind session.get('logged_in'), so a
-   logged-out visit has nothing to click through to /login/. That is
-   invisible on desktop, where typing the URL is always an option, but
-   the installed PWA (manifest.webmanifest sets display: standalone) has
-   no address bar at all -- with nothing on the page to click, a
-   logged-out PWA session was locked out for good. Hidden on the login
-   screen itself, where the form right above it already does the job. #}
-{% if not session.get('logged_in') and request.endpoint != 'auth.login' %}
+   below -- is itself gated behind session.get('role'), so a logged-out
+   visit has nothing to click through to /login/. That is invisible on
+   desktop, where typing the URL is always an option, but the installed
+   PWA (manifest.webmanifest sets display: standalone) has no address
+   bar at all -- with nothing on the page to click, a logged-out PWA
+   session was locked out for good. Hidden on the login screen itself,
+   where the Google Sign-In button right above it already does the job. #}
+{% if not session.get('role') and request.endpoint != 'auth.login' %}
 <footer class="app-footer">
     <a class="action primary footer-login" href="{{ login_url() }}">Log in</a>
 </footer>
@@ -296,7 +316,7 @@
    at something ("what's good around here?"), and leaving the map to ask
    it is the friction worth removing. Everywhere else the nav pill above
    does the job, so this and that never both appear at once. #}
-{% if session.get('logged_in') and request.endpoint == 'main.index' %}
+{% if session.get('role') and request.endpoint == 'main.index' %}
 <a class="chat-fab" href="{{ url_for('chat.index') }}" aria-label="Chat">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -306,17 +326,18 @@
 {% endif %}
 
 {# The daily "Undone tasks" modal -- see services/daily_review.py and
-   the "Daily review" section of app.js. Gated on session.get('logged_in')
-   the same way the two banners above are: the underlying context
-   processor (app.py's register_daily_review()) does not check login on
-   its own, so this if is what keeps a logged-out visitor from seeing
-   any trace that Manage data exists, same principle as the nav menu
-   itself. Markup always present (hidden) once logged in, so the shell
-   exists before the JS decides whether to open it; data-show-daily-review
-   is the cheap, every-request flag saying only whether today has shown
-   yet -- the actual task list, and marking today shown, come from one
-   fetch to /api/daily-review/ that only fires when this is "1". #}
-{% if session.get('logged_in') %}
+   the "Daily review" section of app.js. Gated on session.get('role') ==
+   'admin' the same way the two banners above are: the underlying
+   context processor (app.py's register_daily_review()) does not check
+   login on its own, so this if is what keeps a logged-out visitor, or a
+   chat-only session, from seeing any trace that Manage data exists,
+   same principle as the nav menu itself. Markup always present (hidden)
+   once logged in as admin, so the shell exists before the JS decides
+   whether to open it; data-show-daily-review is the cheap, every-request
+   flag saying only whether today has shown yet -- the actual task list,
+   and marking today shown, come from one fetch to /api/daily-review/
+   that only fires when this is "1". #}
+{% if session.get('role') == 'admin' %}
 <div class="notice-overlay" id="daily-review-overlay" hidden
      data-show-daily-review="{{ '1' if show_daily_review else '' }}">
     <div class="notice-modal daily-review-modal" role="alertdialog" aria-modal="true"

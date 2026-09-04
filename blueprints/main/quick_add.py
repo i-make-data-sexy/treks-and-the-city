@@ -4,14 +4,14 @@ places saved on Google Maps. See services/quick_saves.py for why this
 is a separate step from capture()'s immediate share-sheet write.
 
 Gated the same way tagging_bp gates itself: every route here writes
-data, so a before_request covers the whole blueprint.
+data, so a before_request covers the whole blueprint, and it's
+admin-only -- a chat-only session never reaches it.
 """
 
-from flask import (Blueprint, jsonify, redirect, render_template, request,
-                   url_for)
+from flask import Blueprint, redirect, render_template, request, url_for
 
 from services import importers, quick_saves, search, suggest, tags
-from services.auth import is_logged_in, next_url_for_login
+from services.auth import require_admin
 from services.db import get_db
 
 quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
@@ -20,19 +20,13 @@ quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
 @quick_add_bp.before_request
 def _require_login():
     """
-    Locks every route on this blueprint behind the one login, same as
+    Locks every route on this blueprint behind the admin role, same as
     tagging_bp.before_request.
 
     Returns:
-        Response: A redirect or 401 when logged out, otherwise None
+        Response: A redirect or JSON error response, otherwise None
     """
-    if is_logged_in():
-        return None
-
-    if request.path.startswith("/api/"):
-        return jsonify({"error": "login required"}), 401
-
-    return redirect(url_for("auth.login", next=next_url_for_login()))
+    return require_admin()
 
 
 @quick_add_bp.route("/manage/quick-add/", methods=["GET", "POST"])

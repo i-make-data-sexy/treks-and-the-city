@@ -4270,7 +4270,8 @@ main.wrap { padding-top: 18px; }
    the active section reads by its navy text and badge alone -- no fill
    behind it -- instead of the old pink underline riding the dark band. */
 .topnav > a,
-.topnav summary {
+.topnav summary,
+.topnav .nav-logout-chat button {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -4295,10 +4296,35 @@ main.wrap { padding-top: 18px; }
 
 .topnav summary::-webkit-details-marker { display: none; }
 
+/* A chat-only session's own way to log out -- it has no Manage menu to
+   find the usual row inside. display: contents drops the <form> itself
+   out of layout, so its one <button> child reads as an ordinary topnav
+   pill rather than a form wrapping one; the reset below strips the
+   button's native chrome, which .topnav > a and summary never had to
+   begin with. */
+.nav-logout-chat { display: contents; }
+
+.topnav .nav-logout-chat button {
+    font-family: inherit;
+    background: none;
+    border: none;
+
+    /* Always the rightmost pill in a chat-only nav, so it gets the same
+       edge-alignment .topnav > :last-child gives every other row's last
+       pill -- a rule that would otherwise silently no-op here, since
+       display: contents on the <form> above means the form itself
+       matches :last-child rather than this button, and a contents
+       element has no box for a margin to apply to. See that rule's own
+       comment for why -12px specifically. */
+    margin-right: -12px;
+}
+
 .topnav > a:hover,
 .topnav > a:focus-visible,
 .topnav summary:hover,
-.topnav summary:focus-visible {
+.topnav summary:focus-visible,
+.topnav .nav-logout-chat button:hover,
+.topnav .nav-logout-chat button:focus-visible {
     color: var(--color-text);
     background: var(--color-surface-sunken);
 }
@@ -4404,7 +4430,8 @@ body { padding-bottom: 48px; }
         padding-bottom: var(--safe-bottom);
     }
 
-    .topnav a { padding: 8px 13px; font-size: 14px; }
+    .topnav a,
+    .topnav .nav-logout-chat button { padding: 8px 13px; font-size: 14px; }
     /* Same longhand rule as the base .page-heading rule above -- only
        the vertical spacing changes at this width, horizontal alignment
        still comes from .wrap. */
@@ -4664,8 +4691,10 @@ body { padding-bottom: 48px; }
    Reached either by the footer's "Log in" link (below) or by an action
    a logged-out visitor tries anyway (login_required's own redirect).
    Narrow and centered on top of .wrap's own gutter, rather than the
-   full-width layout every other page uses, since a form this short
-   reads as lost on a wide page.
+   full-width layout every other page uses, since a card this short
+   reads as lost on a wide page. There is no form any more -- the one
+   control here is the Google Sign-In button; Google's own screen is
+   where an email/password would be typed, not this one.
    ======================================================================== */
 
 .login-card {
@@ -4675,19 +4704,9 @@ body { padding-bottom: 48px; }
     flex-direction: column;
 }
 
-.login-label {
-    font-size: 13px;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-muted);
-    margin: 14px 0 4px;
-}
-
-.login-label:first-of-type { margin-top: 4px; }
-
-.login-input { padding: 12px 16px; }
-
-.login-submit {
+.google-signin {
     justify-content: center;
+    gap: 10px;
     width: 100%;
     margin-top: 18px;
 }

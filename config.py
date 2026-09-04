@@ -17,42 +17,34 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 
-# The password hash behind the default login (see AUTH_PASSWORD_HASH
-# below), so a fresh clone has a working account with no setup. It is a
-# werkzeug scrypt hash of "ch@ngeme!", the password Annie asked this app
-# to launch with -- change it (see the comment on _resolve_auth_password_
-# hash) rather than reading anything back out of this string.
-_DEFAULT_AUTH_PASSWORD_HASH = (
-    "scrypt:32768:8:1$7TSTpwHhY1X0uFp8$19ea0e9a7980ea3034406f3a39f2532a"
-    "c14f46edaebf7a0fcd039e0a07c162730f04160890d7b4f4e10d288e32127c65c1"
-    "b66d4be33fcb74b28432c7599cdcda"
-)
+# Who Google Sign-In lets in, and with which role -- see
+# services/auth.py's resolve_role_for_email. admin gets Manage and Chat
+# both; chat gets Chat only. Anyone else's Google account is turned away
+# at the callback, no matter how they got a link to /login/.
+#
+# The defaults are the three real accounts this app is for, so a fresh
+# clone or a server deploy with no ADMIN_EMAILS/CHAT_EMAILS set in .env
+# still enforces the right allowlist rather than defaulting open. Override
+# either in .env (comma-separated) if the roster ever changes.
+_DEFAULT_ADMIN_EMAILS = "annie.cushing@gmail.com,annie@annielytics.com"
+_DEFAULT_CHAT_EMAILS = "destineeryan118@gmail.com"
 
 
-def _resolve_auth_password_hash():
+def _parse_email_list(raw):
     """
-    Works out the password hash the one account logs in against.
+    Turns a comma-separated .env value into a set of lowercased addresses.
 
-    AUTH_PASSWORD_HASH wins when set -- a precomputed werkzeug hash, for
-    when you'd rather not put the plain password in .env at all. Failing
-    that, AUTH_PASSWORD (plain text) is hashed once here, which is the
-    easy way to reset the password: edit .env, restart the app. With
-    neither set, the app still boots, logging in with anniecushing /
-    ch@ngeme! (see _DEFAULT_AUTH_PASSWORD_HASH above).
+    Lowercased so a comparison against a signed-in Google account's own
+    email (also lowercased -- see resolve_role_for_email) never fails
+    over a stray capital letter.
+
+    Args:
+        raw (str): The raw comma-separated env value
 
     Returns:
-        str: A werkzeug password hash, suitable for check_password_hash
+        set: The addresses, lowercased and stripped, empty strings dropped
     """
-    precomputed = os.environ.get("AUTH_PASSWORD_HASH")
-    if precomputed:
-        return precomputed
-
-    plain = os.environ.get("AUTH_PASSWORD")
-    if plain:
-        from werkzeug.security import generate_password_hash
-        return generate_password_hash(plain)
-
-    return _DEFAULT_AUTH_PASSWORD_HASH
+    return {address.strip().lower() for address in raw.split(",") if address.strip()}
 
 
 class Config:
@@ -112,14 +104,22 @@ class Config:
     APPLICATION_ROOT = os.environ.get("APPLICATION_ROOT", "/")
 
     # ---------------------------------------------------------------
-    # The one account that can reach the Manage menu and everything it
-    # links to (lists, tags, review, closures, no pin), plus Import,
-    # gated on its own route rather than being in the menu.
-    # Reset by editing .env and restarting -- see _resolve_auth_password_
-    # hash for the two ways to set a new password.
+    # Google Sign-In. The client id/secret come from the Google Cloud
+    # Console (APIs & Services > Credentials > OAuth client ID, type
+    # "Web application") and identify this app to Google; they are not
+    # secret in the way a password is, but GOOGLE_CLIENT_SECRET still
+    # only belongs in .env, never in code. See services/google_oauth.py
+    # for how they're used and DEPLOY.md for the redirect URI each
+    # environment needs registered on that OAuth client.
+    #
+    # ADMIN_EMAILS reaches Manage and Chat both; CHAT_EMAILS reaches Chat
+    # only. See _DEFAULT_ADMIN_EMAILS/_DEFAULT_CHAT_EMAILS above for what
+    # they default to when unset.
     # ---------------------------------------------------------------
-    AUTH_USERNAME = os.environ.get("AUTH_USERNAME", "anniecushing")
-    AUTH_PASSWORD_HASH = _resolve_auth_password_hash()
+    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+    GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
+    ADMIN_EMAILS = _parse_email_list(os.environ.get("ADMIN_EMAILS", _DEFAULT_ADMIN_EMAILS))
+    CHAT_EMAILS = _parse_email_list(os.environ.get("CHAT_EMAILS", _DEFAULT_CHAT_EMAILS))
 
     # A signed-in session lasts 30 days, so the installed phone app
     # doesn't ask you to log back in every time it reopens.

@@ -2,6 +2,11 @@ Flask==3.0.3
 python-dotenv==1.0.1
 gunicorn==22.0.0
 
+# Google Sign-In (services/google_oauth.py). Handles the OAuth2/OpenID
+# Connect handshake against Google's own discovery document -- see
+# GOOGLE_DISCOVERY_URL there.
+Authlib==1.8.0
+
 # Optional. Only needed once you switch on natural language query parsing,
 # the enrichment pass, or the restroom web-search lookup. Bumped from 0.39.0
 # (pinned but never actually installed locally) to a current 1.x release --

@@ -22,13 +22,6 @@ from services.tags import group_tag_list
 class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
-    AUTH_USERNAME = "testuser"
-
-    AUTH_PASSWORD_HASH = (
-        "scrypt:32768:8:1$QQcWHb2paHer9HK9$296ecf15097e18d0d180e9c59e2e"
-        "e4519b29388997aa988cd06850b9b24e60f382a67be8d74cd3616f42b289e7"
-        "da38eb1af11548eb6b1288871adf129683dfa8"
-    )
 
 
 class QuickAddTestBase(unittest.TestCase):
@@ -50,7 +43,7 @@ class QuickAddTestBase(unittest.TestCase):
 
     def _login(self):
         with self.client.session_transaction() as sess:
-            sess["logged_in"] = True
+            sess["role"] = "admin"
 
 
 class QuickAddAuthTest(QuickAddTestBase):

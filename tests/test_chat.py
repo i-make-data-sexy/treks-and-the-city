@@ -33,15 +33,8 @@ class TestingConfig(Config):
 
     TESTING = True
     DATABASE_PATH = None  # set per-test, before create_app() runs
-    AUTH_USERNAME = "testuser"
     ANTHROPIC_API_KEY = "sk-test-not-a-real-key"
     GOOGLE_MAPS_API_KEY = "test-not-a-real-key"
-
-    AUTH_PASSWORD_HASH = (
-        "scrypt:32768:8:1$QQcWHb2paHer9HK9$296ecf15097e18d0d180e9c59e2e"
-        "e4519b29388997aa988cd06850b9b24e60f382a67be8d74cd3616f42b289e7"
-        "da38eb1af11548eb6b1288871adf129683dfa8"
-    )
 
 
 class ChatTestBase(unittest.TestCase):
@@ -93,7 +86,7 @@ class ChatTestBase(unittest.TestCase):
 
     def _login(self):
         with self.client.session_transaction() as sess:
-            sess["logged_in"] = True
+            sess["role"] = "admin"
 
 
 # ========================================================================
@@ -374,7 +367,7 @@ class SharedLedgerTest(unittest.TestCase):
 
         staging_client = self.staging_app.test_client()
         with staging_client.session_transaction() as sess:
-            sess["logged_in"] = True
+            sess["role"] = "admin"
         html = staging_client.get("/manage/chat-usage/").get_data(as_text=True)
         # Both turns, though only one was ever sent through this app
         # instance's own /api/chat/.

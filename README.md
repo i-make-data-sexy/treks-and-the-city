@@ -219,14 +219,22 @@ python3 scripts/migrate_chat_usage.py \
 
 ## Logging in
 
-Search and the map are open to anyone with the URL. Manage -- lists, tags,
-review, closures, seasonal, no pin, and import -- is behind one account,
-and the Manage button itself is only ever shown once you are logged in.
+Search and the map are open to anyone with the URL. Everything else is
+behind Google Sign-In, split into two roles:
 
-With no `AUTH_*` variables set, that account is `anniecushing` /
-`ch@ngeme!`. Reset it by setting `AUTH_PASSWORD` (or a precomputed
-`AUTH_PASSWORD_HASH`, see `.env.example`) and restarting -- there is no
-in-app change-password screen.
+- **admin** reaches Manage (lists, tags, review, closures, seasonal, no
+  pin, import) and Chat both. The Manage button itself is only ever
+  shown to an admin session.
+- **chat** reaches Chat only.
+
+Nobody else's Google account gets a session at all -- not "logged out",
+turned away outright, no matter how valid their own Google sign-in was.
+Who's on each list lives in `ADMIN_EMAILS` / `CHAT_EMAILS` in `.env` (see
+`.env.example`); `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` come from
+the Google Cloud Console (APIs & Services > Credentials > OAuth client
+ID, type "Web application") and identify this app to Google. See
+`services/auth.py` and `services/google_oauth.py` for how the two fit
+together.
 
 ## Layout
 

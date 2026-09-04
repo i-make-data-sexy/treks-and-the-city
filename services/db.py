@@ -205,6 +205,50 @@ CREATE TABLE IF NOT EXISTS quick_saves (
 
 CREATE INDEX IF NOT EXISTS idx_quick_saves_status ON quick_saves(status);
 
+-- One saved Chat conversation. These live here, in places.db, rather
+-- than beside the cost ledger in places-chat.db (services/chat_db.py),
+-- and the split is deliberate: the ledger is shared across staging and
+-- production because a dollar is a dollar wherever it was spent, but a
+-- conversation belongs to the library it searched. Its result cards
+-- carry local place ids, so a staging conversation resumed against the
+-- real library would link to the wrong places.
+--
+-- The title is derived from the first question asked (see
+-- services/chat_sessions.derive_title) rather than typed. places_added
+-- counts what was filed from this conversation, which is the one number
+-- that says a thread produced something rather than just answered.
+CREATE TABLE IF NOT EXISTS chat_sessions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    title        TEXT NOT NULL,
+    scope        TEXT NOT NULL DEFAULT 'new',  -- 'new', 'saved', or 'all'
+    places_added INTEGER NOT NULL DEFAULT 0,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_chat_sessions_updated
+    ON chat_sessions(updated_at DESC);
+
+-- One turn in a conversation. An assistant turn also keeps the result
+-- cards it produced (results_json) and which tools ran (tools_json), so
+-- reopening a thread rebuilds exactly what was on screen -- selectable
+-- cards included -- instead of a transcript of text with the findings
+-- missing. Only the visible answer text goes in content, never the tool
+-- calls behind it, which is the same window the model itself is re-sent
+-- on a later turn.
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id   INTEGER NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
+    role         TEXT NOT NULL,    -- 'user' or 'assistant'
+    content      TEXT NOT NULL,
+    results_json TEXT,             -- assistant turns: the result cards, as JSON
+    tools_json   TEXT,             -- assistant turns: which search tools ran
+    created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_chat_messages_session
+    ON chat_messages(session_id, id);
+
 -- A tiny, general-purpose place for state that belongs to the app as a
 -- whole rather than to any one place, list, or tag. The only row it
 -- holds today is the daily review modal's last-shown date (see

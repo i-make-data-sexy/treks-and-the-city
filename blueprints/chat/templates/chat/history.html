@@ -1,0 +1,58 @@
+{% extends "main/base.html" %}
+
+{% block title %}Chat history · Treks and the City{% endblock %}
+{% block page_kind %}chat-history{% endblock %}
+{% block heading %}History{% endblock %}
+
+{% block heading_actions %}
+<a class="action primary chat-new-action" href="{{ url_for('chat.index') }}">New chat</a>
+{% endblock %}
+
+{# Same slot the tagging screen uses for its own way back -- see the
+   back_link block in main/base.html. #}
+{% block back_link %}
+<div class="wrap">
+    <a class="back-link" href="{{ url_for('chat.index') }}">&lsaquo; Back to Chat</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<main class="wrap chat-history-page">
+    {% if sessions %}
+    <ul class="chat-session-list">
+        {% for session in sessions %}
+        <li>
+            <a class="chat-session-row" href="{{ url_for('chat.thread', session_id=session.id) }}">
+                <span class="chat-session-body">
+                    <span class="chat-session-title">{{ session.title }}</span>
+                    {% if session.snippet %}
+                    <span class="chat-session-snippet">{{ session.snippet }}</span>
+                    {% endif %}
+                    <span class="chat-session-meta">
+                        <time datetime="{{ session.updated_at }}">{{ session.updated_at|relative_time }}</time>
+                        <span class="chat-session-badge">{{ scope_labels.get(session.scope, session.scope) }}</span>
+                        {# Only when a thread actually produced something,
+                           so the badge always means something rather than
+                           becoming furniture -- same rule as the nav
+                           badges in base.html. #}
+                        {% if session.places_added %}
+                        <span class="chat-session-badge is-added">{{ session.places_added|commas }} added</span>
+                        {% endif %}
+                    </span>
+                </span>
+                <span class="chat-session-chevron">{% include "chat/_chevron_icon.html" %}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty">
+        <div class="big">&#128172;</div>
+        <h2>No conversations yet</h2>
+        <p>Every chat you have gets saved here, so you can pick one back up
+           later.</p>
+        <p><a class="action primary" href="{{ url_for('chat.index') }}">Start one</a></p>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

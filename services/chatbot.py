@@ -182,23 +182,8 @@ def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
 #   System prompt
 # ========================================================================
 
-def build_system_prompt(conn, scope):
-    """
-    Builds the instructions the model sees before the conversation.
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        scope (str): "saved" (search_saved_places only) or "all" (also
-            search_new_places)
-
-    Returns:
-        str: The system prompt
-    """
-    tag_lines = "\n".join(
-        f"- {t['slug']} ({t['name']})" for t in tags.all_tags(conn)
-    )
-
-    discovery_note = (
+DISCOVERY_NOTES = {
+    "all": (
         "Discovery is ON for this turn. The person explicitly asked to see "
         "beyond their saved places, so that's a standing instruction for "
         "this question, not a last resort to reach for only when "
@@ -212,13 +197,57 @@ def build_system_prompt(conn, scope):
         "just because saved already had enough -- blend them, and let each "
         "result's own source (saved vs. new) speak for itself. Prefer "
         "real, currently-open places over guessing."
-        if scope == "all" else
+    ),
+    "saved": (
         "Discovery is OFF for this turn: answer only from "
         "search_saved_places. If nothing matches, say so plainly rather "
         "than guessing at a place that might exist -- do not invent an "
         "answer, and do not suggest turning discovery on unless the person "
         "asks why nothing came back."
-    )
+    ),
+    "new": (
+        "This turn is discovery ONLY: search_new_places is your one search "
+        "tool, and anything already in the library has been filtered out "
+        "of its results before you see them. So every place you get back "
+        "is genuinely new to this person -- treat it that way, and never "
+        "claim or imply a result is already saved. Do not apologise for "
+        "not searching their saved places; not searching them is the "
+        "point of this mode. If a question is unmistakably about what they "
+        "have already saved ('which of my places...', 'on my map'), say "
+        "plainly that this mode only looks for new places and that Saved "
+        "only or All listings would answer it. Prefer real, currently-open "
+        "places over guessing."
+    ),
+}
+
+
+def build_system_prompt(conn, scope):
+    """
+    Builds the instructions the model sees before the conversation.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        scope (str): "saved" (search_saved_places only), "new"
+            (search_new_places only), or "all" (both)
+
+    Returns:
+        str: The system prompt
+    """
+    # The tag vocabulary only filters search_saved_places, so a
+    # discovery-only turn -- which never gets that tool -- would be paying
+    # for a list of slugs it has no way to use.
+    if scope == "new":
+        tag_section = ""
+    else:
+        tag_lines = "\n".join(
+            f"- {t['slug']} ({t['name']})" for t in tags.all_tags(conn)
+        )
+        tag_section = (
+            "\nThe tag vocabulary you can filter search_saved_places by "
+            f"(use the slug, not the name):\n{tag_lines}\n"
+        )
+
+    discovery_note = DISCOVERY_NOTES.get(scope, DISCOVERY_NOTES["saved"])
 
     return f"""You are the search assistant inside Treks and the City, a
 private app that indexes one person's saved Google Maps places so they can
@@ -242,11 +271,7 @@ Cap every result list at {MAX_RESULTS}. If more genuinely match, say so in
 your answer rather than trying to list them all.
 
 {discovery_note}
-
-The tag vocabulary you can filter search_saved_places by (use the slug,
-not the name):
-{tag_lines}
-
+{tag_section}
 Be concrete and brief in your answer -- one to three sentences. The
 results render as their own cards below it, so do not repeat their
 names, addresses, or ratings inside the text.
@@ -263,7 +288,8 @@ to its own page or to Google Maps."""
 #   The turn
 # ========================================================================
 
-def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn):
+def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn,
+                  on_complete=None):
     """
     Runs one full chatbot turn and streams the result as SSE events.
 
@@ -273,7 +299,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
         message (str): The person's new message
         history (list): Prior {"role", "content"} turns, already trimmed
             to a reasonable window by the caller
-        scope (str): "saved" or "all"
+        scope (str): "saved", "new", or "all"
         config (dict): {"anthropic_key", "google_maps_key"}
         usage_row_id (int): The row reserve_usage_row() already created
             for this turn
@@ -281,6 +307,13 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
             ledger (services/chat_db.get_chat_db()) -- a separate
             database from conn above, so finalize_usage_row() below is
             pointed at it explicitly rather than at conn
+        on_complete (callable): Called as (summary, results, tools_used)
+            the moment a turn produces its final answer, however it ends,
+            and before that answer is yielded. This is the seam saving a
+            conversation hangs off (see blueprints/chat/routes.py) --
+            keeping it a callback rather than a session id argument is
+            what keeps this module about running a turn rather than about
+            what the app does with one afterwards.
 
     Yields:
         str: SSE-formatted event lines
@@ -290,9 +323,33 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
 
     system_prompt = build_system_prompt(conn, scope)
 
-    tools = [chat_tools.SEARCH_SAVED_TOOL, chat_tools.PRESENT_RESULTS_TOOL]
-    if scope == "all":
+    # Which tools exist at all is how each scope is actually enforced. A
+    # prompt asking the model not to search saved places is a request; not
+    # handing it the tool is a guarantee.
+    tools = [chat_tools.PRESENT_RESULTS_TOOL]
+    if scope in ("saved", "all"):
+        tools.append(chat_tools.SEARCH_SAVED_TOOL)
+    if scope in ("new", "all"):
         tools.append(chat_tools.SEARCH_NEW_TOOL)
+
+    def finish(summary, results, tools_used):
+        """
+        Hands the finished answer to the caller's on_complete, if any.
+
+        Args:
+            summary (str): The answer text
+            results (list): The result cards
+            tools_used (list): Which search tools ran
+
+        Returns:
+            None
+        """
+        if on_complete is None:
+            return
+        try:
+            on_complete(summary, results, tools_used)
+        except Exception:  # noqa: BLE001 -- saving a thread never breaks an answer
+            pass
 
     messages = list(history) + [{"role": "user", "content": message}]
 
@@ -336,7 +393,9 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                     b.text for b in response.content if getattr(b, "type", "") == "text"
                 )
                 cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
-                yield f"data: {json.dumps({'type': 'done', 'summary': text or 'I could not find an answer.', 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+                summary = text or "I could not find an answer."
+                finish(summary, [], sorted(tools_called))
+                yield f"data: {json.dumps({'type': 'done', 'summary': summary, 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
                 return
 
             tool_use_blocks = [
@@ -374,6 +433,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                 summary = streamed_text or payload.get("summary", "")
 
                 cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
+                finish(summary, results, sorted(tools_called))
                 yield f"data: {json.dumps({'type': 'done', 'summary': summary, 'results': results, 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
                 return
 
@@ -404,6 +464,12 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                     result = chat_tools.run_search_new_places(
                         session, config["google_maps_key"], block.input or {},
                     )
+                    if scope == "new":
+                        # "New only" means places not already on file, so
+                        # the filtering happens here rather than in the
+                        # prompt: the model never sees a place the
+                        # library already has, and so cannot present one.
+                        result = chat_tools.drop_already_saved(conn, result)
                 else:
                     result = {"error": f"Unknown tool {block.name}"}
 
@@ -428,7 +494,10 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
         # plainly rather than hanging.
         cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups,
                                   error="no present_results after max iterations")
-        yield f"data: {json.dumps({'type': 'done', 'summary': 'That took more searching than expected. Try asking again, maybe more specifically.', 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+        exhausted = ("That took more searching than expected. Try asking again, "
+                     "maybe more specifically.")
+        finish(exhausted, [], sorted(tools_called))
+        yield f"data: {json.dumps({'type': 'done', 'summary': exhausted, 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
 
     except GeneratorExit:
         # The browser tab closed or navigated away. Exiting the `with

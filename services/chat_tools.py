@@ -297,6 +297,57 @@ def run_search_new_places(session, key, tool_input):
     return {"results": [_compact_new_candidate(c) for c in result["candidates"]]}
 
 
+def drop_already_saved(conn, result):
+    """
+    Removes candidates the library already holds from a discovery result.
+
+    This is what gives the "New only" scope its meaning. Google will
+    happily return the coffee shop that has been on the map for two
+    years, and in a mode whose whole promise is "places you don't have
+    yet", that is noise. Matching is by Google place id, the same
+    identifier importers.write_records dedups on, so a place saved under
+    a different name still counts as already-saved.
+
+    A candidate with no place id of its own cannot be matched against
+    anything and is kept -- dropping it would silently lose a real
+    result to a missing field.
+
+    Args:
+        conn (sqlite3.Connection): Open connection to the main app database
+        result (dict): What run_search_new_places() returned
+
+    Returns:
+        dict: The same shape, with saved candidates filtered out. An
+            error result passes through untouched.
+    """
+    candidates = result.get("results")
+    if not candidates:
+        return result
+
+    google_ids = [c.get("google_place_id") for c in candidates if c.get("google_place_id")]
+    if not google_ids:
+        return result
+
+    placeholders = ",".join("?" * len(google_ids))
+    saved = {
+        row["place_id"] for row in conn.execute(
+            f"SELECT place_id FROM places WHERE place_id IN ({placeholders})",
+            google_ids,
+        )
+    }
+
+    kept = [c for c in candidates if c.get("google_place_id") not in saved]
+
+    # Say so rather than handing back a quietly shortened list -- an
+    # empty result reads very differently depending on whether nothing
+    # matched or everything that matched was already on file.
+    trimmed = dict(result)
+    trimmed["results"] = kept
+    if len(kept) < len(candidates):
+        trimmed["already_saved_count"] = len(candidates) - len(kept)
+    return trimmed
+
+
 def _compact_new_candidate(candidate):
     """
     Trims one text_search_candidates() candidate to what the model needs.

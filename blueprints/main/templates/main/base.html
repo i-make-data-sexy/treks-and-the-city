@@ -81,11 +81,16 @@
            exists at all. #}
         {% if session.get('logged_in') %}
         <nav class="topnav">
-            {# Ask sits beside Manage rather than inside it -- it's a
+            {# Chat sits beside Manage rather than inside it -- it's a
                screen you use, the way search is, not one that maintains
-               the library. #}
-            <a class="nav-ask {{ 'is-active' if request.endpoint == 'chat.ask' else '' }}"
-               href="{{ url_for('chat.ask') }}">Ask</a>
+               the library. On the map screen itself it is dropped in
+               favour of the floating button at the bottom of this file:
+               there, the whole point is asking without leaving the map,
+               and one entry point per screen beats two. #}
+            {% if request.endpoint != 'main.index' %}
+            <a class="nav-chat {{ 'is-active' if request.blueprint == 'chat' and request.endpoint != 'chat.usage' else '' }}"
+               href="{{ url_for('chat.index') }}">Chat</a>
+            {% endif %}
 
             {# No view switcher any more: the map IS the app, and the
                wordmark to the left is the way back to it. What is left
@@ -204,10 +209,15 @@
                 </div>
 
                 <div class="manage-submenu" id="manage-submenu-chat" data-manage-submenu hidden>
+                    <a href="{{ url_for('chat.history') }}"
+                       class="{{ 'is-active' if request.endpoint == 'chat.history' else '' }}">
+                        <span class="manage-text">Past conversations
+                            <small>Every chat you've had, ready to pick back up</small></span>
+                    </a>
                     <a href="{{ url_for('chat.usage') }}"
                        class="{{ 'is-active' if request.endpoint == 'chat.usage' else '' }}">
                         <span class="manage-text">Review usage
-                            <small>What Ask has cost, and this month's budget</small></span>
+                            <small>What Chat has cost, and this month's budget</small></span>
                     </a>
                 </div>
             </details>
@@ -262,6 +272,20 @@
 {% endif %}
 
 {% block content %}{% endblock %}
+
+{# The floating Chat button, on the map screen only. The map is the one
+   screen where a question tends to arrive while you are already looking
+   at something ("what's good around here?"), and leaving the map to ask
+   it is the friction worth removing. Everywhere else the nav pill above
+   does the job, so this and that never both appear at once. #}
+{% if session.get('logged_in') and request.endpoint == 'main.index' %}
+<a class="chat-fab" href="{{ url_for('chat.index') }}" aria-label="Chat">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 12a8 8 0 1 1 3 6.2L4 20l1.6-3.4A7.96 7.96 0 0 1 4 12Z"/>
+    </svg>
+</a>
+{% endif %}
 
 {# The daily "Undone tasks" modal -- see services/daily_review.py and
    the "Daily review" section of app.js. Gated on session.get('logged_in')

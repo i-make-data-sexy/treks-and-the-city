@@ -1427,6 +1427,20 @@ document.addEventListener("click", function (event) {
     var markers = {};
     var map = null;
 
+    // The count plaque's running total, tracked here rather than
+    // recounted from .place-card elements in the DOM (see recount()
+    // further down) -- the card gallery only ever holds one page of
+    // mapview.CARD_PAGE_SIZE places now, but a bulk polygon selection
+    // (see save()) can flip places well outside whichever page happens
+    // to be on screen, and this has to reflect all of them, not just
+    // the ones with a rendered card. Seeded from data-count, the same
+    // raw showing_count the server rendered the visible number from
+    // (see map.html); applyState() below is what keeps it moving.
+    var showingEl = view.querySelector("[data-showing-count]");
+    var showingCount = showingEl
+        ? parseInt(showingEl.getAttribute("data-count"), 10) || 0
+        : 0;
+
     // [lat, lng] while "near me" is on, else null -- see the "You are
     // here" section further down for how this folds into the map's
     // fit bounds.
@@ -1612,7 +1626,12 @@ document.addEventListener("click", function (event) {
                     openCardModal(place.id);
                 });
 
-                markers[place.id] = { marker: marker, excluded: place.excluded };
+                // slug is what lets openCardModal() fall back to the
+                // place's own permanent page for a pin whose card isn't
+                // on this page of the gallery (see there for why).
+                markers[place.id] = {
+                    marker: marker, excluded: place.excluded, slug: place.slug
+                };
                 bounds.push([place.lat, place.lng]);
             });
 
@@ -1734,7 +1753,23 @@ document.addEventListener("click", function (event) {
     function openCardModal(placeId) {
         var card = document.getElementById("place-" + placeId);
 
-        if (!modalOverlay || !modalBody || !card) {
+        if (!card) {
+            // Not on this page of the card gallery -- pagination only
+            // ever renders mapview.CARD_PAGE_SIZE cards at a time (see
+            // map.html), so there's nothing here for a modal to clone
+            // from the way there always used to be before pagination
+            // existed. Rather than the pin silently doing nothing, go
+            // straight to the place's own permanent page instead --
+            // every card's own "View details" already points there, so
+            // this just gets you to the same place one tap sooner.
+            var entry = markers[placeId];
+            if (entry && entry.slug) {
+                window.location.href = APP_PREFIX + "/place/" + entry.slug + "/";
+            }
+            return;
+        }
+
+        if (!modalOverlay || !modalBody) {
             return;
         }
 
@@ -1878,6 +1913,18 @@ document.addEventListener("click", function (event) {
 
         var entry = markers[placeId];
         if (entry) {
+            // markers holds every TRUSTED place that matched the current
+            // filters, regardless of which page of cards it's on (see
+            // #map-data in map.html) -- so this is reachable, and has to
+            // adjust showingCount, even for a place with no card in the
+            // DOM right now. Gated on an actual flip (not just called):
+            // save()'s revert-on-failure path (see below) calls this
+            // again with the OPPOSITE of what it just set, which is
+            // exactly the transition that should move the count back --
+            // an unconditional +/-1 here instead would double it.
+            if (entry.excluded !== excluded) {
+                showingCount += excluded ? -1 : 1;
+            }
             entry.excluded = excluded;
             if (excluded) {
                 // The server never sends a removed place a pin by
@@ -1903,27 +1950,32 @@ document.addEventListener("click", function (event) {
     }
 
     function recount() {
-        // Every card, pinned or not, minus whatever's greyed out as
-        // removed -- matches the server-side showing_count in map.html.
-        var total = view.querySelectorAll(".place-card").length;
-        var out = view.querySelectorAll(".place-card.is-out").length;
-        var showing = total - out;
+        // showingCount is tracked incrementally, in applyState() above,
+        // rather than counted from .place-card elements in the DOM the
+        // way this used to work -- the card gallery only ever holds one
+        // page of mapview.CARD_PAGE_SIZE places now, and a bulk polygon
+        // selection (see save()) can flip places well outside whichever
+        // page happens to be on screen, so counting only what's in the
+        // DOM would silently undercount the moment more than one page
+        // exists. See where showingCount is seeded, near the top of
+        // this file's map-init section.
+        if (!showingEl) {
+            return;
+        }
 
         // The count plaque splits the number and the "Listing(s)" word
         // into separate elements (see .map-counts-plaque in map.html),
         // so both need updating here rather than one shared text node.
-        var showingEl = view.querySelector("[data-showing-count]");
-        if (showingEl) {
-            // Pinned to en-US rather than the browser's locale so this
-            // can't disagree with the comma the server rendered (some
-            // locales group with periods), or with the "5,000" in the
-            // cap notice.
-            showingEl.textContent = showing.toLocaleString("en-US");
-            var plaque = showingEl.closest(".map-counts-plaque");
-            var labelEl = plaque && plaque.querySelector(".map-counts-label");
-            if (labelEl) {
-                labelEl.textContent = showing === 1 ? "Listing" : "Listings";
-            }
+        //
+        // Pinned to en-US rather than the browser's locale so this
+        // can't disagree with the comma the server rendered (some
+        // locales group with periods), or with the "5,000" in the cap
+        // notice.
+        showingEl.textContent = showingCount.toLocaleString("en-US");
+        var plaque = showingEl.closest(".map-counts-plaque");
+        var labelEl = plaque && plaque.querySelector(".map-counts-label");
+        if (labelEl) {
+            labelEl.textContent = showingCount === 1 ? "Listing" : "Listings";
         }
     }
 

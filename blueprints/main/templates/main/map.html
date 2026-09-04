@@ -482,8 +482,15 @@
          role="status" aria-live="polite">
         {# Comma-grouped past 999, matching the "5,000" in the cap notice
            below. recount() in app.js formats the same way when it
-           updates this without a reload. #}
-        <span class="map-counts-number" data-showing-count>{{ showing_count|commas }}</span>
+           updates this without a reload -- data-count is the same
+           number un-formatted, which is what it seeds its own running
+           total from (see the "Include and exclude" section there for
+           why it tracks a running count rather than counting
+           .place-card elements: the gallery only ever holds one page
+           of places, and a bulk polygon selection can flip places well
+           outside the page that's actually on screen). #}
+        <span class="map-counts-number" data-showing-count
+              data-count="{{ showing_count }}">{{ showing_count|commas }}</span>
         <div class="map-counts-meta">
             <span class="map-counts-divider" aria-hidden="true"></span>
             <span class="map-counts-label">{{ 'Listing' if showing_count == 1 else 'Listings' }}</span>
@@ -516,7 +523,7 @@
     </div>
     {% endif %}
 
-    {% if places %}
+    {% if page_places %}
     {# The gallery renders open on every load -- no click-to-reveal gate
        any more (Annie's call, 2026-09-02: the folded-behind-a-button
        version from 2026-09-01 got retired the same day it shipped). A
@@ -526,9 +533,15 @@
        fold/reveal design this replaces, including the ?cards=all query
        param and the show_all_cards/cards_open plumbing it needed --
        none of that exists any more, so a stale bookmark with ?cards=all
-       on it just gets ignored rather than erroring. #}
+       on it just gets ignored rather than erroring.
+
+       page_places is just this page's slice of `places` -- render_map()
+       still hands the map's #map-data script (below) the FULL,
+       unpaginated `places` list, so every pin stays on the map no
+       matter which page of cards this loop is showing (Annie's call,
+       2026-09-04; see mapview.paginate_places()). #}
     <div class="card-gallery">
-    {% for place in places %}
+    {% for place in page_places %}
     <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
              id="place-{{ place.id }}" data-place-id="{{ place.id }}"
              data-place-name="{{ place.name }}"
@@ -630,6 +643,42 @@
     {% endfor %}
     </div>
 
+    {# The card gallery's own pager -- card_page_size (mapview.CARD_PAGE_SIZE)
+       at a time, no matter how many places matched (Annie's call,
+       2026-09-04). Only the cards page; the map above stays fitted to
+       every matching pin regardless (see the page_places comment
+       further up, and mapview.paginate_places()'s own docstring).
+       mp carries the rest of the current filter state (see its own
+       comment further up the form), so a page link changes only
+       ?page= and nothing else -- the same pattern the near-me pager
+       used before Closer/Farther paging was dropped in favor of
+       zooming (see git history, cbd3d23), generalized past near me
+       and Update to every card list. Only reached inside the
+       {% if page_places %} branch above, so page and total_pages are
+       always meaningful here. #}
+    {% if total_pages > 1 %}
+    {% set range_start = (page - 1) * card_page_size + 1 %}
+    {% set range_end = range_start + page_places|length - 1 %}
+    <div class="listing-pager">
+        <p class="listing-pager-summary">
+            Showing {{ range_start|commas }}&ndash;{{ range_end|commas }} of {{ stats.total|commas }}
+        </p>
+        <div class="listing-pager-nav">
+            {% if page > 1 %}
+            <a class="action"
+               href="{{ filter_url('main.index', selected_lists, selected_tags,
+                         **dict(mp, page=none if page == 2 else page - 1)) }}">&larr; Previous</a>
+            {% endif %}
+            <span class="listing-pager-page">Page {{ page }} of {{ total_pages }}</span>
+            {% if page < total_pages %}
+            <a class="action"
+               href="{{ filter_url('main.index', selected_lists, selected_tags,
+                         **dict(mp, page=page + 1)) }}">Next &rarr;</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
     {# Near me and Update share this one summary line, and narrow the
        same way now too: both sort and filter to every match inside a
        real box, uncapped, so zooming controls how many that is --
@@ -637,11 +686,15 @@
        near me's is a search radius around the device that widens on
        its own until something's inside it (see viewport_matches()
        and near_me_matches() in services/mapview.py). Only reached
-       inside the {% if places %} branch above, so near_total is
+       inside the {% if page_places %} branch above, so near_total is
        always at least 1 here. A Near me result can't come up empty on
        its own (see near_me_matches()'s own widening search); an empty
        Update result falls to the {% else %} branch below instead, same
-       as any other empty result.
+       as any other empty result. near_total is the un-paginated count
+       (near_result["total"] before paginate_places() ever runs, see
+       render_map()), so it still describes the whole near/viewport
+       match regardless of which page of it the gallery above and the
+       pager below are showing.
        near_value decides which copy renders, not viewport_value --
        render_map() gives near priority whenever a hand-edited URL
        somehow carries both (see its own comment on that), so the

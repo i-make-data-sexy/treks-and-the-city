@@ -547,6 +547,17 @@ def render_map():
     # truthiness.
     map_view = mapview.parse_map_view(request.args.get("view"))
 
+    # The page of the card gallery to show -- see mapview.paginate_places()
+    # for the pagination itself and its own docstring for why only the
+    # cards paginate, never the map. A bad or missing value falls back to
+    # page 1 rather than erroring; paginate_places() clamps it into range
+    # regardless, so a stale ?page= left over from a longer result set
+    # can't strand you on a blank page once a filter narrows things down.
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except ValueError:
+        page = 1
+
     query = (request.args.get("q") or "").strip() or None
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the
@@ -731,8 +742,18 @@ def render_map():
     else:
         resolved_map_view = None
 
-    # Why this place answered that search, ready for the card to fold away
-    for place in places:
+    # Only the card gallery paginates -- the map's own marker set (built
+    # from the full `places` list below) always carries every pin that
+    # matches the current filters, whichever page of cards is showing
+    # alongside it. See mapview.paginate_places()'s own docstring.
+    page_result = mapview.paginate_places(places, page=page)
+    page_places = page_result["places"]
+
+    # Why this place answered that search, ready for the card to fold
+    # away. Only built for the page actually shown -- match_preview is a
+    # card-only affordance, so there's no reason to compute it for
+    # places that won't render on this load.
+    for place in page_places:
         place["match_preview"] = mapview.match_preview(
             place, terms, matcher=preview_matcher
         )
@@ -740,6 +761,10 @@ def render_map():
     return render_template(
         "main/map.html",
         places=places,
+        page_places=page_places,
+        page=page_result["page"],
+        total_pages=page_result["total_pages"],
+        card_page_size=mapview.CARD_PAGE_SIZE,
         exclusions=mapview.EXCLUSIONS,
         locations=mapview.LOCATIONS,
         selected_locations=location_slugs,
@@ -758,7 +783,7 @@ def render_map():
             {"id": p["id"], "name": p["name"], "lat": p["lat"], "lng": p["lng"],
              "excluded": bool(p["excluded"]), "lists": ", ".join(p["lists"]),
              "tags": ", ".join(p["tags"]), "address": p["address"] or "",
-             "note": (p["note"] or "")[:160]}
+             "note": (p["note"] or "")[:160], "slug": p["slug"]}
             for p in places if p["trusted"]
         ],
         all_lists=all_lists,

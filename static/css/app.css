@@ -2506,6 +2506,46 @@ kbd {
     color: var(--color-text-muted);
 }
 
+/* The general card-gallery pager (see mapview.paginate_places() and
+   the .listing-pager comment in map.html), sitting right under the
+   gallery it pages -- the same count-and-page-nav shape .near-me-pager
+   used to have before Closer/Farther paging was dropped in favor of
+   zooming (see git history, cbd3d23), brought back here generalized
+   past near me and Update to every card list. */
+.listing-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.listing-pager-summary {
+    margin: 0;
+    font-size: 14px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.listing-pager-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    /* Pushes the nav to the row's right edge on a wide screen without
+       fighting .listing-pager's own justify-content once the summary
+       wraps to its own line on a phone. */
+    margin-left: auto;
+}
+
+.listing-pager-page {
+    font-size: 13px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-muted);
+    white-space: nowrap;
+}
+
 /* Plain count caption, kept for pages that never grew a map above them
    to sit flush against (e.g. no_pin.html's "N with no pin"). The map
    view's own count now uses the .map-counts-plaque below instead. */

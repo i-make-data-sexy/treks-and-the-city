@@ -987,6 +987,51 @@ def map_stats(conn, places):
     }
 
 
+# Cards per page in the gallery -- the map itself is never paginated
+# (Annie's call, 2026-09-04): every pin that matches the current filters
+# stays on the map no matter which page of cards is showing, since
+# judging a place by its pin shouldn't depend on which page it happens
+# to land on. Only the card list beneath the map narrows.
+CARD_PAGE_SIZE = 10
+
+
+def paginate_places(places, page=1):
+    """
+    Narrows to one page of CARD_PAGE_SIZE places for the card gallery.
+
+    Only the cards paginate. render_map() builds the map's own marker
+    set from the full, unpaginated `places` list (see markers in
+    blueprints/main/tagging.py), so every pin that matches the current
+    filters -- near/viewport-narrowed or not -- is always on the map,
+    whichever page of cards happens to be showing alongside it.
+
+    Args:
+        places (list): The full filtered (and possibly near/viewport
+            -narrowed) set, in whatever order the map already shows it
+        page (int): The 1-indexed page to return; out-of-range values
+            clamp into [1, total_pages]
+
+    Returns:
+        dict: {
+            "places": this page's places,
+            "page": the page actually returned, after clamping,
+            "total_pages": how many pages exist (at least 1),
+            "total": how many places were paginated over,
+        }
+    """
+    total = len(places)
+    total_pages = max(1, math.ceil(total / CARD_PAGE_SIZE))
+    page = min(max(page, 1), total_pages)
+    start = (page - 1) * CARD_PAGE_SIZE
+
+    return {
+        "places": places[start:start + CARD_PAGE_SIZE],
+        "page": page,
+        "total_pages": total_pages,
+        "total": total,
+    }
+
+
 def removed_count(conn):
     """
     Counts places you removed, regardless of the current filters.

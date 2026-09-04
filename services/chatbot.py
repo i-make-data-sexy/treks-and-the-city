@@ -27,7 +27,15 @@ import anthropic
 from services import chat_tools, llm, tags
 
 MAX_ITERATIONS = 4
-MAX_RESULTS = 10
+
+# A backstop against a runaway answer, not a cap on a real one. It was 10,
+# which quietly truncated genuine results: ask for every pedestrian bridge
+# in the city and you got ten, with nothing saying there were more. What
+# each search can actually find is set per source in services/chat_tools.py
+# (the saved library is generous, discovery stops at one Google page), and
+# this only exists so a malformed tool call cannot dump the whole library
+# into one answer.
+MAX_RESULTS = 60
 
 
 # ========================================================================
@@ -285,8 +293,11 @@ turn where you have no room left to write text first -- leave it
 matching whatever you already wrote, or fill it in fresh if that
 happens.
 
-Cap every result list at {MAX_RESULTS}. If more genuinely match, say so in
-your answer rather than trying to list them all.
+Return every place that genuinely answers the question, not a sample of
+them. If fifteen fit, present fifteen. Do not trim a real list down to a
+round number, and do not pad a short one to reach one -- ask your search
+tools for as many as the question needs (their `limit` argument), and
+leave a result out only when it does not actually answer what was asked.
 
 {discovery_note}
 {location_note}{tag_section}

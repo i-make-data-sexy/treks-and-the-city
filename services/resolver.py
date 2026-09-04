@@ -457,7 +457,11 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
             carrying the same fields parse_place_fields() returns plus
             place_id/name/lat/lng, or a status describing why not
     """
-    body = {"textQuery": query}
+    # Google's own maximum for one page. Asking explicitly rather than
+    # taking the default is what makes `limit` mean something above 10:
+    # the slice at the bottom of this function can only ever narrow what
+    # the response actually carried.
+    body = {"textQuery": query, "pageSize": min(max(int(limit), 1), 20)}
 
     if restriction:
         body["locationRestriction"] = restriction

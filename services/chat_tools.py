@@ -23,6 +23,21 @@ from services import geo, search
 
 PLACE_TYPES = ["museum", "restaurant", "bar", "cafe", "park", "shop", "theater"]
 
+# How many results each search can hand back.
+#
+# Both were 10, which was a number picked to keep a turn cheap rather than
+# one either source imposed -- and it quietly truncated real answers: ask
+# for every pedestrian bridge in the city and you got ten of them with no
+# sign there were more.
+#
+# The saved library is the person's own data and costs nothing but tokens
+# to read, so it is generous. Discovery stops at 20 because that is one
+# page of Google results; going past it means paging, which is a second
+# billed call per page.
+SAVED_SEARCH_MAX = 50
+SAVED_SEARCH_DEFAULT = 25
+NEW_SEARCH_MAX = 20
+
 SEARCH_SAVED_TOOL = {
     "name": "search_saved_places",
     "description": (
@@ -30,8 +45,8 @@ SEARCH_SAVED_TOOL = {
         "filters where the question maps to one (a type, a price cap, a "
         "vibe word, a dish, a tag); use `text` for anything else specific "
         "the person named, such as an ingredient or a feature that has no "
-        "filter of its own. Returns up to 10 places, ranked the way the "
-        "app itself ranks them unless sort_by asks for something else."
+        "filter of its own. Ranked the way the app itself ranks them "
+        "unless sort_by asks for something else."
     ),
     "input_schema": {
         "type": "object",
@@ -84,8 +99,13 @@ SEARCH_SAVED_TOOL = {
             "limit": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 10,
-                "description": "How many results to return. Default and hard cap: 10.",
+                "maximum": SAVED_SEARCH_MAX,
+                "description": (
+                    f"How many results to return, up to {SAVED_SEARCH_MAX}. "
+                    "Ask for as many as the question needs -- a question "
+                    "about a whole category ('every bridge I've saved') "
+                    "wants a high number, a specific one needs few."
+                ),
             },
         },
     },
@@ -116,8 +136,12 @@ SEARCH_NEW_TOOL = {
             "limit": {
                 "type": "integer",
                 "minimum": 1,
-                "maximum": 10,
-                "description": "How many candidates to return. Default and hard cap: 10.",
+                "maximum": NEW_SEARCH_MAX,
+                "description": (
+                    f"How many candidates to return, up to {NEW_SEARCH_MAX}, "
+                    "which is everything one Google page holds. Ask for as "
+                    "many as the question needs."
+                ),
             },
         },
         "required": ["query"],
@@ -148,7 +172,6 @@ PRESENT_RESULTS_TOOL = {
             },
             "results": {
                 "type": "array",
-                "maxItems": 10,
                 "items": {
                     "type": "object",
                     "properties": {
@@ -232,7 +255,7 @@ def run_search_saved_places(conn, tool_input, location=None):
         "dish": tool_input.get("dish"),
     }
 
-    limit = min(int(tool_input.get("limit") or 10), 10)
+    limit = min(int(tool_input.get("limit") or SAVED_SEARCH_DEFAULT), SAVED_SEARCH_MAX)
     sort_by = tool_input.get("sort_by") or None
 
     rows = search.search_places(
@@ -301,7 +324,7 @@ def run_search_new_places(session, key, tool_input, location=None):
     if not query:
         return {"error": "A search query is required"}
 
-    limit = min(int(tool_input.get("limit") or 10), 10)
+    limit = min(int(tool_input.get("limit") or NEW_SEARCH_MAX), NEW_SEARCH_MAX)
 
     restriction = geo.google_restriction(location) if location else None
 

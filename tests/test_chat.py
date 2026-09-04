@@ -1728,5 +1728,85 @@ class ResultStreamingTest(ChatTestBase):
         self.assertEqual([r["name"] for r in done["results"]], ["One", "Two", "Three"])
 
 
+# ========================================================================
+#   How many results come back
+#
+#   Everything was capped at 10, in four separate places, which quietly
+#   truncated real answers -- ask for every pedestrian bridge in the city
+#   and you got ten of them with nothing saying there were more.
+# ========================================================================
+
+class ResultCountTest(ChatTestBase):
+
+    def _seed_many(self, count):
+        with self.app.app_context():
+            conn = get_db()
+            for n in range(count):
+                cursor = conn.execute(
+                    "INSERT INTO places (name, slug, lat, lng, address) VALUES (?, ?, ?, ?, ?)",
+                    (f"Bridge {n}", f"bridge-{n}", 40.75, -73.98,
+                     f"{n} Span Way, New York, NY 10001, USA"),
+                )
+                conn.execute("INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                             (cursor.lastrowid, self.list_id))
+            conn.commit()
+
+    def test_a_saved_search_can_return_more_than_ten(self):
+        self._seed_many(40)
+        with self.app.app_context():
+            found = chat_tools.run_search_saved_places(
+                get_db(), {"text": "Bridge", "limit": 40},
+            )
+        self.assertEqual(len(found["results"]), 40)
+
+    def test_a_saved_search_still_has_a_ceiling(self):
+        """Generous, but not a way to pull the whole library into one turn."""
+        self._seed_many(60)
+        with self.app.app_context():
+            found = chat_tools.run_search_saved_places(
+                get_db(), {"text": "Bridge", "limit": 5000},
+            )
+        self.assertEqual(len(found["results"]), chat_tools.SAVED_SEARCH_MAX)
+
+    def test_present_results_no_longer_caps_the_answer(self):
+        schema = chat_tools.PRESENT_RESULTS_TOOL["input_schema"]
+        self.assertNotIn("maxItems", schema["properties"]["results"])
+
+    def test_the_prompt_asks_for_every_match_rather_than_ten(self):
+        with self.app.app_context():
+            prompt = chatbot.build_system_prompt(get_db(), "all", "nyc")
+        self.assertNotIn("Cap every result list", prompt)
+        self.assertIn("not a sample", prompt)
+
+    def test_an_answer_of_twenty_five_survives_the_turn(self):
+        results = [{"source": "new", "name": f"Bridge {n}"} for n in range(25)]
+        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        final = FakeResponse(
+            content=[FakeToolUseBlock("t1", "present_results",
+                                      {"summary": "Twenty-five.", "results": results})],
+            stop_reason="tool_use", usage=usage,
+        )
+
+        with self.app.app_context():
+            conn = get_db()
+            chat_conn = chat_db.get_chat_db()
+            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "new", "bridges")
+
+            original = chatbot.anthropic.Anthropic
+            chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(final)
+            try:
+                events = list(chatbot.run_chat_turn(
+                    conn, "bridges", [], "new",
+                    {"anthropic_key": "test", "google_maps_key": "test"},
+                    row_id, chat_conn,
+                ))
+            finally:
+                chatbot.anthropic.Anthropic = original
+
+        done = [json.loads(e[6:]) for e in events if '"type": "done"' in e][0]
+        self.assertEqual(len(done["results"]), 25)
+
+
 if __name__ == "__main__":
     unittest.main()

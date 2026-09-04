@@ -2537,7 +2537,7 @@ kbd {
 .map-counts-number {
     font-family: var(--font-family-headings);
     font-weight: 600;
-    font-size: 42px;
+    font-size: 49px;
     line-height: 1;
     color: var(--color-gold);
     /* Playfair Display's default digits are old-style figures -- "9"
@@ -2566,6 +2566,7 @@ kbd {
        the first and last rows of non-background in each block.
        Lining figures are uniform height, so it holds for any count. */
     transform: translateY(-3px);
+    margin-bottom: 5px;
 }
 
 .map-counts-meta {
@@ -2577,13 +2578,13 @@ kbd {
 
 .map-counts-divider {
     display: block;
-    width: 51px;
+    width: 102px;
     border-top: 1px dashed var(--color-gold);
     margin-bottom: -3px;
 }
 
 .map-counts-label {
-    font-size: 19.5px;
+    font-size: 20.2px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;

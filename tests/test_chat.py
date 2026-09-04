@@ -1220,7 +1220,12 @@ class ChatSessionTest(ChatTestBase):
 
         session = self._latest()
         self.assertRegex(session["token"], r"^[0-9a-f]{16}$")
-        self.assertNotIn(str(session["id"]), session["token"])
+        # Not "the id does not appear in the token" -- a random hex string
+        # contains any given digit most of the time, which made that
+        # assertion fail roughly nine runs in ten for the right reason and
+        # pass for the wrong one. What matters is that the URL carries
+        # something other than the row number.
+        self.assertNotEqual(session["token"], str(session["id"]))
 
         html = self.client.get("/chat/history/").get_data(as_text=True)
         self.assertIn(f"/chat/{session['token']}/", html)

@@ -409,7 +409,13 @@
     flex: 0 0 auto;
 }
 
+/* The name, with its badge pushed out to the card's top-right corner.
+   Flex rather than absolute positioning, so a long name wraps against
+   the badge instead of running underneath it. */
 .chat-result-body h4 {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
     margin: 0 0 2px;
     font-family: var(--font-family-headings);
     font-size: 18px;
@@ -443,12 +449,19 @@
 }
 
 .chat-result-badge {
-    display: inline-block;
+    flex: 0 0 auto;
+    margin-left: auto;
     padding: 2px 9px;
     border-radius: 999px;
+    font-family: var(--font-family-main);
     font-size: 11px;
     text-transform: lowercase;
-    margin-left: 6px;
+    white-space: nowrap;
+
+    /* Nudged down to sit on the serif name's x-height rather than its
+       cap line, which reads as level where a true top alignment does
+       not. */
+    margin-top: 4px;
 }
 
 .chat-result-badge.is-saved {
@@ -487,17 +500,26 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px 16px calc(12px + var(--safe-bottom));
+    padding: 10px 0 calc(12px + var(--safe-bottom));
     background: var(--color-surface);
     border-top: var(--rule);
 }
 
-/* The dock spans the viewport, but its contents line up with the 720px
-   measure everything else on the page uses. */
+/* The dock spans the viewport; its contents line up with everything
+   above them.
+
+   The gutter belongs on the child, not on the dock, because the child
+   is what carries the 720px measure -- and max-width applies to the
+   border box. Padding the dock instead makes the child 720px WIDE
+   INSIDE a narrower bar, which lands its edges 16px outside the .wrap
+   content box every other band on the page uses: the input hanging off
+   the left of the H1 and the send button off the right. Matching
+   .wrap's own `max-width` + `padding` is what keeps the two identical. */
 .chat-dock > * {
     width: 100%;
     max-width: var(--page-max);
     margin: 0 auto;
+    padding: 0 16px;
 }
 
 .chat-form {
@@ -610,6 +632,16 @@
     white-space: nowrap;
     cursor: pointer;
     transition: filter .15s ease, transform .1s ease;
+}
+
+/* The copy of the button that closes the expanded panel. Full width,
+   because by the time you reach it you have worked down a column of
+   fields and shelves, and a button the width of that column is the
+   obvious end of it. */
+.chat-add-submit.is-block {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
 }
 
 .chat-add-submit:hover { filter: brightness(1.05); }

@@ -1709,8 +1709,15 @@ pre.log {
    screen (in place of its old bottom nav buttons) and the listing page
    both use it. Muted until hover or keyboard focus, when it turns brand
    navy and the arrow nudges left to reinforce the "back" direction. */
+/* Longhand on purpose, for the same reason .page-heading is (see its
+   own note): this element is always class="wrap back-row", and .wrap
+   already owns the page's 16px horizontal gutter. A `padding: 10px 0`
+   shorthand here sets all four sides, silently zeroing that gutter and
+   leaving the back link sitting 16px outside the H1 above it and the
+   content below. */
 .back-row {
-    padding: 10px 0;
+    padding-top: 10px;
+    padding-bottom: 10px;
 }
 
 .back-link {

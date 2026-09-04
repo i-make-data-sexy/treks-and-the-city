@@ -265,8 +265,25 @@
          Rendering messages
        ================================================ */
 
+    // Follows the newest content down the page.
+    //
+    // scrollIntoView({block: "end"}) lines an element up with the bottom
+    // of the VIEWPORT, which is the one place it cannot be seen: the
+    // dock is fixed over that. So the spinner appeared under the input
+    // bar and each streamed card slid in behind it, which read as
+    // nothing happening at all until the answer was finished and you
+    // scrolled down to it.
+    //
+    // Scrolls down only, and instantly. Down only, because dragging the
+    // view back to the bottom while someone is reading further up is
+    // rude. Instantly, because this runs once per streamed card, and
+    // smooth scrolls stack up into a fight when they arrive that fast.
     function scrollToLatest(element) {
-        element.scrollIntoView({ behavior: "smooth", block: "end" });
+        var clearance = (dockEl ? dockEl.offsetHeight : 0) + 16;
+        var limit = window.innerHeight - clearance;
+        var overshoot = element.getBoundingClientRect().bottom - limit;
+
+        if (overshoot > 0) window.scrollBy(0, overshoot);
     }
 
     function appendUserMessage(text) {
@@ -324,6 +341,7 @@
         wrap.appendChild(searchedNote);
         wrap.appendChild(results.element);
         messagesEl.appendChild(wrap);
+        scrollToLatest(wrap);
 
         var text = "";
 
@@ -656,7 +674,7 @@
 
         var badge = document.createElement("span");
         badge.className = "chat-result-badge " + (result.source === "new" ? "is-new" : "is-saved");
-        badge.textContent = result.source === "new" ? "not saved yet" : "saved";
+        badge.textContent = result.source === "new" ? "not saved" : "saved";
         heading.appendChild(badge);
 
         var meta = document.createElement("p");
@@ -744,18 +762,32 @@
         more.appendChild(note);
         more.appendChild(buildTagShelves());
 
+        // The button in the row above is a long way from here once the
+        // tag shelves are open -- you name a list, write a note, pick
+        // tags, and then have to go back up to the top to apply any of
+        // it. So the panel ends with the same action it needs.
+        var submitBelow = document.createElement("button");
+        submitBelow.type = "button";
+        submitBelow.className = "chat-add-submit is-block";
+        submitBelow.textContent = "Add to list";
+        more.appendChild(submitBelow);
+
         bar.appendChild(row);
         bar.appendChild(more);
 
-        submit.addEventListener("click", function () {
-            submitAdd({
-                bar: bar,
-                submit: submit,
-                selectedKeys: selectedKeys,
-                listId: select.value,
-                newListName: newList.value.trim(),
-                note: note.value.trim(),
-                onAdded: onAdded,
+        var buttons = [submit, submitBelow];
+
+        buttons.forEach(function (button) {
+            button.addEventListener("click", function () {
+                submitAdd({
+                    bar: bar,
+                    buttons: buttons,
+                    selectedKeys: selectedKeys,
+                    listId: select.value,
+                    newListName: newList.value.trim(),
+                    note: note.value.trim(),
+                    onAdded: onAdded,
+                });
             });
         });
 
@@ -789,8 +821,15 @@
 
     function submitAdd(options) {
         var bar = options.bar;
-        var submitButton = options.submit;
+        var buttons = options.buttons;
         var selectedKeys = options.selectedKeys;
+
+        function setButtons(disabled, label) {
+            buttons.forEach(function (button) {
+                button.disabled = disabled;
+                button.textContent = label;
+            });
+        }
 
         if (!options.listId && !options.newListName) {
             window.alert("Choose a list, or name a new one.");
@@ -816,8 +855,7 @@
             };
         });
 
-        submitButton.disabled = true;
-        submitButton.textContent = "Adding…";
+        setButtons(true, "Adding…");
 
         fetch(APP_PREFIX + "/api/chat/add/", {
             method: "POST",
@@ -855,8 +893,7 @@
                 console.warn("chat add errors:", body.errors);
             }
         }).catch(function (error) {
-            submitButton.disabled = false;
-            submitButton.textContent = "Add to list";
+            setButtons(false, "Add to list");
             window.alert(
                 (error && error.message) || "Could not add these places. Try again."
             );
@@ -893,10 +930,18 @@
         var card = checkbox.closest(".chat-result-card");
         if (!card || card.querySelector(".chat-result-badge.is-added")) return;
 
+        var heading = card.querySelector(".chat-result-body h4");
+
+        // "not saved" stops being true the moment it is saved, so the
+        // new badge replaces it rather than sitting next to it
+        // contradicting it.
+        var stale = heading.querySelector(".chat-result-badge.is-new");
+        if (stale) stale.remove();
+
         var mark = document.createElement("span");
         mark.className = "chat-result-badge is-added";
         mark.textContent = "added";
-        card.querySelector(".chat-result-body h4").appendChild(mark);
+        heading.appendChild(mark);
     }
 
     // Disables each key's checkbox and, for whichever ones didn't fail,

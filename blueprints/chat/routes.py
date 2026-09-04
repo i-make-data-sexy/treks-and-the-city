@@ -92,27 +92,71 @@ def index():
     return _render_chat(session=None, messages=[])
 
 
-@chat_bp.route("/chat/<int:session_id>/")
-def thread(session_id):
+@chat_bp.route("/chat/<token>/")
+def thread(token):
     """
     Reopens a saved conversation, ready to carry on.
 
+    Addressed by its random token rather than its row number -- see
+    chat_sessions.new_token for why.
+
     Args:
-        session_id (int): Which conversation to resume
+        token (str): The conversation's URL-facing id
 
     Returns:
         str: Rendered HTML, or a redirect to a fresh chat when the
             thread is gone
     """
     conn = get_db()
-    session = chat_sessions.get_session(conn, session_id)
+    session = chat_sessions.get_session_by_token(conn, token)
     if session is None:
         return redirect(url_for("chat.index"))
 
     return _render_chat(
         session=session,
-        messages=chat_sessions.messages_for_render(conn, session_id),
+        messages=chat_sessions.messages_for_render(conn, session["id"]),
     )
+
+
+@chat_bp.route("/chat/id/<int:session_id>/")
+def thread_by_id(session_id):
+    """
+    Sends a conversation's old numeric URL to its token one.
+
+    Threads were addressed by row number until 2026-09-04. Nothing links
+    here any more, but a browser history entry or an open tab might.
+
+    Args:
+        session_id (int): The row number from the old URL
+
+    Returns:
+        Response: A redirect to the thread, or to a fresh chat
+    """
+    session = chat_sessions.get_session(get_db(), session_id)
+    if session is None:
+        return redirect(url_for("chat.index"))
+
+    return redirect(url_for("chat.thread", token=session["token"]), code=301)
+
+
+@chat_bp.route("/chat/<token>/rename/", methods=["POST"])
+def rename(token):
+    """
+    Renames a conversation.
+
+    Args:
+        token (str): The conversation's URL-facing id
+
+    Returns:
+        Response: A redirect back to the thread
+    """
+    conn = get_db()
+    session = chat_sessions.get_session_by_token(conn, token)
+    if session is None:
+        return redirect(url_for("chat.index"))
+
+    chat_sessions.rename(conn, session["id"], request.form.get("title", ""))
+    return redirect(url_for("chat.thread", token=token))
 
 
 @chat_bp.route("/chat/history/")
@@ -341,16 +385,10 @@ def api_chat():
     scope = chat_sessions.normalize_scope(payload.get("scope"))
     location = geo.normalize(payload.get("location"))
 
-    # An unknown or missing session id starts a new thread rather than
+    # An unknown or missing token starts a new thread rather than
     # failing -- a conversation whose row was deleted mid-session should
     # cost the person their history, not their question.
-    session = None
-    try:
-        session_id = int(payload.get("session_id"))
-    except (TypeError, ValueError):
-        session_id = None
-    if session_id:
-        session = chat_sessions.get_session(conn, session_id)
+    session = chat_sessions.get_session_by_token(conn, payload.get("session_token"))
 
     if not config.get("ANTHROPIC_API_KEY"):
         return jsonify({"error": "No ANTHROPIC_API_KEY configured"}), 400
@@ -431,9 +469,9 @@ def api_chat():
             "data: "
             + json.dumps({
                 "type": "session",
-                "id": session_id,
+                "token": session["token"],
                 "title": session["title"],
-                "url": url_for("chat.thread", session_id=session_id),
+                "url": url_for("chat.thread", token=session["token"]),
             })
             + "\n\n"
         )
@@ -493,12 +531,12 @@ def api_add():
         return jsonify({"error": "No items to add"}), 400
 
     # Which conversation this add came from, so the History screen can
-    # show that a thread actually produced something. Optional, and a
-    # bad value is simply not credited rather than failing the add.
-    try:
-        from_session_id = int(payload.get("session_id"))
-    except (TypeError, ValueError):
-        from_session_id = None
+    # show that a thread actually produced something. Optional, and an
+    # unknown token is simply not credited rather than failing the add.
+    from_session = chat_sessions.get_session_by_token(
+        get_db(), payload.get("session_token")
+    )
+    from_session_id = from_session["id"] if from_session else None
 
     conn = get_db()
     config = current_app.config

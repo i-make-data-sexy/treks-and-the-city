@@ -219,6 +219,12 @@ CREATE INDEX IF NOT EXISTS idx_quick_saves_status ON quick_saves(status);
 -- that says a thread produced something rather than just answered.
 CREATE TABLE IF NOT EXISTS chat_sessions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    token        TEXT,                         -- the URL-facing id, random
+                                                -- rather than sequential: a
+                                                -- conversation's address
+                                                -- should not also say how
+                                                -- many came before it. See
+                                                -- services/chat_sessions.new_token
     title        TEXT NOT NULL,
     scope        TEXT NOT NULL DEFAULT 'new',  -- 'new', 'saved', or 'all'
     location     TEXT NOT NULL DEFAULT 'nyc',  -- see services/geo.py
@@ -495,6 +501,10 @@ def init_schema(conn):
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_lists_slug"
         " ON lists(slug) WHERE slug IS NOT NULL"
     )
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_sessions_token"
+        " ON chat_sessions(token) WHERE token IS NOT NULL"
+    )
     conn.commit()
 
     from services.slugs import backfill_slugs
@@ -502,6 +512,11 @@ def init_schema(conn):
 
     from services.list_slugs import backfill_list_slugs
     backfill_list_slugs(conn)
+
+    # Same shape as the two backfills above: the column arrived after the
+    # rows did, so anything written before it exists gets one now.
+    from services.chat_sessions import backfill_tokens
+    backfill_tokens(conn)
 
 
 # Columns added to a table after a database already exists. CREATE TABLE
@@ -511,6 +526,7 @@ def init_schema(conn):
 EXPECTED_COLUMNS = {
     "chat_sessions": {
         "location": "TEXT NOT NULL DEFAULT 'nyc'",
+        "token": "TEXT",
     },
     "lists": {
         "slug": "TEXT",

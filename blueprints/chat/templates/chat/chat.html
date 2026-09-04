@@ -10,6 +10,17 @@
 
 {% block heading_actions %}
 <div class="icon-actions">
+    {# The title is derived from the first question asked, which is a
+       good guess and sometimes only that. Same pencil-opens-a-hidden-
+       details pattern the tagging screen uses for a place's name (see
+       data-edit-toggle in app.js). #}
+    {% if chat_session %}
+    <button type="button" class="icon-btn icon-edit" data-edit-toggle="chat-title-editor"
+            aria-expanded="false" aria-label="Rename this conversation"
+            data-tip="Rename this conversation">
+        {% include "main/_pencil_icon.html" %}
+    </button>
+    {% endif %}
     <a class="icon-btn" href="{{ url_for('chat.index') }}"
        data-tip="Start a new conversation" aria-label="New conversation">
         {% include "chat/_new_icon.html" %}
@@ -41,7 +52,19 @@
 
 {% block content %}
 <main class="wrap chat-page"
-      data-chat-session="{{ chat_session.id if chat_session else '' }}">
+      data-chat-session="{{ chat_session.token if chat_session else '' }}">
+
+    {% if chat_session %}
+    <details class="rename-box chat-title-editor">
+        <summary>Rename</summary>
+        <form class="rename-form" method="post"
+              action="{{ url_for('chat.rename', token=chat_session.token) }}">
+            <input class="search-input" type="text" name="title"
+                   value="{{ chat_session.title }}" maxlength="120" autocomplete="off">
+            <button class="action primary" type="submit">Save name</button>
+        </form>
+    </details>
+    {% endif %}
 
     {# What to search, and where. Two plain selects rather than a row of
        chips: a third scope and four locations is more than a segmented

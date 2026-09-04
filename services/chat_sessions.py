@@ -22,10 +22,15 @@ Two windows matter here and they are not the same size:
 
 import json
 import re
+import secrets
 
 from services import geo
 
 MAX_TITLE_LENGTH = 48
+
+# How long the URL-facing id is, in bytes of randomness. Sixteen hex
+# characters, which is short enough to read out and far past guessing.
+TOKEN_BYTES = 8
 
 # How many prior turns ride along to the model on a follow-up question.
 # Matches the window blueprints/chat/routes.py already trimmed the
@@ -88,6 +93,47 @@ def normalize_scope(value):
 #   Writing
 # ========================================================================
 
+def new_token():
+    """
+    Makes a conversation's URL-facing id.
+
+    Random rather than the row's own number. A sequential /chat/7/ says
+    how many conversations came before it, and invites editing the
+    number to reach one you did not open -- which is only harmless here
+    because there is exactly one account. Random costs nothing and is
+    the right habit either way.
+
+    Returns:
+        str: 16 lowercase hex characters
+    """
+    return secrets.token_hex(TOKEN_BYTES)
+
+
+def backfill_tokens(conn):
+    """
+    Gives a token to any conversation saved before the column existed.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many rows were filled
+    """
+    rows = conn.execute(
+        "SELECT id FROM chat_sessions WHERE token IS NULL OR token = ''"
+    ).fetchall()
+
+    for row in rows:
+        conn.execute(
+            "UPDATE chat_sessions SET token = ? WHERE id = ?",
+            (new_token(), row["id"]),
+        )
+
+    if rows:
+        conn.commit()
+    return len(rows)
+
+
 def create_session(conn, first_message, scope, location=None):
     """
     Opens a new conversation, titled from its first question.
@@ -105,8 +151,9 @@ def create_session(conn, first_message, scope, location=None):
         int: The new session's id
     """
     cursor = conn.execute(
-        "INSERT INTO chat_sessions (title, scope, location) VALUES (?, ?, ?)",
-        (derive_title(first_message), normalize_scope(scope), geo.normalize(location)),
+        "INSERT INTO chat_sessions (token, title, scope, location) VALUES (?, ?, ?, ?)",
+        (new_token(), derive_title(first_message), normalize_scope(scope),
+         geo.normalize(location)),
     )
     conn.commit()
     return cursor.lastrowid
@@ -198,6 +245,61 @@ def bump_places_added(conn, session_id, count):
 # ========================================================================
 #   Reading
 # ========================================================================
+
+def get_session_by_token(conn, token):
+    """
+    Looks up one conversation by its URL-facing id.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        token (str): The token from the URL
+
+    Returns:
+        dict: The session row, or None when there is no such thread
+    """
+    if not token:
+        return None
+
+    row = conn.execute(
+        "SELECT * FROM chat_sessions WHERE token = ?", (token,)
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def rename(conn, session_id, title):
+    """
+    Renames a conversation.
+
+    A thread is titled from its first question, which is a good guess and
+    sometimes only that -- this is how a guess becomes the name you
+    actually want. A blank name falls back to the derived one rather than
+    leaving a row with no title at all.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        session_id (int): The conversation to rename
+        title (str): The new name
+
+    Returns:
+        str: The title actually stored
+    """
+    cleaned = re.sub(r"\s+", " ", (title or "").strip())[:MAX_TITLE_LENGTH * 3]
+
+    if not cleaned:
+        row = conn.execute(
+            "SELECT content FROM chat_messages WHERE session_id = ? AND role = 'user'"
+            " ORDER BY id LIMIT 1",
+            (session_id,),
+        ).fetchone()
+        cleaned = derive_title(row["content"] if row else "")
+
+    conn.execute(
+        "UPDATE chat_sessions SET title = ?, updated_at = datetime('now') WHERE id = ?",
+        (cleaned, session_id),
+    )
+    conn.commit()
+    return cleaned
+
 
 def get_session(conn, session_id):
     """

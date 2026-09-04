@@ -24,7 +24,7 @@
     <ul class="chat-session-list">
         {% for session in sessions %}
         <li>
-            <a class="chat-session-row" href="{{ url_for('chat.thread', session_id=session.id) }}">
+            <a class="chat-session-row" href="{{ url_for('chat.thread', token=session.token) }}">
                 <span class="chat-session-body">
                     <span class="chat-session-title">{{ session.title }}</span>
                     {% if session.snippet %}

@@ -2,7 +2,7 @@
 
 ## Push instructions
 If you are asked to create a new feature, push changes to local. 
-If you are only refactoring, redesigning, or otherwise modifying an existing feature, push to staging.
+If you are only refactoring, redesigning, or otherwise modifying an existing feature, push straight to staging.
 
 ## End every response with a TL;DR
 

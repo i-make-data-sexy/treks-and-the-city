@@ -45,10 +45,11 @@
 
     if (!messagesEl || !formEl || !inputEl) return;
 
-    // Which saved conversation this page is. Empty until the first
-    // question creates one, at which point the server tells us the id in
-    // its first event and the address bar is updated to match.
-    var sessionId = (pageEl && pageEl.dataset.chatSession) || "";
+    // Which saved conversation this page is -- its URL-facing token,
+    // never the row number. Empty until the first question creates one,
+    // at which point the server sends the token in its first event and
+    // the address bar is updated to match.
+    var sessionToken = (pageEl && pageEl.dataset.chatSession) || "";
 
     // Every rendered result card, keyed by a made-up id so an add bar can
     // look up what a checked box actually refers to.
@@ -192,10 +193,10 @@
     // or a back-button return lands on the conversation instead of a
     // blank one, without interrupting the answer still streaming in.
     function adoptSession(evt) {
-        if (!evt.id) return;
+        if (!evt.token) return;
 
-        sessionId = String(evt.id);
-        if (pageEl) pageEl.dataset.chatSession = sessionId;
+        sessionToken = evt.token;
+        if (pageEl) pageEl.dataset.chatSession = sessionToken;
 
         if (evt.url && window.history && window.history.replaceState) {
             window.history.replaceState({}, "", evt.url);
@@ -219,7 +220,7 @@
                 message: message,
                 scope: getScope(),
                 location: getLocation(),
-                session_id: sessionId || null,
+                session_token: sessionToken || null,
             }),
         }).then(function (response) {
             if (!response.ok) {
@@ -866,7 +867,7 @@
                 new_list_name: options.newListName || null,
                 note: options.note || null,
                 tags: tagSlugs,
-                session_id: sessionId || null,
+                session_token: sessionToken || null,
             }),
         }).then(function (response) {
             // A refused add still answers with JSON (400 "Pick a list

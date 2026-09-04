@@ -1049,7 +1049,7 @@ class ChatSessionTest(ChatTestBase):
             usage=usage,
         )
 
-    def _ask(self, message, scope="saved", session_id=None, summary="Found one taco spot."):
+    def _ask(self, message, scope="saved", token=None, summary="Found one taco spot."):
         """Posts one question with the Anthropic client stubbed out."""
         original = chatbot.anthropic.Anthropic
         chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(
@@ -1057,13 +1057,18 @@ class ChatSessionTest(ChatTestBase):
         )
         try:
             payload = {"message": message, "scope": scope}
-            if session_id:
-                payload["session_id"] = session_id
+            if token:
+                payload["session_token"] = token
             resp = self.client.post("/api/chat/", json=payload)
             body = resp.get_data(as_text=True)
         finally:
             chatbot.anthropic.Anthropic = original
         return resp, body
+
+    def _latest(self):
+        """The most recent saved conversation."""
+        with self.app.app_context():
+            return chat_sessions.recent_sessions(get_db())[0]
 
     def test_first_question_creates_a_thread_and_announces_it(self):
         self._login()
@@ -1095,8 +1100,7 @@ class ChatSessionTest(ChatTestBase):
         self._login()
         self._ask("birria tacos")
 
-        with self.app.app_context():
-            session_id = chat_sessions.recent_sessions(get_db())[0]["id"]
+        session = self._latest()
 
         seen = {}
         original = chatbot.run_chat_turn
@@ -1107,7 +1111,7 @@ class ChatSessionTest(ChatTestBase):
 
         chatbot.run_chat_turn = spy
         try:
-            self._ask("what about tortas", session_id=session_id)
+            self._ask("what about tortas", token=session["token"])
         finally:
             chatbot.run_chat_turn = original
 
@@ -1120,45 +1124,39 @@ class ChatSessionTest(ChatTestBase):
         self._login()
         self._ask("birria tacos")
 
-        with self.app.app_context():
-            session_id = chat_sessions.recent_sessions(get_db())[0]["id"]
-
-        self._ask("what about tortas", session_id=session_id)
+        session = self._latest()
+        self._ask("what about tortas", token=session["token"])
 
         with self.app.app_context():
             conn = get_db()
             self.assertEqual(len(chat_sessions.recent_sessions(conn)), 1)
-            self.assertEqual(len(chat_sessions.messages_for_render(conn, session_id)), 4)
+            self.assertEqual(len(chat_sessions.messages_for_render(conn, session["id"])), 4)
 
     def test_changing_scope_mid_thread_is_remembered(self):
         self._login()
         self._ask("birria tacos", scope="saved")
 
-        with self.app.app_context():
-            session_id = chat_sessions.recent_sessions(get_db())[0]["id"]
+        session = self._latest()
+        self._ask("anywhere new", scope="new", token=session["token"])
 
-        self._ask("anywhere new", scope="new", session_id=session_id)
-
-        with self.app.app_context():
-            session = chat_sessions.get_session(get_db(), session_id)
-        self.assertEqual(session["scope"], "new")
+        self.assertEqual(self._latest()["scope"], "new")
 
     def test_reopening_a_thread_renders_what_was_said(self):
         self._login()
         self._ask("birria tacos", summary="Birria-Landia is your spot.")
 
-        with self.app.app_context():
-            session_id = chat_sessions.recent_sessions(get_db())[0]["id"]
+        session = self._latest()
+        url = f"/chat/{session['token']}/"
 
-        html = self.client.get(f"/chat/{session_id}/").get_data(as_text=True)
-        self.assertEqual(self.client.get(f"/chat/{session_id}/").status_code, 200)
+        html = self.client.get(url).get_data(as_text=True)
+        self.assertEqual(self.client.get(url).status_code, 200)
         self.assertIn("Birria-Landia is your spot.", html)
         # The thread's own title takes the heading over the generic one
         self.assertIn("birria tacos", html)
 
     def test_a_thread_that_no_longer_exists_starts_a_fresh_one(self):
         self._login()
-        resp = self.client.get("/chat/99999/")
+        resp = self.client.get("/chat/deadbeefdeadbeef/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/chat/", resp.headers["Location"])
 
@@ -1194,19 +1192,16 @@ class ChatSessionTest(ChatTestBase):
         self._login()
         self._ask("birria tacos")
 
-        with self.app.app_context():
-            session_id = chat_sessions.recent_sessions(get_db())[0]["id"]
+        session = self._latest()
 
         resp = self.client.post("/api/chat/add/", json={
             "items": [{"source": "saved", "place_id": self.place_id}],
             "list_id": self.list_id,
-            "session_id": session_id,
+            "session_token": session["token"],
         })
         self.assertEqual(resp.status_code, 200)
 
-        with self.app.app_context():
-            session = chat_sessions.get_session(get_db(), session_id)
-        self.assertEqual(session["places_added"], 1)
+        self.assertEqual(self._latest()["places_added"], 1)
 
     def test_a_long_question_is_cut_to_a_readable_title(self):
         long_question = (
@@ -1218,6 +1213,99 @@ class ChatSessionTest(ChatTestBase):
         self.assertTrue(title.endswith("\u2026"))
         # Cut on a word boundary, never mid-word
         self.assertNotIn("afterno\u2026", title)
+
+    def test_a_thread_is_addressed_by_a_random_token_not_its_row_number(self):
+        self._login()
+        self._ask("birria tacos")
+
+        session = self._latest()
+        self.assertRegex(session["token"], r"^[0-9a-f]{16}$")
+        self.assertNotIn(str(session["id"]), session["token"])
+
+        html = self.client.get("/chat/history/").get_data(as_text=True)
+        self.assertIn(f"/chat/{session['token']}/", html)
+        self.assertNotIn(f'href="/chat/{session["id"]}/"', html)
+
+    def test_two_threads_get_different_tokens(self):
+        self._login()
+        self._ask("birria tacos")
+        self._ask("tortas")
+
+        with self.app.app_context():
+            tokens = [s["token"] for s in chat_sessions.recent_sessions(get_db())]
+        self.assertEqual(len(set(tokens)), 2)
+
+    def test_an_old_numeric_url_still_reaches_its_thread(self):
+        self._login()
+        self._ask("birria tacos")
+        session = self._latest()
+
+        resp = self.client.get(f"/chat/id/{session['id']}/")
+        self.assertEqual(resp.status_code, 301)
+        self.assertIn(session["token"], resp.headers["Location"])
+
+    def test_a_conversation_saved_before_tokens_existed_gets_one(self):
+        """
+        The column arrived after the rows could have, so init_schema
+        backfills it -- same as it does for place and list slugs.
+        """
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO chat_sessions (title, scope, location) VALUES (?, ?, ?)",
+                ("An older thread", "saved", "nyc"),
+            )
+            conn.commit()
+
+            filled = chat_sessions.backfill_tokens(conn)
+            self.assertEqual(filled, 1)
+
+            row = conn.execute(
+                "SELECT token FROM chat_sessions WHERE title = 'An older thread'"
+            ).fetchone()
+        self.assertRegex(row["token"], r"^[0-9a-f]{16}$")
+
+    def test_a_thread_can_be_renamed(self):
+        self._login()
+        self._ask("birria tacos")
+        session = self._latest()
+
+        resp = self.client.post(f"/chat/{session['token']}/rename/",
+                                data={"title": "  Taco   research  "})
+        self.assertEqual(resp.status_code, 302)
+
+        renamed = self._latest()
+        self.assertEqual(renamed["title"], "Taco research")
+        self.assertEqual(renamed["token"], session["token"])
+
+        html = self.client.get(f"/chat/{session['token']}/").get_data(as_text=True)
+        self.assertIn("Taco research", html)
+
+    def test_renaming_to_nothing_falls_back_to_the_question_asked(self):
+        """A row with no title at all would read as a broken thread."""
+        self._login()
+        self._ask("birria tacos")
+        session = self._latest()
+
+        self.client.post(f"/chat/{session['token']}/rename/", data={"title": "   "})
+        self.assertEqual(self._latest()["title"], "birria tacos")
+
+    def test_the_rename_control_only_appears_once_there_is_a_thread(self):
+        self._login()
+        fresh = self.client.get("/chat/").get_data(as_text=True)
+        self.assertNotIn("chat-title-editor", fresh)
+
+        self._ask("birria tacos")
+        opened = self.client.get(
+            f"/chat/{self._latest()['token']}/"
+        ).get_data(as_text=True)
+        self.assertIn("chat-title-editor", opened)
+
+    def test_the_answer_is_told_not_to_narrate_its_own_search(self):
+        with self.app.app_context():
+            prompt = chatbot.build_system_prompt(get_db(), "all", "nyc")
+        self.assertIn("never about your own search", prompt)
+        self.assertIn("what you discarded", prompt)
 
     def test_a_short_question_keeps_its_own_wording(self):
         self.assertEqual(chat_sessions.derive_title("any good tacos?"), "any good tacos?")
@@ -1635,7 +1723,7 @@ class LocationTest(ChatTestBase):
             session = chat_sessions.recent_sessions(get_db())[0]
         self.assertEqual(session["location"], "ny")
 
-        html = self.client.get(f"/chat/{session['id']}/").get_data(as_text=True)
+        html = self.client.get(f"/chat/{session['token']}/").get_data(as_text=True)
         self.assertIn('value="ny"\n                        selected', html)
 
     def test_an_unknown_location_falls_back_to_nyc(self):

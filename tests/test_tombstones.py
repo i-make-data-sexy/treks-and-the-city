@@ -155,6 +155,38 @@ class DeletionPropagatesTest(TombstoneTestBase):
         self.assertEqual(self.names(self.apps[1]), {"The Frick"})
 
 
+class DeleteCascadeTest(TombstoneTestBase):
+
+    def test_a_place_added_through_chat_can_be_deleted(self):
+        """
+        quick_saves points at a place with no ON DELETE CASCADE, so its
+        row has to be cleared by hand. Until it was, a place added
+        through Chat or Quick Add -- the only two that leave a
+        quick_saves row -- could not be removed at all: the delete died
+        on a foreign key.
+        """
+        place_id = self.add(self.apps[0], "Chat Find", "gp-chat-find")
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO quick_saves (maps_url, status, added_place_id)"
+                " VALUES ('https://maps.google.com/x', 'added', ?)",
+                (place_id,),
+            )
+            conn.commit()
+
+            resolver.delete_place(conn, place_id)
+
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) FROM places WHERE id = ?",
+                             (place_id,)).fetchone()[0], 0)
+            # ...and its now-pointless reminder went with it, rather than
+            # being left behind pointing at nothing
+            self.assertEqual(
+                conn.execute("SELECT COUNT(*) FROM quick_saves").fetchone()[0], 0)
+
+
 class TombstoneSafetyTest(TombstoneTestBase):
 
     def test_a_place_with_no_google_id_is_not_tombstoned(self):

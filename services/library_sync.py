@@ -163,6 +163,43 @@ def describe_plan(holdings, missing):
     return lines
 
 
+def tombstone_ids(bundle_path):
+    """
+    The deletions a bundle is carrying.
+
+    Args:
+        bundle_path (Path): The bundle file
+
+    Returns:
+        set: The Google place ids it records as deleted
+    """
+    data = json.loads(Path(bundle_path).read_text())
+    return {s["place_id"] for s in (data.get("deleted") or []) if s.get("place_id")}
+
+
+def plan_deletions(known):
+    """
+    Works out which deletions each environment has not heard about.
+
+    The missing-PLACES calculation cannot see these. A deletion means
+    another library holds something it should remove, and removing is
+    the one thing "what am I missing" never asks about -- so an
+    environment that is not missing a single place can still be a whole
+    deletion behind.
+
+    Args:
+        known (dict): {environment: set of tombstoned place ids}
+
+    Returns:
+        dict: {environment: set of deletions it has not seen}
+    """
+    everything = set()
+    for ids in known.values():
+        everything |= ids
+
+    return {env: everything - ids for env, ids in known.items()}
+
+
 def read_bundle(path):
     """
     Reads an exported bundle off disk.

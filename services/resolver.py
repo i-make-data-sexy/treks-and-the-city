@@ -1487,6 +1487,15 @@ def delete_place(conn, place_id, tombstone=True):
         if row:
             tombstones.record(conn, row["place_id"], row["name"])
 
+    # quick_saves is the one table pointing at a place WITHOUT an
+    # ON DELETE CASCADE, so its row has to go by hand or the delete
+    # fails outright on a foreign key -- which is what made a place
+    # added through Chat or Quick Add impossible to remove at all. The
+    # row is a reminder to save this place on Google Maps too, and a
+    # reminder about a place being removed for good has nothing left to
+    # remind anyone of.
+    conn.execute("DELETE FROM quick_saves WHERE added_place_id = ?", (place_id,))
+
     # Cascades take place_lists, place_tags, visits, and dishes with it
     conn.execute("DELETE FROM places WHERE id = ?", (place_id,))
     conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))

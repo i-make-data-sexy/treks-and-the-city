@@ -4394,8 +4394,15 @@ body { padding-bottom: 48px; }
     .brand-sub { display: none; }
 
     .topnav {
+        /* margin-left: auto is what pushes the row against the wordmark
+           at desktop width, inside a shared flex row with .brand. Once
+           .header-inner wraps, .topnav is the only thing on its own
+           row, so that margin no longer does anything -- justify-content
+           is what places Manage (and Chat, on the pages that show both)
+           against the right edge instead of the left. */
         margin-left: 0;
         width: 100%;
+        justify-content: flex-end;
         padding-bottom: var(--safe-bottom);
     }
 

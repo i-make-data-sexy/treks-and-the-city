@@ -4513,33 +4513,13 @@ body { padding-bottom: 48px; }
     padding: 6px;
 }
 
-/* No divider here on purpose -- a border spanning the full row read as
-   the exact same dead space as the button used to, just moved a few
-   pixels down instead of gone. A small bottom margin is enough to
-   separate the compact back button from the first link below it. */
-.manage-submenu-head { margin-bottom: 2px; }
-
-/* A bare chevron, not the group name -- repeating "Update metadata" as
-   a heading right on top of the trigger that already reads "Update
-   metadata" (visible right beside it whenever there's room) was pure
-   duplication. aria-label carries the name for anyone not reading it
-   visually. width/padding override the shared row rule below (it still
-   applies display/color/hover for free, being a .manage-submenu button)
-   since a bare icon wants a small square tap target, not a full row. */
-.manage-submenu-back {
-    /* The shared row rule below sets display: flex, which is a block-
-       level box -- width: auto on a block box in normal flow means
-       "fill the container", not "shrink to content" (that only kicks
-       in for inline-level/flex-item/absolutely-positioned boxes). So
-       width: auto alone left this spanning the full row (hover
-       background included) no matter what the width said. inline-flex
-       is what actually makes it size to its own content. */
-    display: inline-flex !important;
-    width: auto !important;
-    padding: 5px 7px !important;
-    color: var(--color-text-muted) !important;
-    font-size: 17px !important;
-}
+/* No back affordance in here on purpose. A chevron reserves a row of
+   its own no matter how small the button itself is, and that band of
+   empty space at the top was the whole complaint -- shrinking the
+   button never removed the row. The flyout now starts at its first
+   link, the same as .manage-panel does. Closing it: move the cursor
+   away (hover) or press Escape on desktop, tap the group again or tap
+   outside on touch. */
 
 /* The log out row is a <button> in a <form> (logging out is a POST, not
    navigation), not an <a> -- grouped into the same rule as the links

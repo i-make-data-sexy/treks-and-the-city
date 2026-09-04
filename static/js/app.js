@@ -4358,9 +4358,10 @@ function setupWheelZoom(map) {
 
     document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && menu.open) {
-            // One Escape backs out of an open submenu first, matching the
-            // back button; a second closes the whole menu, same as it
-            // always has -- rather than both collapsing in one keypress.
+            // One Escape backs out of an open submenu, a second closes
+            // the whole menu, same as it always has -- rather than both
+            // collapsing in one keypress. With no back affordance inside
+            // the flyout any more, this is the keyboard way back.
             if (openTrigger) {
                 closeSubmenu();
             } else {
@@ -4440,9 +4441,9 @@ function setupWheelZoom(map) {
     }
 
     // A pending close, set by the hover leave-delay below, has to be
-    // cancelled by any deliberate close (back button, outside click,
-    // Escape) too, or a leftover timer could hide a submenu a moment
-    // after something else already opened a different one.
+    // cancelled by any deliberate close (outside click, Escape, opening
+    // another group) too, or a leftover timer could hide a submenu a
+    // moment after something else already opened a different one.
     var closeTimer = null;
 
     function cancelPendingClose() {
@@ -4509,13 +4510,6 @@ function setupWheelZoom(map) {
             openSubmenu(trigger);
         });
     });
-
-    Array.prototype.forEach.call(
-        menu.querySelectorAll("[data-manage-submenu-back]"),
-        function (backButton) {
-            backButton.addEventListener("click", closeSubmenu);
-        }
-    );
 
     /* --------------------------------------------------------------
        Hover, for anything with a real pointer (canHover, above).

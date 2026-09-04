@@ -287,7 +287,7 @@
    screen itself, where the form right above it already does the job. #}
 {% if not session.get('logged_in') and request.endpoint != 'auth.login' %}
 <footer class="app-footer">
-    <a class="footer-login" href="{{ login_url() }}">Log in</a>
+    <a class="action primary footer-login" href="{{ login_url() }}">Log in</a>
 </footer>
 {% endif %}
 

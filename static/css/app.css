@@ -4692,10 +4692,10 @@ body { padding-bottom: 48px; }
    Footer
 
    Logged-out only (see base.html) -- the one way back into the login
-   screen once every gated nav entry point is hidden. Deliberately quiet:
-   a hairline rule and a muted link, so it reads as a utility at the
-   bottom of the page rather than a call to action competing with the
-   content above it.
+   screen once every gated nav entry point is hidden. The link reuses
+   .action.primary, the same navy button the login form's own submit
+   uses, so the footer reads as "the button that gets you to that form"
+   rather than a stray link competing with it once you're there.
    ======================================================================== */
 
 .app-footer {
@@ -4705,12 +4705,8 @@ body { padding-bottom: 48px; }
     text-align: center;
 }
 
-.footer-login {
-    display: inline-block;
-    padding: 8px 12px;
-    font-size: 14px;
-    color: var(--color-text-muted);
-}
-
-.footer-login:hover,
-.footer-login:focus-visible { color: var(--color-navy); }
+/* .action already sets the vertical margin a button needs stacked
+   in-flow with text above and below it -- redundant here, since
+   .app-footer's own padding is doing that job for a footer with
+   nothing else in it. */
+.footer-login { margin: 0; }

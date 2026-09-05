@@ -1204,6 +1204,16 @@ a.badge.is-on {
 
 .action:active { transform: scale(0.97); }
 
+/* The bulk-remove button (see .bulk-bar) is the first .action that
+   needs a real disabled state -- nothing selected yet, nothing to
+   confirm. Generic on .action rather than scoped, so any future
+   disabled button gets it for free. */
+.action:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
 .action.primary {
     background: var(--color-navy);
     border-color: var(--color-navy);
@@ -2491,6 +2501,45 @@ kbd {
     padding: 10px 0 14px;
     border-bottom: 1px solid var(--color-border);
     margin-bottom: 14px;
+}
+
+/* The No Pin screen's bulk-select bar (see no_pin.html and the
+   matching JS block in app.js). A sunken strip rather than the plain
+   .map-bar treatment so it reads as a toolbar sitting above the cards
+   it acts on, not as another count line. */
+.bulk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    background: var(--color-surface-sunken);
+    border-radius: var(--radius-sm);
+}
+
+.bulk-select-all {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.bulk-count {
+    font-size: 14px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Sits as the first child of .place-head, ahead of the h3 -- lines up
+   with the title's own first line rather than the card's full height. */
+.bulk-checkbox {
+    display: flex;
+    align-items: center;
+    padding-top: 2px;
 }
 
 /* Near me and Update's shared summary line, sitting right under the

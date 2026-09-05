@@ -8,11 +8,44 @@
 {% block content %}
 <main class="wrap" data-mapview>
 
+    {% if request.args.get('removed') %}
+    <p class="note added-note">Removed {{ request.args.get('removed')|int|commas }}
+       {{ 'place' if request.args.get('removed') == '1' else 'places' }} for
+       good. There is no undo.</p>
+    {% endif %}
+
     <div class="map-bar">
         <p class="map-counts">
             <span>{{ places|length|commas }}</span> with no pin
         </p>
     </div>
+
+    {% if places %}
+    {# The bulk-remove form itself has no cards inside it -- each card's
+       own single-remove form (below) can't nest inside another form, so
+       every checkbox instead points at this one by id via the HTML
+       "form" attribute. See static/js/app.js's No Pin bulk-select block
+       for how the count, Select all, and the confirm message stay in
+       sync with what's actually ticked. #}
+    <form id="no-pin-bulk-form" method="post"
+          action="{{ url_for('tagging.remove_selected') }}"
+          data-bulk-remove-form
+          data-confirm-ok-label="Remove">
+        <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
+    </form>
+
+    <div class="bulk-bar" data-bulk-remove>
+        <label class="bulk-select-all">
+            <input type="checkbox" data-bulk-select-all>
+            Select all
+        </label>
+        <span class="bulk-count" data-bulk-count>0 selected</span>
+        <button type="submit" form="no-pin-bulk-form" class="action is-danger"
+                data-bulk-submit disabled>
+            Remove selected
+        </button>
+    </div>
+    {% endif %}
 
     {% for place in places %}
     <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
@@ -20,6 +53,10 @@
              data-place-name="{{ place.name }}">
 
         <div class="place-head">
+            <label class="bulk-checkbox" aria-label="Select {{ place.name }}">
+                <input type="checkbox" name="place_id" value="{{ place.id }}"
+                       form="no-pin-bulk-form" data-bulk-checkbox>
+            </label>
             <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a>{% if place.original_name %}
                 <span class="was-called"
                       data-tip="You saved this as {{ place.original_name }}. It was renamed when you confirmed the match.">you saved it as {{ place.original_name }}</span>
@@ -52,6 +89,8 @@
         </div>
 
         <p class="why">{{ place.address|short_address or 'no confirmed location yet' }}</p>
+
+        {% include "main/_address_editor.html" %}
 
         {% include "main/_facet_badges.html" %}
     </article>

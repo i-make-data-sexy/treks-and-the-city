@@ -696,23 +696,8 @@ def render_map():
     # carries both.
     near_result = None
     if near:
-        # TEMP DEBUG (2026-09-05): diagnosing a report that Near me
-        # doesn't zoom in some private/incognito windows even once
-        # location is allowed. This prints the exact point the server
-        # received and what it found around it, so a look at the
-        # staging log (journalctl -u treks-and-the-city-staging) after
-        # reproducing it says whether the browser handed over a wildly
-        # inaccurate point (a known private-mode privacy behavior) or
-        # whether this end is the one at fault. Remove once confirmed.
-        candidate_count = len(places)
         near_result = mapview.near_me_matches(places, *near)
         places = near_result["places"]
-        print(
-            f"[near-me debug] near={near} matched={near_result['total']} "
-            f"of {candidate_count} candidates, "
-            f"user-agent={request.headers.get('User-Agent')}",
-            flush=True,
-        )
     elif viewport:
         near_result = mapview.viewport_matches(places, viewport)
         places = near_result["places"]

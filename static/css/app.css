@@ -2219,6 +2219,61 @@ kbd {
     .list-map { height: 460px; }
 }
 
+/* Cold-landing near-me spinner -- see the pending-near-me comment on
+   <main> in map.html for why this exists. Direct children only, so
+   the spinner box itself (the first child inside <main>, added
+   outside this rule) is never caught by its own selector. */
+.pending-near-me > *:not(.near-me-loading) {
+    display: none;
+}
+
+.near-me-loading {
+    display: none;
+}
+
+.pending-near-me .near-me-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    height: 380px;
+    margin: 16px 0 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    font-size: 14px;
+}
+
+@media (min-width: 700px) {
+    .pending-near-me .near-me-loading { height: 460px; }
+}
+
+/* Same gold ring as .chat-spinner (chat.css) -- waiting is the app's
+   own voice everywhere else it shows up, so this borrows that exact
+   visual language rather than inventing a second spinner style. Its
+   own keyframe and class rather than reaching into chat.css directly:
+   each file here owns its own concern. */
+.near-me-loading-spinner {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 3px solid var(--color-gold-tint-20);
+    border-top-color: var(--color-gold);
+    animation: near-me-spin .7s linear infinite;
+}
+
+@keyframes near-me-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .near-me-loading-spinner {
+        animation: none;
+    }
+}
+
 /* The detail page's single-pin map, under the chips. Shorter than the
    collection map since it answers one question (where is this?), not
    dozens. */

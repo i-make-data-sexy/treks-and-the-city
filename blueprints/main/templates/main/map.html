@@ -442,12 +442,37 @@
    Update's own exact camera when that's why results are empty,
    mapview.DEFAULT_MAP_VIEW otherwise. #}
 {% set show_map = True %}
-<main class="wrap" data-mapview data-chip-mode="filter"
+{# A cold "/" landing (no query string at all -- the exact "if not
+   request.args" render_map() itself checks) is also the one case
+   app.js starts Near me on automatically (see the "Near me" section
+   there), which is its own JS-built navigation that replaces this
+   whole page a moment later with the near-me view -- two page loads
+   back to back. Left alone, this first one still paints below (every
+   pin, wide fitBounds) before the second lands, which read as the map
+   flashing then snapping into the near-me view. pending-near-me hides
+   everything in <main> behind the spinner further down instead (see
+   the rule in app.css), so the all-pins view never paints at all;
+   app.js strips the class the moment geolocation is denied,
+   unsupported, or times out, since there's nothing left to switch to
+   by then and the page already rendered underneath is the right one
+   to show. #}
+{% set cold_landing = not request.args %}
+<main class="wrap{{ ' pending-near-me' if cold_landing else '' }}" data-mapview data-chip-mode="filter"
       data-search-terms="{{ search_terms | join('|') }}"
       data-mark-case="{{ '1' if match_case else '' }}"
       data-mark-word="{{ '1' if whole_word else '' }}"
       data-mark-regex="{{ '1' if use_regex else '' }}"
       data-results-empty="{{ '1' if not places else '' }}">
+
+    {# Only pending-near-me's own CSS ever shows this. Rendered on
+       every load, cold landing or not, rather than gated behind
+       {% if cold_landing %} -- one static element is simpler than a
+       second branch to keep in sync with the class above, and it's a
+       no-op wherever pending-near-me isn't set. #}
+    <div class="near-me-loading" role="status" aria-live="polite">
+        <span class="near-me-loading-spinner" aria-hidden="true"></span>
+        <p>Finding places near you&hellip;</p>
+    </div>
 
     {% if show_map %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>

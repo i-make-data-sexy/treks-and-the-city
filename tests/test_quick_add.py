@@ -533,5 +533,154 @@ class ResolveMapsUrlTest(unittest.TestCase):
         self.assertIsNone(resolved_url)
 
 
+class LocationHintTest(unittest.TestCase):
+    """
+    Unit tests for the free, coordinate-only location hint Quick Add
+    shows in place of a real address (2026-09-05) -- see
+    quick_saves.location_hint() and pending_location().
+    """
+
+    def test_no_coordinate_returns_none(self):
+        self.assertIsNone(quick_saves.location_hint(None, None))
+
+    def test_a_manhattan_coordinate_reads_as_roughly_manhattan(self):
+        # The Empire State Building
+        hint = quick_saves.location_hint(40.7484, -73.9857)
+        self.assertTrue(hint["roughly_manhattan"])
+
+    def test_a_far_away_coordinate_reads_as_not_manhattan(self):
+        # Los Angeles
+        hint = quick_saves.location_hint(34.0522, -118.2437)
+        self.assertFalse(hint["roughly_manhattan"])
+
+    def test_pending_location_reads_coordinates_from_a_direct_link_with_no_network_call(self):
+        lat, lng = quick_saves.pending_location(
+            "https://www.google.com/maps/place/Test+Place/@40.7484,-73.9857,17z"
+        )
+        self.assertEqual(lat, 40.7484)
+        self.assertEqual(lng, -73.9857)
+
+    def test_pending_location_with_no_coordinate_in_the_link_returns_none(self):
+        lat, lng = quick_saves.pending_location(
+            "https://www.google.com/maps/search/?api=1&query=Some+Place"
+        )
+        self.assertIsNone(lat)
+        self.assertIsNone(lng)
+
+    def test_pending_location_with_an_empty_url_returns_none(self):
+        lat, lng = quick_saves.pending_location("")
+        self.assertIsNone(lat)
+        self.assertIsNone(lng)
+
+
+class QuickAddLocationDisplayTest(QuickAddTestBase):
+    """
+    Confirms the Quick Add screen itself shows the right thing per row --
+    a real address when one already exists, the free rough hint when it
+    doesn't, and nothing when neither is known yet.
+    """
+
+    def test_a_waiting_row_with_embedded_coordinates_shows_the_rough_hint(self):
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(),
+                "https://www.google.com/maps/place/Test+Spot/@40.7484,-73.9857,17z",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("Roughly Manhattan", html)
+
+    def test_a_waiting_row_far_from_manhattan_shows_the_outside_hint(self):
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(),
+                "https://www.google.com/maps/place/LA+Spot/@34.0522,-118.2437,17z",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("Roughly outside Manhattan", html)
+
+    def test_a_waiting_row_with_no_coordinate_shows_no_hint_at_all(self):
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(),
+                "https://www.google.com/maps/search/?api=1&query=Some+Place",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertNotIn("Roughly Manhattan", html)
+        self.assertNotIn("Roughly outside Manhattan", html)
+
+    def test_a_resave_row_with_a_real_address_shows_it_instead_of_the_hint(self):
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, address, lat, lng) "
+                "VALUES ('Real Address Place', 'real-address-place', 'gplace-addr',"
+                " '123 Main St, New York, NY', 40.75, -73.98)"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'real-address-place'"
+            ).fetchone()["id"]
+            conn.commit()
+            quick_saves.log_already_added(
+                conn,
+                "https://www.google.com/maps/search/?api=1&query=Real+Address+Place",
+                place_id, "Real Address Place",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("123 Main St, New York, NY", html)
+        self.assertNotIn("Roughly Manhattan", html)
+
+    def test_a_resave_row_with_no_address_yet_falls_back_to_the_hint(self):
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, lat, lng) "
+                "VALUES ('Not Yet Enriched', 'not-yet-enriched', 'gplace-noaddr',"
+                " 40.7484, -73.9857)"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'not-yet-enriched'"
+            ).fetchone()["id"]
+            conn.commit()
+            quick_saves.log_already_added(
+                conn,
+                "https://www.google.com/maps/search/?api=1&query=Not+Yet+Enriched",
+                place_id, "Not Yet Enriched",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("Roughly Manhattan", html)
+
+    def test_a_resave_row_with_neither_address_nor_coordinate_shows_nothing(self):
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id) "
+                "VALUES ('Totally Unresolved', 'totally-unresolved', 'gplace-none')"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'totally-unresolved'"
+            ).fetchone()["id"]
+            conn.commit()
+            quick_saves.log_already_added(
+                conn,
+                "https://www.google.com/maps/search/?api=1&query=Totally+Unresolved",
+                place_id, "Totally Unresolved",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertNotIn("Roughly Manhattan", html)
+        self.assertNotIn("Roughly outside Manhattan", html)
+
+
 if __name__ == "__main__":
     unittest.main()

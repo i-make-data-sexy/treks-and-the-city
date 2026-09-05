@@ -4,21 +4,39 @@
 If you are asked to create a new feature, push changes to local. 
 If you are only refactoring, redesigning, or otherwise modifying an existing feature, push straight to staging.
 
+## The database: staging and production share ONE file
+
+As of 2026-09-05, staging and production point at the SAME database
+(`~/apps/shared/treks-and-the-city/places.db` on the server, set via
+`DATABASE_PATH` in each app's `.env` -- same pattern `CHAT_DB_PATH`
+already used). There is nothing to sync between those two anymore;
+they cannot drift apart because they are the same file. **This means a
+schema change or a data operation tried on staging reaches production
+data immediately** -- staging is no longer a safe sandbox for that the
+way it originally was. Be as careful with staging's database as with
+production's.
+
+Local (the laptop) is still a genuinely separate machine with its own
+`places.db`, and still needs `scripts/sync_library.py` to reconcile
+with the server. See `services/library_sync.py`'s module docstring for
+the full history and reasoning, including why the sync script still
+lists staging and production as separate entries even though they now
+resolve to one file.
+
 ## Deploying: always use scripts/deploy.py — no exceptions, no discretion
 
-Local, staging, and production each keep their own `places.db` --
-real saving can happen from any of them, so they only stay in
-agreement when `scripts/sync_library.py` runs. `scripts/deploy.py`
-already runs that sync automatically as its last step (`python3
-scripts/deploy.py staging|production|both [--branch X]`; production
-only ever deploys `main`).
+`scripts/deploy.py staging|production|both [--branch X]` pulls the
+branch, restarts the service, smoke-tests it, and runs the library
+sync (local <-> the shared server database) as its last step --
+production only ever deploys `main`.
 
 **This is not optional and there is no case where skipping it is your
 call to make.** Deploying by hand -- `ssh` + `git checkout/pull` +
-`sudo systemctl restart` -- skips the sync step and lets the three
-libraries drift apart, which already happened once (staging fell 37
-places behind). Every deploy, staging or production, for any reason,
-goes through `scripts/deploy.py`. Never construct the SSH/git/restart
+`sudo systemctl restart` -- skips the sync step and lets local drift
+from the server, which already happened once (staging fell 37 places
+behind, back when staging still had its own separate database). Every
+deploy, staging or production, for any reason, goes through
+`scripts/deploy.py`. Never construct the SSH/git/restart
 steps yourself, even for a "quick" change. The only way the sync is
 skipped is `--no-sync`, and that requires Annie to say so explicitly
 for that one deploy -- it is never a default you choose.

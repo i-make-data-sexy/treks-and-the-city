@@ -231,7 +231,10 @@ def main():
               f" {applied['removed']} places removed,"
               f" {applied['outranked']} undone by a later re-save")
     elif stones:
-        unseen = [s for s in stones if not tombstones.is_deleted(conn, s["place_id"])]
+        unseen = [
+            s for s in stones
+            if not tombstones.is_deleted(conn, s.get("place_id"), s.get("cid"))
+        ]
         print(f"  {len(unseen)} deletions this library has not seen yet")
 
     report = plan(conn, places)

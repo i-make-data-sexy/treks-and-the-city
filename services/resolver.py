@@ -1466,7 +1466,11 @@ def delete_place(conn, place_id, tombstone=True):
     It also leaves a tombstone (services/tombstones.py), so the removal
     reaches the other environments on the next sync. Without one the
     sync is a union and only ever adds, and the place would come back
-    from whichever library had not heard about the deletion.
+    from whichever library had not heard about the deletion. The cid is
+    passed along too, since that is what lets a place with no Google
+    place id -- including anything Reject has un-mapped, which clears
+    place_id on purpose -- still be tombstoned rather than silently
+    reappearing on the next sync.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1482,10 +1486,10 @@ def delete_place(conn, place_id, tombstone=True):
         from services import tombstones
 
         row = conn.execute(
-            "SELECT place_id, name FROM places WHERE id = ?", (place_id,)
+            "SELECT place_id, cid, name FROM places WHERE id = ?", (place_id,)
         ).fetchone()
         if row:
-            tombstones.record(conn, row["place_id"], row["name"])
+            tombstones.record(conn, row["place_id"], cid=row["cid"], name=row["name"])
 
     # quick_saves is the one table pointing at a place WITHOUT an
     # ON DELETE CASCADE, so its row has to go by hand or the delete

@@ -263,13 +263,27 @@ CREATE INDEX IF NOT EXISTS idx_chat_messages_session
 -- from the outside "deleted here" and "never arrived here" look exactly
 -- the same.
 --
--- Keyed by the Google place id rather than the row id, because that is
--- the only identity meaning the same thing in every library. A place
--- carrying no Google id cannot be tombstoned across environments at all
--- -- it would have to be matched by name, and deleting the wrong place
--- is far worse than failing to propagate one deletion.
+-- Keyed by the Google place id first, because that is the one identity
+-- meaning the same thing in every library. A place that never resolved
+-- to one -- including anything Reject has un-mapped, since that clears
+-- place_id on purpose -- still carries the legacy cid from its original
+-- Google Maps URL (see importers.parse_maps_url), which is just as
+-- reliably one specific place, so cid is the fallback identity rather
+-- than falling through to name (deleting the wrong branch of a chain
+-- that shares a name is worse than failing to propagate one deletion --
+-- see tombstones.py's own docstring). A place with NEITHER still can't
+-- be tombstoned at all, and that gap is accepted rather than guessed at.
 CREATE TABLE IF NOT EXISTS deleted_places (
-    place_id    TEXT PRIMARY KEY,   -- the Google place id
+    place_id    TEXT PRIMARY KEY,   -- the Google place id, when it had one
+    cid         TEXT,               -- the legacy cid, used only when
+                                     -- place_id is NULL -- see tombstones.py.
+                                     -- Checked and written by hand (a plain
+                                     -- SELECT before INSERT/UPDATE) rather
+                                     -- than a unique constraint + upsert, so
+                                     -- an existing database picks this up
+                                     -- through the ordinary ALTER TABLE
+                                     -- migration below with nothing extra
+                                     -- to create in the right order first.
     name        TEXT,               -- what it was called, for the log
     deleted_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -604,6 +618,9 @@ EXPECTED_COLUMNS = {
     },
     "place_tags": {
         "source": "TEXT NOT NULL DEFAULT 'manual'",
+    },
+    "deleted_places": {
+        "cid": "TEXT",
     },
 }
 

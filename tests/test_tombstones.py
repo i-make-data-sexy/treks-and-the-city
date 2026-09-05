@@ -47,7 +47,7 @@ class TombstoneTestBase(unittest.TestCase):
             if os.path.exists(path):
                 os.remove(path)
 
-    def add(self, app, name, google_id, created_at=None):
+    def add(self, app, name, google_id, created_at=None, cid=None):
         """Saves a place on a list, the way an import would."""
         with app.app_context():
             conn = get_db()
@@ -57,10 +57,10 @@ class TombstoneTestBase(unittest.TestCase):
             list_id = conn.execute(
                 "SELECT id FROM lists WHERE slug = 'shared'").fetchone()["id"]
             cursor = conn.execute(
-                "INSERT INTO places (name, slug, place_id, review_status, match_score,"
-                "                    created_at)"
-                " VALUES (?, ?, ?, 'accepted', 1.0, COALESCE(?, datetime('now')))",
-                (name, name.lower().replace(" ", "-"), google_id, created_at),
+                "INSERT INTO places (name, slug, place_id, cid, review_status,"
+                "                    match_score, created_at)"
+                " VALUES (?, ?, ?, ?, 'accepted', 1.0, COALESCE(?, datetime('now')))",
+                (name, name.lower().replace(" ", "-"), google_id, cid, created_at),
             )
             conn.execute("INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
                          (cursor.lastrowid, list_id))
@@ -237,13 +237,111 @@ class DeleteCascadeTest(TombstoneTestBase):
                 conn.execute("SELECT COUNT(*) FROM quick_saves").fetchone()[0], 0)
 
 
+class CidFallbackTest(TombstoneTestBase):
+    """
+    2026-09-05: a place with no Google place id -- including anything
+    Reject had un-mapped, which clears place_id on purpose -- could
+    never be tombstoned at all, so deleting it never stuck across a
+    sync. These are the same shapes DeletionPropagatesTest already
+    proves for a place_id, run again for a place that only ever carried
+    the legacy cid instead.
+    """
+
+    def test_a_deletion_with_no_place_id_but_a_cid_still_propagates(self):
+        self.add(self.apps[0], "Rejected Match", None, cid="legacy-1")
+        self.sync(0, 1)
+        self.assertIn("Rejected Match", self.names(self.apps[1]))
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
+            resolver.delete_place(conn, row["id"])
+            # The whole point: a place_id-less place still gets a tombstone
+            self.assertEqual(len(tombstones.all_tombstones(conn)), 1)
+
+        self.sync(0, 1)
+        self.assertNotIn("Rejected Match", self.names(self.apps[1]))
+
+    def test_a_cid_only_place_does_not_come_back_from_the_library_that_still_has_it(self):
+        """
+        The same case DeletionPropagatesTest's own version of this test
+        turns on, just with no place_id to key the tombstone on.
+        """
+        self.add(self.apps[0], "Rejected Match", None, cid="legacy-1")
+        self.sync(0, 1)
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        self.sync(0, 1)          # the deletion goes out
+        self.sync(1, 0)          # and B does not hand it back
+
+        self.assertNotIn("Rejected Match", self.names(self.apps[0]))
+        self.assertNotIn("Rejected Match", self.names(self.apps[1]))
+
+    def test_a_place_saved_again_after_a_cid_only_deletion_wins(self):
+        self.add(self.apps[0], "Rejected Match", None, cid="legacy-1",
+                  created_at="2020-01-01 00:00:00")
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        # Saved again in the other library, after the deletion
+        self.add(self.apps[1], "Rejected Match", None, cid="legacy-1",
+                  created_at="2099-01-01 00:00:00")
+
+        self.sync(0, 1)
+        self.assertIn("Rejected Match", self.names(self.apps[1]))
+
+        with self.apps[1].app_context():
+            self.assertFalse(tombstones.is_deleted(get_db(), None, "legacy-1"))
+
+    def test_a_library_drops_a_cid_tombstone_it_has_overruled_itself(self):
+        self.add(self.apps[0], "Rejected Match", None, cid="legacy-1",
+                  created_at="2020-01-01 00:00:00")
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        self.add(self.apps[0], "Rejected Match", None, cid="legacy-1",
+                  created_at="2099-01-01 00:00:00")
+
+        self.sync(0, 1)          # exporting reconciles first
+        with self.apps[0].app_context():
+            self.assertFalse(tombstones.is_deleted(get_db(), None, "legacy-1"))
+        with self.apps[1].app_context():
+            self.assertFalse(tombstones.is_deleted(get_db(), None, "legacy-1"))
+        self.assertIn("Rejected Match", self.names(self.apps[1]))
+
+    def test_a_place_id_deletion_still_works_unchanged(self):
+        # Regression guard: the place_id path is untouched by the cid
+        # fallback being added alongside it.
+        self.add(self.apps[0], "The Met", "gp-met")
+        self.sync(0, 1)
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        self.sync(0, 1)
+        self.assertNotIn("The Met", self.names(self.apps[1]))
+
+
 class TombstoneSafetyTest(TombstoneTestBase):
 
     def test_a_place_with_no_google_id_is_not_tombstoned(self):
         """
         It could only be matched by name in another library, and six
         branches of one shop share a name -- deleting the wrong place is
-        far worse than failing to carry one deletion.
+        far worse than failing to carry one deletion. Still true when
+        NEITHER a place id nor a cid exists -- the cid fallback added
+        alongside this only covers the case where one of the two is
+        present.
         """
         place_id = self.add(self.apps[0], "Nameless Spot", None)
 

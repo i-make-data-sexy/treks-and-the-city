@@ -2220,11 +2220,33 @@ kbd {
 }
 
 /* Cold-landing near-me spinner -- see the pending-near-me comment on
-   <main> in map.html for why this exists. Direct children only, so
-   the spinner box itself (the first child inside <main>, added
-   outside this rule) is never caught by its own selector. */
-.pending-near-me > *:not(.near-me-loading) {
+   <main>, and the wrap comment on #list-map's own wrapper, in
+   map.html. Everything else in <main> collapses to nothing
+   (display:none); .near-me-map-wrap is the one exception, since
+   #list-map inside it needs to stay a real (just invisible) box --
+   see the visibility rule further down for why display:none would
+   break Leaflet instead.
+
+   The wrapper also takes over #list-map's own top margin (zeroed out
+   below) so the spinner, absolutely positioned to fill the wrapper,
+   lines up with #list-map's real box exactly -- no hardcoded height
+   here to drift from .list-map's own, which [data-mapview] .list-map
+   further down already overrides for this exact screen. */
+.near-me-map-wrap {
+    position: relative;
+    margin: 22px 0 0;
+}
+
+.near-me-map-wrap #list-map {
+    margin-top: 0;
+}
+
+.pending-near-me > *:not(.near-me-map-wrap) {
     display: none;
+}
+
+.pending-near-me .near-me-map-wrap #list-map {
+    visibility: hidden;
 }
 
 .near-me-loading {
@@ -2237,17 +2259,13 @@ kbd {
     align-items: center;
     justify-content: center;
     gap: 12px;
-    height: 380px;
-    margin: 16px 0 0;
+    position: absolute;
+    inset: 0;
     border: 1px solid var(--color-border);
     border-radius: var(--radius) var(--radius) 0 0;
     background: var(--color-surface-sunken);
     color: var(--color-text-muted);
     font-size: 14px;
-}
-
-@media (min-width: 700px) {
-    .pending-near-me .near-me-loading { height: 460px; }
 }
 
 /* Same gold ring as .chat-spinner (chat.css) -- waiting is the app's

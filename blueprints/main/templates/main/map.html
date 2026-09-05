@@ -464,16 +464,6 @@
       data-mark-regex="{{ '1' if use_regex else '' }}"
       data-results-empty="{{ '1' if not places else '' }}">
 
-    {# Only pending-near-me's own CSS ever shows this. Rendered on
-       every load, cold landing or not, rather than gated behind
-       {% if cold_landing %} -- one static element is simpler than a
-       second branch to keep in sync with the class above, and it's a
-       no-op wherever pending-near-me isn't set. #}
-    <div class="near-me-loading" role="status" aria-live="polite">
-        <span class="near-me-loading-spinner" aria-hidden="true"></span>
-        <p>Finding places near you&hellip;</p>
-    </div>
-
     {% if show_map %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
     {# Only present while "near me" is on -- see the "You are here"
@@ -494,7 +484,25 @@
        render_map(). Null only when there's a trusted place to
        fitBounds() to instead. #}
     <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
-    <div id="list-map" class="list-map"></div>
+
+    {# Wraps #list-map so the cold-landing spinner (only pending-near-me's
+       own CSS ever shows it -- rendered on every load, cold landing or
+       not, so there's no second branch to keep in sync with the class
+       above) can sit exactly on top of it. app.js's map-init section
+       creates the Leaflet map here the moment this script runs, before
+       Near me has any answer at all, so #list-map itself only ever goes
+       invisible (not display:none) while pending -- Leaflet reads the
+       container's real box size at that exact moment, and a zero-size
+       container leaves fitBounds() with a broken, tiny-zoomed map that
+       nothing here ever corrects afterward once revealed. See the CSS
+       for the rest. #}
+    <div class="near-me-map-wrap">
+        <div class="near-me-loading" role="status" aria-live="polite">
+            <span class="near-me-loading-spinner" aria-hidden="true"></span>
+            <p>Finding places near you&hellip;</p>
+        </div>
+        <div id="list-map" class="list-map"></div>
+    </div>
     {% endif %}
 
     {# Everything actively shown, pinned or not, minus whatever's greyed

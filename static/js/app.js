@@ -128,6 +128,16 @@
         }
     }
 
+    // How long the cold-landing spinner is allowed to sit there before
+    // revealDefaultView() runs regardless. A cap on the WAIT, not on
+    // the search: a pass below may well still be running, and a fix
+    // that lands after this still navigates to the near-me view. Past
+    // this point a spinner reads as hung, and the likeliest reason to
+    // still be waiting is an unanswered permission prompt -- where
+    // nothing is actually wrong, and no geolocation timeout is running
+    // either, since that clock only starts once the prompt is answered.
+    var SPINNER_LIMIT_MS = 9000;
+
     /**
      * The hidden `near` field, recreated if the chip well removed it.
      *
@@ -149,12 +159,198 @@
         return input;
     }
 
+    // What we ask the browser for, in the order we ask it.
+    //
+    // The COARSE pass goes first, deliberately. Near me searches
+    // outward from a 0.75-mile radius, widening until something is
+    // inside it (see near_me_matches() in services/mapview.py), so a
+    // fix a few hundred metres off, or a few minutes stale, answers
+    // "what is near me" exactly as well as a perfect one -- and a
+    // high-accuracy request is precisely what makes a desktop slow and
+    // failure-prone at this. Chrome prints the failure in the console
+    // as "CoreLocation framework reported a kCLErrorLocationUnknown
+    // failure" and hands the page a bare POSITION_UNAVAILABLE; Safari
+    // on the same Mac instead sits and thinks for a very long time
+    // before coming back with nothing (Annie, 2026-09-05, both in an
+    // ordinary window). Asking for the cheapest answer that settles
+    // the question is what avoids both. The generous maximumAge is
+    // part of the same idea: a fix the browser is already holding
+    // beats any fresh acquisition, however it would have been made.
+    //
+    // The precise pass is kept as a SECOND attempt rather than dropped,
+    // since a device whose coarse provider has nothing to offer can
+    // still answer through the precise one. It can afford to be patient
+    // where the old single attempt could not: by the time it runs the
+    // map is on screen regardless (see SPINNER_LIMIT_MS above), so its
+    // timeout no longer decides how long anyone stares at a spinner.
+    var FIRST_TRY = {enableHighAccuracy: false, timeout: 10000, maximumAge: 600000};
+    var SECOND_TRY = {enableHighAccuracy: true, timeout: 20000, maximumAge: 0};
+
+    // Apple documents kCLErrorLocationUnknown as a temporary
+    // cannot-answer-yet rather than an answer, so the second pass waits
+    // a beat instead of asking again in the same breath. Safari is
+    // unhappy with back-to-back geolocation calls besides.
+    var RETRY_PAUSE_MS = 400;
+
+    // How long the third phase (see lingerForLateFix() below) keeps an
+    // ear open after both direct asks have failed. Long enough for Core
+    // Location to shake off the transient sulk that produced the
+    // failures, short enough that a late fix still reads as the page
+    // finishing what it started rather than yanking someone away from
+    // a map they have settled into reading.
+    var LINGER_MS = 25000;
+
+    // GeolocationPositionError.PERMISSION_DENIED, the one failure not
+    // worth a second pass: the browser is not struggling to answer
+    // there, it has been told not to.
+    var PERMISSION_DENIED = 1;
+
+    /**
+     * Turns a fix into the Near me filter, then reloads through it.
+     *
+     * Shared by both passes, so which one actually came back with the
+     * coordinates makes no difference from here on.
+     *
+     * Args:
+     *     position (GeolocationPosition): The browser's answer
+     */
+    function useLocation(position) {
+        var field = nearField();
+
+        field.value = position.coords.latitude.toFixed(6)
+            + "," + position.coords.longitude.toFixed(6);
+        field.setAttribute("data-chip-label", "near me");
+        field.setAttribute("data-chip-kind", "other");
+
+        // Near me and Update anchor the same closest-page view to two
+        // different points -- drop Update's viewport field (and its
+        // view companion, the exact camera -- see the "Search this
+        // area" section further down for where that's written) so the
+        // two can't both be on at once.
+        var viewportField = form.querySelector('input[name="viewport"]');
+        if (viewportField) {
+            viewportField.parentNode.removeChild(viewportField);
+        }
+        var viewField = form.querySelector('input[name="view"]');
+        if (viewField) {
+            viewField.parentNode.removeChild(viewField);
+        }
+
+        button.disabled = false;
+        button.classList.remove("is-locating");
+        button.classList.add("is-active");
+
+        // Sets .value directly rather than through user input, so
+        // nothing fires a native change event on its own -- this is
+        // what tells the chip well (see Live filter chips) to redraw
+        // right away instead of waiting for the reload the line below
+        // queues up.
+        field.dispatchEvent(new Event("change", {bubbles: true}));
+        form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
+    }
+
+    /**
+     * Gives up on locating, once every pass has come back empty.
+     *
+     * Args:
+     *     silent (bool): Suppresses the alert -- see requestNearMe()
+     */
+    function giveUp(silent) {
+        // Denied, unavailable, or timed out -- nothing to sort by, so
+        // say so rather than leaving the button spinning
+        button.disabled = false;
+        button.classList.remove("is-locating");
+        revealDefaultView();
+        if (!silent) {
+            window.alert(
+                "Couldn't get your location. Check that this site "
+                + "has permission to see it and try again."
+            );
+        }
+    }
+
+    // The linger phase's watch handle and its shut-off timer, or null
+    // when no ear is open. Module-level so a fresh attempt (another tap
+    // on Near me) or turning Near me off can cancel a leftover watch
+    // instead of racing it.
+    var lingerWatchId = null;
+    var lingerTimer = null;
+
+    /**
+     * Closes the lingering ear, if one is open.
+     *
+     * Safe to call at any time -- it is a no-op when nothing lingers,
+     * which is what lets requestNearMe() and clearNearMe() both call it
+     * unconditionally.
+     */
+    function stopLingering() {
+        if (lingerTimer !== null) {
+            window.clearTimeout(lingerTimer);
+            lingerTimer = null;
+        }
+        if (lingerWatchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(lingerWatchId);
+            lingerWatchId = null;
+        }
+    }
+
+    /**
+     * Keeps listening for a fix after both direct asks have failed.
+     *
+     * The failure both asks actually get on a Mac is Core Location's
+     * kCLErrorLocationUnknown, which Apple documents as "cannot answer
+     * RIGHT NOW, keep waiting" -- and Chrome proves the point by
+     * refusing both passes in under half a second on a machine that
+     * had answered fine minutes earlier (Annie's console, 2026-09-05,
+     * permission granted throughout). getCurrentPosition() hangs up
+     * after each refusal; watchPosition() is the API shape that
+     * matches Apple's advice, since the request stays open and Core
+     * Location keeps trying behind it. So once the direct asks are
+     * spent, this leaves a watch running for up to LINGER_MS: the map
+     * is already showing by now (giveUp() ran first), and if a fix
+     * turns up the page still finishes what the cold landing started
+     * and reloads into the near-me view.
+     *
+     * Never called after a denial -- that is an answer, not a sulk,
+     * and listening harder cannot change it. A denial arriving
+     * mid-watch shuts the ear for the same reason; the other error
+     * codes just mean "nothing yet" and leave it open.
+     */
+    function lingerForLateFix() {
+        // A watch that cannot be shut off again is worse than none
+        if (!navigator.geolocation.watchPosition
+                || !navigator.geolocation.clearWatch) {
+            return;
+        }
+
+        stopLingering();
+
+        // watchPosition's own timeout option restarts per attempt, so
+        // the overall cap has to be a plain timer of our own
+        lingerTimer = window.setTimeout(stopLingering, LINGER_MS);
+
+        lingerWatchId = navigator.geolocation.watchPosition(
+            function (position) {
+                stopLingering();
+                useLocation(position);
+            },
+            function (error) {
+                // Any other code just means "nothing yet" and leaves
+                // the ear open -- see the docstring above
+                if (error && error.code === PERMISSION_DENIED) {
+                    stopLingering();
+                }
+            },
+            {enableHighAccuracy: false, maximumAge: 600000, timeout: LINGER_MS}
+        );
+    }
+
     /**
      * Prompts for the device's location and turns Near me on.
      *
-     * Shared by the click handler below and the automatic mobile
-     * default further down this file, so both go through the exact
-     * same success/failure handling.
+     * Shared by the click handler below and the automatic default
+     * further down this file, so both go through the exact same
+     * success/failure handling, the retry included.
      *
      * Args:
      *     silent (bool): Suppresses the failure alert. The automatic
@@ -173,59 +369,45 @@
             return;
         }
 
+        // A fresh attempt owns the field -- a leftover ear from an
+        // earlier failed one would race it (see lingerForLateFix())
+        stopLingering();
+
         button.disabled = true;
         button.classList.add("is-locating");
 
         navigator.geolocation.getCurrentPosition(
-            function (position) {
-                var field = nearField();
-
-                field.value = position.coords.latitude.toFixed(6)
-                    + "," + position.coords.longitude.toFixed(6);
-                field.setAttribute("data-chip-label", "near me");
-                field.setAttribute("data-chip-kind", "other");
-
-                // Near me and Update anchor the same closest-page view
-                // to two different points -- drop Update's viewport
-                // field (and its view companion, the exact camera --
-                // see the "Search this area" section further down for
-                // where that's written) so the two can't both be on
-                // at once.
-                var viewportField = form.querySelector('input[name="viewport"]');
-                if (viewportField) {
-                    viewportField.parentNode.removeChild(viewportField);
-                }
-                var viewField = form.querySelector('input[name="view"]');
-                if (viewField) {
-                    viewField.parentNode.removeChild(viewField);
+            useLocation,
+            function (error) {
+                if (error && error.code === PERMISSION_DENIED) {
+                    giveUp(silent);
+                    return;
                 }
 
-                button.disabled = false;
-                button.classList.remove("is-locating");
-                button.classList.add("is-active");
+                // The second pass described above FIRST_TRY. The button
+                // stays disabled and locating across both, since to the
+                // person watching this is still the one search they
+                // asked for rather than a new one.
+                window.setTimeout(function () {
+                    navigator.geolocation.getCurrentPosition(
+                        useLocation,
+                        function (laterError) {
+                            giveUp(silent);
 
-                // Sets .value directly rather than through user input,
-                // so nothing fires a native change event on its own --
-                // this is what tells the chip well (see Live filter
-                // chips) to redraw right away instead of waiting for
-                // the reload the line below queues up.
-                field.dispatchEvent(new Event("change", {bubbles: true}));
-                form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
-            },
-            function () {
-                // Denied, unavailable, or timed out -- nothing to sort
-                // by, so say so rather than leaving the button spinning
-                button.disabled = false;
-                button.classList.remove("is-locating");
-                revealDefaultView();
-                if (!silent) {
-                    window.alert(
-                        "Couldn't get your location. Check that this site "
-                        + "has permission to see it and try again."
+                            // giveUp() first, linger second: the map is
+                            // shown and the button freed either way, and
+                            // the ear only stays open for the failures
+                            // Apple calls temporary, never for a denial
+                            if (!laterError
+                                    || laterError.code !== PERMISSION_DENIED) {
+                                lingerForLateFix();
+                            }
+                        },
+                        SECOND_TRY
                     );
-                }
+                }, RETRY_PAUSE_MS);
             },
-            { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+            FIRST_TRY
         );
     }
 
@@ -238,6 +420,10 @@
      * button itself too, rather than only from the chip.
      */
     function clearNearMe() {
+        // Turning Near me off is also a "stop looking" -- a late fix
+        // arriving after this would turn it right back on
+        stopLingering();
+
         var field = form.querySelector('input[name="near"]');
 
         if (field) {
@@ -278,6 +464,7 @@
     // re-prompts for someone who hasn't answered yet, which is the one
     // case where asking again is correct, not a nuisance.
     if (!window.location.search) {
+        window.setTimeout(revealDefaultView, SPINNER_LIMIT_MS);
         requestNearMe(true);
     }
 }());

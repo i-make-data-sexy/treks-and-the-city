@@ -100,23 +100,33 @@
                           placeholder="What made you save this?" data-autogrow
                           autocomplete="off">{{ row.note or '' }}</textarea>
             </div>
-            {% if row.suggested_tag_groups %}
-            {# Guessed from the name/note/list alone -- there's no place row
-               yet to run the full tagging-screen suggestion pass against.
-               Grouped and colored the same way the tagging screen's own
-               shelves are (tag_place.html); unchecked by default, same as
-               every other suggestion in the app -- a guess only becomes a
-               real tag once you check the box and hit Add. #}
+            {% if row.tag_groups %}
+            {# The whole vocabulary, in the same grouped, colored shelves
+               the tagging screen uses (tag_place.html). The dashed ones
+               are what a keyword guess turned up from the name, note and
+               list -- there's no place row yet to run the fuller
+               suggest_for_place() against, so they are a guess and
+               nothing more. Everything here is unchecked by default,
+               same as every other suggestion in the app: a tag only
+               becomes real once you tick it and hit Add. #}
             <div class="quick-save-tags">
-                {% for group in row.suggested_tag_groups %}
+                {% for group in row.tag_groups %}
                 <section class="tag-shelf c-{{ group.color }}">
                     <h4 class="shelf-title">{{ group.name }}</h4>
                     <div class="tag-row">
                         {% for tag in group.tags %}
-                        <label class="tag-chip is-checkbox" title="Suggested because {{ tag.reason }}">
+                        {%- if tag.suggested %}
+                        <label class="tag-chip is-checkbox is-suggested"
+                               title="Suggested because {{ tag.reason }}">
+                            <input type="checkbox" name="tags" value="{{ tag.slug }}" data-suggested>
+                            {{ tag.name }}
+                        </label>
+                        {%- else %}
+                        <label class="tag-chip is-checkbox">
                             <input type="checkbox" name="tags" value="{{ tag.slug }}">
                             {{ tag.name }}
                         </label>
+                        {%- endif %}
                         {% endfor %}
                     </div>
                 </section>
@@ -125,7 +135,11 @@
             {% endif %}
             <div class="quick-save-add-actions">
                 {% if row.suggested_tags|length > 1 %}
-                <button type="button" class="action" data-check-all-tags>Apply all</button>
+                {# Ticks the dashed ones only. With the full vocabulary on
+                   screen, "Apply all" would have read as all of it. #}
+                <button type="button" class="action" data-check-all-tags>
+                    Check the {{ row.suggested_tags|length }} suggested
+                </button>
                 {% endif %}
                 <button class="action primary" type="submit">Add</button>
             </div>
@@ -160,33 +174,53 @@
         <p class="quick-save-meta">Added to your app
             {%- if row.list_hint %} under "{{ row.list_hint }}"{% endif %} &middot; {{ row.created_at }}</p>
 
-        {% if row.suggested_tag_groups %}
-        {# A real place row exists here, so this runs the full tagging-
-           screen suggestion pass -- whatever Google already confirmed
-           landed as a real tag automatically when this got added; what's
-           left is only ever a keyword guess still waiting on a click.
-           Same grouped, colored shelves as tag_place.html. #}
+        {% if row.tag_groups %}
+        {# The whole vocabulary, same as a Waiting card. A real place row
+           exists here, so the dashed ones come from the fuller
+           suggest_for_place() pass rather than a text guess, and the
+           tags this place already carries -- whatever Google confirmed
+           when it was added -- show as already on.
+
+           Those already-on ones are read only: this form only ever adds
+           (see apply_tags()), so a checkbox you could clear without
+           anything being removed would lie about what it does. Removing
+           a tag stays on the tagging screen, which is built for it. #}
         <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}"
               class="quick-save-tags-form">
             <div class="quick-save-tags">
-                {% for group in row.suggested_tag_groups %}
+                {% for group in row.tag_groups %}
                 <section class="tag-shelf c-{{ group.color }}">
                     <h4 class="shelf-title">{{ group.name }}</h4>
                     <div class="tag-row">
                         {% for tag in group.tags %}
-                        <label class="tag-chip is-checkbox" title="Suggested because {{ tag.reason }}">
+                        {%- if tag.applied %}
+                        <span class="tag-chip is-static is-on"
+                              title="Already tagged. Remove it on the listing's own page.">{{ tag.name }}</span>
+                        {%- elif tag.suggested %}
+                        <label class="tag-chip is-checkbox is-suggested"
+                               title="Suggested because {{ tag.reason }}">
+                            <input type="checkbox" name="tags" value="{{ tag.slug }}" data-suggested>
+                            {{ tag.name }}
+                        </label>
+                        {%- else %}
+                        <label class="tag-chip is-checkbox">
                             <input type="checkbox" name="tags" value="{{ tag.slug }}">
                             {{ tag.name }}
                         </label>
+                        {%- endif %}
                         {% endfor %}
                     </div>
                 </section>
                 {% endfor %}
             </div>
-            {% if row.suggested_tags|length > 1 %}
-            <button type="button" class="action" data-check-all-tags>Apply all</button>
-            {% endif %}
-            <button class="action primary" type="submit">Apply tags</button>
+            <div class="quick-save-add-actions">
+                {% if row.suggested_tags|length > 1 %}
+                <button type="button" class="action" data-check-all-tags>
+                    Check the {{ row.suggested_tags|length }} suggested
+                </button>
+                {% endif %}
+                <button class="action primary" type="submit">Apply tags</button>
+            </div>
         </form>
         {% endif %}
 

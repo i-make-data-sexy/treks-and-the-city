@@ -1456,12 +1456,17 @@
 /* ========================================================================
    Check every suggested tag at once
 
-   Quick Add's suggested-tag chips are plain checkboxes riding along in
-   an ordinary form -- no live-toggle fetch like the tagging screen's
-   own "Confirm all" (see the Tagging section above), since there's no
-   place row yet for most of them to toggle a tag on. So "Apply all"
-   only has to check every box in that same form; the form's existing
-   submit (Add, or Apply tags) does the actual work.
+   Quick Add's tag chips are plain checkboxes riding along in an
+   ordinary form -- no live-toggle fetch like the tagging screen's own
+   "Confirm all" (see the Tagging section above), since there's no place
+   row yet for most of them to toggle a tag on. So this only has to
+   check the right boxes in that same form; the form's existing submit
+   (Add, or Apply tags) does the actual work.
+
+   Scoped to [data-suggested], NOT to every checkbox in the form. The
+   card shows the whole vocabulary now, so ticking all of it would tag a
+   place with every word in the taxonomy -- the button means the handful
+   the guess turned up, which is what its label says.
 
    Delegated on the document rather than scoped to one container, since
    Quick Add can render this button once per pending save.
@@ -1480,7 +1485,9 @@ document.addEventListener("click", function (event) {
         return;
     }
 
-    var boxes = form.querySelectorAll(".quick-save-tags input[type=\"checkbox\"]");
+    var boxes = form.querySelectorAll(
+        ".quick-save-tags input[type=\"checkbox\"][data-suggested]"
+    );
     Array.prototype.forEach.call(boxes, function (box) {
         box.checked = true;
     });

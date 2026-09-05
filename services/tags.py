@@ -371,6 +371,46 @@ def group_tag_list(conn, tag_dicts):
     return groups
 
 
+def grouped_tags_marked(conn, suggestions=None, place_id=None):
+    """
+    The whole vocabulary in its groups, with the guessed ones flagged.
+
+    Quick Add used to render only the handful of tags a keyword guess
+    turned up, which meant the tags it did not guess were simply not
+    offerable -- you had to add the place first and then go find it in
+    the tagging queue to reach the rest. This returns every tag instead,
+    in the same grouped, colored shelves the tagging screen uses, with
+    "suggested" and "reason" set on whichever ones the guess did find so
+    they can still be marked and checked as a group.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        suggestions (list): Suggestion dicts carrying "slug", and
+            usually "reason" (see suggest.py), or None for no guesses
+        place_id (int): Place whose existing tags to mark applied, or
+            None when no place row exists yet
+
+    Returns:
+        list: Every group dict, each tag carrying "suggested", "reason",
+            and "applied"
+    """
+    by_slug = {s["slug"]: s for s in (suggestions or [])}
+
+    groups = []
+    for group in grouped_tags(conn, place_id):
+        marked = []
+        for tag in group["tags"]:
+            hit = by_slug.get(tag["slug"])
+            marked.append({
+                **tag,
+                "suggested": hit is not None,
+                "reason": (hit or {}).get("reason", ""),
+            })
+        groups.append({**group, "tags": marked})
+
+    return groups
+
+
 def tags_for_place(conn, place_id):
     """
     Returns the tags currently on one place.

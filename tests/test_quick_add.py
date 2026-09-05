@@ -16,6 +16,7 @@ from config import Config
 from services import quick_saves
 from services.db import get_db
 from services.suggest import suggest_from_text
+from services import importers, tags as tags_module
 from services.tags import group_tag_list
 
 
@@ -240,7 +241,10 @@ class SuggestedTagsTest(QuickAddTestBase):
         # shelves are (tag_place.html) -- caffeine sits in the "what you
         # do" group, styled c-green.
         self.assertIn('class="tag-shelf c-green"', html)
-        self.assertIn('class="tag-chip is-checkbox"', html)
+        # The guessed one is marked as a guess, so it stands out from the
+        # rest of the vocabulary rendered alongside it.
+        self.assertIn('class="tag-chip is-checkbox is-suggested"', html)
+        self.assertIn('value="caffeine" data-suggested', html)
         # Unchecked -- a guess never applies itself.
         self.assertNotIn('value="caffeine" checked', html)
 
@@ -756,6 +760,146 @@ class NoteFieldTest(QuickAddTestBase):
         self.assertEqual(note, edited)
         # Blank lines are what make it paragraphs rather than one block.
         self.assertIn("\r\n\r\n", note)
+
+
+class WholeVocabularyTest(QuickAddTestBase):
+    """
+    A card offers every tag, not just the two or three a keyword guess
+    happened to turn up. Guessing from a pasted link's text alone is
+    thin -- a note saying "good for sledding" never reached the sledding
+    hill tag -- and anything the guess missed used to be unreachable
+    until after the place was added.
+    """
+
+    # The coordinates matter only for the Add test below -- resolve_maps_url
+    # needs a place id or a coordinate in the link to write a place at all.
+    URL = "https://www.google.com/maps/place/Blue+Bottle+Coffee/@40.73,-73.99,17z"
+
+    def _log_one(self, **kwargs):
+        with self.app.app_context():
+            return quick_saves.log_save(get_db(), self.URL, **kwargs)
+
+    def test_a_waiting_row_offers_every_tag_in_the_taxonomy(self):
+        self._login()
+        self._log_one(list_hint="Coffee Spots")
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        with self.app.app_context():
+            every_slug = [t["slug"] for t in tags_module.all_tags(get_db())]
+
+        self.assertGreater(len(every_slug), 10)
+        for slug in every_slug:
+            self.assertIn('value="%s"' % slug, html)
+
+    def test_only_the_guessed_ones_are_marked_as_suggestions(self):
+        self._login()
+        self._log_one(list_hint="Coffee Spots")
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        # "coffee" guesses caffeine, and nothing guesses alcohol, so one
+        # carries the marker and the other is a plain box beside it.
+        self.assertIn('value="caffeine" data-suggested', html)
+        self.assertIn('value="alcohol">', html)
+        self.assertNotIn('value="alcohol" data-suggested', html)
+
+    def test_a_tag_the_guess_never_found_still_applies_on_add(self):
+        self._login()
+        save_id = self._log_one(list_hint="Coffee Spots")
+
+        # Nothing about "Blue Bottle Coffee" suggests a sledding hill.
+        self.client.post("/manage/quick-add/%d/add/" % save_id, data={
+            "list_name": "Coffee Spots",
+            "tags": ["sledding-hill"],
+        })
+
+        with self.app.app_context():
+            conn = get_db()
+            place_id = conn.execute(
+                "SELECT id FROM places ORDER BY id DESC LIMIT 1").fetchone()[0]
+            applied = [t["slug"] for t in tags_module.tags_for_place(conn, place_id)]
+
+        self.assertIn("sledding-hill", applied)
+
+    def test_the_chat_role_still_sees_no_tags_at_all(self):
+        # The whole tagging step stays admin-only. Widening what admin
+        # is offered must not widen who is offered it.
+        self._login(role="chat")
+        self._log_one(list_hint="Coffee Spots")
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertNotIn("tag-shelf", html)
+        self.assertNotIn("tag-chip", html)
+        self.assertNotIn('value="caffeine"', html)
+
+
+class MarkedGroupsTest(unittest.TestCase):
+    """
+    tags.grouped_tags_marked() itself -- the whole vocabulary, with the
+    guessed ones flagged.
+    """
+
+    def setUp(self):
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+        config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+
+    def tearDown(self):
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def test_every_tag_comes_back_even_with_no_suggestions(self):
+        with self.app.app_context():
+            conn = get_db()
+            groups = tags_module.grouped_tags_marked(conn, [])
+            marked = [t for g in groups for t in g["tags"]]
+
+            self.assertEqual(len(marked), len(tags_module.all_tags(conn)))
+            self.assertTrue(all(t["suggested"] is False for t in marked))
+
+    def test_a_suggestion_carries_its_flag_and_reason_through(self):
+        with self.app.app_context():
+            groups = tags_module.grouped_tags_marked(
+                get_db(), [{"slug": "caffeine", "reason": "it is a cafe"}]
+            )
+            by_slug = {t["slug"]: t for g in groups for t in g["tags"]}
+
+        self.assertTrue(by_slug["caffeine"]["suggested"])
+        self.assertEqual(by_slug["caffeine"]["reason"], "it is a cafe")
+        self.assertFalse(by_slug["alcohol"]["suggested"])
+
+    def test_a_place_id_marks_the_tags_that_place_already_has(self):
+        # The place goes on a list, the way every real one does. all_tags()
+        # drops any tag whose only places are on no list at all (its WHERE
+        # filters the joined row, not just the count), which would take
+        # "nature" back out of the vocabulary here and mask what this test
+        # is actually checking.
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug) VALUES ('Somewhere', 'somewhere')")
+            conn.commit()
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'somewhere'").fetchone()[0]
+
+            list_id = importers.upsert_list(conn, "Somewhere List", "saved_list", "test")
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (place_id, list_id))
+            conn.commit()
+
+            tags_module.apply_tag(conn, place_id, "nature")
+
+            groups = tags_module.grouped_tags_marked(conn, [], place_id=place_id)
+            by_slug = {t["slug"]: t for g in groups for t in g["tags"]}
+
+        self.assertTrue(by_slug["nature"]["applied"])
+        self.assertFalse(by_slug["alcohol"]["applied"])
 
 
 if __name__ == "__main__":

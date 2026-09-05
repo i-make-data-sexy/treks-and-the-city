@@ -62,9 +62,9 @@ def quick_add():
 
     # Only admin sees the suggested-tag chips (and, in turn, the Apply
     # tags / Apply all buttons that ride along with them in the
-    # template -- both are conditioned on suggested_tag_groups being
-    # non-empty, so leaving it [] below is enough to hide the whole
-    # tagging step for the chat role, no template change needed). This
+    # template -- both are conditioned on tag_groups being non-empty,
+    # so leaving it [] below is enough to hide the whole tagging step
+    # for the chat role, no template change needed). This
     # role logs a place; Annie tags it afterward through her own Manage
     # > Manage tags queue, the same place any place with no keyword tag
     # yet already surfaces (see tags.needs_tag_review_count) -- so
@@ -98,7 +98,7 @@ def quick_add():
 
         if not show_tag_suggestions:
             row["suggested_tags"] = []
-            row["suggested_tag_groups"] = []
+            row["tag_groups"] = []
             continue
 
         # Same keyword guessing the tagging screen runs, just against
@@ -111,10 +111,14 @@ def quick_add():
             conn, name=row.get("resolved_name"), note=row.get("note"),
             list_hint=row["list_hint"],
         )
-        # Grouped and colored the same way the tagging screen's own
-        # shelves are (see tag_place.html) -- rendered instead of the
-        # flat list above, which stays only for the length check below.
-        row["suggested_tag_groups"] = tags.group_tag_list(conn, row["suggested_tags"])
+        # The WHOLE vocabulary, not just what the keyword guess found.
+        # Guessing from a pasted link's text alone turns up two or three
+        # tags on a good day, and offering only those meant every other
+        # tag was out of reach until after the place was added. The
+        # guessed ones stay marked (see grouped_tags_marked) so they are
+        # still the ones your eye lands on, and "Check the suggestions"
+        # still ticks exactly that set.
+        row["tag_groups"] = tags.grouped_tags_marked(conn, row["suggested_tags"])
 
     for row in to_resave:
         # A real place row exists for these -- fetched up front (not
@@ -137,7 +141,7 @@ def quick_add():
 
         if not show_tag_suggestions:
             row["suggested_tags"] = []
-            row["suggested_tag_groups"] = []
+            row["tag_groups"] = []
             continue
 
         # Google's own confirmed answers already landed as real tags
@@ -145,7 +149,16 @@ def quick_add():
         # so what's left here is only ever a keyword guess still
         # waiting on a click.
         row["suggested_tags"] = suggest.suggest_for_place(conn, dict(place_row)) if place_row else []
-        row["suggested_tag_groups"] = tags.group_tag_list(conn, row["suggested_tags"])
+
+        # The whole vocabulary here too, for the same reason as above.
+        # A real place row exists on these, so passing its id marks the
+        # tags it already carries -- the template renders those as read
+        # only, since this form only ever adds (see apply_tags()) and a
+        # checkbox you could clear but not actually remove would lie.
+        row["tag_groups"] = (
+            tags.grouped_tags_marked(conn, row["suggested_tags"], place_id=row["added_place_id"])
+            if place_row else []
+        )
 
     return render_template(
         "main/quick_add.html", to_file=to_file, to_resave=to_resave, lists=all_lists,

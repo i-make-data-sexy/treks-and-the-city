@@ -159,34 +159,79 @@
         return input;
     }
 
-    // Two passes at the same question, because it is the PRECISE one
-    // that fails. Core Location on a Mac answers a high-accuracy
-    // request with an outright "not right now" far more often than you
-    // would expect -- Chrome prints it in the console as "CoreLocation
-    // framework reported a kCLErrorLocationUnknown failure" and hands
-    // the page a plain POSITION_UNAVAILABLE, with no zoom to show for
-    // it (Annie hit this on ordinary desktop Chrome, 2026-09-05, on a
-    // machine where the same page had worked minutes earlier). Apple
-    // documents that error as a temporary can't-answer-yet rather than
-    // a real answer, and the coarse path (a WiFi and network lookup
-    // rather than a GPS-grade fix) routinely succeeds where the precise
-    // one just failed. So one failure earns one retry with the accuracy
-    // demand dropped.
+    // What we ask the browser for, in the order we ask it.
     //
-    // Precision buys nothing here anyway. Near me searches outward from
-    // a 0.75-mile radius, widening until something is inside it (see
-    // near_me_matches() in services/mapview.py), so a fix a few hundred
-    // metres off, or a few minutes stale, answers "what is near me"
-    // exactly as well as a perfect one. That is also why the retry
-    // accepts a much older cached fix: one already sitting in the
-    // browser beats another round trip that can fail the same way.
-    var PRECISE_TRY = {enableHighAccuracy: true, timeout: 5000, maximumAge: 60000};
-    var COARSE_TRY = {enableHighAccuracy: false, timeout: 7000, maximumAge: 600000};
+    // The COARSE pass goes first, deliberately. Near me searches
+    // outward from a 0.75-mile radius, widening until something is
+    // inside it (see near_me_matches() in services/mapview.py), so a
+    // fix a few hundred metres off, or a few minutes stale, answers
+    // "what is near me" exactly as well as a perfect one -- and a
+    // high-accuracy request is precisely what makes a desktop slow and
+    // failure-prone at this. Chrome prints the failure in the console
+    // as "CoreLocation framework reported a kCLErrorLocationUnknown
+    // failure" and hands the page a bare POSITION_UNAVAILABLE; Safari
+    // on the same Mac instead sits and thinks for a very long time
+    // before coming back with nothing (Annie, 2026-09-05, both in an
+    // ordinary window). Asking for the cheapest answer that settles
+    // the question is what avoids both. The generous maximumAge is
+    // part of the same idea: a fix the browser is already holding
+    // beats any fresh acquisition, however it would have been made.
+    //
+    // The precise pass is kept as a SECOND attempt rather than dropped,
+    // since a device whose coarse provider has nothing to offer can
+    // still answer through the precise one. It can afford to be patient
+    // where the old single attempt could not: by the time it runs the
+    // map is on screen regardless (see SPINNER_LIMIT_MS above), so its
+    // timeout no longer decides how long anyone stares at a spinner.
+    var FIRST_TRY = {enableHighAccuracy: false, timeout: 10000, maximumAge: 300000};
+    var SECOND_TRY = {enableHighAccuracy: true, timeout: 20000, maximumAge: 0};
 
-    // GeolocationPositionError.PERMISSION_DENIED, the one failure not
-    // worth a second pass: the browser is not struggling to answer
-    // here, it has been told not to.
+    // Apple documents kCLErrorLocationUnknown as a temporary
+    // cannot-answer-yet rather than an answer, so the second pass waits
+    // a beat instead of asking again in the same breath. Safari is
+    // unhappy with back-to-back geolocation calls besides.
+    var RETRY_PAUSE_MS = 400;
+
+    // GeolocationPositionError codes. PERMISSION_DENIED is the one
+    // failure not worth a second pass: the browser is not struggling to
+    // answer there, it has been told not to.
     var PERMISSION_DENIED = 1;
+    var POSITION_UNAVAILABLE = 2;
+    var TIMEOUT = 3;
+
+    /* TEMP DEBUG (2026-09-05): Near me works in Chrome but not Safari on
+       the same Mac, no private window involved, and Safari takes a long
+       time about it before coming back empty. These two say which of
+       the handful of possible reasons it actually is -- this site
+       blocked (code 1), the machine unable to place itself (code 2), no
+       answer in time (code 3), or no callback at all, in which case
+       nothing prints after "asking" -- and the elapsed milliseconds
+       separate "refused instantly" from "thought about it and gave up".
+       Written in plain words so the console reads as an answer rather
+       than a puzzle. Remove these, their call sites, and
+       POSITION_UNAVAILABLE/TIMEOUT above once Safari is understood. */
+
+    function debugLog(message) {
+        console.log("[near-me] " + message);
+    }
+
+    function describeFailure(error) {
+        if (!error) {
+            return "no reason given";
+        }
+        if (error.code === PERMISSION_DENIED) {
+            return "code 1, permission denied: this site is blocked from "
+                + "seeing your location";
+        }
+        if (error.code === POSITION_UNAVAILABLE) {
+            return "code 2, position unavailable: the machine could not "
+                + "work out where it is";
+        }
+        if (error.code === TIMEOUT) {
+            return "code 3, timed out: no answer came back in time";
+        }
+        return "code " + error.code + ": " + (error.message || "no message");
+    }
 
     /**
      * Turns a fix into the Near me filter, then reloads through it.
@@ -230,6 +275,11 @@
         // queues up.
         field.dispatchEvent(new Event("change", {bubbles: true}));
         form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
+
+        // TEMP DEBUG (2026-09-05): see debugLog above. The last thing
+        // this page prints before the near-me reload takes over, so a
+        // console that ends here is a working Near me.
+        debugLog("got a fix, reloading into the near-me view");
     }
 
     /**
@@ -268,7 +318,34 @@
      *         person tapping is waiting on an answer.
      */
     function requestNearMe(silent) {
+        var startedAt = Date.now();
+
+        function since() {
+            return (Date.now() - startedAt) + "ms";
+        }
+
+        debugLog(silent
+            ? "cold landing: asking the browser where you are"
+            : "Near me tapped: asking the browser where you are");
+
+        // The most useful line of the lot: it separates "this site is
+        // blocked in the browser's own settings" from "the browser is
+        // willing but can't get a fix", before either pass has run.
+        if (navigator.permissions && navigator.permissions.query) {
+            navigator.permissions.query({name: "geolocation"}).then(
+                function (status) {
+                    debugLog("permission is: " + status.state);
+                },
+                function () {
+                    debugLog("permission is: browser declined to say");
+                }
+            );
+        } else {
+            debugLog("permission is: this browser can't report it");
+        }
+
         if (!navigator.geolocation) {
+            debugLog("this browser has no geolocation at all");
             revealDefaultView();
             if (!silent) {
                 window.alert("This browser can't share your location.");
@@ -280,26 +357,44 @@
         button.classList.add("is-locating");
 
         navigator.geolocation.getCurrentPosition(
-            useLocation,
+            function (position) {
+                debugLog("first pass (rough) answered in " + since()
+                    + ", accurate to about "
+                    + Math.round(position.coords.accuracy) + "m");
+                useLocation(position);
+            },
             function (error) {
+                debugLog("first pass (rough) failed in " + since()
+                    + " -- " + describeFailure(error));
+
                 if (error && error.code === PERMISSION_DENIED) {
                     giveUp(silent);
                     return;
                 }
 
-                // The second pass described above PRECISE_TRY. The
-                // button stays disabled and locating across both, since
-                // to the person watching this is still the one search
-                // they asked for rather than a new one.
-                navigator.geolocation.getCurrentPosition(
-                    useLocation,
-                    function () {
-                        giveUp(silent);
-                    },
-                    COARSE_TRY
-                );
+                // The second pass described above FIRST_TRY. The button
+                // stays disabled and locating across both, since to the
+                // person watching this is still the one search they
+                // asked for rather than a new one.
+                window.setTimeout(function () {
+                    debugLog("second pass (precise): asking again");
+                    navigator.geolocation.getCurrentPosition(
+                        function (position) {
+                            debugLog("second pass (precise) answered in "
+                                + since() + ", accurate to about "
+                                + Math.round(position.coords.accuracy) + "m");
+                            useLocation(position);
+                        },
+                        function (laterError) {
+                            debugLog("second pass (precise) failed in "
+                                + since() + " -- " + describeFailure(laterError));
+                            giveUp(silent);
+                        },
+                        SECOND_TRY
+                    );
+                }, RETRY_PAUSE_MS);
             },
-            PRECISE_TRY
+            FIRST_TRY
         );
     }
 
@@ -352,7 +447,18 @@
     // re-prompts for someone who hasn't answered yet, which is the one
     // case where asking again is correct, not a nuisance.
     if (!window.location.search) {
-        window.setTimeout(revealDefaultView, SPINNER_LIMIT_MS);
+        window.setTimeout(function () {
+            // TEMP DEBUG (2026-09-05): see debugLog above. Says the
+            // spinner gave up waiting rather than anything failing, so
+            // a long wait ending in the ordinary map is legible for
+            // what it is.
+            if (view && view.classList.contains("pending-near-me")) {
+                debugLog("still no answer after " + SPINNER_LIMIT_MS
+                    + "ms, showing the ordinary map -- the search carries on");
+            }
+            revealDefaultView();
+        }, SPINNER_LIMIT_MS);
+
         requestNearMe(true);
     }
 }());

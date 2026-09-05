@@ -88,6 +88,14 @@ def quick_add():
         # "existing vs. new" choice to make here.
         row["list_hint"] = (row.get("list_hint") or "").strip()
 
+        # A free, best-effort location -- no place row exists yet to
+        # ask for a real address, and resolving one costs a Google
+        # lookup this queue is built to avoid spending on a link that
+        # might still get discarded (see quick_saves.pending_location's
+        # own docstring, and log_save's).
+        lat, lng = quick_saves.pending_location(row["maps_url"])
+        row["location_hint"] = quick_saves.location_hint(lat, lng)
+
         if not show_tag_suggestions:
             row["suggested_tags"] = []
             row["suggested_tag_groups"] = []
@@ -109,19 +117,33 @@ def quick_add():
         row["suggested_tag_groups"] = tags.group_tag_list(conn, row["suggested_tags"])
 
     for row in to_resave:
+        # A real place row exists for these -- fetched up front (not
+        # gated on show_tag_suggestions below) since the chat role
+        # needs it too, just for the address, not the tag guesses.
+        place_row = conn.execute(
+            "SELECT * FROM places WHERE id = ?", (row["added_place_id"],)
+        ).fetchone()
+
+        # A real address, free, whenever Google's own backfill has
+        # already reached this place. Some places haven't been
+        # enriched yet (see resolver.py -- address details are a
+        # separate backfill pass, not done at Add time), so this falls
+        # back to the same free coordinate hint a "Waiting" row gets.
+        row["address"] = place_row["address"] if place_row else None
+        row["location_hint"] = (
+            None if row["address"] or not place_row
+            else quick_saves.location_hint(place_row["lat"], place_row["lng"])
+        )
+
         if not show_tag_suggestions:
             row["suggested_tags"] = []
             row["suggested_tag_groups"] = []
             continue
 
-        # A real place row exists for these, so the full suggestion
-        # pass runs -- Google's own confirmed answers already landed as
-        # real tags when this got added (see
-        # suggest.apply_google_confirmed_tags), so what's left here is
-        # only ever a keyword guess still waiting on a click.
-        place_row = conn.execute(
-            "SELECT * FROM places WHERE id = ?", (row["added_place_id"],)
-        ).fetchone()
+        # Google's own confirmed answers already landed as real tags
+        # when this got added (see suggest.apply_google_confirmed_tags),
+        # so what's left here is only ever a keyword guess still
+        # waiting on a click.
         row["suggested_tags"] = suggest.suggest_for_place(conn, dict(place_row)) if place_row else []
         row["suggested_tag_groups"] = tags.group_tag_list(conn, row["suggested_tags"])
 

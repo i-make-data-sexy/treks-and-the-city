@@ -1301,6 +1301,16 @@ a.badge.is-on {
     color: var(--color-text-muted);
 }
 
+/* An estimate, not a confirmed address (see quick_saves.location_hint)
+   -- italic marks it as a guess at a glance, same color/size as the
+   real .card-address it stands in for. */
+.quick-save-location {
+    font-size: 15px;
+    font-style: italic;
+    color: var(--color-text-muted);
+    margin: 0 0 4px;
+}
+
 .quick-save-add-form {
     display: flex;
     flex-wrap: wrap;

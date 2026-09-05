@@ -58,7 +58,11 @@ h3.shelf-title {
 }
 
 h1 { font-size: var(--h1-size); }
-h2 { font-size: calc(var(--h1-size) * 0.72); color: var(--color-navy); }
+h2 {
+    font-size: calc(var(--h1-size) * 0.72);
+    color: var(--color-navy);
+    margin: 30px 0 10px;
+}
 h3 { font-size: calc(var(--h1-size) * 0.58); }
 
 a {

@@ -5228,3 +5228,61 @@ function setupWheelZoom(map) {
         }
     });
 }());
+
+
+/* ========================================================================
+   Note fields that grow to fit
+
+   A Quick Add note is prose, and often a couple of paragraphs. A fixed
+   three-row box shows the first two lines and hides the rest behind a
+   scrollbar, which is exactly the thing that made a saved note hard to
+   read back on the Waiting card. So each of these grows to its own
+   content on load and as you type, up to a ceiling that keeps one long
+   note from pushing the rest of the card off the screen -- past that it
+   scrolls, and the CSS resize handle is still there to drag it taller.
+
+   Scoped to [data-autogrow] rather than every textarea: the note editor
+   on a place screen and the list description both size themselves fine
+   as they are, and silently changing them is not this fix's business.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var fields = document.querySelectorAll("textarea[data-autogrow]");
+
+    if (!fields.length) {
+        return;
+    }
+
+    // The ceiling exists so one very long note cannot push the tag
+    // shelves and the Add button off the bottom of the card. 320 clears
+    // a two-paragraph note at phone width, where the same text wraps to
+    // roughly twice the lines it takes on a desktop; past that it
+    // scrolls, and the CSS resize handle drags it taller.
+    var MAX_HEIGHT = 320;
+
+    function fit(field) {
+        // Collapse first, or scrollHeight only ever reports the height
+        // the box already has and the field can grow but never shrink.
+        field.style.height = "auto";
+
+        // scrollHeight covers content plus padding but not the border,
+        // and these fields are border-box, where the height property
+        // has to cover the border too. Without this the box lands two
+        // pixels short and shows a scrollbar over a note that fits.
+        var styles = window.getComputedStyle(field);
+        var borders = parseFloat(styles.borderTopWidth) +
+                      parseFloat(styles.borderBottomWidth);
+
+        field.style.height =
+            Math.min(field.scrollHeight + borders, MAX_HEIGHT) + "px";
+    }
+
+    Array.prototype.forEach.call(fields, function (field) {
+        fit(field);
+        field.addEventListener("input", function () {
+            fit(field);
+        });
+    });
+}());

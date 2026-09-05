@@ -10,14 +10,25 @@
        Everything sits here until you come back and add it, whenever
        that is.</p>
 
+    {# The link and the list stay side by side so pasting one in is still
+       a two-field job. The note is a textarea on its own row rather than
+       a third box squeezed in beside them: a note is often a couple of
+       sentences (where you heard about the place, what to order), and a
+       single-line input showed about six words of it. No maxlength --
+       paragraphs are the point, and notes carry their line breaks
+       through to the place screen (see .note.clamp-text). #}
     <form method="post" class="quick-add-form">
-        <input type="url" name="maps_url" placeholder="Paste a Google Maps link"
-               required autocomplete="off">
-        <input type="text" name="list_hint" placeholder="list (optional)"
-               list="quick-add-list-names" maxlength="80" autocomplete="off">
-        <input type="text" name="note" placeholder="note (optional)"
-               maxlength="240" autocomplete="off">
-        <button class="action primary" type="submit">Log it</button>
+        <div class="quick-add-row">
+            <input type="url" name="maps_url" placeholder="Paste a Google Maps link"
+                   required autocomplete="off">
+            <input type="text" name="list_hint" placeholder="list (optional)"
+                   list="quick-add-list-names" maxlength="80" autocomplete="off">
+        </div>
+        <textarea name="note" rows="3" class="quick-add-note" data-autogrow
+                  placeholder="note (optional) -- what made you save this?"></textarea>
+        <div>
+            <button class="action primary" type="submit">Log it</button>
+        </div>
     </form>
 
     <datalist id="quick-add-list-names">
@@ -64,16 +75,31 @@
             {{ 'Roughly Manhattan' if row.location_hint.roughly_manhattan else 'Roughly outside Manhattan' }}
         </p>
         {% endif %}
-        {% if row.note %}<p class="note">{{ row.note }}</p>{% endif %}
+        {# No read-only copy of the note here -- the Add form's own note
+           field below holds the same text, in full and editable. Showing
+           it in both places just stacked the same paragraph twice. #}
         <p class="quick-save-meta">Saved {{ row.created_at }}</p>
 
+        {# Labelled and stacked rather than two placeholder-only boxes side
+           by side: once you have typed in them the placeholder is gone and
+           nothing says which is which, and the note in particular needs the
+           full width of the card plus room to grow. The note carries the
+           same rule as the capture bar above -- textarea, no maxlength. #}
         <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}"
               class="quick-save-add-form">
-            <input type="text" name="list_name" list="quick-add-list-names"
-                   placeholder="List name" value="{{ row.list_hint }}"
-                   maxlength="80" autocomplete="off" required>
-            <input type="text" name="note" placeholder="note" value="{{ row.note or '' }}"
-                   maxlength="240" autocomplete="off">
+            <div class="quick-save-field">
+                <label class="field-label" for="quick-save-list-{{ row.id }}">List</label>
+                <input type="text" id="quick-save-list-{{ row.id }}" name="list_name"
+                       list="quick-add-list-names" placeholder="List name"
+                       value="{{ row.list_hint }}" maxlength="80"
+                       autocomplete="off" required>
+            </div>
+            <div class="quick-save-field">
+                <label class="field-label" for="quick-save-note-{{ row.id }}">Note</label>
+                <textarea id="quick-save-note-{{ row.id }}" name="note" rows="3"
+                          placeholder="What made you save this?" data-autogrow
+                          autocomplete="off">{{ row.note or '' }}</textarea>
+            </div>
             {% if row.suggested_tag_groups %}
             {# Guessed from the name/note/list alone -- there's no place row
                yet to run the full tagging-screen suggestion pass against.
@@ -96,11 +122,13 @@
                 </section>
                 {% endfor %}
             </div>
-            {% if row.suggested_tags|length > 1 %}
-            <button type="button" class="action" data-check-all-tags>Apply all</button>
             {% endif %}
-            {% endif %}
-            <button class="action primary" type="submit">Add</button>
+            <div class="quick-save-add-actions">
+                {% if row.suggested_tags|length > 1 %}
+                <button type="button" class="action" data-check-all-tags>Apply all</button>
+                {% endif %}
+                <button class="action primary" type="submit">Add</button>
+            </div>
         </form>
     </article>
     {% endfor %}

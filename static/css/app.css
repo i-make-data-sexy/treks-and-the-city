@@ -1289,20 +1289,42 @@ a.badge.is-on {
     Quick Add
    ======================================================================== */
 
+/* Stacked rows, not one long flex line: the link and the list share the
+   first row, the note textarea gets the second to itself. */
 .quick-add-form {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 8px;
     margin-bottom: 18px;
 }
 
-.quick-add-form input {
-    flex: 1 1 200px;
+.quick-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.quick-add-form input,
+.quick-add-form textarea {
     font-family: inherit;
     font-size: 16px; /* 16px stops iOS Safari zooming on focus */
     padding: 10px 14px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--color-border);
+}
+
+/* Scoped to the row, not the form. The form itself is a COLUMN flex
+   container, where a flex-basis would set the note textarea's height
+   rather than its width and stretch it to 200px tall. */
+.quick-add-row input { flex: 1 1 200px; }
+
+/* A note is prose, so it gets the full width and grows by hand from
+   there. Line height matches the note editor elsewhere in the app. */
+.quick-add-note {
+    width: 100%;
+    box-sizing: border-box;
+    line-height: 1.55;
+    resize: vertical;
 }
 
 .quick-save-card { display: flex; flex-direction: column; gap: 6px; }
@@ -1325,6 +1347,9 @@ a.badge.is-on {
     margin: 0 0 4px;
 }
 
+/* One field per row. Two placeholder-only boxes side by side lost their
+   labels the moment you typed in them, and the note -- often a couple of
+   sentences -- showed about six words in the half-width it was left. */
 .quick-save-add-form {
     display: flex;
     flex-wrap: wrap;
@@ -1332,13 +1357,50 @@ a.badge.is-on {
     margin-top: 8px;
 }
 
-.quick-save-add-form input {
-    flex: 1 1 160px;
+.quick-save-field {
+    flex-basis: 100%;
+    min-width: 0;
+}
+
+/* The label sits directly above its field, so it does not need the
+   14px of clearance .field-label carries on the edit-list screen. */
+.quick-save-field .field-label {
+    margin: 0 0 4px;
+}
+
+.quick-save-add-form input,
+.quick-save-add-form textarea {
+    width: 100%;
+    box-sizing: border-box;
     font-family: inherit;
-    font-size: 14px;
+
+    /* 16px keeps iOS Safari from zooming the page on focus; the desktop
+       override below is what shrinks it back, matching .search-input. */
+    font-size: 16px;
     padding: 8px 10px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--color-border);
+}
+
+@media (min-width: 501px) {
+    .quick-save-add-form input,
+    .quick-save-add-form textarea { font-size: 14px; }
+}
+
+.quick-save-add-form textarea {
+    line-height: 1.55;
+    resize: vertical;
+}
+
+/* Add (and Apply all with it) on its own row under the chips, rather
+   than wrapping in beside whatever the last shelf left room for. */
+.quick-save-add-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-basis: 100%;
+    margin-top: 2px;
 }
 
 /* Forced onto its own line (flex-basis: 100%) inside the flex-wrap Add
@@ -1589,6 +1651,15 @@ pre.log {
     font-family: inherit;
     font-size: 15px;
     text-transform: lowercase;
+
+    /* A pill's label is one phrase and never breaks across lines. Left
+       to wrap, a chip whose text is the anonymous flex item beside the
+       checkbox got measured a few pixels short of what it renders at,
+       so a multi-word tag stacked one word per line inside a tall oval
+       ("all of nyc" on the Quick Add card). Every tag in taxonomy.json
+       fits a phone's shelf on one line, and the shelf itself still
+       wraps chip to chip, so nothing overflows. */
+    white-space: nowrap;
     cursor: pointer;
     transition: background-color .12s ease, border-color .12s ease,
                 color .12s ease;

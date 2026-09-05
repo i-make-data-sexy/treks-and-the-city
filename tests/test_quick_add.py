@@ -682,5 +682,81 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
         self.assertNotIn("Roughly outside Manhattan", html)
 
 
+class NoteFieldTest(QuickAddTestBase):
+    """
+    A note is prose, often a couple of paragraphs (where you heard about
+    a place, what to order). Both note fields were single-line inputs
+    capped at 240 characters, which showed about six words of one and
+    made a saved note unreadable on the Waiting card.
+    """
+
+    LONG_NOTE = (
+        "This hill was flagged by an Instagram post as good for sledding.\r\n"
+        "\r\n"
+        "Second paragraph, on purpose. The north slope by the running track "
+        "is the one the post means, and it gets crowded the morning after "
+        "any real snowfall, so go early or bring patience. More than two "
+        "hundred and forty characters of it, too, since that was the cap "
+        "the old single-line note field carried."
+    )
+
+    def test_the_capture_form_note_is_a_textarea_with_no_length_cap(self):
+        self._login()
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn('<textarea name="note"', html)
+        self.assertNotIn('<input type="text" name="note"', html)
+
+    def test_the_waiting_card_note_is_a_textarea_holding_the_saved_note(self):
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(), "https://www.google.com/maps/place/Astoria+Park/",
+                list_hint="NYC Sledding", note=self.LONG_NOTE,
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        # The whole note sits inside the textarea, not truncated into a
+        # value="" attribute on a single-line input.
+        self.assertIn("<textarea", html)
+        self.assertIn("Second paragraph, on purpose.", html)
+        self.assertNotIn('name="note" placeholder="note" value=', html)
+
+    def test_a_multi_paragraph_note_survives_capture_and_add(self):
+        self._login()
+        self.client.post("/manage/quick-add/", data={
+            "maps_url": "https://www.google.com/maps/place/Astoria+Park/"
+                        "@40.7794,-73.9229,16z",
+            "list_hint": "NYC Sledding",
+            "note": self.LONG_NOTE,
+        })
+
+        with self.app.app_context():
+            conn = get_db()
+            row = quick_saves.pending_saves(conn)[0]
+            self.assertEqual(row["note"], self.LONG_NOTE)
+            self.assertGreater(len(row["note"]), 240)
+
+        # And again through Add, where a note edited on the card wins.
+        with self.app.app_context():
+            save_id = quick_saves.pending_saves(get_db())[0]["id"]
+
+        edited = self.LONG_NOTE + "\r\n\r\nEdited on the card."
+        self.client.post(
+            "/manage/quick-add/%d/add/" % save_id,
+            data={"list_name": "NYC Sledding", "note": edited},
+        )
+
+        with self.app.app_context():
+            note = get_db().execute(
+                "SELECT note FROM places ORDER BY id DESC LIMIT 1"
+            ).fetchone()[0]
+
+        self.assertEqual(note, edited)
+        # Blank lines are what make it paragraphs rather than one block.
+        self.assertIn("\r\n\r\n", note)
+
+
 if __name__ == "__main__":
     unittest.main()

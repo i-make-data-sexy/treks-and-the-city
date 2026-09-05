@@ -56,9 +56,16 @@ def deploy(env, branch):
     )
 
     # A backup before the restart, because a restart is what runs any
-    # pending schema migration.
+    # pending schema migration. Reads DATABASE_PATH out of .env rather
+    # than assuming data/places.db -- staging and production share one
+    # file since 2026-09-05 (see library_sync.py's module docstring),
+    # which lives outside either app's own data/ directory, and backing
+    # up the same shared file from both environments during a "both"
+    # deploy is harmless (later timestamp just wins).
     sync.ssh(
-        f"cd {app_dir} && mkdir -p data/backups && cp data/places.db"
+        f"cd {app_dir} && db_path=$(grep '^DATABASE_PATH=' .env | cut -d= -f2-);"
+        f" db_path=${{db_path:-data/places.db}};"
+        f" mkdir -p data/backups && cp \"$db_path\""
         f" data/backups/places-$(date +%Y%m%d-%H%M%S)-pre-deploy.db"
     )
 

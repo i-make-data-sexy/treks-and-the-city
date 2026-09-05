@@ -115,9 +115,15 @@ def import_remote(env, bundle_path, dry_run):
     flag = " --dry-run" if dry_run else ""
     if not dry_run:
         # A backup per environment per run, so any sync can be undone by
-        # putting one file back.
+        # putting one file back. Reads DATABASE_PATH out of .env rather
+        # than assuming data/places.db -- staging and production share
+        # one file since 2026-09-05 (see library_sync.py's module
+        # docstring), which lives outside either app's own data/
+        # directory.
         sync.ssh(
-            f"cd {app_dir} && mkdir -p data/backups && cp data/places.db"
+            f"cd {app_dir} && db_path=$(grep '^DATABASE_PATH=' .env | cut -d= -f2-);"
+            f" db_path=${{db_path:-data/places.db}};"
+            f" mkdir -p data/backups && cp \"$db_path\""
             f" data/backups/places-$(date +%Y%m%d-%H%M%S)-pre-sync.db"
         )
 

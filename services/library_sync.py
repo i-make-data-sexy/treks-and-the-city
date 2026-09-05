@@ -1,12 +1,22 @@
 """
 Converging the library across local, staging and production.
 
-Each environment keeps its own places.db, deliberately -- staging exists
-so a schema change can be tried against real-shaped data without that
-attempt reaching the real library. But all three are now places where
-real saving happens: a chat run on staging files a list there, and one
-run at home files it on the laptop, and neither knows about the other.
-That is what this reconciles.
+2026-09-05: staging and production now point at the SAME database file
+(~/apps/shared/treks-and-the-city/places.db, set via DATABASE_PATH in
+each app's .env, the same pattern CHAT_DB_PATH already used). They used
+to each keep their own places.db -- staging existed so a schema change
+could be tried against real-shaped data without that attempt reaching
+the real library -- but both had become places where real saving
+happens (a chat run on staging filed a list there, one run at home
+filed it on the laptop), and drift between them was never noticed until
+it was large. Sharing one file makes that pair impossible to drift
+apart. Local is still a genuinely separate machine, so it still needs
+this reconciliation; comparing staging against production below is now
+comparing the same file to itself and will always report nothing to
+add either way, which is expected, not a bug -- it's kept as its own
+environment entry rather than collapsed away so a future config change
+that ever un-shares them again is caught by this script immediately
+resuming real work, not silently doing nothing.
 
 It is a union with one exception. Every environment ends up holding
 what every other one holds, and nothing is removed except where a
@@ -19,8 +29,9 @@ something is as final as removing it.
 
 The writing is all done by scripts/import_places.py's merge, which goes
 through the same importer every Takeout file uses -- so a place another
-environment already has is recognised by its Google id and has its
-blanks filled rather than being duplicated.
+environment already has is recognised by its Google id (or, since
+2026-09-05, its legacy cid when it has no Google id -- see
+tombstones.py) and has its blanks filled rather than being duplicated.
 """
 
 import json

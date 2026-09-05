@@ -128,6 +128,16 @@
         }
     }
 
+    // How long the cold-landing spinner is allowed to sit there before
+    // revealDefaultView() runs regardless. A cap on the WAIT, not on
+    // the search: a pass below may well still be running, and a fix
+    // that lands after this still navigates to the near-me view. Past
+    // this point a spinner reads as hung, and the likeliest reason to
+    // still be waiting is an unanswered permission prompt -- where
+    // nothing is actually wrong, and no geolocation timeout is running
+    // either, since that clock only starts once the prompt is answered.
+    var SPINNER_LIMIT_MS = 9000;
+
     /**
      * The hidden `near` field, recreated if the chip well removed it.
      *
@@ -149,12 +159,105 @@
         return input;
     }
 
+    // Two passes at the same question, because it is the PRECISE one
+    // that fails. Core Location on a Mac answers a high-accuracy
+    // request with an outright "not right now" far more often than you
+    // would expect -- Chrome prints it in the console as "CoreLocation
+    // framework reported a kCLErrorLocationUnknown failure" and hands
+    // the page a plain POSITION_UNAVAILABLE, with no zoom to show for
+    // it (Annie hit this on ordinary desktop Chrome, 2026-09-05, on a
+    // machine where the same page had worked minutes earlier). Apple
+    // documents that error as a temporary can't-answer-yet rather than
+    // a real answer, and the coarse path (a WiFi and network lookup
+    // rather than a GPS-grade fix) routinely succeeds where the precise
+    // one just failed. So one failure earns one retry with the accuracy
+    // demand dropped.
+    //
+    // Precision buys nothing here anyway. Near me searches outward from
+    // a 0.75-mile radius, widening until something is inside it (see
+    // near_me_matches() in services/mapview.py), so a fix a few hundred
+    // metres off, or a few minutes stale, answers "what is near me"
+    // exactly as well as a perfect one. That is also why the retry
+    // accepts a much older cached fix: one already sitting in the
+    // browser beats another round trip that can fail the same way.
+    var PRECISE_TRY = {enableHighAccuracy: true, timeout: 5000, maximumAge: 60000};
+    var COARSE_TRY = {enableHighAccuracy: false, timeout: 7000, maximumAge: 600000};
+
+    // GeolocationPositionError.PERMISSION_DENIED, the one failure not
+    // worth a second pass: the browser is not struggling to answer
+    // here, it has been told not to.
+    var PERMISSION_DENIED = 1;
+
+    /**
+     * Turns a fix into the Near me filter, then reloads through it.
+     *
+     * Shared by both passes, so which one actually came back with the
+     * coordinates makes no difference from here on.
+     *
+     * Args:
+     *     position (GeolocationPosition): The browser's answer
+     */
+    function useLocation(position) {
+        var field = nearField();
+
+        field.value = position.coords.latitude.toFixed(6)
+            + "," + position.coords.longitude.toFixed(6);
+        field.setAttribute("data-chip-label", "near me");
+        field.setAttribute("data-chip-kind", "other");
+
+        // Near me and Update anchor the same closest-page view to two
+        // different points -- drop Update's viewport field (and its
+        // view companion, the exact camera -- see the "Search this
+        // area" section further down for where that's written) so the
+        // two can't both be on at once.
+        var viewportField = form.querySelector('input[name="viewport"]');
+        if (viewportField) {
+            viewportField.parentNode.removeChild(viewportField);
+        }
+        var viewField = form.querySelector('input[name="view"]');
+        if (viewField) {
+            viewField.parentNode.removeChild(viewField);
+        }
+
+        button.disabled = false;
+        button.classList.remove("is-locating");
+        button.classList.add("is-active");
+
+        // Sets .value directly rather than through user input, so
+        // nothing fires a native change event on its own -- this is
+        // what tells the chip well (see Live filter chips) to redraw
+        // right away instead of waiting for the reload the line below
+        // queues up.
+        field.dispatchEvent(new Event("change", {bubbles: true}));
+        form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
+    }
+
+    /**
+     * Gives up on locating, once every pass has come back empty.
+     *
+     * Args:
+     *     silent (bool): Suppresses the alert -- see requestNearMe()
+     */
+    function giveUp(silent) {
+        // Denied, unavailable, or timed out -- nothing to sort by, so
+        // say so rather than leaving the button spinning
+        button.disabled = false;
+        button.classList.remove("is-locating");
+        revealDefaultView();
+        if (!silent) {
+            window.alert(
+                "Couldn't get your location. Check that this site "
+                + "has permission to see it and try again."
+            );
+        }
+    }
+
     /**
      * Prompts for the device's location and turns Near me on.
      *
-     * Shared by the click handler below and the automatic mobile
-     * default further down this file, so both go through the exact
-     * same success/failure handling.
+     * Shared by the click handler below and the automatic default
+     * further down this file, so both go through the exact same
+     * success/failure handling, the retry included.
      *
      * Args:
      *     silent (bool): Suppresses the failure alert. The automatic
@@ -177,55 +280,26 @@
         button.classList.add("is-locating");
 
         navigator.geolocation.getCurrentPosition(
-            function (position) {
-                var field = nearField();
-
-                field.value = position.coords.latitude.toFixed(6)
-                    + "," + position.coords.longitude.toFixed(6);
-                field.setAttribute("data-chip-label", "near me");
-                field.setAttribute("data-chip-kind", "other");
-
-                // Near me and Update anchor the same closest-page view
-                // to two different points -- drop Update's viewport
-                // field (and its view companion, the exact camera --
-                // see the "Search this area" section further down for
-                // where that's written) so the two can't both be on
-                // at once.
-                var viewportField = form.querySelector('input[name="viewport"]');
-                if (viewportField) {
-                    viewportField.parentNode.removeChild(viewportField);
-                }
-                var viewField = form.querySelector('input[name="view"]');
-                if (viewField) {
-                    viewField.parentNode.removeChild(viewField);
+            useLocation,
+            function (error) {
+                if (error && error.code === PERMISSION_DENIED) {
+                    giveUp(silent);
+                    return;
                 }
 
-                button.disabled = false;
-                button.classList.remove("is-locating");
-                button.classList.add("is-active");
-
-                // Sets .value directly rather than through user input,
-                // so nothing fires a native change event on its own --
-                // this is what tells the chip well (see Live filter
-                // chips) to redraw right away instead of waiting for
-                // the reload the line below queues up.
-                field.dispatchEvent(new Event("change", {bubbles: true}));
-                form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
+                // The second pass described above PRECISE_TRY. The
+                // button stays disabled and locating across both, since
+                // to the person watching this is still the one search
+                // they asked for rather than a new one.
+                navigator.geolocation.getCurrentPosition(
+                    useLocation,
+                    function () {
+                        giveUp(silent);
+                    },
+                    COARSE_TRY
+                );
             },
-            function () {
-                // Denied, unavailable, or timed out -- nothing to sort
-                // by, so say so rather than leaving the button spinning
-                button.disabled = false;
-                button.classList.remove("is-locating");
-                revealDefaultView();
-                if (!silent) {
-                    window.alert(
-                        "Couldn't get your location. Check that this site "
-                        + "has permission to see it and try again."
-                    );
-                }
-            },
-            { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+            PRECISE_TRY
         );
     }
 
@@ -278,6 +352,7 @@
     // re-prompts for someone who hasn't answered yet, which is the one
     // case where asking again is correct, not a nuisance.
     if (!window.location.search) {
+        window.setTimeout(revealDefaultView, SPINNER_LIMIT_MS);
         requestNearMe(true);
     }
 }());

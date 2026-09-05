@@ -442,7 +442,22 @@
    Update's own exact camera when that's why results are empty,
    mapview.DEFAULT_MAP_VIEW otherwise. #}
 {% set show_map = True %}
-<main class="wrap" data-mapview data-chip-mode="filter"
+{# A cold "/" landing (no query string at all -- the exact "if not
+   request.args" render_map() itself checks) is also the one case
+   app.js starts Near me on automatically (see the "Near me" section
+   there), which is its own JS-built navigation that replaces this
+   whole page a moment later with the near-me view -- two page loads
+   back to back. Left alone, this first one still paints below (every
+   pin, wide fitBounds) before the second lands, which read as the map
+   flashing then snapping into the near-me view. pending-near-me hides
+   everything in <main> behind the spinner further down instead (see
+   the rule in app.css), so the all-pins view never paints at all;
+   app.js strips the class the moment geolocation is denied,
+   unsupported, or times out, since there's nothing left to switch to
+   by then and the page already rendered underneath is the right one
+   to show. #}
+{% set cold_landing = not request.args %}
+<main class="wrap{{ ' pending-near-me' if cold_landing else '' }}" data-mapview data-chip-mode="filter"
       data-search-terms="{{ search_terms | join('|') }}"
       data-mark-case="{{ '1' if match_case else '' }}"
       data-mark-word="{{ '1' if whole_word else '' }}"
@@ -469,7 +484,25 @@
        render_map(). Null only when there's a trusted place to
        fitBounds() to instead. #}
     <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
-    <div id="list-map" class="list-map"></div>
+
+    {# Wraps #list-map so the cold-landing spinner (only pending-near-me's
+       own CSS ever shows it -- rendered on every load, cold landing or
+       not, so there's no second branch to keep in sync with the class
+       above) can sit exactly on top of it. app.js's map-init section
+       creates the Leaflet map here the moment this script runs, before
+       Near me has any answer at all, so #list-map itself only ever goes
+       invisible (not display:none) while pending -- Leaflet reads the
+       container's real box size at that exact moment, and a zero-size
+       container leaves fitBounds() with a broken, tiny-zoomed map that
+       nothing here ever corrects afterward once revealed. See the CSS
+       for the rest. #}
+    <div class="near-me-map-wrap">
+        <div class="near-me-loading" role="status" aria-live="polite">
+            <span class="near-me-loading-spinner" aria-hidden="true"></span>
+            <p>Finding places near you&hellip;</p>
+        </div>
+        <div id="list-map" class="list-map"></div>
+    </div>
     {% endif %}
 
     {# Everything actively shown, pinned or not, minus whatever's greyed

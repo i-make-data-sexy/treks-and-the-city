@@ -102,6 +102,32 @@
         return;
     }
 
+    // Set server-side on <main> only for a cold "/" landing (see the
+    // pending-near-me comment on <main> in map.html) -- the CSS keyed
+    // off it is what hides the all-pins map and gallery behind a
+    // spinner instead of ever painting them, so the automatic Near me
+    // attempt below can swap straight to the near-me view instead of
+    // flashing the default one first. Harmless to look up on every
+    // page this file runs on; the class simply won't be there.
+    var view = document.querySelector("[data-mapview]");
+
+    /**
+     * Drops the cold-landing spinner and reveals whatever render_map()
+     * already rendered underneath it.
+     *
+     * Only ever needed when the automatic attempt (see the bottom of
+     * this section) comes up empty -- geolocation denied, unsupported,
+     * or timed out. A successful attempt never calls this: it queues
+     * the near-me reload instead (see the success handler below), and
+     * that reload replaces this whole document a moment later, so
+     * there's nothing left to reveal by then.
+     */
+    function revealDefaultView() {
+        if (view) {
+            view.classList.remove("pending-near-me");
+        }
+    }
+
     /**
      * The hidden `near` field, recreated if the chip well removed it.
      *
@@ -140,6 +166,7 @@
      */
     function requestNearMe(silent) {
         if (!navigator.geolocation) {
+            revealDefaultView();
             if (!silent) {
                 window.alert("This browser can't share your location.");
             }
@@ -190,6 +217,7 @@
                 // by, so say so rather than leaving the button spinning
                 button.disabled = false;
                 button.classList.remove("is-locating");
+                revealDefaultView();
                 if (!silent) {
                     window.alert(
                         "Couldn't get your location. Check that this site "

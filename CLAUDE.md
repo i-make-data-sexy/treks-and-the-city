@@ -4,6 +4,25 @@
 If you are asked to create a new feature, push changes to local. 
 If you are only refactoring, redesigning, or otherwise modifying an existing feature, push straight to staging.
 
+## Deploying: always use scripts/deploy.py — no exceptions, no discretion
+
+Local, staging, and production each keep their own `places.db` --
+real saving can happen from any of them, so they only stay in
+agreement when `scripts/sync_library.py` runs. `scripts/deploy.py`
+already runs that sync automatically as its last step (`python3
+scripts/deploy.py staging|production|both [--branch X]`; production
+only ever deploys `main`).
+
+**This is not optional and there is no case where skipping it is your
+call to make.** Deploying by hand -- `ssh` + `git checkout/pull` +
+`sudo systemctl restart` -- skips the sync step and lets the three
+libraries drift apart, which already happened once (staging fell 37
+places behind). Every deploy, staging or production, for any reason,
+goes through `scripts/deploy.py`. Never construct the SSH/git/restart
+steps yourself, even for a "quick" change. The only way the sync is
+skipped is `--no-sync`, and that requires Annie to say so explicitly
+for that one deploy -- it is never a default you choose.
+
 ## End every response with a TL;DR
 
 Keep it as short as possible — skip any section that has nothing to report.

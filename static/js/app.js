@@ -178,6 +178,21 @@
 
         navigator.geolocation.getCurrentPosition(
             function (position) {
+                // TEMP DEBUG (2026-09-05): diagnosing a report that Near
+                // me doesn't zoom in some private/incognito windows even
+                // once location is allowed -- Safari and Chrome private
+                // modes are both known to hand back a coarser, IP-based
+                // fix instead of a real GPS one as a privacy measure, so
+                // logging what we actually got (and how confident the
+                // browser says it is) is the fastest way to tell that
+                // apart from a bug in how the result gets used. Remove
+                // once this is confirmed one way or the other.
+                console.log(
+                    "[near-me debug] position:",
+                    position.coords.latitude, position.coords.longitude,
+                    "accuracy (meters):", position.coords.accuracy
+                );
+
                 var field = nearField();
 
                 field.value = position.coords.latitude.toFixed(6)
@@ -212,7 +227,15 @@
                 field.dispatchEvent(new Event("change", {bubbles: true}));
                 form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
             },
-            function () {
+            function (error) {
+                // TEMP DEBUG (2026-09-05): see the matching note in the
+                // success callback above. code 1 is permission denied,
+                // 2 is unavailable, 3 is a timeout.
+                console.log(
+                    "[near-me debug] geolocation failed, code:",
+                    error && error.code, "message:", error && error.message
+                );
+
                 // Denied, unavailable, or timed out -- nothing to sort
                 // by, so say so rather than leaving the button spinning
                 button.disabled = false;

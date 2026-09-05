@@ -183,7 +183,7 @@
     // where the old single attempt could not: by the time it runs the
     // map is on screen regardless (see SPINNER_LIMIT_MS above), so its
     // timeout no longer decides how long anyone stares at a spinner.
-    var FIRST_TRY = {enableHighAccuracy: false, timeout: 10000, maximumAge: 300000};
+    var FIRST_TRY = {enableHighAccuracy: false, timeout: 10000, maximumAge: 600000};
     var SECOND_TRY = {enableHighAccuracy: true, timeout: 20000, maximumAge: 0};
 
     // Apple documents kCLErrorLocationUnknown as a temporary
@@ -191,6 +191,14 @@
     // a beat instead of asking again in the same breath. Safari is
     // unhappy with back-to-back geolocation calls besides.
     var RETRY_PAUSE_MS = 400;
+
+    // How long the third phase (see lingerForLateFix() below) keeps an
+    // ear open after both direct asks have failed. Long enough for Core
+    // Location to shake off the transient sulk that produced the
+    // failures, short enough that a late fix still reads as the page
+    // finishing what it started rather than yanking someone away from
+    // a map they have settled into reading.
+    var LINGER_MS = 25000;
 
     // GeolocationPositionError codes. PERMISSION_DENIED is the one
     // failure not worth a second pass: the browser is not struggling to
@@ -302,6 +310,92 @@
         }
     }
 
+    // The linger phase's watch handle and its shut-off timer, or null
+    // when no ear is open. Module-level so a fresh attempt (another tap
+    // on Near me) or turning Near me off can cancel a leftover watch
+    // instead of racing it.
+    var lingerWatchId = null;
+    var lingerTimer = null;
+
+    /**
+     * Closes the lingering ear, if one is open.
+     *
+     * Safe to call at any time -- it is a no-op when nothing lingers,
+     * which is what lets requestNearMe() and clearNearMe() both call it
+     * unconditionally.
+     */
+    function stopLingering() {
+        if (lingerTimer !== null) {
+            window.clearTimeout(lingerTimer);
+            lingerTimer = null;
+        }
+        if (lingerWatchId !== null && navigator.geolocation) {
+            navigator.geolocation.clearWatch(lingerWatchId);
+            lingerWatchId = null;
+        }
+    }
+
+    /**
+     * Keeps listening for a fix after both direct asks have failed.
+     *
+     * The failure both asks actually get on a Mac is Core Location's
+     * kCLErrorLocationUnknown, which Apple documents as "cannot answer
+     * RIGHT NOW, keep waiting" -- and Chrome proves the point by
+     * refusing both passes in under half a second on a machine that
+     * had answered fine minutes earlier (Annie's console, 2026-09-05,
+     * permission granted throughout). getCurrentPosition() hangs up
+     * after each refusal; watchPosition() is the API shape that
+     * matches Apple's advice, since the request stays open and Core
+     * Location keeps trying behind it. So once the direct asks are
+     * spent, this leaves a watch running for up to LINGER_MS: the map
+     * is already showing by now (giveUp() ran first), and if a fix
+     * turns up the page still finishes what the cold landing started
+     * and reloads into the near-me view.
+     *
+     * Never called after a denial -- that is an answer, not a sulk,
+     * and listening harder cannot change it. A denial arriving
+     * mid-watch shuts the ear for the same reason; the other error
+     * codes just mean "nothing yet" and leave it open.
+     */
+    function lingerForLateFix() {
+        // A watch that cannot be shut off again is worse than none
+        if (!navigator.geolocation.watchPosition
+                || !navigator.geolocation.clearWatch) {
+            return;
+        }
+
+        stopLingering();
+
+        debugLog("keeping an ear open for " + (LINGER_MS / 1000)
+            + "s more in case the machine sorts itself out");
+
+        // watchPosition's own timeout option restarts per attempt, so
+        // the overall cap has to be a plain timer of our own
+        lingerTimer = window.setTimeout(function () {
+            debugLog("no late fix arrived either -- giving up for real");
+            stopLingering();
+        }, LINGER_MS);
+
+        lingerWatchId = navigator.geolocation.watchPosition(
+            function (position) {
+                stopLingering();
+                debugLog("a late fix arrived after all, accurate to about "
+                    + Math.round(position.coords.accuracy) + "m");
+                useLocation(position);
+            },
+            function (error) {
+                if (error && error.code === PERMISSION_DENIED) {
+                    debugLog("denied during the wait -- closing the ear");
+                    stopLingering();
+                    return;
+                }
+                debugLog("still nothing (" + describeFailure(error)
+                    + "), ear stays open");
+            },
+            {enableHighAccuracy: false, maximumAge: 600000, timeout: LINGER_MS}
+        );
+    }
+
     /**
      * Prompts for the device's location and turns Near me on.
      *
@@ -353,6 +447,10 @@
             return;
         }
 
+        // A fresh attempt owns the field -- a leftover ear from an
+        // earlier failed one would race it (see lingerForLateFix())
+        stopLingering();
+
         button.disabled = true;
         button.classList.add("is-locating");
 
@@ -389,6 +487,15 @@
                             debugLog("second pass (precise) failed in "
                                 + since() + " -- " + describeFailure(laterError));
                             giveUp(silent);
+
+                            // giveUp() first, linger second: the map is
+                            // shown and the button freed either way, and
+                            // the ear only stays open for the failures
+                            // Apple calls temporary, never for a denial
+                            if (!laterError
+                                    || laterError.code !== PERMISSION_DENIED) {
+                                lingerForLateFix();
+                            }
                         },
                         SECOND_TRY
                     );
@@ -407,6 +514,10 @@
      * button itself too, rather than only from the chip.
      */
     function clearNearMe() {
+        // Turning Near me off is also a "stop looking" -- a late fix
+        // arriving after this would turn it right back on
+        stopLingering();
+
         var field = form.querySelector('input[name="near"]');
 
         if (field) {

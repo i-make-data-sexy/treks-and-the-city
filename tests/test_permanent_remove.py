@@ -222,6 +222,83 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertIsNotNone(row)
         self.assertEqual(row["excluded"], 1)
 
+    # -- tagging.remove_selected, the No Pin screen's "Select all" +
+    #    "Remove selected" bulk action, added 2026-09-04 --
+
+    def test_remove_selected_deletes_every_checked_row(self):
+        first = self._seed("Bulk Remove One")
+        second = self._seed("Bulk Remove Two")
+
+        resp = self.client.post(
+            "/places/remove-selected/",
+            data={"place_id": [str(first), str(second)]},
+        )
+
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(self._place_exists(first))
+        self.assertFalse(self._place_exists(second))
+
+    def test_remove_selected_leaves_unchecked_rows_alone(self):
+        # Only what was actually ticked goes -- a bulk action that
+        # quietly took the whole page with it would be worse than the
+        # bug it replaced.
+        checked = self._seed("Checked For Removal")
+        untouched = self._seed("Never Selected")
+
+        self.client.post(
+            "/places/remove-selected/", data={"place_id": [str(checked)]}
+        )
+
+        self.assertFalse(self._place_exists(checked))
+        self.assertTrue(self._place_exists(untouched))
+
+    def test_remove_selected_with_nothing_checked_is_a_noop(self):
+        place_id = self._seed("Nothing Ticked")
+
+        resp = self.client.post("/places/remove-selected/", data={})
+
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(self._place_exists(place_id))
+
+    def test_remove_selected_ignores_garbage_ids_but_still_deletes_the_valid_ones(self):
+        # A malformed value in the list (a spoofed field, a stray
+        # non-numeric string) must not 500 the whole request or block
+        # the real ids alongside it.
+        place_id = self._seed("Valid Alongside Garbage")
+
+        resp = self.client.post(
+            "/places/remove-selected/",
+            data={"place_id": ["not-a-number", str(place_id), ""]},
+        )
+
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(self._place_exists(place_id))
+
+    def test_remove_selected_redirects_to_the_next_param_with_a_count(self):
+        place_id = self._seed("Bulk Removed From No Pin")
+
+        resp = self.client.post(
+            "/places/remove-selected/",
+            data={"place_id": [str(place_id)], "next": "/admin/no-pin/"},
+        )
+
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.headers["Location"], "/admin/no-pin/?removed=1")
+
+    def test_remove_selected_requires_login(self):
+        # Every route on this blueprint is gated in before_request except
+        # a small public allowlist -- confirm this one wasn't (accidentally
+        # or otherwise) added to it.
+        place_id = self._seed("Should Stay Protected")
+
+        anonymous = self.app.test_client()
+        resp = anonymous.post(
+            "/places/remove-selected/", data={"place_id": [str(place_id)]}
+        )
+
+        self.assertNotEqual(resp.status_code, 200)
+        self.assertTrue(self._place_exists(place_id))
+
 
 if __name__ == "__main__":
     unittest.main()

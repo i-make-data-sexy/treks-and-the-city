@@ -811,15 +811,26 @@ def render_map():
 @tagging_bp.route("/admin/no-pin/")
 def no_pin_view():
     """
-    Lists every place with no confirmed location, as plain cards.
+    Lists every place still waiting on a confirmed location, as plain
+    cards.
 
     The map view's own "no pin" count is scoped to whatever list, tag,
     and filter selections happen to be active there, so it never shows
     the whole picture in one place. This pulls every included place,
-    unfiltered, and keeps only the ones with no pin to draw.
+    unfiltered, and keeps only the ones still needing your attention.
 
-    Before rendering, any listed place carrying a hand-pasted map link
-    gets that link's coordinates adopted as its pin (see
+    "Confirmed" here is broader than "has a pin to draw" (mapview's
+    trusted flag): a place with no numbered address at all -- a
+    trailhead, an overlook, a spot only ever described by its cross
+    streets -- will never get a Google match or coordinates, so
+    requiring a literal pin left it nagging you forever even after you
+    told the app exactly where it is. review_status == accepted (set
+    by resolver.mark_okay on the Review screen, or by saving any
+    non-blank address here -- see edit_address) counts as confirmed
+    too, pin or no pin, and drops a place off this screen for good.
+
+    Before rendering, any remaining place carrying a hand-pasted map
+    link gets that link's coordinates adopted as its pin (see
     resolver.adopt_pin_from_maps_url) -- links pasted before that
     mechanism existed would otherwise leave their places stranded here
     despite you having already told the app exactly where they are.
@@ -829,7 +840,10 @@ def no_pin_view():
     """
     conn = get_db()
     places = mapview.filtered_places(conn)
-    no_pin = [p for p in places if not p["trusted"]]
+    no_pin = [
+        p for p in places
+        if not p["trusted"] and p["review_status"] != "accepted"
+    ]
 
     healed = {
         p["id"] for p in no_pin
@@ -1096,6 +1110,17 @@ def edit_address(place_id):
     one Google guessed. An emptied field clears the address rather than
     storing an empty string.
 
+    A place with no numbered street address at all -- a trailhead, a
+    scenic overlook, a spot only ever described by its cross streets --
+    will never get a Google match or a pin, so it was stuck on the No
+    Pin screen forever even after you told the app exactly where it is.
+    Saving ANY non-blank address here, cross streets included, marks
+    review_status accepted the same way resolver.mark_okay does for the
+    Review screen, so a hand-confirmed location is what graduates a
+    place off No Pin -- not a literal lat/lng pin. Clearing the address
+    back to blank leaves review_status alone rather than un-confirming
+    it, since there is nothing to un-confirm from an empty field.
+
     Args:
         place_id (int): The place row id
 
@@ -1106,8 +1131,15 @@ def edit_address(place_id):
     address = (request.form.get("address") or "").strip() or None
 
     conn.execute(
-        "UPDATE places SET address = ?, updated_at = datetime('now') WHERE id = ?",
-        (address, place_id),
+        """
+        UPDATE places SET
+            address = ?,
+            review_status = CASE WHEN ? IS NOT NULL THEN 'accepted'
+                                  ELSE review_status END,
+            updated_at = datetime('now')
+         WHERE id = ?
+        """,
+        (address, address, place_id),
     )
     conn.commit()
 
@@ -1387,6 +1419,46 @@ def exclude_place(place_id):
         return redirect(url_for("tagging.dashboard"))
 
     return redirect(request.referrer or url_for("tagging.dashboard"))
+
+
+@tagging_bp.route("/places/remove-selected/", methods=["POST"])
+def remove_selected():
+    """
+    Removes a hand-picked batch of places for good, in one action.
+
+    The bulk counterpart to exclude_place's single removal -- same
+    resolver.delete_place underneath (a real hard delete, cascades,
+    tombstoned for the other environments' next sync, no undo), just
+    looped over however many checkboxes a "Select all" pass ticked.
+    Anything not actually checked is left untouched; a request with no
+    place_id at all is a no-op, not an error, since submitting with
+    nothing selected is a plain click, not a mistake worth surfacing.
+
+    Args:
+        (none -- reads place_id (repeated) and next from the form)
+
+    Returns:
+        Response: Redirect back to where the selection was made, with
+            how many were removed appended as a query param
+    """
+    conn = get_db()
+
+    ids = []
+    for raw in request.form.getlist("place_id"):
+        try:
+            ids.append(int(raw))
+        except (TypeError, ValueError):
+            continue
+
+    for place_id in ids:
+        resolver.delete_place(conn, place_id)
+
+    wanted_next = request.form.get("next") or ""
+    if wanted_next.startswith("/"):
+        sep = "&" if "?" in wanted_next else "?"
+        return redirect(f"{wanted_next}{sep}removed={len(ids)}")
+
+    return redirect(url_for("tagging.no_pin_view", removed=len(ids)))
 
 
 @tagging_bp.route("/places/<int:place_id>/adopt-name/", methods=["POST"])

@@ -117,6 +117,64 @@ def pending_saves(conn):
     return [dict(row) for row in rows]
 
 
+# A rough box around Manhattan, for the free "is this even close" hint
+# on the Quick Add screen (see location_hint() below). Not the island's
+# real shape -- wide enough to cover all of it, which also means it
+# catches a sliver of New Jersey, Brooklyn, Queens, and the Bronx near
+# the edges. Fine for a glance, never shown as a precise fact -- the
+# template labels it "roughly."
+MANHATTAN_BOUNDS = {"lat_min": 40.68, "lat_max": 40.88, "lng_min": -74.02, "lng_max": -73.90}
+
+
+def pending_location(maps_url):
+    """
+    The free coordinate a not-yet-added Quick Add link carries, if any.
+
+    A "Waiting" row has no place row yet, and looking one up through
+    Google costs a real API call -- exactly what this queue is built to
+    avoid spending on a link you might still discard (see log_save's own
+    docstring). This only ever follows a short link's redirect (a plain
+    web request, not a paid lookup) and reads whatever coordinates the
+    link -- resolved or not -- happens to carry in its own text.
+
+    Args:
+        maps_url (str): The pasted Google Maps link
+
+    Returns:
+        tuple: (lat, lng), either of which may be None when nothing
+            could be found for free
+    """
+    from services import resolver
+
+    parsed, _ = resolver.resolve_maps_url(maps_url)
+    return parsed["lat"], parsed["lng"]
+
+
+def location_hint(lat, lng):
+    """
+    A small, free stand-in for a real street address on the Quick Add
+    screen -- just enough to eyeball "is this near Manhattan" from a
+    coordinate, without ever paying for a Google lookup on a place that
+    might not even get added.
+
+    Args:
+        lat (float): Latitude, or None when nothing is known yet
+        lng (float): Longitude, or None when nothing is known yet
+
+    Returns:
+        dict: {"lat", "lng", "roughly_manhattan"}, or None when there
+            is no coordinate to show anything from
+    """
+    if lat is None or lng is None:
+        return None
+
+    in_box = (
+        MANHATTAN_BOUNDS["lat_min"] <= lat <= MANHATTAN_BOUNDS["lat_max"]
+        and MANHATTAN_BOUNDS["lng_min"] <= lng <= MANHATTAN_BOUNDS["lng_max"]
+    )
+    return {"lat": lat, "lng": lng, "roughly_manhattan": in_box}
+
+
 def discard(conn, save_id):
     """
     Drops a pending save without adding it -- a mis-paste, or a place

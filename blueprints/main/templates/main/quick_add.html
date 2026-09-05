@@ -54,6 +54,16 @@
         <p class="card-address">
             <a class="note-link" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
         </p>
+        {# No place row exists yet to ask for a real address -- this is
+           a free, best-effort read of the pasted link's own coordinates
+           (see quick_saves.location_hint), so it's labeled "roughly"
+           rather than shown as a fact. #}
+        {% if row.location_hint %}
+        <p class="quick-save-location"
+           title="Estimated from the pin's coordinates, not a confirmed address">
+            {{ 'Roughly Manhattan' if row.location_hint.roughly_manhattan else 'Roughly outside Manhattan' }}
+        </p>
+        {% endif %}
         {% if row.note %}<p class="note">{{ row.note }}</p>{% endif %}
         <p class="quick-save-meta">Saved {{ row.created_at }}</p>
 
@@ -107,6 +117,18 @@
         <div class="place-head">
             <h3>{{ row.resolved_name or "Untitled" }}</h3>
         </div>
+        {# A real place already exists for this one, so a real address
+           shows whenever Google's own enrichment has already reached
+           it; otherwise the same free, coordinate-only hint a
+           "Waiting" row gets (see the block above). #}
+        {% if row.address %}
+        <p class="card-address">{{ row.address|short_address }}</p>
+        {% elif row.location_hint %}
+        <p class="quick-save-location"
+           title="Estimated from the pin's coordinates, not a confirmed address">
+            {{ 'Roughly Manhattan' if row.location_hint.roughly_manhattan else 'Roughly outside Manhattan' }}
+        </p>
+        {% endif %}
         <p class="quick-save-meta">Added to your app
             {%- if row.list_hint %} under "{{ row.list_hint }}"{% endif %} &middot; {{ row.created_at }}</p>
 

@@ -1396,6 +1396,95 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
+   No Pin bulk select
+
+   A per-card checkbox and a "Select all" toggle for the No Pin screen's
+   bulk remove (see no_pin.html and tagging.remove_selected). Each
+   checkbox points at the one outer form by id (the HTML "form"
+   attribute), rather than living inside it, because the card's own
+   single-remove form (the trash icon) can't nest inside another form.
+
+   The submit button stays disabled until at least one card is ticked,
+   and the confirm modal's message (see the Confirm modal section below)
+   is kept in step with the live count, so "Remove selected" always
+   confirms exactly how many are about to go for good.
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var bar = document.querySelector("[data-bulk-remove]");
+
+    if (!bar) {
+        return;
+    }
+
+    var form = document.querySelector("[data-bulk-remove-form]");
+    var selectAll = bar.querySelector("[data-bulk-select-all]");
+    var countOut = bar.querySelector("[data-bulk-count]");
+    var submitButton = bar.querySelector("[data-bulk-submit]");
+
+    function boxes() {
+        return document.querySelectorAll("[data-bulk-checkbox]");
+    }
+
+    /**
+     * Puts the count, the submit button, the confirm message, and the
+     * "Select all" box itself in step with whatever is actually ticked.
+     */
+    function refresh() {
+        var all = boxes();
+        var checked = 0;
+
+        Array.prototype.forEach.call(all, function (box) {
+            if (box.checked) {
+                checked += 1;
+            }
+        });
+
+        if (countOut) {
+            countOut.textContent = checked.toLocaleString("en-US") + " selected";
+        }
+
+        if (submitButton) {
+            submitButton.disabled = checked === 0;
+        }
+
+        if (form) {
+            form.setAttribute(
+                "data-confirm-remove",
+                "Remove " + checked.toLocaleString("en-US")
+                    + (checked === 1 ? " place" : " places")
+                    + " from the app for good? There is no undo."
+            );
+        }
+
+        if (selectAll) {
+            selectAll.checked = all.length > 0 && checked === all.length;
+        }
+    }
+
+    document.addEventListener("change", function (event) {
+        if (event.target.closest && event.target.closest("[data-bulk-checkbox]")) {
+            refresh();
+        }
+    });
+
+    if (selectAll) {
+        selectAll.addEventListener("change", function () {
+            var wanted = selectAll.checked;
+            Array.prototype.forEach.call(boxes(), function (box) {
+                box.checked = wanted;
+            });
+            refresh();
+        });
+    }
+
+    refresh();
+}());
+
+
+/* ========================================================================
    Map view
 
    Cards and pins are two views of the same place: a pin opens its card

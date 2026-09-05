@@ -926,7 +926,7 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
 
 def no_pin_count(conn):
     """
-    Counts places with no trusted, confirmed location -- the same set
+    Counts places still waiting on a confirmed location -- the same set
     the No Pin screen lists (see no_pin_view() in
     blueprints/main/tagging.py), minus its own self-heal pass there
     (adopting a pin from a hand-pasted maps_url_override). That pass is
@@ -934,13 +934,22 @@ def no_pin_count(conn):
     just to answer how many rows there are -- it runs the moment you
     actually open the No Pin screen instead.
 
+    A place review_status has marked accepted -- by resolver.mark_okay
+    on the Review screen, or by hand-typing any address (cross streets
+    included, see tagging.edit_address) -- counts as confirmed even
+    with no pin to draw, the same carve-out no_pin_view() applies, so
+    this badge never disagrees with what the screen itself shows.
+
     Args:
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        int: How many in-scope places have no pin to draw
+        int: How many in-scope places still need your attention
     """
-    return sum(1 for place in filtered_places(conn) if not place["trusted"])
+    return sum(
+        1 for place in filtered_places(conn)
+        if not place["trusted"] and place["review_status"] != "accepted"
+    )
 
 
 def set_excluded(conn, place_ids, excluded):

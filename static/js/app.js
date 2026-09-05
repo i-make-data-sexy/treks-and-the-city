@@ -200,46 +200,10 @@
     // a map they have settled into reading.
     var LINGER_MS = 25000;
 
-    // GeolocationPositionError codes. PERMISSION_DENIED is the one
-    // failure not worth a second pass: the browser is not struggling to
-    // answer there, it has been told not to.
+    // GeolocationPositionError.PERMISSION_DENIED, the one failure not
+    // worth a second pass: the browser is not struggling to answer
+    // there, it has been told not to.
     var PERMISSION_DENIED = 1;
-    var POSITION_UNAVAILABLE = 2;
-    var TIMEOUT = 3;
-
-    /* TEMP DEBUG (2026-09-05): Near me works in Chrome but not Safari on
-       the same Mac, no private window involved, and Safari takes a long
-       time about it before coming back empty. These two say which of
-       the handful of possible reasons it actually is -- this site
-       blocked (code 1), the machine unable to place itself (code 2), no
-       answer in time (code 3), or no callback at all, in which case
-       nothing prints after "asking" -- and the elapsed milliseconds
-       separate "refused instantly" from "thought about it and gave up".
-       Written in plain words so the console reads as an answer rather
-       than a puzzle. Remove these, their call sites, and
-       POSITION_UNAVAILABLE/TIMEOUT above once Safari is understood. */
-
-    function debugLog(message) {
-        console.log("[near-me] " + message);
-    }
-
-    function describeFailure(error) {
-        if (!error) {
-            return "no reason given";
-        }
-        if (error.code === PERMISSION_DENIED) {
-            return "code 1, permission denied: this site is blocked from "
-                + "seeing your location";
-        }
-        if (error.code === POSITION_UNAVAILABLE) {
-            return "code 2, position unavailable: the machine could not "
-                + "work out where it is";
-        }
-        if (error.code === TIMEOUT) {
-            return "code 3, timed out: no answer came back in time";
-        }
-        return "code " + error.code + ": " + (error.message || "no message");
-    }
 
     /**
      * Turns a fix into the Near me filter, then reloads through it.
@@ -283,11 +247,6 @@
         // queues up.
         field.dispatchEvent(new Event("change", {bubbles: true}));
         form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
-
-        // TEMP DEBUG (2026-09-05): see debugLog above. The last thing
-        // this page prints before the near-me reload takes over, so a
-        // console that ends here is a working Near me.
-        debugLog("got a fix, reloading into the near-me view");
     }
 
     /**
@@ -366,31 +325,21 @@
 
         stopLingering();
 
-        debugLog("keeping an ear open for " + (LINGER_MS / 1000)
-            + "s more in case the machine sorts itself out");
-
         // watchPosition's own timeout option restarts per attempt, so
         // the overall cap has to be a plain timer of our own
-        lingerTimer = window.setTimeout(function () {
-            debugLog("no late fix arrived either -- giving up for real");
-            stopLingering();
-        }, LINGER_MS);
+        lingerTimer = window.setTimeout(stopLingering, LINGER_MS);
 
         lingerWatchId = navigator.geolocation.watchPosition(
             function (position) {
                 stopLingering();
-                debugLog("a late fix arrived after all, accurate to about "
-                    + Math.round(position.coords.accuracy) + "m");
                 useLocation(position);
             },
             function (error) {
+                // Any other code just means "nothing yet" and leaves
+                // the ear open -- see the docstring above
                 if (error && error.code === PERMISSION_DENIED) {
-                    debugLog("denied during the wait -- closing the ear");
                     stopLingering();
-                    return;
                 }
-                debugLog("still nothing (" + describeFailure(error)
-                    + "), ear stays open");
             },
             {enableHighAccuracy: false, maximumAge: 600000, timeout: LINGER_MS}
         );
@@ -412,34 +361,7 @@
      *         person tapping is waiting on an answer.
      */
     function requestNearMe(silent) {
-        var startedAt = Date.now();
-
-        function since() {
-            return (Date.now() - startedAt) + "ms";
-        }
-
-        debugLog(silent
-            ? "cold landing: asking the browser where you are"
-            : "Near me tapped: asking the browser where you are");
-
-        // The most useful line of the lot: it separates "this site is
-        // blocked in the browser's own settings" from "the browser is
-        // willing but can't get a fix", before either pass has run.
-        if (navigator.permissions && navigator.permissions.query) {
-            navigator.permissions.query({name: "geolocation"}).then(
-                function (status) {
-                    debugLog("permission is: " + status.state);
-                },
-                function () {
-                    debugLog("permission is: browser declined to say");
-                }
-            );
-        } else {
-            debugLog("permission is: this browser can't report it");
-        }
-
         if (!navigator.geolocation) {
-            debugLog("this browser has no geolocation at all");
             revealDefaultView();
             if (!silent) {
                 window.alert("This browser can't share your location.");
@@ -455,16 +377,8 @@
         button.classList.add("is-locating");
 
         navigator.geolocation.getCurrentPosition(
-            function (position) {
-                debugLog("first pass (rough) answered in " + since()
-                    + ", accurate to about "
-                    + Math.round(position.coords.accuracy) + "m");
-                useLocation(position);
-            },
+            useLocation,
             function (error) {
-                debugLog("first pass (rough) failed in " + since()
-                    + " -- " + describeFailure(error));
-
                 if (error && error.code === PERMISSION_DENIED) {
                     giveUp(silent);
                     return;
@@ -475,17 +389,9 @@
                 // person watching this is still the one search they
                 // asked for rather than a new one.
                 window.setTimeout(function () {
-                    debugLog("second pass (precise): asking again");
                     navigator.geolocation.getCurrentPosition(
-                        function (position) {
-                            debugLog("second pass (precise) answered in "
-                                + since() + ", accurate to about "
-                                + Math.round(position.coords.accuracy) + "m");
-                            useLocation(position);
-                        },
+                        useLocation,
                         function (laterError) {
-                            debugLog("second pass (precise) failed in "
-                                + since() + " -- " + describeFailure(laterError));
                             giveUp(silent);
 
                             // giveUp() first, linger second: the map is
@@ -558,18 +464,7 @@
     // re-prompts for someone who hasn't answered yet, which is the one
     // case where asking again is correct, not a nuisance.
     if (!window.location.search) {
-        window.setTimeout(function () {
-            // TEMP DEBUG (2026-09-05): see debugLog above. Says the
-            // spinner gave up waiting rather than anything failing, so
-            // a long wait ending in the ordinary map is legible for
-            // what it is.
-            if (view && view.classList.contains("pending-near-me")) {
-                debugLog("still no answer after " + SPINNER_LIMIT_MS
-                    + "ms, showing the ordinary map -- the search carries on");
-            }
-            revealDefaultView();
-        }, SPINNER_LIMIT_MS);
-
+        window.setTimeout(revealDefaultView, SPINNER_LIMIT_MS);
         requestNearMe(true);
     }
 }());

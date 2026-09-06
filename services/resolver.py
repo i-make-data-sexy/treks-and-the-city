@@ -579,6 +579,248 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
     }
 
 
+# The signs a details answer describes a real listing rather than a bare
+# geographic entity. A neighborhood, an intersection, or an address
+# geocode answers a details call happily -- with an address and nothing
+# else. Every real listing has at least one of these.
+LISTING_SUBSTANCE_FIELDS = (
+    "rating", "primary_type_label", "opening_hours", "website_url",
+    "phone", "description", "generative_summary",
+)
+
+# How far a richer name-matched listing may sit from the link's own pin
+# and still count as the same place. Sunset Park the neighborhood and
+# Sunset Park the park are around half a mile apart; two miles allows a
+# big park's worth of slack without reaching the next neighborhood over.
+RICHER_MATCH_MAX_MILES = 2.0
+
+# The name-match bar an upgrade candidate has to clear -- deliberately
+# higher than MIN_CONFIDENCE, because an upgrade REPLACES an identity
+# rather than filling a blank one. Measured on the Sunset Park case: the
+# park itself scores 0.90 against the neighborhood's name, while the
+# nearby hotels trading on it ("Wyndham Garden Brooklyn Sunset Park")
+# score 0.75, and a bar of 0.85 keeps every one of those out.
+RICHER_MATCH_MIN_SCORE = 0.85
+
+# How far around the link's pin the nearby search looks for the real
+# listing, in meters. Tight on purpose: the entity being replaced is a
+# shell standing exactly where the real listing is.
+RICHER_NEARBY_RADIUS_M = 1500
+
+
+def is_bare_geocode(result):
+    """
+    Whether a details answer carries no listing substance at all.
+
+    Args:
+        result (dict): A fetch_place_details() or lookup() result
+
+    Returns:
+        bool: True when every substance field is empty
+    """
+    return not any(result.get(field) for field in LISTING_SUBSTANCE_FIELDS)
+
+
+def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
+    """
+    Whether a search result may replace a bare-geocode entity.
+
+    The guards that keep a wrong swap out: the candidate is a different
+    entity with real substance, its name (or address) clears the
+    deliberately-high RICHER_MATCH_MIN_SCORE bar, and it sits within
+    RICHER_MATCH_MAX_MILES of the link's own pin, so a same-named place
+    across the city -- or a hotel trading on the name -- can never
+    hijack a listing.
+
+    Args:
+        candidate (dict): One search result carrying place_id, name,
+            lat, lng, and the parse_place_fields() fields
+        shell_id (str): The bare entity being replaced
+        name (str): The name asked about
+        lat (float): The link's own latitude
+        lng (float): The link's own longitude
+
+    Returns:
+        float: The candidate's match score when every guard passes,
+            None otherwise
+    """
+    if (not candidate or not candidate.get("place_id")
+            or candidate["place_id"] == shell_id
+            or is_bare_geocode(candidate)):
+        return None
+
+    score = score_match(name, candidate.get("name"), candidate.get("address"))
+    if score < RICHER_MATCH_MIN_SCORE:
+        return None
+
+    distance = miles_between(lat, lng, candidate.get("lat"), candidate.get("lng"))
+    if distance is None or distance > RICHER_MATCH_MAX_MILES:
+        return None
+
+    return score
+
+
+NEARBY_ENDPOINT = "https://places.googleapis.com/v1/places:searchNearby"
+
+
+def search_nearby_candidates(session, key, lat, lng,
+                             radius_m=RICHER_NEARBY_RADIUS_M, limit=20,
+                             timeout=20):
+    """
+    The prominent places around a point, regardless of type or name.
+
+    The retrieval behind the empty-shell upgrade's second attempt. A
+    text search for a name Google reads as geographic ("Sunset Park")
+    collapses to the geographic entity alone and returns nothing else,
+    no matter the page size -- but the real listing is standing right
+    at the link's own pin, so asking "what is AT this spot" finds it
+    where asking "what is CALLED this" cannot.
+
+    Args:
+        session (requests.Session): Reused connection
+        key (str): Google Maps API key
+        lat (float): Center latitude
+        lng (float): Center longitude
+        radius_m (int): Search radius in meters
+        limit (int): Maximum places to return (Google caps at 20)
+        timeout (int): Seconds to wait
+
+    Returns:
+        dict: {"status": "ok", "candidates": [...]} in the same shape
+            text_search_candidates() returns, or a status describing
+            why not
+    """
+    body = {
+        "locationRestriction": {
+            "circle": {"center": {"latitude": lat, "longitude": lng},
+                       "radius": radius_m}
+        },
+        "maxResultCount": min(max(int(limit), 1), 20),
+    }
+
+    try:
+        response = session.post(
+            NEARBY_ENDPOINT,
+            headers={
+                "Content-Type": "application/json",
+                "X-Goog-Api-Key": key,
+                "X-Goog-FieldMask": FIELD_MASK,
+            },
+            json=body,
+            timeout=timeout,
+        )
+    except Exception as error:
+        return {"status": "error", "detail": str(error)}
+
+    if response.status_code == 429:
+        return {"status": "rate_limited"}
+
+    if response.status_code != 200:
+        detail = ""
+        try:
+            detail = response.json().get("error", {}).get("message", "")
+        except ValueError:
+            pass
+        return {"status": "error", "detail": f"HTTP {response.status_code} {detail}"}
+
+    try:
+        places = response.json().get("places", []) or []
+    except ValueError:
+        return {"status": "error", "detail": "Response was not JSON"}
+
+    candidates = []
+    for place in places:
+        location = place.get("location", {}) or {}
+        candidates.append({
+            "place_id": place.get("id"),
+            "name": (place.get("displayName", {}) or {}).get("text"),
+            "lat": location.get("latitude"),
+            "lng": location.get("longitude"),
+            **parse_place_fields(place),
+        })
+
+    return {"status": "ok", "candidates": candidates}
+
+
+def fetch_richest_details(session, key, google_place_id, name=None,
+                          lat=None, lng=None, timeout=20):
+    """
+    Fetches an entity's details, upgrading to the real listing when the
+    entity turns out to be an empty shell.
+
+    A Google Maps URL often names a bare geographic entity rather than
+    the listing a person was actually looking at: "Sunset Park,
+    Brooklyn, NY" is the neighborhood (no rating, no hours, nothing),
+    while the park with its 4.6 stars is a separate entity standing at
+    the same spot. Fetching the URL's entity faithfully and stopping
+    there is how a listing ends up showing none of what Google Maps
+    shows.
+
+    So when the direct answer has no substance (see is_bare_geocode),
+    the real listing is hunted in two attempts:
+
+      1. A text search on the name, the way Google Maps resolves a
+         search box entry.
+      2. When that collapses back to the same geographic entity (which
+         it does for a name Google reads as a place name -- "Sunset
+         Park" returns the neighborhood and nothing else), the
+         prominent places standing AT the link's own pin, name-matched
+         here (see search_nearby_candidates).
+
+    Either way a candidate only ever replaces the shell under
+    _upgrade_candidate_ok's guards: real substance of its own, a name
+    match clearing the deliberately-high RICHER_MATCH_MIN_SCORE bar,
+    and standing within RICHER_MATCH_MAX_MILES of the link's own pin.
+
+    Args:
+        session (requests.Session): Reused connection
+        key (str): Google Maps API key
+        google_place_id (str): The entity the link names
+        name (str): The place name, for the upgrade search; None skips
+            any upgrade
+        lat (float): The link's own latitude, anchoring the search and
+            the distance guard; None (with lng) skips any upgrade
+        lng (float): The link's own longitude
+        timeout (int): Seconds to wait per call
+
+    Returns:
+        tuple: (result, google_place_id) -- the details answer and the
+            id it describes, which is the upgraded listing's id when an
+            upgrade happened and the original otherwise
+    """
+    result = fetch_place_details(session, key, google_place_id, timeout)
+
+    if not result or result.get("status") != "ok":
+        return result, google_place_id
+
+    if not name or lat is None or lng is None or not is_bare_geocode(result):
+        return result, google_place_id
+
+    # First attempt: the straight name search.
+    candidate = lookup(session, key, name, timeout=timeout)
+    if (candidate and candidate.get("status") == "ok"
+            and _upgrade_candidate_ok(candidate, google_place_id,
+                                      name, lat, lng) is not None):
+        return candidate, candidate["place_id"]
+
+    # Second attempt: what is standing at the link's own pin. Best
+    # match by score, with Google's own prominence order breaking ties.
+    nearby = search_nearby_candidates(session, key, lat, lng,
+                                      timeout=timeout)
+    best, best_score = None, None
+    for option in (nearby.get("candidates") or []):
+        score = _upgrade_candidate_ok(option, google_place_id, name, lat, lng)
+        if score is not None and (best_score is None or score > best_score):
+            best, best_score = option, score
+
+    if best:
+        # A candidate row carries no status of its own (unlike a
+        # lookup() answer), and the caller judges the fetch by it.
+        return {**best, "status": "ok"}, best["place_id"]
+
+    return result, google_place_id
+
+
 # Every column a Place Details (or text search) response can fill, in the
 # order save_place_details() writes them. address is included so a place
 # somehow still missing one gets it filled the same call, the same
@@ -785,6 +1027,33 @@ def save_ai_inference(conn, place_id, description=None, restroom=None):
     conn.commit()
 
 
+def miles_between(lat1, lng1, lat2, lng2):
+    """
+    Miles between two points.
+
+    Args:
+        lat1 (float): First latitude
+        lng1 (float): First longitude
+        lat2 (float): Second latitude
+        lng2 (float): Second longitude
+
+    Returns:
+        float: Distance in miles, or None when a coordinate is missing
+    """
+    import math
+
+    if None in (lat1, lng1, lat2, lng2):
+        return None
+
+    d_lat, d_lng = math.radians(lat2 - lat1), math.radians(lng2 - lng1)
+
+    a = (math.sin(d_lat / 2) ** 2
+         + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2))
+         * math.sin(d_lng / 2) ** 2)
+
+    return 3958.8 * 2 * math.asin(math.sqrt(a))
+
+
 def distance_from_nyc(lat, lng):
     """
     Miles between a point and midtown Manhattan.
@@ -796,19 +1065,8 @@ def distance_from_nyc(lat, lng):
     Returns:
         float: Distance in miles, or None when a coordinate is missing
     """
-    import math
-
-    if lat is None or lng is None:
-        return None
-
-    lat1, lng1 = NYC_CENTER["latitude"], NYC_CENTER["longitude"]
-    d_lat, d_lng = math.radians(lat - lat1), math.radians(lng - lng1)
-
-    a = (math.sin(d_lat / 2) ** 2
-         + math.cos(math.radians(lat1)) * math.cos(math.radians(lat))
-         * math.sin(d_lng / 2) ** 2)
-
-    return 3958.8 * 2 * math.asin(math.sqrt(a))
+    return miles_between(NYC_CENTER["latitude"], NYC_CENTER["longitude"],
+                         lat, lng)
 
 
 def pending_places(conn, only_list_id=None, limit=None):
@@ -1483,7 +1741,7 @@ ENTITY_FIELDS = (
 
 
 def refresh_google_details(conn, place_id, google_place_id, api_key,
-                           session=None):
+                           session=None, result=None):
     """
     Points a listing at a Google entity and re-fetches everything Google
     knows about it -- rating, hours, type, amenities, the lot.
@@ -1515,6 +1773,9 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
         google_place_id (str): The Google entity to fetch and adopt
         api_key (str): Google Maps API key
         session (requests.Session): Reused connection, or None to make one
+        result (dict): An answer already fetched for this id (see
+            fetch_richest_details), so the caller's call is not repeated;
+            None fetches here
 
     Returns:
         dict: {"details": "saved", "shared_with": str|None} on success,
@@ -1533,17 +1794,24 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
         (google_place_id, place_id),
     ).fetchone()
 
-    if session is None:
-        import requests
+    if result is None:
+        if session is None:
+            import requests
 
-        session = requests.Session()
+            session = requests.Session()
 
-    result = fetch_place_details(session, api_key, google_place_id)
+        result = fetch_place_details(session, api_key, google_place_id)
+
     if not result or result.get("status") != "ok":
         return {"details": (result or {}).get("status") or "error"}
 
     from services.importers import cid_from_place_id
 
+    # The cid only ever fills a blank. The one already on the row is
+    # what this listing's own saved link carries, and future pastes of
+    # that same link dedupe by it (importers.find_existing_place) --
+    # replacing it would turn the next paste of the very same URL into
+    # a second copy of the place.
     blanks = ", ".join("%s = NULL" % field for field in ENTITY_FIELDS)
     if clash:
         conn.execute(
@@ -1551,7 +1819,7 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
         )
     else:
         conn.execute(
-            f"UPDATE places SET place_id = ?, cid = COALESCE(?, cid), {blanks}"
+            f"UPDATE places SET place_id = ?, cid = COALESCE(cid, ?), {blanks}"
             "  WHERE id = ?",
             (google_place_id, cid_from_place_id(google_place_id), place_id),
         )
@@ -1619,20 +1887,40 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
     parsed, _ = resolve_maps_url(url, timeout)
     google_id = parsed["place_id"]
 
+    row = conn.execute(
+        "SELECT place_id, name, lat, lng FROM places WHERE id = ?",
+        (place_id,),
+    ).fetchone()
+
     # A link with no identity in it (a bare dropped pin) can still
     # refresh whatever entity is already on file -- the ask costs the
     # same and the answer may have grown since.
     if not google_id:
-        row = conn.execute(
-            "SELECT place_id FROM places WHERE id = ?", (place_id,)
-        ).fetchone()
         google_id = row["place_id"] if row else None
 
     if not google_id:
         return outcome
 
+    if session is None:
+        import requests
+
+        session = requests.Session()
+
+    # The link's entity, upgraded to the real listing when it turns out
+    # to be an empty shell (a neighborhood or address geocode) -- see
+    # fetch_richest_details. Anchored on the link's own name and pin,
+    # falling back to the listing's, so the upgrade search looks for
+    # the right thing in the right spot.
+    name = parsed["name"] or (row["name"] if row else None)
+    lat = parsed["lat"] if parsed["lat"] is not None else (row["lat"] if row else None)
+    lng = parsed["lng"] if parsed["lng"] is not None else (row["lng"] if row else None)
+
+    result, final_id = fetch_richest_details(
+        session, api_key, google_id, name=name, lat=lat, lng=lng
+    )
+
     outcome.update(refresh_google_details(
-        conn, place_id, google_id, api_key, session=session
+        conn, place_id, final_id, api_key, session=session, result=result
     ))
     return outcome
 

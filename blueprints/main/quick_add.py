@@ -230,15 +230,20 @@ def add(save_id):
     # The link matched a place already in the library, so the lists and
     # the note landed on the one already there and nothing new appeared.
     # Worth saying out loud: the row leaving the queue with no new
-    # listing to show for it is exactly what "it didn't work" looks like.
+    # listing to show for it is exactly what "it didn't work" looks
+    # like. The notice also says whether the listing's Google details
+    # were refreshed from the link (see quick_saves.add), so pasting a
+    # link to fix a stale listing visibly did its job.
     already_had_it = result.get("already_had_it")
     if already_had_it:
-        return redirect(url_for(
-            "quick_add.quick_add",
-            add_notice='Already in your library as "%s", so the list and note'
-                       ' went onto that one rather than adding a second copy.'
-                       % already_had_it,
-        ))
+        refreshed = (result.get("enriched") or {}).get("details") == "saved"
+        notice = ('Already in your library as "%s", so the list and note'
+                  " went onto that one rather than adding a second copy."
+                  % already_had_it)
+        if refreshed:
+            notice += (" Its pin and Google details were refreshed from"
+                       " your link.")
+        return redirect(url_for("quick_add.quick_add", add_notice=notice))
 
     # Google answered with the id of a place already in the library under
     # another name, so this is a second copy of it. Said out loud rather

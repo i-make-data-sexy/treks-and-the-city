@@ -258,6 +258,204 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             self.assertAlmostEqual(row["lat"], 40.7968924)
 
 
+def bare_geocode(**overrides):
+    """
+    A details answer with no listing substance -- the shape a
+    neighborhood or address entity gives back (an address, nothing else).
+    """
+    result = {
+        "status": "ok",
+        "name": "Sunset Park",
+        "address": "Sunset Park, Brooklyn, NY, USA",
+        "rating": None,
+        "primary_type_label": None,
+        "opening_hours": None,
+        "website_url": None,
+        "phone": None,
+        "description": None,
+        "generative_summary": None,
+    }
+    result.update(overrides)
+    return result
+
+
+# The park's real listing, as the upgrade search would answer it
+PARK_PID = "ChIJT2vDkG5awokRcPYJdVIS_Sk"
+PARK_RESULT = {
+    "status": "ok",
+    "place_id": PARK_PID,
+    "name": "Sunset Park",
+    "address": "41st to 44th St, Brooklyn, NY 11232",
+    "lat": 40.6539,
+    "lng": -74.0057,
+    "rating": 4.7,
+    "rating_count": 8100,
+    "primary_type_label": "Park",
+}
+
+
+class RichestDetailsTest(unittest.TestCase):
+    """
+    The empty-shell upgrade: a link naming a neighborhood or address
+    geocode gets the real listing found beside it, under tight guards.
+    """
+
+    SHELL_PID = "ChIJfWVm5LNawokRMvYNqC6zPgg"
+
+    def _run(self, direct, candidate):
+        with patch.object(resolver, "fetch_place_details",
+                          return_value=direct), \
+             patch.object(resolver, "lookup", return_value=candidate):
+            return resolver.fetch_richest_details(
+                None, "test-key", self.SHELL_PID,
+                name="Sunset Park, Brooklyn, NY",
+                lat=40.6526345, lng=-74.0091872,
+            )
+
+    def test_a_bare_geocode_upgrades_to_the_real_listing_beside_it(self):
+        result, final_id = self._run(bare_geocode(), dict(PARK_RESULT))
+        self.assertEqual(final_id, PARK_PID)
+        self.assertEqual(result["rating"], 4.7)
+
+    def test_an_entity_with_substance_is_never_swapped(self):
+        direct = bare_geocode(rating=4.2, primary_type_label="Park")
+        with patch.object(resolver, "fetch_place_details",
+                          return_value=direct), \
+             patch.object(resolver, "lookup") as search:
+            result, final_id = resolver.fetch_richest_details(
+                None, "test-key", self.SHELL_PID,
+                name="Sunset Park", lat=40.65, lng=-74.0,
+            )
+        search.assert_not_called()
+        self.assertEqual(final_id, self.SHELL_PID)
+        self.assertEqual(result["rating"], 4.2)
+
+    def test_a_far_away_candidate_cannot_hijack_the_listing(self):
+        # Same name, real substance, but miles away -- another Sunset
+        # Park entirely. The distance guard keeps the shell.
+        far = dict(PARK_RESULT, lat=40.85, lng=-73.85)
+        result, final_id = self._run(bare_geocode(), far)
+        self.assertEqual(final_id, self.SHELL_PID)
+        self.assertIsNone(result["rating"])
+
+    def test_a_name_mismatch_cannot_hijack_the_listing(self):
+        wrong = dict(PARK_RESULT, name="Industry City",
+                     address="220 36th St, Brooklyn, NY")
+        result, final_id = self._run(bare_geocode(), wrong)
+        self.assertEqual(final_id, self.SHELL_PID)
+
+    def test_a_bare_candidate_is_no_upgrade(self):
+        result, final_id = self._run(
+            bare_geocode(),
+            dict(PARK_RESULT, rating=None, rating_count=None,
+                 primary_type_label=None),
+        )
+        self.assertEqual(final_id, self.SHELL_PID)
+
+    def test_the_nearby_search_rescues_a_collapsed_name_search(self):
+        # The real Sunset Park shape: the text search collapses back to
+        # the neighborhood itself (Google reads the name as geographic
+        # and returns nothing else), so the upgrade comes from what is
+        # standing AT the link's pin -- delivered as a status-less
+        # candidate row, which must still count as a good fetch.
+        park_candidate = {k: v for k, v in PARK_RESULT.items()
+                          if k != "status"}
+        hotel = dict(park_candidate, place_id="ChIJhotel",
+                     name="Wyndham Garden Brooklyn Sunset Park",
+                     rating=4.1, primary_type_label="Hotel")
+        with patch.object(resolver, "fetch_place_details",
+                          return_value=bare_geocode()), \
+             patch.object(resolver, "lookup",
+                          return_value=dict(bare_geocode(),
+                                            place_id=self.SHELL_PID)), \
+             patch.object(resolver, "search_nearby_candidates",
+                          return_value={"status": "ok",
+                                        "candidates": [hotel, park_candidate]}):
+            result, final_id = resolver.fetch_richest_details(
+                None, "test-key", self.SHELL_PID,
+                name="Sunset Park, Brooklyn, NY",
+                lat=40.6526345, lng=-74.0091872,
+            )
+        # The park (score 0.90) beats the hotel trading on the name
+        # (0.75, under the bar), and the answer reads as a good fetch
+        self.assertEqual(final_id, PARK_PID)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["rating"], 4.7)
+
+    def test_no_anchor_coordinates_means_no_swap(self):
+        with patch.object(resolver, "fetch_place_details",
+                          return_value=bare_geocode()), \
+             patch.object(resolver, "lookup") as search:
+            result, final_id = resolver.fetch_richest_details(
+                None, "test-key", self.SHELL_PID, name="Sunset Park",
+            )
+        search.assert_not_called()
+        self.assertEqual(final_id, self.SHELL_PID)
+
+
+class QuickAddRefreshTest(RefreshTestBase):
+    """
+    The Sunset Park case end to end: re-pasting a link for a listing
+    already in the library refreshes that listing instead of silently
+    skipping Google.
+    """
+
+    SHELL_PID = "ChIJfWVm5LNawokRMvYNqC6zPgg"
+    SHELL_CID = "594109213828838962"
+    SHELL_URL = (
+        "https://www.google.com/maps/place/Sunset+Park,+Brooklyn,+NY/"
+        "@40.6514951,-74.0280174,4946m/data=!3m2!1e3!4b1!4m6!3m5"
+        "!1s0x89c25ab3e466657d:0x83eb32ea80df632"
+        "!8m2!3d40.6526345!4d-74.0091872!16zL20vMDJubmxo"
+    )
+
+    def test_re_adding_an_existing_listing_refreshes_it(self):
+        from services import importers, quick_saves
+
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
+
+        with self.app.app_context():
+            conn = get_db()
+            # The listing as the bug left it: filed under the
+            # neighborhood shell, details stamped fetched, nothing shown
+            pid = self._seed_great_hill(
+                conn, name="Sunset Park", slug="sunset-park",
+                place_id=self.SHELL_PID, cid=self.SHELL_CID,
+                resolved_name=None, address="Sunset Park, Brooklyn, NY",
+            )
+            list_id = importers.upsert_list(conn, "NYC Sledding",
+                                            "saved_list", "test")
+            save_id = quick_saves.log_save(conn, self.SHELL_URL)
+
+            with patch.object(resolver, "fetch_place_details",
+                              return_value=bare_geocode()), \
+                 patch.object(resolver, "lookup",
+                              return_value=dict(PARK_RESULT)):
+                result = quick_saves.add(conn, save_id, [list_id],
+                                         api_key="test-key")
+
+            self.assertEqual(result["already_had_it"], "Sunset Park")
+            self.assertEqual(result["enriched"]["details"], "saved")
+
+            row = conn.execute(
+                "SELECT * FROM places WHERE id = ?", (pid,)
+            ).fetchone()
+            # Upgraded to the park's listing, wearing its facts
+            self.assertEqual(row["place_id"], PARK_PID)
+            self.assertEqual(row["rating"], 4.7)
+            self.assertEqual(row["primary_type_label"], "Park")
+            self.assertEqual(row["resolved_name"], "Sunset Park")
+            # The cid stays the link's own, so re-pasting this same
+            # link keeps matching this listing instead of duplicating it
+            self.assertEqual(row["cid"], self.SHELL_CID)
+
+            # No second copy appeared
+            count = conn.execute(
+                "SELECT COUNT(*) FROM places WHERE name = 'Sunset Park'"
+            ).fetchone()[0]
+            self.assertEqual(count, 1)
+
+
 class EditMapLinkRouteTest(RefreshTestBase):
 
     def test_saving_a_link_refetches_google_details(self):

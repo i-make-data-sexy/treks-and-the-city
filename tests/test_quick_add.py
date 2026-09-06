@@ -1582,7 +1582,14 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
                 " WHERE pl.place_id = ?", (self.place_id,))]
         self.assertEqual(names, ["NYC Parks"])
 
-    def test_an_established_pin_is_left_alone(self):
+    def test_the_pasted_links_pin_wins_on_a_re_add(self):
+        # Changed 2026-09-06: re-pasting a link for a place you already
+        # have now refreshes that listing FROM the link (pin, entity,
+        # details -- see quick_saves.add), because "it wasn't updating,
+        # so I deleted it and added it again" is a person asking for
+        # exactly that. The seeded pin and the link's own !3d/!4d pair
+        # are the same spot here, so the assertion doubles as a check
+        # that the refresh ran without wrecking the coordinates.
         self._add(FOREST_PARK_URL)
 
         with self.app.app_context():

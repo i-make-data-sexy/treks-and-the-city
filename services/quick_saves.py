@@ -425,7 +425,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
         return {"pinned": pinned, "details": "no_key", "duplicate_of": None}
 
     row = conn.execute(
-        "SELECT name, place_id FROM places WHERE id = ?", (place_id,)
+        "SELECT name, place_id, lat, lng FROM places WHERE id = ?", (place_id,)
     ).fetchone()
 
     if not row:
@@ -438,6 +438,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
 
     google_id = row["place_id"]
     result = None
+    final_id = google_id
 
     # A link carrying Google's own place id can be asked about directly.
     # That is now nearly every link: a desktop /maps/place/ URL's hex
@@ -445,13 +446,21 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     # importers.place_id_from_ftid), so the entity the link NAMES is the
     # one asked about, rather than whatever a text search on the bare
     # name happened to return first (which is how "Great Hill" got filed
-    # under a rating-less geographic feature instead of the park). The
-    # text search stays as the fallback for a link with no identity at
-    # all, or the rare constructed id Google will not answer for.
+    # under a rating-less geographic feature instead of the park). When
+    # that entity turns out to be an empty shell (a neighborhood or
+    # address geocode -- "Sunset Park, Brooklyn, NY" is the rating-less
+    # neighborhood, not the park), fetch_richest_details upgrades to the
+    # real listing found beside it. The text search stays as the
+    # fallback for a link with no identity at all, or the rare
+    # constructed id Google will not answer for.
     if google_id:
-        result = resolver.fetch_place_details(session, api_key, google_id)
+        result, final_id = resolver.fetch_richest_details(
+            session, api_key, google_id,
+            name=row["name"], lat=row["lat"], lng=row["lng"],
+        )
         if (not result or result.get("status") != "ok") and row["name"]:
             result = resolver.lookup(session, api_key, row["name"])
+            final_id = google_id
     elif row["name"]:
         result = resolver.lookup(session, api_key, row["name"])
 
@@ -474,6 +483,30 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
             (result["name"], place_id),
         )
 
+    duplicate_of = None
+
+    # The link's entity was an empty shell and the real listing was
+    # found beside it (see fetch_richest_details), so this seconds-old
+    # row's Google id follows the upgrade outright. The cid stays as it
+    # is: it is what the pasted link itself carries, and the next paste
+    # of that very same link dedupes by it -- replacing it would turn a
+    # re-paste into a second copy. When the upgraded id already belongs
+    # to another row, the id is left alone (the column is UNIQUE) and
+    # the details still land below; the other row's name rides back so
+    # the screen can flag the likely duplicate.
+    if google_id and final_id and final_id != google_id:
+        clash = conn.execute(
+            "SELECT name FROM places WHERE place_id = ? AND id != ?",
+            (final_id, place_id),
+        ).fetchone()
+        if clash:
+            duplicate_of = clash["name"]
+        else:
+            conn.execute(
+                "UPDATE places SET place_id = ? WHERE id = ?",
+                (final_id, place_id),
+            )
+
     # A text search answers with the place id and coordinates the link
     # never carried, so both are filled here -- neither is in
     # PLACE_DETAIL_FIELDS, which only covers what a place already
@@ -485,7 +518,6 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     # The id is left alone -- the column is UNIQUE, so writing it would
     # abort the whole save -- and the other row's name is handed back so
     # the screen can say so rather than leaving a quiet second copy.
-    duplicate_of = None
     if not google_id and result.get("place_id"):
         clash = conn.execute(
             "SELECT name FROM places WHERE place_id = ? AND id != ?",
@@ -638,21 +670,27 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     )
     conn.commit()
 
-    # A place you already had keeps everything it already knew. The
-    # enrichment pass below is written for a row created seconds ago,
-    # so it treats the pasted link as the last word on where the place
-    # is (adopt_pin_from_maps_url overwrites the coordinates outright
-    # and marks the match accepted) -- right for a new place, wrong for
-    # one that has been sitting there pinned and reviewed. The lists and
-    # the note above are the whole job in that case, and the caller is
-    # told so rather than left with a screen that looks like nothing
-    # happened.
+    # A place you already had still gets refreshed from the link.
+    # Pasting a link for a listing you have IS how updating it looks --
+    # "Sunset Park wasn't updating, so I deleted it and added it again"
+    # is a person asking for exactly this -- so the listing gets the
+    # same treatment the Edit-map-link form gives it: the link's pin,
+    # the link's entity (upgraded past an empty-shell neighborhood or
+    # address geocode where one hides the real listing), and a fresh
+    # details fetch. Skipping all of that was the old behavior, and it
+    # meant the one thing a re-paste was trying to accomplish --
+    # getting Google's info onto a listing that never got it -- was the
+    # one thing that did not happen. Your own name, note, lists, tags,
+    # and visits on the listing are untouched, as ever.
     if already_had_it:
+        refreshed = resolver.refresh_from_maps_url(
+            conn, place_id, resolved_url, api_key=api_key
+        )
         name = conn.execute(
             "SELECT name FROM places WHERE id = ?", (place_id,)
         ).fetchone()
         return {
-            "status": "ok", "place_id": place_id, "enriched": {},
+            "status": "ok", "place_id": place_id, "enriched": refreshed,
             "already_had_it": name["name"] if name else None,
         }
 

@@ -207,6 +207,86 @@ MANHATTAN_OUTLINE = [
     (40.7060, -73.9960),  # South Street
 ]
 
+# The rest of the borough. Manhattan is a county, not just the one
+# island, and the pieces below are all legally part of it -- so a save on
+# any of them belongs in Manhattan rather than being read as whichever
+# borough happens to be across the water.
+#
+# Roosevelt Island is the one that prompted this: it sits in the East
+# River between Manhattan and Queens, so following the big island's
+# shoreline alone put it "outside Manhattan". Wards Island has the same
+# problem and is already in the library (the Wards Island Bridge). Each
+# outline is deliberately tight, since the near shore of Queens or the
+# Bronx is only a few hundred metres away and a generous box here would
+# recreate the exact error the rectangle used to make.
+ROOSEVELT_ISLAND = [
+    (40.7486, -73.9596),  # southern tip, Four Freedoms Park
+    (40.7530, -73.9580),
+    (40.7580, -73.9548),  # west shore, facing Midtown
+    (40.7640, -73.9504),
+    (40.7692, -73.9462),
+    (40.7722, -73.9420),  # northern tip, Lighthouse Park
+    (40.7706, -73.9402),
+    (40.7658, -73.9446),  # east shore, facing Queens
+    (40.7598, -73.9494),
+    (40.7538, -73.9536),
+    (40.7492, -73.9568),
+]
+
+RANDALLS_AND_WARDS = [
+    (40.7845, -73.9330),  # Wards Island, southwest
+    (40.7900, -73.9350),
+    (40.7960, -73.9310),  # Randalls Island, west
+    (40.8000, -73.9250),  # north, along the Bronx Kill
+    (40.8005, -73.9165),
+    (40.7950, -73.9120),  # east, facing Queens across Hell Gate
+    (40.7900, -73.9155),
+    (40.7860, -73.9230),
+    (40.7830, -73.9290),
+]
+
+GOVERNORS_ISLAND = [
+    (40.6870, -74.0195),
+    (40.6900, -74.0200),
+    (40.6938, -74.0165),
+    (40.6930, -74.0120),
+    (40.6885, -74.0130),
+    (40.6865, -74.0165),
+]
+
+LIBERTY_ISLAND = [
+    (40.6875, -74.0465),
+    (40.6905, -74.0460),
+    (40.6908, -74.0425),
+    (40.6878, -74.0428),
+]
+
+ELLIS_ISLAND = [
+    (40.6975, -74.0420),
+    (40.7010, -74.0415),
+    (40.7012, -74.0370),
+    (40.6978, -74.0375),
+]
+
+# The one piece that is not an island. Marble Hill sits north of the
+# Harlem River, physically attached to the Bronx since the ship canal
+# was cut, but it stayed in Manhattan. Drawn tightly, because Bronx
+# Kingsbridge begins immediately east and north of it.
+MARBLE_HILL = [
+    (40.8735, -73.9130),
+    (40.8775, -73.9145),
+    (40.8805, -73.9095),
+    (40.8790, -73.9045),
+    (40.8748, -73.9060),
+]
+
+# Every part of the borough, biggest first so the common answer is found
+# on the first test.
+MANHATTAN_PARTS = (
+    MANHATTAN_OUTLINE, ROOSEVELT_ISLAND, RANDALLS_AND_WARDS,
+    GOVERNORS_ISLAND, LIBERTY_ISLAND, ELLIS_ISLAND, MARBLE_HILL,
+)
+
 
 def _inside_outline(lat, lng, outline):
     """
@@ -273,9 +353,11 @@ def location_hint(lat, lng):
     A small, free stand-in for a real street address on the Quick Add
     screen -- just enough to tell Manhattan from everywhere else by a
     coordinate, without ever paying for a Google lookup on a place that
-    might not even get added. Tested against the island's own outline
-    (MANHATTAN_OUTLINE above), so a Queens or Bronx pin a block across
-    the river answers correctly rather than landing in a wide box.
+    might not even get added. Tested against the borough's own outlines
+    (MANHATTAN_PARTS above), so a Queens or Bronx pin a block across the
+    river answers correctly rather than landing in a wide box, and a
+    save on Roosevelt or Wards Island answers Manhattan, which is the
+    borough it is actually in.
 
     Args:
         lat (float): Latitude, or None when nothing is known yet
@@ -290,7 +372,9 @@ def location_hint(lat, lng):
 
     return {
         "lat": lat, "lng": lng,
-        "in_manhattan": _inside_outline(lat, lng, MANHATTAN_OUTLINE),
+        "in_manhattan": any(
+            _inside_outline(lat, lng, part) for part in MANHATTAN_PARTS
+        ),
     }
 
 

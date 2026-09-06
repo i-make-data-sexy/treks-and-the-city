@@ -580,6 +580,46 @@ class LocationHintTest(unittest.TestCase):
             with self.subTest(place=name):
                 self.assertFalse(quick_saves.location_hint(lat, lng)["in_manhattan"])
 
+    def test_the_boroughs_other_pieces_read_as_manhattan_too(self):
+        # Manhattan is a county, not just the one island. Roosevelt
+        # Island is the case that prompted this -- it sits in the East
+        # River, so following the big island's shoreline alone read it
+        # as outside. Wards Island has the same problem and is already
+        # in the library (the Wards Island Bridge).
+        for name, lat, lng in [
+            ("Roosevelt Island tram station", 40.7574, -73.9540),
+            ("Roosevelt Island subway", 40.7592, -73.9531),
+            ("Cornell Tech", 40.7554, -73.9560),
+            ("Four Freedoms Park", 40.7497, -73.9578),
+            ("Lighthouse Park", 40.7708, -73.9433),
+            ("Randalls Island Park", 40.7930, -73.9210),
+            ("Icahn Stadium", 40.7930, -73.9260),
+            ("Wards Island Park", 40.7880, -73.9250),
+            ("Governors Island", 40.6895, -74.0165),
+            ("the Statue of Liberty", 40.6892, -74.0445),
+            ("Ellis Island", 40.6995, -74.0397),
+            ("Marble Hill", 40.8762, -73.9100),
+        ]:
+            with self.subTest(place=name):
+                self.assertTrue(quick_saves.location_hint(lat, lng)["in_manhattan"])
+
+    def test_the_shores_across_from_those_pieces_still_are_not(self):
+        # Each of the above sits a few hundred metres from another
+        # borough, so a generous outline would recreate the very error
+        # the old rectangle made.
+        for name, lat, lng in [
+            ("Socrates Sculpture Park, Queens", 40.7684, -73.9366),
+            ("Gantry Plaza, Long Island City", 40.7470, -73.9583),
+            ("Sunnyside, Queens", 40.7430, -73.9200),
+            ("Mott Haven, the Bronx", 40.8090, -73.9230),
+            ("Kingsbridge, the Bronx", 40.8790, -73.9020),
+            ("Van Cortlandt Park, the Bronx", 40.8900, -73.8960),
+            ("Red Hook, Brooklyn", 40.6760, -74.0100),
+            ("Liberty State Park, New Jersey", 40.7050, -74.0550),
+        ]:
+            with self.subTest(place=name):
+                self.assertFalse(quick_saves.location_hint(lat, lng)["in_manhattan"])
+
     def test_manhattan_itself_reads_as_manhattan_end_to_end(self):
         # The island runs diagonally, so its far ends are the ones a
         # tighter box would have started cutting off.

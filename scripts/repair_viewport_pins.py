@@ -379,7 +379,7 @@ def run_remote(dry_run):
     from services.library_sync import SSH_HOST, SSH_KEY
 
     run = ("cd ~/apps/staging/treks-and-the-city"
-           " && python3 scripts/repair_viewport_pins.py --db %s %s"
+           " && venv/bin/python scripts/repair_viewport_pins.py --db %s %s"
            % (REMOTE_DB, "--dry-run" if dry_run else ""))
 
     if dry_run:

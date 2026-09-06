@@ -292,7 +292,7 @@ def run_remote(args):
         flags.append("--apply")
 
     run = ("cd ~/apps/staging/treks-and-the-city"
-           " && python3 scripts/repoint_place.py %s %s"
+           " && venv/bin/python scripts/repoint_place.py %s %s"
            % (args.place_id, " ".join(flags)))
 
     if not args.apply:

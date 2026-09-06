@@ -4160,9 +4160,21 @@ main.wrap { padding-top: 18px; }
     margin: 0 0 4px;
 }
 
-/* Plain rows, no bullet dots -- the fixed-width day column below is all
-   the structure the list needs, and browser bullets read dated. */
+/* Plain rows, no bullet dots -- the two columns below are all the
+   structure the list needs, and browser bullets read dated.
+
+   The whole list is one grid, so the day column sizes itself to the
+   widest label it actually holds and every time starts on the same
+   line. This replaced a fixed 34px width on the day: "Mon:" and "Wed:"
+   are the same character count but not the same pixel width in a
+   proportional font, and once the body font became Mulish, which sets
+   wider, "Wed:" outgrew the 34px and ran into its own hours. A measured
+   column cannot be outgrown by the next font change. */
 .hours-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 8px;
+    row-gap: 3px;
     font-size: 15px;
     color: var(--color-text);
     margin: 0 0 4px;
@@ -4170,16 +4182,11 @@ main.wrap { padding-top: 18px; }
     list-style: none;
 }
 
-.hours-list li { margin-bottom: 3px; }
+/* The row itself carries no box, so its day and time drop into the
+   grid above as the two cells of one row. */
+.hours-list li { display: contents; }
 
-/* A fixed width on the day label is what actually lines the times up --
-   "Mon:" and "Wed:" are the same character count but not the same pixel
-   width in a proportional font, so the colon alone would not do it. */
-.hours-day {
-    display: inline-block;
-    width: 34px;
-    font-weight: var(--font-weight-bold);
-}
+.hours-day { font-weight: var(--font-weight-bold); }
 
 .amenity-list {
     font-size: 16px;

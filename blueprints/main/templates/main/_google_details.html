@@ -142,7 +142,10 @@
         <h2 class="detail-label">Hours</h2>
         <ul class="hours-list">
             {% for h in google.hours %}
-            <li><span class="hours-day">{{ h.day }}:</span>{{ h.time }}</li>
+            {# Both halves are spans so the list can lay itself out as two
+               real columns -- see .hours-list, which sizes the day column
+               to the widest label rather than to a guessed pixel width. #}
+            <li><span class="hours-day">{{ h.day }}:</span><span class="hours-time">{{ h.time }}</span></li>
             {% endfor %}
         </ul>
         {% endif %}

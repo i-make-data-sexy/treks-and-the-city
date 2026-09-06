@@ -128,6 +128,98 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         self.assertNotIn("Great Hill", self.names(self.apps[1]))
 
 
+class CustomPinDeletionTest(TombstoneTestBase):
+    """
+    The Governors Island hills case: a hand-placed pin with no Google
+    identity anywhere -- no place id, no cid, no Maps link. Its
+    deletion is keyed by name and coordinates together, and must
+    finally travel instead of the pin resurrecting on every sync.
+    """
+
+    def _seed_pin(self, app, name, lat, lng, created_at=None):
+        with app.app_context():
+            conn = get_db()
+            cursor = conn.execute(
+                "INSERT INTO places (name, slug, lat, lng, review_status,"
+                "                    created_at)"
+                " VALUES (?, ?, ?, ?, 'accepted',"
+                "         COALESCE(?, datetime('now')))",
+                (name, name.lower().replace(" ", "-").replace("'", ""),
+                 lat, lng, created_at),
+            )
+            conn.commit()
+            return cursor.lastrowid
+
+    def test_a_deleted_custom_pin_stays_deleted_everywhere(self):
+        self._seed_pin(self.apps[1], "Governors Island Grassy Hill",
+                       40.6863298, -74.0238538,
+                       created_at="2020-01-01 00:00:00")
+        pin = self._seed_pin(self.apps[0], "Governors Island Grassy Hill",
+                             40.6863298, -74.0238538,
+                             created_at="2020-01-01 00:00:00")
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            resolver.delete_place(conn, pin)
+            self.assertTrue(tombstones.is_deleted(
+                conn, None, None, name="Governors Island Grassy Hill",
+                lat=40.6863298, lng=-74.0238538,
+            ))
+
+        # The deletion travels and removes the other library's copy...
+        self.sync(0, 1)
+        self.assertNotIn("Governors Island Grassy Hill",
+                         self.names(self.apps[1]))
+
+        # ...and neither library hands it back, in either direction
+        self.sync(1, 0)
+        self.sync(0, 1)
+        self.assertNotIn("Governors Island Grassy Hill",
+                         self.names(self.apps[0]))
+        self.assertNotIn("Governors Island Grassy Hill",
+                         self.names(self.apps[1]))
+
+    def test_a_same_named_pin_far_away_is_never_touched(self):
+        # Two custom pins sharing a name in different places are
+        # different places -- the location half of the key protects the
+        # far one.
+        far = self._seed_pin(self.apps[1], "Sledding Hill",
+                             40.8656, -73.8807,
+                             created_at="2020-01-01 00:00:00")
+        near = self._seed_pin(self.apps[0], "Sledding Hill",
+                              40.6863, -74.0238,
+                              created_at="2020-01-01 00:00:00")
+
+        with self.apps[0].app_context():
+            resolver.delete_place(get_db(), near)
+
+        self.sync(0, 1)
+        self.assertIn("Sledding Hill", self.names(self.apps[1]))
+        self.assertIsNotNone(far)
+
+    def test_a_custom_pin_re_added_after_deletion_wins(self):
+        pin = self._seed_pin(self.apps[0], "Picnic Rock",
+                             40.7, -74.0, created_at="2020-01-01 00:00:00")
+        with self.apps[0].app_context():
+            conn = get_db()
+            resolver.delete_place(conn, pin)
+            # Backdate the stone so the re-add below is unambiguously
+            # LATER -- in one test both land in the same clock second,
+            # and a tie correctly goes to the deletion
+            conn.execute("UPDATE deleted_places SET deleted_at ="
+                         " '2020-06-01 00:00:00'")
+            conn.commit()
+
+        # Re-created deliberately, later, in the other library
+        self._seed_pin(self.apps[1], "Picnic Rock", 40.7, -74.0)
+
+        self.sync(0, 1)
+        self.assertIn("Picnic Rock", self.names(self.apps[1]))
+
+        self.sync(1, 0)
+        self.assertIn("Picnic Rock", self.names(self.apps[0]))
+
+
 class ConsolidateTombstoneTest(TombstoneTestBase):
 
     def _flag_duplicate(self, app, dup_name, dup_pid, primary_name, primary_pid,

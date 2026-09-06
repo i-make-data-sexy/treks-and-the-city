@@ -264,27 +264,31 @@ CREATE INDEX IF NOT EXISTS idx_chat_messages_session
 -- the same.
 --
 -- Keyed by the Google place id first, because that is the one identity
--- meaning the same thing in every library. A place that never resolved
--- to one -- including anything Reject has un-mapped, since that clears
--- place_id on purpose -- still carries the legacy cid from its original
--- Google Maps URL (see importers.parse_maps_url), which is just as
--- reliably one specific place, so cid is the fallback identity rather
--- than falling through to name (deleting the wrong branch of a chain
--- that shares a name is worse than failing to propagate one deletion --
--- see tombstones.py's own docstring). A place with NEITHER still can't
--- be tombstoned at all, and that gap is accepted rather than guessed at.
+-- meaning the same thing in every library, with the legacy cid carried
+-- alongside it (the two are one identity spelled two ways -- see
+-- tombstones.py). A place with NEITHER -- a hand-placed custom pin,
+-- like a named sledding spot inside a park -- is keyed by its name AND
+-- its coordinates together. Name alone would be reckless (six branches
+-- of one chain share a name, and deleting the wrong one is worse than
+-- failing to propagate a deletion), but a name AT a spot is one
+-- specific place; this is what finally let a custom pin's deletion
+-- travel instead of the pin resurrecting from whichever library still
+-- held a copy (the Governors Island hills, 2026-09-06).
 CREATE TABLE IF NOT EXISTS deleted_places (
     place_id    TEXT PRIMARY KEY,   -- the Google place id, when it had one
-    cid         TEXT,               -- the legacy cid, used only when
-                                     -- place_id is NULL -- see tombstones.py.
-                                     -- Checked and written by hand (a plain
-                                     -- SELECT before INSERT/UPDATE) rather
-                                     -- than a unique constraint + upsert, so
-                                     -- an existing database picks this up
-                                     -- through the ordinary ALTER TABLE
-                                     -- migration below with nothing extra
-                                     -- to create in the right order first.
-    name        TEXT,               -- what it was called, for the log
+    cid         TEXT,               -- the legacy cid. Checked and written by
+                                     -- hand (a plain SELECT before
+                                     -- INSERT/UPDATE) rather than a unique
+                                     -- constraint + upsert, so an existing
+                                     -- database picks this up through the
+                                     -- ordinary ALTER TABLE migration below
+                                     -- with nothing extra to create in the
+                                     -- right order first.
+    name        TEXT,               -- what it was called -- part of the
+                                     -- identity for a custom pin, and the
+                                     -- log's label for everything else
+    lat         REAL,               -- the pin, set only for a custom pin
+    lng         REAL,               -- (no Google identity) -- see above
     deleted_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -621,6 +625,8 @@ EXPECTED_COLUMNS = {
     },
     "deleted_places": {
         "cid": "TEXT",
+        "lat": "REAL",
+        "lng": "REAL",
     },
 }
 

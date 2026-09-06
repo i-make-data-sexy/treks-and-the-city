@@ -240,7 +240,9 @@ def main():
     elif stones:
         unseen = [
             s for s in stones
-            if not tombstones.is_deleted(conn, s.get("place_id"), s.get("cid"))
+            if not tombstones.is_deleted(conn, s.get("place_id"), s.get("cid"),
+                                         name=s.get("name"),
+                                         lat=s.get("lat"), lng=s.get("lng"))
         ]
         print(f"  {len(unseen)} deletions this library has not seen yet")
 

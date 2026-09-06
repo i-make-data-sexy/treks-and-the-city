@@ -34,17 +34,90 @@ the right deletion slip through:
   * A place with no stored identifier still gets one where possible --
     delete_place parses the row's own Google Maps link for an identity
     before giving up (a desktop link's hex ftid pair IS the identity,
-    see importers.place_id_from_ftid). A place with genuinely no
-    identity anywhere still cannot be tombstoned: the alternative is
-    matching by name, and six branches of one shop share a name, so a
-    deletion that cannot be carried safely is reported rather than
-    guessed at.
+    see importers.place_id_from_ftid).
+
+  * A place with genuinely no Google identity anywhere -- a hand-placed
+    custom pin, like a named sledding spot inside a park -- is keyed by
+    its NAME AND COORDINATES together. Name alone would be reckless
+    (six branches of one shop share a name, and deleting the wrong one
+    is worse than failing to propagate a deletion), but a name AT a
+    spot is one specific place. 2026-09-06: without this, deleting a
+    custom pin wrote no record at all, and the pin resurrected from
+    whichever library still held a copy on every sync -- the Governors
+    Island hills came back from the laptop no matter how many times
+    they were deleted on the server.
 
   * A place saved again AFTER it was deleted wins. Re-saving is a
     deliberate act and a later one, so the tombstone is dropped rather
     than the place. Without this, re-adding somewhere a deletion had
     not yet reached would leave the two fighting on every sync.
 """
+
+
+# How far a place may sit from a name-and-location tombstone's pin and
+# still count as the same custom pin. Tight on purpose: a re-synced copy
+# of a pin lands at the exact same coordinates, and 0.1 miles of slack
+# only forgives float drift and a hand-nudged pin, never the same-named
+# place a neighborhood away.
+LOCATION_MATCH_MAX_MILES = 0.1
+
+
+def _same_spot(stone_name, stone_lat, stone_lng, name, lat, lng):
+    """
+    Whether a name-and-location pair is the place a location-keyed
+    tombstone names.
+
+    Args:
+        stone_name (str): The tombstone's name
+        stone_lat (float): The tombstone's latitude
+        stone_lng (float): The tombstone's longitude
+        name (str): The place's name
+        lat (float): The place's latitude
+        lng (float): The place's longitude
+
+    Returns:
+        bool: True when the names match and the pins are the same spot
+    """
+    from services.resolver import miles_between
+
+    if not stone_name or not name:
+        return False
+    if stone_name.strip().casefold() != name.strip().casefold():
+        return False
+
+    distance = miles_between(stone_lat, stone_lng, lat, lng)
+    return distance is not None and distance <= LOCATION_MATCH_MAX_MILES
+
+
+def _location_matches(conn, name, lat, lng):
+    """
+    Every name-and-location tombstone matching a custom pin.
+
+    Only stones carrying NO Google identity are location-keyed -- a
+    stone with an id matches by that id alone, so a same-named place
+    near a deleted one can never be caught by accident.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        name (str): The place's name
+        lat (float): The place's latitude
+        lng (float): The place's longitude
+
+    Returns:
+        list: Matching rows, each with rowid, name, lat, lng, deleted_at
+    """
+    if not name or lat is None or lng is None:
+        return []
+
+    return [
+        row for row in conn.execute(
+            "SELECT rowid, place_id, cid, name, lat, lng, deleted_at"
+            "  FROM deleted_places"
+            " WHERE place_id IS NULL AND cid IS NULL"
+            "   AND name IS NOT NULL AND lat IS NOT NULL AND lng IS NOT NULL"
+        )
+        if _same_spot(row["name"], row["lat"], row["lng"], name, lat, lng)
+    ]
 
 
 def _matches(conn, place_id, cid):
@@ -76,14 +149,15 @@ def _matches(conn, place_id, cid):
 
 
 def record(conn, place_id, cid=None, name=None, deleted_at=None,
-           derive_cid=True):
+           derive_cid=True, lat=None, lng=None):
     """
     Notes that a place has been removed for good.
 
     Both identifiers land on the one tombstone row, and any older stone
     matching either of them is folded into it, so one deletion never
     splits into two half-keyed stones that each miss what the other
-    would have caught.
+    would have caught. A place with no Google identity at all is keyed
+    by its name and coordinates instead (see the module docstring).
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -91,7 +165,8 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
         cid (str): The legacy cid, or None -- decoded out of the place
             id when missing (and derive_cid allows), since the two are
             one identity spelled two ways
-        name (str): What it was called, for the sync's own log
+        name (str): What it was called -- the log's label, and part of
+            the identity itself for a custom pin
         deleted_at (str): When the deletion happened, for a tombstone
             arriving from another library; None stamps now
         derive_cid (bool): Whether a missing cid may be decoded from
@@ -99,6 +174,8 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
             deliberately withheld a cid the surviving row still owns,
             so the derivation cannot sneak it back in and mark the
             survivor's own copies for deletion.
+        lat (float): The pin, for a place with no Google identity
+        lng (float): The pin, for a place with no Google identity
 
     Returns:
         bool: Whether a tombstone was actually written
@@ -108,8 +185,25 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
     if place_id and not cid and derive_cid:
         cid = cid_from_place_id(place_id)
 
+    # A custom pin's deletion, keyed on name-and-location. The pin is
+    # only stored on this kind of stone, so an id-keyed one can never
+    # accidentally match by location too.
     if not place_id and not cid:
-        return False
+        if not name or lat is None or lng is None:
+            return False
+
+        existing = _location_matches(conn, name, lat, lng)
+        for row in existing:
+            conn.execute("DELETE FROM deleted_places WHERE rowid = ?",
+                         (row["rowid"],))
+
+        conn.execute(
+            "INSERT INTO deleted_places (place_id, cid, name, lat, lng,"
+            "                            deleted_at)"
+            " VALUES (NULL, NULL, ?, ?, ?, COALESCE(?, datetime('now')))",
+            (name, lat, lng, deleted_at),
+        )
+        return True
 
     existing = _matches(conn, place_id, cid)
 
@@ -130,7 +224,7 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
     return True
 
 
-def forget(conn, place_id=None, cid=None):
+def forget(conn, place_id=None, cid=None, name=None, lat=None, lng=None):
     """
     Drops a tombstone, because the place is deliberately back.
 
@@ -138,11 +232,17 @@ def forget(conn, place_id=None, cid=None):
         conn (sqlite3.Connection): Open database connection
         place_id (str): The Google place id, or None
         cid (str): The legacy cid, or None
+        name (str): The custom pin's name, when that is how the
+            tombstone is keyed
+        lat (float): The custom pin's latitude
+        lng (float): The custom pin's longitude
 
     Returns:
         None
     """
-    for row in _matches(conn, place_id, cid):
+    rows = (_matches(conn, place_id, cid)
+            or _location_matches(conn, name, lat, lng))
+    for row in rows:
         conn.execute("DELETE FROM deleted_places WHERE rowid = ?",
                      (row["rowid"],))
 
@@ -155,27 +255,33 @@ def all_tombstones(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        list: Dicts of place_id, cid, name and deleted_at
+        list: Dicts of place_id, cid, name, lat, lng and deleted_at
     """
     return [dict(row) for row in conn.execute(
-        "SELECT place_id, cid, name, deleted_at"
+        "SELECT place_id, cid, name, lat, lng, deleted_at"
         "  FROM deleted_places ORDER BY deleted_at"
     )]
 
 
-def is_deleted(conn, place_id, cid=None):
+def is_deleted(conn, place_id, cid=None, name=None, lat=None, lng=None):
     """
-    Whether a place has been tombstoned here, by either identifier.
+    Whether a place has been tombstoned here, by any identity it has.
 
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (str): The Google place id, or None
         cid (str): The legacy cid, or None
+        name (str): The custom pin's name, checked with lat/lng only
+            when there is no Google identity to check
+        lat (float): The custom pin's latitude
+        lng (float): The custom pin's longitude
 
     Returns:
         bool: True when a tombstone exists for it
     """
-    return bool(_matches(conn, place_id, cid))
+    if place_id or cid:
+        return bool(_matches(conn, place_id, cid))
+    return bool(_location_matches(conn, name, lat, lng))
 
 
 def reconcile(conn):
@@ -208,9 +314,35 @@ def reconcile(conn):
     for row in stale:
         forget(conn, row["place_id"], row["cid"])
 
-    if stale:
+    # The location-keyed stones, matched in Python since SQL cannot
+    # measure the distance. Only id-less places are candidates -- a
+    # place with a Google identity is never a location stone's subject.
+    dropped = len(stale)
+    stones = conn.execute(
+        "SELECT rowid, name, lat, lng, deleted_at FROM deleted_places"
+        " WHERE place_id IS NULL AND cid IS NULL AND lat IS NOT NULL"
+    ).fetchall()
+    if stones:
+        pins = conn.execute(
+            "SELECT name, lat, lng, created_at FROM places"
+            " WHERE place_id IS NULL AND cid IS NULL"
+        ).fetchall()
+        for stone in stones:
+            for pin in pins:
+                if ((pin["created_at"] or "") > stone["deleted_at"]
+                        and _same_spot(stone["name"], stone["lat"],
+                                       stone["lng"], pin["name"],
+                                       pin["lat"], pin["lng"])):
+                    conn.execute(
+                        "DELETE FROM deleted_places WHERE rowid = ?",
+                        (stone["rowid"],),
+                    )
+                    dropped += 1
+                    break
+
+    if dropped:
         conn.commit()
-    return len(stale)
+    return dropped
 
 
 def heal(conn):
@@ -309,13 +441,19 @@ def blocks(conn, place):
     place_id, cid = _identity_of(place)
 
     rows = _matches(conn, place_id, cid)
+    if not rows and not place_id and not cid:
+        # A custom pin with no Google identity anywhere -- checked
+        # against the name-and-location stones instead.
+        rows = _location_matches(conn, place.get("name"),
+                                 place.get("lat"), place.get("lng"))
     if not rows:
         return False
 
     # Saved again after the deletion, so the deletion is over here too.
     newest = max(row["deleted_at"] for row in rows)
     if (place.get("created_at") or "") > newest:
-        forget(conn, place_id, cid)
+        forget(conn, place_id, cid, name=place.get("name"),
+               lat=place.get("lat"), lng=place.get("lng"))
         return False
 
     return True
@@ -353,7 +491,39 @@ def apply(conn, incoming):
         cid = stone.get("cid") or (cid_from_place_id(place_id)
                                    if place_id else None)
         deleted_at = stone.get("deleted_at")
-        if (not place_id and not cid) or not deleted_at:
+        if not deleted_at:
+            continue
+
+        # A name-and-location stone -- the custom pin's own deletion
+        # class, handled by its own matching since SQL cannot measure
+        # the distance.
+        if not place_id and not cid:
+            name = stone.get("name")
+            lat, lng = stone.get("lat"), stone.get("lng")
+            if not name or lat is None or lng is None:
+                continue
+
+            pins = [
+                r for r in conn.execute(
+                    "SELECT id, name, lat, lng, created_at FROM places"
+                    " WHERE place_id IS NULL AND cid IS NULL"
+                ).fetchall()
+                if _same_spot(name, lat, lng, r["name"], r["lat"], r["lng"])
+            ]
+
+            if pins and max(r["created_at"] or "" for r in pins) > deleted_at:
+                forget(conn, name=name, lat=lat, lng=lng)
+                counts["outranked"] += 1
+                continue
+
+            if not is_deleted(conn, None, None, name=name, lat=lat, lng=lng):
+                counts["filed"] += 1
+            record(conn, None, name=name, lat=lat, lng=lng,
+                   deleted_at=deleted_at)
+
+            for pin in pins:
+                resolver.delete_place(conn, pin["id"], tombstone=False)
+                counts["removed"] += 1
             continue
 
         # Every local copy matching either key -- a place can sit here

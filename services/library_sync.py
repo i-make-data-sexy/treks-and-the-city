@@ -198,6 +198,17 @@ def tombstone_ids(bundle_path):
             tokens.add("pid:" + stone["place_id"])
         if stone.get("cid"):
             tokens.add("cid:" + stone["cid"])
+        if (not stone.get("place_id") and not stone.get("cid")
+                and stone.get("name")
+                and stone.get("lat") is not None
+                and stone.get("lng") is not None):
+            # A custom pin's name-and-location stone. Rounded to four
+            # decimals (about 11 meters) so the same pin spells the
+            # same token in every library despite float formatting.
+            tokens.add("loc:%s@%.4f,%.4f" % (
+                stone["name"].strip().casefold(),
+                stone["lat"], stone["lng"],
+            ))
     return tokens
 
 

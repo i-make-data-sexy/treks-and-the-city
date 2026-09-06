@@ -1958,8 +1958,8 @@ def delete_place(conn, place_id, tombstone=True):
         from services.importers import parse_maps_url
 
         row = conn.execute(
-            "SELECT place_id, cid, name, maps_url, maps_url_override"
-            "  FROM places WHERE id = ?", (place_id,)
+            "SELECT place_id, cid, name, lat, lng, maps_url,"
+            "       maps_url_override FROM places WHERE id = ?", (place_id,)
         ).fetchone()
         if row:
             # A row that never stored an identifier can still carry one
@@ -1968,7 +1968,9 @@ def delete_place(conn, place_id, tombstone=True):
             # here is what lets the deletion travel; without an identity
             # the tombstone cannot be written and the next sync hands
             # the place straight back from whichever library still
-            # holds a copy.
+            # holds a copy. A row with no link either -- a hand-placed
+            # custom pin -- is keyed by its name and coordinates, the
+            # tombstone class built for exactly that shape.
             google_id, cid = row["place_id"], row["cid"]
             if not google_id and not cid:
                 for url in (row["maps_url_override"], row["maps_url"]):
@@ -1978,7 +1980,8 @@ def delete_place(conn, place_id, tombstone=True):
                     if google_id or cid:
                         break
 
-            tombstones.record(conn, google_id, cid=cid, name=row["name"])
+            tombstones.record(conn, google_id, cid=cid, name=row["name"],
+                              lat=row["lat"], lng=row["lng"])
 
     # quick_saves is the one table pointing at a place WITHOUT an
     # ON DELETE CASCADE, so its row has to go by hand or the delete

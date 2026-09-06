@@ -201,29 +201,45 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             self.assertEqual(row["resolved_name"], "Great Hill")
             self.assertEqual(row["details_fetched_at"], "2026-08-30 04:44:39")
 
-    def test_duplicate_google_id_is_reported_not_stolen(self):
+    def test_shared_entity_still_gets_details_without_stealing_the_id(self):
+        # The curated-sub-spot case: "Riverside Park hill" is its own
+        # listing, but the only link that exists for it names the park's
+        # Google entity, which the Riverside Park row already owns. The
+        # details must land anyway -- refusing here is what read as the
+        # app flat out refusing a link update -- while the Google id
+        # stays with the listing that holds it (the column is UNIQUE,
+        # and dedupe should keep matching that link to the park).
         with self.app.app_context():
             conn = get_db()
             other = self._seed_great_hill(
-                conn, name="The Park Copy", slug="the-park-copy",
+                conn, name="The Park Itself", slug="the-park-itself",
                 place_id=GREAT_HILL_PLACE_ID, cid=None,
             )
             pid = self._seed_great_hill(conn)
 
-            with patch.object(resolver, "fetch_place_details") as fetch:
+            with patch.object(resolver, "fetch_place_details",
+                              return_value=fake_details()):
                 outcome = resolver.refresh_from_maps_url(
                     conn, pid, GREAT_HILL_URL, api_key="test-key"
                 )
 
-            fetch.assert_not_called()
-            self.assertEqual(outcome["details"], "duplicate")
-            self.assertEqual(outcome["duplicate_of"], "The Park Copy")
+            self.assertEqual(outcome["details"], "saved")
+            self.assertEqual(outcome["shared_with"], "The Park Itself")
 
             row = conn.execute(
-                "SELECT place_id FROM places WHERE id = ?", (pid,)
+                "SELECT place_id, rating, rating_count, resolved_name"
+                "  FROM places WHERE id = ?", (pid,)
             ).fetchone()
+            # The park's own facts, without the park's own id
             self.assertEqual(row["place_id"], WRONG_PLACE_ID)
-            self.assertIsNotNone(other)
+            self.assertEqual(row["rating"], 4.7)
+            self.assertEqual(row["rating_count"], 673)
+            self.assertEqual(row["resolved_name"], "Great Hill")
+
+            owner = conn.execute(
+                "SELECT place_id FROM places WHERE id = ?", (other,)
+            ).fetchone()
+            self.assertEqual(owner["place_id"], GREAT_HILL_PLACE_ID)
 
     def test_no_key_stops_after_the_free_pin(self):
         with self.app.app_context():

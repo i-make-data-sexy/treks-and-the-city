@@ -1495,6 +1495,20 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
     because that writer COALESCEs and a stale rating or a stale
     details_fetched_at stamp would otherwise win over the fresh fetch.
 
+    When another listing already holds the Google id, the details are
+    still fetched and saved -- the id itself is just left where it is.
+    This is the curated-sub-spot case, not a mistake: "Riverside Park
+    hill" is Annie's own sledding spot inside Riverside Park, and the
+    only link that exists for it names the park's Google listing, which
+    the Riverside Park row rightly owns (the column is UNIQUE, and the
+    dedupe in importers.find_existing_place should keep pointing new
+    pastes of that link at the park). Refusing the whole refresh over
+    that -- the first version of this function did -- meant a sub-spot
+    could never show ANY Google details, which read as the app flat out
+    refusing the update. Quick Add's enrich pass already behaved this
+    way (save the details, leave the clashing id alone); this makes the
+    update path match.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local places row id
@@ -1503,22 +1517,21 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
         session (requests.Session): Reused connection, or None to make one
 
     Returns:
-        dict: {"details": "saved"} on success, or {"details": <status>}
-            describing why not; {"details": "duplicate", "duplicate_of":
-            name} when another row already holds this Google id
+        dict: {"details": "saved", "shared_with": str|None} on success,
+            where shared_with names the listing that owns the Google id
+            when this one is riding along on it; or {"details": <status>}
+            describing why not
     """
     if not api_key or not google_place_id:
         return {"details": "no_key" if not api_key else "no_id"}
 
-    # Another row already holding this id means these two are the same
-    # place -- a merge (see consolidate), not a re-point, and not a call
-    # to make silently. The caller gets the other row's name to say so.
+    # Another row already holding this id means the link names an entity
+    # that listing owns -- see the docstring. The details still land
+    # here; only the id transfer is skipped.
     clash = conn.execute(
         "SELECT name FROM places WHERE place_id = ? AND id != ?",
         (google_place_id, place_id),
     ).fetchone()
-    if clash:
-        return {"details": "duplicate", "duplicate_of": clash["name"]}
 
     if session is None:
         import requests
@@ -1532,11 +1545,16 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
     from services.importers import cid_from_place_id
 
     blanks = ", ".join("%s = NULL" % field for field in ENTITY_FIELDS)
-    conn.execute(
-        f"UPDATE places SET place_id = ?, cid = COALESCE(?, cid), {blanks}"
-        "  WHERE id = ?",
-        (google_place_id, cid_from_place_id(google_place_id), place_id),
-    )
+    if clash:
+        conn.execute(
+            f"UPDATE places SET {blanks} WHERE id = ?", (place_id,)
+        )
+    else:
+        conn.execute(
+            f"UPDATE places SET place_id = ?, cid = COALESCE(?, cid), {blanks}"
+            "  WHERE id = ?",
+            (google_place_id, cid_from_place_id(google_place_id), place_id),
+        )
 
     # The app's own writer, so every field lands exactly as it would on
     # any other fetch, including the tags Google's answer confirms.
@@ -1552,7 +1570,8 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
         )
     conn.commit()
 
-    return {"details": "saved"}
+    return {"details": "saved",
+            "shared_with": clash["name"] if clash else None}
 
 
 def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
@@ -1586,12 +1605,12 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
         timeout (int): Seconds to wait when expanding a short link
 
     Returns:
-        dict: {"pinned": bool, "details": str, "duplicate_of": str|None}
+        dict: {"pinned": bool, "details": str, "shared_with": str|None}
             with the same details vocabulary refresh_google_details uses
     """
     pinned = adopt_pin_from_maps_url(conn, place_id, url, timeout)
 
-    outcome = {"pinned": pinned, "details": "no_id", "duplicate_of": None}
+    outcome = {"pinned": pinned, "details": "no_id", "shared_with": None}
 
     if not api_key:
         outcome["details"] = "no_key"

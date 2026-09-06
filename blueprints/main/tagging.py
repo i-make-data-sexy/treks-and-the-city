@@ -1218,29 +1218,20 @@ def edit_map_link(place_id):
     conn.commit()
 
     # A pasted link is the last word on this listing: its coordinates
-    # become the pin, AND the Google entity it names becomes the
-    # listing's identity, with that entity's details (rating, hours,
-    # type, amenities) fetched fresh. Adopting only the pin here -- the
-    # old behavior -- is exactly what left a listing filed under the
-    # wrong Google entity showing none of what Google Maps shows, no
-    # matter how many corrected links got pasted in.
+    # become the pin, AND the entity it names has its details (rating,
+    # hours, type, amenities) fetched fresh. Adopting only the pin here
+    # -- the old behavior -- is exactly what left a listing filed under
+    # the wrong Google entity showing none of what Google Maps shows, no
+    # matter how many corrected links got pasted in. A link naming an
+    # entity another listing already owns (a curated sub-spot like
+    # "Riverside Park hill", whose only real link is the park's) still
+    # gets the details; refresh_from_maps_url just leaves the Google id
+    # with the listing that holds it.
     if override:
-        outcome = resolver.refresh_from_maps_url(
+        resolver.refresh_from_maps_url(
             conn, place_id, override,
             api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
         )
-
-        # The link names an entity another listing already holds. The
-        # override is saved either way, but silently leaving the details
-        # untouched looked like the paste did nothing -- say why.
-        if outcome.get("details") == "duplicate":
-            target = request.referrer or url_for("tagging.review")
-            joiner = "&" if "?" in target else "?"
-            return redirect(target + joiner + "list_error=" + quote(
-                'That link points at "%s", which is already in your library,'
-                " so this listing kept its own Google details."
-                % outcome["duplicate_of"]
-            ))
 
     return redirect(request.referrer or url_for("tagging.review"))
 

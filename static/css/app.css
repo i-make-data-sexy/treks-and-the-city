@@ -1489,6 +1489,44 @@ a.badge.is-on {
     margin-bottom: 2px;
 }
 
+/* The whole vocabulary is around forty chips per card, so it folds away
+   and the card stays one screen. Full width of the Add form, since it is
+   a flex item there alongside the list and note fields. */
+.quick-save-tag-box {
+    flex-basis: 100%;
+    margin: 4px 0 2px;
+}
+
+/* A quiet row, not a button -- the card's one real button is Add, and a
+   second filled shape beside it is what made the old layout ambiguous.
+   The triangle is the app's own chevron rather than the browser marker,
+   so it matches the disclosure arrows elsewhere. */
+.quick-save-tag-box > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 0;
+}
+
+.quick-save-tag-box > summary::-webkit-details-marker { display: none; }
+
+.quick-save-tag-box > summary::before {
+    content: "\25B8";           /* a small right-pointing triangle */
+    color: var(--color-text-muted);
+    font-size: 11px;
+    transition: transform .15s ease;
+}
+
+.quick-save-tag-box[open] > summary::before {
+    content: "\25BE";           /* and down once it is open */
+}
+
+.quick-save-tag-box > summary:hover .shelf-title { color: var(--color-navy); }
+
+.quick-save-tag-box > summary .shelf-title { margin: 0; }
+
 .quick-save-tags-form {
     display: flex;
     flex-wrap: wrap;

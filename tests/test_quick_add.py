@@ -916,6 +916,82 @@ class WholeVocabularyTest(QuickAddTestBase):
         self.assertNotIn('value="caffeine"', html)
 
 
+class FoldedTagsTest(QuickAddTestBase):
+    """
+    The vocabulary folds away. Forty-odd chips per card buried the list,
+    the note, and the Add button under a page of pills, so the shelves
+    sit behind a summary that says how many tags were guessed.
+    """
+
+    # Coordinates so add() can actually resolve and write a place; the
+    # name is what the keyword guess reads.
+    URL = ("https://www.google.com/maps/place/Blue+Bottle+Coffee/"
+           "@40.73,-73.99,17z")
+    # Nothing in this one hits a keyword, so it guesses no tags at all.
+    # ("Pier 17" would not do -- the guesser reads "pier" as near water,
+    # the same way it reads "park" and "coffee".)
+    URL_NO_HINTS = ("https://www.google.com/maps/place/Grand+Central+Terminal/"
+                    "@40.7527,-73.9772,17z")
+
+    def _log_one(self, url=None, **kwargs):
+        with self.app.app_context():
+            return quick_saves.log_save(get_db(), url or self.URL, **kwargs)
+
+    def test_the_shelves_sit_inside_a_closed_fold(self):
+        self._login()
+        self._log_one(list_hint="Coffee Spots")
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn('<details class="quick-save-tag-box">', html)
+        # No open attribute, so it arrives folded away.
+        self.assertNotIn('class="quick-save-tag-box" open', html)
+        # And the chips are still in the page, just inside the fold --
+        # <details> hides its contents, it does not drop them, which is
+        # what lets a tag ticked and then folded back up still submit.
+        self.assertIn('value="caffeine"', html)
+
+    def test_the_summary_counts_what_was_guessed(self):
+        self._login()
+        self._log_one(list_hint="Coffee Spots")
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn("suggested", html)
+        self.assertRegex(html, r"1\s*suggested")
+
+    def test_the_summary_says_optional_when_nothing_was_guessed(self):
+        self._login()
+        # A name with no keyword in it, and no list hint or note either,
+        # so the guess finds nothing to suggest.
+        self._log_one(url=self.URL_NO_HINTS)
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn("optional</span>", html)
+        self.assertNotIn("suggested</span>", html)
+
+    def test_a_tag_ticked_inside_the_fold_still_applies(self):
+        # The fold is presentation only -- the checkboxes are ordinary
+        # form fields either way.
+        save_id = self._log_one(list_hint="Coffee Spots")
+        self._login()
+
+        self.client.post("/manage/quick-add/%d/add/" % save_id, data={
+            "list_name": "Coffee Spots",
+            "tags": ["caffeine", "sledding-hill"],
+        })
+
+        with self.app.app_context():
+            conn = get_db()
+            place_id = conn.execute(
+                "SELECT id FROM places ORDER BY id DESC LIMIT 1").fetchone()[0]
+            applied = sorted(
+                t["slug"] for t in tags_module.tags_for_place(conn, place_id))
+
+        self.assertEqual(applied, ["caffeine", "sledding-hill"])
+
+
 class MarkedGroupsTest(unittest.TestCase):
     """
     tags.grouped_tags_marked() itself -- the whole vocabulary, with the

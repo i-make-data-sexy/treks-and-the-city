@@ -143,21 +143,40 @@
                suggest_for_place() against, so they are a guess and
                nothing more. Everything here is unchecked by default,
                same as every other suggestion in the app: a tag only
-               becomes real once you tick it and hit Add. #}
+               becomes real once you tick it and hit Add.
+
+               Folded away by default. Every tag on every card is around
+               forty chips per waiting row, which buried the list, the
+               note, and the Add button under a page of pills. Closed it
+               is one line; open it is the full shelf. Nothing is lost
+               either way -- <details> only hides its contents, so a tag
+               ticked and then folded back up still submits with the
+               form. The summary carries the suggestion count, so a card
+               with guesses waiting says so without being opened. #}
+            <details class="quick-save-tag-box">
+                <summary>
+                    {# The hint nests inside the title, the same as the
+                       tagging screen's own shelves -- outside it, it
+                       inherits the summary's body size instead of the
+                       12px micro-label size. #}
+                    <span class="shelf-title">Tags
+                        <span class="shelf-hint">
+                            {%- if row.suggested_tags %}{{ row.suggested_tags|length }} suggested
+                            {%- else %}optional{% endif %}</span></span>
+                </summary>
             <div class="quick-save-tags">
                 {# The suggestion shortcut belongs up here with the chips
                    it ticks. Sitting next to Add, it read as a rival for
                    the same job -- "does Add add the tags, or the place?" #}
+                {% if row.suggested_tags|length > 1 %}
                 <div class="shelf-head">
-                    <h4 class="shelf-title">Tags <span class="shelf-hint">optional</span></h4>
-                    {% if row.suggested_tags|length > 1 %}
                     <div class="shelf-tools">
                         <button type="button" class="action" data-check-all-tags>
                             Check the {{ row.suggested_tags|length }} suggested
                         </button>
                     </div>
-                    {% endif %}
                 </div>
+                {% endif %}
                 {% for group in row.tag_groups %}
                 <section class="tag-shelf c-{{ group.color }}">
                     <h4 class="shelf-title">{{ group.name }}</h4>
@@ -180,6 +199,7 @@
                 </section>
                 {% endfor %}
             </div>
+            </details>
             {% endif %}
             {# The one button that finishes this card, on its own with
                nothing beside it to be confused for. "Add" alone did not
@@ -233,20 +253,35 @@
            a tag stays on the tagging screen, which is built for it. #}
         <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}"
               class="quick-save-tags-form">
+            {# Folded away by default, the same as a Waiting card's --
+               see the longer note there. The summary counts what is
+               already on this place as well as what is only suggested,
+               since a resave row usually arrives with Google's own
+               confirmed tags already applied. #}
+            <details class="quick-save-tag-box">
+                <summary>
+                    {# The hint nests inside the title, the same as the
+                       tagging screen's own shelves -- outside it, it
+                       inherits the summary's body size instead of the
+                       12px micro-label size. #}
+                    <span class="shelf-title">Tags
+                        <span class="shelf-hint">
+                            {%- if row.suggested_tags %}{{ row.suggested_tags|length }} suggested
+                            {%- else %}optional{% endif %}</span></span>
+                </summary>
             <div class="quick-save-tags">
                 {# The suggestion shortcut belongs up here with the chips
-                   it ticks. Sitting next to Add, it read as a rival for
-                   the same job -- "does Add add the tags, or the place?" #}
+                   it ticks. Sitting next to Apply, it read as a rival
+                   for the same job. #}
+                {% if row.suggested_tags|length > 1 %}
                 <div class="shelf-head">
-                    <h4 class="shelf-title">Tags <span class="shelf-hint">optional</span></h4>
-                    {% if row.suggested_tags|length > 1 %}
                     <div class="shelf-tools">
                         <button type="button" class="action" data-check-all-tags>
                             Check the {{ row.suggested_tags|length }} suggested
                         </button>
                     </div>
-                    {% endif %}
                 </div>
+                {% endif %}
                 {% for group in row.tag_groups %}
                 <section class="tag-shelf c-{{ group.color }}">
                     <h4 class="shelf-title">{{ group.name }}</h4>
@@ -272,6 +307,7 @@
                 </section>
                 {% endfor %}
             </div>
+            </details>
             <div class="quick-save-add-actions">
                 <button class="action primary" type="submit">Apply these tags</button>
             </div>

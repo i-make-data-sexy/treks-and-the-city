@@ -7,6 +7,7 @@ normalized to the same place record so the rest of the app never has to
 care where a place came from.
 """
 
+import base64
 import csv
 import json
 import re
@@ -133,6 +134,59 @@ def all_media_from_note(note):
     return sources
 
 
+def place_id_from_ftid(pair):
+    """
+    Builds a Google place id out of a data blob's hex ftid pair.
+
+    A /maps/place/ URL copied from the address bar never carries a ChIJ
+    place id in its text -- only this hex pair -- but the two encode the
+    same identity. A place id is the two halves of the ftid, each as
+    eight little-endian bytes with a 0x11 between them, behind the
+    three-byte protobuf header every id shares (which is what spells the
+    leading "ChIJ"). Verified by round-tripping known ids in both
+    directions, and this is what lets a pasted desktop link name its
+    exact Google entity instead of leaving the app to guess by name.
+
+    Args:
+        pair (str): The hex pair, e.g. "0x89c259b206a020f3:0x1bc010494a484f2f"
+
+    Returns:
+        str: The Google place id, or None when the pair does not parse
+    """
+    try:
+        first, second = pair.split(":")
+        body = (int(first, 16).to_bytes(8, "little") + b"\x11"
+                + int(second, 16).to_bytes(8, "little"))
+    except (ValueError, OverflowError):
+        return None
+
+    return base64.urlsafe_b64encode(b"\x0a\x12\x09" + body).decode().rstrip("=")
+
+
+def cid_from_place_id(google_place_id):
+    """
+    Reads the legacy numeric cid back out of a Google place id.
+
+    The app matches on cid as well as place id (see
+    find_existing_place), so anything that moves a place onto a new
+    Google id has to move both, or the row would still dedupe against
+    the entity it just left.
+
+    Args:
+        google_place_id (str): A Google place id
+
+    Returns:
+        str: The cid, or None when the id is not the decodable shape
+    """
+    try:
+        raw = base64.urlsafe_b64decode(
+            google_place_id[4:] + "=" * (-len(google_place_id[4:]) % 4)
+        )
+        return str(int.from_bytes(raw[-8:], "little"))
+    except Exception:
+        return None
+
+
 def last_in_data_blob(pattern, url):
     """
     Reads a data-blob field from the LAST entity a maps link describes.
@@ -198,6 +252,7 @@ def parse_maps_url(url):
         result["cid"] = query["cid"][0]
 
     # ftid carries the same identity as a hex pair, second half is the cid
+    # and the whole pair converts to the real place id (place_id_from_ftid)
     if "ftid" in query and query["ftid"]:
         parts = query["ftid"][0].split(":")
         if len(parts) == 2 and parts[1].startswith("0x"):
@@ -205,16 +260,28 @@ def parse_maps_url(url):
                 result["cid"] = str(int(parts[1], 16))
             except ValueError:
                 pass
+            if not result["place_id"]:
+                result["place_id"] = place_id_from_ftid(query["ftid"][0])
 
     # Older saves hide the same hex pair in the data path segment, where
-    # the place you picked is the last one listed (see last_in_data_blob)
-    if not result["cid"]:
+    # the place you picked is the last one listed (see last_in_data_blob).
+    # The pair IS the place's Google identity, so it fills the place id
+    # too -- a desktop /maps/place/ link never spells a ChIJ id in its
+    # text, and without this conversion the app was left guessing the
+    # entity by name (which is how Great Hill's listing got filed under
+    # a rating-less geographic feature instead of the park).
+    if not result["cid"] or not result["place_id"]:
         hex_match = last_in_data_blob(HEX_FTID_RE, url)
         if hex_match:
-            try:
-                result["cid"] = str(int(hex_match.group(2), 16))
-            except ValueError:
-                pass
+            if not result["cid"]:
+                try:
+                    result["cid"] = str(int(hex_match.group(2), 16))
+                except ValueError:
+                    pass
+            if not result["place_id"]:
+                result["place_id"] = place_id_from_ftid(
+                    hex_match.group(1) + ":" + hex_match.group(2)
+                )
 
     # The place's own coordinates first, the map viewport only as a
     # fallback. A /maps/place/ link copied from the address bar carries
@@ -571,9 +638,13 @@ def find_existing_place(conn, record):
     """
     Looks for a place we already have, so re-importing does not duplicate.
 
-    Matching goes by Google place id first, then the legacy cid. Those are
-    authoritative, so when a record carries one and it does not match, the
-    place is genuinely new and matching stops there.
+    Matching goes by Google place id first, then the legacy cid. A record
+    can carry both (they are two spellings of one identity -- see
+    place_id_from_ftid), and a library row saved from an older link often
+    holds only the cid, so a missed place-id match falls through to the
+    cid rather than stopping. Both are authoritative: when a record
+    carries either and neither matches, the place is genuinely new and
+    matching stops there.
 
     Name matching only runs for records carrying no identifier at all. It
     cannot be trusted otherwise: six Barnes & Noble branches share a name
@@ -591,13 +662,17 @@ def find_existing_place(conn, record):
         row = conn.execute(
             "SELECT id FROM places WHERE place_id = ?", (record["place_id"],)
         ).fetchone()
-        return row["id"] if row else None
+        if row:
+            return row["id"]
 
     if record["cid"]:
         row = conn.execute(
             "SELECT id FROM places WHERE cid = ?", (record["cid"],)
         ).fetchone()
         return row["id"] if row else None
+
+    if record["place_id"]:
+        return None
 
     # No identifier at all, so a name match is the only option left. Skip
     # the placeholder, since two unnamed places are not the same place.

@@ -440,11 +440,18 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     result = None
 
     # A link carrying Google's own place id can be asked about directly.
-    # One that carries only a name and a pin (the shape a desktop copy of
-    # the address bar usually has) needs the same text search every
-    # imported place goes through -- one call either way.
+    # That is now nearly every link: a desktop /maps/place/ URL's hex
+    # ftid pair converts to the real place id at parse time (see
+    # importers.place_id_from_ftid), so the entity the link NAMES is the
+    # one asked about, rather than whatever a text search on the bare
+    # name happened to return first (which is how "Great Hill" got filed
+    # under a rating-less geographic feature instead of the park). The
+    # text search stays as the fallback for a link with no identity at
+    # all, or the rare constructed id Google will not answer for.
     if google_id:
         result = resolver.fetch_place_details(session, api_key, google_id)
+        if (not result or result.get("status") != "ok") and row["name"]:
+            result = resolver.lookup(session, api_key, row["name"])
     elif row["name"]:
         result = resolver.lookup(session, api_key, row["name"])
 
@@ -456,6 +463,16 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
                 "duplicate_of": None}
 
     resolver.save_place_details(conn, place_id, result)
+
+    # What Google calls the entity, for the "Google calls this" line --
+    # filled only when blank, since a name already resolved through the
+    # scored import pass is not something this shortcut should overrule.
+    if result.get("name"):
+        conn.execute(
+            "UPDATE places SET resolved_name = COALESCE(resolved_name, ?)"
+            " WHERE id = ?",
+            (result["name"], place_id),
+        )
 
     # A text search answers with the place id and coordinates the link
     # never carried, so both are filled here -- neither is in

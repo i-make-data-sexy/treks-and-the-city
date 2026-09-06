@@ -93,7 +93,12 @@ FIELD_MASK = (
 # forever unless something re-asks. save_place_details() below is what
 # lets this answer actually overwrite a stale one, rather than only
 # filling a blank.
-DETAILS_FIELD_MASK = "formattedAddress,businessStatus," + ENTERPRISE_ATMOSPHERE_FIELDS
+# displayName rides along (a cheap-tier field, no extra cost) so a
+# details fetch can also say what Google calls the place -- needed when a
+# fetch is re-pointing a listing at a different entity (see
+# refresh_from_maps_url), where the old resolved_name no longer applies.
+DETAILS_FIELD_MASK = ("displayName,formattedAddress,businessStatus,"
+                      + ENTERPRISE_ATMOSPHERE_FIELDS)
 
 # Most of the library is in and around New York, so a lookup for a bare
 # name like "Blue Bottle Coffee" needs somewhere to look first
@@ -567,7 +572,11 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
     except ValueError:
         return {"status": "error", "detail": "Response was not JSON"}
 
-    return {"status": "ok", **parse_place_fields(payload)}
+    return {
+        "status": "ok",
+        "name": (payload.get("displayName") or {}).get("text"),
+        **parse_place_fields(payload),
+    }
 
 
 # Every column a Place Details (or text search) response can fill, in the
@@ -1452,6 +1461,161 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     conn.commit()
 
     return True
+
+
+# What the old Google entity said about itself, as opposed to what you
+# said. Cleared before a re-point's re-fetch, since save_place_details()
+# COALESCEs and would otherwise keep the wrong entity's answers (or its
+# blanks -- a rating-less geographic feature stamped details_fetched_at
+# and blocked every later backfill from ever asking again). The place's
+# own name, note, slug, lists, tags and visits are yours and never appear
+# here, and neither do the fields you can hand-confirm (restroom,
+# description when ai_inferred) -- those are only ever COALESCE-filled,
+# so leaving them uncleared keeps your answer. Shared with
+# scripts/repoint_place.py, which does the same job from the command
+# line.
+ENTITY_FIELDS = (
+    "resolved_name", "original_name", "primary_type_label", "rating",
+    "rating_count", "opening_hours", "website_url", "phone",
+    "generative_summary", "review_summary", "price_level",
+    "business_status", "details_fetched_at",
+)
+
+
+def refresh_google_details(conn, place_id, google_place_id, api_key,
+                           session=None):
+    """
+    Points a listing at a Google entity and re-fetches everything Google
+    knows about it -- rating, hours, type, amenities, the lot.
+
+    The fetch happens FIRST, and nothing on the row changes unless it
+    succeeds, so a flaky call can never strip a listing of the details it
+    already had. On success the old entity's own fields are cleared (see
+    ENTITY_FIELDS) before save_place_details() writes the new answers,
+    because that writer COALESCEs and a stale rating or a stale
+    details_fetched_at stamp would otherwise win over the fresh fetch.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The local places row id
+        google_place_id (str): The Google entity to fetch and adopt
+        api_key (str): Google Maps API key
+        session (requests.Session): Reused connection, or None to make one
+
+    Returns:
+        dict: {"details": "saved"} on success, or {"details": <status>}
+            describing why not; {"details": "duplicate", "duplicate_of":
+            name} when another row already holds this Google id
+    """
+    if not api_key or not google_place_id:
+        return {"details": "no_key" if not api_key else "no_id"}
+
+    # Another row already holding this id means these two are the same
+    # place -- a merge (see consolidate), not a re-point, and not a call
+    # to make silently. The caller gets the other row's name to say so.
+    clash = conn.execute(
+        "SELECT name FROM places WHERE place_id = ? AND id != ?",
+        (google_place_id, place_id),
+    ).fetchone()
+    if clash:
+        return {"details": "duplicate", "duplicate_of": clash["name"]}
+
+    if session is None:
+        import requests
+
+        session = requests.Session()
+
+    result = fetch_place_details(session, api_key, google_place_id)
+    if not result or result.get("status") != "ok":
+        return {"details": (result or {}).get("status") or "error"}
+
+    from services.importers import cid_from_place_id
+
+    blanks = ", ".join("%s = NULL" % field for field in ENTITY_FIELDS)
+    conn.execute(
+        f"UPDATE places SET place_id = ?, cid = COALESCE(?, cid), {blanks}"
+        "  WHERE id = ?",
+        (google_place_id, cid_from_place_id(google_place_id), place_id),
+    )
+
+    # The app's own writer, so every field lands exactly as it would on
+    # any other fetch, including the tags Google's answer confirms.
+    save_place_details(conn, place_id, result)
+
+    # Not one of PLACE_DETAIL_FIELDS, so written here: what Google calls
+    # the entity this listing now points at. The name YOU gave the place
+    # is places.name and is never touched.
+    if result.get("name"):
+        conn.execute(
+            "UPDATE places SET resolved_name = ? WHERE id = ?",
+            (result["name"], place_id),
+        )
+    conn.commit()
+
+    return {"details": "saved"}
+
+
+def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
+                          timeout=8):
+    """
+    Makes a listing match the Google Maps link just attached to it: the
+    link's coordinates become the pin, the link's entity becomes the
+    Google identity, and that entity's details (rating, hours, type,
+    amenities) are fetched fresh.
+
+    This is the whole answer to "I pasted the right link and the listing
+    still shows nothing from Google". Before this existed, saving a map
+    link only adopted the pin (adopt_pin_from_maps_url) -- it never
+    re-read WHICH Google entity the link named, so a listing filed under
+    the wrong entity (Great Hill the rating-less geographic feature,
+    rather than Great Hill the park) kept the wrong one forever, and its
+    stamped details_fetched_at kept every backfill from asking again.
+
+    A pasted link is an explicit "this listing IS this Google listing",
+    so the identity and details always follow it -- even when the stored
+    id already matches, the re-fetch runs, picking up whatever Google
+    has learned since the last ask.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The local places row id
+        url (str): The pasted Google Maps URL
+        api_key (str): Google Maps API key, or None to stop after the
+            free pin adoption
+        session (requests.Session): Reused connection, or None to make one
+        timeout (int): Seconds to wait when expanding a short link
+
+    Returns:
+        dict: {"pinned": bool, "details": str, "duplicate_of": str|None}
+            with the same details vocabulary refresh_google_details uses
+    """
+    pinned = adopt_pin_from_maps_url(conn, place_id, url, timeout)
+
+    outcome = {"pinned": pinned, "details": "no_id", "duplicate_of": None}
+
+    if not api_key:
+        outcome["details"] = "no_key"
+        return outcome
+
+    parsed, _ = resolve_maps_url(url, timeout)
+    google_id = parsed["place_id"]
+
+    # A link with no identity in it (a bare dropped pin) can still
+    # refresh whatever entity is already on file -- the ask costs the
+    # same and the answer may have grown since.
+    if not google_id:
+        row = conn.execute(
+            "SELECT place_id FROM places WHERE id = ?", (place_id,)
+        ).fetchone()
+        google_id = row["place_id"] if row else None
+
+    if not google_id:
+        return outcome
+
+    outcome.update(refresh_google_details(
+        conn, place_id, google_id, api_key, session=session
+    ))
+    return outcome
 
 
 def delete_place(conn, place_id, tombstone=True):

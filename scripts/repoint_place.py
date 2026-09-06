@@ -33,7 +33,6 @@ Usage:
 """
 
 import argparse
-import base64
 import sqlite3
 import sys
 from pathlib import Path
@@ -41,65 +40,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+# The identity conversions and the clear-before-refetch field list now
+# live with the app itself -- refresh_from_maps_url() does this same
+# re-point automatically whenever a map link is saved on a listing, so
+# this script and the app must never disagree about how it is done.
+from services.importers import cid_from_place_id, place_id_from_ftid  # noqa: E402
+from services.resolver import ENTITY_FIELDS  # noqa: E402
+
 REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
-
-# What the old entity said about itself, as opposed to what you said.
-# Cleared before the re-fetch, since save_place_details() COALESCEs and
-# would otherwise keep "Building" over the hotel's "Hotel". The place's
-# own name, note, slug, lists, tags and visits are yours and never
-# appear here. address stays too: it is the one field both entities
-# agree on, and a blank one helps nobody if the fetch comes back thin.
-ENTITY_FIELDS = (
-    "resolved_name", "original_name", "primary_type_label", "rating",
-    "rating_count", "opening_hours", "website_url", "phone",
-    "generative_summary", "review_summary", "price_level",
-    "business_status", "details_fetched_at",
-)
-
-
-def place_id_from_ftid(pair):
-    """
-    Builds a Google place id out of a data blob's hex ftid pair.
-
-    A place id is the two halves of the ftid, each as eight
-    little-endian bytes with a 0x11 between them, behind the three-byte
-    protobuf header every id shares (which is what spells the leading
-    "ChIJ"). Verified by round-tripping known ids in both directions.
-
-    Args:
-        pair (str): The hex pair, e.g. "0x89c259b206a020f3:0x1bc010494a484f2f"
-
-    Returns:
-        str: The Google place id
-    """
-    first, second = pair.split(":")
-    body = (int(first, 16).to_bytes(8, "little") + b"\x11"
-            + int(second, 16).to_bytes(8, "little"))
-
-    return base64.urlsafe_b64encode(b"\x0a\x12\x09" + body).decode().rstrip("=")
-
-
-def cid_from_place_id(google_place_id):
-    """
-    Reads the legacy numeric cid back out of a Google place id.
-
-    The app matches on cid as well as place id (see
-    importers.find_existing_place), so re-pointing has to move both or
-    the row would still dedupe against the entity it just left.
-
-    Args:
-        google_place_id (str): A Google place id
-
-    Returns:
-        str: The cid, or None when the id is not the decodable shape
-    """
-    try:
-        raw = base64.urlsafe_b64decode(
-            google_place_id[4:] + "=" * (-len(google_place_id[4:]) % 4)
-        )
-        return str(int.from_bytes(raw[-8:], "little"))
-    except Exception:
-        return None
 
 
 def google_display_name(session, key, google_place_id, timeout=20):

@@ -552,7 +552,9 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
             the place, just without Google's own facts.
 
     Returns:
-        dict: {"status": "ok", "place_id": int} or
+        dict: {"status": "ok", "place_id": int, "already_had_it": str|None}
+            where already_had_it names the place when the link turned out
+            to match one the library already held, or
             {"status": "error", "detail": "..."}
     """
     from services import resolver
@@ -593,6 +595,13 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     if not list_ids:
         return {"status": "error", "detail": "Name a list first"}
 
+    # Checked BEFORE the write, because write_records() creates the row
+    # when there isn't one and the answer would be yes either way after.
+    # A link can land on a place you already have without either of you
+    # noticing -- pasting one for Forest Park matched the Forest Park
+    # imported from Takeout months ago, by the cid both links carry.
+    already_had_it = importers.find_existing_place(conn, record)
+
     importers.write_records(conn, [record], list_ids[0])
     place_id = importers.find_existing_place(conn, record)
 
@@ -612,6 +621,24 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     )
     conn.commit()
 
+    # A place you already had keeps everything it already knew. The
+    # enrichment pass below is written for a row created seconds ago,
+    # so it treats the pasted link as the last word on where the place
+    # is (adopt_pin_from_maps_url overwrites the coordinates outright
+    # and marks the match accepted) -- right for a new place, wrong for
+    # one that has been sitting there pinned and reviewed. The lists and
+    # the note above are the whole job in that case, and the caller is
+    # told so rather than left with a screen that looks like nothing
+    # happened.
+    if already_had_it:
+        name = conn.execute(
+            "SELECT name FROM places WHERE id = ?", (place_id,)
+        ).fetchone()
+        return {
+            "status": "ok", "place_id": place_id, "enriched": {},
+            "already_had_it": name["name"] if name else None,
+        }
+
     # Everything Google knows, now rather than on some later backfill.
     # Deliberately after the quick_saves row is marked added and
     # committed above, so a slow or failing Google call can never cost
@@ -619,4 +646,5 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     # no details, which the ordinary backfill still catches up.
     enriched = enrich_added_place(conn, place_id, resolved_url, api_key=api_key)
 
-    return {"status": "ok", "place_id": place_id, "enriched": enriched}
+    return {"status": "ok", "place_id": place_id, "enriched": enriched,
+            "already_had_it": None}

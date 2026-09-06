@@ -1,0 +1,262 @@
+"""
+The holes that let a deleted listing come back, each closed.
+
+A tombstone used to hold exactly one identifier -- whichever the
+deleted row happened to store -- and matching checked the place id
+first with the cid only as a fallback. So a deletion keyed one way
+sailed straight past a copy keyed the other, and the union sync handed
+the place back. On top of that, consolidating a duplicate deleted its
+row with no tombstone at all, and re-importing a Takeout file happily
+resurrected anything it predated deleting.
+
+These tests run the real export and import scripts between two
+libraries, the same way tests/test_tombstones.py does, so the whole
+door is exercised, not just the lock.
+"""
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "tests"))
+
+from test_tombstones import TombstoneTestBase  # noqa: E402
+
+from services import importers, resolver, tombstones  # noqa: E402
+from services.db import get_db  # noqa: E402
+
+# A real, decodable id pair (Great Hill the park): the cid is the second
+# half of the ftid the id encodes, so the two are one identity.
+PID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
+CID = importers.cid_from_place_id(PID)
+
+# A desktop URL carrying that same identity only as its hex ftid pair
+URL = ("https://www.google.com/maps/place/Great+Hill/"
+       "data=!4m2!3m1!1s0x89c2f62206f96295:0x21ca26f79aadac77")
+
+
+class CrossKeyDeletionTest(TombstoneTestBase):
+    """One deletion, two spellings of the identity."""
+
+    def test_pid_keyed_deletion_removes_a_cid_only_copy(self):
+        # A stores the place id; B's copy predates ids and holds only
+        # the cid. The old one-key matching missed this entirely.
+        self.add(self.apps[0], "Great Hill", PID)
+        self.add(self.apps[1], "Great Hill", None, cid=CID)
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute(
+                "SELECT id FROM places WHERE place_id = ?", (PID,)
+            ).fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        self.sync(0, 1)
+        self.assertNotIn("Great Hill", self.names(self.apps[1]))
+
+        # And B does not hand its (now gone) copy back either way
+        self.sync(1, 0)
+        self.assertNotIn("Great Hill", self.names(self.apps[0]))
+
+    def test_cid_keyed_deletion_removes_a_pid_only_copy(self):
+        # The reverse: A's row holds only the cid, B's copy holds only
+        # the place id that decodes to it.
+        self.add(self.apps[0], "Great Hill", None, cid=CID)
+        self.add(self.apps[1], "Great Hill", PID)
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute(
+                "SELECT id FROM places WHERE cid = ?", (CID,)
+            ).fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        self.sync(0, 1)
+        self.assertNotIn("Great Hill", self.names(self.apps[1]))
+
+        self.sync(1, 0)
+        self.assertNotIn("Great Hill", self.names(self.apps[0]))
+
+    def test_a_deletion_reaches_a_copy_with_no_stored_ids_at_all(self):
+        # B's copy predates identifier storage entirely -- its identity
+        # lives only inside its own Maps link.
+        self.add(self.apps[0], "Great Hill", PID)
+
+        with self.apps[1].app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, maps_url, review_status)"
+                " VALUES ('Great Hill', 'great-hill', ?, 'accepted')",
+                (URL,),
+            )
+            conn.commit()
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute(
+                "SELECT id FROM places WHERE place_id = ?", (PID,)
+            ).fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        self.sync(0, 1)
+        self.assertNotIn("Great Hill", self.names(self.apps[1]))
+
+    def test_deleting_an_id_less_place_still_travels_via_its_link(self):
+        # The deleted row itself stored no ids -- the tombstone's
+        # identity comes out of the row's own Maps link.
+        with self.apps[0].app_context():
+            conn = get_db()
+            cursor = conn.execute(
+                "INSERT INTO places (name, slug, maps_url, review_status)"
+                " VALUES ('Great Hill', 'great-hill', ?, 'accepted')",
+                (URL,),
+            )
+            conn.commit()
+            resolver.delete_place(conn, cursor.lastrowid)
+            self.assertTrue(tombstones.is_deleted(conn, PID, CID))
+
+        self.add(self.apps[1], "Great Hill", PID)
+        self.sync(0, 1)
+        self.assertNotIn("Great Hill", self.names(self.apps[1]))
+
+
+class ConsolidateTombstoneTest(TombstoneTestBase):
+
+    def _flag_duplicate(self, app, dup_name, dup_pid, primary_name, primary_pid,
+                        primary_cid=None):
+        dup_id = self.add(app, dup_name, dup_pid)
+        primary_id = self.add(app, primary_name, primary_pid, cid=primary_cid)
+        with app.app_context():
+            conn = get_db()
+            conn.execute(
+                "UPDATE places SET duplicate_of = ? WHERE id = ?",
+                (primary_id, dup_id),
+            )
+            conn.commit()
+        return dup_id, primary_id
+
+    def test_a_consolidated_duplicate_stays_gone_everywhere(self):
+        # The duplicate exists in both libraries under its own identity;
+        # consolidating it in A used to leave no tombstone, so B handed
+        # it straight back.
+        other_pid = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
+        dup_id, _ = self._flag_duplicate(
+            self.apps[0], "Great Hill copy", other_pid, "Great Hill", PID
+        )
+        self.add(self.apps[1], "Great Hill copy", other_pid)
+
+        with self.apps[0].app_context():
+            result = resolver.consolidate(get_db(), dup_id)
+        self.assertEqual(result["removed"], dup_id)
+
+        self.sync(0, 1)
+        self.assertNotIn("Great Hill copy", self.names(self.apps[1]))
+
+        self.sync(1, 0)
+        self.assertNotIn("Great Hill copy", self.names(self.apps[0]))
+        self.assertIn("Great Hill", self.names(self.apps[0]))
+
+    def test_a_duplicate_sharing_the_survivors_identity_is_not_tombstoned(self):
+        # The duplicate's id decodes to the survivor's own cid -- one
+        # entity, two spellings. A tombstone here would mark the
+        # survivor's copies elsewhere for deletion.
+        dup_id, _ = self._flag_duplicate(
+            self.apps[0], "Great Hill dup", PID, "Great Hill", None,
+            primary_cid=CID,
+        )
+        self.add(self.apps[1], "Great Hill", None, cid=CID)
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            resolver.consolidate(conn, dup_id)
+            self.assertFalse(tombstones.is_deleted(conn, PID, CID))
+
+        self.sync(0, 1)
+        self.assertIn("Great Hill", self.names(self.apps[1]))
+
+
+class TakeoutReimportTest(TombstoneTestBase):
+
+    def _csv_with(self, *rows):
+        fd, path = tempfile.mkstemp(suffix=".csv")
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write("Title,Note,URL\n")
+            for title, url in rows:
+                handle.write(f"{title},,{url}\n")
+        return Path(path)
+
+    def test_a_reimported_takeout_file_does_not_resurrect_a_deletion(self):
+        self.add(self.apps[0], "Great Hill", PID)
+        with self.apps[0].app_context():
+            conn = get_db()
+            row = conn.execute(
+                "SELECT id FROM places WHERE place_id = ?", (PID,)
+            ).fetchone()
+            resolver.delete_place(conn, row["id"])
+
+        keeper_url = ("https://www.google.com/maps/place/Sheep+Meadow/"
+                      "data=!4m2!3m1!1s0x89c2f618e964d973:0x471763281f3211d3")
+        csv_path = self._csv_with(("Great Hill", URL),
+                                  ("Sheep Meadow", keeper_url))
+        try:
+            with self.apps[0].app_context():
+                stats = importers.import_file(get_db(), csv_path)
+        finally:
+            os.remove(csv_path)
+
+        # The deleted place stayed deleted; the other row imported fine
+        self.assertEqual(stats["skipped_deleted"], 1)
+        self.assertEqual(stats["created"], 1)
+        self.assertNotIn("Great Hill", self.names(self.apps[0]))
+        self.assertIn("Sheep Meadow", self.names(self.apps[0]))
+
+
+class HealTest(TombstoneTestBase):
+
+    def test_heal_fills_the_missing_cid_on_an_old_tombstone(self):
+        with self.apps[0].app_context():
+            conn = get_db()
+            # An old-style stone, exactly as pre-fix code wrote it
+            conn.execute(
+                "INSERT INTO deleted_places (place_id, name) VALUES (?, ?)",
+                (PID, "Great Hill"),
+            )
+            conn.commit()
+
+            self.assertEqual(tombstones.heal(conn), 1)
+            stone = conn.execute(
+                "SELECT place_id, cid FROM deleted_places"
+            ).fetchone()
+            self.assertEqual(stone["place_id"], PID)
+            self.assertEqual(stone["cid"], CID)
+
+            # Idempotent
+            self.assertEqual(tombstones.heal(conn), 0)
+
+    def test_heal_merges_two_half_keyed_stones_for_one_deletion(self):
+        with self.apps[0].app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO deleted_places (place_id, name) VALUES (?, ?)",
+                (PID, "Great Hill"),
+            )
+            conn.execute(
+                "INSERT INTO deleted_places (place_id, cid, name)"
+                " VALUES (NULL, ?, ?)",
+                (CID, "Great Hill"),
+            )
+            conn.commit()
+
+            tombstones.heal(conn)
+            stones = conn.execute(
+                "SELECT COUNT(*) AS n FROM deleted_places"
+            ).fetchone()
+            self.assertEqual(stones["n"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

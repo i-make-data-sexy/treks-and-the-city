@@ -172,16 +172,27 @@ def cid_from_place_id(google_place_id):
     Google id has to move both, or the row would still dedupe against
     the entity it just left.
 
+    Only the ChIJ shape decodes -- the two-fixed64 protobuf whose header
+    spells that prefix, verified by the 0x11 separator sitting between
+    the halves. Other real shapes exist (an address geocode's id starts
+    "Ej" and is base64 of the address text itself), and reading the
+    last eight bytes of one of those produced a garbage cid that then
+    got stored, matched, and tombstoned as if it meant something.
+
     Args:
         google_place_id (str): A Google place id
 
     Returns:
         str: The cid, or None when the id is not the decodable shape
     """
+    if not google_place_id or not google_place_id.startswith("ChIJ"):
+        return None
+
     try:
-        raw = base64.urlsafe_b64decode(
-            google_place_id[4:] + "=" * (-len(google_place_id[4:]) % 4)
-        )
+        body = google_place_id[4:]
+        raw = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
+        if len(raw) != 17 or raw[8] != 0x11:
+            return None
         return str(int.from_bytes(raw[-8:], "little"))
     except Exception:
         return None
@@ -812,14 +823,26 @@ def import_file(conn, path):
     if not records:
         return {"error": "No places found in file", "file": path.name}
 
+    # A place deliberately deleted in the app stays deleted, even though
+    # a Takeout export made before the deletion still lists it -- the
+    # snapshot only records what Google Maps held when it was taken, not
+    # the removal made here since. Without this, re-importing a Takeout
+    # file quietly resurrected every place it predated deleting. Wanting
+    # one of them back is a re-add through the app (Quick Add, Chat),
+    # which is the deliberate act that outranks a tombstone.
+    from services import tombstones
+
+    kept = [r for r in records if not tombstones.blocks(conn, r)]
+    skipped_deleted = len(records) - len(kept)
+
     list_name = list_name_from_filename(path)
     description = (list_description_from_preamble(path) if suffix == ".csv"
                    else None)
     list_id = upsert_list(conn, list_name, kind, path.name, description)
-    stats = write_records(conn, records, list_id)
+    stats = write_records(conn, kept, list_id)
 
     stats.update({"file": path.name, "list": list_name, "kind": kind,
-                  "found": len(records)})
+                  "found": len(records), "skipped_deleted": skipped_deleted})
     return stats
 
 

@@ -1667,12 +1667,30 @@ def delete_place(conn, place_id, tombstone=True):
     """
     if tombstone:
         from services import tombstones
+        from services.importers import parse_maps_url
 
         row = conn.execute(
-            "SELECT place_id, cid, name FROM places WHERE id = ?", (place_id,)
+            "SELECT place_id, cid, name, maps_url, maps_url_override"
+            "  FROM places WHERE id = ?", (place_id,)
         ).fetchone()
         if row:
-            tombstones.record(conn, row["place_id"], cid=row["cid"], name=row["name"])
+            # A row that never stored an identifier can still carry one
+            # inside its own Google Maps link (the hex ftid pair IS the
+            # identity -- see importers.place_id_from_ftid). Parsing it
+            # here is what lets the deletion travel; without an identity
+            # the tombstone cannot be written and the next sync hands
+            # the place straight back from whichever library still
+            # holds a copy.
+            google_id, cid = row["place_id"], row["cid"]
+            if not google_id and not cid:
+                for url in (row["maps_url_override"], row["maps_url"]):
+                    parsed = parse_maps_url(url)
+                    google_id = google_id or parsed["place_id"]
+                    cid = cid or parsed["cid"]
+                    if google_id or cid:
+                        break
+
+            tombstones.record(conn, google_id, cid=cid, name=row["name"])
 
     # quick_saves is the one table pointing at a place WITHOUT an
     # ON DELETE CASCADE, so its row has to go by hand or the delete
@@ -1809,6 +1827,41 @@ def consolidate(conn, place_id, note=None, name=None):
         (explicit_note, dup["note"],
          dup["maps_url"], dup["media_url"], dup["media_kind"], primary_id),
     )
+
+    # The duplicate is being removed for good, so it is tombstoned like
+    # any other deletion -- without this, the copy of it another library
+    # still holds came back on the next sync, and the merge had to be
+    # done all over again (a real recurring complaint, fixed
+    # 2026-09-06). The one guard: never tombstone an identifier the
+    # SURVIVING row also answers to (its place id, its cid, or the cid
+    # its place id decodes to), since a tombstone on a shared key would
+    # mark the survivor's own copies elsewhere for deletion. When every
+    # key the duplicate had is shared, nothing safe remains and no
+    # tombstone is written -- the union may hand the duplicate back
+    # once, but merging it again beats deleting the place everywhere.
+    from services import tombstones
+    from services.importers import cid_from_place_id
+
+    keeper = conn.execute(
+        "SELECT place_id, cid FROM places WHERE id = ?", (primary_id,)
+    ).fetchone()
+    keeper_keys = {keeper["place_id"], keeper["cid"],
+                   cid_from_place_id(keeper["place_id"]) if keeper["place_id"] else None}
+
+    dead_id = dup["place_id"] if dup["place_id"] not in keeper_keys else None
+    dead_cid = dup["cid"] if dup["cid"] not in keeper_keys else None
+    if dead_id and not dead_cid:
+        derived = cid_from_place_id(dead_id)
+        if derived in keeper_keys:
+            # The duplicate's id decodes to the survivor's own cid --
+            # one entity, two spellings, nothing safe to tombstone
+            dead_id = None
+        else:
+            dead_cid = derived
+
+    if dead_id or dead_cid:
+        tombstones.record(conn, dead_id, cid=dead_cid, name=dup["name"],
+                          derive_cid=False)
 
     # Cascades take the duplicate's own list, tag, visit, and dish rows
     # with it now that everything useful has already moved

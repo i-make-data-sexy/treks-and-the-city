@@ -175,16 +175,30 @@ def describe_plan(holdings, missing):
 
 def tombstone_ids(bundle_path):
     """
-    The deletions a bundle is carrying.
+    The deletions a bundle is carrying, as comparable tokens.
+
+    One token per identifier a tombstone holds, prefixed so a place id
+    and a cid can never collide. Reading only the place ids -- the
+    original version of this -- made a cid-keyed deletion invisible to
+    plan_deletions, so it counted as "heard everywhere" and never
+    travelled, and the place it deleted lived on in every other
+    library.
 
     Args:
         bundle_path (Path): The bundle file
 
     Returns:
-        set: The Google place ids it records as deleted
+        set: Tokens ("pid:..." / "cid:...") for every deletion it records
     """
     data = json.loads(Path(bundle_path).read_text())
-    return {s["place_id"] for s in (data.get("deleted") or []) if s.get("place_id")}
+
+    tokens = set()
+    for stone in data.get("deleted") or []:
+        if stone.get("place_id"):
+            tokens.add("pid:" + stone["place_id"])
+        if stone.get("cid"):
+            tokens.add("cid:" + stone["cid"])
+    return tokens
 
 
 def plan_deletions(known):

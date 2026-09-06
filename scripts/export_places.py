@@ -175,7 +175,11 @@ def main():
     from services import tombstones
 
     # Drop any tombstone this library has already overruled by saving the
-    # place again, so a stale one is never handed to anyone else.
+    # place again, so a stale one is never handed to anyone else -- and
+    # bring any older single-key tombstone up to the both-keys rule
+    # first (see tombstones.heal), so what travels carries every
+    # identifier it can.
+    tombstones.heal(conn)
     tombstones.reconcile(conn)
     stones = tombstones.all_tombstones(conn)
 

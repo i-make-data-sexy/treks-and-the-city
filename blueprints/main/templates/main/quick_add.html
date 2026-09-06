@@ -72,7 +72,7 @@
         {% if row.location_hint %}
         <p class="quick-save-location"
            title="Estimated from the pin's coordinates, not a confirmed address">
-            {{ 'Roughly Manhattan' if row.location_hint.roughly_manhattan else 'Roughly outside Manhattan' }}
+            {{ 'In Manhattan' if row.location_hint.in_manhattan else 'Outside Manhattan' }}
         </p>
         {% endif %}
         {# No read-only copy of the note here -- the Add form's own note
@@ -87,12 +87,23 @@
            same rule as the capture bar above -- textarea, no maxlength. #}
         <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}"
               class="quick-save-add-form">
+            {# One box per list. A place often belongs on more than one
+               (a sledding hill is both "NYC Sledding" and "NYC for
+               Kids"), and filing it twice by hand meant adding it, then
+               going back to find it again. Type a new name or pick an
+               existing one from the same datalist; the route matches or
+               creates each by name. #}
             <div class="quick-save-field">
-                <label class="field-label" for="quick-save-list-{{ row.id }}">List</label>
-                <input type="text" id="quick-save-list-{{ row.id }}" name="list_name"
-                       list="quick-add-list-names" placeholder="List name"
-                       value="{{ row.list_hint }}" maxlength="80"
-                       autocomplete="off" required>
+                <label class="field-label" for="quick-save-list-{{ row.id }}">Lists</label>
+                <div class="quick-save-lists" data-list-fields>
+                    <input type="text" id="quick-save-list-{{ row.id }}" name="list_name"
+                           list="quick-add-list-names" placeholder="List name"
+                           value="{{ row.list_hint }}" maxlength="80"
+                           autocomplete="off" required>
+                </div>
+                <button type="button" class="link-button" data-add-list-field>
+                    + Another list
+                </button>
             </div>
             <div class="quick-save-field">
                 <label class="field-label" for="quick-save-note-{{ row.id }}">Note</label>
@@ -110,6 +121,19 @@
                same as every other suggestion in the app: a tag only
                becomes real once you tick it and hit Add. #}
             <div class="quick-save-tags">
+                {# The suggestion shortcut belongs up here with the chips
+                   it ticks. Sitting next to Add, it read as a rival for
+                   the same job -- "does Add add the tags, or the place?" #}
+                <div class="shelf-head">
+                    <h4 class="shelf-title">Tags <span class="shelf-hint">optional</span></h4>
+                    {% if row.suggested_tags|length > 1 %}
+                    <div class="shelf-tools">
+                        <button type="button" class="action" data-check-all-tags>
+                            Check the {{ row.suggested_tags|length }} suggested
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
                 {% for group in row.tag_groups %}
                 <section class="tag-shelf c-{{ group.color }}">
                     <h4 class="shelf-title">{{ group.name }}</h4>
@@ -133,15 +157,13 @@
                 {% endfor %}
             </div>
             {% endif %}
+            {# The one button that finishes this card, on its own with
+               nothing beside it to be confused for. "Add" alone did not
+               say what it added -- the place, or the ticked tags. #}
             <div class="quick-save-add-actions">
-                {% if row.suggested_tags|length > 1 %}
-                {# Ticks the dashed ones only. With the full vocabulary on
-                   screen, "Apply all" would have read as all of it. #}
-                <button type="button" class="action" data-check-all-tags>
-                    Check the {{ row.suggested_tags|length }} suggested
-                </button>
-                {% endif %}
-                <button class="action primary" type="submit">Add</button>
+                <button class="action primary" type="submit">Add to my library</button>
+                <p class="quick-save-hint">Files it under the lists above, with whatever
+                   tags you ticked, and clears it from this queue.</p>
             </div>
         </form>
     </article>
@@ -168,7 +190,7 @@
         {% elif row.location_hint %}
         <p class="quick-save-location"
            title="Estimated from the pin's coordinates, not a confirmed address">
-            {{ 'Roughly Manhattan' if row.location_hint.roughly_manhattan else 'Roughly outside Manhattan' }}
+            {{ 'In Manhattan' if row.location_hint.in_manhattan else 'Outside Manhattan' }}
         </p>
         {% endif %}
         <p class="quick-save-meta">Added to your app
@@ -188,6 +210,19 @@
         <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}"
               class="quick-save-tags-form">
             <div class="quick-save-tags">
+                {# The suggestion shortcut belongs up here with the chips
+                   it ticks. Sitting next to Add, it read as a rival for
+                   the same job -- "does Add add the tags, or the place?" #}
+                <div class="shelf-head">
+                    <h4 class="shelf-title">Tags <span class="shelf-hint">optional</span></h4>
+                    {% if row.suggested_tags|length > 1 %}
+                    <div class="shelf-tools">
+                        <button type="button" class="action" data-check-all-tags>
+                            Check the {{ row.suggested_tags|length }} suggested
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
                 {% for group in row.tag_groups %}
                 <section class="tag-shelf c-{{ group.color }}">
                     <h4 class="shelf-title">{{ group.name }}</h4>
@@ -214,12 +249,7 @@
                 {% endfor %}
             </div>
             <div class="quick-save-add-actions">
-                {% if row.suggested_tags|length > 1 %}
-                <button type="button" class="action" data-check-all-tags>
-                    Check the {{ row.suggested_tags|length }} suggested
-                </button>
-                {% endif %}
-                <button class="action primary" type="submit">Apply tags</button>
+                <button class="action primary" type="submit">Apply these tags</button>
             </div>
         </form>
         {% endif %}

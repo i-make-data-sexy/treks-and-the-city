@@ -175,15 +175,32 @@ def add(save_id):
     """
     conn = get_db()
 
-    # One field for the list, matched or created by name -- upsert_list()
+    # One field per list, each matched or created by name -- upsert_list()
     # already does the "does this list exist?" check, so there's no
-    # separate picker-vs-new-name choice for the form to offer.
-    list_name = (request.form.get("list_name") or "").strip()
-    if not list_name:
+    # separate picker-vs-new-name choice for the form to offer. The form
+    # repeats the field rather than offering one, since a place often
+    # belongs on more than one list (a sledding hill is both "NYC
+    # Sledding" and "NYC for Kids") and filing it twice by hand meant
+    # adding it, then going to find it again to put it on the second.
+    #
+    # Deduplicated case-insensitively before anything is created, so
+    # naming the same list twice cannot make a second one.
+    list_names = []
+    seen = set()
+    for raw in request.form.getlist("list_name"):
+        name = (raw or "").strip()
+        if name and name.casefold() not in seen:
+            seen.add(name.casefold())
+            list_names.append(name)
+
+    if not list_names:
         return redirect(url_for("quick_add.quick_add", add_error="Name a list first"))
 
-    list_id = importers.upsert_list(conn, list_name, "saved_list", "quick-add")
-    result = quick_saves.add(conn, save_id, list_id, note=request.form.get("note"))
+    list_ids = [
+        importers.upsert_list(conn, name, "saved_list", "quick-add")
+        for name in list_names
+    ]
+    result = quick_saves.add(conn, save_id, list_ids, note=request.form.get("note"))
 
     if result["status"] != "ok":
         return redirect(url_for("quick_add.quick_add", add_error=result["detail"]))

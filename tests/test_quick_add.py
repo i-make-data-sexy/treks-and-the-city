@@ -547,15 +547,49 @@ class LocationHintTest(unittest.TestCase):
     def test_no_coordinate_returns_none(self):
         self.assertIsNone(quick_saves.location_hint(None, None))
 
-    def test_a_manhattan_coordinate_reads_as_roughly_manhattan(self):
+    def test_a_manhattan_coordinate_reads_as_manhattan(self):
         # The Empire State Building
         hint = quick_saves.location_hint(40.7484, -73.9857)
-        self.assertTrue(hint["roughly_manhattan"])
+        self.assertTrue(hint["in_manhattan"])
 
     def test_a_far_away_coordinate_reads_as_not_manhattan(self):
         # Los Angeles
         hint = quick_saves.location_hint(34.0522, -118.2437)
-        self.assertFalse(hint["roughly_manhattan"])
+        self.assertFalse(hint["in_manhattan"])
+
+    def test_the_other_boroughs_do_not_read_as_manhattan(self):
+        # The case that started this: a rectangle around Manhattan is
+        # wide enough to swallow the near parts of every neighbouring
+        # borough, so Astoria Park came back as "roughly Manhattan".
+        # Each of these sits within a mile or so of the island.
+        for name, lat, lng in [
+            ("Astoria Park, Queens", 40.7794, -73.9229),
+            ("Long Island City, Queens", 40.7447, -73.9485),
+            ("Williamsburg, Brooklyn", 40.7143, -73.9613),
+            ("Brooklyn Bridge Park", 40.7003, -73.9967),
+            ("Yankee Stadium, the Bronx", 40.8296, -73.9262),
+            ("Hoboken, New Jersey", 40.7440, -74.0324),
+        ]:
+            with self.subTest(place=name):
+                self.assertFalse(quick_saves.location_hint(lat, lng)["in_manhattan"])
+
+    def test_manhattan_itself_reads_as_manhattan_end_to_end(self):
+        # The island runs diagonally, so its far ends are the ones a
+        # tighter box would have started cutting off.
+        for name, lat, lng in [
+            ("the Battery", 40.7033, -74.0170),
+            ("Wall Street", 40.7074, -74.0113),
+            ("Chelsea Market", 40.7425, -74.0061),
+            ("Grand Central", 40.7527, -73.9772),
+            ("Times Square", 40.7580, -73.9855),
+            ("Central Park", 40.7736, -73.9712),
+            ("Columbia University", 40.8075, -73.9626),
+            ("Harlem, 125th and Lenox", 40.8090, -73.9460),
+            ("the Cloisters", 40.8649, -73.9319),
+            ("Inwood Hill Park", 40.8712, -73.9257),
+        ]:
+            with self.subTest(place=name):
+                self.assertTrue(quick_saves.location_hint(lat, lng)["in_manhattan"])
 
     def test_pending_location_reads_coordinates_from_a_direct_link_with_no_network_call(self):
         lat, lng = quick_saves.pending_location(
@@ -584,7 +618,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
     doesn't, and nothing when neither is known yet.
     """
 
-    def test_a_waiting_row_with_embedded_coordinates_shows_the_rough_hint(self):
+    def test_a_waiting_row_with_embedded_coordinates_shows_the_hint(self):
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -593,7 +627,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
             )
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
-        self.assertIn("Roughly Manhattan", html)
+        self.assertIn("In Manhattan", html)
 
     def test_a_waiting_row_far_from_manhattan_shows_the_outside_hint(self):
         self._login()
@@ -604,7 +638,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
             )
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
-        self.assertIn("Roughly outside Manhattan", html)
+        self.assertIn("Outside Manhattan", html)
 
     def test_a_waiting_row_with_no_coordinate_shows_no_hint_at_all(self):
         self._login()
@@ -615,8 +649,8 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
             )
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
-        self.assertNotIn("Roughly Manhattan", html)
-        self.assertNotIn("Roughly outside Manhattan", html)
+        self.assertNotIn("In Manhattan", html)
+        self.assertNotIn("Outside Manhattan", html)
 
     def test_a_resave_row_with_a_real_address_shows_it_instead_of_the_hint(self):
         self._login()
@@ -639,7 +673,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
         self.assertIn("123 Main St, New York, NY", html)
-        self.assertNotIn("Roughly Manhattan", html)
+        self.assertNotIn("In Manhattan", html)
 
     def test_a_resave_row_with_no_address_yet_falls_back_to_the_hint(self):
         self._login()
@@ -661,7 +695,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
             )
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
-        self.assertIn("Roughly Manhattan", html)
+        self.assertIn("In Manhattan", html)
 
     def test_a_resave_row_with_neither_address_nor_coordinate_shows_nothing(self):
         self._login()
@@ -682,8 +716,8 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
             )
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
-        self.assertNotIn("Roughly Manhattan", html)
-        self.assertNotIn("Roughly outside Manhattan", html)
+        self.assertNotIn("In Manhattan", html)
+        self.assertNotIn("Outside Manhattan", html)
 
 
 class NoteFieldTest(QuickAddTestBase):
@@ -900,6 +934,114 @@ class MarkedGroupsTest(unittest.TestCase):
 
         self.assertTrue(by_slug["nature"]["applied"])
         self.assertFalse(by_slug["alcohol"]["applied"])
+
+
+class SeveralListsTest(QuickAddTestBase):
+    """
+    A place can be filed onto more than one list as it is added. It used
+    to take one list, so putting a sledding hill on both "NYC Sledding"
+    and "NYC for Kids" meant adding it, then going back to find it again.
+    """
+
+    URL = "https://www.google.com/maps/place/Astoria+Park/@40.7794,-73.9229,16z"
+
+    def _pending(self):
+        with self.app.app_context():
+            return quick_saves.log_save(get_db(), self.URL, list_hint="NYC Sledding")
+
+    def _lists_for_newest_place(self):
+        with self.app.app_context():
+            conn = get_db()
+            place_id = conn.execute(
+                "SELECT id FROM places ORDER BY id DESC LIMIT 1").fetchone()[0]
+            return [r["name"] for r in conn.execute(
+                "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+                " WHERE pl.place_id = ? ORDER BY l.name", (place_id,))]
+
+    def test_every_list_named_gets_the_place(self):
+        save_id = self._pending()
+        self._login()
+
+        self.client.post("/manage/quick-add/%d/add/" % save_id, data={
+            "list_name": ["NYC Sledding", "NYC for Kids", "Winter Fun"],
+        })
+
+        self.assertEqual(
+            self._lists_for_newest_place(),
+            ["NYC Sledding", "NYC for Kids", "Winter Fun"],
+        )
+
+    def test_one_list_still_works_exactly_as_before(self):
+        save_id = self._pending()
+        self._login()
+
+        self.client.post("/manage/quick-add/%d/add/" % save_id,
+                         data={"list_name": "NYC Sledding"})
+
+        self.assertEqual(self._lists_for_newest_place(), ["NYC Sledding"])
+
+    def test_naming_the_same_list_twice_does_not_make_a_second_one(self):
+        save_id = self._pending()
+        self._login()
+
+        # Same list, different capitalisation -- a near-certainty when
+        # you are typing the second box from memory.
+        self.client.post("/manage/quick-add/%d/add/" % save_id, data={
+            "list_name": ["NYC Sledding", "nyc sledding", "NYC Sledding"],
+        })
+
+        self.assertEqual(self._lists_for_newest_place(), ["NYC Sledding"])
+        with self.app.app_context():
+            rows = get_db().execute(
+                "SELECT COUNT(*) FROM lists WHERE lower(name) = 'nyc sledding'"
+            ).fetchone()[0]
+        self.assertEqual(rows, 1)
+
+    def test_a_blank_extra_box_is_ignored_rather_than_named(self):
+        save_id = self._pending()
+        self._login()
+
+        self.client.post("/manage/quick-add/%d/add/" % save_id, data={
+            "list_name": ["NYC Sledding", "   ", ""],
+        })
+
+        self.assertEqual(self._lists_for_newest_place(), ["NYC Sledding"])
+        with self.app.app_context():
+            blanks = get_db().execute(
+                "SELECT COUNT(*) FROM lists WHERE trim(name) = ''").fetchone()[0]
+        self.assertEqual(blanks, 0)
+
+    def test_naming_no_list_at_all_is_still_an_error(self):
+        save_id = self._pending()
+        self._login()
+
+        resp = self.client.post("/manage/quick-add/%d/add/" % save_id,
+                                data={"list_name": ["", "  "]})
+
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("add_error", resp.headers["Location"])
+        with self.app.app_context():
+            self.assertEqual(quick_saves.pending_count(get_db()), 1)
+
+    def test_the_card_offers_a_way_to_name_another_list(self):
+        self._pending()
+        self._login()
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn("data-add-list-field", html)
+        self.assertIn("data-list-fields", html)
+
+    def test_the_finishing_button_says_what_it_does(self):
+        # "Add" on its own read as a rival to the tag shortcut beside it
+        # -- does it add the tags, or the listing?
+        self._pending()
+        self._login()
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn("Add to my library", html)
+        self.assertNotIn(">Add</button>", html)
 
 
 if __name__ == "__main__":

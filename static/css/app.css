@@ -1392,8 +1392,31 @@ a.badge.is-on {
     resize: vertical;
 }
 
-/* Add (and Apply all with it) on its own row under the chips, rather
-   than wrapping in beside whatever the last shelf left room for. */
+/* One list box per line, so several read as a stack rather than as one
+   field that happens to have wrapped. */
+.quick-save-lists {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* "+ Another list" is a secondary move next to the field it extends, so
+   it reads as a link rather than competing with the card's real button. */
+.link-button {
+    margin-top: 6px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--color-navy);
+    cursor: pointer;
+}
+
+.link-button:hover { text-decoration: underline; }
+
+/* The one action that finishes the card, on its own row under the
+   chips, with the sentence saying what it does sitting under it. */
 .quick-save-add-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1422,6 +1445,20 @@ a.badge.is-on {
 
 .quick-save-tags .tag-shelf:first-child {
     margin-top: 0;
+}
+
+.quick-save-hint {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 13px;
+    color: var(--color-text-muted);
+}
+
+/* The chips' own heading row, holding the suggestion shortcut. The
+   global .shelf-head margin is tightened here the same way .tag-shelf
+   is above -- a card is a much smaller space than the tagging screen. */
+.quick-save-tags .shelf-head {
+    margin-bottom: 2px;
 }
 
 .quick-save-tags-form {

@@ -5293,3 +5293,48 @@ function setupWheelZoom(map) {
         });
     });
 }());
+
+
+/* ========================================================================
+   Another list, on a Quick Add card
+
+   A place often belongs on more than one list, so the list field can be
+   repeated. Each new box carries the same name and the same datalist as
+   the first, so the route reads them with getlist("list_name") and each
+   one still autocompletes against the lists that already exist.
+
+   Only the first box is required. The extras are genuinely optional, and
+   a blank one is dropped server-side rather than creating a nameless
+   list. Delegated on the document, since Quick Add renders this control
+   once per pending save.
+   ======================================================================== */
+
+document.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-add-list-field]");
+    if (!button) {
+        return;
+    }
+
+    event.preventDefault();
+
+    var box = button.parentNode.querySelector("[data-list-fields]");
+    var first = box && box.querySelector("input[name=\"list_name\"]");
+    if (!first) {
+        return;
+    }
+
+    var field = document.createElement("input");
+    field.type = "text";
+    field.name = "list_name";
+    field.placeholder = "Another list";
+    field.autocomplete = "off";
+    field.maxLength = 80;
+
+    // The same datalist as the first box, so an extra list autocompletes
+    // against what already exists rather than inviting a near-duplicate
+    // typed from memory.
+    field.setAttribute("list", first.getAttribute("list"));
+
+    box.appendChild(field);
+    field.focus();
+});

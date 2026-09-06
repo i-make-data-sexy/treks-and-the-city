@@ -117,13 +117,82 @@ def pending_saves(conn):
     return [dict(row) for row in rows]
 
 
-# A rough box around Manhattan, for the free "is this even close" hint
-# on the Quick Add screen (see location_hint() below). Not the island's
-# real shape -- wide enough to cover all of it, which also means it
-# catches a sliver of New Jersey, Brooklyn, Queens, and the Bronx near
-# the edges. Fine for a glance, never shown as a precise fact -- the
-# template labels it "roughly."
-MANHATTAN_BOUNDS = {"lat_min": 40.68, "lat_max": 40.88, "lng_min": -74.02, "lng_max": -73.90}
+# Manhattan's own outline, for the free "is this Manhattan" hint on the
+# Quick Add screen (see location_hint() below).
+#
+# This was a rectangle until it called Astoria Park "roughly Manhattan".
+# No rectangle can describe this island: it runs diagonally, so a box
+# wide enough to hold Inwood in the northwest and the Battery in the
+# south also swallows Long Island City, Williamsburg, and the South
+# Bronx. A simplified outline is only about twenty points and answers
+# correctly instead.
+#
+# Points run clockwise from the Battery, up the Hudson shore and back
+# down the Harlem and East River shore. Simplified, so it cuts corners
+# at piers and inlets by a block or so -- close enough for a hint drawn
+# from a map pin's own coordinates. Roosevelt Island reads as outside:
+# it is legally Manhattan borough but its own island in the East River,
+# and following the shoreline is the more useful answer here.
+MANHATTAN_OUTLINE = [
+    (40.7010, -74.0195),  # the Battery, south tip
+    (40.7195, -74.0155),  # Tribeca
+    (40.7350, -74.0110),  # West Village
+    (40.7550, -74.0085),  # Hudson Yards
+    (40.7720, -73.9940),  # Riverside at W 72nd
+    (40.7900, -73.9840),  # W 96th
+    (40.8110, -73.9660),  # W 125th
+    (40.8350, -73.9530),  # W 155th
+    (40.8550, -73.9440),  # W 181st
+    (40.8720, -73.9290),  # Inwood, northwest
+    (40.8785, -73.9210),  # north tip at Spuyten Duyvil
+    (40.8700, -73.9110),  # Inwood, east side
+    (40.8480, -73.9250),  # Highbridge
+    (40.8250, -73.9330),  # Harlem River at 145th
+    (40.8010, -73.9310),  # E 125th
+    (40.7880, -73.9370),  # E 106th
+    (40.7760, -73.9430),  # E 96th
+    (40.7610, -73.9580),  # E 59th
+    (40.7460, -73.9690),  # E 34th
+    (40.7340, -73.9720),  # E 14th
+    (40.7130, -73.9730),  # Corlears Hook
+    (40.7060, -73.9960),  # South Street
+]
+
+
+def _inside_outline(lat, lng, outline):
+    """
+    Whether a coordinate falls inside a polygon, by ray casting.
+
+    Counts how often a ray running west from the point crosses an edge.
+    An odd number of crossings means the point is inside. Small enough
+    to carry here rather than take on a geometry dependency for one
+    hint on one screen.
+
+    Args:
+        lat (float): Latitude of the point
+        lng (float): Longitude of the point
+        outline (list): (lat, lng) tuples, in order around the shape
+
+    Returns:
+        bool: True when the point is inside
+    """
+    inside = False
+    previous = len(outline) - 1
+
+    for current in range(len(outline)):
+        lat_a, lng_a = outline[current]
+        lat_b, lng_b = outline[previous]
+
+        # Only edges that straddle this latitude can be crossed by a
+        # ray running due west from the point.
+        if (lat_a > lat) != (lat_b > lat):
+            crossing = lng_a + (lat - lat_a) * (lng_b - lng_a) / (lat_b - lat_a)
+            if lng < crossing:
+                inside = not inside
+
+        previous = current
+
+    return inside
 
 
 def pending_location(maps_url):
@@ -153,26 +222,27 @@ def pending_location(maps_url):
 def location_hint(lat, lng):
     """
     A small, free stand-in for a real street address on the Quick Add
-    screen -- just enough to eyeball "is this near Manhattan" from a
+    screen -- just enough to tell Manhattan from everywhere else by a
     coordinate, without ever paying for a Google lookup on a place that
-    might not even get added.
+    might not even get added. Tested against the island's own outline
+    (MANHATTAN_OUTLINE above), so a Queens or Bronx pin a block across
+    the river answers correctly rather than landing in a wide box.
 
     Args:
         lat (float): Latitude, or None when nothing is known yet
         lng (float): Longitude, or None when nothing is known yet
 
     Returns:
-        dict: {"lat", "lng", "roughly_manhattan"}, or None when there
-            is no coordinate to show anything from
+        dict: {"lat", "lng", "in_manhattan"}, or None when there is no
+            coordinate to show anything from
     """
     if lat is None or lng is None:
         return None
 
-    in_box = (
-        MANHATTAN_BOUNDS["lat_min"] <= lat <= MANHATTAN_BOUNDS["lat_max"]
-        and MANHATTAN_BOUNDS["lng_min"] <= lng <= MANHATTAN_BOUNDS["lng_max"]
-    )
-    return {"lat": lat, "lng": lng, "roughly_manhattan": in_box}
+    return {
+        "lat": lat, "lng": lng,
+        "in_manhattan": _inside_outline(lat, lng, MANHATTAN_OUTLINE),
+    }
 
 
 def discard(conn, save_id):
@@ -193,7 +263,7 @@ def discard(conn, save_id):
     conn.commit()
 
 
-def add(conn, save_id, list_id, note=None):
+def add(conn, save_id, list_ids, note=None):
     """
     Resolves a pending save and writes it into the library.
 
@@ -210,7 +280,11 @@ def add(conn, save_id, list_id, note=None):
     Args:
         conn (sqlite3.Connection): Open database connection
         save_id (int): The quick_saves row id
-        list_id (int): The list to file the place under
+        list_ids (list): The lists to file the place under, in the order
+            they were named. A place can sit on several at once (a
+            sledding hill is both "NYC Sledding" and "NYC for Kids"),
+            the same as one imported from two Google lists. A bare int
+            is accepted as a list of one.
         note (str): A note to attach -- the one typed at Add time wins
             over the one typed at capture, when both exist
 
@@ -245,11 +319,28 @@ def add(conn, save_id, list_id, note=None):
         lng=parsed["lng"],
     )
 
-    importers.write_records(conn, [record], list_id)
+    # write_records() both writes the place and files it on one list, so
+    # the first list goes through it and any others are linked after --
+    # rather than writing the same record once per list, which would run
+    # its update-and-reindex pass again for every extra list named.
+    if isinstance(list_ids, int):
+        list_ids = [list_ids]
+    list_ids = list(dict.fromkeys(list_ids))
+
+    if not list_ids:
+        return {"status": "error", "detail": "Name a list first"}
+
+    importers.write_records(conn, [record], list_ids[0])
     place_id = importers.find_existing_place(conn, record)
 
     if not place_id:
         return {"status": "error", "detail": "Could not save this place"}
+
+    for extra_list_id in list_ids[1:]:
+        conn.execute(
+            "INSERT OR IGNORE INTO place_lists (place_id, list_id) VALUES (?, ?)",
+            (place_id, extra_list_id),
+        )
 
     conn.execute(
         "UPDATE quick_saves SET status = 'added', added_place_id = ?,"

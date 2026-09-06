@@ -61,12 +61,21 @@
             {% endif %}
         </details>
 
-        {# Lists and sources #}
+        {# Lists and sources.
+
+           .badges, not the .why paragraph these used to sit in. A badge
+           is an inline span, and vertical padding on an inline box does
+           not push the line apart, so once there were enough lists to
+           wrap, the second row of chips overlapped the first. .badges is
+           the flex row every other badge row in the app already uses
+           (see _closed_card.html, list_detail.html, _facet_badges.html),
+           and its own margin is zeroed by .tag-subject .edit-row's
+           first-child rule. #}
         <div class="edit-row">
-            <p class="why">
+            <div class="badges">
                 {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
                 {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
-            </p>
+            </div>
             <button type="button" class="icon-btn icon-edit" data-edit-toggle="list-editor"
                     aria-expanded="false" aria-label="Edit which lists this is on"
                     data-tip="Edit which lists this is on">

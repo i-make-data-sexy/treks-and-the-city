@@ -297,6 +297,12 @@ def report(repairs, stale, wrong):
             repair["to"][0], repair["to"][1],
         ))
 
+    # Two different things land here. A row indexed as "Untitled place"
+    # is the damage this script exists for; a row indexed as a name the
+    # place used to have is just a rename that never reached the index.
+    # Reindexing is right either way, but the second costs you the old
+    # name as a search term, so --pins-only leaves them for a person to
+    # look at first.
     print("\nSearch rows no longer matching their place: %d" % len(stale))
     for row in stale:
         print("  %-34s indexed as %r" % (row["name"][:34], row["indexed_as"]))
@@ -312,6 +318,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true",
                         help="report without changing anything")
+    parser.add_argument("--pins-only", action="store_true",
+                        help="repair pins, leave the search index alone")
     parser.add_argument("--remote", action="store_true",
                         help="run against the shared staging/production database")
     parser.add_argument("--db", help="path to a places.db, for a one-off check")
@@ -331,11 +339,16 @@ def main():
     print("Database: %s\n" % db_path)
     report(repairs, stale, wrong)
 
+    reindex = [] if args.pins_only else stale
+
     if args.dry_run:
         print("\nDry run, nothing written.")
-    elif repairs or stale:
-        apply_repairs(conn, repairs, stale)
-        print("\nRepaired %d pin(s) and %d search row(s)." % (len(repairs), len(stale)))
+    elif repairs or reindex:
+        apply_repairs(conn, repairs, reindex)
+        print("\nRepaired %d pin(s) and %d search row(s)%s." % (
+            len(repairs), len(reindex),
+            ", leaving %d search row(s) alone" % len(stale) if args.pins_only and stale else "",
+        ))
     else:
         print("\nNothing to repair.")
 

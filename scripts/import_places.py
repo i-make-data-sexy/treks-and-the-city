@@ -94,10 +94,17 @@ def _record_for(place):
         saved_at=place.get("saved_at"),
     )
 
-    # build_record only finds an identifier by parsing a maps_url, and a
-    # place saved through Chat has its Google id directly instead.
-    record["place_id"] = record["place_id"] or place.get("place_id")
-    record["cid"] = record["cid"] or place.get("cid")
+    # The exported row's own identifiers WIN over whatever build_record
+    # parsed out of the maps_url. The URL is the link the place was
+    # originally saved from and never changes, but the columns move: a
+    # listing re-pointed at the right Google entity (see
+    # resolver.refresh_from_maps_url) carries the corrected id in its
+    # columns while its old link still embeds the stale one. Preferring
+    # the URL parse -- the original order here -- re-created the stale
+    # identity in every other library on the next sync, resurrecting
+    # exactly the wrong-entity rows that had just been cleaned up.
+    record["place_id"] = place.get("place_id") or record["place_id"]
+    record["cid"] = place.get("cid") or record["cid"]
     return record
 
 

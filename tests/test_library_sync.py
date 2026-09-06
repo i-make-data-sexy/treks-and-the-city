@@ -58,7 +58,19 @@ class PlanTest(unittest.TestCase):
             {"place_id": None, "name": "Untitled place"},
             {"name": "No id at all"},
         ]
-        self.assertEqual(library_sync.place_ids(places), {"gp-1"})
+        self.assertEqual(library_sync.place_ids(places), {"pid:gp-1"})
+
+    def test_two_spellings_of_one_identity_compare_as_one_place(self):
+        """
+        A listing re-pointed at the right Google entity in one library
+        keeps its old place id in another until the next merge. The cid
+        rides inside both spellings, so comparing on it stops the pair
+        reading as a place each library is missing forever.
+        """
+        here = [{"place_id": "gp-old", "cid": "42", "name": "Great Hill"}]
+        there = [{"place_id": "gp-new", "cid": "42", "name": "Great Hill"}]
+        self.assertEqual(library_sync.place_ids(here),
+                         library_sync.place_ids(there))
 
     def test_the_summary_names_every_environment(self):
         holdings = {"local": {"a"}, "staging": set()}

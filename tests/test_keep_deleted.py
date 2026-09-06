@@ -107,7 +107,12 @@ class CrossKeyDeletionTest(TombstoneTestBase):
 
     def test_deleting_an_id_less_place_still_travels_via_its_link(self):
         # The deleted row itself stored no ids -- the tombstone's
-        # identity comes out of the row's own Maps link.
+        # identity comes out of the row's own Maps link. The other
+        # library's copy exists BEFORE the deletion (a copy created
+        # after it would legitimately outrank the tombstone).
+        self.add(self.apps[1], "Great Hill", PID,
+                 created_at="2020-01-01 00:00:00")
+
         with self.apps[0].app_context():
             conn = get_db()
             cursor = conn.execute(
@@ -119,7 +124,6 @@ class CrossKeyDeletionTest(TombstoneTestBase):
             resolver.delete_place(conn, cursor.lastrowid)
             self.assertTrue(tombstones.is_deleted(conn, PID, CID))
 
-        self.add(self.apps[1], "Great Hill", PID)
         self.sync(0, 1)
         self.assertNotIn("Great Hill", self.names(self.apps[1]))
 
@@ -213,6 +217,37 @@ class TakeoutReimportTest(TombstoneTestBase):
         self.assertEqual(stats["created"], 1)
         self.assertNotIn("Great Hill", self.names(self.apps[0]))
         self.assertIn("Sheep Meadow", self.names(self.apps[0]))
+
+
+class CorrectedIdentityTravelsTest(TombstoneTestBase):
+
+    def test_a_repointed_listing_syncs_under_its_corrected_id(self):
+        # The row was re-pointed at the right entity, so its columns
+        # carry the corrected id -- but its original link still embeds
+        # the stale one. The sync must trust the columns, or the stale
+        # identity gets re-created in every other library.
+        stale_pid = "EjJzb21lLXN0YWxlLWdlb2NvZGUtaWQ"
+        stale_url = ("https://www.google.com/maps/search/?api=1"
+                     "&query=Great+Hill&query_place_id=" + stale_pid)
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, cid, maps_url,"
+                "                    review_status)"
+                " VALUES ('Great Hill', 'great-hill', ?, ?, ?, 'accepted')",
+                (PID, CID, stale_url),
+            )
+            conn.commit()
+
+        self.sync(0, 1)
+
+        with self.apps[1].app_context():
+            row = get_db().execute(
+                "SELECT place_id, cid FROM places WHERE name = 'Great Hill'"
+            ).fetchone()
+        self.assertEqual(row["place_id"], PID)
+        self.assertEqual(row["cid"], CID)
 
 
 class HealTest(TombstoneTestBase):

@@ -239,17 +239,32 @@ def read_bundle(path):
 
 def place_ids(places):
     """
-    The identifiers a merge dedups on.
+    The identifiers a merge dedups on, one canonical token per place.
 
-    A place with no Google id cannot be matched across databases with any
-    confidence -- six branches of one shop share a name -- so it is left
-    out of the comparison entirely rather than risk merging two different
-    places into one.
+    The cid is preferred over the place id because it is the stabler
+    spelling of the identity: one real place can sit in two libraries
+    under two different place ids (a listing re-pointed at the right
+    Google entity in one library keeps its old id in another until the
+    next merge), and comparing raw place ids made such a pair read as
+    two places each library was "missing" forever, even though the
+    merge itself correctly recognised them as one. The cid rides inside
+    both spellings, so it is the same on both sides.
+
+    A place with no identifier at all cannot be matched across
+    databases with any confidence -- six branches of one shop share a
+    name -- so it is left out of the comparison entirely rather than
+    risk merging two different places into one.
 
     Args:
         places (list): Places from a bundle
 
     Returns:
-        set: The Google place ids present
+        set: One identity token per identifiable place
     """
-    return {p["place_id"] for p in places if p.get("place_id")}
+    tokens = set()
+    for place in places:
+        if place.get("cid"):
+            tokens.add("cid:" + str(place["cid"]))
+        elif place.get("place_id"):
+            tokens.add("pid:" + place["place_id"])
+    return tokens

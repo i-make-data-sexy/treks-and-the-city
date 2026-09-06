@@ -1302,6 +1302,11 @@ a.badge.is-on {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+
+    /* Not stretch: the list column grows as boxes are added, and the
+       link beside it should keep its own height rather than becoming a
+       tall box with its text floating in the middle. */
+    align-items: flex-start;
 }
 
 .quick-add-form input,
@@ -1316,7 +1321,27 @@ a.badge.is-on {
 /* Scoped to the row, not the form. The form itself is a COLUMN flex
    container, where a flex-basis would set the note textarea's height
    rather than its width and stretch it to 200px tall. */
-.quick-add-row input { flex: 1 1 200px; }
+.quick-add-row > input,
+.quick-add-row > .quick-add-list-cell { flex: 1 1 200px; }
+
+/* The list boxes and their "+ Another list" link travel together, so
+   the link sits under the column it extends rather than under the row. */
+.quick-add-list-cell {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* The list boxes stack inside their half of the row, the same way the
+   card's own do. */
+.quick-add-lists {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.quick-add-lists input { width: 100%; box-sizing: border-box; }
 
 /* A note is prose, so it gets the full width and grows by hand from
    there. Line height matches the note editor elsewhere in the app. */
@@ -1403,6 +1428,9 @@ a.badge.is-on {
 /* "+ Another list" is a secondary move next to the field it extends, so
    it reads as a link rather than competing with the card's real button. */
 .link-button {
+    /* Kept to its own width, so it reads as a link even when it is a
+       direct child of a stretching flex column (the capture bar). */
+    align-self: flex-start;
     margin-top: 6px;
     padding: 4px 0;
     border: none;
@@ -2961,6 +2989,14 @@ kbd {
     border-left: 3px solid var(--color-brick);
     padding-left: 12px;
     color: var(--color-brick);
+}
+
+/* The add worked -- this is a heads-up, not a failure -- so it wears
+   gold rather than the brick .error-note above it. */
+.add-notice {
+    border-left: 3px solid var(--color-gold);
+    padding-left: 12px;
+    color: var(--color-gold-shade-40);
 }
 
 

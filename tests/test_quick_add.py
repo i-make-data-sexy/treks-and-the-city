@@ -24,6 +24,13 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
 
+    # Empty on purpose. Config reads this from the environment, so a real
+    # key in the developer's own .env would otherwise reach the add flow
+    # and make live Google Places calls (and spend real quota) on every
+    # test run. Blank makes enrich_added_place() stop after its free
+    # step; the tests that exercise the paid step stub the resolver.
+    GOOGLE_MAPS_API_KEY = ""
+
 
 class QuickAddTestBase(unittest.TestCase):
 
@@ -1042,6 +1049,275 @@ class SeveralListsTest(QuickAddTestBase):
 
         self.assertIn("Add to my library", html)
         self.assertNotIn(">Add</button>", html)
+
+
+class EnrichOnAddTest(QuickAddTestBase):
+    """
+    A place added from a pasted link arrives with its pin confirmed and
+    Google's own facts already on it. Before, it got the name, the link,
+    and whatever coordinates the link's text carried, and nothing else --
+    so it read "no confirmed location yet" and sat in the No Pin queue
+    waiting on an approval pass for something that was never uncertain.
+    """
+
+    WITH_PIN = ("https://www.google.com/maps/place/Astoria+Park/"
+                "@40.7794,-73.9229,16z")
+    WITH_PLACE_ID = ("https://www.google.com/maps/search/?api=1"
+                     "&query=Astoria+Park&query_place_id=ChIJtestplaceid")
+
+    FAKE_DETAILS = {
+        "status": "ok",
+        "place_id": "ChIJtestplaceid",
+        "name": "Astoria Park",
+        "address": "19th St & 23rd Dr, Queens, NY 11105",
+        "lat": 40.7794,
+        "lng": -73.9229,
+        "rating": 4.7,
+        "rating_count": 9001,
+        "primary_type_label": "Park",
+    }
+
+    def _add(self, url, **form):
+        with self.app.app_context():
+            save_id = quick_saves.log_save(get_db(), url)
+        self._login()
+        data = {"list_name": "NYC Sledding"}
+        data.update(form)
+        self.client.post("/manage/quick-add/%d/add/" % save_id, data=data)
+
+        with self.app.app_context():
+            return dict(get_db().execute(
+                "SELECT * FROM places ORDER BY id DESC LIMIT 1").fetchone())
+
+    def test_a_pasted_pin_becomes_a_confirmed_location(self):
+        # The whole of the "no confirmed location yet" bug: mapview's own
+        # `trusted` needs coordinates AND an accepted review status, and
+        # Quick Add only ever set the coordinates.
+        place = self._add(self.WITH_PIN)
+
+        self.assertEqual(place["lat"], 40.7794)
+        self.assertEqual(place["lng"], -73.9229)
+        self.assertEqual(place["review_status"], "accepted")
+
+    def test_that_costs_nothing_when_no_key_is_configured(self):
+        # This config has no key (see TestingConfig), so the free step
+        # ran on its own and no Google call was made.
+        place = self._add(self.WITH_PIN)
+
+        self.assertEqual(place["review_status"], "accepted")
+        self.assertIsNone(place["details_fetched_at"])
+
+    def test_googles_own_facts_land_on_the_place_when_a_key_exists(self):
+        from services import resolver
+
+        calls = []
+        original = resolver.fetch_place_details
+        resolver.fetch_place_details = (
+            lambda session, key, gid, timeout=20:
+            (calls.append(gid), self.FAKE_DETAILS)[1]
+        )
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-not-a-real-key"
+        try:
+            place = self._add(self.WITH_PLACE_ID)
+        finally:
+            resolver.fetch_place_details = original
+
+        self.assertEqual(calls, ["ChIJtestplaceid"])
+        self.assertEqual(place["address"], "19th St & 23rd Dr, Queens, NY 11105")
+        self.assertEqual(place["rating"], 4.7)
+        self.assertEqual(place["primary_type_label"], "Park")
+        self.assertIsNotNone(place["details_fetched_at"])
+        self.assertEqual(place["review_status"], "accepted")
+
+    def test_a_link_with_no_place_id_falls_back_to_a_text_search(self):
+        # A desktop copy of the address bar carries a name and a pin but
+        # no place id, so there is nothing to ask Details about by id.
+        from services import resolver
+
+        searched = []
+        original = resolver.lookup
+        resolver.lookup = (
+            lambda session, key, name, bias_to_nyc=True, timeout=20:
+            (searched.append(name), self.FAKE_DETAILS)[1]
+        )
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-not-a-real-key"
+        try:
+            place = self._add(self.WITH_PIN)
+        finally:
+            resolver.lookup = original
+
+        self.assertEqual(searched, ["Astoria Park"])
+        self.assertEqual(place["address"], "19th St & 23rd Dr, Queens, NY 11105")
+        self.assertEqual(place["place_id"], "ChIJtestplaceid")
+
+    def test_a_place_you_already_have_is_called_out_not_swallowed(self):
+        # Google answers "Astoria Park" with the same id as a row already
+        # saved under another name. The id column is UNIQUE, so it cannot
+        # be written twice -- what matters is that this is said out loud
+        # rather than leaving a quiet second copy.
+        from services import resolver
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id) VALUES"
+                " ('Astoria Park - South Hill', 'astoria-park-south-hill',"
+                "  'ChIJtestplaceid')")
+            conn.commit()
+
+        original = resolver.lookup
+        resolver.lookup = (
+            lambda session, key, name, bias_to_nyc=True, timeout=20:
+            self.FAKE_DETAILS
+        )
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-not-a-real-key"
+        try:
+            with self.app.app_context():
+                save_id = quick_saves.log_save(get_db(), self.WITH_PIN)
+            self._login()
+            resp = self.client.post("/manage/quick-add/%d/add/" % save_id,
+                                    data={"list_name": "NYC Sledding"})
+        finally:
+            resolver.lookup = original
+
+        self.assertIn("add_notice", resp.headers["Location"])
+        self.assertIn("South+Hill", resp.headers["Location"])
+
+        # The add still stands, and the existing row keeps the id.
+        with self.app.app_context():
+            rows = get_db().execute(
+                "SELECT name, place_id FROM places ORDER BY id").fetchall()
+        by_name = {r["name"]: r["place_id"] for r in rows}
+        self.assertEqual(by_name["Astoria Park - South Hill"], "ChIJtestplaceid")
+        self.assertIsNone(by_name["Astoria Park"])
+
+    def test_a_failed_google_call_never_costs_you_the_add(self):
+        from services import resolver
+
+        original = resolver.lookup
+        resolver.lookup = (
+            lambda session, key, name, bias_to_nyc=True, timeout=20:
+            {"status": "error", "detail": "boom"}
+        )
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-not-a-real-key"
+        try:
+            place = self._add(self.WITH_PIN)
+        finally:
+            resolver.lookup = original
+
+        # Added, pinned from the link, just without Google's extras --
+        # which the ordinary backfill still catches up later.
+        self.assertEqual(place["name"], "Astoria Park")
+        self.assertEqual(place["review_status"], "accepted")
+        self.assertIsNone(place["address"])
+        with self.app.app_context():
+            self.assertEqual(quick_saves.pending_count(get_db()), 0)
+
+
+class ListHintPackingTest(unittest.TestCase):
+    """
+    Several list names typed at capture, stored in one column. See
+    quick_saves.pack_list_hints().
+    """
+
+    def test_one_name_is_stored_as_itself(self):
+        self.assertEqual(quick_saves.pack_list_hints("NYC Sledding"), "NYC Sledding")
+
+    def test_several_names_are_stored_one_per_line(self):
+        self.assertEqual(
+            quick_saves.pack_list_hints(["NYC Sledding", "NYC for Kids"]),
+            "NYC Sledding\nNYC for Kids",
+        )
+
+    def test_blanks_and_repeats_are_dropped(self):
+        self.assertEqual(
+            quick_saves.pack_list_hints(["NYC Sledding", "  ", "nyc sledding", ""]),
+            "NYC Sledding",
+        )
+
+    def test_nothing_at_all_stores_nothing(self):
+        self.assertIsNone(quick_saves.pack_list_hints(None))
+        self.assertIsNone(quick_saves.pack_list_hints([]))
+        self.assertIsNone(quick_saves.pack_list_hints(["   "]))
+
+    def test_it_reads_back_as_a_plain_list(self):
+        packed = quick_saves.pack_list_hints(["NYC Sledding", "NYC for Kids"])
+        self.assertEqual(
+            quick_saves.unpack_list_hints(packed),
+            ["NYC Sledding", "NYC for Kids"],
+        )
+        self.assertEqual(quick_saves.unpack_list_hints(None), [])
+
+
+class CaptureWithSeveralListsTest(QuickAddTestBase):
+    """
+    The capture bar at the top of the screen takes several lists too, so
+    a save arrives already knowing every list it belongs on.
+    """
+
+    URL = "https://www.google.com/maps/place/Astoria+Park/@40.7794,-73.9229,16z"
+
+    def test_the_capture_bar_offers_more_than_one_list_box(self):
+        self._login()
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn('name="list_hint"', html)
+        # The same repeating control the card's own list field uses.
+        self.assertEqual(html.count("data-add-list-field"), 1)  # no cards yet
+        self.assertIn("data-list-fields", html)
+
+    def test_every_list_typed_at_capture_is_kept(self):
+        self._login()
+        self.client.post("/manage/quick-add/", data={
+            "maps_url": self.URL,
+            "list_hint": ["NYC Sledding", "NYC for Kids"],
+        })
+
+        with self.app.app_context():
+            row = quick_saves.pending_saves(get_db())[0]
+
+        self.assertEqual(
+            quick_saves.unpack_list_hints(row["list_hint"]),
+            ["NYC Sledding", "NYC for Kids"],
+        )
+
+    def test_each_one_prefills_its_own_box_on_the_card(self):
+        self._login()
+        self.client.post("/manage/quick-add/", data={
+            "maps_url": self.URL,
+            "list_hint": ["NYC Sledding", "NYC for Kids"],
+        })
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn('value="NYC Sledding"', html)
+        self.assertIn('value="NYC for Kids"', html)
+        self.assertEqual(html.count('name="list_name"'), 2)
+
+    def test_they_all_get_the_place_when_it_is_added(self):
+        self._login()
+        self.client.post("/manage/quick-add/", data={
+            "maps_url": self.URL,
+            "list_hint": ["NYC Sledding", "NYC for Kids"],
+        })
+
+        with self.app.app_context():
+            save_id = quick_saves.pending_saves(get_db())[0]["id"]
+
+        # Straight through with whatever the card prefilled.
+        self.client.post("/manage/quick-add/%d/add/" % save_id, data={
+            "list_name": ["NYC Sledding", "NYC for Kids"],
+        })
+
+        with self.app.app_context():
+            conn = get_db()
+            place_id = conn.execute(
+                "SELECT id FROM places ORDER BY id DESC LIMIT 1").fetchone()[0]
+            names = [r["name"] for r in conn.execute(
+                "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+                " WHERE pl.place_id = ? ORDER BY l.name", (place_id,))]
+
+        self.assertEqual(names, ["NYC Sledding", "NYC for Kids"])
 
 
 if __name__ == "__main__":

@@ -5296,17 +5296,18 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Another list, on a Quick Add card
+   Another list, on Quick Add
 
    A place often belongs on more than one list, so the list field can be
-   repeated. Each new box carries the same name and the same datalist as
-   the first, so the route reads them with getlist("list_name") and each
-   one still autocompletes against the lists that already exist.
+   repeated -- on the capture bar (name="list_hint", carried through as a
+   hint) and on each card's Add form (name="list_name", what actually
+   files it). Both are read server-side with getlist(), so this copies
+   whatever name the first box already has rather than knowing either.
 
    Only the first box is required. The extras are genuinely optional, and
    a blank one is dropped server-side rather than creating a nameless
    list. Delegated on the document, since Quick Add renders this control
-   once per pending save.
+   once per pending save plus once at the top of the page.
    ======================================================================== */
 
 document.addEventListener("click", function (event) {
@@ -5317,15 +5318,22 @@ document.addEventListener("click", function (event) {
 
     event.preventDefault();
 
+    // The button sits beside its own box, so search its parent first and
+    // fall back to the enclosing form -- the capture bar puts the button
+    // one level out from the row holding the fields.
     var box = button.parentNode.querySelector("[data-list-fields]");
-    var first = box && box.querySelector("input[name=\"list_name\"]");
+    if (!box && button.form) {
+        box = button.form.querySelector("[data-list-fields]");
+    }
+
+    var first = box && box.querySelector("input");
     if (!first) {
         return;
     }
 
     var field = document.createElement("input");
     field.type = "text";
-    field.name = "list_name";
+    field.name = first.name;
     field.placeholder = "Another list";
     field.autocomplete = "off";
     field.maxLength = 80;

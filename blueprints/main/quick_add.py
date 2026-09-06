@@ -12,7 +12,8 @@ the tag-suggestion step within this screen itself -- see quick_add()'s
 show_tag_suggestions below.
 """
 
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import (Blueprint, current_app, redirect, render_template, request,
+                   url_for)
 
 from services import importers, quick_saves, search, suggest, tags
 from services.auth import is_admin, is_logged_in, next_url_for_login
@@ -51,9 +52,11 @@ def quick_add():
     if request.method == "POST":
         maps_url = (request.form.get("maps_url") or "").strip()
         if maps_url:
+            # Several list boxes, same as the Add form further down --
+            # log_save packs them one per line (see pack_list_hints).
             quick_saves.log_save(
                 conn, maps_url,
-                list_hint=request.form.get("list_hint"),
+                list_hint=request.form.getlist("list_hint"),
                 note=request.form.get("note"),
             )
         return redirect(url_for("quick_add.quick_add"))
@@ -82,11 +85,14 @@ def quick_add():
         (to_resave if row["added_place_id"] else to_file).append(row)
 
     for row in to_file:
-        # Prefills the list-name field with whatever hint came in --
-        # upsert_list() at Add time either matches an existing list by
-        # that exact name or creates one, so there's no separate
-        # "existing vs. new" choice to make here.
-        row["list_hint"] = (row.get("list_hint") or "").strip()
+        # Prefills a list-name box per hint that came in -- upsert_list()
+        # at Add time either matches an existing list by that exact name
+        # or creates one, so there's no separate "existing vs. new"
+        # choice to make here. list_hint stays a plain string for the
+        # keyword guess and for display; list_hints is what the form
+        # renders a box from.
+        row["list_hints"] = quick_saves.unpack_list_hints(row.get("list_hint"))
+        row["list_hint"] = ", ".join(row["list_hints"])
 
         # A free, best-effort location -- no place row exists yet to
         # ask for a real address, and resolving one costs a Google
@@ -121,6 +127,11 @@ def quick_add():
         row["tag_groups"] = tags.grouped_tags_marked(conn, row["suggested_tags"])
 
     for row in to_resave:
+        # Read back the same way a Waiting row's is, so a save that named
+        # several lists reads "under X, Y" rather than showing the packed
+        # newlines raw.
+        row["list_hint"] = ", ".join(quick_saves.unpack_list_hints(row.get("list_hint")))
+
         # A real place row exists for these -- fetched up front (not
         # gated on show_tag_suggestions below) since the chat role
         # needs it too, just for the address, not the tag guesses.
@@ -200,7 +211,12 @@ def add(save_id):
         importers.upsert_list(conn, name, "saved_list", "quick-add")
         for name in list_names
     ]
-    result = quick_saves.add(conn, save_id, list_ids, note=request.form.get("note"))
+    # The key is read here rather than inside the service so quick_saves
+    # stays free of Flask, the same way every other service in here is.
+    result = quick_saves.add(
+        conn, save_id, list_ids, note=request.form.get("note"),
+        api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
+    )
 
     if result["status"] != "ok":
         return redirect(url_for("quick_add.quick_add", add_error=result["detail"]))
@@ -210,6 +226,20 @@ def add(save_id):
     # dropped rather than applied.
     for slug in request.form.getlist("tags"):
         tags.apply_tag(conn, result["place_id"], slug)
+
+    # Google answered with the id of a place already in the library under
+    # another name, so this is a second copy of it. Said out loud rather
+    # than left to be found later -- the add still stands, since deciding
+    # which of the two to keep is a judgment call (the listing page's own
+    # consolidate is where that gets made).
+    duplicate_of = (result.get("enriched") or {}).get("duplicate_of")
+    if duplicate_of:
+        return redirect(url_for(
+            "quick_add.quick_add",
+            add_notice='Added. Heads up: Google matches this to "%s", which is'
+                       ' already in your library, so you may now have it twice.'
+                       % duplicate_of,
+        ))
 
     return redirect(url_for("quick_add.quick_add"))
 

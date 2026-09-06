@@ -12,6 +12,51 @@ several at once, later rather than mid-save.
 from services import importers
 
 
+def pack_list_hints(hints):
+    """
+    Normalizes one or several typed list names into a single column.
+
+    A save can name more than one list at capture time (a sledding hill
+    is both "NYC Sledding" and "NYC for Kids"), so quick_saves.list_hint
+    holds them one per line. A newline is the safe separator: these come
+    from single-line inputs, so a name can never contain one, where a
+    comma genuinely could.
+
+    Args:
+        hints (str|list): One name, several names, or None
+
+    Returns:
+        str: The names joined by newlines, or None when there are none
+    """
+    if hints is None:
+        hints = []
+    elif isinstance(hints, str):
+        hints = hints.split("\n")
+
+    cleaned = []
+    seen = set()
+    for hint in hints:
+        name = (hint or "").strip()
+        if name and name.casefold() not in seen:
+            seen.add(name.casefold())
+            cleaned.append(name)
+
+    return "\n".join(cleaned) or None
+
+
+def unpack_list_hints(packed):
+    """
+    Reads pack_list_hints() back into a plain list of names.
+
+    Args:
+        packed (str): The stored list_hint value, or None
+
+    Returns:
+        list: The names, in the order they were typed
+    """
+    return [n.strip() for n in (packed or "").split("\n") if n.strip()]
+
+
 def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None):
     """
     Records one pasted Google Maps link as pending.
@@ -24,7 +69,11 @@ def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None):
     Args:
         conn (sqlite3.Connection): Open database connection
         maps_url (str): The pasted Google Maps URL
-        list_hint (str): The list name typed alongside it, if any
+        list_hint (str|list): The list name (or names) typed alongside
+            it, if any. Several are stored one per line -- a list name
+            comes from a single-line input, so a newline is the one
+            character it can never contain, which makes it a safer
+            separator here than a comma.
         note (str): An optional note
         resolved_name (str): The place's name, when the caller already
             knows it (e.g. the chatbot's "Send to Quick Add", which is
@@ -40,7 +89,7 @@ def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None):
     cursor = conn.execute(
         "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name) "
         "VALUES (?, ?, ?, ?)",
-        (maps_url.strip(), (list_hint or "").strip() or None,
+        (maps_url.strip(), pack_list_hints(list_hint),
          (note or "").strip() or None, name),
     )
     conn.commit()
@@ -245,6 +294,132 @@ def location_hint(lat, lng):
     }
 
 
+def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
+    """
+    Fills in everything Google knows about a place the moment it is added.
+
+    Quick Add used to write the name, the link, and whatever coordinates
+    the link's own text carried, then stop -- leaving the address,
+    rating, hours, type, and every amenity blank until some later
+    backfill run caught up. Worse, the place was never marked as having
+    a confirmed pin, so a listing added from a link you pasted yourself
+    read "no confirmed location yet" and went into the No Pin queue for
+    an approval pass on something that was never uncertain. The
+    chatbot's own add flow already avoided both by fetching details and
+    calling resolver.accept() on the spot (Annie's call, 2026-09-03:
+    adding a place should add its pin, not a follow-up chore); this is
+    the same treatment for a pasted link.
+
+    Two steps, and the first is free. Adopting the pin costs nothing --
+    a link you pasted IS the answer to where the place is, which is what
+    adopt_pin_from_maps_url() exists for. Only the details fetch spends
+    a call, and only for a place that has just been committed to the
+    library rather than one still sitting in the queue, which is the
+    spend log_save() and pending_location() are careful to avoid.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The local places row id, freshly written
+        maps_url (str): The resolved Google Maps link for the place
+        api_key (str): Google Maps API key, or None to stop after the
+            free step -- a clone with no key configured still gets its
+            pin, just none of Google's own facts
+        session (requests.Session): Reused connection, or None to make one
+
+    Returns:
+        dict: {"pinned": bool, "details": str, "duplicate_of": str|None}
+            where details is one of "saved", "not_found", "no_key",
+            "no_match", or an error status, and duplicate_of names the
+            place already holding this Google id, when there is one
+    """
+    from services import resolver
+
+    # Free: the link's own coordinates become the confirmed pin.
+    pinned = resolver.adopt_pin_from_maps_url(conn, place_id, maps_url)
+
+    if not api_key:
+        return {"pinned": pinned, "details": "no_key", "duplicate_of": None}
+
+    row = conn.execute(
+        "SELECT name, place_id FROM places WHERE id = ?", (place_id,)
+    ).fetchone()
+
+    if not row:
+        return {"pinned": pinned, "details": "no_match", "duplicate_of": None}
+
+    if session is None:
+        import requests
+
+        session = requests.Session()
+
+    google_id = row["place_id"]
+    result = None
+
+    # A link carrying Google's own place id can be asked about directly.
+    # One that carries only a name and a pin (the shape a desktop copy of
+    # the address bar usually has) needs the same text search every
+    # imported place goes through -- one call either way.
+    if google_id:
+        result = resolver.fetch_place_details(session, api_key, google_id)
+    elif row["name"]:
+        result = resolver.lookup(session, api_key, row["name"])
+
+    if not result:
+        return {"pinned": pinned, "details": "no_match", "duplicate_of": None}
+
+    if result.get("status") != "ok":
+        return {"pinned": pinned, "details": result.get("status") or "error",
+                "duplicate_of": None}
+
+    resolver.save_place_details(conn, place_id, result)
+
+    # A text search answers with the place id and coordinates the link
+    # never carried, so both are filled here -- neither is in
+    # PLACE_DETAIL_FIELDS, which only covers what a place already
+    # matched needs topping up.
+    #
+    # When that id already belongs to another row, this place is one you
+    # already have under a different name (Google answers "Astoria Park"
+    # with the same id as a row saved as "Astoria Park - South Hill").
+    # The id is left alone -- the column is UNIQUE, so writing it would
+    # abort the whole save -- and the other row's name is handed back so
+    # the screen can say so rather than leaving a quiet second copy.
+    duplicate_of = None
+    if not google_id and result.get("place_id"):
+        clash = conn.execute(
+            "SELECT name FROM places WHERE place_id = ? AND id != ?",
+            (result["place_id"], place_id),
+        ).fetchone()
+
+        if clash:
+            duplicate_of = clash["name"]
+        else:
+            conn.execute(
+                "UPDATE places SET place_id = COALESCE(place_id, ?) WHERE id = ?",
+                (result["place_id"], place_id),
+            )
+
+    if not pinned and result.get("lat") is not None:
+        conn.execute(
+            "UPDATE places SET lat = COALESCE(lat, ?), lng = COALESCE(lng, ?)"
+            " WHERE id = ?",
+            (result["lat"], result["lng"], place_id),
+        )
+        pinned = True
+
+    conn.commit()
+
+    # Marked accepted for the same reason the chatbot's add flow does it:
+    # this place came from a link you chose, not a name the resolver had
+    # to guess a match for, so there is nothing for the review queue to
+    # second-guess. Without this a place with real coordinates still
+    # reads "no confirmed location yet" (see mapview's own `trusted`).
+    if pinned:
+        resolver.accept(conn, place_id)
+
+    return {"pinned": pinned, "details": "saved", "duplicate_of": duplicate_of}
+
+
 def discard(conn, save_id):
     """
     Drops a pending save without adding it -- a mis-paste, or a place
@@ -263,7 +438,7 @@ def discard(conn, save_id):
     conn.commit()
 
 
-def add(conn, save_id, list_ids, note=None):
+def add(conn, save_id, list_ids, note=None, api_key=None):
     """
     Resolves a pending save and writes it into the library.
 
@@ -287,6 +462,10 @@ def add(conn, save_id, list_ids, note=None):
             is accepted as a list of one.
         note (str): A note to attach -- the one typed at Add time wins
             over the one typed at capture, when both exist
+        api_key (str): Google Maps API key, passed to
+            enrich_added_place() so a place arrives with its address,
+            rating, hours, and pin already filled in. None still adds
+            the place, just without Google's own facts.
 
     Returns:
         dict: {"status": "ok", "place_id": int} or
@@ -349,4 +528,11 @@ def add(conn, save_id, list_ids, note=None):
     )
     conn.commit()
 
-    return {"status": "ok", "place_id": place_id}
+    # Everything Google knows, now rather than on some later backfill.
+    # Deliberately after the quick_saves row is marked added and
+    # committed above, so a slow or failing Google call can never cost
+    # you the add itself -- worst case the place lands with its pin and
+    # no details, which the ordinary backfill still catches up.
+    enriched = enrich_added_place(conn, place_id, resolved_url, api_key=api_key)
+
+    return {"status": "ok", "place_id": place_id, "enriched": enriched}

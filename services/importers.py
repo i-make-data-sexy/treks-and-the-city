@@ -27,13 +27,19 @@ URL_RE = re.compile(r"https?://[^\s<>\"')]+")
 # Google place ids always start with ChI and are base64-ish after that
 PLACE_ID_RE = re.compile(r"\b(ChI[A-Za-z0-9_\-]{10,})\b")
 
-# Coordinates embedded in a maps URL, either @lat,lng or !3dlat!4dlng
+# Coordinates embedded in a maps URL. These are two different points, not
+# two spellings of one: !3d/!4d, inside the data blob, is where the PLACE
+# is, while @lat,lng,zoom is only where the map viewport happened to be
+# centred when the link was copied. A link copied while zoomed out to the
+# whole city carries an @ pair miles from the place itself, so the two are
+# read in that order -- see parse_maps_url().
 AT_COORDS_RE = re.compile(r"@(-?\d+\.\d+),(-?\d+\.\d+)")
 BANG_COORDS_RE = re.compile(r"!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)")
 
 # Older /maps/place/ URLs carry identity as a hex pair inside the data
 # parameter, where the second half converts to the legacy numeric cid
 HEX_FTID_RE = re.compile(r"!1s(0x[0-9a-f]+):(0x[0-9a-f]+)", re.I)
+
 
 MEDIA_DOMAINS = {
     "youtube.com": "youtube",       # Full watch links
@@ -127,6 +133,33 @@ def all_media_from_note(note):
     return sources
 
 
+def last_in_data_blob(pattern, url):
+    """
+    Reads a data-blob field from the LAST entity a maps link describes.
+
+    A /data= blob can name more than one thing, and the one you picked is
+    always the last: Google lists the context first (the search you ran,
+    the neighbourhood, the street address the pin sits on) and the place
+    itself after it. Reading the first match instead gave two places in
+    the library the wrong identity outright -- Astoria Park was filed
+    under the cid of "South Hill", a hill inside it, and a Fairfield
+    hotel under the cid of "325 W 33rd St", the address it stands on.
+    Both were confirmed against Google's own Place Details.
+
+    Args:
+        pattern (re.Pattern): A compiled data-blob pattern, e.g. HEX_FTID_RE
+        url (str): The Google Maps URL
+
+    Returns:
+        re.Match: The last match, or None when the pattern never matches
+    """
+    match = None
+    for match in pattern.finditer(url):
+        pass
+
+    return match
+
+
 def parse_maps_url(url):
     """
     Extracts whatever identifiers a Google Maps URL happens to carry.
@@ -173,16 +206,24 @@ def parse_maps_url(url):
             except ValueError:
                 pass
 
-    # Older saves hide the same hex pair in the data path segment
+    # Older saves hide the same hex pair in the data path segment, where
+    # the place you picked is the last one listed (see last_in_data_blob)
     if not result["cid"]:
-        hex_match = HEX_FTID_RE.search(url)
+        hex_match = last_in_data_blob(HEX_FTID_RE, url)
         if hex_match:
             try:
                 result["cid"] = str(int(hex_match.group(2), 16))
             except ValueError:
                 pass
 
-    coords = AT_COORDS_RE.search(url) or BANG_COORDS_RE.search(url)
+    # The place's own coordinates first, the map viewport only as a
+    # fallback. A /maps/place/ link copied from the address bar carries
+    # both, and reading the viewport first put Forest Park's pin 14 km
+    # away in Manhattan, because that link was copied zoomed out far
+    # enough to show the whole city. The @ pair is still worth having
+    # when it is all there is -- a dropped-pin link carries nothing else.
+    coords = (last_in_data_blob(BANG_COORDS_RE, url)
+              or AT_COORDS_RE.search(url))
     if coords:
         result["lat"] = float(coords.group(1))
         result["lng"] = float(coords.group(2))
@@ -643,11 +684,27 @@ def write_records(conn, records, list_id):
         if cursor.rowcount:
             stats["linked"] += 1
 
-        # Keep the search index in step with the places table
+        # Keep the search index in step with the places table -- reading
+        # back what the row actually holds, not what this record carried.
+        # The update branch above is COALESCE all the way down, so an
+        # incoming blank never reaches the table, but indexing the record
+        # regardless wrote those blanks straight into search: re-adding a
+        # place from a bare ?cid= link (whose name parses as "Untitled
+        # place") left the row named correctly and yet unfindable by that
+        # name. enrich.py's summary lives only in this table, so it is
+        # carried forward too, the same way resolver.merge_into() does it.
+        indexed = conn.execute(
+            "SELECT name, note FROM places WHERE id = ?", (place_id,)
+        ).fetchone()
+        summary = conn.execute(
+            "SELECT summary FROM places_fts WHERE rowid = ?", (place_id,)
+        ).fetchone()
+
         conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
         conn.execute(
             "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, ?)",
-            (place_id, record["name"], record["note"] or "", ""),
+            (place_id, indexed["name"], indexed["note"] or "",
+             summary["summary"] if summary else ""),
         )
 
     conn.commit()

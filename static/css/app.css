@@ -2894,7 +2894,7 @@ kbd {
 .map-counts-number {
     font-family: var(--font-family-headings);
     font-weight: 600;
-    font-size: 49px;
+    font-size: 54px;
     line-height: 1;
     color: var(--color-gold);
     /* Playfair Display's default digits are old-style figures -- "9"
@@ -2910,18 +2910,19 @@ kbd {
        skew at the source instead of eyeballing a transform to fake a
        centered box around lopsided ink. */
     font-variant-numeric: lining-nums tabular-nums;
-    /* The size is Annie's eye, not a formula: 28.5px made the digits'
-       ink span the stack exactly (dashed rule down to the tail of the
-       "g" in "along") but read too heavy next to a 10px label, so
-       26.5px is the one that looks right. It leaves the digits inset
-       about 0.7px at the top and 1px at the bottom of that span, which
-       is under the threshold where an edge reads as ragged.
+    /* The size is Annie's eye, not a formula. It has grown as the
+       plaque has (26.5px, then 49px, now 54px), so treat the number as
+       a decision rather than something derived -- ask before deriving a
+       new one from it.
 
-       The shift is measured, though. Box math is no help here (a
-       26.5px box holds under 20px of ink and Playfair doesn't split
-       the leftover evenly), so -3px comes off the rendered pixels --
-       the first and last rows of non-background in each block.
-       Lining figures are uniform height, so it holds for any count. */
+       The nudge is measured, though. Box math is no help here, since
+       Playfair does not split the leftover space in the line box
+       evenly, so -3px came off the rendered pixels: the first and last
+       rows of non-background in each block. Lining figures are uniform
+       height, so one value holds for any count -- but it is an absolute
+       nudge, not a ratio, so it does not rescale with the font size
+       above. If the digits ever look off-centre in the plaque, this is
+       the line to re-measure. */
     transform: translateY(-3px);
     margin-bottom: 5px;
 }
@@ -4160,9 +4161,21 @@ main.wrap { padding-top: 18px; }
     margin: 0 0 4px;
 }
 
-/* Plain rows, no bullet dots -- the fixed-width day column below is all
-   the structure the list needs, and browser bullets read dated. */
+/* Plain rows, no bullet dots -- the two columns below are all the
+   structure the list needs, and browser bullets read dated.
+
+   The whole list is one grid, so the day column sizes itself to the
+   widest label it actually holds and every time starts on the same
+   line. This replaced a fixed 34px width on the day: "Mon:" and "Wed:"
+   are the same character count but not the same pixel width in a
+   proportional font, and once the body font became Mulish, which sets
+   wider, "Wed:" outgrew the 34px and ran into its own hours. A measured
+   column cannot be outgrown by the next font change. */
 .hours-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 8px;
+    row-gap: 3px;
     font-size: 15px;
     color: var(--color-text);
     margin: 0 0 4px;
@@ -4170,16 +4183,11 @@ main.wrap { padding-top: 18px; }
     list-style: none;
 }
 
-.hours-list li { margin-bottom: 3px; }
+/* The row itself carries no box, so its day and time drop into the
+   grid above as the two cells of one row. */
+.hours-list li { display: contents; }
 
-/* A fixed width on the day label is what actually lines the times up --
-   "Mon:" and "Wed:" are the same character count but not the same pixel
-   width in a proportional font, so the colon alone would not do it. */
-.hours-day {
-    display: inline-block;
-    width: 34px;
-    font-weight: var(--font-weight-bold);
-}
+.hours-day { font-weight: var(--font-weight-bold); }
 
 .amenity-list {
     font-size: 16px;

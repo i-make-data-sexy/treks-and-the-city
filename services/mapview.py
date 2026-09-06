@@ -100,6 +100,14 @@ LOCATIONS = [
 # it, which settles the question far better than geography can. Hoboken and
 # Brooklyn sit at almost the same longitude with a river between them, so a
 # bounding box calls Hoboken New York. The address never does.
+#
+# This list says yes, never no. It cannot say no because it cannot be
+# finished: Google addresses Manhattan, Brooklyn, the Bronx and Staten
+# Island by their borough, but Queens by neighbourhood, and Queens has
+# something like a hundred of them. Woodhaven, Richmond Hill, Maspeth,
+# Little Neck and Oakland Gardens were all being read as outside the
+# city. So a name here is a shortcut to True, and anything else in New
+# York State falls through to the outline -- see in_nyc().
 NYC_LOCALITIES = ["new york", "brooklyn", "bronx", "queens", "staten island",
                   "astoria", "flushing", "long island city", "jamaica",
                   "ridgewood", "sunnyside", "woodside", "forest hills",
@@ -198,13 +206,23 @@ def in_nyc(place):
     state = state_from_address(address)
 
     # Anything outside New York State is not in New York City, which is
-    # what a longitude test kept getting wrong about Hoboken
+    # what a longitude test kept getting wrong about Hoboken. This is
+    # also what keeps the outline out of the New Jersey question
+    # entirely, since Hoboken never reaches the fall-through below.
     if state and state != "ny":
         return False
 
+    # A known name settles it; an unknown one only means the list has
+    # not heard of that neighbourhood, which is not the same as the
+    # place being outside the city. Returning False here read Forest
+    # Park, in Woodhaven, as outside New York City. Anything in New York
+    # State the list does not recognize goes to the outline, which
+    # answers Yonkers and Nassau County correctly too.
     locality = locality_from_address(address)
-    if locality and state == "ny":
-        return any(locality.startswith(n) for n in NYC_LOCALITIES)
+    if locality and state == "ny" and any(
+        locality.startswith(n) for n in NYC_LOCALITIES
+    ):
+        return True
 
     if place.get("lat") is None or place.get("lng") is None:
         return None

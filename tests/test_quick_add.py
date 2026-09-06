@@ -1436,5 +1436,184 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         self.assertEqual(names, ["NYC Sledding", "NYC for Kids"])
 
 
+# A Google Maps place link carries two different coordinates, and reading
+# the wrong one moved a real listing 14 km. Forest Park's link, copied
+# from the address bar while the map was zoomed out to the whole city,
+# carries @40.7830637,-73.9784255 (the viewport centre, in Manhattan) and
+# !3d40.7041875!4d-73.8420625 (the park itself, in Queens).
+FOREST_PARK_URL = (
+    "https://www.google.com/maps/place/Forest+Park/@40.7830637,-73.9784255,21709m"
+    "/data=!3m1!1e3!4m10!1m2!2m1!1sforest+Park!3m6"
+    "!1s0x89c25e0f390fb297:0x1846f5d94af4b14e!8m2!3d40.7041875!4d-73.8420625"
+)
+
+
+class MapsUrlCoordinatesTest(unittest.TestCase):
+    """
+    Which of a maps link's two coordinate pairs becomes the pin. See
+    importers.parse_maps_url and the FOREST_PARK_URL note above.
+    """
+
+    def test_the_places_own_coordinates_beat_the_map_viewport(self):
+        from services.importers import parse_maps_url
+
+        parsed = parse_maps_url(FOREST_PARK_URL)
+        self.assertAlmostEqual(parsed["lat"], 40.7041875)
+        self.assertAlmostEqual(parsed["lng"], -73.8420625)
+
+    def test_the_viewport_is_still_used_when_it_is_all_there_is(self):
+        # A dropped pin, or a place link with no data blob, carries only
+        # the @ pair -- a rough pin beats no pin at all.
+        from services.importers import parse_maps_url
+
+        parsed = parse_maps_url("https://www.google.com/maps/place/Somewhere/@1.5,2.5,17z")
+        self.assertAlmostEqual(parsed["lat"], 1.5)
+        self.assertAlmostEqual(parsed["lng"], 2.5)
+
+
+class DataBlobEntityTest(unittest.TestCase):
+    """
+    Which of the several things a /data= blob names is the one you
+    picked. Google lists the context first and the place last, and
+    reading the first gave two places the wrong identity outright. Both
+    expected answers below were confirmed against Google Place Details.
+    """
+
+    # Astoria Park, with "South Hill" (a hill inside the park) listed
+    # ahead of the park itself.
+    ASTORIA_URL = (
+        "https://www.google.com/maps/place/Astoria+Park/@40.7812964,-73.9211907,237m"
+        "/data=!3m1!1e3!4m14!1m7!3m6!1s0x89c25ff374f3a189:0xe6a9b58999be87df"
+        "!2sSouth+Hill!8m2!3d40.7803863!4d-73.9214069!16s%2Fg%2F11kkwd362j"
+        "!3m5!1s0x89c25f5a5ba73285:0x6b41f887be24bcc9!8m2!3d40.7785364!4d-73.9228336"
+    )
+
+    # A hotel, with the street address it stands on listed ahead of it.
+    HOTEL_URL = (
+        "https://www.google.com/maps/place/Fairfield/@40.7522547,-73.9951256,17z"
+        "/data=!4m18!1m8!3m7!1s0x89c259b204192611:0x1b3aacb32a6a5de3"
+        "!2s325+W+33rd+St,+New+York,+NY+10001!3b1!8m2!3d40.7522547!4d-73.9951256"
+        "!16s/g/11b8vftfp2!3m8!1s0x89c259b206a020f3:0x1bc010494a484f2f"
+        "!5m2!4m1!1i2!8m2!3d40.7522536!4d-73.9950612!16s/g/11y0lm3jg"
+    )
+
+    def test_the_pin_comes_from_the_place_not_the_area_inside_it(self):
+        from services.importers import parse_maps_url
+
+        parsed = parse_maps_url(self.ASTORIA_URL)
+        self.assertAlmostEqual(parsed["lat"], 40.7785364)
+        self.assertAlmostEqual(parsed["lng"], -73.9228336)
+
+    def test_the_cid_comes_from_the_place_not_the_area_inside_it(self):
+        from services.importers import parse_maps_url
+
+        # 16621015502382073823 is South Hill, which this link listed first.
+        self.assertEqual(parse_maps_url(self.ASTORIA_URL)["cid"],
+                         "7728731697438833865")
+
+    def test_the_cid_comes_from_the_place_not_its_street_address(self):
+        from services.importers import parse_maps_url
+
+        # 1962070473184009699 is "325 W 33rd St", listed first here.
+        self.assertEqual(parse_maps_url(self.HOTEL_URL)["cid"],
+                         "1999616141517410095")
+
+    def test_a_link_naming_one_thing_is_unaffected(self):
+        from services.importers import parse_maps_url
+
+        parsed = parse_maps_url(FOREST_PARK_URL)
+        self.assertEqual(parsed["cid"], "1749355818894274894")
+        self.assertAlmostEqual(parsed["lat"], 40.7041875)
+
+
+class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
+    """
+    Pasting a link for a place already in the library. It matches on the
+    cid both links carry, so nothing new is created -- which used to read
+    as "the add did nothing" while quietly rewriting the place that was
+    already there (2026-09-06).
+    """
+
+    def setUp(self):
+        super().setUp()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, cid, lat, lng, review_status)"
+                " VALUES ('Forest Park', 'forest-park', '1749355818894274894',"
+                "         40.7041875, -73.8420625, 'accepted')"
+            )
+            self.place_id = conn.execute(
+                "SELECT id FROM places WHERE name = 'Forest Park'").fetchone()["id"]
+            conn.execute(
+                "INSERT INTO places_fts (rowid, name, note, summary)"
+                " VALUES (?, 'Forest Park', '', 'a big park in Queens')",
+                (self.place_id,),
+            )
+            conn.commit()
+
+    def _add(self, url):
+        self._login()
+        with self.app.app_context():
+            save_id = quick_saves.log_save(get_db(), url, list_hint="NYC Parks")
+        return self.client.post("/manage/quick-add/%d/add/" % save_id,
+                                data={"list_name": "NYC Parks"})
+
+    def test_no_second_copy_is_created(self):
+        self._add(FOREST_PARK_URL)
+
+        with self.app.app_context():
+            count = get_db().execute("SELECT COUNT(*) FROM places").fetchone()[0]
+        self.assertEqual(count, 1)
+
+    def test_the_screen_says_it_was_already_there(self):
+        resp = self._add(FOREST_PARK_URL)
+
+        # unquote_plus, not unquote -- the query string spells spaces "+".
+        from urllib.parse import unquote_plus
+        self.assertIn("Already in your library", unquote_plus(resp.headers["Location"]))
+
+    def test_the_list_still_lands_on_the_place_you_already_had(self):
+        self._add(FOREST_PARK_URL)
+
+        with self.app.app_context():
+            names = [r["name"] for r in get_db().execute(
+                "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+                " WHERE pl.place_id = ?", (self.place_id,))]
+        self.assertEqual(names, ["NYC Parks"])
+
+    def test_an_established_pin_is_left_alone(self):
+        self._add(FOREST_PARK_URL)
+
+        with self.app.app_context():
+            place = get_db().execute(
+                "SELECT lat, lng, review_status FROM places WHERE id = ?",
+                (self.place_id,)).fetchone()
+
+        self.assertAlmostEqual(place["lat"], 40.7041875)
+        self.assertAlmostEqual(place["lng"], -73.8420625)
+        self.assertEqual(place["review_status"], "accepted")
+
+    def test_a_bare_cid_link_does_not_wipe_the_name_out_of_search(self):
+        # This link parses to a cid and nothing else, so the record's
+        # name falls back to "Untitled place" -- which the places table
+        # never took (every column is a COALESCE) but the search index
+        # used to, leaving the place named right and yet unfindable.
+        self._add("https://www.google.com/maps?cid=1749355818894274894")
+
+        with self.app.app_context():
+            row = get_db().execute(
+                "SELECT name, summary FROM places_fts WHERE rowid = ?",
+                (self.place_id,)).fetchone()
+            hits = [r[0] for r in get_db().execute(
+                "SELECT rowid FROM places_fts WHERE places_fts MATCH 'Forest Park'")]
+
+        self.assertEqual(row["name"], "Forest Park")
+        self.assertIn(self.place_id, hits)
+        # enrich.py's summary lives only in this table, so a reindex has
+        # to carry it forward rather than blank it.
+        self.assertEqual(row["summary"], "a big park in Queens")
+
+
 if __name__ == "__main__":
     unittest.main()

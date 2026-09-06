@@ -348,9 +348,12 @@ def run_remote(dry_run):
     Runs the same pass against the shared server database over ssh.
 
     Staging and production are one file (see services/library_sync.py),
-    so this is one run, not two. The script is sent through stdin rather
-    than deployed, since it is a repair rather than something the app
-    needs on the server.
+    so this is one run, not two.
+
+    It runs the copy deployed on staging rather than piping this file
+    over, both because the pass imports the app's own URL parsing (the
+    same reading of a link the fix corrected) and because that keeps the
+    repair and the running code in step -- deploy the branch first.
 
     Args:
         dry_run (bool): Report without changing anything
@@ -362,25 +365,27 @@ def run_remote(dry_run):
 
     from services.library_sync import SSH_HOST, SSH_KEY
 
-    source = Path(__file__).read_text()
-    flag = "--dry-run" if dry_run else ""
+    run = ("cd ~/apps/staging/treks-and-the-city"
+           " && python3 scripts/repair_viewport_pins.py --db %s %s"
+           % (REMOTE_DB, "--dry-run" if dry_run else ""))
 
-    # The service is stopped first so nothing writes underneath the
-    # repair, then started again whatever the outcome.
-    command = (
-        "sudo systemctl stop treks-and-the-city treks-and-the-city-staging;"
-        " cat > /tmp/repair_viewport_pins.py;"
-        " python3 /tmp/repair_viewport_pins.py --db %s %s; status=$?;"
-        " rm -f /tmp/repair_viewport_pins.py;"
-        " sudo systemctl start treks-and-the-city treks-and-the-city-staging;"
-        " exit $status" % (REMOTE_DB, flag)
-    )
+    if dry_run:
+        # Reads only, so the app can stay up.
+        command = run
+    else:
+        # Both services are stopped first, since they share this one file
+        # and nothing should be writing underneath a repair. Started
+        # again whatever the outcome.
+        command = (
+            "sudo systemctl stop treks-and-the-city treks-and-the-city-staging;"
+            " %s; status=$?;"
+            " sudo systemctl start treks-and-the-city treks-and-the-city-staging;"
+            " exit $status" % run
+        )
 
-    result = subprocess.run(
-        ["ssh", "-i", str(Path(SSH_KEY).expanduser()), SSH_HOST, command],
-        input=source, text=True,
-    )
-    return result.returncode
+    return subprocess.run(
+        ["ssh", "-i", str(Path(SSH_KEY).expanduser()), SSH_HOST, command]
+    ).returncode
 
 
 if __name__ == "__main__":

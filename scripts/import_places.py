@@ -210,6 +210,16 @@ def merge(conn, places):
         if not row_id:
             continue
 
+        # Read first so the count below reflects a genuine blank filled,
+        # not every already-detailed place the loop happens to pass
+        # over -- the COALESCE write below is a safe no-op on a place
+        # that already has its own details_fetched_at, but counting
+        # every one of those as "filled" buried the real number under
+        # hundreds of re-affirmations of places that already matched.
+        already_had = conn.execute(
+            "SELECT details_fetched_at FROM places WHERE id = ?", (row_id,)
+        ).fetchone()["details_fetched_at"]
+
         assignments = ", ".join(
             f"{field} = COALESCE({field}, ?)" for field in DETAIL_FIELDS
         )
@@ -225,7 +235,8 @@ def merge(conn, places):
              place.get("details_fetched_at"), place.get("business_status"),
              row_id),
         )
-        counts["details_filled"] += 1
+        if not already_had:
+            counts["details_filled"] += 1
 
     # Tags after the places exist, since a tag needs something to hang on
     for place in places:

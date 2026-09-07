@@ -13,10 +13,18 @@ upserted by name, tags applied by slug. So running it twice changes
 nothing the second time, and a place that already exists in the target
 keeps its own notes, visits and tags.
 
-What it does NOT bring across is the Google enrichment (ratings, hours,
-opening times, descriptions). Those are re-fetched per environment by
-scripts/resolve_places.py, which is cheaper than trusting a snapshot
-that may be months stale by the time it lands.
+2026-09-07: the Google enrichment (ratings, hours, descriptions, and the
+rest of resolver.PLACE_DETAIL_FIELDS) now travels too, filled in the same
+blanks-only way as everything else here. It used to be deliberately left
+out on the theory that re-fetching per environment was cheaper than
+trusting a snapshot that might be stale by the time it landed -- but a
+place already enriched on one environment has no blanks for
+resolver.backfill_place_details() to skip on another, so that "cheaper"
+re-fetch was a second paid Enterprise + Atmosphere call for data already
+on file, discovered when a same-day backfill on one environment silently
+never reached another. Filling the blanks here is free; a place still
+missing details everywhere is untouched by this and picked up normally by
+the next backfill run.
 
 Usage:
 
@@ -37,6 +45,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import get_config
 from services import importers, tags, tombstones
 from services.db import connect_standalone, init_schema
+from services.resolver import PLACE_DETAIL_FIELDS
+
+# "address" already travels as its own top-level bundle field (used to
+# find/create the place at all), so it is left out here to avoid
+# selecting -- and filling -- the same column twice.
+DETAIL_FIELDS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address")
 
 
 def plan(conn, places):
@@ -120,7 +134,7 @@ def merge(conn, places):
         dict: Counts of what happened
     """
     counts = {"created": 0, "updated": 0, "linked": 0, "tagged": 0,
-              "lists_made": 0, "vouched": 0}
+              "lists_made": 0, "vouched": 0, "details_filled": 0}
 
     # Group by list so each list is upserted once and written in a batch,
     # the same shape import_file() hands the writer.
@@ -178,6 +192,51 @@ def merge(conn, places):
              place.get("resolved_name"), row_id),
         )
         counts["vouched"] += 1
+
+    # Google's own answers -- rating, hours, description, every amenity
+    # flag -- filled the same blanks-only way as review_status above.
+    # Gated on the incoming place actually carrying details_fetched_at:
+    # a place no environment has enriched yet has nothing to offer here,
+    # and this must never be the thing that marks it "asked" without an
+    # API call ever having been made. details_fetched_at itself is
+    # COALESCEd to the INCOMING value (not datetime('now')), so the
+    # stamp still reads as when Google was actually asked, not when this
+    # merge happened to run.
+    for place in places:
+        if not place.get("details_fetched_at"):
+            continue
+
+        row_id = importers.find_existing_place(conn, _record_for(place))
+        if not row_id:
+            continue
+
+        # Read first so the count below reflects a genuine blank filled,
+        # not every already-detailed place the loop happens to pass
+        # over -- the COALESCE write below is a safe no-op on a place
+        # that already has its own details_fetched_at, but counting
+        # every one of those as "filled" buried the real number under
+        # hundreds of re-affirmations of places that already matched.
+        already_had = conn.execute(
+            "SELECT details_fetched_at FROM places WHERE id = ?", (row_id,)
+        ).fetchone()["details_fetched_at"]
+
+        assignments = ", ".join(
+            f"{field} = COALESCE({field}, ?)" for field in DETAIL_FIELDS
+        )
+        conn.execute(
+            f"""
+            UPDATE places SET
+                {assignments},
+                details_fetched_at = COALESCE(details_fetched_at, ?),
+                business_status = COALESCE(business_status, ?)
+            WHERE id = ?
+            """,
+            (*[place.get(field) for field in DETAIL_FIELDS],
+             place.get("details_fetched_at"), place.get("business_status"),
+             row_id),
+        )
+        if not already_had:
+            counts["details_filled"] += 1
 
     # Tags after the places exist, since a tag needs something to hang on
     for place in places:
@@ -273,9 +332,11 @@ def main():
     print(f"\nDone. created {counts['created']}, filled in {counts['updated']},"
           f" list links {counts['linked']}, tags applied {counts['tagged']},"
           f" lists created {counts['lists_made']},"
-          f" map-ready {counts['vouched']}")
-    print("\nThe new places have no Google details yet (ratings, hours, and the"
-          " rest). Run scripts/resolve_places.py to fetch them.")
+          f" map-ready {counts['vouched']},"
+          f" Google details filled {counts['details_filled']}")
+    print("\nA place still missing Google details (rating, hours, and the rest)"
+          " after this -- because no environment had fetched them yet -- is"
+          " picked up normally by scripts/resolve_places.py or the backfill.")
 
 
 if __name__ == "__main__":

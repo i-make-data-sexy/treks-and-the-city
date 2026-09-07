@@ -248,6 +248,64 @@ def read_bundle(path):
     return json.loads(Path(path).read_text()).get("places") or []
 
 
+def detail_ids(places):
+    """
+    Which places in a bundle already carry Google Place Details.
+
+    Args:
+        places (list): Places from a bundle
+
+    Returns:
+        set: One identity token (the same shape place_ids() uses) per
+            place that has been fetched (details_fetched_at is set)
+    """
+    tokens = set()
+    for place in places:
+        if not place.get("details_fetched_at"):
+            continue
+        if place.get("cid"):
+            tokens.add("cid:" + str(place["cid"]))
+        elif place.get("place_id"):
+            tokens.add("pid:" + place["place_id"])
+    return tokens
+
+
+def plan_detail_gaps(holdings, detailed):
+    """
+    Works out which already-held places are still missing Google
+    details that another environment has already paid to fetch.
+
+    This is a real gap in what plan_transfers can see. Once every
+    environment holds the same place identities, missing[env] is empty
+    everywhere -- but "holds the identity" and "has Google's rating,
+    hours, and the rest of it filled in" are different questions.
+    Without this, a backfill run on one environment never registers as
+    unfinished business anywhere else, and the reconciliation reports
+    "nothing to do" while a place enriched on one environment sits
+    blank on the others (2026-09-07 -- a same-day backfill on one
+    environment never reached another, and a place already fetched
+    there got fetched AGAIN, and billed again, on this one, because
+    nothing here could see it had already been asked).
+
+    Args:
+        holdings (dict): {environment: set of identity tokens it holds}
+        detailed (dict): {environment: set of identity tokens with
+            Google details already on file}
+
+    Returns:
+        dict: {environment: set of identity tokens it holds but has no
+            details for, that some other environment already does}
+    """
+    everything_detailed = set()
+    for ids in detailed.values():
+        everything_detailed |= ids
+
+    return {
+        env: (everything_detailed - detailed.get(env, set())) & ids
+        for env, ids in holdings.items()
+    }
+
+
 def place_ids(places):
     """
     The identifiers a merge dedups on, one canonical token per place.

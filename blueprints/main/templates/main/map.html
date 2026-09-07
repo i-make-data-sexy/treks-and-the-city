@@ -125,7 +125,8 @@
         {% set active_count = active_tags|length + active_lists|length
              + selected_sources|length + selected_locations|length
              + (1 if has_media else 0) + (1 if visited else 0)
-             + (1 if unvisited else 0) + (1 if price_active else 0) %}
+             + (1 if unvisited else 0) + (1 if price_active else 0)
+             + (1 if missing_google_info else 0) %}
         {% set mp = {'q': query or none,
                      'source': selected_sources or none,
                      'location': selected_locations or none,
@@ -137,6 +138,7 @@
                      'price_min': price_min or none,
                      'price_max': price_max or none,
                      'include_free': '1' if include_free else none,
+                     'missing_info': '1' if missing_google_info else none,
                      'show_removed': '1' if show_excluded else none,
                      'exclude': selected_exclusions} %}
 
@@ -285,6 +287,15 @@
                                        {{ 'checked' if unvisited else '' }}>
                                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                 <span class="toggle-switch-label">Never visited</span>
+                            </label>
+
+                            <label class="toggle-switch filter-toggle-row"
+                                   data-tip="Only places Google's own details -- rating, hours, phone, website, amenities -- have never been fetched for, whether or not a Google match has been found yet. Cards like this show no stars, no type, and no facts strip below the address.">
+                                <input type="checkbox" name="missing_info" value="1"
+                                       data-chip-label="missing Google info" data-chip-kind="other"
+                                       {{ 'checked' if missing_google_info else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Missing Google info</span>
                             </label>
                         </div>
                     </div>

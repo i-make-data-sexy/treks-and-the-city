@@ -912,6 +912,12 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
     price. Once this has run for a place, it is marked done regardless of
     how many of the new fields came back blank.
 
+    Excludes places you have already removed (excluded = 1). A removed
+    place isn't shown anywhere, so there is no reason to spend an
+    Enterprise + Atmosphere call finding out its rating -- and if it is
+    ever restored, it is still missing details at that point and picks
+    this up normally on the next run.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         key (str): Google Maps API key
@@ -927,7 +933,8 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
     import requests
 
     sql = ("SELECT id, name, place_id FROM places"
-          " WHERE place_id IS NOT NULL AND details_fetched_at IS NULL")
+          " WHERE place_id IS NOT NULL AND details_fetched_at IS NULL"
+          "   AND excluded = 0")
     if only_tagged:
         sql += (" AND EXISTS (SELECT 1 FROM place_tags pt"
                 "              WHERE pt.place_id = places.id)")

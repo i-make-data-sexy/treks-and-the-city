@@ -72,6 +72,57 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(library_sync.place_ids(here),
                          library_sync.place_ids(there))
 
+
+class DetailGapTest(unittest.TestCase):
+    """
+    Whether a place both environments hold has had Google's own details
+    filled in on each side -- what plan_transfers cannot see, since
+    "holds the identity" and "has a rating on file" are different
+    questions. See plan_detail_gaps' own docstring for the incident this
+    covers: a same-day backfill on one environment never reached
+    another, because once both held the same place identities, nothing
+    here ever asked whether their CONTENT still differed.
+    """
+
+    def test_a_fetched_place_is_not_flagged_where_it_was_fetched(self):
+        places = [{"place_id": "gp-1", "details_fetched_at": "2026-09-06 12:00:00"}]
+        self.assertEqual(library_sync.detail_ids(places), {"pid:gp-1"})
+
+    def test_an_unfetched_place_carries_no_detail_token(self):
+        places = [{"place_id": "gp-1", "details_fetched_at": None}]
+        self.assertEqual(library_sync.detail_ids(places), set())
+
+    def test_an_environment_missing_details_another_already_fetched_is_flagged(self):
+        holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1"}}
+        detailed = {"local": set(), "staging": {"pid:gp-1"}}
+
+        gaps = library_sync.plan_detail_gaps(holdings, detailed)
+
+        self.assertEqual(gaps["local"], {"pid:gp-1"})
+        self.assertEqual(gaps["staging"], set())
+
+    def test_a_place_neither_environment_has_fetched_flags_nobody(self):
+        holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1"}}
+        detailed = {"local": set(), "staging": set()}
+
+        gaps = library_sync.plan_detail_gaps(holdings, detailed)
+
+        self.assertFalse(any(gaps.values()))
+
+    def test_a_detail_gap_never_flags_a_place_this_environment_lacks_entirely(self):
+        """
+        A fetched place local does not even hold is a missing-PLACE
+        problem (plan_transfers' job), not a detail gap -- flagging it
+        here too would double-count the same work under two different
+        reports.
+        """
+        holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1", "pid:gp-2"}}
+        detailed = {"local": set(), "staging": {"pid:gp-1", "pid:gp-2"}}
+
+        gaps = library_sync.plan_detail_gaps(holdings, detailed)
+
+        self.assertEqual(gaps["local"], {"pid:gp-1"})
+
     def test_the_summary_names_every_environment(self):
         holdings = {"local": {"a"}, "staging": set()}
         lines = library_sync.describe_plan(holdings, library_sync.plan_transfers(holdings))
@@ -108,16 +159,18 @@ class RoundTripTest(unittest.TestCase):
             if os.path.exists(path):
                 os.remove(path)
 
-    def _add_place(self, app, name, google_id):
+    def _add_place(self, app, name, google_id, rating=None, details_fetched_at=None):
         with app.app_context():
             conn = get_db()
             conn.execute("INSERT INTO lists (name, slug, kind) VALUES (?, ?, 'saved_list')",
                          (f"{name} List", f"{name.lower()}-list"))
             list_id = conn.execute("SELECT id FROM lists ORDER BY id DESC LIMIT 1").fetchone()["id"]
             cursor = conn.execute(
-                "INSERT INTO places (name, slug, place_id, review_status, match_score)"
-                " VALUES (?, ?, ?, 'accepted', 1.0)",
-                (name, name.lower().replace(" ", "-"), google_id),
+                "INSERT INTO places (name, slug, place_id, review_status, match_score,"
+                "                    rating, details_fetched_at)"
+                " VALUES (?, ?, ?, 'accepted', 1.0, ?, ?)",
+                (name, name.lower().replace(" ", "-"), google_id,
+                 rating, details_fetched_at),
             )
             conn.execute("INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
                          (cursor.lastrowid, list_id))
@@ -127,6 +180,14 @@ class RoundTripTest(unittest.TestCase):
         with app.app_context():
             return {r["place_id"] for r in get_db().execute(
                 "SELECT place_id FROM places WHERE place_id IS NOT NULL")}
+
+    def _rating(self, app, google_id):
+        with app.app_context():
+            row = get_db().execute(
+                "SELECT rating, details_fetched_at FROM places WHERE place_id = ?",
+                (google_id,),
+            ).fetchone()
+            return (row["rating"], row["details_fetched_at"])
 
     def test_a_place_saved_in_one_library_reaches_the_other(self):
         import subprocess
@@ -151,6 +212,68 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(self._library(self.apps[1]), {"gp-met", "gp-frick"})
         # ...and the first was not touched by the export
         self.assertEqual(self._library(self.apps[0]), {"gp-met"})
+
+    def test_google_details_fill_a_blank_on_the_other_side(self):
+        """
+        2026-09-07: a backfill run on one environment used to be
+        stranded there -- the bundle never carried the rating in the
+        first place, so the other environment's blank stayed blank no
+        matter how many times a sync ran. Same place (same Google id)
+        in both libraries; only one has been fetched.
+        """
+        import subprocess
+
+        root = Path(__file__).resolve().parent.parent
+        self._add_place(self.apps[0], "The Met", "gp-met",
+                         rating=4.8, details_fetched_at="2026-09-06 12:00:00")
+        self._add_place(self.apps[1], "The Met", "gp-met")
+
+        bundle = Path(tempfile.mkdtemp()) / "b.json"
+        subprocess.run(
+            [sys.executable, str(root / "scripts" / "export_places.py"),
+             "--all", "--database", self.paths[0], "-o", str(bundle)],
+            check=True, capture_output=True,
+        )
+        subprocess.run(
+            [sys.executable, str(root / "scripts" / "import_places.py"),
+             str(bundle), "--database", self.paths[1]],
+            check=True, capture_output=True,
+        )
+
+        rating, fetched_at = self._rating(self.apps[1], "gp-met")
+        self.assertEqual(rating, 4.8)
+        self.assertEqual(fetched_at, "2026-09-06 12:00:00")
+
+    def test_google_details_never_overwrite_what_is_already_on_file(self):
+        """
+        Two independently-fetched copies of the same place is a
+        conflict this merge does not try to resolve -- it only fills a
+        blank, the same rule review_status already follows, so neither
+        side's own answer is silently replaced by the other's.
+        """
+        import subprocess
+
+        root = Path(__file__).resolve().parent.parent
+        self._add_place(self.apps[0], "The Met", "gp-met",
+                         rating=4.8, details_fetched_at="2026-09-06 12:00:00")
+        self._add_place(self.apps[1], "The Met", "gp-met",
+                         rating=3.1, details_fetched_at="2026-09-05 09:00:00")
+
+        bundle = Path(tempfile.mkdtemp()) / "b.json"
+        subprocess.run(
+            [sys.executable, str(root / "scripts" / "export_places.py"),
+             "--all", "--database", self.paths[0], "-o", str(bundle)],
+            check=True, capture_output=True,
+        )
+        subprocess.run(
+            [sys.executable, str(root / "scripts" / "import_places.py"),
+             str(bundle), "--database", self.paths[1]],
+            check=True, capture_output=True,
+        )
+
+        rating, fetched_at = self._rating(self.apps[1], "gp-met")
+        self.assertEqual(rating, 3.1)
+        self.assertEqual(fetched_at, "2026-09-05 09:00:00")
 
 
 if __name__ == "__main__":

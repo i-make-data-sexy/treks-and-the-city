@@ -1172,16 +1172,21 @@ a.badge.is-on {
 
 /* A real, obvious field, not one more small button crammed in next to
    Look it up and Tags -- width: 100% forces it onto its own line in
-   the wrapping flex row above. */
+   the wrapping flex row above. Wraps its own two inputs + button onto
+   separate lines on a narrow phone rather than squeezing the label
+   input (the required one) down to nothing next to the address input. */
 .address-form {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     width: 100%;
     margin-top: 2px;
 }
 
-.address-form .search-input { flex: 1; }
+.address-form .search-input {
+    flex: 1 1 160px;
+}
 
 .action {
     display: inline-flex;

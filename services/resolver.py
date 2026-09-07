@@ -1592,9 +1592,10 @@ def reject(conn, place_id):
     conn.commit()
 
 
-def mark_okay(conn, place_id, address=None):
+def mark_okay(conn, place_id, name=None, address=None):
     """
-    Confirms an unresolved place is real and stops flagging it.
+    Confirms an unresolved place is real, gives it a real label, and
+    stops flagging it.
 
     Nothing came back for the name, which usually means Google's search
     just could not match it, not that the place is gone. Once you have
@@ -1603,27 +1604,68 @@ def mark_okay(conn, place_id, address=None):
     coordinates, so it will not appear on the map, but an address you
     found and typed in here at least makes it findable by search.
 
+    2026-09-07: a label is now REQUIRED, not optional. This used to
+    leave whatever weak name the place was saved under untouched --
+    once a place with no Google identity, no pin, and no confirmed
+    label left the review queue, the only way back to it was full-text
+    search on the note, which is how a place literally named "Unlisted"
+    stayed unlisted until it was found by accident and fixed by hand.
+    Refusing to confirm without a label is what makes the review screen
+    the one place this gets asked, instead of it becoming a standing
+    "go find and rename the mystery places" chore later.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
+        name (str): The label to confirm it under. Required -- see above
         address (str): The address you confirmed, or None to leave it as is
 
     Returns:
-        None
+        dict: {"error": "..."} when there was nothing to confirm or no
+            label was given; {"ok": True} once the place is confirmed
     """
+    clean_name = (name or "").strip()
+    if not clean_name:
+        return {"error": "Add a label before confirming"}
+
+    row = conn.execute(
+        "SELECT name, original_name, note FROM places WHERE id = ?",
+        (place_id,),
+    ).fetchone()
+    if not row:
+        return {"error": "No such place"}
+
     clean_address = address.strip() if address else None
+
+    # Only record the original the first time, same rule rename_to_match
+    # and rename_place already follow, so confirming twice never loses
+    # what you actually saved it as.
+    original = row["original_name"] or row["name"]
 
     conn.execute(
         """
         UPDATE places SET
+            name          = ?,
+            original_name = ?,
             review_status = 'accepted',
-            address = COALESCE(?, address),
-            updated_at = datetime('now')
+            address       = COALESCE(?, address),
+            updated_at    = datetime('now')
          WHERE id = ?
         """,
-        (clean_address, place_id),
+        (clean_name, original, clean_address, place_id),
+    )
+
+    # The search index carries the name, so it has to move too -- the
+    # whole point of requiring a label is that this is the last time
+    # this place needs to be found by searching its note instead of its
+    # own name.
+    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
+    conn.execute(
+        "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, '')",
+        (place_id, clean_name, row["note"] or ""),
     )
     conn.commit()
+    return {"ok": True}
 
 
 def resolve_maps_url(url, timeout=8):

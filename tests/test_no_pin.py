@@ -208,18 +208,70 @@ class NoPinTest(unittest.TestCase):
     def test_mark_okay_on_the_review_screen_also_drops_it_off_no_pin(self):
         # resolver.mark_okay is the Review screen's version of the same
         # promise -- confirm it actually reaches No Pin too, not just
-        # the address editor added here.
+        # the address editor added here. A label is required (2026-09-07)
+        # so this now provides one, same as the real form does.
         place_id = self._seed("Reviewed Elsewhere")
         self.assertEqual(self._no_pin_count(), 1)
+
+        resp = self.client.post(
+            f"/review/{place_id}/mark_okay/",
+            data={"name": "The Overlook Behind the Visitor Center",
+                  "address": "Behind the visitor center"},
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        self.assertEqual(self._place_row(place_id)["review_status"], "accepted")
+        self.assertEqual(self._no_pin_count(), 0)
+
+    def test_mark_okay_without_a_label_does_not_confirm_the_place(self):
+        """
+        2026-09-07: a blank label used to leave whatever weak name the
+        place was saved under untouched, findable afterward only by
+        searching its note -- the exact complaint this closes. Refusing
+        to confirm without one is what makes the review screen the
+        place this gets asked, not a rename hunted down later.
+        """
+        place_id = self._seed("Unlisted")
 
         resp = self.client.post(
             f"/review/{place_id}/mark_okay/",
             data={"address": "Behind the visitor center"},
         )
         self.assertEqual(resp.status_code, 302)
+        self.assertIn("label_error", resp.headers["Location"])
 
-        self.assertEqual(self._place_row(place_id)["review_status"], "accepted")
-        self.assertEqual(self._no_pin_count(), 0)
+        row = self._place_row(place_id)
+        self.assertIsNone(row["review_status"])
+        self.assertEqual(row["name"], "Unlisted")
+        # Still on the No Pin screen -- nothing was confirmed
+        self.assertEqual(self._no_pin_count(), 1)
+
+    def test_mark_okay_applies_the_new_label_and_keeps_search_working(self):
+        """
+        The whole point: a real label replaces the weak name, and the
+        search index moves with it, so the place is findable by its own
+        name afterward instead of by a keyword in its note.
+        """
+        place_id = self._seed("Unlisted")
+
+        self.client.post(
+            f"/review/{place_id}/mark_okay/",
+            data={"name": "Riverside Overlook"},
+        )
+
+        row = self._place_row(place_id)
+        self.assertEqual(row["review_status"], "accepted")
+        self.assertEqual(row["name"], "Riverside Overlook")
+        self.assertEqual(row["original_name"], "Unlisted")
+
+        with self.app.app_context():
+            conn = db.connect_standalone(self.db_path)
+            hit = conn.execute(
+                "SELECT rowid FROM places_fts WHERE places_fts MATCH ?",
+                ("Riverside",),
+            ).fetchone()
+            conn.close()
+        self.assertIsNotNone(hit)
 
     def test_no_pin_count_matches_what_the_screen_actually_lists(self):
         self._seed("Needs Attention")

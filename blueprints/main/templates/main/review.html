@@ -31,6 +31,10 @@
        Everything here is on a list you kept.</p>
     {% endif %}
 
+    {% if label_error %}
+    <p class="note error-note">{{ label_error }}</p>
+    {% endif %}
+
     {% if not weak and not duplicates and not unresolved %}
     <div class="empty">
         <div class="big">&#9989;</div>
@@ -301,9 +305,21 @@
                so this clears the flag without pretending a lookup
                succeeded, right here, plain and visible -- no click to
                reveal it first. Paste in whatever address you found (or
-               leave it blank) and save. #}
+               leave it blank) and save.
+
+               The label is required (see resolver.mark_okay's own
+               docstring): pre-filled with whatever name it was saved
+               under, so confirming a genuinely good name is still one
+               click, but a weak one (an address, a generic "Unlisted")
+               has to be typed over before this can save -- the whole
+               point being that this is the last time this place is
+               findable only by searching its note instead of its own
+               name. #}
             <form class="address-form" method="post"
                   action="{{ url_for('tagging.review_action', place_id=place.id, action='mark_okay') }}">
+                <input class="search-input" type="text" name="name"
+                       placeholder="Label this place"
+                       value="{{ place.name or '' }}" maxlength="200" required>
                 <input class="search-input" type="text" name="address"
                        placeholder="Add an address"
                        value="{{ place.address or '' }}" maxlength="200">

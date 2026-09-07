@@ -36,6 +36,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import get_config
 from services.db import connect_standalone
+from services.resolver import PLACE_DETAIL_FIELDS
+
+# The Google Place Details columns, plus the two that travel with them
+# (when the call was made, and Google's own open/closed answer).
+# "address" is already selected separately below, so it is left out here
+# rather than selected twice. 2026-09-07: this bundle used to leave every
+# one of these behind, so a place backfilled with a rating, hours, and
+# amenities on one environment showed up on another exactly as it did
+# before the backfill ran -- the merge had nothing to fill blanks WITH,
+# no matter how well the reconciliation logic decided a merge was owed.
+# See services/resolver.save_place_details for the fields themselves and
+# scripts/import_places.py for where they get written back in.
+_DETAIL_COLUMNS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address") + (
+    "details_fetched_at", "business_status",
+)
 
 
 def fetch_places(conn, since=None, list_name=None):
@@ -69,6 +84,8 @@ def fetch_places(conn, since=None, list_name=None):
         )
         params.append(list_name)
 
+    detail_columns = ", ".join(f"p.{col}" for col in _DETAIL_COLUMNS)
+
     rows = conn.execute(
         f"""
         SELECT p.id, p.place_id, p.cid, p.name, p.note, p.address,
@@ -79,7 +96,11 @@ def fetch_places(conn, since=None, list_name=None):
                -- place lands off the map and in the review queue instead,
                -- waiting to be re-confirmed by hand -- work that was
                -- already done once, in the library it came from.
-               p.review_status, p.match_score, p.resolved_name
+               p.review_status, p.match_score, p.resolved_name,
+               -- Google's own answers, so a backfill run on one
+               -- environment reaches the others on the next sync
+               -- instead of staying stranded where it ran.
+               {detail_columns}
           FROM places p
          WHERE {' AND '.join(clauses)}
          ORDER BY p.created_at, p.id

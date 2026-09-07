@@ -172,7 +172,7 @@ def main():
         return 0
 
     work = Path(tempfile.mkdtemp(prefix="library-sync-"))
-    bundles, holdings, deletions = {}, {}, {}
+    bundles, holdings, deletions, detailed = {}, {}, {}, {}
 
     print("Reading each library")
     for env in targets:
@@ -184,8 +184,10 @@ def main():
             print(f"  {env}: unreachable, leaving it out ({error})")
             bundles.pop(env)
             continue
-        holdings[env] = sync.place_ids(sync.read_bundle(bundles[env]))
+        places = sync.read_bundle(bundles[env])
+        holdings[env] = sync.place_ids(places)
         deletions[env] = sync.tombstone_ids(bundles[env])
+        detailed[env] = sync.detail_ids(places)
         note = f", {len(deletions[env])} deletions" if deletions[env] else ""
         print(f"  {sync.ENVIRONMENTS[env]['label']:11} {count} places{note}")
 
@@ -195,6 +197,11 @@ def main():
 
     missing = sync.plan_transfers(holdings)
     unheard = sync.plan_deletions({e: deletions[e] for e in holdings})
+    # Places every environment already holds, but that some environment
+    # has not yet had Google's own details filled in for -- see
+    # plan_detail_gaps' own docstring for why missing/unheard alone
+    # cannot see this.
+    stale = sync.plan_detail_gaps(holdings, detailed)
 
     print("\nWhat each is missing")
     for line in sync.describe_plan(holdings, missing):
@@ -203,16 +210,21 @@ def main():
         if ids:
             print(f"  {sync.ENVIRONMENTS[env]['label']:11} has not heard about "
                   f"{len(ids)} deletion(s)")
+    for env, ids in stale.items():
+        if ids:
+            print(f"  {sync.ENVIRONMENTS[env]['label']:11} is missing Google details "
+                  f"on {len(ids)} place(s) another library already fetched")
 
-    if not any(missing.values()) and not any(unheard.values()):
+    if not any(missing.values()) and not any(unheard.values()) and not any(stale.values()):
         print("\nAll libraries already agree. Nothing to do.")
         return 0
 
     print("\nMerging" + (" (dry run)" if args.dry_run else ""))
     for env in holdings:
-        # A deletion to pass on counts as work even when this library is
-        # not missing a single place -- see library_sync.plan_deletions.
-        if not missing[env] and not unheard[env]:
+        # A deletion, or a detail gap, counts as work even when this
+        # library is not missing a single place -- see
+        # library_sync.plan_deletions and plan_detail_gaps.
+        if not missing[env] and not unheard[env] and not stale[env]:
             continue
 
         # Every other environment's bundle, merged in. The importer

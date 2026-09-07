@@ -587,6 +587,7 @@ def render_map():
     unvisited = request.args.get("unvisited") == "1"
     visited = request.args.get("visited") == "1"
     include_free = request.args.get("include_free") == "1"
+    missing_google_info = request.args.get("missing_info") == "1"
 
     def parsed_price_bound(name):
         raw = request.args.get(name)
@@ -673,6 +674,7 @@ def render_map():
         include_free=include_free,
         source_kinds=source_slugs or None,
         only_ids=only_ids,
+        missing_google_info=missing_google_info,
     )
     # Location narrows like every other Include filter, so it runs before
     # `before` is captured -- the hit_cap check further down (see
@@ -805,6 +807,7 @@ def render_map():
         price_min=price_min,
         price_max=price_max,
         include_free=include_free,
+        missing_google_info=missing_google_info,
     )
 
 

@@ -98,7 +98,8 @@ def main():
     init_schema(conn)
 
     count_sql = ("SELECT COUNT(*) FROM places"
-                " WHERE place_id IS NOT NULL AND details_fetched_at IS NULL")
+                " WHERE place_id IS NOT NULL AND details_fetched_at IS NULL"
+                "   AND excluded = 0")
     if options["only_tagged"]:
         count_sql += (" AND EXISTS (SELECT 1 FROM place_tags pt"
                       "              WHERE pt.place_id = places.id)")

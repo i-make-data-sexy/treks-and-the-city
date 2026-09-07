@@ -761,7 +761,8 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                     show_excluded=True, has_media=False, unvisited_only=False,
                     visited_only=False, min_lists=1, price_level_min=None,
                     price_level_max=None, include_free=False,
-                    source_kinds=None, only_ids=None, limit=5000):
+                    source_kinds=None, only_ids=None, missing_google_info=False,
+                    limit=5000):
     """
     Returns places for the map, with everything a card needs.
 
@@ -797,6 +798,12 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
             mean" with a set of ids, and everything else here is the
             ordinary filtering applied on top of them. An empty list is
             a real answer (nothing matched) and is honoured as such.
+        missing_google_info (bool): Only places Google Place Details has
+            never been fetched for (details_fetched_at IS NULL) -- no
+            rating, hours, phone, website, or amenity facts yet, whether
+            or not a place_id has been matched. The same gate
+            resolver.backfill_place_details() uses, so this filter shows
+            exactly what a backfill run would still pick up.
         limit (int): Safety cap on rows, set well past the library size
             so it is never reached in practice
 
@@ -845,6 +852,9 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
 
     if has_media:
         clauses.append("p.media_url IS NOT NULL")
+
+    if missing_google_info:
+        clauses.append("p.details_fetched_at IS NULL")
 
     # A place counts as visited if EITHER signal says so: a logged visit
     # in the passport (the visits table), or the older "visited" tag

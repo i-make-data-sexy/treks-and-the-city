@@ -1359,6 +1359,57 @@ a.badge.is-on {
 
 .quick-save-card { display: flex; flex-direction: column; gap: 6px; }
 
+/* Briefly marks the card the paste form's own redirect just landed you
+   on (see the #save-N anchor in quick_add.html) -- native :target, no
+   JS. Fades back to the plain card border on its own once you scroll
+   away and the fragment stops matching, since :target only ever
+   applies to whichever element the URL currently names. */
+.quick-save-card:target {
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 2px var(--color-gold-tint-20);
+}
+
+/* The business-info block fetch_preview() found the moment the link was
+   pasted (or, on a resave card, what Google already confirmed when the
+   chatbot added it) -- the rating/type/price strip plus a folded-away
+   "Business details" panel, reusing _place_facts.html/_google_details.html
+   wholesale rather than a bespoke layout. Both already carry their own
+   spacing (.facts-strip, .google-details), so this wrapper adds none. */
+.quick-save-business { min-width: 0; }
+
+/* Same quiet, chevron-led disclosure row as .quick-save-tag-box, for a
+   fold that isn't about tags -- kept as its own class rather than
+   reusing that one so the name still means what it says. */
+.quick-save-fold {
+    margin: 2px 0 0;
+}
+
+.quick-save-fold > summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 0;
+}
+
+.quick-save-fold > summary::-webkit-details-marker { display: none; }
+
+.quick-save-fold > summary::before {
+    content: "\25B8";           /* a small right-pointing triangle */
+    color: var(--color-text-muted);
+    font-size: 11px;
+    transition: transform .15s ease;
+}
+
+.quick-save-fold[open] > summary::before {
+    content: "\25BE";           /* and down once it is open */
+}
+
+.quick-save-fold > summary:hover .shelf-title { color: var(--color-navy); }
+
+.quick-save-fold > summary .shelf-title { margin: 0; }
+
 .quick-save-untitled { color: var(--color-text-muted); font-style: italic; }
 
 .quick-save-meta {

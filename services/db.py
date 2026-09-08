@@ -196,7 +196,12 @@ CREATE TABLE IF NOT EXISTS quick_saves (
     maps_url        TEXT NOT NULL,
     list_hint       TEXT,             -- the list name typed at capture time, if any
     note            TEXT,
-    resolved_name   TEXT,             -- best-guess name, parsed from the URL at capture time
+    resolved_name   TEXT,             -- the place's real name, once looked up (see
+                                       -- fetch_preview) -- a URL-parsed guess only
+                                       -- when no lookup could run
+    preview_json    TEXT,             -- Google's rating/reviews/address/etc., fetched
+                                       -- the moment the link was pasted -- see
+                                       -- quick_saves.fetch_preview()
     status          TEXT NOT NULL DEFAULT 'pending',  -- 'pending' or 'added'
     added_place_id  INTEGER REFERENCES places(id),
     created_at      TEXT NOT NULL DEFAULT (datetime('now')),
@@ -627,6 +632,18 @@ EXPECTED_COLUMNS = {
         "cid": "TEXT",
         "lat": "REAL",
         "lng": "REAL",
+    },
+    "quick_saves": {
+        # A one-shot business-info lookup, run the moment the link is
+        # pasted rather than deferred to Add time -- see
+        # quick_saves.fetch_preview(). Stored as one JSON blob rather
+        # than a column per field: it is display-only (the authoritative
+        # write still goes through enrich_added_place() at Add time, the
+        # same as before), so it does not need to join or filter the way
+        # a real column would, and a blob keeps this table from growing
+        # a second copy of half of places' own columns for data that is
+        # never more than a preview.
+        "preview_json": "TEXT",
     },
 }
 

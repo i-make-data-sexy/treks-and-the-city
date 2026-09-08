@@ -767,6 +767,272 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
         self.assertNotIn("Outside Manhattan", html)
 
 
+class FetchPreviewTest(unittest.TestCase):
+    """
+    fetch_preview() is what turns "paste a link" into "see the real
+    place" -- these exercise it directly, without a database or a
+    logged-in request, the same way ResolveMapsUrlTest does for the
+    free step it builds on.
+    """
+
+    FAKE_RESULT = {
+        "status": "ok",
+        "name": "Levain Bakery",
+        "rating": 4.6,
+        "rating_count": 2341,
+        "address": "167 W 74th St, New York, NY 10023",
+        "primary_type_label": "Bakery",
+        "price_level": 2,
+    }
+
+    def test_a_link_with_nothing_to_go_on_needs_no_key_at_all(self):
+        from services.quick_saves import fetch_preview
+
+        preview = fetch_preview("https://maps.google.com/", "a-key")
+        self.assertEqual(preview["status"], "no_link")
+
+    def test_no_key_configured_stops_after_the_free_step(self):
+        from services.quick_saves import fetch_preview
+
+        preview = fetch_preview(
+            "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z", "",
+        )
+        self.assertEqual(preview["status"], "no_key")
+        # The free parse still ran -- a name from the URL's own text,
+        # even with nothing to look up further.
+        self.assertEqual(preview["name"], "Levain Bakery")
+
+    def test_a_place_id_link_is_asked_about_directly(self):
+        from services import resolver
+        from services.quick_saves import fetch_preview
+
+        calls = []
+        original = resolver.fetch_richest_details
+        resolver.fetch_richest_details = (
+            lambda session, key, gid, name=None, lat=None, lng=None, timeout=20:
+            (calls.append(gid), (self.FAKE_RESULT, gid))[1]
+        )
+        try:
+            preview = fetch_preview(
+                "https://www.google.com/maps/search/?api=1&query=Levain"
+                "&query_place_id=ChIJlevain", "test-not-a-real-key",
+            )
+        finally:
+            resolver.fetch_richest_details = original
+
+        self.assertEqual(calls, ["ChIJlevain"])
+        self.assertEqual(preview["status"], "ok")
+        self.assertEqual(preview["place_id"], "ChIJlevain")
+        self.assertEqual(preview["name"], "Levain Bakery")
+        self.assertEqual(preview["rating"], 4.6)
+        self.assertEqual(preview["rating_count"], 2341)
+        self.assertEqual(preview["address"], "167 W 74th St, New York, NY 10023")
+        self.assertEqual(preview["primary_type_label"], "Bakery")
+
+    def test_a_link_with_only_a_name_falls_back_to_a_text_search(self):
+        from services import resolver
+        from services.quick_saves import fetch_preview
+
+        searched = []
+        original = resolver.lookup
+        resolver.lookup = (
+            lambda session, key, name, bias_to_nyc=True, timeout=20:
+            (searched.append(name), {**self.FAKE_RESULT, "place_id": "ChIJlevain2"})[1]
+        )
+        try:
+            preview = fetch_preview(
+                "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z",
+                "test-not-a-real-key",
+            )
+        finally:
+            resolver.lookup = original
+
+        self.assertEqual(searched, ["Levain Bakery"])
+        self.assertEqual(preview["status"], "ok")
+        self.assertEqual(preview["place_id"], "ChIJlevain2")
+        self.assertEqual(preview["rating"], 4.6)
+
+    def test_a_failed_lookup_never_raises_it_just_says_so(self):
+        from services import resolver
+        from services.quick_saves import fetch_preview
+
+        original = resolver.lookup
+        resolver.lookup = (
+            lambda session, key, name, bias_to_nyc=True, timeout=20:
+            {"status": "not_found"}
+        )
+        try:
+            preview = fetch_preview(
+                "https://www.google.com/maps/place/Nowhere/@40.78,-73.98,17z",
+                "test-not-a-real-key",
+            )
+        finally:
+            resolver.lookup = original
+
+        self.assertEqual(preview["status"], "not_found")
+
+
+class PreviewOnTheScreenTest(QuickAddTestBase):
+    """
+    The paste form now runs the real lookup right away (see
+    fetch_preview), instead of leaving the row "Untitled" until Add
+    time -- these confirm the Waiting card actually shows what came
+    back, and that pasting a link lands you on that exact card.
+    """
+
+    FAKE_RESULT = {
+        "status": "ok",
+        "name": "Levain Bakery",
+        "rating": 4.6,
+        "rating_count": 2341,
+        "address": "167 W 74th St, New York, NY 10023",
+        "primary_type_label": "Bakery",
+    }
+
+    WITH_ID_URL = ("https://www.google.com/maps/search/?api=1"
+                  "&query=Astoria+Park&query_place_id=ChIJtestplaceid")
+
+    def _paste(self, url):
+        from services import resolver
+
+        original = resolver.lookup
+        resolver.lookup = (
+            lambda session, key, name, bias_to_nyc=True, timeout=20: self.FAKE_RESULT
+        )
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-not-a-real-key"
+        try:
+            return self.client.post("/manage/quick-add/", data={"maps_url": url})
+        finally:
+            resolver.lookup = original
+
+    def test_pasting_a_link_redirects_straight_to_that_cards_own_anchor(self):
+        self._login()
+        resp = self._paste(
+            "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
+        )
+        with self.app.app_context():
+            save_id = get_db().execute(
+                "SELECT id FROM quick_saves ORDER BY id DESC LIMIT 1"
+            ).fetchone()["id"]
+
+        self.assertIn("#save-%d" % save_id, resp.headers["Location"])
+
+    def test_a_blank_paste_redirects_with_no_anchor_at_all(self):
+        self._login()
+        resp = self.client.post("/manage/quick-add/", data={"maps_url": ""})
+        self.assertNotIn("#", resp.headers["Location"])
+
+    def test_the_real_name_shows_up_instead_of_untitled(self):
+        self._login()
+        self._paste(
+            "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
+        )
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("Levain Bakery", html)
+        self.assertNotIn("Untitled -- open the link to see what it is", html)
+
+    def test_the_rating_review_count_and_address_all_show_up(self):
+        self._login()
+        self._paste(
+            "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
+        )
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("4.6", html)
+        self.assertIn("2,341", html)
+        self.assertIn("Bakery", html)
+        self.assertIn("167 W 74th St, New York, NY 10023", html)
+
+    def test_the_card_carries_its_own_anchor_id(self):
+        self._login()
+        self._paste(
+            "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
+        )
+        with self.app.app_context():
+            save_id = get_db().execute(
+                "SELECT id FROM quick_saves ORDER BY id DESC LIMIT 1"
+            ).fetchone()["id"]
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn('id="save-%d"' % save_id, html)
+
+    def test_no_key_configured_falls_back_to_the_free_coordinate_hint(self):
+        # Same TestingConfig every other test in this file uses -- no
+        # key, so the lookup never ran and the free hint still covers
+        # the gap the way it always has.
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(),
+                "https://www.google.com/maps/place/Test+Spot/@40.7484,-73.9857,17z",
+            )
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("In Manhattan", html)
+
+    def test_a_missed_lookup_with_no_coordinate_either_says_so(self):
+        # No key, and nothing for the free coordinate hint to read
+        # either -- the one case where neither business info nor a
+        # rough location can show, so the screen says outright that
+        # the lookup didn't happen rather than showing nothing at all.
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(), "https://www.google.com/maps/search/?api=1&query=Some+Place",
+            )
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("Couldn't look this place up", html)
+
+    def test_a_resave_row_shows_its_rating_when_google_already_answered(self):
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, rating, rating_count,"
+                "                    primary_type_label, details_fetched_at) "
+                "VALUES ('Enriched Place', 'enriched-place', 'gplace-rated',"
+                "        4.8, 512, 'Park', datetime('now'))"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'enriched-place'"
+            ).fetchone()["id"]
+            conn.commit()
+            quick_saves.log_already_added(
+                conn,
+                "https://www.google.com/maps/search/?api=1&query=Enriched+Place",
+                place_id, "Enriched Place",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn("4.8", html)
+        self.assertIn("512", html)
+        self.assertIn("Park", html)
+
+    def test_the_plain_success_notice_says_what_got_added(self):
+        with self.app.app_context():
+            save_id = quick_saves.log_save(get_db(), self.WITH_ID_URL)
+        self._login()
+        resp = self.client.post(
+            "/manage/quick-add/%d/add/" % save_id, data={"list_name": "NYC Sledding"},
+        )
+        self.assertIn("Added", resp.headers["Location"])
+
+
+class NavMenuDepthTest(QuickAddTestBase):
+    """
+    Add a listing used to sit inside the "Manage listings" flyout --
+    Manage -> Manage listings -> Add a listing, three taps deep. Moved
+    to a top-level row 2026-09-08 (Annie's call) so it reads Manage ->
+    Add a listing instead.
+    """
+
+    def test_add_a_listing_is_not_inside_the_manage_listings_flyout(self):
+        self._login(role="admin")
+        html = self.client.get("/").get_data(as_text=True)
+
+        submenu = html.split('id="manage-submenu-listings"')[1].split("</div>")[0]
+        self.assertNotIn("Add a listing", submenu)
+        self.assertIn("Add a listing", html)
+
+
 class NoteFieldTest(QuickAddTestBase):
     """
     A note is prose, often a couple of paragraphs (where you heard about

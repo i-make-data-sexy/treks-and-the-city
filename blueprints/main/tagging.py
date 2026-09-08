@@ -1504,7 +1504,11 @@ def review():
         str: Rendered HTML for the review screen
     """
     conn = get_db()
-    return render_template("main/review.html", **resolver.needs_review(conn))
+    return render_template(
+        "main/review.html",
+        label_error=request.args.get("label_error"),
+        **resolver.needs_review(conn),
+    )
 
 
 @tagging_bp.route("/review/<int:place_id>/<action>/", methods=["POST"])
@@ -1539,7 +1543,17 @@ def review_action(place_id, action):
             name=name if name else None,
         )
     elif action == "mark_okay":
-        resolver.mark_okay(conn, place_id, address=request.form.get("address"))
+        # A label is required -- see resolver.mark_okay's own docstring
+        # for why. A blank one bounces back to the review screen with
+        # the place still sitting right where it was, rather than
+        # silently confirming it under whatever weak name it had.
+        result = resolver.mark_okay(
+            conn, place_id,
+            name=request.form.get("name"),
+            address=request.form.get("address"),
+        )
+        if result.get("error"):
+            return redirect(url_for("tagging.review", label_error=result["error"]))
     elif action == "remove":
         resolver.delete_place(conn, place_id)
 

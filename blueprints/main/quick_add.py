@@ -1,7 +1,9 @@
 """
-Routes for Quick Add -- a fast, log-it-now-file-it-later queue for
-places saved on Google Maps. See services/quick_saves.py for why this
-is a separate step from capture()'s immediate share-sheet write.
+Routes for Quick Add -- paste a Google Maps link and see the real place
+(its name, rating, review count, and address) right away, then file it
+under a list with a note and a tag or two, all on the one screen. See
+services/quick_saves.py for why this is still a separate step from
+capture()'s immediate share-sheet write.
 
 Gated behind a login, but -- unlike tagging_bp -- open to BOTH roles.
 Pasting a Google Maps link and filing it with a list and a note is
@@ -38,6 +40,44 @@ def _require_login():
     return redirect(url_for("auth.login", next=next_url_for_login()))
 
 
+def _added_notice(conn, place_id):
+    """
+    Builds the "here's what got added" confirmation for a plain,
+    nothing-went-wrong add -- the name, rating, review count, and type
+    Google confirmed, so the click that just happened has something to
+    show for it instead of a quiet redirect.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row just written
+
+    Returns:
+        str: The notice text
+    """
+    place = conn.execute(
+        "SELECT name, rating, rating_count, primary_type_label"
+        " FROM places WHERE id = ?", (place_id,),
+    ).fetchone()
+
+    if not place:
+        return "Added to your library."
+
+    facts = []
+    if place["rating"] is not None:
+        stars = "★%.1f" % place["rating"]
+        if place["rating_count"]:
+            noun = "review" if place["rating_count"] == 1 else "reviews"
+            stars += " (%s %s)" % (format(place["rating_count"], ","), noun)
+        facts.append(stars)
+    if place["primary_type_label"]:
+        facts.append(place["primary_type_label"])
+
+    notice = 'Added "%s"' % place["name"]
+    if facts:
+        notice += " -- " + " · ".join(facts)
+    return notice + " to your library."
+
+
 @quick_add_bp.route("/manage/quick-add/", methods=["GET", "POST"])
 def quick_add():
     """
@@ -51,15 +91,31 @@ def quick_add():
 
     if request.method == "POST":
         maps_url = (request.form.get("maps_url") or "").strip()
+        save_id = None
         if maps_url:
-            # Several list boxes, same as the Add form further down --
-            # log_save packs them one per line (see pack_list_hints).
-            quick_saves.log_save(
+            # The real lookup runs right here, before the row is even
+            # written -- see quick_saves.fetch_preview's own docstring
+            # for why this no longer waits for Add time. Several list
+            # boxes, same as the Add form further down -- log_save packs
+            # them one per line (see pack_list_hints).
+            preview = quick_saves.fetch_preview(
+                maps_url, current_app.config.get("GOOGLE_MAPS_API_KEY")
+            )
+            save_id = quick_saves.log_save(
                 conn, maps_url,
                 list_hint=request.form.getlist("list_hint"),
                 note=request.form.get("note"),
+                preview=preview,
             )
-        return redirect(url_for("quick_add.quick_add"))
+        # The #save-N anchor lands the browser straight on the card this
+        # paste just created -- native scrolling, no JS -- so "paste a
+        # link" and "see the place, ready to file" read as one motion
+        # instead of a reload followed by a hunt down the Waiting list.
+        # See .quick-save-card:target in app.css for the highlight.
+        return redirect(url_for(
+            "quick_add.quick_add",
+            _anchor=("save-%d" % save_id) if save_id else None,
+        ))
 
     all_lists = search.all_lists(conn)
 
@@ -94,11 +150,15 @@ def quick_add():
         row["list_hints"] = quick_saves.unpack_list_hints(row.get("list_hint"))
         row["list_hint"] = ", ".join(row["list_hints"])
 
-        # A free, best-effort location -- no place row exists yet to
-        # ask for a real address, and resolving one costs a Google
-        # lookup this queue is built to avoid spending on a link that
-        # might still get discarded (see quick_saves.pending_location's
-        # own docstring, and log_save's).
+        # The rating, review count, and address fetch_preview() already
+        # ran at paste time, read back from the cache rather than spent
+        # again on every reload of this screen. None whenever the lookup
+        # never ran (no key configured) or came back empty -- the
+        # free coordinate-only hint below still covers that case.
+        row["preview"] = quick_saves.parse_preview(row)
+
+        # A free, best-effort location, for whenever there's no richer
+        # preview to show instead -- see pending_location's own docstring.
         lat, lng = quick_saves.pending_location(row["maps_url"])
         row["location_hint"] = quick_saves.location_hint(lat, lng)
 
@@ -139,11 +199,13 @@ def quick_add():
             "SELECT * FROM places WHERE id = ?", (row["added_place_id"],)
         ).fetchone()
 
-        # A real address, free, whenever Google's own backfill has
-        # already reached this place. Some places haven't been
-        # enriched yet (see resolver.py -- address details are a
-        # separate backfill pass, not done at Add time), so this falls
-        # back to the same free coordinate hint a "Waiting" row gets.
+        # A real place, so the same business-info block a Waiting card
+        # shows -- just read straight off the row instead of fetched,
+        # since Google already answered when the chatbot added this
+        # (see resolver.py's own enrichment). None until that backfill
+        # actually reaches this place, and the free coordinate-only
+        # hint below still covers that gap.
+        row["preview"] = quick_saves.preview_from_place(dict(place_row)) if place_row else None
         row["address"] = place_row["address"] if place_row else None
         row["location_hint"] = (
             None if row["address"] or not place_row
@@ -259,7 +321,14 @@ def add(save_id):
                        % duplicate_of,
         ))
 
-    return redirect(url_for("quick_add.quick_add"))
+    # The plain success path -- said out loud, with what Google confirmed
+    # about it, rather than a quiet redirect back to a screen that gives
+    # no sign anything happened. This is the "it extracted the name, the
+    # rating, and the review count" moment made visible, right after the
+    # click that added it.
+    return redirect(url_for(
+        "quick_add.quick_add", add_notice=_added_notice(conn, result["place_id"]),
+    ))
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/apply-tags/", methods=["POST"])

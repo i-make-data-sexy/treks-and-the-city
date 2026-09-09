@@ -213,7 +213,7 @@
                     <a href="{{ url_for('quick_add.quick_add') }}"
                        class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
                         <span class="manage-text">Add a listing
-                            <small>Paste a Google Maps link, file it later</small></span>
+                            <small>Paste a Google Maps link, see it, tag it, add it</small></span>
                         {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
                     </a>
                 </div>
@@ -252,7 +252,7 @@
                     <a href="{{ url_for('quick_add.quick_add') }}"
                        class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
                         <span class="manage-text">Add a listing
-                            <small>Paste a Google Maps link, file it later</small></span>
+                            <small>Paste a Google Maps link, see it, add it</small></span>
                     </a>
 
                     {# POST-only so a stray link or a browser prefetch can

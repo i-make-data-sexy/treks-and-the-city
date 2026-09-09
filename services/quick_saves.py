@@ -1,13 +1,30 @@
 """
-The Quick Add queue: log a Google Maps link the moment you save
-something, without stopping to resolve and file it right then. Add and
-Discard, further down, are what clears a row back out again.
+The Quick Add queue: paste a Google Maps link and see the real place --
+its name, rating, review count, and address -- right away, then pick a
+list, jot a note, and tick a tag or two, all on the one screen. Add and
+Discard, further down, are what clears a row back out again once you've
+filed it.
 
 Distinct from capture() in blueprints/main/routes.py, which writes a
 place immediately from a phone's share sheet -- this is for the times
 you're just pasting a link by hand and want to decide the list, or add
-several at once, later rather than mid-save.
+several at once.
+
+2026-09-08: this used to be a two-stage queue on purpose -- log the link
+for free, decide everything else later, and only ever spend a Google
+lookup on a save that survives to Add time. In practice that meant a
+freshly pasted link sat under "Untitled -- open the link to see what it
+is" (a short share link carries no name in its own text) until you came
+back, filled in a second form, and only THEN found out what you'd
+actually saved. Annie's call: pull the real name, rating, review count,
+and address the moment the link lands (see fetch_preview()), cached on
+the row so the page never re-spends the lookup on every reload. It is
+still a two-request round trip under the hood -- paste, then Add to my
+library -- but reads as one continuous screen: paste, see the place, fill
+in the list and tags right there, done.
 """
+
+import json
 
 from services import importers
 
@@ -57,14 +74,10 @@ def unpack_list_hints(packed):
     return [n.strip() for n in (packed or "").split("\n") if n.strip()]
 
 
-def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None):
+def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
+            preview=None):
     """
     Records one pasted Google Maps link as pending.
-
-    Cheap and offline on purpose -- this only runs parse_maps_url()'s
-    plain regex parse for a name hint, never the network call a short
-    link needs to expand. That happens once, at Add time, for whichever
-    rows actually get added rather than discarded.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -77,24 +90,198 @@ def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None):
         note (str): An optional note
         resolved_name (str): The place's name, when the caller already
             knows it (e.g. the chatbot's "Send to Quick Add", which is
-            queuing a result it already has a name for) -- skips the
-            URL-parsing guess entirely rather than round-tripping a name
-            back out of the very link that was just built from it
+            queuing a result it already has a name for) -- skips
+            guessing a name entirely rather than round-tripping one back
+            out of the very link that was just built from it. Ignored
+            when `preview` carries its own name (a real lookup beats
+            anything the caller already had).
+        preview (dict): fetch_preview()'s result, when the caller has
+            already run it (the ordinary paste-a-link route always has;
+            log_already_added() below never does). Cached as-is so the
+            Waiting screen can show the real name, rating, review count,
+            and address without spending a second lookup on every
+            reload. None leaves the row with only a name guess, same as
+            before fetch_preview() existed.
 
     Returns:
         int: The new quick_saves row id
     """
-    name = (resolved_name or "").strip() or importers.parse_maps_url(maps_url)["name"]
+    preview_name = ((preview or {}).get("name") or "").strip()
+    name = (preview_name or (resolved_name or "").strip()
+           or importers.parse_maps_url(maps_url)["name"])
 
     cursor = conn.execute(
-        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name) "
-        "VALUES (?, ?, ?, ?)",
+        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name,"
+        "                         preview_json) "
+        "VALUES (?, ?, ?, ?, ?)",
         (maps_url.strip(), pack_list_hints(list_hint),
-         (note or "").strip() or None, name),
+         (note or "").strip() or None, name,
+         json.dumps(preview) if preview else None),
     )
     conn.commit()
 
     return cursor.lastrowid
+
+
+def fetch_preview(maps_url, api_key, session=None):
+    """
+    Looks up a pasted link's real name, rating, review count, and
+    essential business facts, the moment it's pasted rather than
+    deferred to Add time.
+
+    Two steps, mirroring enrich_added_place()'s own shape:
+
+      1. Free. resolve_maps_url() follows a short share link's redirect
+         (a plain web request, not a paid lookup) and reads whatever a
+         desktop /maps/place/ link's own text carries -- often the real
+         name already, for a link copied from the address bar.
+      2. One real Places lookup, when a key is configured. A link
+         carrying Google's own place id is asked about directly
+         (fetch_richest_details, the same richness-upgrading call
+         enrich_added_place trusts, so an empty-shell geocode still
+         upgrades to the real listing here too); a link with only a
+         name falls back to a text search.
+
+    This is a preview, not a write -- nothing lands on a places row here
+    (there isn't one yet). The authoritative save still runs through
+    enrich_added_place() at Add time, which is what a place's own page
+    ultimately shows; this only has to be good enough to look at before
+    deciding to add it.
+
+    Args:
+        maps_url (str): The pasted Google Maps URL
+        api_key (str): Google Maps API key, or falsy to stop after the
+            free step
+        session (requests.Session): Reused connection, or None to make one
+
+    Returns:
+        dict: {"status", "name", "place_id", "lat", "lng", "rating",
+            "rating_count", "address", "primary_type_label", "phone",
+            "price_level", "opening_hours", ...every other
+            resolver.parse_place_fields() key}, where status is one of
+            "ok", "no_link" (nothing in the pasted text at all),
+            "no_key", "not_found", "rate_limited", or "error"
+    """
+    from services import resolver
+
+    parsed, resolved_url = resolver.resolve_maps_url(maps_url)
+
+    preview = {
+        "status": "no_link",
+        "name": parsed["name"],
+        "place_id": parsed["place_id"],
+        "lat": parsed["lat"],
+        "lng": parsed["lng"],
+        "resolved_url": resolved_url,
+    }
+
+    if parsed["place_id"] is None and parsed["cid"] is None and parsed["lat"] is None:
+        return preview
+
+    if not api_key:
+        preview["status"] = "no_key"
+        return preview
+
+    if session is None:
+        import requests
+
+        session = requests.Session()
+
+    result = None
+    final_id = parsed["place_id"]
+
+    if parsed["place_id"]:
+        result, final_id = resolver.fetch_richest_details(
+            session, api_key, parsed["place_id"],
+            name=parsed["name"], lat=parsed["lat"], lng=parsed["lng"],
+        )
+
+    if (not result or result.get("status") != "ok") and parsed["name"]:
+        result = resolver.lookup(session, api_key, parsed["name"])
+        final_id = (result or {}).get("place_id") or final_id
+
+    if not result:
+        preview["status"] = "not_found"
+        return preview
+
+    if result.get("status") != "ok":
+        preview["status"] = result.get("status") or "error"
+        return preview
+
+    # result wins over the free parse for everything it actually
+    # answered; fetch_place_details's own response (unlike lookup()'s)
+    # carries no place id or location at all, so those two keep the
+    # free parse's answer whenever the lookup left them blank -- see
+    # resolver.DETAILS_FIELD_MASK.
+    preview.update(result)
+    preview["status"] = "ok"
+    preview["place_id"] = final_id
+    preview["name"] = result.get("name") or parsed["name"]
+    preview["lat"] = result.get("lat") if result.get("lat") is not None else parsed["lat"]
+    preview["lng"] = result.get("lng") if result.get("lng") is not None else parsed["lng"]
+
+    return preview
+
+
+def parse_preview(row):
+    """
+    Reads a quick_saves row's cached preview_json back into a place-like
+    dict the app's existing |google_details template filter already
+    knows how to render (see services/google_details.display_fields) --
+    the same rating stars, type chip, price chip, hours, and phone/
+    website block a real listing page shows, reused rather than
+    reinvented for a place that doesn't have a places row yet.
+
+    Args:
+        row (dict): A quick_saves row
+
+    Returns:
+        dict: fetch_preview()'s own shape, with details_fetched_at
+            stamped so |google_details reads it the way it would an
+            already-enriched place, or None when nothing was ever
+            cached (an older row from before this existed, or a lookup
+            that never ran) or the cached lookup did not come back "ok"
+    """
+    raw = row.get("preview_json")
+    if not raw:
+        return None
+
+    try:
+        preview = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+    if preview.get("status") != "ok":
+        return None
+
+    # A truthy stand-in for the real column -- |google_details gates its
+    # amenities list and its "priced vs. Google never said" distinction
+    # on this, and Google WAS asked, right when this was pasted.
+    preview["details_fetched_at"] = "preview"
+
+    return preview
+
+
+def preview_from_place(place_row):
+    """
+    Hands a real places row back as-is, for the "still needs saving on
+    Google Maps" cards -- these already have a real place (the
+    chatbot's own Add flow wrote it, Google details and all), so there
+    is nothing to look up and nothing to cache. A places row already
+    carries every field |google_details reads, so parse_preview()'s
+    reshaping has nothing to do here; this only decides whether there
+    is anything worth showing at all.
+
+    Args:
+        place_row (dict): A places row
+
+    Returns:
+        dict: place_row itself, or None when Google has never actually
+            answered for this place (no details_fetched_at means
+            rating/address/etc. are still blank, and there is nothing
+            worth rendering)
+    """
+    return place_row if place_row.get("details_fetched_at") else None
 
 
 def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, note=None):

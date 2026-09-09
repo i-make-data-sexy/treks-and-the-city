@@ -249,7 +249,7 @@ class NavBadgesTest(DailyReviewTestBase):
                   r"<span class=\"nav-badge\">1</span>"
         )
         self.assertRegex(
-            html, r"Paste a Google Maps link, file it later</small></span>\s*"
+            html, r"Paste a Google Maps link, see it, tag it, add it</small></span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
         )
         # The Manage summary itself sums every badge -- exactly these

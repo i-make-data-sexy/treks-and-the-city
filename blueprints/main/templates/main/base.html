@@ -125,11 +125,7 @@
                 </summary>
 
                 {% set metadata_badge = tag_review_count %}
-                {# quick_save_count moved out of this sum 2026-09-08 --
-                   Add a listing is a top-level row now (below), not one
-                   more item inside this flyout, so its badge stands on
-                   its own row instead of also padding this one out. #}
-                {% set listings_badge = review_count + closed_count + no_pin_count %}
+                {% set listings_badge = review_count + closed_count + no_pin_count + quick_save_count %}
                 <div class="manage-panel">
                     {# Each group is a trigger row plus its own fixed-
                        position flyout (.manage-submenu, positioned by
@@ -158,21 +154,6 @@
                         <span class="manage-group-label">Chat</span>
                         <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
                     </button>
-
-                    {# A plain link, not a submenu trigger -- Add a listing
-                       used to sit inside the "Manage listings" flyout,
-                       which meant Manage -> Manage listings -> Add a
-                       listing, three taps deep, for the one action here
-                       that isn't cleanup of the existing library but
-                       adding to it. Promoted to a top-level row 2026-09-08
-                       (Annie's call) so it's two taps like Chat and Log
-                       out beside it, not three. #}
-                    <a href="{{ url_for('quick_add.quick_add') }}"
-                       class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
-                        <span class="manage-text">Add a listing
-                            <small>Paste a Google Maps link, see it, tag it, add it</small></span>
-                        {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
-                    </a>
 
                     {# Import (main.import_screen) is deliberately not
                        listed here -- reorganized 2026-09-03 into named
@@ -228,6 +209,12 @@
                         <span class="manage-text">Update addresses
                             <small>Places with no confirmed location</small></span>
                         {% if no_pin_count %}<span class="nav-badge">{{ no_pin_count|commas }}</span>{% endif %}
+                    </a>
+                    <a href="{{ url_for('quick_add.quick_add') }}"
+                       class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
+                        <span class="manage-text">Add a listing
+                            <small>Paste a Google Maps link, see it, tag it, add it</small></span>
+                        {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
                     </a>
                 </div>
 

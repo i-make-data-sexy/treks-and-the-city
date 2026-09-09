@@ -1018,19 +1018,18 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
 
 class NavMenuDepthTest(QuickAddTestBase):
     """
-    Add a listing used to sit inside the "Manage listings" flyout --
-    Manage -> Manage listings -> Add a listing, three taps deep. Moved
-    to a top-level row 2026-09-08 (Annie's call) so it reads Manage ->
-    Add a listing instead.
+    Add a listing lives inside the "Manage listings" flyout, alongside
+    the other listing-maintenance rows -- Manage -> Manage listings ->
+    Add a listing (a brief top-level promotion on 2026-09-08 was
+    reverted the same day, Annie's call, back to this nesting).
     """
 
-    def test_add_a_listing_is_not_inside_the_manage_listings_flyout(self):
+    def test_add_a_listing_is_inside_the_manage_listings_flyout(self):
         self._login(role="admin")
         html = self.client.get("/").get_data(as_text=True)
 
         submenu = html.split('id="manage-submenu-listings"')[1].split("</div>")[0]
-        self.assertNotIn("Add a listing", submenu)
-        self.assertIn("Add a listing", html)
+        self.assertIn("Add a listing", submenu)
 
 
 class NoteFieldTest(QuickAddTestBase):

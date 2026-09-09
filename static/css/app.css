@@ -1795,6 +1795,26 @@ pre.log {
     gap: 8px;
 }
 
+@media (max-width: 500px) {
+    /* One chip per row, full width, instead of several squeezed onto
+       one flex-wrap line. On a phone-width screen several chips
+       sharing a line left some of them with a label-labeled checkbox
+       reading as cut off mid-word ("ar" for "art") -- white-space:
+       nowrap (below) means the label itself never wraps, so a chip
+       squeezed for room on a shared line has nowhere for the rest of
+       its own text to go. A full-width chip is never sharing a line
+       with a neighbor, so it always has the room its label needs. */
+    .tag-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tag-chip {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
 
 /* ================================================
      The chips themselves

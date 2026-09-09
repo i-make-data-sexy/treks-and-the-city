@@ -5346,3 +5346,42 @@ document.addEventListener("click", function (event) {
     box.appendChild(field);
     field.focus();
 });
+
+
+/* ========================================================================
+   Land on the card you just pasted, on Quick Add
+
+   The paste form's own POST redirects with ?added=<id> rather than a
+   #save-<id> fragment. A fragment looked simpler (pure HTML, no JS,
+   scrolls itself) but iOS Safari and iOS Chrome -- both WebKit -- treat
+   a redirect whose target differs from the CURRENT page's URL by only
+   its fragment as an in-page anchor jump, not a real navigation, and
+   skip re-fetching the document entirely. Since the paste form posts
+   from the very page it redirects back to, that meant the phone kept
+   showing whatever the page looked like BEFORE the paste -- "Nothing
+   waiting" forever, no matter how many links you pasted, while desktop
+   (no such quirk) saw every one of them. A query string does not fall
+   into that same-document special case, so every browser reloads for
+   real; this just does the scrolling a fragment would have done for
+   free.
+   ======================================================================== */
+
+document.addEventListener("DOMContentLoaded", function () {
+    var url = new URL(window.location.href);
+    var addedId = url.searchParams.get("added");
+    if (!addedId) {
+        return;
+    }
+
+    var card = document.getElementById("save-" + addedId);
+    if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+        card.classList.add("is-just-added");
+    }
+
+    // One-reload-only, the same reasoning as ?open= above: left in the
+    // URL, a later hard refresh would keep re-scrolling to (and
+    // re-highlighting) a card you've long since moved past.
+    url.searchParams.delete("added");
+    window.history.replaceState(null, "", url);
+});

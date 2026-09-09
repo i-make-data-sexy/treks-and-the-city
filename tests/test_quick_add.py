@@ -905,7 +905,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         finally:
             resolver.lookup = original
 
-    def test_pasting_a_link_redirects_straight_to_that_cards_own_anchor(self):
+    def test_pasting_a_link_redirects_with_that_saves_own_added_param(self):
+        # A query param, not a #save-N fragment -- see the route's own
+        # comment for why a fragment-only redirect from this exact page
+        # silently broke the whole screen on iOS Safari/Chrome.
         self._login()
         resp = self._paste(
             "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
@@ -915,12 +918,13 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
                 "SELECT id FROM quick_saves ORDER BY id DESC LIMIT 1"
             ).fetchone()["id"]
 
-        self.assertIn("#save-%d" % save_id, resp.headers["Location"])
+        self.assertIn("?added=%d" % save_id, resp.headers["Location"])
+        self.assertNotIn("#", resp.headers["Location"])
 
-    def test_a_blank_paste_redirects_with_no_anchor_at_all(self):
+    def test_a_blank_paste_redirects_with_no_added_param_at_all(self):
         self._login()
         resp = self.client.post("/manage/quick-add/", data={"maps_url": ""})
-        self.assertNotIn("#", resp.headers["Location"])
+        self.assertNotIn("added", resp.headers["Location"])
 
     def test_the_real_name_shows_up_instead_of_untitled(self):
         self._login()

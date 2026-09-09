@@ -62,10 +62,13 @@
     {% if to_file %}
     <h2>Waiting ({{ to_file|length|commas }})</h2>
     {% for row in to_file %}
-    {# The id is what the paste form's own redirect (#save-N) lands the
-       browser on -- native anchor scrolling, no JS -- and .quick-save-
-       card:target (app.css) briefly highlights it, so the card you just
-       created is the one you land looking at. #}
+    {# The id is what the paste form's own redirect (?added=N, read by
+       the "Land on the card you just pasted" JS in app.js) scrolls to
+       and highlights (.is-just-added, app.css), so the card you just
+       created is the one you land looking at. A #save-N fragment did
+       this with no JS at all, but iOS Safari/Chrome treat a
+       fragment-only redirect from the very page it targets as an
+       in-page jump and skip the reload -- see app.js for the story. #}
     <article class="card quick-save-card" id="save-{{ row.id }}">
         <div class="place-head">
             <h3>

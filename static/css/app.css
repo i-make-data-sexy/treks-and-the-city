@@ -1359,12 +1359,15 @@ a.badge.is-on {
 
 .quick-save-card { display: flex; flex-direction: column; gap: 6px; }
 
-/* Briefly marks the card the paste form's own redirect just landed you
-   on (see the #save-N anchor in quick_add.html) -- native :target, no
-   JS. Fades back to the plain card border on its own once you scroll
-   away and the fragment stops matching, since :target only ever
-   applies to whichever element the URL currently names. */
-.quick-save-card:target {
+/* Marks the card the paste form's own redirect just landed you on --
+   toggled by the "Land on the card you just pasted" JS in app.js, off
+   the ?added=N query param the redirect carries. Not :target/#save-N:
+   iOS Safari/Chrome treat a fragment-only redirect from the very page
+   it targets as an in-page anchor jump and skip the real reload, which
+   is what silently broke this whole screen on mobile (see app.js for
+   the full story). Stays on until the next full page load, since
+   there's no fragment here for the browser to un-match on its own. */
+.quick-save-card.is-just-added {
     border-color: var(--color-gold);
     box-shadow: 0 0 0 2px var(--color-gold-tint-20);
 }

@@ -107,14 +107,19 @@ def quick_add():
                 note=request.form.get("note"),
                 preview=preview,
             )
-        # The #save-N anchor lands the browser straight on the card this
-        # paste just created -- native scrolling, no JS -- so "paste a
-        # link" and "see the place, ready to file" read as one motion
-        # instead of a reload followed by a hunt down the Waiting list.
-        # See .quick-save-card:target in app.css for the highlight.
+        # ?added=N (not a #save-N fragment) lands the browser on the card
+        # this paste just created, so "paste a link" and "see the place,
+        # ready to file" read as one motion instead of a reload followed
+        # by a hunt down the Waiting list. A query string, not a fragment,
+        # is deliberate: iOS Safari/Chrome (both WebKit) treat a redirect
+        # differing from the CURRENT page only by fragment as an in-page
+        # anchor jump and skip re-fetching the document -- which, posted
+        # from this very page, meant the phone kept showing whatever it
+        # looked like BEFORE the paste, forever. See the matching JS
+        # ("Land on the card you just pasted") in app.js for the scroll
+        # and highlight a fragment would otherwise have done for free.
         return redirect(url_for(
-            "quick_add.quick_add",
-            _anchor=("save-%d" % save_id) if save_id else None,
+            "quick_add.quick_add", added=save_id if save_id else None,
         ))
 
     all_lists = search.all_lists(conn)

@@ -15,6 +15,52 @@
 
     <title>{% block title %}Treks and the City{% endblock %}</title>
 
+    {# One generic, site-wide pitch by default (see
+       services.seo.DEFAULT_DESCRIPTION) -- map.html and place.html both
+       override this with something specific to what's actually on the
+       page, since a filtered search or one particular place has real,
+       more useful text to offer than this generic default ever could. #}
+    <meta name="description"
+          content="{% block meta_description %}{{ default_meta_description }}{% endblock %}">
+
+    {# index, follow unless a page opts out (the login screen and this
+       app's own not-found page do -- see their own {% block
+       robots_meta %}). Nothing else here needs to: every other
+       login-gated screen answers a logged-out request with a redirect,
+       never a 200 page with a body a crawler could read a meta tag
+       from in the first place. #}
+    <meta name="robots" content="{% block robots_meta %}index, follow{% endblock %}">
+
+    {# canonical_url() (see app.py's register_seo_helpers) defaults to
+       the current path with no query string at all, which is right for
+       a standalone permalink and harmless for a login-gated screen.
+       map.html overrides this with its own list/tag-aware version --
+       see the comment on canonical_url() itself for why. #}
+    <link rel="canonical" href="{% block canonical_href %}{{ canonical_url() }}{% endblock %}">
+
+    {# Open Graph + Twitter Card: what a link pasted into iMessage,
+       Slack, or any social app actually renders as a preview. self.*()
+       re-runs the blocks above rather than repeating their logic, so a
+       page that overrides its title or description only has to do it
+       once. og:image is the one thing every page shares -- see
+       og_image_url()'s own docstring for why there is no per-place
+       photo to use instead. #}
+    <meta property="og:site_name" content="{{ site_name }}">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:title" content="{{ self.title() }}">
+    <meta property="og:description" content="{{ self.meta_description() }}">
+    <meta property="og:url" content="{{ self.canonical_href() }}">
+    <meta property="og:image" content="{{ og_image_url() }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ self.title() }}">
+    <meta name="twitter:description" content="{{ self.meta_description() }}">
+    <meta name="twitter:image" content="{{ og_image_url() }}">
+
+    {# schema.org JSON-LD. Empty on every page except map.html (a
+       WebSite + SearchAction block) and place.html (a Place block) --
+       see services/seo.py for what each carries and why. #}
+    {% block structured_data %}{% endblock %}
+
     {# The tags that make this install as a standalone app. The
        apple-prefixed capable tag is what Safari's own docs still name,
        but Chrome now flags it deprecated in favor of the unprefixed

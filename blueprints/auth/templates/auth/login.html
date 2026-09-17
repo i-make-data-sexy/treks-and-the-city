@@ -1,6 +1,10 @@
 {% extends "main/base.html" %}
 
 {% block title %}Log in · Treks and the City{% endblock %}
+{# A bare sign-in form is not something worth a search result -- it
+   answers no query, and every real page it could send someone to is
+   itself already public and indexed on its own. #}
+{% block robots_meta %}noindex, follow{% endblock %}
 {% block page_kind %}login{% endblock %}
 {% block heading %}Log in{% endblock %}
 

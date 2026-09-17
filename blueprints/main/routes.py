@@ -9,12 +9,13 @@ real work living in the services package.
 from pathlib import Path
 from urllib.parse import urlparse
 
-from flask import (Blueprint, current_app, jsonify, redirect, render_template,
-                   request, url_for)
+from flask import (Blueprint, abort, current_app, jsonify, redirect,
+                   render_template, request, url_for)
 
-from services import importers, search, tags
+from services import importers, search, seo, tags
 from services.auth import admin_required
 from services.db import get_db
+from services.google_details import display_fields
 
 main_bp = Blueprint("main", __name__, template_folder="templates")
 
@@ -175,16 +176,24 @@ def place_detail(slug):
         slug (str): The place's keyword slug
 
     Returns:
-        str: Rendered HTML, or a redirect to search when the slug is stale
+        str: Rendered HTML, or a real 404 when the slug is stale --
+            see app.py's register_error_pages for why this is a true
+            404 rather than a redirect to search
     """
     conn = get_db()
     place = search.place_by_slug(conn, slug)
 
     if not place:
-        return redirect(url_for("main.index"))
+        abort(404)
+
+    details = display_fields(place)
+    canonical = url_for("main.place_detail", slug=slug, _external=True,
+                         _scheme="http" if current_app.debug else "https")
 
     return render_template(
-        "main/place.html", place=place, back=_place_detail_back_link()
+        "main/place.html", place=place, back=_place_detail_back_link(),
+        seo_description=seo.place_meta_description(place, details),
+        place_json_ld=seo.place_structured_data(place, details, canonical),
     )
 
 
@@ -327,6 +336,57 @@ def capture():
 
     return render_template("main/capture.html", saved=saved,
                            shared_url=shared_url)
+
+
+# ========================================================================
+#   Search engines
+# ========================================================================
+
+@main_bp.route("/sitemap.xml")
+def sitemap():
+    """
+    Lists every URL worth telling a search engine about: every place
+    still on the map, plus a filtered view per list you're still
+    paying attention to. See services.seo.sitemap_rows for exactly
+    what counts and why.
+
+    Served at its own path rather than the site root, matching how the
+    other Annielytics tool apps under /tools/ already do this (see
+    AI Timeline's and ML Model Picker's own sitemap.xml) -- a sitemap
+    does not have to live at the domain root the way robots.txt does,
+    only be discoverable, which a Sitemap: line in the domain's own
+    root robots.txt handles.
+
+    Returns:
+        Response: The sitemap, as application/xml
+    """
+    conn = get_db()
+    scheme = "http" if current_app.debug else "https"
+
+    urls = []
+    for row in seo.sitemap_rows(conn):
+        if row["kind"] == "place":
+            loc = url_for("main.place_detail", slug=row["slug"],
+                          _external=True, _scheme=scheme)
+            priority, changefreq = "0.6", "monthly"
+        else:
+            loc = url_for("main.index", list=row["slug"],
+                          _external=True, _scheme=scheme)
+            priority, changefreq = "0.8", "weekly"
+
+        urls.append({"loc": loc, "lastmod": row["lastmod"],
+                     "changefreq": changefreq, "priority": priority})
+
+    # The home screen itself, highest priority, daily -- the collection
+    # underneath it changes as often as anything gets saved, tagged, or
+    # removed.
+    urls.insert(0, {
+        "loc": url_for("main.index", _external=True, _scheme=scheme),
+        "lastmod": None, "changefreq": "daily", "priority": "1.0",
+    })
+
+    xml = render_template("main/sitemap.xml", urls=urls)
+    return current_app.response_class(xml, mimetype="application/xml")
 
 
 # ========================================================================

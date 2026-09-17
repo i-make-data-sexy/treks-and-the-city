@@ -13,7 +13,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
 from services import (ai_lookup, closures, lists, mapview, membership,
-                      notes, resolver, search, suggest, tags)
+                      notes, resolver, search, seo, suggest, tags)
 from services.auth import require_admin
 from services.db import get_db
 
@@ -684,6 +684,16 @@ def render_map():
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)
 
+    # The count the <title>/description describe (see seo.search_page_seo
+    # below) -- captured here, before near-me/viewport narrow `places`
+    # further. Those two are session-specific (a device's own location,
+    # whatever the map happened to be zoomed to) and dropped from the
+    # canonical URL entirely, so the count a search engine sees should
+    # describe the same list/tag-filtered set the canonical URL points
+    # at, not whatever happened to be on screen for the visit that
+    # triggered a crawl.
+    seo_count = len(places)
+
     # "Near me" and "Update" are both a zoom-and-filter, not just a
     # sort: each narrows to matches near its own point (device
     # location, or the map's own current bounds), sorted closest
@@ -760,8 +770,26 @@ def render_map():
             place, terms, matcher=preview_matcher
         )
 
+    # Sorted and deduped, independent of selected_lists/selected_tags
+    # below -- those stay in whatever order the URL carried them
+    # (checkbox render order depends on it), but the canonical URL and
+    # the <title>/description need one stable order regardless of how
+    # the query string happened to list them, or ?list=b&list=a and
+    # ?list=a&list=b would read as two different canonical pages for
+    # what is exactly the same result set. See services.seo.
+    # search_page_seo and app.py's canonical_url().
+    canonical_lists = sorted(set(list_slugs))
+    canonical_tags = sorted(set(tag_slugs))
+    seo_title, seo_description = seo.search_page_seo(
+        conn, canonical_lists, canonical_tags, seo_count
+    )
+
     return render_template(
         "main/map.html",
+        seo_title=seo_title,
+        seo_description=seo_description,
+        canonical_lists=canonical_lists,
+        canonical_tags=canonical_tags,
         places=places,
         page_places=page_places,
         page=page_result["page"],

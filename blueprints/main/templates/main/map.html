@@ -1,7 +1,32 @@
 {% extends "main/base.html" %}
 {% import "main/_filter_panes.html" as panes %}
 
-{% block title %}Treks and the City{% endblock %}
+{# seo_title/seo_description come from services.seo.search_page_seo (see
+   render_map() in tagging.py): the generic site pitch on a cold visit,
+   or a specific line naming whichever lists/tags are selected --
+   "NYC Sledding · Treks and the City" reads far better in a search
+   result than the bare site name every filtered view used to share. #}
+{% block title %}{{ seo_title }}{% endblock %}
+{% block meta_description %}{{ seo_description }}{% endblock %}
+
+{# Only list/tag selections make it into the canonical URL -- a page
+   number, a text search, a map viewport, or "near me" all narrow the
+   SAME underlying list/tag result, so they self-canonicalize back to
+   it rather than each minting their own indexable address. See
+   canonical_url()'s own docstring in app.py. #}
+{% block canonical_href %}{{ canonical_url(list=canonical_lists, tag=canonical_tags) }}{% endblock %}
+
+{% block structured_data %}
+{# The one page schema.org should point a search engine's own query
+   box at -- see services.seo.website_structured_data. Read only on a
+   genuinely unfiltered visit; a filtered canonical URL is itself the
+   answer to a narrower query, not the site's whole search entry
+   point. #}
+{% if not canonical_lists and not canonical_tags %}
+<script type="application/ld+json">{{ website_json_ld()|tojson }}</script>
+{% endif %}
+{% endblock %}
+
 {% block page_kind %}map{% endblock %}
 {# The wordmark in the header is this screen's title. The h1 stays in the
    document for the outline and for a screen reader, and .page-map hides

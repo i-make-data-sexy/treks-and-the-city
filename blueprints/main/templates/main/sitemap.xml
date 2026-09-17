@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{# Autoescaped by Flask's default select_jinja_autoescape() for the
+   .xml extension, so a URL carrying more than one query parameter
+   (an & between them) still comes out as valid XML (&amp;) without
+   anything special here -- see sitemap() in routes.py. #}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{% for url in urls %}
+  <url>
+    <loc>{{ url.loc }}</loc>
+    {% if url.lastmod %}<lastmod>{{ url.lastmod }}</lastmod>{% endif %}
+    <changefreq>{{ url.changefreq }}</changefreq>
+    <priority>{{ url.priority }}</priority>
+  </url>
+{% endfor %}
+</urlset>

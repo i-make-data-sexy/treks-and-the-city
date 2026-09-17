@@ -87,6 +87,8 @@ def create_app(config_class=None):
     register_text_filters(app)
     register_number_filters(app)
     register_google_details_filter(app)
+    register_seo_helpers(app)
+    register_error_pages(app)
 
     return app
 
@@ -182,6 +184,156 @@ def register_google_details_filter(app):
     app.template_filter("google_details")(display_fields)
 
 
+def register_seo_helpers(app):
+    """
+    Gives templates the pieces a page needs to describe itself to a
+    search engine or a link-sharing preview: a canonical URL builder and
+    a default social-share image.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def seo_helpers():
+        """
+        Exposes canonical_url() and og_image_url() to the templates.
+
+        Returns:
+            dict: The two callables, plus the site name and the
+                fallback description every page can fall back to
+        """
+        from flask import url_for
+
+        from services.seo import DEFAULT_DESCRIPTION
+
+        def canonical_url(**query):
+            """
+            Builds the canonical absolute URL for the current request.
+
+            Defaults to the current endpoint and its own path
+            parameters with NO query string at all -- the right choice
+            for a standalone permalink like /listing/<slug>/, and a
+            harmless one for the login-gated screens nobody indexes
+            anyway. The filtered search screen (main.index) overrides
+            this by calling canonical_url(list=..., tag=...) itself
+            (see map.html), since which lists and tags are selected is
+            real content worth its own canonical address -- but a
+            page number, a map viewport, or a "near me" coordinate is
+            not, and dropping those here is what keeps one search
+            result from fracturing into thousands of near-duplicate
+            canonical URLs. https always, regardless of what scheme
+            the request actually arrived on: nginx terminates TLS in
+            front of every environment this app runs in (see
+            DEPLOY.md), and the app itself has no way to see that
+            without also wiring in ProxyFix, so this hardcodes the one
+            scheme the site is actually ever served on. debug mode
+            (the local dev server, which has no TLS at all) is the one
+            exception.
+
+            Args:
+                **query: Query params to add, e.g. list=[...], tag=[...].
+                    A falsy value (None, "", []) is dropped rather than
+                    rendered as an empty param.
+
+            Returns:
+                str: The absolute canonical URL
+            """
+            scheme = "http" if app.debug else "https"
+            view_args = dict(request.view_args or {})
+            clean_query = {k: v for k, v in query.items() if v}
+            return url_for(request.endpoint, _external=True, _scheme=scheme,
+                            **view_args, **clean_query)
+
+        def og_image_url():
+            """
+            The image a link-sharing preview falls back to.
+
+            No place in the library carries its own photo (Google's
+            Place Photos API is a paid, per-request cost this app has
+            not taken on), so every share preview uses the same square
+            app icon rather than shipping no image at all, which most
+            chat apps and social platforms render as a broken box.
+
+            Returns:
+                str: The absolute URL of the fallback image
+            """
+            scheme = "http" if app.debug else "https"
+            return url_for("static", filename="icons/icon-512.png",
+                            _external=True, _scheme=scheme)
+
+        def website_json_ld():
+            """
+            The home screen's own WebSite + SearchAction JSON-LD block.
+
+            A callable, not a plain dict, for the same reason
+            canonical_url() is one: it needs url_for(), which only
+            resolves inside a request. Built from main.index's own
+            canonical (query-free) URL rather than whatever the current
+            request's URL happens to be, so it reads the same
+            regardless of which filtered view actually triggered the
+            render.
+
+            Returns:
+                dict: A JSON-LD document, ready for |tojson
+            """
+            from services.seo import website_structured_data
+
+            scheme = "http" if app.debug else "https"
+            home_url = url_for("main.index", _external=True, _scheme=scheme)
+            return website_structured_data(home_url)
+
+        return {
+            "canonical_url": canonical_url,
+            "og_image_url": og_image_url,
+            "website_json_ld": website_json_ld,
+            "site_name": "Treks and the City",
+            "default_meta_description": DEFAULT_DESCRIPTION,
+        }
+
+
+def register_error_pages(app):
+    """
+    Serves a real, branded 404 for anything unmatched -- including a
+    listing whose slug no longer resolves.
+
+    place_detail() used to redirect a stale or removed slug straight to
+    the home screen, which is a "soft 404": the browser gets a normal
+    200 for a URL that is genuinely gone, and search engines are
+    explicit that this reads as broken rather than helpful -- indexing
+    the redirect target under the dead URL's authority, and never
+    learning the original URL should drop out of the index at all. A
+    real 404 status with a page that still offers a way back (the
+    search link below) gives a visitor the same way forward without
+    that problem.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        """
+        Renders the branded not-found page, status 404.
+
+        Args:
+            _error (werkzeug.exceptions.NotFound): Unused; the message
+                is the same regardless of which URL was unmatched
+
+        Returns:
+            tuple: (str, int) -- the rendered HTML and a 404 status
+        """
+        from flask import render_template
+
+        return render_template("main/404.html"), 404
+
+
 def register_text_filters(app):
     """
     Registers the template filter that turns URLs in your notes into links.
@@ -275,28 +427,11 @@ def register_text_filters(app):
     from services.importers import all_media_from_note
     app.template_filter("media_sources")(all_media_from_note)
 
-    @app.template_filter("short_address")
-    def short_address(value):
-        """
-        Drops the trailing country from a display address.
-
-        Every place here is stateside, so the ", USA" Google appends to
-        each formatted address says nothing and just pads every card.
-        Display-only on purpose: the stored address stays exactly as
-        Google returned it (and address form fields render the stored
-        value, not this), so nothing round-trips a truncated string
-        back into the database.
-
-        Args:
-            value (str): A formatted address, or None
-
-        Returns:
-            str: The address without its trailing ", USA" /
-                ", United States", or the value untouched when empty
-        """
-        if not value:
-            return value
-        return re.sub(r",\s*(?:USA|United States)\s*$", "", value.strip())
+    # Lives in services/seo.py now, so the meta-description builders
+    # there can call the exact same function this filter uses -- see
+    # its own docstring.
+    from services.seo import short_address
+    app.template_filter("short_address")(short_address)
 
 
 def register_membership_helpers(app):

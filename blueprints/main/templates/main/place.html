@@ -1,6 +1,16 @@
 {% extends "main/base.html" %}
 
 {% block title %}{{ place.name }} · Treks and the City{% endblock %}
+{# seo_description comes from services.seo.place_meta_description (see
+   place_detail() in routes.py) -- the most specific real text this
+   place has on file, clipped to snippet length. canonical_href is left
+   at base.html's default: this page's own path carries no query string
+   worth stripping, so the current-request URL is already the right
+   canonical address. #}
+{% block meta_description %}{{ seo_description }}{% endblock %}
+{% block structured_data %}
+<script type="application/ld+json">{{ place_json_ld|tojson }}</script>
+{% endblock %}
 {% block page_kind %}place{% endblock %}
 {% block heading %}{{ place.name }}{% endblock %}
 

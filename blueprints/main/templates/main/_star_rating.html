@@ -1,0 +1,18 @@
+{# The rating chip: two stacked five-star strings, the back one the gray
+   track, the front one brand gold and clipped to --fill (the rating as a
+   % of 5) so a fractional score like 4.8 renders without needing five
+   separate icon states. Shared by the facts strip (_place_facts.html,
+   the search-result/tag-page card) and the listing detail page
+   (_place_card.html, which shows the rating on its own row above the
+   address instead of inside that strip). Expects `google` to be set by
+   the includer, and only renders when there's a rating to show. #}
+{% if google.rating_percent is not none %}
+<span class="badge fact rating-fact">
+    <span class="star-rating" style="--fill: {{ google.rating_percent }}%"
+          role="img" aria-label="{{ google.rating_caption }} out of 5 stars">
+        <span class="star-rating-track" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+        <span class="star-rating-fill" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+    </span>
+    {{ google.rating_caption }}
+</span>
+{% endif %}

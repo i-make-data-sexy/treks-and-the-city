@@ -28,14 +28,7 @@
        google.rating_percent. #}
     {% if google.rating_percent is not none %}
     <div class="facts-strip-top">
-        <span class="badge fact rating-fact">
-            <span class="star-rating" style="--fill: {{ google.rating_percent }}%"
-                  role="img" aria-label="{{ google.rating_caption }} out of 5 stars">
-                <span class="star-rating-track" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-                <span class="star-rating-fill" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-            </span>
-            {{ google.rating_caption }}
-        </span>
+        {% include "main/_star_rating.html" %}
 
         {# A note-worthy flag -- the other signal on this strip you'd
            weigh before opening a card, and unlike distance (below) it's

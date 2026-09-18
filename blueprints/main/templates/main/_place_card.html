@@ -89,16 +89,29 @@
         </div>
     </div>
     {% endif %}
+    {# `google` is set once here and _google_details.html re-derives its
+       own copy below -- the filter is cheap and both read one source. #}
+    {% set google = place|google_details %}
+
+    {# The listing page (show_title false) skips the full facts strip
+       below (its long tail already renders further down, and the strip
+       crowded the title), but the rating is too important to drop
+       there -- it gets its own row, above the address, instead. Gated
+       on rating_percent here (not left to _star_rating.html alone) so
+       an unrated place never paints an empty row. A result/tag-page
+       card never sets show_title false, so this never doubles up with
+       the strip's own copy of the same badge. #}
+    {% if not show_title|default(true) and google.rating_percent is not none %}
+    <div class="detail-rating">
+        {% include "main/_star_rating.html" %}
+    </div>
+    {% endif %}
+
     {% if place.address %}
     <p class="card-address">{{ place.address|short_address }}</p>
     {% endif %}
 
-    {# Option B header: address, then the facts strip, then the badges.
-       `google` is set here once and _google_details.html re-derives its
-       own copy below -- the filter is cheap and both read one source.
-       The listing page (show_title false) skips the strip: its long
-       tail already renders below, and the strip crowded the title. #}
-    {% set google = place|google_details %}
+    {# Option B header: address, then the facts strip, then the badges. #}
     {% if show_title|default(true) %}
     {% include "main/_place_facts.html" %}
     {% endif %}

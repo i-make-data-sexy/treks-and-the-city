@@ -254,15 +254,21 @@ def register_seo_helpers(app):
 
             No place in the library carries its own photo (Google's
             Place Photos API is a paid, per-request cost this app has
-            not taken on), so every share preview uses the same square
-            app icon rather than shipping no image at all, which most
-            chat apps and social platforms render as a broken box.
+            not taken on), so every share preview uses the same
+            purpose-built banner rather than shipping no image at all,
+            which most chat apps and social platforms render as a
+            broken box. 1200x630 (see og_image_width/og_image_height
+            in this same context, used for the matching og:image:width
+            / og:image:height meta tags) is the standard "large image"
+            size every major platform (iMessage, Slack, LinkedIn,
+            Facebook) renders full-width rather than as a small square
+            thumbnail.
 
             Returns:
                 str: The absolute URL of the fallback image
             """
             scheme = "http" if app.debug else "https"
-            return url_for("static", filename="icons/icon-512.png",
+            return url_for("static", filename="img/social/treks-and-the-city-1200x630.png",
                             _external=True, _scheme=scheme)
 
         def website_json_ld():
@@ -289,6 +295,8 @@ def register_seo_helpers(app):
         return {
             "canonical_url": canonical_url,
             "og_image_url": og_image_url,
+            "og_image_width": 1200,
+            "og_image_height": 630,
             "website_json_ld": website_json_ld,
             "site_name": "Treks and the City",
             "default_meta_description": DEFAULT_DESCRIPTION,

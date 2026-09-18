@@ -28,6 +28,12 @@ DEFAULT_DESCRIPTION = (
     "spots a plain Google Maps search can't answer."
 )
 
+# The home screen's own <title> on a cold, unfiltered visit -- see
+# search_page_seo() below. Every other page's title keeps the "·"
+# separator the rest of the app uses (e.g. "Log in · Treks and the
+# City"); Annie's call to use a plain hyphen here instead (2026-09-17).
+HOME_TITLE = "Treks and the City - The hottest spots to visit in NYC"
+
 
 def short_address(value):
     """
@@ -302,7 +308,7 @@ def search_page_seo(conn, list_slugs, tag_slugs, result_count):
     subject = _join_names([f for f in facets if f])
 
     if not subject:
-        return "Treks and the City", DEFAULT_DESCRIPTION
+        return HOME_TITLE, DEFAULT_DESCRIPTION
 
     title = f"{subject} · Treks and the City"
     noun = "place" if result_count == 1 else "places"

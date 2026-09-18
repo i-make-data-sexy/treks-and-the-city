@@ -487,3 +487,47 @@ class GoogleFactPreviewTest(unittest.TestCase):
         place = {"name": "Wheelchair Repair Shop"}
         preview = mapview.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "")
+
+
+class HyphenatedTermFallbackTest(unittest.TestCase):
+    """
+    A hyphenated query term like "cash-only" stays one unsplit term in
+    search_terms() (so a real compound word highlights as one excerpt,
+    not two unrelated fragments), but FTS5 -- and search.py's own query
+    splitting -- treat the hyphen as a word boundary. That gap meant a
+    place matched correctly by the search (because its text said "Cash
+    only", a space) could still come back with no preview at all,
+    because the excerpt code was still looking for the literal,
+    unsplit "cash-only" substring. Confirmed live: Cheong Fun Cart
+    matches "cash-only" only through its payment label ("Cash only"),
+    2026-09-18.
+    """
+
+    def test_a_hyphenated_term_matches_text_with_a_space_instead(self):
+        place = {"description": "Small counter spot. Cash only, no cards.",
+                 "description_source": "google"}
+        preview = mapview.match_preview(place, ["cash-only"])
+        self.assertIn("Cash only", preview)
+
+    def test_a_hyphenated_term_still_matches_the_literal_phrase_first(self):
+        # The exact phrase is still tried before falling back to pieces
+        place = {
+            "description": "A tucked-away, cash-only noodle spot.",
+            "description_source": "google",
+        }
+        preview = mapview.match_preview(place, ["cash-only"])
+        self.assertIn("cash-only", preview)
+
+    def test_a_hyphenated_term_matches_a_google_fact_with_a_space(self):
+        import json
+        place = {"payment_options": json.dumps({"acceptsCashOnly": True})}
+        preview = mapview.match_preview(place, ["cash-only"])
+        self.assertEqual(preview, "Cash only")
+
+    def test_only_one_half_of_the_hyphenated_term_is_not_enough(self):
+        # Both pieces have to appear -- text that mentions "cash" with
+        # no "only" anywhere should not read as a cash-only match
+        place = {"description": "Cash accepted at the register.",
+                 "description_source": "google"}
+        preview = mapview.match_preview(place, ["cash-only"])
+        self.assertEqual(preview, "")

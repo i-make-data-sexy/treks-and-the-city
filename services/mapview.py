@@ -1219,6 +1219,47 @@ def search_terms(parsed, query):
 PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
 
 
+def _find_term_hit(term, lowered_text):
+    """
+    Finds where a search term hits in already-lowercased text.
+
+    A plain substring search first. When the term is hyphenated and
+    that whole-phrase search finds nothing, falls back to requiring
+    every hyphen-separated piece to appear somewhere in the text, and
+    returns where the first piece hit -- the same way FTS5's own
+    tokenizer, and search.py's own term-splitting for the actual query
+    (`re.split(r"\W+", needle)`), treat a hyphen as a word boundary, not
+    part of the word. search_terms() deliberately does NOT split on
+    hyphens (so a real compound like "well-lit" highlights as one
+    excerpt rather than two unrelated fragments), which is right for
+    that case but means a query like "cash-only" stayed one unsplit
+    term here even though the place it correctly matched (through
+    google_search_text()) might only ever say "Cash only" -- a space,
+    not a hyphen -- leaving a real match with no excerpt to show for
+    it. Confirmed against a real case (2026-09-18): Cheong Fun Cart
+    matches "cash-only" only through its payment label ("Cash only"),
+    nowhere as the literal hyphenated substring.
+
+    Args:
+        term (str): One search term, from search_terms()
+        lowered_text (str): Already-lowercased text to search
+
+    Returns:
+        int: The index to center an excerpt on, or -1 when no match
+    """
+    term = term.lower()
+    hit = lowered_text.find(term)
+    if hit != -1:
+        return hit
+
+    if "-" in term:
+        pieces = [p for p in term.split("-") if p]
+        if pieces and all(p in lowered_text for p in pieces):
+            return lowered_text.find(pieces[0])
+
+    return -1
+
+
 def match_preview(place, terms, width=260, matcher=None):
     """
     An excerpt of a place's text around the first search term that hits.
@@ -1259,7 +1300,7 @@ def match_preview(place, terms, width=260, matcher=None):
             lowered = text.lower()
 
             for term in terms:
-                hit = lowered.find(term.lower())
+                hit = _find_term_hit(term, lowered)
                 if hit != -1:
                     break
 
@@ -1330,7 +1371,7 @@ def _google_fact_preview(place, terms, matcher):
         if matcher:
             if matcher.search(text):
                 return text
-        elif any(term.lower() in text.lower() for term in terms):
+        elif any(_find_term_hit(term, text.lower()) != -1 for term in terms):
             return text
 
     return ""

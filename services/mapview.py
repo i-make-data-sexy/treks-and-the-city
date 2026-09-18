@@ -1283,6 +1283,56 @@ def match_preview(place, terms, width=260, matcher=None):
 
         return ("\u2026" if start else "") + excerpt + ("\u2026" if end < len(text) else "")
 
+    return _google_fact_preview(place, terms, matcher)
+
+
+def _google_fact_preview(place, terms, matcher):
+    """
+    Names the short Google-sourced fact a search matched, when none of
+    PREVIEW_FIELDS' prose contains the term.
+
+    A search for "wheelchair" or "parking" matches through
+    google_details.google_search_text()'s amenity, hours, parking, and
+    payment labels (see services/db.py's places_fts.google_text) -- none
+    of which live in a note or a paragraph, so match_preview()'s
+    windowed-excerpt approach has nothing to center on. These facts are
+    already short (a label, a day and time, a sentence), so they need no
+    windowing -- showing the fact itself, e.g. "Wheelchair accessible
+    entrance", IS the answer to "why did this match".
+
+    Args:
+        place (dict): A place row carrying the Google detail columns
+        terms (list): Search terms, from search_terms()
+        matcher (re.Pattern): A literal/regex search's own pattern,
+            same as match_preview()'s own parameter
+
+    Returns:
+        str: The matching fact as-is, or "" when nothing here matches
+            either (the search matched on the name alone, say)
+    """
+    from services.google_details import display_fields
+
+    fields = display_fields(place)
+
+    candidates = [fields.get("type_label"), fields.get("status_label"),
+                  fields.get("website_label"), fields.get("phone"),
+                  fields.get("payment")]
+    candidates.extend(f"{h['day']} {h['time']}" for h in fields.get("hours") or [])
+    candidates.extend(
+        a["label"] for a in fields.get("amenities") or [] if a["state"] == "yes"
+    )
+    candidates.extend(fields.get("parking") or [])
+
+    for text in candidates:
+        if not text:
+            continue
+
+        if matcher:
+            if matcher.search(text):
+                return text
+        elif any(term.lower() in text.lower() for term in terms):
+            return text
+
     return ""
 
 

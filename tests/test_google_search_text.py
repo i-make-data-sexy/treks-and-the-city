@@ -11,6 +11,14 @@ migrate_places_fts() brings an existing database's index up to the new
 four-column shape. These tests cover all three, plus the two real write
 paths (a fresh Place Details fetch, an AI-researched restroom answer)
 that populate it end to end.
+
+Also covers mapview._google_fact_preview(): a search matching only
+through an amenity, hours, parking, or payment label (real content once
+this shipped, invisible before) had nowhere to show a "why did this
+match" excerpt, since match_preview()'s own PREVIEW_FIELDS only scans
+note/description/review_summary/generative_summary -- none of which
+hold an amenity label. A wheelchair or parking search returned real
+results with no preview to show for them.
 """
 
 import os
@@ -22,7 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app
 from config import Config
-from services import resolver, search
+from services import mapview, resolver, search
 from services.db import connect_standalone, init_schema
 from services.google_details import google_search_text, sync_place_search_text
 
@@ -425,3 +433,57 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
         html = resp.get_data(as_text=True)
         self.assertIn("gennaro-restaurant", html)
         self.assertNotIn("random-park", html)
+
+
+class GoogleFactPreviewTest(unittest.TestCase):
+    """
+    mapview.match_preview()'s fallback for a match sourced from an
+    amenity, hours, parking, or payment label rather than a paragraph.
+    Pure functions -- no database needed.
+    """
+
+    def test_a_wheelchair_match_previews_the_amenity_label(self):
+        place = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 1}
+        preview = mapview.match_preview(place, ["wheelchair"])
+        self.assertEqual(preview, "Wheelchair accessible entrance")
+
+    def test_a_false_amenity_is_never_shown_as_a_match(self):
+        # The same rule google_search_text() follows: a place explicitly
+        # marked without an amenity should never read as a match for it
+        place = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 0}
+        preview = mapview.match_preview(place, ["wheelchair"])
+        self.assertEqual(preview, "")
+
+    def test_a_parking_match_previews_the_parking_label(self):
+        import json
+        place = {"parking_options": json.dumps({"freeParkingLot": True})}
+        preview = mapview.match_preview(place, ["parking"])
+        self.assertEqual(preview, "Free lot parking")
+
+    def test_a_type_match_previews_the_type_label(self):
+        place = {"primary_type_label": "Italian Restaurant"}
+        preview = mapview.match_preview(place, ["Italian"])
+        self.assertEqual(preview, "Italian Restaurant")
+
+    def test_prose_still_wins_over_a_google_fact_when_both_match(self):
+        # match_preview()'s existing PREVIEW_FIELDS loop runs first --
+        # this fallback only ever fires when nothing there matched
+        place = {
+            "description": "A cozy wheelchair-friendly cafe on the corner.",
+            "description_source": "google",
+            "details_fetched_at": "2026-09-18",
+            "wheelchair_accessible": 1,
+        }
+        preview = mapview.match_preview(place, ["wheelchair"])
+        self.assertIn("cozy wheelchair-friendly cafe", preview)
+
+    def test_no_terms_and_no_google_facts_still_returns_empty(self):
+        self.assertEqual(mapview.match_preview({}, []), "")
+
+    def test_a_name_only_match_has_no_preview_from_either_source(self):
+        # A place that matched purely on its own name (no note, no
+        # Google content at all) genuinely has nothing to preview --
+        # this stays "", it doesn't error
+        place = {"name": "Wheelchair Repair Shop"}
+        preview = mapview.match_preview(place, ["wheelchair"])
+        self.assertEqual(preview, "")

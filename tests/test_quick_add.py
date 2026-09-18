@@ -1814,9 +1814,17 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
             )
             self.place_id = conn.execute(
                 "SELECT id FROM places WHERE name = 'Forest Park'").fetchone()["id"]
+            # The real source of truth for a summary -- see
+            # google_details.sync_place_search_text(), which reads it
+            # from here (not from whatever places_fts already holds) on
+            # every reindex.
             conn.execute(
-                "INSERT INTO places_fts (rowid, name, note, summary)"
-                " VALUES (?, 'Forest Park', '', 'a big park in Queens')",
+                "INSERT INTO enrichment (place_id, summary) VALUES (?, ?)",
+                (self.place_id, "a big park in Queens"),
+            )
+            conn.execute(
+                "INSERT INTO places_fts (rowid, name, note, summary, google_text)"
+                " VALUES (?, 'Forest Park', '', 'a big park in Queens', '')",
                 (self.place_id,),
             )
             conn.commit()
@@ -1886,8 +1894,9 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
 
         self.assertEqual(row["name"], "Forest Park")
         self.assertIn(self.place_id, hits)
-        # enrich.py's summary lives only in this table, so a reindex has
-        # to carry it forward rather than blank it.
+        # sync_place_search_text() reads the summary from the enrichment
+        # table on every reindex, so it survives rather than getting
+        # blanked.
         self.assertEqual(row["summary"], "a big park in Queens")
 
 

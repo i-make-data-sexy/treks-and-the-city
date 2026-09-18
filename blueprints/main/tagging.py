@@ -1126,6 +1126,11 @@ def delete_ai_guess(place_id):
         """,
         (place_id,),
     )
+
+    # The deleted guess was searchable text -- drop it from the index too
+    from services.google_details import sync_place_search_text
+    sync_place_search_text(conn, place_id)
+
     conn.commit()
 
     return redirect(request.referrer or url_for("tagging.dashboard"))
@@ -1296,6 +1301,12 @@ def edit_restroom(place_id):
         "                  updated_at = datetime('now') WHERE id = ?",
         (restroom, source, place_id),
     )
+
+    # Restroom is one of the amenities in the search index -- see
+    # google_details.google_search_text()
+    from services.google_details import sync_place_search_text
+    sync_place_search_text(conn, place_id)
+
     conn.commit()
 
     return redirect(request.referrer or url_for("tagging.review"))
@@ -1385,13 +1396,12 @@ def rename_place(place_id):
                 (new_name, row["original_name"] or row["name"], place_id),
             )
 
-            # Keep the search index on the new name
-            conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
-            conn.execute(
-                "INSERT INTO places_fts (rowid, name, note, summary)"
-                " VALUES (?, ?, ?, '')",
-                (place_id, new_name, row["note"] or ""),
-            )
+            # Rebuild the search index on the new name -- a full rebuild
+            # (not just the name) so any Google/AI text already on the
+            # place survives -- see
+            # google_details.sync_place_search_text()
+            from services.google_details import sync_place_search_text
+            sync_place_search_text(conn, place_id)
             conn.commit()
 
     return redirect(request.referrer or url_for("tagging.review"))

@@ -770,28 +770,18 @@ def write_records(conn, records, list_id):
         if cursor.rowcount:
             stats["linked"] += 1
 
-        # Keep the search index in step with the places table -- reading
-        # back what the row actually holds, not what this record carried.
+        # Keep the search index in step with the places table -- rebuilt
+        # from what the row actually holds, not what this record carried.
         # The update branch above is COALESCE all the way down, so an
         # incoming blank never reaches the table, but indexing the record
         # regardless wrote those blanks straight into search: re-adding a
         # place from a bare ?cid= link (whose name parses as "Untitled
         # place") left the row named correctly and yet unfindable by that
-        # name. enrich.py's summary lives only in this table, so it is
-        # carried forward too, the same way resolver.merge_into() does it.
-        indexed = conn.execute(
-            "SELECT name, note FROM places WHERE id = ?", (place_id,)
-        ).fetchone()
-        summary = conn.execute(
-            "SELECT summary FROM places_fts WHERE rowid = ?", (place_id,)
-        ).fetchone()
-
-        conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
-        conn.execute(
-            "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, ?)",
-            (place_id, indexed["name"], indexed["note"] or "",
-             summary["summary"] if summary else ""),
-        )
+        # name. sync_place_search_text() reads the LLM enrichment summary
+        # and any Google/AI text straight from their own tables, so both
+        # carry forward too, the same way resolver.consolidate() does it.
+        from services.google_details import sync_place_search_text
+        sync_place_search_text(conn, place_id)
 
     conn.commit()
     return stats

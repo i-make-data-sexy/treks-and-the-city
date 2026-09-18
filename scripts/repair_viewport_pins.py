@@ -257,22 +257,14 @@ def apply_repairs(conn, repairs, stale):
             (repair["to"][0], repair["to"][1], repair["id"]),
         )
 
-    for row in stale:
-        # The summary is carried forward -- enrich.py writes it into this
-        # table and nowhere else, so a plain reindex would lose it.
-        place = conn.execute(
-            "SELECT name, note FROM places WHERE id = ?", (row["id"],)
-        ).fetchone()
-        summary = conn.execute(
-            "SELECT summary FROM places_fts WHERE rowid = ?", (row["id"],)
-        ).fetchone()
+    if stale:
+        from services.google_details import sync_place_search_text
 
-        conn.execute("DELETE FROM places_fts WHERE rowid = ?", (row["id"],))
-        conn.execute(
-            "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, ?)",
-            (row["id"], place["name"], place["note"] or "",
-             summary["summary"] if summary else ""),
-        )
+        for row in stale:
+            # A full rebuild from source, not a name-only patch -- carries
+            # the LLM enrichment summary and any Google/AI text forward
+            # rather than losing them the way a plain reindex would.
+            sync_place_search_text(conn, row["id"])
 
     conn.commit()
 

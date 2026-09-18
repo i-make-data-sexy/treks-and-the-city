@@ -68,7 +68,11 @@ def save(conn, place_id, text):
     Notes are searchable, so the text has to move in two places at once.
     Forgetting the second is the kind of thing that goes unnoticed for
     months, which is why every writer goes through here rather than
-    running its own UPDATE.
+    running its own UPDATE. Rebuilds the whole index row (via
+    google_details.sync_place_search_text) rather than patching just the
+    note, so the LLM enrichment summary and any Google/AI text already
+    on the place survive an edit instead of getting reset to blank --
+    which is what a plain DELETE + re-INSERT here used to do.
 
     An emptied note clears rather than storing an empty string, so
     "has a note" stays a meaningful thing to ask about.
@@ -91,10 +95,9 @@ def save(conn, place_id, text):
         "UPDATE places SET note = ?, updated_at = datetime('now') WHERE id = ?",
         (text, place_id),
     )
-    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
-    conn.execute(
-        "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, '')",
-        (place_id, row["name"], text or ""),
-    )
+
+    from services.google_details import sync_place_search_text
+    sync_place_search_text(conn, place_id)
+
     conn.commit()
     return True

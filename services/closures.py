@@ -117,6 +117,8 @@ def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
     """
     import requests
 
+    from services.google_details import sync_place_search_text
+
     todo = pending_checks(conn, limit)
     stats = {"checked": 0, "open": 0, "closed_permanently": 0,
              "closed_temporarily": 0, "errors": 0, "total": len(todo)}
@@ -144,6 +146,10 @@ def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
             "                  status_checked_at = datetime('now') WHERE id = ?",
             (status, row["id"]),
         )
+
+        # A closed-status chip is searchable text too -- see
+        # google_details.google_search_text()
+        sync_place_search_text(conn, row["id"])
 
         if status == "CLOSED_PERMANENTLY":
             stats["closed_permanently"] += 1

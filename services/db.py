@@ -168,13 +168,20 @@ CREATE INDEX IF NOT EXISTS idx_places_name ON places(name);
 CREATE INDEX IF NOT EXISTS idx_places_media ON places(media_url);
 CREATE INDEX IF NOT EXISTS idx_dishes_dish ON dishes(dish);
 
--- Full text search across the name, your note, and the LLM summary.
--- Deliberately not a contentless table, since those cannot be deleted
--- from on older SQLite builds and re-importing has to rewrite rows.
+-- Full text search across the name, your note, the LLM summary, and
+-- google_text -- everything Google's Place Details API told us about the
+-- place (About, its AI overview, the review summary, the type, hours,
+-- confirmed amenities, and the rest) flattened into one searchable blob
+-- by services.google_details.google_search_text(). See
+-- migrate_places_fts() below for how an existing database (which still
+-- has the three-column shape) picks up that fourth column. Deliberately
+-- not a contentless table, since those cannot be deleted from on older
+-- SQLite builds and re-importing has to rewrite rows.
 CREATE VIRTUAL TABLE IF NOT EXISTS places_fts USING fts5(
     name,
     note,
-    summary
+    summary,
+    google_text
 );
 
 -- Chat usage used to live here, but as of 2026-09-04 it's its own
@@ -530,6 +537,11 @@ def init_schema(conn):
     # it to be deleted and rebuilt
     migrate_schema(conn)
 
+    # places_fts is a virtual table, so migrate_schema()'s ordinary ALTER
+    # TABLE approach can't add its new column the way it can for a real
+    # table -- see migrate_places_fts() for why and what it does instead
+    migrate_places_fts(conn)
+
     # The slug index and backfill both depend on the slug column existing,
     # which migrate_schema() just guaranteed for an older database (a
     # fresh one already has it from SCHEMA above). Doing this here, after
@@ -684,6 +696,60 @@ def migrate_schema(conn):
         conn.commit()
 
     return added
+
+
+def migrate_places_fts(conn):
+    """
+    Rebuilds places_fts with its google_text column when an older
+    database still has the three-column shape (name, note, summary).
+
+    Unlike every ordinary table above, this can't be done with a plain
+    ALTER TABLE ADD COLUMN: places_fts is an FTS5 virtual table, and this
+    app's SQLite builds (confirmed locally and via the sqlite3 CLI, both
+    3.4x) refuse that outright --
+    "OperationalError: virtual tables may not be altered" -- rather than
+    silently doing nothing, so there's no risk of this quietly no-op'ing.
+    The only way to add a column here is to drop the index and rebuild
+    it, which is safe: places_fts is a derived index, never the source
+    of truth for anything, so dropping and repopulating it touches no
+    real data, just makes search briefly unavailable mid-rebuild.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        bool: Whether a rebuild happened
+    """
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(places_fts)")}
+    if "google_text" in columns:
+        return False
+
+    from services.google_details import google_search_text
+
+    conn.execute("DROP TABLE places_fts")
+    conn.execute(
+        "CREATE VIRTUAL TABLE places_fts USING fts5(name, note, summary, google_text)"
+    )
+
+    rows = conn.execute(
+        """
+        SELECT p.*, e.summary AS enrichment_summary
+          FROM places p
+          LEFT JOIN enrichment e ON e.place_id = p.id
+        """
+    ).fetchall()
+
+    for row in rows:
+        place = dict(row)
+        conn.execute(
+            "INSERT INTO places_fts (rowid, name, note, summary, google_text)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (place["id"], place["name"], place.get("note") or "",
+             place.get("enrichment_summary") or "", google_search_text(place)),
+        )
+
+    conn.commit()
+    return True
 
 
 def init_app(app):

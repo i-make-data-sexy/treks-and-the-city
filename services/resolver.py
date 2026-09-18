@@ -899,6 +899,12 @@ def save_place_details(conn, place_id, result):
     # so what was just written above and what `result` says agree.
     apply_google_confirmed_tags(conn, place_id, result)
 
+    # Everything just written above (type, about, hours, amenities, and
+    # the rest) is what makes a place searchable by its Google content --
+    # see google_details.sync_place_search_text().
+    from services.google_details import sync_place_search_text
+    sync_place_search_text(conn, place_id)
+
 
 def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
                            only_tagged=False):
@@ -1030,6 +1036,10 @@ def save_ai_inference(conn, place_id, description=None, restroom=None):
             """,
             (1 if restroom else 0, place_id),
         )
+
+    if description or restroom is not None:
+        from services.google_details import sync_place_search_text
+        sync_place_search_text(conn, place_id)
 
     conn.commit()
 
@@ -1553,12 +1563,11 @@ def rename_to_match(conn, place_id):
         (row["resolved_name"], original, place_id),
     )
 
-    # The search index carries the name, so it has to move too
-    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
-    conn.execute(
-        "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, '')",
-        (place_id, row["resolved_name"], row["note"] or ""),
-    )
+    # The search index carries the name (and everything else on the row,
+    # including any Google/AI text), so it has to be rebuilt, not just
+    # patched -- see google_details.sync_place_search_text()
+    from services.google_details import sync_place_search_text
+    sync_place_search_text(conn, place_id)
     conn.commit()
 
     return {"was": original, "now": row["resolved_name"]}
@@ -1658,12 +1667,11 @@ def mark_okay(conn, place_id, name=None, address=None):
     # The search index carries the name, so it has to move too -- the
     # whole point of requiring a label is that this is the last time
     # this place needs to be found by searching its note instead of its
-    # own name.
-    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
-    conn.execute(
-        "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, '')",
-        (place_id, clean_name, row["note"] or ""),
-    )
+    # own name. A full rebuild (not just the name) so any Google/AI text
+    # already on the row survives -- see
+    # google_details.sync_place_search_text()
+    from services.google_details import sync_place_search_text
+    sync_place_search_text(conn, place_id)
     conn.commit()
     return {"ok": True}
 
@@ -2208,22 +2216,14 @@ def consolidate(conn, place_id, note=None, name=None):
     conn.execute("DELETE FROM places WHERE id = ?", (place_id,))
     conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
 
-    # The primary's own index row still carries whatever note it had
-    # before the merge, and enrich.py's summary lives only in this table,
-    # so it is read back and carried forward rather than being wiped
-    merged = conn.execute(
-        "SELECT name, note FROM places WHERE id = ?", (primary_id,)
-    ).fetchone()
-    old_summary = conn.execute(
-        "SELECT summary FROM places_fts WHERE rowid = ?", (primary_id,)
-    ).fetchone()
-
-    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (primary_id,))
-    conn.execute(
-        "INSERT INTO places_fts (rowid, name, note, summary) VALUES (?, ?, ?, ?)",
-        (primary_id, merged["name"], merged["note"] or "",
-         old_summary["summary"] if old_summary else ""),
-    )
+    # Rebuild the primary's own index row from its current data --
+    # enrich.py's summary lives in the enrichment table (sync_place_
+    # search_text reads it from there, not from whatever the old FTS row
+    # happened to cache), so this carries it, and everything Google or
+    # the AI already knew about the primary, forward correctly without
+    # needing to hand-thread it through the merge.
+    from services.google_details import sync_place_search_text
+    sync_place_search_text(conn, primary_id)
 
     conn.commit()
     return {"kept": primary_id, "removed": place_id}

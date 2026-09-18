@@ -312,3 +312,114 @@ def display_fields(place):
         "parking": parking,
         "payment": payment,
     }
+
+
+# ========================================================================
+#   Search index
+# ========================================================================
+
+def google_search_text(place):
+    """
+    Flattens every Google-sourced (and Google-adjacent -- an AI's best
+    guess counts, since it's the description shown when Google gave
+    nothing) fact the detail page renders into one plain-text blob, for
+    the search index (see services/db.py's places_fts.google_text).
+
+    Built on display_fields() rather than re-deriving the same JSON
+    parsing and yes/no logic a second time, so the two can never drift:
+    whatever a place's own detail page shows is exactly what becomes
+    searchable here.
+
+    Deliberately leaves out rating_caption and price_display -- those
+    are numbers, not the kind of content someone remembers and searches
+    for by word, and both already have their own real filters elsewhere
+    (price_max, sort_by=rating). Amenities and parking only contribute
+    the labels Google confirmed TRUE; a place explicitly marked "No
+    delivery" turning up when you search "delivery" would be the
+    opposite of what you're looking for.
+
+    Args:
+        place (dict): A place row carrying every Google detail column
+
+    Returns:
+        str: Space-joined searchable text, "" when there is nothing
+            Google-sourced (or AI-inferred) to search on yet
+    """
+    fields = display_fields(place)
+
+    parts = [
+        fields.get("type_label"),
+        fields.get("about"),
+        fields.get("ai_guess"),
+        fields.get("generative_summary"),
+        fields.get("review_summary"),
+        fields.get("status_label"),
+        fields.get("website_label"),
+        fields.get("phone"),
+        fields.get("payment"),
+    ]
+
+    parts.extend(f"{h['day']} {h['time']}" for h in fields.get("hours") or [])
+
+    parts.extend(
+        a["label"] for a in fields.get("amenities") or [] if a["state"] == "yes"
+    )
+
+    parts.extend(fields.get("parking") or [])
+
+    return " ".join(p for p in parts if p)
+
+
+def sync_place_search_text(conn, place_id):
+    """
+    Rebuilds one place's row in places_fts from the current source data.
+
+    The canonical way to keep the search index in step with a place.
+    Every write path that can change what a place shows -- a fresh
+    Google Place Details fetch, an AI-researched answer, a hand-confirmed
+    restroom, a deleted AI guess, a detected closure, a rename, a merge
+    -- calls this afterward rather than hand-rolling its own
+    DELETE/INSERT into places_fts. Several of those hand-rolled versions
+    (found while wiring this up) reset the LLM enrichment summary to ''
+    on every note edit or rename, quietly dropping it from search until
+    the next full enrichment pass -- a real, if narrow, symptom of the
+    same root problem: nothing was recomputing places_fts from the
+    tables that actually own this data. This always does, so the
+    summary and the Google-sourced text can no longer drift or get
+    silently blanked by an unrelated edit.
+
+    A missing place is a silent no-op -- some callers (a hard delete)
+    run this right after there's nothing left to index.
+
+    Does not commit -- callers already wrap this in their own
+    transaction, same as every other places_fts write in this app.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row id
+
+    Returns:
+        None
+    """
+    row = conn.execute(
+        """
+        SELECT p.*, e.summary AS enrichment_summary
+          FROM places p
+          LEFT JOIN enrichment e ON e.place_id = p.id
+         WHERE p.id = ?
+        """,
+        (place_id,),
+    ).fetchone()
+
+    conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
+
+    if row is None:
+        return
+
+    place = dict(row)
+    conn.execute(
+        "INSERT INTO places_fts (rowid, name, note, summary, google_text)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (place_id, place["name"], place.get("note") or "",
+         place.get("enrichment_summary") or "", google_search_text(place)),
+    )

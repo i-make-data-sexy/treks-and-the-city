@@ -104,6 +104,13 @@ def main():
             "                  updated_at = datetime('now') WHERE id = ?",
             [(row["id"],) for row in to_change],
         )
+
+        # Restroom is one of the amenities the search index carries --
+        # see google_details.google_search_text()
+        from services.google_details import sync_place_search_text
+        for row in to_change:
+            sync_place_search_text(conn, row["id"])
+
         conn.commit()
 
     print(f"\n  {len(to_change)} places updated.")

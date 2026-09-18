@@ -714,39 +714,59 @@ def migrate_places_fts(conn):
     of truth for anything, so dropping and repopulating it touches no
     real data, just makes search briefly unavailable mid-rebuild.
 
+    BEGIN IMMEDIATE takes the write lock before the "already migrated"
+    check, not after -- gunicorn boots several worker processes, each
+    running create_app() (and this) independently at import time, so
+    without an up-front lock two workers can each pass the check and
+    then race their own DROP + rebuild against each other. That's
+    exactly what happened the first time this shipped: a live
+    IntegrityError on the shared staging/production database while two
+    workers' INSERT loops interleaved against what each believed was
+    its own freshly emptied table (2026-09-18). With the lock, only one
+    worker ever gets past the check into the rebuild; every other
+    worker blocks here (up to the 15s busy_timeout apply_pragmas sets)
+    until the first commits, then re-checks and finds nothing left to
+    do.
+
     Args:
         conn (sqlite3.Connection): Open database connection
 
     Returns:
         bool: Whether a rebuild happened
     """
-    columns = {row[1] for row in conn.execute("PRAGMA table_info(places_fts)")}
-    if "google_text" in columns:
-        return False
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(places_fts)")}
+        if "google_text" in columns:
+            conn.rollback()
+            return False
 
-    from services.google_details import google_search_text
+        from services.google_details import google_search_text
 
-    conn.execute("DROP TABLE places_fts")
-    conn.execute(
-        "CREATE VIRTUAL TABLE places_fts USING fts5(name, note, summary, google_text)"
-    )
-
-    rows = conn.execute(
-        """
-        SELECT p.*, e.summary AS enrichment_summary
-          FROM places p
-          LEFT JOIN enrichment e ON e.place_id = p.id
-        """
-    ).fetchall()
-
-    for row in rows:
-        place = dict(row)
+        conn.execute("DROP TABLE places_fts")
         conn.execute(
-            "INSERT INTO places_fts (rowid, name, note, summary, google_text)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (place["id"], place["name"], place.get("note") or "",
-             place.get("enrichment_summary") or "", google_search_text(place)),
+            "CREATE VIRTUAL TABLE places_fts USING fts5(name, note, summary, google_text)"
         )
+
+        rows = conn.execute(
+            """
+            SELECT p.*, e.summary AS enrichment_summary
+              FROM places p
+              LEFT JOIN enrichment e ON e.place_id = p.id
+            """
+        ).fetchall()
+
+        for row in rows:
+            place = dict(row)
+            conn.execute(
+                "INSERT INTO places_fts (rowid, name, note, summary, google_text)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (place["id"], place["name"], place.get("note") or "",
+                 place.get("enrichment_summary") or "", google_search_text(place)),
+            )
+    except Exception:
+        conn.rollback()
+        raise
 
     conn.commit()
     return True

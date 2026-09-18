@@ -31,6 +31,17 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
 
+    # search.parse_query() calls the live Anthropic API when a key is
+    # configured, and Config.ANTHROPIC_API_KEY otherwise inherits
+    # whatever real key is in this app's own .env. Left alone, the
+    # SearchRouteFindsGoogleContentTest below is genuinely flaky: the
+    # LLM parse of a query like "cash-only" is non-deterministic, and
+    # occasionally classifies it as a vibe word rather than search
+    # text -- vibes don't filter (see search.py's own comment on that),
+    # so the "search" would silently return everything. An empty key
+    # here forces parse_query()'s deterministic keyword-only fallback.
+    ANTHROPIC_API_KEY = ""
+
 
 def _app(path):
     config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})

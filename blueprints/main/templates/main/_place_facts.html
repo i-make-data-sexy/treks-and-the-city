@@ -1,8 +1,16 @@
 {# The Option B facts strip: rating, type, price, restroom (and a closed
    warning when one applies) as one row of chips directly under the
    address, replacing the old ladder of separate labeled sections. Shared
-   by the place card and the tag page. Expects `google` to be set by the
-   includer (place|google_details). #}
+   by the place card, the tag page, and (above the address instead of
+   below it) the listing detail page. Expects `google` to be set by the
+   includer (place|google_details).
+
+   hide_note_badge (set by _place_card.html for the detail page only)
+   drops the note flag from both spots it can appear below. The badge's
+   whole job is a shortcut to jump to a note living further down the
+   page -- its tooltip literally says "on the listing's detail page" --
+   which is meaningless when you're already on that page looking at the
+   full note a few sections down. #}
 <div class="facts-strip">
     {# Rating and the note flag share a row of their own, rating on the
        left and the note pinned to the right edge -- see .facts-strip-top
@@ -39,7 +47,7 @@
            draws the eye instead of reading as one more gray pill.
            margin-left: auto (see app.css) is what pins it to the right
            whether or not a rating badge is sitting beside it. #}
-        {% if place.note %}
+        {% if place.note and not hide_note_badge|default(false) %}
         <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note"
            data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
             {% include "main/_note_icon.html" %}
@@ -76,7 +84,7 @@
        still pins it to the right edge of whichever line it lands on,
        type/price/distance included, so it never crowds the chips
        beside it or reads as an empty row of its own. #}
-    {% if place.note and google.rating_percent is none %}
+    {% if place.note and google.rating_percent is none and not hide_note_badge|default(false) %}
     <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note"
        data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
         {% include "main/_note_icon.html" %}

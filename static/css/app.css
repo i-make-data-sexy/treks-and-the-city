@@ -3994,13 +3994,6 @@ body.has-modal { overflow: hidden; }
     margin-bottom: 0;
 }
 
-/* The rating badge's own row on the listing page -- see _place_card.html
-   for why it renders here instead of inside .facts-strip, which this
-   page skips entirely. main.wrap's own 10px top padding above already
-   separates it from the back link, so only a bottom margin is needed
-   here to keep it from crowding the address right below it. */
-.detail-rating { margin: 0 0 10px; }
-
 /* The foot flattens from an inset tinted panel to columns behind a
    hairline, matching the open-page look */
 .page-place .detail-foot {

@@ -20,8 +20,11 @@
    the bottom where a scanning thumb expects them.
 
    show_title false also strips the listing page down to reading and
-   doing: no facts strip, no View source, no Add tags, no note editor.
-   Every edit lives on the tagging screen, one pencil per fact. #}
+   doing: no View source, no Add tags, no note editor. Every edit lives
+   on the tagging screen, one pencil per fact. The facts strip itself
+   still shows (rating, type, price, closed-status) -- just above the
+   address instead of below it, and with its note-badge suppressed (see
+   _place_facts.html's hide_note_badge). #}
 {# clamped() is the same "Show more/less" macro _google_details.html
    uses for every long block of text -- the note callout further down
    clamps a long note exactly the same way one buried in the story
@@ -93,18 +96,26 @@
        own copy below -- the filter is cheap and both read one source. #}
     {% set google = place|google_details %}
 
-    {# The listing page (show_title false) skips the full facts strip
-       below (its long tail already renders further down, and the strip
-       crowded the title), but the rating is too important to drop
-       there -- it gets its own row, above the address, instead. Gated
-       on rating_percent here (not left to _star_rating.html alone) so
-       an unrated place never paints an empty row. A result/tag-page
-       card never sets show_title false, so this never doubles up with
-       the strip's own copy of the same badge. #}
-    {% if not show_title|default(true) and google.rating_percent is not none %}
-    <div class="detail-rating">
-        {% include "main/_star_rating.html" %}
-    </div>
+    {# The listing page (show_title false) flips the usual order: the
+       facts strip renders ABOVE the address instead of below it, since
+       on a page about one place, the quick facts (rating, type, price,
+       closed-status) earn top billing over the street address. Same
+       partial as the card below, just repositioned -- hide_note_badge
+       drops its jump-to-note badge, which _place_facts.html's own
+       comment explains.
+
+       Gated explicitly on there being a fact to show, rather than
+       leaning on .facts-strip:empty the way the card's own copy below
+       does -- a whitespace-only <div> (which is what an empty include
+       renders as; this app sets neither of Jinja's trim_blocks /
+       lstrip_blocks) doesn't reliably satisfy CSS :empty, which only
+       ignores zero-length text nodes, not whitespace ones. Skipping the
+       include outright here sidesteps that rather than trusting it on
+       a call site this new. #}
+    {% if not show_title|default(true) and (google.rating_percent is not none
+            or google.type_label or google.price_display or google.status_label) %}
+    {% set hide_note_badge = true %}
+    {% include "main/_place_facts.html" %}
     {% endif %}
 
     {% if place.address %}

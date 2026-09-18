@@ -51,8 +51,8 @@
     <meta property="og:description" content="{{ self.meta_description() }}">
     <meta property="og:url" content="{{ self.canonical_href() }}">
     <meta property="og:image" content="{{ og_image_url() }}">
-    {# Width/height let a platform lay out the preview card without
-       fetching the image first to measure it -- a faster, more
+    {# Width/height/type let a platform lay out the preview card without
+       fetching the image first to inspect it -- a faster, more
        reliably-rendered unfurl. summary_large_image (rather than the
        small square "summary" card) is what actually renders this as
        the big banner-style preview; it needs a real image at roughly
@@ -60,6 +60,7 @@
        points at. #}
     <meta property="og:image:width" content="{{ og_image_width }}">
     <meta property="og:image:height" content="{{ og_image_height }}">
+    <meta property="og:image:type" content="{{ og_image_type }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ self.title() }}">
     <meta name="twitter:description" content="{{ self.meta_description() }}">

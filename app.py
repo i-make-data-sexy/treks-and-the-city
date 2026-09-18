@@ -297,6 +297,12 @@ def register_seo_helpers(app):
             "og_image_url": og_image_url,
             "og_image_width": 1200,
             "og_image_height": 630,
+            # LinkedIn's own crawler docs list this alongside width/height
+            # as what it looks for to identify and cache the image
+            # correctly. A constant, not derived from the filename, for
+            # the same reason width/height are constants above: there is
+            # only the one shared fallback image, and it is always a PNG.
+            "og_image_type": "image/png",
             "website_json_ld": website_json_ld,
             "site_name": "Treks and the City",
             "default_meta_description": DEFAULT_DESCRIPTION,

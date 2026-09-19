@@ -720,6 +720,9 @@ a {
     font-size: 14px;
     line-height: 1.55;
     color: var(--color-text);
+    /* A saved link (a Facebook reel URL, say) has no spaces to break
+       on, so without this it runs straight out past the card edge. */
+    overflow-wrap: anywhere;
 }
 
 /* mark.js wraps each hit in a bare <mark>, which browsers paint yellow.

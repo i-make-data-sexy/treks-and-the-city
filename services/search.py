@@ -244,6 +244,23 @@ def _parse_with_claude(text, api_key, model):
         "dish": parsed.get("dish"),
     }
 
+    # A place type is a hard filter, so it only stands when the search
+    # itself gave a reason for it: a word that names the type ("museum",
+    # "coffee") or a food item, which implies somewhere to eat. Left to
+    # the model alone, a bare word that happens to be a business name
+    # becomes a type -- "subway" came back as a restaurant (the sandwich
+    # chain), which filtered out a listing about the Subway Map artwork
+    # embedded in a SoHo sidewalk even though it was indexed and matched
+    # the word exactly. Dropping the type leaves the text match to do
+    # the work, which is what a one-word search means.
+    if filters["place_type"] and not filters["dish"]:
+        type_words = TYPE_KEYWORDS.get(filters["place_type"], [])
+        lowered = (text or "").lower()
+
+        if not any(re.search(rf"\b{re.escape(w)}\b", lowered)
+                   for w in type_words):
+            filters["place_type"] = None
+
     # Claude hands back the sentence it was given as "text", having
     # already lifted the type, the price, and the vibes out of it. Left
     # alone that sentence becomes an AND of every word in it, so the

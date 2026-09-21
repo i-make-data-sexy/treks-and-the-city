@@ -158,8 +158,10 @@ class NoPinTest(unittest.TestCase):
         return count
 
     # ===============================
-    #   Baseline: which places show up at all
+    #   Baseline
     # ===============================
+
+    # Which places show up at all
 
     def test_unreviewed_place_with_no_pin_appears(self) -> None:
         """
@@ -197,8 +199,10 @@ class NoPinTest(unittest.TestCase):
         self.assertEqual(self._no_pin_count(), 0)
 
     # ===============================
-    #   The actual fix: an address alone (no pin needed) confirms it
+    #   The actual fix
     # ===============================
+
+    # An address alone (no pin needed) confirms it
 
     def test_saving_a_cross_street_address_drops_the_place_off_no_pin(self) -> None:
         """

@@ -5353,10 +5353,14 @@ body.page-not-found .app-footer {
     text-align: center;
 }
 
+/* The hiker follows the label and is mirrored so it faces back the way it
+   came, toward the words. The icon file itself stays drawn facing right, so
+   anywhere else it is used it points forward */
 .off-trail-actions .action svg {
     flex-shrink: 0;
     width: 20px;
     height: 20px;
+    transform: scaleX(-1);
 }
 
 /* Stacked under the words on a phone, the card keeps the landscape shape

@@ -156,7 +156,7 @@ class NotFoundPageTest(unittest.TestCase):
 
     def test_the_way_back_button_wears_a_hiker_icon_hidden_from_readers(self) -> None:
         """
-        Confirms the button carries the hiker glyph and marks it decorative so the label is not read twice
+        Confirms the hiker glyph follows the label and is marked decorative so the label is not read twice
 
         Args:
             None
@@ -169,6 +169,7 @@ class NotFoundPageTest(unittest.TestCase):
         self.assertIn("<svg", actions)
         self.assertIn('aria-hidden="true"', actions)
         self.assertIn("<span>Back to the trailhead</span>", actions)
+        self.assertLess(actions.index("<span>"), actions.index("<svg"))
 
     def test_the_map_is_described_for_a_screen_reader(self) -> None:
         """

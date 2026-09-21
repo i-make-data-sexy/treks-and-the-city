@@ -54,8 +54,10 @@ class TestingConfig(Config):
 def _app(path):
     """
     Builds a Flask test app that points at the given database file
+
     Args:
         path (str): Filesystem path for the test database
+
     Returns:
         Flask: The configured test app
     """
@@ -71,8 +73,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_empty_place_returns_empty_string(self):
         """
         Checks that an empty place yields an empty search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -81,8 +85,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_about_is_included(self):
         """
         Checks that the about description is included in the search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -97,8 +103,10 @@ class GoogleSearchTextTest(unittest.TestCase):
         # description_source -- either way it should be searchable
         """
         Checks that an AI-inferred description is searchable the same way as an about description
+
         Args:
             None
+
         Returns:
             None
         """
@@ -111,8 +119,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_generative_summary_and_review_summary_are_included(self):
         """
         Checks that the generative summary and review summary both appear in the search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -126,8 +136,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_type_label_is_included(self):
         """
         Checks that the primary type label appears in the search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -137,8 +149,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_closed_status_is_included(self):
         """
         Checks that a closed business status appears as readable text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -150,8 +164,10 @@ class GoogleSearchTextTest(unittest.TestCase):
         # is the expected default and would just be noise here too
         """
         Checks that an operational status adds nothing to the search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -161,8 +177,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_hours_are_flattened_into_day_and_time(self):
         """
         Checks that opening hours are flattened into day and time text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -176,8 +194,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_only_true_amenities_are_included(self):
         """
         Checks that only amenities marked true appear in the search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -195,8 +215,10 @@ class GoogleSearchTextTest(unittest.TestCase):
         # display_fields() itself follows
         """
         Checks that a restroom confirmed by hand is searchable without Google details
+
         Args:
             None
+
         Returns:
             None
         """
@@ -206,8 +228,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_true_parking_options_are_included(self):
         """
         Checks that parking options marked true appear in the search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -220,8 +244,10 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_payment_sentence_is_included(self):
         """
         Checks that the payment options sentence appears in the search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -237,8 +263,10 @@ class GoogleSearchTextTest(unittest.TestCase):
         # (price_max, sort_by=rating) elsewhere in search.py
         """
         Checks that rating and price are left out of the search text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -254,8 +282,10 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
     def setUp(self):
         """
         Creates a temporary database file and app before each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -279,8 +309,10 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -294,9 +326,11 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         # than just failing to match
         """
         Returns the row ids in the full-text index that match a quoted term
+
         Args:
             conn (sqlite3.Connection): Open database connection
             term (str): Word or phrase to look up
+
         Returns:
             list: Matching row ids
         """
@@ -307,8 +341,10 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
     def test_google_content_becomes_searchable(self):
         """
         Checks that syncing a place makes its Google description searchable
+
         Args:
             None
+
         Returns:
             None
         """
@@ -325,8 +361,10 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         # losing the ordinary name search that already worked
         """
         Checks that a word found only in the place name still matches after syncing
+
         Args:
             None
+
         Returns:
             None
         """
@@ -341,8 +379,10 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
     def test_a_missing_place_is_a_silent_no_op(self):
         """
         Checks that syncing a place id that does not exist does nothing and does not raise
+
         Args:
             None
+
         Returns:
             None
         """
@@ -360,8 +400,10 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         # it can't be lost this way again.
         """
         Checks that the enrichment summary stays searchable after the search text is resynced
+
         Args:
             None
+
         Returns:
             None
         """
@@ -386,8 +428,10 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
     def setUp(self):
         """
         Creates a temporary database with one place on a list before each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -420,8 +464,10 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -433,8 +479,10 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
         # the same search_places() the search box itself calls
         """
         Checks that a description saved from fetched details is searchable immediately
+
         Args:
             None
+
         Returns:
             None
         """
@@ -456,8 +504,10 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
     def test_an_ai_researched_restroom_answer_is_searchable(self):
         """
         Checks that an AI-researched restroom answer is searchable immediately
+
         Args:
             None
+
         Returns:
             None
         """
@@ -479,8 +529,10 @@ class MigratePlacesFtsTest(unittest.TestCase):
     def setUp(self):
         """
         Reserves a temporary database path before each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -491,8 +543,10 @@ class MigratePlacesFtsTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -502,8 +556,10 @@ class MigratePlacesFtsTest(unittest.TestCase):
     def _old_shape_db(self):
         """
         Builds a database whose full-text index has the old three-column shape
+
         Args:
             None
+
         Returns:
             int: Id of the place inserted
         """
@@ -531,8 +587,10 @@ class MigratePlacesFtsTest(unittest.TestCase):
     def test_an_old_three_column_index_gains_google_text_and_is_searchable(self):
         """
         Checks that migrating an old three-column index adds the Google text column and keeps places searchable
+
         Args:
             None
+
         Returns:
             None
         """
@@ -565,8 +623,10 @@ class MigratePlacesFtsTest(unittest.TestCase):
     def test_running_it_twice_is_a_no_op_the_second_time(self):
         """
         Checks that running the index migration a second time changes nothing
+
         Args:
             None
+
         Returns:
             None
         """
@@ -593,8 +653,10 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
     def setUp(self):
         """
         Creates a temporary database with two listed places before each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -635,8 +697,10 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -646,8 +710,10 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
     def test_a_search_for_google_content_returns_only_the_matching_place(self):
         """
         Checks that a search for Google content returns only the matching place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -670,8 +736,10 @@ class GoogleFactPreviewTest(unittest.TestCase):
     def test_a_wheelchair_match_previews_the_amenity_label(self):
         """
         Checks that a wheelchair match previews the amenity label
+
         Args:
             None
+
         Returns:
             None
         """
@@ -684,8 +752,10 @@ class GoogleFactPreviewTest(unittest.TestCase):
         # marked without an amenity should never read as a match for it
         """
         Checks that an amenity marked false never previews as a match
+
         Args:
             None
+
         Returns:
             None
         """
@@ -696,8 +766,10 @@ class GoogleFactPreviewTest(unittest.TestCase):
     def test_a_parking_match_previews_the_parking_label(self):
         """
         Checks that a parking match previews the parking label
+
         Args:
             None
+
         Returns:
             None
         """
@@ -709,8 +781,10 @@ class GoogleFactPreviewTest(unittest.TestCase):
     def test_a_type_match_previews_the_type_label(self):
         """
         Checks that a type match previews the type label
+
         Args:
             None
+
         Returns:
             None
         """
@@ -723,8 +797,10 @@ class GoogleFactPreviewTest(unittest.TestCase):
         # this fallback only ever fires when nothing there matched
         """
         Checks that matching prose is previewed ahead of a Google fact
+
         Args:
             None
+
         Returns:
             None
         """
@@ -740,8 +816,10 @@ class GoogleFactPreviewTest(unittest.TestCase):
     def test_no_terms_and_no_google_facts_still_returns_empty(self):
         """
         Checks that no terms and no Google facts give an empty preview
+
         Args:
             None
+
         Returns:
             None
         """
@@ -753,8 +831,10 @@ class GoogleFactPreviewTest(unittest.TestCase):
         # this stays "", it doesn't error
         """
         Checks that a match on the name alone gives an empty preview
+
         Args:
             None
+
         Returns:
             None
         """
@@ -780,8 +860,10 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
     def test_a_hyphenated_term_matches_text_with_a_space_instead(self):
         """
         Checks that a hyphenated term matches text that uses a space
+
         Args:
             None
+
         Returns:
             None
         """
@@ -794,8 +876,10 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         # The exact phrase is still tried before falling back to pieces
         """
         Checks that a hyphenated term still matches its literal phrase first
+
         Args:
             None
+
         Returns:
             None
         """
@@ -809,8 +893,10 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
     def test_a_hyphenated_term_matches_a_google_fact_with_a_space(self):
         """
         Checks that a hyphenated term matches a Google fact written with a space
+
         Args:
             None
+
         Returns:
             None
         """
@@ -824,8 +910,10 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         # no "only" anywhere should not read as a cash-only match
         """
         Checks that text containing only one half of a hyphenated term does not match
+
         Args:
             None
+
         Returns:
             None
         """

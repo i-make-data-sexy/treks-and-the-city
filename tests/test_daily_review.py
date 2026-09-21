@@ -26,8 +26,10 @@ class DailyReviewTestBase(unittest.TestCase):
     def setUp(self) -> None:
         """
         Builds a test app on a throwaway database file and a test client
+
         Args:
             None
+
         Returns:
             None
         """
@@ -44,8 +46,10 @@ class DailyReviewTestBase(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Deletes the throwaway database file
+
         Args:
             None
+
         Returns:
             None
         """
@@ -55,8 +59,10 @@ class DailyReviewTestBase(unittest.TestCase):
     def _login(self) -> None:
         """
         Puts an admin role into the test client's session
+
         Args:
             None
+
         Returns:
             None
         """
@@ -73,8 +79,10 @@ class ShouldShowTodayTest(DailyReviewTestBase):
     def test_shows_the_first_time(self) -> None:
         """
         Confirms the daily review shows the first time it is checked
+
         Args:
             None
+
         Returns:
             None
         """
@@ -84,8 +92,10 @@ class ShouldShowTodayTest(DailyReviewTestBase):
     def test_stays_off_for_the_rest_of_the_day_once_marked(self) -> None:
         """
         Confirms the daily review stays off for the rest of the day once marked shown
+
         Args:
             None
+
         Returns:
             None
         """
@@ -102,8 +112,10 @@ class ShouldShowTodayTest(DailyReviewTestBase):
         the same day (the route's own two-tab race guard, or a retry)
         has to update the existing row rather than violating the
         app_state primary key.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -127,8 +139,10 @@ class UndoneTasksTest(DailyReviewTestBase):
         calls url_for() for each task's link, which needs an active
         request context to resolve without SERVER_NAME configured (the
         real caller, api_daily_review(), always has one).
+
         Args:
             None
+
         Returns:
             None
         """
@@ -138,8 +152,10 @@ class UndoneTasksTest(DailyReviewTestBase):
     def test_a_pending_quick_add_save_shows_up(self) -> None:
         """
         Confirms a pending Quick Add save appears as a task with a count, link, and description
+
         Args:
             None
+
         Returns:
             None
         """
@@ -160,8 +176,10 @@ class UndoneTasksTest(DailyReviewTestBase):
     def test_a_place_with_only_a_google_tag_shows_up_under_tags(self) -> None:
         """
         Confirms a place carrying only a Google-sourced tag is counted under the Tags task
+
         Args:
             None
+
         Returns:
             None
         """
@@ -193,8 +211,10 @@ class UndoneTasksTest(DailyReviewTestBase):
     def test_a_manually_tagged_place_does_not_count_as_needing_review(self) -> None:
         """
         Confirms a place with a manually applied tag is not counted as needing a tag review
+
         Args:
             None
+
         Returns:
             None
         """
@@ -235,8 +255,10 @@ class ApiDailyReviewTest(DailyReviewTestBase):
     def test_requires_login(self) -> None:
         """
         Confirms the daily review endpoint answers 401 when logged out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -246,8 +268,10 @@ class ApiDailyReviewTest(DailyReviewTestBase):
     def test_returns_tasks_and_marks_today_shown(self) -> None:
         """
         Confirms the daily review endpoint returns tasks and marks today as shown
+
         Args:
             None
+
         Returns:
             None
         """
@@ -273,8 +297,10 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         landed) -- once today is marked shown, a second hit skips the
         scan entirely rather than running it again for a day already
         answered.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -307,8 +333,10 @@ class NavBadgesTest(DailyReviewTestBase):
         INSERT with no lat/lng would make the place trip all three at
         once (no location IS both "needs review" and "no pin"), which
         would make a badge-count assertion here about more than just Tags.
+
         Args:
             name (str): The place name to insert
+
         Returns:
             None
         """
@@ -331,8 +359,10 @@ class NavBadgesTest(DailyReviewTestBase):
     def test_no_badges_when_nothing_is_waiting(self) -> None:
         """
         Confirms no nav badges render when nothing is waiting
+
         Args:
             None
+
         Returns:
             None
         """
@@ -343,8 +373,10 @@ class NavBadgesTest(DailyReviewTestBase):
     def test_tag_and_quick_add_badges_show_their_live_counts(self) -> None:
         """
         Confirms the Tags and Quick Add nav badges show their live counts and the Manage badge sums them
+
         Args:
             None
+
         Returns:
             None
         """

@@ -28,10 +28,13 @@ quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
 def _require_login():
     """
     Locks every route on this blueprint behind a login -- either role,
+
     same as chat_bp.before_request rather than tagging_bp's admin gate.
     See the module docstring for why the chat role belongs here
+
     Args:
         None
+
     Returns:
         Response: A redirect when logged out, otherwise None
     """
@@ -44,6 +47,7 @@ def _require_login():
 def _added_notice(conn, place_id):
     """
     Builds the "here's what got added" confirmation for a plain,
+
     nothing-went-wrong add -- the name, rating, review count, and type
     Google confirmed, so the click that just happened has something to
     show for it instead of a quiet redirect.
@@ -83,9 +87,12 @@ def _added_notice(conn, place_id):
 def quick_add():
     """
     Shows the Quick Add screen, and logs a new save when the capture
+
     form is posted
+
     Args:
         None
+
     Returns:
         str: Rendered HTML, or a redirect after logging a save
     """
@@ -249,8 +256,10 @@ def quick_add():
 def add(save_id):
     """
     Resolves one pending save and writes it into the library
+
     Args:
         save_id (int): Id of the pending quick save
+
     Returns:
         Response: Redirect back to Quick Add, carrying any error
     """
@@ -343,11 +352,14 @@ def add(save_id):
 def apply_tags(save_id):
     """
     Applies whichever suggested tags got checked on an already-added
+
     (added_place_id set) row -- the resave section's own equivalent of
     add()'s tag handling, split into its own route since those rows have
     no Add form of their own to ride along with
+
     Args:
         save_id (int): Id of the pending quick save
+
     Returns:
         Response: Redirect back to Quick Add
     """
@@ -369,8 +381,10 @@ def apply_tags(save_id):
 def discard(save_id):
     """
     Drops a pending save without adding it
+
     Args:
         save_id (int): Id of the pending quick save
+
     Returns:
         Response: Redirect back to Quick Add
     """

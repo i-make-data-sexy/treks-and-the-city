@@ -154,9 +154,12 @@ def _summary_line(output):
 def main() -> int:
     """
     Reconciles every environment against every other one
+
     Reads --dry-run and --skip from the command line
+
     Args:
         None
+
     Returns:
         int: 0 on success, 1 when fewer than two libraries could be read
     """

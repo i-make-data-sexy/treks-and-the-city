@@ -273,6 +273,7 @@ def detail_ids(places):
 def plan_detail_gaps(holdings, detailed):
     """
     Works out which already-held places are still missing Google
+
     details that another environment has already paid to fetch.
 
     This is a real gap in what plan_transfers can see. Once every

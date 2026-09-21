@@ -55,8 +55,10 @@ def classify(name):
     def hit(tokens) -> bool:
         """
         Checks whether any of the tokens appears as a word start in the lowercased list name
+
         Args:
             tokens (iterable): Word fragments to look for
+
         Returns:
             bool: True when at least one token matches
         """

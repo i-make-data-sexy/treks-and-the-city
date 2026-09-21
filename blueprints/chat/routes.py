@@ -59,11 +59,14 @@ SUGGESTED_PROMPTS = [
 def _require_login():
     """
     Locks every route on this blueprint behind a login, for either role
+
     Chat is chat-role territory (as is Quick Add, see quick_add_bp),
     so unlike tagging_bp this checks is_logged_in() rather than admin,
     and lets both roles through.
+
     Args:
         None
+
     Returns:
         Response: A redirect or 401 when logged out, otherwise None
     """
@@ -84,12 +87,15 @@ def _require_login():
 def index():
     """
     Renders a fresh conversation
+
     Nothing is written for a visit that never asks anything. The
     session row is created by the first question (see api_chat), so
     opening this screen and walking away leaves no empty thread in the
     history.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML
     """
@@ -100,10 +106,13 @@ def index():
 def thread(token):
     """
     Reopens a saved conversation, ready to carry on
+
     Addressed by its random token rather than its row number, see
     chat_sessions.new_token for why.
+
     Args:
         token (str): The conversation's URL-facing id
+
     Returns:
         str: Rendered HTML, or a redirect to a fresh chat when the thread is gone
     """
@@ -122,10 +131,13 @@ def thread(token):
 def thread_by_id(session_id):
     """
     Sends a conversation's old numeric URL to its token one
+
     Threads were addressed by row number until 2026-09-04. Nothing links
     here any more, but a browser history entry or an open tab might.
+
     Args:
         session_id (int): The row number from the old URL
+
     Returns:
         Response: A redirect to the thread, or to a fresh chat
     """
@@ -140,8 +152,10 @@ def thread_by_id(session_id):
 def rename(token):
     """
     Renames a conversation
+
     Args:
         token (str): The conversation's URL-facing id
+
     Returns:
         Response: A redirect back to the thread
     """
@@ -158,8 +172,10 @@ def rename(token):
 def history():
     """
     Lists every saved conversation, newest first
+
     Args:
         None
+
     Returns:
         str: Rendered HTML
     """
@@ -176,8 +192,10 @@ def history():
 def ask():
     """
     Sends the screen's old URL to its new one
+
     Args:
         None
+
     Returns:
         Response: A permanent redirect to the Chat screen
     """
@@ -187,9 +205,11 @@ def ask():
 def _render_chat(session, messages):
     """
     Renders the Chat screen for either a fresh or a resumed thread
+
     Args:
         session (dict): The conversation being resumed, or None
         messages (list): Its turns, ready to draw, or an empty list
+
     Returns:
         str: Rendered HTML
     """
@@ -216,12 +236,15 @@ def _render_chat(session, messages):
 def _is_search_path(path):
     """
     Says whether a path is one of the map or card-listing routes
+
     A third local copy of the same check main/routes.py and tagging.py
     each keep, for the reason their own copies give. The blueprints
     otherwise have no cause to know about each other, and a shared
     helper would be the only thing tying them together.
+
     Args:
         path (str): The path portion of a URL
+
     Returns:
         bool: Whether the path is a map or card-listing route
     """
@@ -233,6 +256,7 @@ def _is_search_path(path):
 def _map_back_link():
     """
     Works out where the small "back" link under the Chat heading points
+
     Returns you to the map you came from, filters and all, the same way
     the listing page's back link returns you to the search you came from.
     That is the common case, since Chat is usually opened from the floating
@@ -241,8 +265,10 @@ def _map_back_link():
     The label is "map" either way, since the map is the home screen, so
     it stays true whether the referrer carried filters or there was no
     referrer at all.
+
     Args:
         None
+
     Returns:
         dict: Holds "url" (str) and "label" (str) for the template
     """
@@ -257,11 +283,14 @@ def _map_back_link():
 def _has_any_session(conn):
     """
     Says whether any conversation has ever been saved
+
     Drives whether the History control is worth showing at all. An
     empty history behind a button is a dead end, so the button waits
     until there is something behind it.
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         bool: True when at least one conversation exists
     """
@@ -272,13 +301,16 @@ def _has_any_session(conn):
 def usage():
     """
     Shows what the chatbot has cost, day by day, against the configured monthly budget
+
     Reads the shared chat usage ledger (services/chat_db.py), not the
     main app database. Staging and production each keep their own
     places.db, but this table can be pointed at the same file on both
     (CHAT_DB_PATH), so this page is one combined total rather than each
     environment only ever seeing its own half.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML
     """
@@ -345,13 +377,16 @@ def usage():
 def api_chat():
     """
     Runs one chatbot turn and streams the answer back as SSE
+
     The conversation is read from and written to the database rather than
     carried by the client. That is what makes a thread resumable, and it
     also means the window the model is billed for is decided here (see
     chat_sessions.history_for_model) instead of by whatever the browser
     happened to post.
+
     Args:
         None
+
     Returns:
         Response: A text/event-stream response, or a plain JSON error when the turn is blocked before it starts
     """
@@ -419,10 +454,12 @@ def api_chat():
     def save_answer(summary, results, tools_used):
         """
         Writes the finished answer into the thread
+
         Args:
             summary (str): The answer text
             results (list): The result cards it produced
             tools_used (list): Which search tools ran
+
         Returns:
             None
         """
@@ -439,13 +476,16 @@ def api_chat():
     def stream():
         """
         Announces the thread, then streams the turn itself
+
         The session event goes first so the browser can put the
         conversation's id and title in the address bar immediately. A
         turn that dies halfway is then still a thread you can reopen,
         rather than one whose id only ever arrived with a successful
         answer.
+
         Args:
             None
+
         Returns:
             Generator: Yields SSE-formatted event lines as strings
         """
@@ -482,10 +522,12 @@ def api_chat():
 def _write_note(conn, place_id, note):
     """
     Puts a note on a place, appending to one already there
+
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         note (str): The note just written
+
     Returns:
         list: One entry describing the merge when two notes were actually joined, so the caller can offer it back for editing, and an empty list otherwise, since a blank note, a first note, and a repeat all need nothing from anyone
     """
@@ -507,11 +549,14 @@ def _write_note(conn, place_id, note):
 def api_note():
     """
     Saves a note edited in the merge modal
+
     The modal opens holding two notes joined end to end, which is a
     rescue rather than a finished note. This is where the version a
     person has actually read comes back.
+
     Args:
         None
+
     Returns:
         Response: JSON {"ok": true} once written
     """
@@ -532,6 +577,7 @@ def api_note():
 def api_add():
     """
     Adds selected chat results to a list, either an existing one already saved or a brand new one named on the spot
+
     A "saved" item just links an existing place to the list. A "new" item
     re-fetches full details by its Google place id (rather than trusting
     the chat-time snapshot, which may be a few minutes stale) and writes
@@ -550,8 +596,10 @@ def api_add():
     "saved"). Those are real answers, not a keyword guess, so they
     skip the usual "click to confirm" step. A keyword-guessed tag is the
     only kind still left for the tagging screen to offer as a suggestion.
+
     Args:
         None
+
     Returns:
         Response: JSON {"added": [place ids], "errors": [...]}
     """

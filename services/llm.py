@@ -33,8 +33,10 @@ _client = None
 def get_client():
     """
     Returns the shared Anthropic client, creating it on first use
+
     Args:
         None
+
     Returns:
         anthropic.Anthropic: A client with the SDK's default retry policy
     """
@@ -47,12 +49,14 @@ def get_client():
 def usage_cost_cents(model, usage):
     """
     Computes what one API response cost, in cents
+
     Args:
         model (str): The model id the request was billed against
         usage (anthropic.types.Usage): The response's usage object --
             input_tokens and output_tokens are always present;
             cache_read_input_tokens and cache_creation_input_tokens may be
             absent on a response that used no caching
+
     Returns:
         float: Cost in cents, or 0.0 when the model has no pricing entry
     """

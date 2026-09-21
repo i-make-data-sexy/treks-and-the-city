@@ -45,8 +45,10 @@ class CrossKeyDeletionTest(TombstoneTestBase):
     def test_pid_keyed_deletion_removes_a_cid_only_copy(self) -> None:
         """
         Removes a copy holding only the cid when the deletion was keyed by place id
+
         Args:
             None
+
         Returns:
             None
         """
@@ -70,8 +72,10 @@ class CrossKeyDeletionTest(TombstoneTestBase):
     def test_cid_keyed_deletion_removes_a_pid_only_copy(self) -> None:
         """
         Removes a copy holding only the place id when the deletion was keyed by cid
+
         Args:
             None
+
         Returns:
             None
         """
@@ -94,8 +98,10 @@ class CrossKeyDeletionTest(TombstoneTestBase):
     def test_a_deletion_reaches_a_copy_with_no_stored_ids_at_all(self) -> None:
         """
         Carries a deletion to a copy whose identity lives only in its Maps link
+
         Args:
             None
+
         Returns:
             None
         """
@@ -123,8 +129,10 @@ class CrossKeyDeletionTest(TombstoneTestBase):
     def test_deleting_an_id_less_place_still_travels_via_its_link(self) -> None:
         """
         Carries the deletion of an id-less place using the identity in its own Maps link
+
         Args:
             None
+
         Returns:
             None
         """
@@ -157,12 +165,14 @@ class CustomPinDeletionTest(TombstoneTestBase):
     def _seed_pin(self, app, name, lat, lng, created_at=None):
         """
         Inserts one accepted hand-placed pin into the given app's database
+
         Args:
             app (Flask): The app whose database receives the pin
             name (str): Pin name
             lat (float): Latitude
             lng (float): Longitude
             created_at (str): Creation timestamp, or None for now
+
         Returns:
             int: The new place id
         """
@@ -182,8 +192,10 @@ class CustomPinDeletionTest(TombstoneTestBase):
     def test_a_deleted_custom_pin_stays_deleted_everywhere(self) -> None:
         """
         Keeps a deleted hand-placed pin deleted in both libraries in either sync direction
+
         Args:
             None
+
         Returns:
             None
         """
@@ -218,8 +230,10 @@ class CustomPinDeletionTest(TombstoneTestBase):
     def test_a_same_named_pin_far_away_is_never_touched(self) -> None:
         """
         Leaves a same-named pin far from the deleted one untouched
+
         Args:
             None
+
         Returns:
             None
         """
@@ -240,8 +254,10 @@ class CustomPinDeletionTest(TombstoneTestBase):
     def test_a_custom_pin_re_added_after_deletion_wins(self) -> None:
         """
         Lets a pin re-created after its deletion win over the older tombstone
+
         Args:
             None
+
         Returns:
             None
         """
@@ -273,6 +289,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
                         primary_cid=None):
         """
         Adds a duplicate and its primary place and flags the first as a duplicate of the second
+
         Args:
             app (Flask): The app whose database receives the rows
             dup_name (str): Name of the duplicate
@@ -280,6 +297,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
             primary_name (str): Name of the primary place
             primary_pid (str): Place id of the primary place
             primary_cid (str): Cid of the primary place, or None
+
         Returns:
             tuple: (duplicate id, primary id)
         """
@@ -297,8 +315,10 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
     def test_a_consolidated_duplicate_stays_gone_everywhere(self) -> None:
         """
         Keeps a consolidated duplicate gone from both libraries
+
         Args:
             None
+
         Returns:
             None
         """
@@ -322,8 +342,10 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
     def test_a_duplicate_sharing_the_survivors_identity_is_not_tombstoned(self) -> None:
         """
         Skips the tombstone when the duplicate shares the survivor's identity
+
         Args:
             None
+
         Returns:
             None
         """
@@ -347,8 +369,10 @@ class TakeoutReimportTest(TombstoneTestBase):
     def _csv_with(self, *rows):
         """
         Writes a temporary Takeout style CSV holding the given rows
+
         Args:
             *rows (tuple): (title, url) pairs to write
+
         Returns:
             Path: Location of the temporary CSV file
         """
@@ -362,8 +386,10 @@ class TakeoutReimportTest(TombstoneTestBase):
     def test_a_reimported_takeout_file_does_not_resurrect_a_deletion(self) -> None:
         """
         Keeps a deleted place deleted when a Takeout file that lists it is imported again
+
         Args:
             None
+
         Returns:
             None
         """
@@ -397,8 +423,10 @@ class CorrectedIdentityTravelsTest(TombstoneTestBase):
     def test_a_repointed_listing_syncs_under_its_corrected_id(self) -> None:
         """
         Syncs a re-pointed listing under its corrected id rather than the stale one in its link
+
         Args:
             None
+
         Returns:
             None
         """
@@ -431,8 +459,10 @@ class HealTest(TombstoneTestBase):
     def test_heal_fills_the_missing_cid_on_an_old_tombstone(self) -> None:
         """
         Fills the missing cid on an old tombstone and does nothing on a second run
+
         Args:
             None
+
         Returns:
             None
         """
@@ -458,8 +488,10 @@ class HealTest(TombstoneTestBase):
     def test_heal_merges_two_half_keyed_stones_for_one_deletion(self) -> None:
         """
         Merges two half-keyed tombstones for one deletion into a single row
+
         Args:
             None
+
         Returns:
             None
         """

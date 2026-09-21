@@ -64,8 +64,10 @@ class AuthGateTest(unittest.TestCase):
         # and default seeding against it on boot, same as a real clone
         """
         Creates a fresh temporary database, boots the app against it, and seeds a test list
+
         Args:
             None
+
         Returns:
             None
         """
@@ -91,8 +93,10 @@ class AuthGateTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -105,9 +109,11 @@ class AuthGateTest(unittest.TestCase):
         # below, mocked at the point Google's token exchange would run
         """
         Puts a signed-in session directly on the test client without running the OAuth handshake
+
         Args:
             role (str): Session role to set, either admin or chat
             email (str): Email to store, defaulting to a role-appropriate address
+
         Returns:
             None
         """
@@ -124,8 +130,10 @@ class AuthGateTest(unittest.TestCase):
     def test_manage_page_redirects_to_login_when_logged_out(self):
         """
         Checks that a logged-out visitor to a Manage page is redirected to login with the next parameter
+
         Args:
             None
+
         Returns:
             None
         """
@@ -137,8 +145,10 @@ class AuthGateTest(unittest.TestCase):
     def test_manage_page_loads_for_admin(self):
         """
         Checks that an admin session can load a Manage page
+
         Args:
             None
+
         Returns:
             None
         """
@@ -152,8 +162,10 @@ class AuthGateTest(unittest.TestCase):
         # account would only fail again
         """
         Checks that a chat-only session on a Manage page is sent to Chat rather than login
+
         Args:
             None
+
         Returns:
             None
         """
@@ -167,8 +179,10 @@ class AuthGateTest(unittest.TestCase):
         # see tagging_bp's before_request
         """
         Checks that a Manage JSON endpoint answers 401 with a JSON error when logged out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -181,8 +195,10 @@ class AuthGateTest(unittest.TestCase):
         # out caller gets, since the two situations are different
         """
         Checks that a Manage JSON endpoint answers 403 with a JSON error for a chat-only session
+
         Args:
             None
+
         Returns:
             None
         """
@@ -196,8 +212,10 @@ class AuthGateTest(unittest.TestCase):
         # its own @admin_required rather than the blueprint gate
         """
         Checks that the import screen redirects logged-out and chat sessions and loads for admin
+
         Args:
             None
+
         Returns:
             None
         """
@@ -219,8 +237,10 @@ class AuthGateTest(unittest.TestCase):
         # so they're the deliberate exception to the blueprint-wide gate
         """
         Checks that the map and list redirect endpoints stay reachable without login
+
         Args:
             None
+
         Returns:
             None
         """
@@ -235,8 +255,10 @@ class AuthGateTest(unittest.TestCase):
         # neither redirects away
         """
         Checks that the chat page loads for both the admin and chat roles
+
         Args:
             None
+
         Returns:
             None
         """
@@ -252,8 +274,10 @@ class AuthGateTest(unittest.TestCase):
         # rest of Manage.
         """
         Checks that the Quick Add screen loads for both the admin and chat roles
+
         Args:
             None
+
         Returns:
             None
         """
@@ -268,8 +292,10 @@ class AuthGateTest(unittest.TestCase):
         # Not just the screen -- the actual paste-a-link write path
         """
         Checks that a chat-role session can paste a Maps link into Quick Add and see the saved note
+
         Args:
             None
+
         Returns:
             None
         """
@@ -290,8 +316,10 @@ class AuthGateTest(unittest.TestCase):
     def test_home_page_hides_nav_when_logged_out(self):
         """
         Checks that the home page shows no Manage or Chat nav when logged out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -302,8 +330,10 @@ class AuthGateTest(unittest.TestCase):
     def test_home_page_shows_manage_nav_for_admin(self):
         """
         Checks that the home page shows the Manage nav and a log out link for admin
+
         Args:
             None
+
         Returns:
             None
         """
@@ -319,8 +349,10 @@ class AuthGateTest(unittest.TestCase):
         # badge (that count is Annie's queue to work, not hers)
         """
         Checks that a chat-only session sees a Manage menu limited to Add a listing and Log out, with no badge
+
         Args:
             None
+
         Returns:
             None
         """
@@ -343,8 +375,10 @@ class AuthGateTest(unittest.TestCase):
         # entry point, not a duplicate top-level pill alongside it
         """
         Checks that the admin nav offers Add a listing exactly once
+
         Args:
             None
+
         Returns:
             None
         """
@@ -359,8 +393,10 @@ class AuthGateTest(unittest.TestCase):
     def test_allowlisted_admin_email_resolves_to_admin(self):
         """
         Checks that an allowlisted admin email resolves to the admin role regardless of case
+
         Args:
             None
+
         Returns:
             None
         """
@@ -375,8 +411,10 @@ class AuthGateTest(unittest.TestCase):
     def test_allowlisted_chat_email_resolves_to_chat(self):
         """
         Checks that an allowlisted chat email resolves to the chat role
+
         Args:
             None
+
         Returns:
             None
         """
@@ -388,8 +426,10 @@ class AuthGateTest(unittest.TestCase):
     def test_unlisted_email_resolves_to_no_role(self):
         """
         Checks that an unlisted, empty, or missing email resolves to no role
+
         Args:
             None
+
         Returns:
             None
         """
@@ -407,8 +447,10 @@ class AuthGateTest(unittest.TestCase):
     def test_login_screen_shows_the_google_button_when_configured(self):
         """
         Checks that the login screen shows the Google sign-in button when credentials are configured
+
         Args:
             None
+
         Returns:
             None
         """
@@ -423,8 +465,10 @@ class AuthGateTest(unittest.TestCase):
         # next= handling
         """
         Checks that starting Google login stores the next path in the session and redirects to Google
+
         Args:
             None
+
         Returns:
             None
         """
@@ -442,8 +486,10 @@ class AuthGateTest(unittest.TestCase):
     def test_google_login_drops_an_unsafe_next(self):
         """
         Checks that an off-site next URL is discarded when starting Google login
+
         Args:
             None
+
         Returns:
             None
         """
@@ -459,8 +505,10 @@ class AuthGateTest(unittest.TestCase):
     def test_callback_starts_an_admin_session_for_an_allowed_email(self):
         """
         Checks that the OAuth callback starts an admin session, redirects to the stored next path, and clears it
+
         Args:
             None
+
         Returns:
             None
         """
@@ -487,8 +535,10 @@ class AuthGateTest(unittest.TestCase):
     def test_callback_starts_a_chat_session_for_the_chat_email(self):
         """
         Checks that the OAuth callback starts a chat session for the chat email
+
         Args:
             None
+
         Returns:
             None
         """
@@ -506,8 +556,10 @@ class AuthGateTest(unittest.TestCase):
     def test_callback_denies_an_unlisted_google_account(self):
         """
         Checks that the OAuth callback denies an unlisted account and shows the denial on the login screen
+
         Args:
             None
+
         Returns:
             None
         """
@@ -535,8 +587,10 @@ class AuthGateTest(unittest.TestCase):
         # trust that blindly
         """
         Checks that the OAuth callback denies an allowlisted email that Google has not verified
+
         Args:
             None
+
         Returns:
             None
         """
@@ -555,8 +609,10 @@ class AuthGateTest(unittest.TestCase):
     def test_already_logged_in_visit_to_login_skips_straight_past_it(self):
         """
         Checks that visiting login while signed in redirects straight to the next path
+
         Args:
             None
+
         Returns:
             None
         """
@@ -572,8 +628,10 @@ class AuthGateTest(unittest.TestCase):
     def test_logout_ends_the_session(self):
         """
         Checks that posting to logout ends the session and locks Manage again
+
         Args:
             None
+
         Returns:
             None
         """
@@ -589,8 +647,10 @@ class AuthGateTest(unittest.TestCase):
         # or a browser prefetch could otherwise trigger it
         """
         Checks that a GET to logout is rejected with 405
+
         Args:
             None
+
         Returns:
             None
         """
@@ -609,8 +669,10 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
     def setUp(self):
         """
         Creates a temporary database and boots the app with blank Google credentials
+
         Args:
             None
+
         Returns:
             None
         """
@@ -635,8 +697,10 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -646,8 +710,10 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
     def test_login_screen_still_renders(self):
         """
         Checks that the login screen still loads when Google is not configured
+
         Args:
             None
+
         Returns:
             None
         """
@@ -657,8 +723,10 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
     def test_google_login_redirects_back_to_login(self):
         """
         Checks that starting Google login without credentials redirects back to the login screen
+
         Args:
             None
+
         Returns:
             None
         """
@@ -671,8 +739,10 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
         # config on a cold visit as it would on a bounce-back
         """
         Checks that the login screen shows the not-set-up message and no Google button when unconfigured
+
         Args:
             None
+
         Returns:
             None
         """

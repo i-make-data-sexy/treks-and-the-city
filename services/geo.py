@@ -64,8 +64,10 @@ DEFAULT_LOCATION = "nyc"
 def normalize(value):
     """
     Coerces whatever arrived into one of the real location values
+
     Args:
         value (str): A location value from a request or a database row
+
     Returns:
         str: A key of LOCATIONS, defaulting to DEFAULT_LOCATION
     """
@@ -75,8 +77,10 @@ def normalize(value):
 def label_for(value):
     """
     Returns the menu label for a location value
+
     Args:
         value (str): A location value
+
     Returns:
         str: Its label
     """
@@ -86,8 +90,10 @@ def label_for(value):
 def phrase_for(value):
     """
     Returns how to say a location value inside a sentence
+
     Args:
         value (str): A location value
+
     Returns:
         str: A phrase such as "Manhattan" or "outside New York State"
     """
@@ -97,8 +103,10 @@ def phrase_for(value):
 def box_for(value):
     """
     Returns the box a location confines a search to
+
     Args:
         value (str): A location value
+
     Returns:
         tuple: (south, west, north, east), or None when the option
             doesn't confine anything geographically (Outside NY)
@@ -109,8 +117,10 @@ def box_for(value):
 def states_for(value):
     """
     Returns the state codes a location requires an address to carry
+
     Args:
         value (str): A location value
+
     Returns:
         tuple: State codes such as ("NY",), or None
     """
@@ -123,8 +133,10 @@ def cities_for(value):
 
     Only Manhattan uses this -- see MANHATTAN_CITIES for why a box and a
     state between them still cannot tell it from Brooklyn.
+
     Args:
         value (str): A location value
+
     Returns:
         tuple: City names such as ("New York",), or None
     """
@@ -134,8 +146,10 @@ def cities_for(value):
 def excluded_states_for(value):
     """
     Returns the state codes a location rules an address out for
+
     Args:
         value (str): A location value
+
     Returns:
         tuple: State codes such as ("NY",), or None
     """
@@ -158,8 +172,10 @@ _CITY_BEFORE_STATE = re.compile(
 def state_from_address(address):
     """
     Reads the US state code out of a written address
+
     Args:
         address (str): A formatted address, or None
+
     Returns:
         str: A two-letter state code, or None when there isn't one to
             read -- a missing address, or somewhere outside the US
@@ -174,8 +190,10 @@ def state_from_address(address):
 def city_from_address(address):
     """
     Reads the city out of a written address
+
     Args:
         address (str): A formatted address, or None
+
     Returns:
         str: The city component, or None when there isn't one to read
     """
@@ -193,9 +211,11 @@ def address_allowed(value, address):
     Anything the address does not say passes. It cannot be shown to
     break a rule, and dropping a place for a fact nobody has established
     is the wrong side to err on -- the box has already done what it can.
+
     Args:
         value (str): A location value
         address (str): The place's formatted address, or None
+
     Returns:
         bool: True when this address is allowed under that location
     """
@@ -224,10 +244,12 @@ def contains(box, lat, lng):
 
     A place with no coordinates cannot be placed, so it is not inside
     anything.
+
     Args:
         box (tuple): (south, west, north, east)
         lat (float): Latitude, or None
         lng (float): Longitude, or None
+
     Returns:
         bool: True when the point falls within the box
     """
@@ -251,8 +273,10 @@ def google_restriction(value):
     A restriction rather than a bias: "Manhattan only" is an instruction,
     not a preference, and a bias would happily hand back Hoboken when
     Manhattan ran thin.
+
     Args:
         value (str): A location value
+
     Returns:
         dict: A locationRestriction rectangle, or None when the option
             restricts nothing

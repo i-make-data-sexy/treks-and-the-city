@@ -55,8 +55,10 @@ class TestingConfig(Config):
 def fake_details(**overrides):
     """
     Builds a fetch_place_details() result shaped like the real park's answer
+
     Args:
         **overrides (dict): Fields that replace the defaults in the result
+
     Returns:
         dict: The fake details answer
     """
@@ -79,8 +81,10 @@ class ParseFtidTest(unittest.TestCase):
     def test_desktop_url_yields_the_real_place_id(self) -> None:
         """
         Parses a desktop maps URL into the real place id, cid, and name
+
         Args:
             None
+
         Returns:
             None
         """
@@ -92,8 +96,10 @@ class ParseFtidTest(unittest.TestCase):
     def test_explicit_query_place_id_still_wins(self) -> None:
         """
         Prefers an explicit query_place_id in the URL over other identity hints
+
         Args:
             None
+
         Returns:
             None
         """
@@ -105,8 +111,10 @@ class ParseFtidTest(unittest.TestCase):
     def test_cid_round_trips_through_the_place_id(self) -> None:
         """
         Builds a place id from an ftid pair and recovers the same cid from it
+
         Args:
             None
+
         Returns:
             None
         """
@@ -119,8 +127,10 @@ class ParseFtidTest(unittest.TestCase):
     def test_malformed_pair_returns_none(self) -> None:
         """
         Returns None for an ftid pair that is malformed
+
         Args:
             None
+
         Returns:
             None
         """
@@ -130,8 +140,10 @@ class ParseFtidTest(unittest.TestCase):
     def test_url_with_no_identity_still_parses(self) -> None:
         """
         Parses a maps URL that carries no place identity and reports no place id or cid
+
         Args:
             None
+
         Returns:
             None
         """
@@ -147,8 +159,10 @@ class RefreshTestBase(unittest.TestCase):
     def setUp(self) -> None:
         """
         Creates a throwaway database file and a test client for each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -165,8 +179,10 @@ class RefreshTestBase(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Removes the throwaway database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -176,8 +192,10 @@ class RefreshTestBase(unittest.TestCase):
     def _login(self, role="admin"):
         """
         Signs the test client in by setting a role in the session
+
         Args:
             role (str): The session role to set
+
         Returns:
             None
         """
@@ -187,11 +205,14 @@ class RefreshTestBase(unittest.TestCase):
     def _seed_great_hill(self, conn, **columns):
         """
         Inserts a row in the wrong-entity state the bug produced
+
         The row carries a stale place id, a stamped details_fetched_at, and
         none of Google's facts.
+
         Args:
             conn (sqlite3.Connection): Open database connection
             **columns (dict): Column values that replace the defaults
+
         Returns:
             int: The new place row id
         """
@@ -220,8 +241,10 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
     def test_repoints_to_the_urls_entity_and_saves_fresh_details(self) -> None:
         """
         Repoints a stale row to the entity the URL names and saves fresh Google details
+
         Args:
             None
+
         Returns:
             None
         """
@@ -255,8 +278,10 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
     def test_failed_fetch_leaves_the_row_untouched(self) -> None:
         """
         Leaves the row untouched when the details fetch fails
+
         Args:
             None
+
         Returns:
             None
         """
@@ -284,8 +309,10 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
     def test_shared_entity_still_gets_details_without_stealing_the_id(self) -> None:
         """
         Saves details for a listing whose URL names an entity another row owns, without taking that Google id
+
         Args:
             None
+
         Returns:
             None
         """
@@ -324,8 +351,10 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
     def test_no_key_stops_after_the_free_pin(self) -> None:
         """
         Stops after adopting the free pin from the link when no API key is set
+
         Args:
             None
+
         Returns:
             None
         """
@@ -348,10 +377,13 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
 def bare_geocode(**overrides):
     """
     Builds a details answer with no listing substance
+
     This is the shape a neighborhood or address entity gives back, an
     address and nothing else.
+
     Args:
         **overrides (dict): Fields that replace the defaults in the result
+
     Returns:
         dict: The fake bare details answer
     """
@@ -397,9 +429,11 @@ class RichestDetailsTest(unittest.TestCase):
     def _run(self, direct, candidate):
         """
         Runs fetch_richest_details() with a stubbed direct answer and search candidate
+
         Args:
             direct (dict): What the direct details fetch returns
             candidate (dict): What the name lookup returns
+
         Returns:
             tuple: The details result and the final place id
         """
@@ -415,8 +449,10 @@ class RichestDetailsTest(unittest.TestCase):
     def test_a_bare_geocode_upgrades_to_the_real_listing_beside_it(self) -> None:
         """
         Upgrades a bare geocode to the real listing found beside it
+
         Args:
             None
+
         Returns:
             None
         """
@@ -427,8 +463,10 @@ class RichestDetailsTest(unittest.TestCase):
     def test_an_entity_with_substance_is_never_swapped(self) -> None:
         """
         Keeps an entity that already has substance and never searches for a swap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -447,8 +485,10 @@ class RichestDetailsTest(unittest.TestCase):
     def test_a_far_away_candidate_cannot_hijack_the_listing(self) -> None:
         """
         Keeps the shell when a same-named candidate sits miles away
+
         Args:
             None
+
         Returns:
             None
         """
@@ -460,8 +500,10 @@ class RichestDetailsTest(unittest.TestCase):
     def test_a_name_mismatch_cannot_hijack_the_listing(self) -> None:
         """
         Keeps the shell when the candidate has a different name
+
         Args:
             None
+
         Returns:
             None
         """
@@ -473,8 +515,10 @@ class RichestDetailsTest(unittest.TestCase):
     def test_a_bare_candidate_is_no_upgrade(self) -> None:
         """
         Keeps the shell when the candidate is just as bare
+
         Args:
             None
+
         Returns:
             None
         """
@@ -488,8 +532,10 @@ class RichestDetailsTest(unittest.TestCase):
     def test_the_nearby_search_rescues_a_collapsed_name_search(self) -> None:
         """
         Upgrades through the nearby search when the text search collapses back to the neighborhood
+
         Args:
             None
+
         Returns:
             None
         """
@@ -520,8 +566,10 @@ class RichestDetailsTest(unittest.TestCase):
     def test_no_anchor_coordinates_means_no_swap(self) -> None:
         """
         Skips the swap search when there are no anchor coordinates
+
         Args:
             None
+
         Returns:
             None
         """
@@ -554,8 +602,10 @@ class QuickAddRefreshTest(RefreshTestBase):
     def test_re_adding_an_existing_listing_refreshes_it(self) -> None:
         """
         Refreshes an existing listing with the real park's facts when it is quick added again
+
         Args:
             None
+
         Returns:
             None
         """
@@ -610,8 +660,10 @@ class EditMapLinkRouteTest(RefreshTestBase):
     def test_saving_a_link_refetches_google_details(self) -> None:
         """
         Refetches Google details when a map link is saved
+
         Args:
             None
+
         Returns:
             None
         """
@@ -642,8 +694,10 @@ class EditMapLinkRouteTest(RefreshTestBase):
     def test_clearing_the_link_makes_no_fetch(self) -> None:
         """
         Makes no Google fetch when the map link is cleared
+
         Args:
             None
+
         Returns:
             None
         """

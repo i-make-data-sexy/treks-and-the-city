@@ -40,6 +40,7 @@ class TestingConfig(Config):
 def _seed_place(conn, name, lat, lng, excluded, list_id):
     """
     Inserts one trusted, listed place for the test to look for
+
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): Place name
@@ -49,6 +50,7 @@ def _seed_place(conn, name, lat, lng, excluded, list_id):
         list_id (int): The list row to attach it to, so it clears the
             "on at least one non-archived list" clause every place
             needs to be considered for the map at all
+
     Returns:
         int: The new place's id
     """
@@ -80,8 +82,10 @@ class RenderMapMarkersTest(unittest.TestCase):
     def setUp(self) -> None:
         """
         Builds a temporary app and database seeded with one kept and one removed place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -116,8 +120,10 @@ class RenderMapMarkersTest(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Removes the temporary database file
+
         Args:
             None
+
         Returns:
             None
         """
@@ -129,8 +135,10 @@ class RenderMapMarkersTest(unittest.TestCase):
         # behavior, so the response reflects only what was seeded above
         """
         Fetches the home page with every filter off and returns its HTML
+
         Args:
             None
+
         Returns:
             str: The rendered page HTML
         """
@@ -141,8 +149,10 @@ class RenderMapMarkersTest(unittest.TestCase):
     def test_removed_place_has_no_marker_by_default(self) -> None:
         """
         Leaves a removed place off the map by default
+
         Args:
             None
+
         Returns:
             None
         """
@@ -153,8 +163,10 @@ class RenderMapMarkersTest(unittest.TestCase):
     def test_removed_place_gets_a_marker_when_reviewing_removed(self) -> None:
         """
         Shows a removed place on the map when reviewing removed places
+
         Args:
             None
+
         Returns:
             None
         """

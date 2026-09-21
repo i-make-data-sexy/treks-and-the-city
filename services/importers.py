@@ -57,8 +57,10 @@ MEDIA_DOMAINS = {
 def classify_media_url(url):
     """
     Works out whether a URL is a social video and which platform it is on
+
     Args:
         url (str): Any URL found inside a place note
+
     Returns:
         str: A platform slug, or "other" when the domain is unrecognized
     """
@@ -78,8 +80,10 @@ def extract_media_from_note(note):
 
     This is what makes the "saved from a reel" filter work, since Google
     keeps those links in the free text note and nowhere else.
+
     Args:
         note (str): The note text saved alongside a place
+
     Returns:
         tuple: (media_url, media_kind), both None when the note has no link
     """
@@ -102,8 +106,10 @@ def all_media_from_note(note):
     actually found it from, and each deserves its own source badge. Only
     media_url/media_kind (the first link) is stored on the place row, so
     this re-scans the note live rather than reading a second column.
+
     Args:
         note (str): The note text saved alongside a place
+
     Returns:
         list: Dicts with kind and url, one per distinct platform, in the
             order they first appear. Two links to the same platform (two
@@ -140,8 +146,10 @@ def place_id_from_ftid(pair):
     leading "ChIJ"). Verified by round-tripping known ids in both
     directions, and this is what lets a pasted desktop link name its
     exact Google entity instead of leaving the app to guess by name.
+
     Args:
         pair (str): The hex pair, e.g. "0x89c259b206a020f3:0x1bc010494a484f2f"
+
     Returns:
         str: The Google place id, or None when the pair does not parse
     """
@@ -170,8 +178,10 @@ def cid_from_place_id(google_place_id):
     "Ej" and is base64 of the address text itself), and reading the
     last eight bytes of one of those produced a garbage cid that then
     got stored, matched, and tombstoned as if it meant something.
+
     Args:
         google_place_id (str): A Google place id
+
     Returns:
         str: The cid, or None when the id is not the decodable shape
     """
@@ -200,9 +210,11 @@ def last_in_data_blob(pattern, url):
     under the cid of "South Hill", a hill inside it, and a Fairfield
     hotel under the cid of "325 W 33rd St", the address it stands on.
     Both were confirmed against Google's own Place Details.
+
     Args:
         pattern (re.Pattern): A compiled data-blob pattern, e.g. HEX_FTID_RE
         url (str): The Google Maps URL
+
     Returns:
         re.Match: The last match, or None when the pattern never matches
     """
@@ -220,8 +232,10 @@ def parse_maps_url(url):
     Takeout gives several URL shapes depending on how old the save is,
     so this pulls out any place id, legacy cid, and coordinates it finds
     rather than assuming a single format.
+
     Args:
         url (str): A Google Maps URL from a Takeout export
+
     Returns:
         dict: Keys place_id, cid, lat, lng, name, any of which may be None
     """
@@ -321,9 +335,11 @@ def google_maps_search_url(name, place_id):
     Shared by app.py's maps_link() (an already-saved place) and the
     chatbot's "send to Quick Add" action (a place found but not saved
     yet), so both point at the exact same link format.
+
     Args:
         name (str): The place's name, for the URL's query text
         place_id (str): The Google place id
+
     Returns:
         str: A Google Maps URL
     """
@@ -342,8 +358,10 @@ def read_takeout_csv(path):
     Google exports one CSV per saved list with Title, Note, and URL
     columns. Header casing has changed across Takeout versions, so
     matching is case insensitive and tolerant of extra columns.
+
     Args:
         path (Path): Path to the CSV file
+
     Returns:
         list: Normalized place dicts
     """
@@ -402,8 +420,10 @@ def read_takeout_csv(path):
 def read_takeout_geojson(path):
     """
     Reads a Takeout saved list in the newer GeoJSON format
+
     Args:
         path (Path): Path to the .json file
+
     Returns:
         list: Normalized place dicts
     """
@@ -442,8 +462,10 @@ def read_kml(path):
 
     My Maps exports carry real coordinates, which saves a geocoding pass
     that the saved list exports usually need.
+
     Args:
         path (Path): Path to the .kml or .kmz file
+
     Returns:
         list: Normalized place dicts
     """
@@ -503,6 +525,7 @@ def read_kml(path):
 def build_record(name, note="", maps_url="", address="", lat=None, lng=None, saved_at=None):
     """
     Builds one normalized place record from whatever a reader could find
+
     Args:
         name (str): Place name
         note (str): Your own note, which may contain a video link
@@ -511,6 +534,7 @@ def build_record(name, note="", maps_url="", address="", lat=None, lng=None, sav
         lat (float): Latitude, when known
         lng (float): Longitude, when known
         saved_at (str): Date you saved it, when the export provided one
+
     Returns:
         dict: A record ready to hand to the database writer
     """
@@ -544,8 +568,10 @@ def list_description_from_preamble(path):
     This is the description you wrote on the list in Google Maps, not its
     name. "NYC Treats" carries the blurb "Treat yoseff", so treating it as
     the name would lose the NYC in the filename that the list picker reads.
+
     Args:
         path (Path): Path to the CSV file
+
     Returns:
         str: The description, or None when the file has no preamble
     """
@@ -567,8 +593,10 @@ def list_description_from_preamble(path):
 def list_name_from_filename(path):
     """
     Derives a readable list name from an export filename
+
     Args:
         path (Path): Path to the export file
+
     Returns:
         str: A cleaned up list name
     """
@@ -582,12 +610,14 @@ def list_name_from_filename(path):
 def upsert_list(conn, name, kind, source_file, description=None):
     """
     Finds or creates the list row for an import
+
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): List name
         kind (str): Either saved_list or my_map
         source_file (str): Filename the list came from
         description (str): The list's own blurb, when the export carried one
+
     Returns:
         int: The list row id
     """
@@ -632,9 +662,11 @@ def find_existing_place(conn, record):
     cannot be trusted otherwise: six Barnes & Noble branches share a name
     and are six different places, so falling through to a name match would
     silently merge them and lose five.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         record (dict): A normalized place record
+
     Returns:
         int: The existing place id, or None when it is new
     """
@@ -670,10 +702,12 @@ def find_existing_place(conn, record):
 def write_records(conn, records, list_id):
     """
     Writes normalized records to the database and links them to a list
+
     Args:
         conn (sqlite3.Connection): Open database connection
         records (list): Normalized place dicts
         list_id (int): The list these places belong to
+
     Returns:
         dict: Counts of created, updated, and linked rows
     """
@@ -757,9 +791,11 @@ def write_records(conn, records, list_id):
 def import_file(conn, path):
     """
     Imports a single export file of any supported format
+
     Args:
         conn (sqlite3.Connection): Open database connection
         path (Path): Path to the export file
+
     Returns:
         dict: Import stats plus the list name and detected format
     """
@@ -821,8 +857,10 @@ def looks_skippable(path):
     applied a custom label to in Google Maps), in the same GeoJSON shape
     read_takeout_geojson already handles, so skipping it silently dropped
     every custom-labeled place on import.
+
     Args:
         path (Path): Path to a candidate file
+
     Returns:
         bool: True when the file should be passed over quietly
     """
@@ -840,10 +878,12 @@ def import_directory(conn, directory, dry_run=False):
 
     Searching is recursive, so you can point this straight at an unzipped
     Takeout folder rather than pulling the CSVs out by hand.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         directory (Path): Directory holding the export files
         dry_run (bool): Report what would be imported without writing
+
     Returns:
         list: One stats dict per file processed
     """
@@ -871,8 +911,10 @@ def import_directory(conn, directory, dry_run=False):
 def preview_file(path):
     """
     Reads an export and reports what it holds without writing anything
+
     Args:
         path (Path): Path to the export file
+
     Returns:
         dict: Summary of what an import would create
     """

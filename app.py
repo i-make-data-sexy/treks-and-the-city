@@ -96,6 +96,7 @@ def create_app(config_class=None):
 def register_number_filters(app):
     """
     Registers the template filter that adds thousands separators to a
+
     whole-number count.
 
     Args:
@@ -109,6 +110,7 @@ def register_number_filters(app):
     def commas(value):
         """
         Formats a count with a comma every three digits -- 49290 ->
+
         "49,290". Below 1,000 this is a no-op ("142" stays "142"), so
         it's safe to reach for on every count in the app rather than
         only the ones a page happens to expect will cross the line.
@@ -170,6 +172,7 @@ def register_number_filters(app):
 def register_google_details_filter(app):
     """
     Gives templates a filter that turns a place row's Google columns into
+
     the display-ready blocks the shared _google_details.html partial
     renders.
 
@@ -187,6 +190,7 @@ def register_google_details_filter(app):
 def register_seo_helpers(app):
     """
     Gives templates the pieces a page needs to describe itself to a
+
     search engine or a link-sharing preview: a canonical URL builder and
     a default social-share image.
 
@@ -321,6 +325,7 @@ def register_seo_helpers(app):
 def register_error_pages(app):
     """
     Serves a real, branded 404 for anything unmatched -- including a
+
     listing whose slug no longer resolves.
 
     place_detail() used to redirect a stale or removed slug straight to
@@ -388,6 +393,7 @@ def register_text_filters(app):
     def linkify(value):
         """
         Escapes text and turns any URL or @handle in it into a clickable
+
         link -- a URL to itself, an @handle to its Instagram profile.
 
         Splitting on the matches and escaping each part separately avoids
@@ -772,6 +778,7 @@ def register_login_helper(app):
 def register_daily_review(app):
     """
     Makes today's "has the daily review modal already shown" flag
+
     available to every template.
 
     Cheap by design (see daily_review.should_show_today()'s own

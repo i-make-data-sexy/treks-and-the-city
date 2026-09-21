@@ -28,8 +28,10 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def setUp(self) -> None:
         """
         Creates a temp database and app with one place for each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -52,8 +54,10 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Removes the temp database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -63,8 +67,10 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def _applied_slugs(self, conn):
         """
         Lists the tag slugs applied to the test place
+
         Args:
             conn (sqlite3.Connection): Open database connection
+
         Returns:
             set: The applied tag slugs
         """
@@ -78,8 +84,10 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def test_a_confirmed_true_field_becomes_a_real_tag_immediately(self) -> None:
         """
         Applies a real tag right away when Google confirms a field as true
+
         Args:
             None
+
         Returns:
             None
         """
@@ -94,13 +102,16 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def test_the_applied_tag_is_sourced_google_not_manual(self) -> None:
         """
         Records the tag's source as google and not manual
+
         This is what needs_tag_review_count() (services/tags.py) reads
         to tell "Google already answered this" apart from "a person
         confirmed a keyword tag". Get the source wrong and the place
         silently drops out of the tagging queue with no keyword pass
         ever offered for it.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -120,8 +131,10 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def test_a_confirmed_false_field_applies_no_tag(self) -> None:
         """
         Applies no tag when Google confirms a field as false
+
         Args:
             None
+
         Returns:
             None
         """
@@ -136,12 +149,15 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def test_an_unanswered_field_applies_no_tag_either(self) -> None:
         """
         Applies no tag when Google never answered a field
+
         None means Google never spoke to this one at all, neither a
         confirmed yes nor a confirmed no, so there is nothing to apply and
         nothing to suppress. The keyword guesser still gets its
         normal turn on this tag from the tagging screen.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -154,8 +170,10 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def test_re_saving_does_not_duplicate_the_tag(self) -> None:
         """
         Saves the same details twice without duplicating the tag
+
         Args:
             None
+
         Returns:
             None
         """

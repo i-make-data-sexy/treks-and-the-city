@@ -29,8 +29,10 @@ class PaginatePlacesTest(unittest.TestCase):
     def _places(self, count):
         """
         Builds a list of dummy place dicts
+
         Args:
             count (int): How many places to build
+
         Returns:
             list: Place dicts named Place 0 onward
         """
@@ -39,8 +41,10 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_defaults_to_the_first_page(self):
         """
         Checks that pagination defaults to the first page
+
         Args:
             None
+
         Returns:
             None
         """
@@ -56,8 +60,10 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_second_page_picks_up_where_the_first_left_off(self):
         """
         Checks that the second page continues where the first page ends
+
         Args:
             None
+
         Returns:
             None
         """
@@ -72,8 +78,10 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_last_page_is_a_short_page(self):
         """
         Checks that the last page holds only the leftover places
+
         Args:
             None
+
         Returns:
             None
         """
@@ -88,8 +96,10 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_total_pages_and_total_reflect_the_whole_set_not_one_page(self):
         """
         Checks that the total and total pages describe the whole set rather than one page
+
         Args:
             None
+
         Returns:
             None
         """
@@ -105,9 +115,12 @@ class PaginatePlacesTest(unittest.TestCase):
         # used to carry
         """
         Checks that a page number past the end clamps to the last page
+
         This keeps a stale page parameter from stranding the user on a blank page after a filter narrows the results
+
         Args:
             None
+
         Returns:
             None
         """
@@ -119,8 +132,10 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_a_page_below_one_clamps_to_page_one(self):
         """
         Checks that a page number below one clamps to page one
+
         Args:
             None
+
         Returns:
             None
         """
@@ -133,8 +148,10 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_a_set_no_larger_than_one_page_is_a_single_page(self):
         """
         Checks that a set no larger than one page yields a single page
+
         Args:
             None
+
         Returns:
             None
         """
@@ -151,9 +168,12 @@ class PaginatePlacesTest(unittest.TestCase):
         # function itself shouldn't need a caller to dodge zero
         """
         Checks that an empty set still yields one empty page
+
         Total pages floors at one so the function needs no caller to dodge zero
+
         Args:
             None
+
         Returns:
             None
         """
@@ -167,8 +187,10 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_exactly_one_full_page_has_no_second_page(self):
         """
         Checks that exactly one full page of places has no second page
+
         Args:
             None
+
         Returns:
             None
         """

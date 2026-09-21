@@ -65,10 +65,12 @@ def check_rate_limit(conn, limit_per_hour):
     Counts every chat_usage row in the last hour, including rows still
     mid-turn or that ended in an error -- see the module docstring above
     for why every attempt has to count, not just the billed ones.
+
     Args:
         conn (sqlite3.Connection): Open connection to the chat usage
             ledger (services/chat_db.get_chat_db())
         limit_per_hour (int): The configured hourly cap
+
     Returns:
         bool: True when under the cap
     """
@@ -82,9 +84,11 @@ def check_rate_limit(conn, limit_per_hour):
 def month_spend_cents(conn):
     """
     Totals the chatbot cost so far this calendar month
+
     Args:
         conn (sqlite3.Connection): Open connection to the chat usage
             ledger (services/chat_db.get_chat_db())
+
     Returns:
         float: Cents spent since the 1st of the current month
     """
@@ -99,10 +103,12 @@ def month_spend_cents(conn):
 def check_budget(conn, monthly_budget_cents):
     """
     Reports whether the month's spend is still under the configured budget
+
     Args:
         conn (sqlite3.Connection): Open connection to the chat usage
             ledger (services/chat_db.get_chat_db())
         monthly_budget_cents (float): The configured monthly cap
+
     Returns:
         bool: True when there's budget left
     """
@@ -117,6 +123,7 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
     -- it counts as an attempt from the moment it commits, so calling it
     unconditionally would let a blocked request still eat into the next
     caller's rate-limit window.
+
     Args:
         conn (sqlite3.Connection): Open connection to the chat usage
             ledger (services/chat_db.get_chat_db())
@@ -126,6 +133,7 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
         source_env (str): Which deployment is logging this ("staging",
             "production", or "local") -- config's APP_ENV. A label only;
             it plays no part in the caps or totals above.
+
     Returns:
         int: The new chat_usage row id, to pass to finalize_usage_row()
     """
@@ -141,6 +149,7 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
 def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
     """
     Fills in what a reserved chat_usage row actually cost
+
     Args:
         conn (sqlite3.Connection): Open connection to the chat usage
             ledger (services/chat_db.get_chat_db())
@@ -149,6 +158,7 @@ def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
             None when the turn never got a billable response
         places_lookups (int): How many Google Places calls this turn made
         error (str): What went wrong, or None for a clean turn
+
     Returns:
         float: The cost recorded, in cents
     """
@@ -224,6 +234,7 @@ DISCOVERY_NOTES = {
 def build_system_prompt(conn, scope, location=None):
     """
     Builds the instructions the model sees before the conversation
+
     Args:
         conn (sqlite3.Connection): Open database connection
         scope (str): "saved" (search_saved_places only), "new"
@@ -233,6 +244,7 @@ def build_system_prompt(conn, scope, location=None):
             before the model sees a result, so this only tells it where
             it is looking -- otherwise it writes "here are some places in
             New York" over a list of Catskills trailheads.
+
     Returns:
         str: The system prompt
     """
@@ -330,10 +342,12 @@ def stream_ready_results(snapshot, already_seen):
     the snapshot is usually still half-written (a name cut mid-word, an
     address not started), and the `done` event carries the complete set
     anyway, so the tail is left for it.
+
     Args:
         snapshot (object): The SDK's running parse of the tool input
         already_seen (int): How many results this call has already
             handed back, whether or not they were worth sending
+
     Returns:
         list: The newly closed results, oldest first, exactly as they
             appear in the snapshot -- including any the caller will
@@ -357,6 +371,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                   on_complete=None, location=None):
     """
     Runs one full chatbot turn and streams the result as SSE events
+
     Args:
         conn (sqlite3.Connection): Open connection to the main app
             database (services/db.get_db()) -- searches the saved library
@@ -401,10 +416,12 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     def finish(summary, results, tools_used):
         """
         Hands the finished answer to the caller's on_complete, if any
+
         Args:
             summary (str): The answer text
             results (list): The result cards
             tools_used (list): Which search tools ran
+
         Returns:
             None
         """

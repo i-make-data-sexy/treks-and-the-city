@@ -52,8 +52,10 @@ class ViewportEmptyTest(unittest.TestCase):
     def setUp(self) -> None:
         """
         Builds a test app on a throwaway database seeded with one accepted NYC place on a list
+
         Args:
             None
+
         Returns:
             None
         """
@@ -92,8 +94,10 @@ class ViewportEmptyTest(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Deletes the throwaway database file
+
         Args:
             None
+
         Returns:
             None
         """
@@ -103,8 +107,10 @@ class ViewportEmptyTest(unittest.TestCase):
     def test_map_stays_up_with_a_notice_when_update_finds_nothing(self) -> None:
         """
         Confirms an Update search with no matches keeps the map up and shows the Update-specific empty notice
+
         Args:
             None
+
         Returns:
             None
         """
@@ -125,8 +131,10 @@ class ViewportEmptyTest(unittest.TestCase):
     def test_a_viewport_search_with_a_match_is_unaffected(self) -> None:
         """
         Confirms an Update search that finds a place shows the map with no empty notice
+
         Args:
             None
+
         Returns:
             None
         """
@@ -146,8 +154,10 @@ class ViewportEmptyTest(unittest.TestCase):
         There is no viewport here -- an Include/Exclude combination (or a
         search) that matches nothing used to fall through to a full-page
         "Nothing matches those filters" state with no map.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -169,8 +179,10 @@ class ViewportEmptyTest(unittest.TestCase):
         A hand-edited URL could carry viewport without the view param
         Update always pairs it with. There's no exact camera to reopen on,
         but the map still comes up on DEFAULT_MAP_VIEW's standing fallback.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -199,8 +211,10 @@ class ViewportEmptyTest(unittest.TestCase):
         whole map area rendered blank -- no tiles, no pins, no notice
         modal, nothing. That is the exact "just no map" state that must
         never happen, whether or not there is technically a result.
+
         Args:
             None
+
         Returns:
             None
         """

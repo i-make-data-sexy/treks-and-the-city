@@ -65,6 +65,7 @@ LOCATION_MATCH_MAX_MILES = 0.1
 def _same_spot(stone_name, stone_lat, stone_lng, name, lat, lng):
     """
     Whether a name-and-location pair is the place a location-keyed
+
     tombstone names.
 
     Args:
@@ -386,6 +387,7 @@ def heal(conn):
 def _identity_of(place):
     """
     Every identifier an incoming place carries, parsing its own Google
+
     Maps link when the columns are blank.
 
     The link fallback is what lets a place that was saved before ids

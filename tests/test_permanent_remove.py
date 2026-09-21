@@ -47,12 +47,14 @@ class TestingConfig(Config):
 def _seed_place(conn, name, list_id, excluded=False, business_status=None):
     """
     Inserts one place attached to a list
+
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): Place name
         list_id (int): The list row to attach it to
         excluded (bool): Whether to seed it already soft-excluded, for the legacy-restore case
         business_status (str): OPERATIONAL, CLOSED_TEMPORARILY, or CLOSED_PERMANENTLY, for the closures-screen cases
+
     Returns:
         int: The new place's id
     """
@@ -82,8 +84,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def setUp(self) -> None:
         """
         Builds a fresh temp database and logged-in test client, then seeds one list for the tests to attach places to
+
         Args:
             None
+
         Returns:
             None
         """
@@ -117,8 +121,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Removes the temp database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -128,9 +134,11 @@ class PermanentRemoveTest(unittest.TestCase):
     def _seed(self, name, **kwargs):
         """
         Seeds one place on the test list using its own connection
+
         Args:
             name (str): Place name
             **kwargs (dict): Extra options passed through to _seed_place, such as excluded or business_status
+
         Returns:
             int: The new place's id
         """
@@ -142,8 +150,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def _place_row(self, place_id):
         """
         Fetches a place row straight from the test database
+
         Args:
             place_id (int): The place to look up
+
         Returns:
             sqlite3.Row: The matching row, or None when it does not exist
         """
@@ -157,8 +167,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def _place_exists(self, place_id) -> bool:
         """
         Checks whether a place row is still in the test database
+
         Args:
             place_id (int): The place to look up
+
         Returns:
             bool: True when the row exists
         """
@@ -170,8 +182,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_exclude_place_deletes_the_row(self) -> None:
         """
         Confirms removing a place through the exclude route deletes its row outright
+
         Args:
             None
+
         Returns:
             None
         """
@@ -187,8 +201,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_exclude_place_restore_only_unexcludes_a_legacy_row(self) -> None:
         """
         Confirms restoring a legacy soft-excluded place only clears its excluded flag
+
         Args:
             None
+
         Returns:
             None
         """
@@ -209,8 +225,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_closures_remove_one_deletes_the_row(self) -> None:
         """
         Confirms removing one place from the closures screen deletes its row
+
         Args:
             None
+
         Returns:
             None
         """
@@ -228,8 +246,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_closures_remove_all_deletes_every_row_in_scope(self) -> None:
         """
         Confirms the closures remove-all action deletes every place in the chosen scope and leaves the others
+
         Args:
             None
+
         Returns:
             None
         """
@@ -249,8 +269,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_exclude_place_redirects_to_the_next_param_when_given(self) -> None:
         """
         Confirms removing a place redirects to the submitted next URL and deletes the row
+
         Args:
             None
+
         Returns:
             None
         """
@@ -271,8 +293,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_bulk_exclude_endpoint_stays_reversible(self) -> None:
         """
         Confirms the bulk exclude API only flags places as excluded and keeps their rows
+
         Args:
             None
+
         Returns:
             None
         """
@@ -293,8 +317,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_deletes_every_checked_row(self) -> None:
         """
         Confirms remove-selected deletes every place that was checked
+
         Args:
             None
+
         Returns:
             None
         """
@@ -313,8 +339,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_leaves_unchecked_rows_alone(self) -> None:
         """
         Confirms remove-selected leaves places that were not checked in place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -331,8 +359,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_with_nothing_checked_is_a_noop(self) -> None:
         """
         Confirms remove-selected with no checked places redirects and deletes nothing
+
         Args:
             None
+
         Returns:
             None
         """
@@ -346,8 +376,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_ignores_garbage_ids_but_still_deletes_the_valid_ones(self) -> None:
         """
         Confirms malformed ids in a remove-selected request are skipped while valid ids are still deleted
+
         Args:
             None
+
         Returns:
             None
         """
@@ -364,8 +396,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_redirects_to_the_next_param_with_a_count(self) -> None:
         """
         Confirms remove-selected redirects to the next URL with a removed count appended
+
         Args:
             None
+
         Returns:
             None
         """
@@ -382,8 +416,10 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_requires_login(self) -> None:
         """
         Confirms an anonymous client cannot use remove-selected and the place stays in the database
+
         Args:
             None
+
         Returns:
             None
         """

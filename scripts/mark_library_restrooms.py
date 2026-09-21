@@ -54,8 +54,10 @@ CANDIDATE_SQL = """
 def find_libraries(conn):
     """
     Returns every place that counts as a library, minus the named exceptions that only share the word in their name
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Place rows as dicts (id, name, primary_type_label, restroom, restroom_source)
     """
@@ -67,9 +69,12 @@ def find_libraries(conn):
 def main() -> int:
     """
     Sets restroom to yes on every library and reports what changed
+
     Reads --dry-run from the command line to preview without writing
+
     Args:
         None
+
     Returns:
         int: Process exit code, 0 on success
     """

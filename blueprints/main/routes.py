@@ -32,8 +32,10 @@ def lowercase_slug_redirect():
     lowercase, so ?list=NYC-Sledding would silently match nothing. One
     canonical lowercase form means a hand-typed or pasted URL with the
     wrong case still lands on the right results.
+
     Args:
         None
+
     Returns:
         Response: The redirect, or None when the URL is already lowercase
     """
@@ -56,8 +58,10 @@ def lowercase_slug_redirect():
 def slug_params(key):
     """
     Reads a repeatable slug query parameter, lowercased and de-blanked
+
     Args:
         key (str): The parameter name, e.g. "list"
+
     Returns:
         list: The cleaned values, possibly empty
     """
@@ -79,8 +83,10 @@ def index():
     the cards sit beneath it. This route is the home URL and the
     implementation lives with the rest of the map screen's code in
     tagging.py -- see render_map() there. /map/ redirects here.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML for the map screen
     """
@@ -102,9 +108,11 @@ def legacy_filter_paths(list_path=None, tag_path=None):
     (/list/nyc-sledding/tag/free/). Only listing pages are permalinks
     now, so any bookmarked path-form URL lands on the equivalent
     ?list=&tag= search instead of a 404.
+
     Args:
         list_path (str): Comma-joined list slugs, or None
         tag_path (str): Comma-joined tag slugs, or None
+
     Returns:
         Response: Redirect to the query-parameter form
     """
@@ -127,8 +135,10 @@ def _is_search_path(path):
     check tagging.py makes for its own back link -- kept as a small local
     copy rather than a cross-blueprint import, since the two blueprints
     otherwise have no reason to know about each other.
+
     Args:
         path (str): The path portion of a URL
+
     Returns:
         bool: Whether the path is a search / card-listing route
     """
@@ -146,8 +156,10 @@ def _place_detail_back_link():
     reached by tapping a result. Otherwise it falls back to the home
     search screen, since a bookmarked or shared listing link has no real
     "back" of its own to offer.
+
     Args:
         None
+
     Returns:
         dict: {"url": str, "label": str} for the template
     """
@@ -168,8 +180,10 @@ def place_detail(slug):
     that always points at exactly one place, unlike a search filtered down
     to one result by a query string. Lives at /listing/ to match the
     vocabulary the app already uses: lists hold listings.
+
     Args:
         slug (str): The place's keyword slug
+
     Returns:
         str: Rendered HTML, or a real 404 when the slug is stale --
             see app.py's register_error_pages for why this is a true
@@ -199,8 +213,10 @@ def legacy_place_path(slug):
 
     These were permalinks, so anything bookmarked or shared under the
     old segment keeps working.
+
     Args:
         slug (str): The place's keyword slug
+
     Returns:
         Response: Permanent redirect to the /listing/ URL
     """
@@ -217,8 +233,10 @@ def import_screen():
     links to, so it carries its own @admin_required rather than relying
     on tagging_bp's before_request gate. Admin-only, same as everything
     else under Manage -- a chat-only session never reaches it.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML for the import screen
     """
@@ -260,8 +278,10 @@ def log_visit(place_id):
     map and search screens being public meant anyone with the URL could
     POST here directly, no login needed. Admin-only -- a chat-only
     session hitting this directly gets sent to Chat instead.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back to where the request came from
     """
@@ -293,8 +313,10 @@ def capture():
     or video can be sent here directly. On iPhone there is no share
     target API, so an iOS Shortcut posts the same fields to this route.
     Either way the link lands in an Inbox list for you to name later.
+
     Args:
         None
+
     Returns:
         str: Rendered confirmation screen
     """
@@ -349,8 +371,10 @@ def sitemap():
     does not have to live at the domain root the way robots.txt does,
     only be discoverable, which a Sitemap: line in the domain's own
     root robots.txt handles.
+
     Args:
         None
+
     Returns:
         Response: The sitemap, as application/xml
     """
@@ -391,8 +415,10 @@ def sitemap():
 def api_stats():
     """
     Returns headline library counts as JSON
+
     Args:
         None
+
     Returns:
         Response: JSON stats payload
     """
@@ -403,8 +429,10 @@ def api_stats():
 def api_parse():
     """
     Exposes the query parser so you can see how a search was interpreted
+
     Args:
         None
+
     Returns:
         Response: JSON filter payload
     """

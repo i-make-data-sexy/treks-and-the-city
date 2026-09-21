@@ -31,8 +31,10 @@ class ParseViewportTest(unittest.TestCase):
     def test_parses_a_real_box(self) -> None:
         """
         Confirms a well-formed south,west,north,east string parses into a tuple of four floats
+
         Args:
             None
+
         Returns:
             None
         """
@@ -44,8 +46,10 @@ class ParseViewportTest(unittest.TestCase):
     def test_missing_value_is_none(self) -> None:
         """
         Confirms a missing or empty viewport value parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -55,8 +59,10 @@ class ParseViewportTest(unittest.TestCase):
     def test_wrong_number_of_parts_is_none(self) -> None:
         """
         Confirms a viewport string without exactly four parts parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -65,8 +71,10 @@ class ParseViewportTest(unittest.TestCase):
     def test_unparseable_number_is_none(self) -> None:
         """
         Confirms a viewport string with non-numeric parts parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -75,8 +83,10 @@ class ParseViewportTest(unittest.TestCase):
     def test_out_of_range_coordinate_is_none(self) -> None:
         """
         Confirms a viewport with a latitude or longitude outside the valid range parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -85,9 +95,12 @@ class ParseViewportTest(unittest.TestCase):
     def test_upside_down_box_is_none(self) -> None:
         """
         Confirms a viewport whose south edge sits above its north edge parses to None
+
         Such a box can only come from a hand-edited URL, so it is treated as absent
+
         Args:
             None
+
         Returns:
             None
         """
@@ -103,8 +116,10 @@ class ParseMapViewTest(unittest.TestCase):
     def test_parses_a_real_camera(self) -> None:
         """
         Confirms a well-formed lat,lng,zoom string parses into a tuple of two floats and an integer zoom
+
         Args:
             None
+
         Returns:
             None
         """
@@ -116,8 +131,10 @@ class ParseMapViewTest(unittest.TestCase):
     def test_rounds_a_fractional_zoom(self) -> None:
         """
         Confirms a fractional zoom level rounds to the nearest whole level instead of failing the parse
+
         Args:
             None
+
         Returns:
             None
         """
@@ -129,8 +146,10 @@ class ParseMapViewTest(unittest.TestCase):
     def test_missing_value_is_none(self) -> None:
         """
         Confirms a missing or empty map view value parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -140,8 +159,10 @@ class ParseMapViewTest(unittest.TestCase):
     def test_wrong_number_of_parts_is_none(self) -> None:
         """
         Confirms a map view string without exactly three parts parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -151,8 +172,10 @@ class ParseMapViewTest(unittest.TestCase):
     def test_unparseable_number_is_none(self) -> None:
         """
         Confirms a map view string with non-numeric parts parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -161,8 +184,10 @@ class ParseMapViewTest(unittest.TestCase):
     def test_out_of_range_coordinate_is_none(self) -> None:
         """
         Confirms a map view with a latitude outside the valid range parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -171,8 +196,10 @@ class ParseMapViewTest(unittest.TestCase):
     def test_out_of_range_zoom_is_none(self) -> None:
         """
         Confirms a map view with a zoom level below 0 or above the maximum parses to None
+
         Args:
             None
+
         Returns:
             None
         """
@@ -191,10 +218,12 @@ class NearMeMatchesTest(unittest.TestCase):
     def _place(self, name, lat_offset_mi=0, lng_offset_mi=0) -> dict:
         """
         Builds a place dict offset from the test center by a number of miles
+
         Args:
             name (str): Name to give the place
             lat_offset_mi (float): Miles north of the center
             lng_offset_mi (float): Raw longitude offset added to the center longitude
+
         Returns:
             dict: A place with name, lat, and lng keys
         """
@@ -204,8 +233,10 @@ class NearMeMatchesTest(unittest.TestCase):
     def test_finds_everything_within_the_starting_radius_uncapped(self) -> None:
         """
         Confirms every place inside the starting radius comes back with no headcount cap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -222,8 +253,10 @@ class NearMeMatchesTest(unittest.TestCase):
     def test_drops_whats_outside_the_radius_it_settles_on(self) -> None:
         """
         Confirms places beyond the radius the search settles on are dropped rather than falling back to everything
+
         Args:
             None
+
         Returns:
             None
         """
@@ -240,8 +273,10 @@ class NearMeMatchesTest(unittest.TestCase):
     def test_widens_the_radius_when_nothing_is_close(self) -> None:
         """
         Confirms the search widens its radius until it reaches a place that is not close
+
         Args:
             None
+
         Returns:
             None
         """
@@ -255,8 +290,10 @@ class NearMeMatchesTest(unittest.TestCase):
     def test_falls_back_to_closest_beyond_the_max_radius(self) -> None:
         """
         Confirms the closest places are returned when nothing sits within the maximum radius
+
         Args:
             None
+
         Returns:
             None
         """
@@ -270,8 +307,10 @@ class NearMeMatchesTest(unittest.TestCase):
     def test_fallback_still_caps_at_near_me_fallback_count(self) -> None:
         """
         Confirms the fallback path still caps its results at the fallback count
+
         Args:
             None
+
         Returns:
             None
         """
@@ -287,8 +326,10 @@ class NearMeMatchesTest(unittest.TestCase):
     def test_drops_places_with_no_confirmed_location(self) -> None:
         """
         Confirms places with no confirmed coordinates are left out of the results
+
         Args:
             None
+
         Returns:
             None
         """
@@ -308,8 +349,10 @@ class WithinBoundsTest(unittest.TestCase):
     def setUp(self) -> None:
         """
         Builds a small set of places inside, outside, and without coordinates for the bounds tests
+
         Args:
             None
+
         Returns:
             None
         """
@@ -323,8 +366,10 @@ class WithinBoundsTest(unittest.TestCase):
     def test_keeps_only_placeable_places_inside_the_box(self) -> None:
         """
         Confirms only places with coordinates inside the box are kept
+
         Args:
             None
+
         Returns:
             None
         """
@@ -340,8 +385,10 @@ class ViewportMatchesTest(unittest.TestCase):
     def test_sorts_from_the_box_center_and_drops_whats_outside_it(self) -> None:
         """
         Confirms viewport matches sort by distance from the box center and drop places outside the box
+
         Args:
             None
+
         Returns:
             None
         """
@@ -364,8 +411,10 @@ class ViewportMatchesTest(unittest.TestCase):
     def test_returns_every_match_with_no_cap(self) -> None:
         """
         Confirms every match in the viewport comes back on one call with no paging cap
+
         Args:
             None
+
         Returns:
             None
         """

@@ -37,8 +37,10 @@ class QuickAddTestBase(unittest.TestCase):
     def setUp(self) -> None:
         """
         Builds a temporary database file and a test client for each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -55,8 +57,10 @@ class QuickAddTestBase(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -66,8 +70,10 @@ class QuickAddTestBase(unittest.TestCase):
     def _login(self, role="admin") -> None:
         """
         Puts a role into the test client's session so requests count as logged in
+
         Args:
             role (str): The role to store in the session
+
         Returns:
             None
         """
@@ -80,8 +86,10 @@ class QuickAddAuthTest(QuickAddTestBase):
     def test_page_redirects_when_logged_out(self) -> None:
         """
         Redirects the Quick Add page to the login screen when logged out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -92,8 +100,10 @@ class QuickAddAuthTest(QuickAddTestBase):
     def test_page_loads_once_logged_in(self) -> None:
         """
         Loads the Quick Add page once logged in
+
         Args:
             None
+
         Returns:
             None
         """
@@ -104,8 +114,10 @@ class QuickAddAuthTest(QuickAddTestBase):
     def test_nav_shows_add_a_listing_link_once_logged_in(self) -> None:
         """
         Shows the Add a listing link in the nav once logged in
+
         Args:
             None
+
         Returns:
             None
         """
@@ -119,8 +131,10 @@ class LogSaveTest(QuickAddTestBase):
     def test_posting_the_capture_form_logs_a_pending_save(self) -> None:
         """
         Logs a pending save with the URL name, list hint, and note when the capture form is posted
+
         Args:
             None
+
         Returns:
             None
         """
@@ -143,8 +157,10 @@ class LogSaveTest(QuickAddTestBase):
     def test_blank_url_logs_nothing(self) -> None:
         """
         Logs nothing when the posted Maps URL is blank
+
         Args:
             None
+
         Returns:
             None
         """
@@ -157,8 +173,10 @@ class LogSaveTest(QuickAddTestBase):
     def test_pending_count_feeds_the_nav_badge(self) -> None:
         """
         Feeds the pending save count into the nav badge
+
         Args:
             None
+
         Returns:
             None
         """
@@ -175,8 +193,10 @@ class AddAndDiscardTest(QuickAddTestBase):
     def setUp(self) -> None:
         """
         Logs one pending save with a list hint before each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -192,8 +212,10 @@ class AddAndDiscardTest(QuickAddTestBase):
     def test_adding_creates_a_place_and_links_the_new_list(self) -> None:
         """
         Creates the place, links it to the new list, and marks the save as added when a save is added
+
         Args:
             None
+
         Returns:
             None
         """
@@ -230,8 +252,10 @@ class AddAndDiscardTest(QuickAddTestBase):
     def test_added_save_drops_out_of_pending(self) -> None:
         """
         Drops a save out of the pending count once it is added
+
         Args:
             None
+
         Returns:
             None
         """
@@ -247,8 +271,10 @@ class AddAndDiscardTest(QuickAddTestBase):
     def test_add_with_no_list_chosen_is_an_error_not_a_write(self) -> None:
         """
         Redirects with an error and writes nothing when a save is added without a list
+
         Args:
             None
+
         Returns:
             None
         """
@@ -263,8 +289,10 @@ class AddAndDiscardTest(QuickAddTestBase):
     def test_discard_removes_the_pending_row_without_creating_a_place(self) -> None:
         """
         Removes the pending row without creating a place when a save is discarded
+
         Args:
             None
+
         Returns:
             None
         """
@@ -282,8 +310,10 @@ class AddAndDiscardTest(QuickAddTestBase):
     def test_add_and_discard_require_login(self) -> None:
         """
         Redirects both the add and discard actions to the login screen when logged out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -301,8 +331,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_suggest_from_text_reads_name_note_and_list_hint(self) -> None:
         """
         Suggests tags from the place name, note, and list hint together
+
         Args:
             None
+
         Returns:
             None
         """
@@ -317,8 +349,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_suggest_from_text_with_nothing_to_go_on_suggests_nothing(self) -> None:
         """
         Suggests no tags when no text is given
+
         Args:
             None
+
         Returns:
             None
         """
@@ -329,8 +363,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_group_tag_list_buckets_by_taxonomy_group_and_drops_empty_groups(self) -> None:
         """
         Buckets suggested tags by taxonomy group and leaves out groups with no tags
+
         Args:
             None
+
         Returns:
             None
         """
@@ -355,8 +391,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_group_tag_list_with_no_tags_returns_no_groups(self) -> None:
         """
         Returns no groups when the tag list is empty
+
         Args:
             None
+
         Returns:
             None
         """
@@ -366,8 +404,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_a_waiting_row_shows_suggested_tag_chips_guessed_from_its_text(self) -> None:
         """
         Shows unchecked, grouped, guess-marked tag chips on a waiting row based on its text
+
         Args:
             None
+
         Returns:
             None
         """
@@ -396,8 +436,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_a_waiting_row_hides_suggested_tags_for_the_chat_role(self) -> None:
         """
         Hides suggested tag chips on a waiting row for the chat role
+
         Args:
             None
+
         Returns:
             None
         """
@@ -416,8 +458,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_checking_a_suggested_tag_applies_it_once_the_place_is_added(self) -> None:
         """
         Applies a checked suggested tag once the place is added
+
         Args:
             None
+
         Returns:
             None
         """
@@ -445,8 +489,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_an_unchecked_suggestion_is_never_applied(self) -> None:
         """
         Applies no tags when the suggestions are left unchecked
+
         Args:
             None
+
         Returns:
             None
         """
@@ -469,8 +515,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_a_resave_row_shows_suggested_tags_from_the_real_place_row(self) -> None:
         """
         Shows suggested tags on a resave row from the real place and applies a checked one through the apply-tags route
+
         Args:
             None
+
         Returns:
             None
         """
@@ -509,8 +557,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_a_resave_row_hides_suggested_tags_and_the_apply_form_for_the_chat_role(self) -> None:
         """
         Hides suggested tags and the apply-tags form on a resave row for the chat role
+
         Args:
             None
+
         Returns:
             None
         """
@@ -537,8 +587,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_apply_tags_requires_login(self) -> None:
         """
         Redirects the apply-tags route to the login screen when logged out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -549,8 +601,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_apply_all_button_shows_once_more_than_one_tag_is_suggested(self) -> None:
         """
         Shows the apply-all button once more than one tag is suggested
+
         Args:
             None
+
         Returns:
             None
         """
@@ -570,8 +624,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_apply_all_button_is_absent_with_only_one_suggestion(self) -> None:
         """
         Leaves out the apply-all button when only one tag is suggested
+
         Args:
             None
+
         Returns:
             None
         """
@@ -602,8 +658,10 @@ class SuggestedTagsTest(QuickAddTestBase):
     def test_apply_all_checks_every_box_in_its_own_form_only(self) -> None:
         """
         Places the apply-all button and the tag checkboxes inside the same form so the client-side scoping works
+
         Args:
             None
+
         Returns:
             None
         """
@@ -626,8 +684,10 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
     def test_a_reminder_row_shows_in_the_resave_section_not_waiting(self) -> None:
         """
         Shows an already-added reminder in the resave section instead of the waiting section
+
         Args:
             None
+
         Returns:
             None
         """
@@ -659,8 +719,10 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
     def test_discard_dismisses_a_reminder_row_the_same_as_a_plain_pending_one(self) -> None:
         """
         Dismisses a reminder row on discard without touching the place itself
+
         Args:
             None
+
         Returns:
             None
         """
@@ -701,8 +763,10 @@ class ParseMapsUrlNameTest(unittest.TestCase):
     def test_extracts_the_name_from_a_search_query_link(self) -> None:
         """
         Extracts the name and place id from a search query link
+
         Args:
             None
+
         Returns:
             None
         """
@@ -718,8 +782,10 @@ class ParseMapsUrlNameTest(unittest.TestCase):
     def test_a_bare_coordinate_query_is_not_mistaken_for_a_name(self) -> None:
         """
         Returns no name when the search query is a bare coordinate
+
         Args:
             None
+
         Returns:
             None
         """
@@ -733,8 +799,10 @@ class ParseMapsUrlNameTest(unittest.TestCase):
     def test_the_place_path_shape_still_wins_when_both_are_present(self) -> None:
         """
         Prefers the place path name over the query name when both are present
+
         Args:
             None
+
         Returns:
             None
         """
@@ -752,8 +820,10 @@ class ResolveMapsUrlTest(unittest.TestCase):
     def test_a_direct_link_needs_no_network_call(self) -> None:
         """
         Resolves a direct place link without a network call
+
         Args:
             None
+
         Returns:
             None
         """
@@ -769,8 +839,10 @@ class ResolveMapsUrlTest(unittest.TestCase):
     def test_empty_url_returns_all_none(self) -> None:
         """
         Returns all None values for an empty URL
+
         Args:
             None
+
         Returns:
             None
         """
@@ -791,8 +863,10 @@ class LocationHintTest(unittest.TestCase):
     def test_no_coordinate_returns_none(self) -> None:
         """
         Returns None when there is no coordinate
+
         Args:
             None
+
         Returns:
             None
         """
@@ -801,8 +875,10 @@ class LocationHintTest(unittest.TestCase):
     def test_a_manhattan_coordinate_reads_as_manhattan(self) -> None:
         """
         Reads a Manhattan coordinate as in Manhattan
+
         Args:
             None
+
         Returns:
             None
         """
@@ -812,8 +888,10 @@ class LocationHintTest(unittest.TestCase):
     def test_a_far_away_coordinate_reads_as_not_manhattan(self) -> None:
         """
         Reads a far away coordinate as not in Manhattan
+
         Args:
             None
+
         Returns:
             None
         """
@@ -823,8 +901,10 @@ class LocationHintTest(unittest.TestCase):
     def test_the_other_boroughs_do_not_read_as_manhattan(self) -> None:
         """
         Reads coordinates near Manhattan in the other boroughs and New Jersey as not in Manhattan
+
         Args:
             None
+
         Returns:
             None
         """
@@ -842,8 +922,10 @@ class LocationHintTest(unittest.TestCase):
     def test_the_boroughs_other_pieces_read_as_manhattan_too(self) -> None:
         """
         Reads the other pieces of the Manhattan county, such as Roosevelt Island, Wards Island, and Governors Island, as in Manhattan
+
         Args:
             None
+
         Returns:
             None
         """
@@ -867,8 +949,10 @@ class LocationHintTest(unittest.TestCase):
     def test_the_shores_across_from_those_pieces_still_are_not(self) -> None:
         """
         Reads the shores across from those island pieces in Queens, the Bronx, Brooklyn, and New Jersey as not in Manhattan
+
         Args:
             None
+
         Returns:
             None
         """
@@ -888,8 +972,10 @@ class LocationHintTest(unittest.TestCase):
     def test_manhattan_itself_reads_as_manhattan_end_to_end(self) -> None:
         """
         Reads places along the whole length of the island, from the Battery to Inwood Hill Park, as in Manhattan
+
         Args:
             None
+
         Returns:
             None
         """
@@ -911,8 +997,10 @@ class LocationHintTest(unittest.TestCase):
     def test_pending_location_reads_coordinates_from_a_direct_link_with_no_network_call(self) -> None:
         """
         Reads coordinates from a direct link without a network call
+
         Args:
             None
+
         Returns:
             None
         """
@@ -925,8 +1013,10 @@ class LocationHintTest(unittest.TestCase):
     def test_pending_location_with_no_coordinate_in_the_link_returns_none(self) -> None:
         """
         Returns no coordinates when the link carries none
+
         Args:
             None
+
         Returns:
             None
         """
@@ -939,8 +1029,10 @@ class LocationHintTest(unittest.TestCase):
     def test_pending_location_with_an_empty_url_returns_none(self) -> None:
         """
         Returns no coordinates for an empty URL
+
         Args:
             None
+
         Returns:
             None
         """
@@ -959,8 +1051,10 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
     def test_a_waiting_row_with_embedded_coordinates_shows_the_hint(self) -> None:
         """
         Shows the location hint on a waiting row whose link embeds coordinates
+
         Args:
             None
+
         Returns:
             None
         """
@@ -977,8 +1071,10 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
     def test_a_waiting_row_far_from_manhattan_shows_the_outside_hint(self) -> None:
         """
         Shows the outside-Manhattan hint on a waiting row far from the island
+
         Args:
             None
+
         Returns:
             None
         """
@@ -995,8 +1091,10 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
     def test_a_waiting_row_with_no_coordinate_shows_no_hint_at_all(self) -> None:
         """
         Shows no location hint on a waiting row whose link has no coordinate
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1014,8 +1112,10 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
     def test_a_resave_row_with_a_real_address_shows_it_instead_of_the_hint(self) -> None:
         """
         Shows the real address instead of the hint on a resave row that has one
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1044,8 +1144,10 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
     def test_a_resave_row_with_no_address_yet_falls_back_to_the_hint(self) -> None:
         """
         Falls back to the coordinate hint on a resave row with no address yet
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1073,8 +1175,10 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
     def test_a_resave_row_with_neither_address_nor_coordinate_shows_nothing(self) -> None:
         """
         Shows no location text on a resave row with neither an address nor a coordinate
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1121,8 +1225,10 @@ class FetchPreviewTest(unittest.TestCase):
     def test_a_link_with_nothing_to_go_on_needs_no_key_at_all(self) -> None:
         """
         Returns a preview without using the API key when the link gives nothing to look up
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1134,8 +1240,10 @@ class FetchPreviewTest(unittest.TestCase):
     def test_no_key_configured_stops_after_the_free_step(self) -> None:
         """
         Stops after the free URL parse when no API key is configured
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1152,8 +1260,10 @@ class FetchPreviewTest(unittest.TestCase):
     def test_a_place_id_link_is_asked_about_directly(self) -> None:
         """
         Looks up the place directly by id when the link carries a place id
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1186,8 +1296,10 @@ class FetchPreviewTest(unittest.TestCase):
     def test_a_link_with_only_a_name_falls_back_to_a_text_search(self) -> None:
         """
         Falls back to a text search when the link carries only a name
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1216,8 +1328,10 @@ class FetchPreviewTest(unittest.TestCase):
     def test_a_failed_lookup_never_raises_it_just_says_so(self) -> None:
         """
         Reports a failed lookup in the preview instead of raising
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1263,8 +1377,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def _paste(self, url):
         """
         Posts a Maps URL to the capture form with the place lookup stubbed out and the API key set
+
         Args:
             url (str): The Maps URL to paste
+
         Returns:
             flask.wrappers.Response: The response from the capture form post
         """
@@ -1283,8 +1399,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_pasting_a_link_redirects_with_that_saves_own_added_param(self) -> None:
         """
         Redirects to the Quick Add page with the new save's own added query parameter after a paste
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1303,8 +1421,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_a_blank_paste_redirects_with_no_added_param_at_all(self) -> None:
         """
         Redirects with no added parameter after a blank paste
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1315,8 +1435,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_the_real_name_shows_up_instead_of_untitled(self) -> None:
         """
         Shows the looked-up place name instead of the untitled label
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1331,8 +1453,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_the_rating_review_count_and_address_all_show_up(self) -> None:
         """
         Shows the rating, review count, and address from the lookup on the card
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1349,8 +1473,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_the_card_carries_its_own_anchor_id(self) -> None:
         """
         Gives each card its own anchor id
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1369,8 +1495,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_no_key_configured_falls_back_to_the_free_coordinate_hint(self) -> None:
         """
         Falls back to the free coordinate hint when no API key is configured
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1386,8 +1514,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_a_missed_lookup_with_no_coordinate_either_says_so(self) -> None:
         """
         Says outright that the lookup did not happen when there is no key and no coordinate
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1402,8 +1532,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_a_resave_row_shows_its_rating_when_google_already_answered(self) -> None:
         """
         Shows the rating on a resave row whose place already has Google details
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1434,8 +1566,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     def test_the_plain_success_notice_says_what_got_added(self) -> None:
         """
         Shows a plain success notice naming what was added
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1459,8 +1593,10 @@ class NavMenuDepthTest(QuickAddTestBase):
     def test_add_a_listing_is_inside_the_manage_listings_flyout(self) -> None:
         """
         Places the Add a listing link inside the Manage listings flyout
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1492,8 +1628,10 @@ class NoteFieldTest(QuickAddTestBase):
     def test_the_capture_form_note_is_a_textarea_with_no_length_cap(self) -> None:
         """
         Renders the capture form note as a textarea with no length cap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1506,8 +1644,10 @@ class NoteFieldTest(QuickAddTestBase):
     def test_the_waiting_card_note_is_a_textarea_holding_the_saved_note(self) -> None:
         """
         Renders the waiting card note as a textarea holding the whole saved note
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1529,8 +1669,10 @@ class NoteFieldTest(QuickAddTestBase):
     def test_a_multi_paragraph_note_survives_capture_and_add(self) -> None:
         """
         Keeps a multi-paragraph note intact through capture and add, with an edit on the card winning
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1584,8 +1726,10 @@ class WholeVocabularyTest(QuickAddTestBase):
     def _log_one(self, **kwargs):
         """
         Logs one pending save for the class's test URL
+
         Args:
             **kwargs (dict): Extra fields passed through to log_save, such as list_hint or note
+
         Returns:
             int: The id of the new save
         """
@@ -1595,8 +1739,10 @@ class WholeVocabularyTest(QuickAddTestBase):
     def test_a_waiting_row_offers_every_tag_in_the_taxonomy(self) -> None:
         """
         Offers every tag in the taxonomy on a waiting row
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1615,8 +1761,10 @@ class WholeVocabularyTest(QuickAddTestBase):
     def test_only_the_guessed_ones_are_marked_as_suggestions(self) -> None:
         """
         Marks only the guessed tags as suggestions
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1634,8 +1782,10 @@ class WholeVocabularyTest(QuickAddTestBase):
     def test_a_tag_the_guess_never_found_still_applies_on_add(self) -> None:
         """
         Applies a tag the guess never suggested when it is checked on add
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1659,8 +1809,10 @@ class WholeVocabularyTest(QuickAddTestBase):
     def test_the_chat_role_still_sees_no_tags_at_all(self) -> None:
         """
         Shows no tags to the chat role
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1694,9 +1846,11 @@ class FoldedTagsTest(QuickAddTestBase):
     def _log_one(self, url=None, **kwargs):
         """
         Logs one pending save for a URL, defaulting to the class's test URL
+
         Args:
             url (str): The Maps URL to log, or None for the class default
             **kwargs (dict): Extra fields passed through to log_save, such as list_hint or note
+
         Returns:
             int: The id of the new save
         """
@@ -1706,8 +1860,10 @@ class FoldedTagsTest(QuickAddTestBase):
     def test_the_shelves_sit_inside_a_closed_fold(self) -> None:
         """
         Places the tag shelves inside a fold that starts closed
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1727,8 +1883,10 @@ class FoldedTagsTest(QuickAddTestBase):
     def test_the_summary_counts_what_was_guessed(self) -> None:
         """
         Shows the count of guessed tags in the fold summary
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1743,8 +1901,10 @@ class FoldedTagsTest(QuickAddTestBase):
     def test_the_summary_says_optional_when_nothing_was_guessed(self) -> None:
         """
         Marks the fold summary as optional when nothing was guessed
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1761,8 +1921,10 @@ class FoldedTagsTest(QuickAddTestBase):
     def test_a_tag_ticked_inside_the_fold_still_applies(self) -> None:
         """
         Applies tags ticked inside the fold when the place is added
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1793,8 +1955,10 @@ class MarkedGroupsTest(unittest.TestCase):
     def setUp(self) -> None:
         """
         Builds a temporary database file and an app for each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1808,8 +1972,10 @@ class MarkedGroupsTest(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1819,8 +1985,10 @@ class MarkedGroupsTest(unittest.TestCase):
     def test_every_tag_comes_back_even_with_no_suggestions(self) -> None:
         """
         Returns every tag in the marked groups even when there are no suggestions
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1835,8 +2003,10 @@ class MarkedGroupsTest(unittest.TestCase):
     def test_a_suggestion_carries_its_flag_and_reason_through(self) -> None:
         """
         Carries a suggestion's flag and reason through to its tag in the marked groups
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1853,8 +2023,10 @@ class MarkedGroupsTest(unittest.TestCase):
     def test_a_place_id_marks_the_tags_that_place_already_has(self) -> None:
         """
         Marks the tags a place already has when its id is passed to the marked groups
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1893,8 +2065,10 @@ class SeveralListsTest(QuickAddTestBase):
     def _pending(self):
         """
         Logs one pending save with a list hint
+
         Args:
             None
+
         Returns:
             int: The id of the new save
         """
@@ -1904,8 +2078,10 @@ class SeveralListsTest(QuickAddTestBase):
     def _lists_for_newest_place(self):
         """
         Reads the names of the lists the newest place belongs to
+
         Args:
             None
+
         Returns:
             list: List names in alphabetical order
         """
@@ -1920,8 +2096,10 @@ class SeveralListsTest(QuickAddTestBase):
     def test_every_list_named_gets_the_place(self) -> None:
         """
         Adds the place to every list named on the add form
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1940,8 +2118,10 @@ class SeveralListsTest(QuickAddTestBase):
     def test_one_list_still_works_exactly_as_before(self) -> None:
         """
         Adds the place to the single named list the same way as before
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1956,8 +2136,10 @@ class SeveralListsTest(QuickAddTestBase):
     def test_naming_the_same_list_twice_does_not_make_a_second_one(self) -> None:
         """
         Creates only one list when the same name is given twice with different capitalization
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1980,8 +2162,10 @@ class SeveralListsTest(QuickAddTestBase):
     def test_a_blank_extra_box_is_ignored_rather_than_named(self) -> None:
         """
         Ignores blank extra list boxes instead of creating an empty list
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2001,8 +2185,10 @@ class SeveralListsTest(QuickAddTestBase):
     def test_naming_no_list_at_all_is_still_an_error(self) -> None:
         """
         Redirects with an error when no list is named in any box
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2020,8 +2206,10 @@ class SeveralListsTest(QuickAddTestBase):
     def test_the_card_offers_a_way_to_name_another_list(self) -> None:
         """
         Offers a control on the card to name another list
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2036,8 +2224,10 @@ class SeveralListsTest(QuickAddTestBase):
     def test_the_finishing_button_says_what_it_does(self) -> None:
         """
         Labels the finishing button so it reads as adding the listing rather than the tags
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2079,9 +2269,11 @@ class EnrichOnAddTest(QuickAddTestBase):
     def _add(self, url, **form):
         """
         Logs a save for a URL, adds it through the add route, and reads back the newest place
+
         Args:
             url (str): The Maps URL to log and add
             **form (dict): Extra form fields that override the defaults
+
         Returns:
             dict: The newest place row as a dict
         """
@@ -2099,8 +2291,10 @@ class EnrichOnAddTest(QuickAddTestBase):
     def test_a_pasted_pin_becomes_a_confirmed_location(self) -> None:
         """
         Turns a pasted pin into a confirmed location on the added place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2113,8 +2307,10 @@ class EnrichOnAddTest(QuickAddTestBase):
     def test_that_costs_nothing_when_no_key_is_configured(self) -> None:
         """
         Makes no Google call when no API key is configured
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2126,8 +2322,10 @@ class EnrichOnAddTest(QuickAddTestBase):
     def test_googles_own_facts_land_on_the_place_when_a_key_exists(self) -> None:
         """
         Writes Google's own facts onto the place when a key exists
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2155,8 +2353,10 @@ class EnrichOnAddTest(QuickAddTestBase):
     def test_a_link_with_no_place_id_falls_back_to_a_text_search(self) -> None:
         """
         Falls back to a text search when the link carries no place id
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2181,8 +2381,10 @@ class EnrichOnAddTest(QuickAddTestBase):
     def test_a_place_you_already_have_is_called_out_not_swallowed(self) -> None:
         """
         Reports it out loud when Google returns the id of a place already saved instead of leaving a second copy
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2225,8 +2427,10 @@ class EnrichOnAddTest(QuickAddTestBase):
     def test_a_failed_google_call_never_costs_you_the_add(self) -> None:
         """
         Still adds the place from the link when the Google call fails
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2261,8 +2465,10 @@ class ListHintPackingTest(unittest.TestCase):
     def test_one_name_is_stored_as_itself(self) -> None:
         """
         Stores a single list name as itself
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2271,8 +2477,10 @@ class ListHintPackingTest(unittest.TestCase):
     def test_several_names_are_stored_one_per_line(self) -> None:
         """
         Stores several list names one per line
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2284,8 +2492,10 @@ class ListHintPackingTest(unittest.TestCase):
     def test_blanks_and_repeats_are_dropped(self) -> None:
         """
         Drops blank and repeated list names when packing
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2297,8 +2507,10 @@ class ListHintPackingTest(unittest.TestCase):
     def test_nothing_at_all_stores_nothing(self) -> None:
         """
         Stores nothing when there are no list names
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2309,8 +2521,10 @@ class ListHintPackingTest(unittest.TestCase):
     def test_it_reads_back_as_a_plain_list(self) -> None:
         """
         Reads packed list names back as a plain list
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2333,8 +2547,10 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
     def test_the_capture_bar_offers_more_than_one_list_box(self) -> None:
         """
         Offers more than one list box on the capture bar
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2349,8 +2565,10 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
     def test_every_list_typed_at_capture_is_kept(self) -> None:
         """
         Keeps every list typed at capture
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2371,8 +2589,10 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
     def test_each_one_prefills_its_own_box_on_the_card(self) -> None:
         """
         Prefills each captured list into its own box on the card
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2391,8 +2611,10 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
     def test_they_all_get_the_place_when_it_is_added(self) -> None:
         """
         Adds the place to every captured list when the card is added as prefilled
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2442,8 +2664,10 @@ class MapsUrlCoordinatesTest(unittest.TestCase):
     def test_the_places_own_coordinates_beat_the_map_viewport(self) -> None:
         """
         Prefers the place's own coordinates over the map viewport pair
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2456,8 +2680,10 @@ class MapsUrlCoordinatesTest(unittest.TestCase):
     def test_the_viewport_is_still_used_when_it_is_all_there_is(self) -> None:
         """
         Uses the viewport pair when it is the only coordinate in the link
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2497,8 +2723,10 @@ class DataBlobEntityTest(unittest.TestCase):
     def test_the_pin_comes_from_the_place_not_the_area_inside_it(self) -> None:
         """
         Takes the pin from the place itself instead of an area listed inside it
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2511,8 +2739,10 @@ class DataBlobEntityTest(unittest.TestCase):
     def test_the_cid_comes_from_the_place_not_the_area_inside_it(self) -> None:
         """
         Takes the cid from the place itself instead of an area listed inside it
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2525,8 +2755,10 @@ class DataBlobEntityTest(unittest.TestCase):
     def test_the_cid_comes_from_the_place_not_its_street_address(self) -> None:
         """
         Takes the cid from the place itself instead of its street address
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2539,8 +2771,10 @@ class DataBlobEntityTest(unittest.TestCase):
     def test_a_link_naming_one_thing_is_unaffected(self) -> None:
         """
         Leaves a link that names only one thing unchanged
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2562,8 +2796,10 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     def setUp(self) -> None:
         """
         Seeds an existing accepted place with a summary and a search index row before each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2595,8 +2831,10 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     def _add(self, url):
         """
         Logs a save for a URL and posts it to the add route
+
         Args:
             url (str): The Maps URL to log and add
+
         Returns:
             flask.wrappers.Response: The response from the add post
         """
@@ -2609,8 +2847,10 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     def test_no_second_copy_is_created(self) -> None:
         """
         Creates no second copy when a place you already have is re-added
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2623,8 +2863,10 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     def test_the_screen_says_it_was_already_there(self) -> None:
         """
         Tells the user the place was already saved
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2637,8 +2879,10 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     def test_the_list_still_lands_on_the_place_you_already_had(self) -> None:
         """
         Adds the list to the place you already had
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2653,8 +2897,10 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     def test_the_pasted_links_pin_wins_on_a_re_add(self) -> None:
         """
         Refreshes the place from the pasted link on a re-add without wrecking its coordinates
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2672,8 +2918,10 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     def test_a_bare_cid_link_does_not_wipe_the_name_out_of_search(self) -> None:
         """
         Keeps the name and summary in the search index when a bare cid link is re-added
+
         Args:
             None
+
         Returns:
             None
         """

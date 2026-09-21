@@ -36,8 +36,10 @@ def _safe_next(candidate):
     with next=https://evil.example could send a just-logged-in session
     wherever it wants. A bare path with no scheme or host is the only
     shape allowed through.
+
     Args:
         candidate (str): The raw next value from the query string
+
     Returns:
         str: The candidate, or None when it is not a safe local path
     """
@@ -59,8 +61,10 @@ def login():
     Already-logged-in visits (a bookmark, a link from an old session
     that never got cleaned up) skip straight past it, same as the old
     password form did.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML, or a redirect once already logged in
     """
@@ -92,8 +96,10 @@ def google_login():
     client, so nothing can be tacked onto that URL per-request. The state
     CSRF protection and the OpenID nonce are both handled by Authlib
     on its own.
+
     Args:
         None
+
     Returns:
         Response: Redirect to Google's own sign-in screen, or back to
             /auth/login/ when this app has no Google credentials
@@ -118,8 +124,10 @@ def google_callback():
     literally any Google account other than the three this app
     knows about, is sent back to /auth/login/ with nothing set, no
     matter how valid its Google sign-in was.
+
     Args:
         None
+
     Returns:
         Response: Redirect to wherever the visit was headed, or back to
             a "you're not on the list" login screen
@@ -147,8 +155,10 @@ def google_callback():
 def logout():
     """
     Ends the session, POST-only so a stray link or a prefetch can never trigger it
+
     Args:
         None
+
     Returns:
         Response: Redirect to the home screen
     """

@@ -61,8 +61,10 @@ def report_import(result):
 def main():
     """
     Imports or previews whatever path was given on the command line
+
     Args:
         None
+
     Returns:
         int: Process exit code, 0 on success
     """

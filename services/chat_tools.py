@@ -234,10 +234,12 @@ PRESENT_RESULTS_TOOL = {
 def run_search_saved_places(conn, tool_input, location=None):
     """
     Runs search_saved_places against the local library
+
     Args:
         conn (sqlite3.Connection): Open database connection
         tool_input (dict): The tool call's parsed input
         location (str): The Location filter's value (see services/geo.py), or None for anywhere. Applied here rather than offered to the model as a tool argument, since it is the person's setting and not a judgement call, so the model does not get to widen it
+
     Returns:
         dict: {"results": [...]} of compact place dicts, never the raw search_places() rows, so the tool_result stays small
     """
@@ -267,9 +269,12 @@ def run_search_saved_places(conn, tool_input, location=None):
 def _compact_saved_row(row):
     """
     Trims one search_places() row to what the model needs to reason about and cite
+
     The full row carries GROUP_CONCAT strings, every enrichment column, and internal bookkeeping fields the tool result has no use for.
+
     Args:
         row (dict): One row from search.search_places()
+
     Returns:
         dict: A compact projection
     """
@@ -291,11 +296,13 @@ def _compact_saved_row(row):
 def run_search_new_places(session, key, tool_input, location=None):
     """
     Runs search_new_places against Google Places API (New) Text Search
+
     Args:
         session (requests.Session): Reused connection for the turn
         key (str): Google Maps API key
         tool_input (dict): The tool call's parsed input
         location (str): The Location filter's value (see services/geo.py), or None for the default NYC bias. A real restriction on the Google call, not a bias, so "Manhattan only" cannot come back with Hoboken when Manhattan runs thin. For "Outside NY", which no restriction can express, the answers are filtered once they land
+
     Returns:
         dict: {"results": [...]} on success, or {"error": "..."} when the lookup failed, so Claude sees the error and can fall back to search_saved_places or say it could not find anything
     """
@@ -337,11 +344,14 @@ def run_search_new_places(session, key, tool_input, location=None):
 def drop_already_saved(conn, result):
     """
     Removes candidates the library already holds from a discovery result
+
     This is what gives the "New only" scope its meaning. Google will happily return the coffee shop that has been on the map for two years, and in a mode whose whole promise is "places you don't have yet", that is noise. Matching is by Google place id, the same identifier importers.write_records dedups on, so a place saved under a different name still counts as already-saved.
     A candidate with no place id of its own cannot be matched against anything and is kept, since dropping it would silently lose a real result to a missing field.
+
     Args:
         conn (sqlite3.Connection): Open connection to the main app database
         result (dict): What run_search_new_places() returned
+
     Returns:
         dict: The same shape, with saved candidates filtered out. An error result passes through untouched
     """
@@ -376,8 +386,10 @@ def drop_already_saved(conn, result):
 def _compact_new_candidate(candidate):
     """
     Trims one text_search_candidates() candidate to what the model needs
+
     Args:
         candidate (dict): One candidate from resolver.text_search_candidates()
+
     Returns:
         dict: A compact projection
     """

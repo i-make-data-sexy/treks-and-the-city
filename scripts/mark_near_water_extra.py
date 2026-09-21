@@ -53,8 +53,10 @@ TEXT_FIELDS = ("name", "note", "description", "generative_summary")
 def find_lake_mentions(conn):
     """
     Finds every place whose name, note, description, or AI summary mentions a lake as a whole word
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Place rows, each tagged reason="mentions a lake"
     """
@@ -80,8 +82,10 @@ def find_lake_mentions(conn):
 def find_governors_island(conn):
     """
     Finds every place inside the hand-checked Governors Island box
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Place rows, each tagged reason="on Governors Island"
     """
@@ -101,8 +105,10 @@ def find_governors_island(conn):
 def find_roosevelt_island(conn):
     """
     Finds every place whose address (or, failing that, name) says Roosevelt Island
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Place rows, each tagged reason="on Roosevelt Island"
     """
@@ -121,8 +127,10 @@ def find_roosevelt_island(conn):
 def main():
     """
     Applies "near water" for the three signals above, and reports what changed
+
     Args:
         None
+
     Returns:
         int: Process exit code, 0 on success, 1 when the near-water tag is missing
     """

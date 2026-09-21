@@ -27,11 +27,13 @@ LABELS = {
 def fetch_status(session, key, place_id, timeout=15):
     """
     Asks Google for one place's current status
+
     Args:
         session (requests.Session): Reused connection
         key (str): Google Maps API key
         place_id (str): The Google place id
         timeout (int): Seconds to wait
+
     Returns:
         dict: Keys status and name, or an error key
     """
@@ -70,10 +72,12 @@ def pending_checks(conn, limit=None, stale_days=90):
     Only places with a Google place id can be checked, and one checked
     recently is skipped, so re-running costs nothing for what is already
     known.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         limit (int): Maximum rows, or None
         stale_days (int): Re-check anything older than this
+
     Returns:
         list: Place rows needing a status check
     """
@@ -100,12 +104,14 @@ def pending_checks(conn, limit=None, stale_days=90):
 def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
     """
     Checks the status of every place that has a place id
+
     Args:
         conn (sqlite3.Connection): Open database connection
         key (str): Google Maps API key
         limit (int): Maximum places to check in this run
         pause (float): Seconds between calls
         on_progress (callable): Called with each per-place outcome
+
     Returns:
         dict: Counts by outcome
     """
@@ -169,8 +175,10 @@ def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
 def closed_places(conn):
     """
     Returns the places currently reported as closed
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Place dicts, permanently closed first
     """
@@ -200,8 +208,10 @@ def closed_places(conn):
 def closed_count(conn):
     """
     Counts closed places still in scope, for the alert banner
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         int: How many closed places you have not dealt with
     """

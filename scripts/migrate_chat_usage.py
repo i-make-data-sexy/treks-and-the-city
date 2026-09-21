@@ -42,8 +42,10 @@ from services import chat_db
 def _old_chat_usage_rows(source_path):
     """
     Reads every chat_usage row out of a pre-split places.db
+
     Args:
         source_path (str): Path to the old places.db
+
     Returns:
         list: sqlite3.Row objects, oldest first, or an empty list if that database has no chat_usage table (a fresh install, or one already migrated and cleaned up)
     """
@@ -63,8 +65,10 @@ def _old_chat_usage_rows(source_path):
 def main():
     """
     Copies one source places.db's chat_usage rows into the shared ledger
+
     Args:
         None
+
     Returns:
         int: Process exit code, 0 on success
     """

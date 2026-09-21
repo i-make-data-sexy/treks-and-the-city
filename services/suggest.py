@@ -129,6 +129,7 @@ def _price_level_reason(level):
 def google_tag_overrides(place):
     """
     Reads Google's own structured signals for the tags it can speak to
+
     directly, so a confirmed answer replaces a keyword guess instead of
     competing with it.
 
@@ -153,10 +154,12 @@ def google_tag_overrides(place):
     def apply(slug, value, reason) -> None:
         """
         Records one Google field as an override or a suppression, skipping fields Google never reported
+
         Args:
             slug (str): The tag slug the field speaks to
             value (bool): What Google reported, or None when it did not report
             reason (str): The reason shown on the chip when the value is true
+
         Returns:
             None
         """
@@ -210,6 +213,7 @@ def google_tag_overrides(place):
 def apply_google_confirmed_tags(conn, place_id, google_data):
     """
     Applies every tag Google has directly confirmed, skipping the
+
     tagging screen's suggested-chip step entirely for these.
 
     Deliberately narrower than the tagging screen's own suggestions: only
@@ -436,11 +440,14 @@ def location_tags_for(place):
 def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
     """
     Checks whether "shop" is only matching because of "coffee shop"
+
     A coffee shop is not a retail shop, unless it also reads as a museum, bookstore, or similar combo venue that genuinely sells things alongside the coffee
+
     Args:
         tag_name (str): The tag being tested
         hit (str): The keyword that matched
         text_blob (str): The lowercased place text the keywords were matched against
+
     Returns:
         bool: True when the match should be ignored
     """
@@ -455,6 +462,7 @@ def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
 def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
     """
     Matches a bag of lowercased text against the tag vocabulary and
+
     KEYWORD_TAGS, the keyword half of suggest_for_place() -- shared with
     suggest_from_text() below so a pending Quick Add save (no place row,
     no Google data, no coordinates yet) reads the exact same signal a
@@ -585,6 +593,7 @@ def suggest_for_place(conn, place):
 def suggest_from_text(conn, name=None, note=None, list_hint=None):
     """
     A lighter suggest_for_place() for text that has no place row yet --
+
     Quick Add's pending queue, where a save is only a pasted link, a
     resolved name guess, a note, and a list hint typed by hand.
 

@@ -523,8 +523,10 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     def _state_patterns(code):
         """
         Builds the three LIKE patterns that match a state code in an address
+
         Args:
             code (str): Two letter state code
+
         Returns:
             list: Patterns for a code followed by a ZIP, a comma, or the end of the string
         """
@@ -779,6 +781,7 @@ def build_provenance(row, filters):
 def place_by_slug(conn, slug):
     """
     Loads one place for its own standalone listing page, enriched the same
+
     way a search result is.
 
     A direct slug lookup rather than routing through search_places(),
@@ -888,8 +891,10 @@ def library_stats(conn):
     def scalar(sql):
         """
         Runs a single-value count query
+
         Args:
             sql (str): A SELECT returning one value in its first column
+
         Returns:
             int: The first column of the first row, or 0 when there is no row
         """

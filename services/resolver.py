@@ -45,11 +45,13 @@ def parse_coordinate_name(name):
     def to_decimal(deg, minute, second, hemisphere):
         """
         Converts degrees, minutes, and seconds to a signed decimal degree
+
         Args:
             deg (str): Whole degrees
             minute (str): Whole minutes
             second (str): Seconds, possibly fractional
             hemisphere (str): N, S, E, or W, where S and W make the value negative
+
         Returns:
             float: The signed decimal degrees
         """
@@ -277,6 +279,7 @@ PRICE_LEVEL_TO_COUNT = {
 def _bool_or_none(value):
     """
     Passes a boolean through as 1/0 for SQLite, or None when Google never
+
     reported the field at all.
 
     A field Google omits is not the same as Google reporting false, and
@@ -448,6 +451,7 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
                            restriction=None):
     """
     Runs one text search and returns several candidates, not just the
+
     best one.
 
     lookup() above answers "find the exact place I already saved" and
@@ -535,6 +539,7 @@ DETAILS_ENDPOINT = "https://places.googleapis.com/v1/places"
 def fetch_place_details(session, key, google_place_id, timeout=20):
     """
     Fetches everything Google's Place Details knows for a place already
+
     resolved: the "About" summary, rating, hours, website, phone,
     accessibility, and every amenity flag in ENTERPRISE_ATMOSPHERE_FIELDS.
 
@@ -756,6 +761,7 @@ def fetch_richest_details(session, key, google_place_id, name=None,
                           lat=None, lng=None, timeout=20):
     """
     Fetches an entity's details, upgrading to the real listing when the
+
     entity turns out to be an empty shell.
 
     A Google Maps URL often names a bare geographic entity rather than
@@ -848,6 +854,7 @@ PLACE_DETAIL_FIELDS = (
 def save_place_details(conn, place_id, result):
     """
     Writes a fetch_place_details() (or lookup()) result onto a place,
+
     and applies whatever it directly confirms as a real tag.
 
     Every field in PLACE_DETAIL_FIELDS is COALESCEd, so a value already on
@@ -920,6 +927,7 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
                            only_tagged=False):
     """
     Fetches Google's full Place Details for places resolved before it
+
     covered more than editorialSummary.
 
     Gated on details_fetched_at rather than on any one field being empty,
@@ -1007,6 +1015,7 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
 def save_ai_inference(conn, place_id, description=None, restroom=None):
     """
     Records a Haiku-researched answer, labeled so it never looks like a
+
     Google-confirmed fact.
 
     Only writes a field that is still genuinely empty -- this never
@@ -1353,8 +1362,10 @@ def needs_review(conn):
     def rows(sql):
         """
         Runs a query and returns every row as a dict
+
         Args:
             sql (str): The SELECT to run
+
         Returns:
             list: One dict per row
         """
@@ -1497,8 +1508,10 @@ def needs_review(conn):
         def add_name(value):
             """
             Adds one name to the picker list unless it is blank or already present, ignoring case
+
             Args:
                 value (str): A candidate name
+
             Returns:
                 None
             """
@@ -1600,6 +1613,7 @@ def rename_to_match(conn, place_id):
 def reject(conn, place_id):
     """
     Throws away a wrong match, leaving the place unmapped rather than
+
     wrong.
 
     A wrong pin is worse than a missing one, since it sends you to the
@@ -1628,6 +1642,7 @@ def reject(conn, place_id):
 def mark_okay(conn, place_id, name=None, address=None):
     """
     Confirms an unresolved place is real, gives it a real label, and
+
     stops flagging it.
 
     Nothing came back for the name, which usually means Google's search
@@ -1703,6 +1718,7 @@ def mark_okay(conn, place_id, name=None, address=None):
 def resolve_maps_url(url, timeout=8):
     """
     Parses whatever identifiers a Google Maps link carries, expanding a
+
     short share link first when the URL itself carries nothing.
 
     Short share links (maps.app.goo.gl and friends) encode no identifiers
@@ -1825,6 +1841,7 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
                            session=None, result=None):
     """
     Points a listing at a Google entity and re-fetches everything Google
+
     knows about it -- rating, hours, type, amenities, the lot.
 
     The fetch happens FIRST, and nothing on the row changes unless it
@@ -1927,6 +1944,7 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
                           timeout=8):
     """
     Makes a listing match the Google Maps link just attached to it: the
+
     link's coordinates become the pin, the link's entity becomes the
     Google identity, and that entity's details (rating, hours, type,
     amenities) are fetched fresh.

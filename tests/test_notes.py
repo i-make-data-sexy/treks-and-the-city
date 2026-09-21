@@ -32,8 +32,10 @@ class MergeTest(unittest.TestCase):
     def test_a_first_note_is_written_as_is(self):
         """
         Checks that a first note is written unchanged
+
         Args:
             None
+
         Returns:
             None
         """
@@ -44,8 +46,10 @@ class MergeTest(unittest.TestCase):
     def test_a_blank_incoming_note_leaves_the_existing_one_alone(self):
         """
         Checks that a blank incoming note leaves the existing note alone
+
         Args:
             None
+
         Returns:
             None
         """
@@ -56,9 +60,12 @@ class MergeTest(unittest.TestCase):
     def test_a_second_note_is_appended_rather_than_dropped(self):
         """
         Checks that a second note is appended rather than dropped
+
         The old rule filled a blank and discarded anything else, so a note typed while re-adding a place went nowhere
+
         Args:
             None
+
         Returns:
             None
         """
@@ -69,9 +76,12 @@ class MergeTest(unittest.TestCase):
     def test_the_same_note_twice_is_not_appended_twice(self):
         """
         Checks that the same note is not appended twice
+
         Re-adding a place with the same note is a repeat, and a sync replaying an old bundle is not a new note
+
         Args:
             None
+
         Returns:
             None
         """
@@ -82,8 +92,10 @@ class MergeTest(unittest.TestCase):
     def test_a_note_already_contained_in_the_existing_one_is_not_appended(self):
         """
         Checks that a note already contained in the existing one is not appended
+
         Args:
             None
+
         Returns:
             None
         """
@@ -95,8 +107,10 @@ class MergeTest(unittest.TestCase):
     def test_surrounding_whitespace_does_not_make_a_note_look_new(self):
         """
         Checks that surrounding whitespace does not make a repeated note look new
+
         Args:
             None
+
         Returns:
             None
         """
@@ -107,8 +121,10 @@ class MergeTest(unittest.TestCase):
     def test_two_blanks_stay_blank(self):
         """
         Checks that merging two empty notes gives an empty note
+
         Args:
             None
+
         Returns:
             None
         """
@@ -122,8 +138,10 @@ class SaveTest(unittest.TestCase):
     def setUp(self):
         """
         Creates a temporary database with one place and a note before each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -147,8 +165,10 @@ class SaveTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database file after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -158,8 +178,10 @@ class SaveTest(unittest.TestCase):
     def test_it_writes_the_note(self):
         """
         Checks that saving writes the note to the place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -173,9 +195,12 @@ class SaveTest(unittest.TestCase):
     def test_the_search_index_moves_with_the_text(self):
         """
         Checks that the search index follows the saved note text
+
         Notes are searchable, so every writer goes through save() rather than running its own UPDATE
+
         Args:
             None
+
         Returns:
             None
         """
@@ -205,9 +230,12 @@ class SaveTest(unittest.TestCase):
     def test_an_emptied_note_clears_rather_than_storing_an_empty_string(self):
         """
         Checks that an emptied note is cleared rather than stored as an empty string
+
         This keeps asking whether a place has a note meaningful
+
         Args:
             None
+
         Returns:
             None
         """
@@ -221,8 +249,10 @@ class SaveTest(unittest.TestCase):
     def test_it_reports_a_place_that_does_not_exist(self):
         """
         Checks that saving a note for a missing place reports failure
+
         Args:
             None
+
         Returns:
             None
         """

@@ -78,8 +78,10 @@ def diagnose(status, payload):
 def main():
     """
     Runs the check and prints what to do next
+
     Args:
         None
+
     Returns:
         int: Process exit code, 0 when the key works
     """

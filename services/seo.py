@@ -64,6 +64,7 @@ def short_address(value):
 def _clip(text, limit=157):
     """
     Trims text to a search-snippet-friendly length at a clean word
+
     boundary, never mid-word.
 
     157 rather than a round 160 leaves room for the ellipsis this adds
@@ -89,6 +90,7 @@ def _clip(text, limit=157):
 def place_meta_description(place, details):
     """
     Builds a one-line, ~155 character description for a place's own
+
     listing page -- what a search result snippet and a link-sharing
     preview card both draw from.
 
@@ -212,6 +214,7 @@ def place_structured_data(place, details, canonical_url):
 def website_structured_data(home_url):
     """
     Builds the schema.org WebSite + SearchAction block for the home
+
     screen.
 
     This is the block that makes a search engine understand the search
@@ -261,6 +264,7 @@ def _join_names(names):
 def search_page_seo(conn, list_slugs, tag_slugs, result_count):
     """
     Builds the <title> and meta description for the home/search screen,
+
     filtered or not.
 
     Only list and tag chips drive this -- a free-text query (?q=) is
@@ -322,6 +326,7 @@ def search_page_seo(conn, list_slugs, tag_slugs, result_count):
 def sitemap_rows(conn):
     """
     Returns every URL worth telling a search engine about, each with the
+
     data an XML sitemap entry needs.
 
     Two kinds of row. Every place still on the map gets its own

@@ -32,10 +32,12 @@ NOT_ACTUALLY_A_PARK = ["fitness park"]
 def _rows(conn, sql, params=()):
     """
     Runs a query and hands back plain dicts
+
     Args:
         conn (sqlite3.Connection): Open database connection
         sql (str): The SQL to run
         params (tuple): Values bound to the placeholders in sql
+
     Returns:
         list: One dict per result row
     """
@@ -48,8 +50,10 @@ def find_libraries(conn):
 
     Leaves out the two names NOT_ACTUALLY_FREE already tracks (a museum
     and a gift shop, both with "library" in their own name).
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Place rows, each tagged kind="library"
     """
@@ -72,8 +76,10 @@ def find_parks(conn):
     Adds a name match for the ones Google has not typed yet, and leaves
     out NOT_ACTUALLY_A_PARK and anything that reads as "parking" rather
     than "park".
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Place rows, each tagged kind="park"
     """
@@ -101,8 +107,10 @@ def find_pools(conn):
     Finds every place Google types as a pool
 
     Adds a name match for the ones Google has not typed yet.
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Place rows, each tagged kind="pool"
     """
@@ -131,8 +139,10 @@ def is_amusement_park(row):
     place at all, falls back to the name itself carrying the phrase
     "amusement park", so an unfetched amusement park is not silently
     treated as an ordinary, free one.
+
     Args:
         row (dict): A place row, as returned by find_parks()
+
     Returns:
         bool: True when the place is an amusement park
     """

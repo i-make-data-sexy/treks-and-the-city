@@ -34,8 +34,10 @@ class TombstoneTestBase(unittest.TestCase):
     def setUp(self):
         """
         Creates two temporary library apps and a scratch directory before each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -52,8 +54,10 @@ class TombstoneTestBase(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database files after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -64,12 +68,14 @@ class TombstoneTestBase(unittest.TestCase):
     def add(self, app, name, google_id, created_at=None, cid=None):
         """
         Saves a place on a shared list, the way an import would
+
         Args:
             app (Flask): Library app to add the place to
             name (str): Place name
             google_id (str | None): Google place id, or None for none
             created_at (str | None): Creation timestamp, or None for now
             cid (str | None): Legacy cid, or None for none
+
         Returns:
             int: Row id of the new place
         """
@@ -94,8 +100,10 @@ class TombstoneTestBase(unittest.TestCase):
     def names(self, app):
         """
         Returns the names of all places in a library
+
         Args:
             app (Flask): Library app to read from
+
         Returns:
             set: Place names
         """
@@ -105,9 +113,11 @@ class TombstoneTestBase(unittest.TestCase):
     def sync(self, source, target):
         """
         Exports one library and merges it into the other, as the sync does
+
         Args:
             source (int): Index of the library to export from
             target (int): Index of the library to import into
+
         Returns:
             str: Output printed by the import script
         """
@@ -127,8 +137,10 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_a_deletion_reaches_the_other_library(self):
         """
         Checks that deleting a place in one library removes it from the other after a sync
+
         Args:
             None
+
         Returns:
             None
         """
@@ -149,9 +161,12 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_the_place_does_not_come_back_from_the_library_that_still_has_it(self):
         """
         Checks that a deleted place is not handed back by a library that still held it
+
         The deletion in A used to be undone by the next sync from B, which could not tell a deletion from a place it had never sent
+
         Args:
             None
+
         Returns:
             None
         """
@@ -172,9 +187,12 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_a_place_saved_again_after_the_deletion_wins(self):
         """
         Checks that saving a place again after its deletion overrules the tombstone
+
         Re-saving is the later, more deliberate act, and without this the two libraries would fight on every sync
+
         Args:
             None
+
         Returns:
             None
         """
@@ -196,9 +214,12 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_saving_it_again_reaches_a_library_that_already_deleted_it(self):
         """
         Checks that saving a place again overrules the tombstone in a library that already deleted it
+
         Once a deletion has travelled every library holds a tombstone, so a re-save has to overrule the tombstone at each door it arrives at
+
         Args:
             None
+
         Returns:
             None
         """
@@ -226,9 +247,12 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_a_library_drops_a_tombstone_it_has_overruled_itself(self):
         """
         Checks that a library drops its own tombstone once it saves the place again
+
         A tombstone left standing over a deliberately held place would keep being handed to other libraries as a deletion
+
         Args:
             None
+
         Returns:
             None
         """
@@ -250,8 +274,10 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_a_deletion_leaves_everything_else_alone(self):
         """
         Checks that deleting one place leaves the other places untouched
+
         Args:
             None
+
         Returns:
             None
         """
@@ -273,9 +299,12 @@ class DeleteCascadeTest(TombstoneTestBase):
     def test_a_place_added_through_chat_can_be_deleted(self):
         """
         Checks that a place added through chat or quick add can be deleted
+
         The quick_saves row has no ON DELETE CASCADE, so it is cleared by hand and goes with the place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -314,8 +343,10 @@ class CidFallbackTest(TombstoneTestBase):
     def test_a_deletion_with_no_place_id_but_a_cid_still_propagates(self):
         """
         Checks that deleting a place with only a cid still propagates to the other library
+
         Args:
             None
+
         Returns:
             None
         """
@@ -336,8 +367,10 @@ class CidFallbackTest(TombstoneTestBase):
     def test_a_cid_only_place_does_not_come_back_from_the_library_that_still_has_it(self):
         """
         Checks that a deleted cid-only place is not handed back by a library that still held it
+
         Args:
             None
+
         Returns:
             None
         """
@@ -358,8 +391,10 @@ class CidFallbackTest(TombstoneTestBase):
     def test_a_place_saved_again_after_a_cid_only_deletion_wins(self):
         """
         Checks that saving a cid-only place again after its deletion overrules the tombstone
+
         Args:
             None
+
         Returns:
             None
         """
@@ -383,8 +418,10 @@ class CidFallbackTest(TombstoneTestBase):
     def test_a_library_drops_a_cid_tombstone_it_has_overruled_itself(self):
         """
         Checks that a library drops its own cid tombstone once it saves the place again
+
         Args:
             None
+
         Returns:
             None
         """
@@ -410,8 +447,10 @@ class CidFallbackTest(TombstoneTestBase):
         # fallback being added alongside it
         """
         Checks that deletion by place id still works now that the cid fallback exists
+
         Args:
             None
+
         Returns:
             None
         """
@@ -432,9 +471,12 @@ class TombstoneSafetyTest(TombstoneTestBase):
     def test_a_place_with_no_google_id_is_not_tombstoned(self):
         """
         Checks that a place with neither a place id nor a cid gets no tombstone
+
         Such a place could only be matched by name elsewhere, and deleting the wrong place is far worse than failing to carry one deletion
+
         Args:
             None
+
         Returns:
             None
         """
@@ -448,8 +490,10 @@ class TombstoneSafetyTest(TombstoneTestBase):
     def test_recording_the_same_deletion_twice_keeps_one_tombstone(self):
         """
         Checks that recording the same deletion twice keeps a single tombstone
+
         Args:
             None
+
         Returns:
             None
         """
@@ -463,9 +507,12 @@ class TombstoneSafetyTest(TombstoneTestBase):
     def test_the_sync_deleting_does_not_write_a_second_tombstone(self):
         """
         Checks that a deletion applied by the sync does not write a second tombstone
+
         Recording another would restamp it with a later time and outrank a legitimate re-save elsewhere
+
         Args:
             None
+
         Returns:
             None
         """

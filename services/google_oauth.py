@@ -26,9 +26,12 @@ GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configura
 def init_app(app):
     """
     Registers the Google OAuth client against this app's credentials
+
     A no-op when GOOGLE_CLIENT_ID is not set. A fresh clone, or the test suite's own Config, boots fine with no Google credentials at all, and the login screen still renders, its "Sign in with Google" button just has nowhere to send you until the two env vars are set.
+
     Args:
         app (Flask): The application instance
+
     Returns:
         None
     """
@@ -48,9 +51,12 @@ def init_app(app):
 def is_configured():
     """
     Reports whether the current app has credentials to sign in with
+
     Reads current_app.config directly, rather than remembering whether init_app() ever registered a client, so this stays correct even across several Flask app instances sharing one process. The test suite builds a fresh app per test, and oauth itself (an Authlib OAuth registry) is a module-level singleton that would otherwise still show "configured" for an app that was never given credentials, just because an earlier app in the same process was.
+
     Args:
         None
+
     Returns:
         bool: True once GOOGLE_CLIENT_ID is set on the current app's config
     """

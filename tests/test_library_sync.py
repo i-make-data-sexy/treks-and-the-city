@@ -27,8 +27,10 @@ class PlanTest(unittest.TestCase):
     def test_each_environment_is_told_what_the_others_have(self):
         """
         Checks that each environment is told which places the other environments hold that it lacks
+
         Args:
             None
+
         Returns:
             None
         """
@@ -46,8 +48,10 @@ class PlanTest(unittest.TestCase):
     def test_libraries_that_already_agree_need_nothing(self):
         """
         Checks that libraries holding identical places produce an empty transfer plan
+
         Args:
             None
+
         Returns:
             None
         """
@@ -59,8 +63,10 @@ class PlanTest(unittest.TestCase):
     def test_an_empty_environment_is_given_everything(self):
         """
         Checks that an empty environment is planned to receive every place from the others
+
         Args:
             None
+
         Returns:
             None
         """
@@ -75,8 +81,10 @@ class PlanTest(unittest.TestCase):
         Six branches of one shop share a name, so a place carrying no
         identifier cannot be matched across databases with any
         confidence, and counting it would report a false difference.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -95,8 +103,10 @@ class PlanTest(unittest.TestCase):
         keeps its old place id in another until the next merge. The cid
         rides inside both spellings, so comparing on it stops the pair
         reading as a place each library is missing forever.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -120,8 +130,10 @@ class DetailGapTest(unittest.TestCase):
     def test_a_fetched_place_is_not_flagged_where_it_was_fetched(self):
         """
         Checks that a place with a fetch timestamp yields a detail token
+
         Args:
             None
+
         Returns:
             None
         """
@@ -131,8 +143,10 @@ class DetailGapTest(unittest.TestCase):
     def test_an_unfetched_place_carries_no_detail_token(self):
         """
         Checks that a place with no fetch timestamp yields no detail token
+
         Args:
             None
+
         Returns:
             None
         """
@@ -142,8 +156,10 @@ class DetailGapTest(unittest.TestCase):
     def test_an_environment_missing_details_another_already_fetched_is_flagged(self):
         """
         Checks that an environment lacking details another has already fetched is flagged with a gap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -158,8 +174,10 @@ class DetailGapTest(unittest.TestCase):
     def test_a_place_neither_environment_has_fetched_flags_nobody(self):
         """
         Checks that a place no environment has fetched details for produces no gap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -178,8 +196,10 @@ class DetailGapTest(unittest.TestCase):
         problem (plan_transfers' job), not a detail gap, and flagging it
         here too would double-count the same work under two different
         reports.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -193,8 +213,10 @@ class DetailGapTest(unittest.TestCase):
     def test_the_summary_names_every_environment(self):
         """
         Checks that the plan summary has one line per environment with the right wording
+
         Args:
             None
+
         Returns:
             None
         """
@@ -220,8 +242,10 @@ class RoundTripTest(unittest.TestCase):
     def setUp(self):
         """
         Creates two temporary databases and an app bound to each
+
         Args:
             None
+
         Returns:
             None
         """
@@ -238,8 +262,10 @@ class RoundTripTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database files after each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -250,12 +276,14 @@ class RoundTripTest(unittest.TestCase):
     def _add_place(self, app, name, google_id, rating=None, details_fetched_at=None):
         """
         Inserts a list and an accepted place linked to it into one app's database
+
         Args:
             app (Flask): The app whose database receives the place
             name (str): Place name, also used to build the list name and slugs
             google_id (str): Google place id to store
             rating (float): Optional rating to store
             details_fetched_at (str): Optional timestamp marking details as fetched
+
         Returns:
             None
         """
@@ -278,8 +306,10 @@ class RoundTripTest(unittest.TestCase):
     def _library(self, app):
         """
         Collects every Google place id held in one app's database
+
         Args:
             app (Flask): The app whose database is read
+
         Returns:
             set: The non-null place ids
         """
@@ -290,9 +320,11 @@ class RoundTripTest(unittest.TestCase):
     def _rating(self, app, google_id):
         """
         Reads the rating and fetch timestamp stored for one Google place id
+
         Args:
             app (Flask): The app whose database is read
             google_id (str): Google place id to look up
+
         Returns:
             tuple: (rating, details_fetched_at)
         """
@@ -306,8 +338,10 @@ class RoundTripTest(unittest.TestCase):
     def test_a_place_saved_in_one_library_reaches_the_other(self):
         """
         Checks that exporting one library and importing it into another carries the place across without disturbing either side
+
         Args:
             None
+
         Returns:
             None
         """
@@ -343,8 +377,10 @@ class RoundTripTest(unittest.TestCase):
         place and the other environment's blank stayed blank no matter
         how many times a sync ran. Same place (same Google id) in both
         libraries, with only one fetched.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -379,8 +415,10 @@ class RoundTripTest(unittest.TestCase):
         conflict this merge does not try to resolve. It only fills a
         blank, the same rule review_status already follows, so neither
         side's own answer is silently replaced by the other's.
+
         Args:
             None
+
         Returns:
             None
         """

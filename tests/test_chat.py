@@ -46,8 +46,10 @@ class ChatTestBase(unittest.TestCase):
     def setUp(self):
         """
         Builds a throwaway app on a temp database and seeds one list with one place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -90,8 +92,10 @@ class ChatTestBase(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database file
+
         Args:
             None
+
         Returns:
             None
         """
@@ -101,8 +105,10 @@ class ChatTestBase(unittest.TestCase):
     def _login(self):
         """
         Marks the test client's session as an admin
+
         Args:
             None
+
         Returns:
             None
         """
@@ -119,8 +125,10 @@ class ChatAuthTest(ChatTestBase):
     def test_chat_page_redirects_when_logged_out(self) -> None:
         """
         Checks that chat page redirects when logged out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -131,8 +139,10 @@ class ChatAuthTest(ChatTestBase):
     def test_api_chat_returns_401_not_a_redirect_when_logged_out(self) -> None:
         """
         Checks that api chat returns 401 not a redirect when logged out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -143,8 +153,10 @@ class ChatAuthTest(ChatTestBase):
     def test_chat_page_loads_once_logged_in(self) -> None:
         """
         Checks that chat page loads once logged in
+
         Args:
             None
+
         Returns:
             None
         """
@@ -155,8 +167,10 @@ class ChatAuthTest(ChatTestBase):
     def test_usage_page_requires_login(self) -> None:
         """
         Checks that usage page requires login
+
         Args:
             None
+
         Returns:
             None
         """
@@ -166,9 +180,12 @@ class ChatAuthTest(ChatTestBase):
     def test_map_shows_the_chat_button_once_logged_in(self) -> None:
         """
         Checks that map shows the chat button once logged in
+
         The map screen's entry point is the floating button, not a nav pill.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -180,12 +197,15 @@ class ChatAuthTest(ChatTestBase):
     def test_other_screens_show_the_chat_nav_pill(self) -> None:
         """
         Checks that other screens show the chat nav pill
+
         Away from the map and from Chat itself, the pill is how you get
         there. On those two it is dropped -- the map has the floating
         button, and the Chat screens would only be pointing at
         themselves.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -197,12 +217,15 @@ class ChatAuthTest(ChatTestBase):
     def test_the_back_link_matches_every_other_one_in_the_app(self) -> None:
         """
         Checks that the back link matches every other one in the app
+
         Same markup as the listing and tagging screens, which is what
         gives it their padding, muted styling, navy hover and the arrow
         that nudges left -- see .back-row/.back-link/.back-arrow in
         app.css.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -216,12 +239,15 @@ class ChatAuthTest(ChatTestBase):
     def test_back_to_map_keeps_the_filters_you_came_from(self) -> None:
         """
         Checks that back to map keeps the filters you came from
+
         Chat is usually opened from the floating button while looking at
         a filtered map, so a bare link home would undo the work that
         prompted the question -- the same reason the listing page's back
         link returns you to your search.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -236,8 +262,10 @@ class ChatAuthTest(ChatTestBase):
     def test_back_to_map_falls_home_when_there_is_no_map_to_return_to(self) -> None:
         """
         Checks that back to map falls home when there is no map to return to
+
         Args:
             None
+
         Returns:
             None
         """
@@ -250,8 +278,10 @@ class ChatAuthTest(ChatTestBase):
     def test_the_chat_screens_drop_their_own_nav_pill(self) -> None:
         """
         Checks that the chat screens drop their own nav pill
+
         Args:
             None
+
         Returns:
             None
         """
@@ -264,8 +294,10 @@ class ChatAuthTest(ChatTestBase):
     def test_the_old_ask_url_still_lands_on_chat(self) -> None:
         """
         Checks that the old ask url still lands on chat
+
         Args:
             None
+
         Returns:
             None
         """
@@ -284,10 +316,12 @@ class ChatCapsTest(ChatTestBase):
     def _seed_usage(self, count, cost_cents=0.0, minutes_ago=0):
         """
         Inserts chat_usage rows stamped a given number of minutes in the past
+
         Args:
             count (int): How many rows to insert
             cost_cents (float): Cost recorded on each row
             minutes_ago (int): How far back to stamp the rows
+
         Returns:
             None
         """
@@ -307,8 +341,10 @@ class ChatCapsTest(ChatTestBase):
     def test_rate_limit_blocks_at_cap(self) -> None:
         """
         Checks that rate limit blocks at cap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -320,8 +356,10 @@ class ChatCapsTest(ChatTestBase):
     def test_rate_limit_allows_under_cap(self) -> None:
         """
         Checks that rate limit allows under cap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -333,8 +371,10 @@ class ChatCapsTest(ChatTestBase):
     def test_rate_limit_window_expires(self) -> None:
         """
         Checks that rate limit window expires
+
         Args:
             None
+
         Returns:
             None
         """
@@ -346,8 +386,10 @@ class ChatCapsTest(ChatTestBase):
     def test_budget_blocks_once_month_spend_reaches_cap(self) -> None:
         """
         Checks that budget blocks once month spend reaches cap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -359,8 +401,10 @@ class ChatCapsTest(ChatTestBase):
     def test_budget_allows_under_cap(self) -> None:
         """
         Checks that budget allows under cap
+
         Args:
             None
+
         Returns:
             None
         """
@@ -372,8 +416,10 @@ class ChatCapsTest(ChatTestBase):
     def test_api_chat_blocked_returns_429_without_reserving_a_row(self) -> None:
         """
         Checks that api chat blocked returns 429 without reserving a row
+
         Args:
             None
+
         Returns:
             None
         """
@@ -396,8 +442,10 @@ class ChatCapsTest(ChatTestBase):
     def test_reserve_usage_row_counts_before_the_api_call(self) -> None:
         """
         Checks that reserve usage row counts before the api call
+
         Args:
             None
+
         Returns:
             None
         """
@@ -414,8 +462,10 @@ class ChatCapsTest(ChatTestBase):
     def test_finalize_usage_row_records_cost(self) -> None:
         """
         Checks that finalize usage row records cost
+
         Args:
             None
+
         Returns:
             None
         """
@@ -436,8 +486,10 @@ class ChatCapsTest(ChatTestBase):
     def test_reserve_usage_row_records_source_env(self) -> None:
         """
         Checks that reserve usage row records source env
+
         Args:
             None
+
         Returns:
             None
         """
@@ -470,8 +522,10 @@ class SharedLedgerTest(unittest.TestCase):
         # tearDown
         """
         Builds a staging app and a production app that share one chat usage database
+
         Args:
             None
+
         Returns:
             None
         """
@@ -490,9 +544,11 @@ class SharedLedgerTest(unittest.TestCase):
         def make_config(database_path, app_env):
             """
             Builds a test config class pointed at the given places database and the shared ledger
+
             Args:
                 database_path (str): Path of the places database for this app
                 app_env (str): Environment name, such as 'staging' or 'production'
+
             Returns:
                 type: A TestingConfig subclass
             """
@@ -508,8 +564,10 @@ class SharedLedgerTest(unittest.TestCase):
     def tearDown(self):
         """
         Removes the temporary database files and their WAL sidecars
+
         Args:
             None
+
         Returns:
             None
         """
@@ -523,8 +581,10 @@ class SharedLedgerTest(unittest.TestCase):
     def test_usage_logged_on_staging_counts_toward_productions_budget(self) -> None:
         """
         Checks that usage logged on staging counts toward productions budget
+
         Args:
             None
+
         Returns:
             None
         """
@@ -550,8 +610,10 @@ class SharedLedgerTest(unittest.TestCase):
     def test_usage_page_on_either_environment_shows_the_combined_total(self) -> None:
         """
         Checks that usage page on either environment shows the combined total
+
         Args:
             None
+
         Returns:
             None
         """
@@ -574,8 +636,10 @@ class SharedLedgerTest(unittest.TestCase):
     def test_a_places_db_wipe_does_not_touch_the_shared_ledger(self) -> None:
         """
         Checks that a places db wipe does not touch the shared ledger
+
         Args:
             None
+
         Returns:
             None
         """
@@ -601,8 +665,10 @@ class SearchToolTest(ChatTestBase):
     def test_run_search_saved_places_finds_the_seeded_place(self) -> None:
         """
         Checks that run search saved places finds the seeded place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -615,8 +681,10 @@ class SearchToolTest(ChatTestBase):
     def test_run_search_saved_places_includes_the_slug(self) -> None:
         """
         Checks that run search saved places includes the slug
+
         Args:
             None
+
         Returns:
             None
         """
@@ -629,8 +697,10 @@ class SearchToolTest(ChatTestBase):
     def test_run_search_saved_places_caps_at_ten(self) -> None:
         """
         Checks that run search saved places caps at ten
+
         Args:
             None
+
         Returns:
             None
         """
@@ -648,8 +718,10 @@ class SearchToolTest(ChatTestBase):
     def test_sort_by_rating_orders_highest_first(self) -> None:
         """
         Checks that sort by rating orders highest first
+
         Args:
             None
+
         Returns:
             None
         """
@@ -666,8 +738,10 @@ class SearchToolTest(ChatTestBase):
     def test_sort_by_price_orders_cheapest_first(self) -> None:
         """
         Checks that sort by price orders cheapest first
+
         Args:
             None
+
         Returns:
             None
         """
@@ -690,8 +764,10 @@ class SearchToolTest(ChatTestBase):
     def test_omitting_sort_by_reproduces_default_ordering(self) -> None:
         """
         Checks that omitting sort by reproduces default ordering
+
         Args:
             None
+
         Returns:
             None
         """
@@ -710,10 +786,12 @@ class FakeToolUseBlock:
     def __init__(self, id, name, input):
         """
         Stores the fields of a stubbed tool_use content block
+
         Args:
             id (str): Tool call id
             name (str): Tool name
             input (dict): Tool input payload
+
         Returns:
             None
         """
@@ -727,10 +805,12 @@ class FakeResponse:
     def __init__(self, content, stop_reason, usage):
         """
         Stores the fields of a stubbed final Anthropic message
+
         Args:
             content (list): Content blocks
             stop_reason (str): Why the model stopped
             usage (object): Token usage counts
+
         Returns:
             None
         """
@@ -750,9 +830,11 @@ class FakeStreamEvent:
     def __init__(self, type, **fields):
         """
         Sets the event type and copies each extra field onto the event as an attribute
+
         Args:
             type (str): Event type
             **fields (object): Extra attributes carried by that event type
+
         Returns:
             None
         """
@@ -767,9 +849,11 @@ class FakeStream:
     def __init__(self, response, events=None):
         """
         Stores the final message and the events to emit, with an empty text stream
+
         Args:
             response (FakeResponse): The message returned by get_final_message
             events (list): Events emitted while iterating, or None for none
+
         Returns:
             None
         """
@@ -780,8 +864,10 @@ class FakeStream:
     def __iter__(self):
         """
         Iterates over the stubbed stream events
+
         Args:
             None
+
         Returns:
             iterator: An iterator over the stored events
         """
@@ -790,8 +876,10 @@ class FakeStream:
     def __enter__(self):
         """
         Enters the context manager and returns the stream itself
+
         Args:
             None
+
         Returns:
             FakeStream: This stream
         """
@@ -800,8 +888,10 @@ class FakeStream:
     def __exit__(self, *exc_info):
         """
         Leaves the context manager without suppressing exceptions
+
         Args:
             *exc_info (object): Exception type, value, and traceback, if any
+
         Returns:
             bool: Always False
         """
@@ -810,8 +900,10 @@ class FakeStream:
     def get_final_message(self):
         """
         Returns the stubbed final message
+
         Args:
             None
+
         Returns:
             FakeResponse: The response given at construction
         """
@@ -831,9 +923,11 @@ class FakeMessages:
     def __init__(self, responses, events=None):
         """
         Stores the responses to hand back, one per stream call
+
         Args:
             responses (FakeResponse | list): A single response or a list used in order
             events (list): Events each stream emits before the final message, or None
+
         Returns:
             None
         """
@@ -844,8 +938,10 @@ class FakeMessages:
     def stream(self, **kwargs):
         """
         Returns a FakeStream for the next queued response, repeating the last one when the queue runs out
+
         Args:
             **kwargs (object): Ignored request arguments
+
         Returns:
             FakeStream: A stream wrapping the next response
         """
@@ -858,10 +954,12 @@ class FakeAnthropicClient:
     def __init__(self, responses, events=None, **kwargs):
         """
         Builds a client whose messages attribute serves the given stubbed responses
+
         Args:
             responses (FakeResponse | list): Responses to serve
             events (list): Events each stream emits, or None
             **kwargs (object): Ignored client arguments
+
         Returns:
             None
         """
@@ -873,8 +971,10 @@ class ChatTurnTest(ChatTestBase):
     def test_present_results_is_delivered_as_the_done_event(self) -> None:
         """
         Checks that present results is delivered as the done event
+
         Args:
             None
+
         Returns:
             None
         """
@@ -925,8 +1025,10 @@ class ChatTurnTest(ChatTestBase):
     def test_a_non_array_results_field_degrades_to_an_empty_list(self) -> None:
         """
         Checks that a non array results field degrades to an empty list
+
         Args:
             None
+
         Returns:
             None
         """
@@ -965,8 +1067,10 @@ class ChatTurnTest(ChatTestBase):
     def test_done_event_reports_which_search_tools_actually_ran(self) -> None:
         """
         Checks that done event reports which search tools actually ran
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1023,8 +1127,10 @@ class NoteMergeTest(ChatTestBase):
     def _note(self):
         """
         Reads the seeded place's current note from the database
+
         Args:
             None
+
         Returns:
             str: The note text, or None when the place has none
         """
@@ -1036,8 +1142,10 @@ class NoteMergeTest(ChatTestBase):
     def test_a_note_is_appended_to_the_one_already_there(self) -> None:
         """
         Checks that a note is appended to the one already there
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1056,10 +1164,13 @@ class NoteMergeTest(ChatTestBase):
     def test_the_merge_comes_back_so_it_can_be_edited(self) -> None:
         """
         Checks that the merge comes back so it can be edited
+
         Two notes joined end to end rarely read as one, so the response
         names what it joined -- that is what opens the modal.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1080,9 +1191,12 @@ class NoteMergeTest(ChatTestBase):
     def test_a_first_note_is_not_reported_as_a_merge(self) -> None:
         """
         Checks that a first note is not reported as a merge
+
         Nothing was joined, so there is nothing to read through.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1105,8 +1219,10 @@ class NoteMergeTest(ChatTestBase):
     def test_adding_the_same_place_twice_with_the_same_note_says_it_once(self) -> None:
         """
         Checks that adding the same place twice with the same note says it once
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1124,8 +1240,10 @@ class NoteMergeTest(ChatTestBase):
     def test_adding_without_a_note_leaves_the_existing_one_alone(self) -> None:
         """
         Checks that adding without a note leaves the existing one alone
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1142,12 +1260,15 @@ class NoteMergeTest(ChatTestBase):
     def test_a_new_result_that_is_already_saved_appends_too(self) -> None:
         """
         Checks that a new result that is already saved appends too
+
         The discovery path writes through importers.write_records, which
         only fills a BLANK note -- so this branch needs the append of its
         own. It reaches a place already on file whenever "Both" or
         "Saved only" put one in front of you again.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1175,8 +1296,10 @@ class NoteMergeTest(ChatTestBase):
     def test_the_edited_note_can_be_saved_back(self) -> None:
         """
         Checks that the edited note can be saved back
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1194,8 +1317,10 @@ class NoteMergeTest(ChatTestBase):
     def test_saving_a_note_for_a_place_that_is_not_there(self) -> None:
         """
         Checks that saving a note for a place that is not there
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1207,8 +1332,10 @@ class NoteMergeTest(ChatTestBase):
     def test_saving_a_note_needs_a_place_id(self) -> None:
         """
         Checks that saving a note needs a place id
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1219,8 +1346,10 @@ class NoteMergeTest(ChatTestBase):
     def test_the_note_route_is_behind_the_login(self) -> None:
         """
         Checks that the note route is behind the login
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1234,8 +1363,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_saved_result_links_it_to_the_chosen_list(self) -> None:
         """
         Checks that adding a saved result links it to the chosen list
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1269,8 +1400,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_new_result_creates_exactly_one_place(self) -> None:
         """
         Checks that adding a new result creates exactly one place
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1310,8 +1443,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_new_result_auto_applies_google_confirmed_amenity_tags(self) -> None:
         """
         Checks that adding a new result auto applies google confirmed amenity tags
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1355,8 +1490,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_new_result_marks_it_reviewed(self) -> None:
         """
         Checks that adding a new result marks it reviewed
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1395,8 +1532,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_new_result_tags_google_confirmed_facts_with_google_source(self) -> None:
         """
         Checks that adding a new result tags google confirmed facts with google source
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1431,8 +1570,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_saved_result_auto_applies_google_confirmed_tags_already_on_file(self) -> None:
         """
         Checks that adding a saved result auto applies google confirmed tags already on file
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1469,8 +1610,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_new_result_queues_a_quick_add_reminder_to_save_it_on_maps(self) -> None:
         """
         Checks that adding a new result queues a quick add reminder to save it on maps
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1525,8 +1668,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_the_same_new_place_twice_does_not_duplicate(self) -> None:
         """
         Checks that adding the same new place twice does not duplicate
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1556,8 +1701,10 @@ class AddResultsTest(ChatTestBase):
     def test_add_requires_login(self) -> None:
         """
         Checks that add requires login
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1570,8 +1717,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_saved_result_with_tags_applies_them(self) -> None:
         """
         Checks that adding a saved result with tags applies them
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1598,8 +1747,10 @@ class AddResultsTest(ChatTestBase):
     def test_adding_a_new_result_with_tags_applies_them(self) -> None:
         """
         Checks that adding a new result with tags applies them
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1650,9 +1801,11 @@ class ChatSessionTest(ChatTestBase):
     def _present_response(self, summary="Found one taco spot.", results=None):
         """
         Builds one stubbed turn that goes straight to present_results
+
         Args:
             summary (str): Summary the model reports
             results (list): Result items to present, or None for an empty list
+
         Returns:
             FakeResponse: The stubbed response
         """
@@ -1670,11 +1823,13 @@ class ChatSessionTest(ChatTestBase):
     def _ask(self, message, scope="saved", token=None, summary="Found one taco spot."):
         """
         Posts one question with the Anthropic client stubbed out
+
         Args:
             message (str): The question to ask
             scope (str): Search scope sent with the question
             token (str): Session token of an existing thread, or None to start one
             summary (str): Summary the stubbed model returns
+
         Returns:
             tuple: The response object and its body text
         """
@@ -1695,8 +1850,10 @@ class ChatSessionTest(ChatTestBase):
     def _latest(self):
         """
         Returns the most recent saved conversation
+
         Args:
             None
+
         Returns:
             Row: The newest chat session row
         """
@@ -1706,8 +1863,10 @@ class ChatSessionTest(ChatTestBase):
     def test_first_question_creates_a_thread_and_announces_it(self) -> None:
         """
         Checks that first question creates a thread and announces it
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1725,8 +1884,10 @@ class ChatSessionTest(ChatTestBase):
     def test_both_sides_of_the_turn_are_saved(self) -> None:
         """
         Checks that both sides of the turn are saved
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1745,9 +1906,12 @@ class ChatSessionTest(ChatTestBase):
     def test_a_follow_up_carries_the_thread_to_the_model(self) -> None:
         """
         Checks that a follow up carries the thread to the model
+
         The second question is answered with the first one in context.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1762,6 +1926,7 @@ class ChatSessionTest(ChatTestBase):
         def spy(conn, message, history, scope, *args, **kwargs):
             """
             Records the history handed to run_chat_turn, then delegates to the real function
+
             Args:
                 conn (Connection): Database connection
                 message (str): The question being asked
@@ -1769,6 +1934,7 @@ class ChatSessionTest(ChatTestBase):
                 scope (str): Search scope
                 *args (object): Passed through unchanged
                 **kwargs (object): Passed through unchanged
+
             Returns:
                 generator: The real run_chat_turn result
             """
@@ -1789,8 +1955,10 @@ class ChatSessionTest(ChatTestBase):
     def test_a_follow_up_stays_in_the_same_thread(self) -> None:
         """
         Checks that a follow up stays in the same thread
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1808,8 +1976,10 @@ class ChatSessionTest(ChatTestBase):
     def test_changing_scope_mid_thread_is_remembered(self) -> None:
         """
         Checks that changing scope mid thread is remembered
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1824,8 +1994,10 @@ class ChatSessionTest(ChatTestBase):
     def test_reopening_a_thread_renders_what_was_said(self) -> None:
         """
         Checks that reopening a thread renders what was said
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1844,8 +2016,10 @@ class ChatSessionTest(ChatTestBase):
     def test_a_thread_that_no_longer_exists_starts_a_fresh_one(self) -> None:
         """
         Checks that a thread that no longer exists starts a fresh one
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1857,9 +2031,12 @@ class ChatSessionTest(ChatTestBase):
     def test_a_blocked_question_leaves_no_empty_thread_behind(self) -> None:
         """
         Checks that a blocked question leaves no empty thread behind
+
         Nothing is created for a turn the budget refuses to run.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1875,8 +2052,10 @@ class ChatSessionTest(ChatTestBase):
     def test_visiting_the_screen_without_asking_saves_nothing(self) -> None:
         """
         Checks that visiting the screen without asking saves nothing
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1889,8 +2068,10 @@ class ChatSessionTest(ChatTestBase):
     def test_history_lists_the_thread(self) -> None:
         """
         Checks that history lists the thread
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1906,8 +2087,10 @@ class ChatSessionTest(ChatTestBase):
     def test_adding_from_a_thread_credits_it(self) -> None:
         """
         Checks that adding from a thread credits it
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1928,8 +2111,10 @@ class ChatSessionTest(ChatTestBase):
     def test_a_long_question_is_cut_to_a_readable_title(self) -> None:
         """
         Checks that a long question is cut to a readable title
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1946,8 +2131,10 @@ class ChatSessionTest(ChatTestBase):
     def test_a_thread_is_addressed_by_a_random_token_not_its_row_number(self) -> None:
         """
         Checks that a thread is addressed by a random token not its row number
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1970,8 +2157,10 @@ class ChatSessionTest(ChatTestBase):
     def test_two_threads_get_different_tokens(self) -> None:
         """
         Checks that two threads get different tokens
+
         Args:
             None
+
         Returns:
             None
         """
@@ -1986,8 +2175,10 @@ class ChatSessionTest(ChatTestBase):
     def test_an_old_numeric_url_still_reaches_its_thread(self) -> None:
         """
         Checks that an old numeric url still reaches its thread
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2002,10 +2193,13 @@ class ChatSessionTest(ChatTestBase):
     def test_a_conversation_saved_before_tokens_existed_gets_one(self) -> None:
         """
         Checks that a conversation saved before tokens existed gets one
+
         The column arrived after the rows could have, so init_schema
         backfills it -- same as it does for place and list slugs.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2028,8 +2222,10 @@ class ChatSessionTest(ChatTestBase):
     def test_a_thread_can_be_renamed(self) -> None:
         """
         Checks that a thread can be renamed
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2051,9 +2247,12 @@ class ChatSessionTest(ChatTestBase):
     def test_renaming_to_nothing_falls_back_to_the_question_asked(self) -> None:
         """
         Checks that renaming to nothing falls back to the question asked
+
         A row with no title at all would read as a broken thread.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2067,8 +2266,10 @@ class ChatSessionTest(ChatTestBase):
     def test_the_rename_control_only_appears_once_there_is_a_thread(self) -> None:
         """
         Checks that the rename control only appears once there is a thread
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2085,8 +2286,10 @@ class ChatSessionTest(ChatTestBase):
     def test_the_answer_is_told_not_to_narrate_its_own_search(self) -> None:
         """
         Checks that the answer is told not to narrate its own search
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2098,8 +2301,10 @@ class ChatSessionTest(ChatTestBase):
     def test_a_short_question_keeps_its_own_wording(self) -> None:
         """
         Checks that a short question keeps its own wording
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2108,12 +2313,15 @@ class ChatSessionTest(ChatTestBase):
     def test_the_model_window_always_starts_with_a_question(self) -> None:
         """
         Checks that the model window always starts with a question
+
         The window is a slice out of the middle of a long thread, so it
         can begin on an answer whose question fell off the end -- and the
         API rejects a conversation that opens with an assistant turn,
         failing the whole question rather than losing a little context.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2139,11 +2347,14 @@ class ChatSessionTest(ChatTestBase):
     def test_a_question_whose_answer_was_never_saved_is_dropped(self) -> None:
         """
         Checks that a question whose answer was never saved is dropped
+
         A turn that died mid-answer (closed tab, model error) leaves a
         user message with nothing after it. The next question is about to
         be appended right behind it, so it goes.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2162,8 +2373,10 @@ class ChatSessionTest(ChatTestBase):
     def test_a_thread_of_one_orphaned_question_sends_no_history(self) -> None:
         """
         Checks that a thread of one orphaned question sends no history
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2188,8 +2401,10 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_already_saved_places_are_filtered_out_of_discovery(self) -> None:
         """
         Checks that already saved places are filtered out of discovery
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2207,9 +2422,12 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_a_candidate_with_no_place_id_is_kept(self) -> None:
         """
         Checks that a candidate with no place id is kept
+
         Unmatchable is not the same as already-saved.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2222,8 +2440,10 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_an_error_result_passes_straight_through(self) -> None:
         """
         Checks that an error result passes straight through
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2252,8 +2472,10 @@ class NewOnlyScopeTest(ChatTestBase):
             def stream(self, **kwargs):
                 """
                 Records the tool names in the request, then delegates to the base stream
+
                 Args:
                     **kwargs (object): Request arguments, including the tools list
+
                 Returns:
                     FakeStream: A stream wrapping the next response
                 """
@@ -2271,8 +2493,10 @@ class NewOnlyScopeTest(ChatTestBase):
             def __init__(self, **kwargs):
                 """
                 Builds a client whose messages attribute captures the tools it is given
+
                 Args:
                     **kwargs (object): Ignored client arguments
+
                 Returns:
                     None
                 """
@@ -2299,8 +2523,10 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_new_only_never_gets_the_saved_search_tool(self) -> None:
         """
         Checks that new only never gets the saved search tool
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2311,8 +2537,10 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_saved_only_never_gets_the_discovery_tool(self) -> None:
         """
         Checks that saved only never gets the discovery tool
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2323,8 +2551,10 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_all_listings_gets_both(self) -> None:
         """
         Checks that all listings gets both
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2335,8 +2565,10 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_the_new_only_prompt_says_saved_places_were_filtered_out(self) -> None:
         """
         Checks that the new only prompt says saved places were filtered out
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2348,8 +2580,10 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_new_only_needs_a_maps_key(self) -> None:
         """
         Checks that new only needs a maps key
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2362,8 +2596,10 @@ class NewOnlyScopeTest(ChatTestBase):
     def test_an_unknown_scope_falls_back_to_new(self) -> None:
         """
         Checks that an unknown scope falls back to new
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2394,11 +2630,13 @@ class LocationTest(ChatTestBase):
     def _seed(self, name, lat, lng, address=None):
         """
         Saves one place on a list
+
         Args:
             name (str): Place name
             lat (float): Latitude, or None
             lng (float): Longitude, or None
             address (str): Address text, or None
+
         Returns:
             None
         """
@@ -2417,8 +2655,10 @@ class LocationTest(ChatTestBase):
     def _names_within(self, location):
         """
         Returns the names of saved places that pass every rule for a location
+
         Args:
             location (str): Location key, such as 'manhattan'
+
         Returns:
             set: Matching place names
         """
@@ -2435,8 +2675,10 @@ class LocationTest(ChatTestBase):
     def setUp(self):
         """
         Seeds the base fixtures plus one place in each test region
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2449,8 +2691,10 @@ class LocationTest(ChatTestBase):
     def test_manhattan_excludes_the_other_boroughs(self) -> None:
         """
         Checks that manhattan excludes the other boroughs
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2462,8 +2706,10 @@ class LocationTest(ChatTestBase):
     def test_all_of_nyc_covers_the_boroughs_but_not_the_state(self) -> None:
         """
         Checks that all of nyc covers the boroughs but not the state
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2475,8 +2721,10 @@ class LocationTest(ChatTestBase):
     def test_all_of_ny_reaches_upstate(self) -> None:
         """
         Checks that all of ny reaches upstate
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2488,8 +2736,10 @@ class LocationTest(ChatTestBase):
     def test_outside_ny_is_the_mirror_image(self) -> None:
         """
         Checks that outside ny is the mirror image
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2501,11 +2751,14 @@ class LocationTest(ChatTestBase):
     def test_new_jersey_is_not_new_york_however_close_it_sits(self) -> None:
         """
         Checks that new jersey is not new york however close it sits
+
         The case a box alone gets wrong. Jersey City is inside every
         rectangle you can draw around New York, so only the address
         settles it -- which is why the two mechanisms both exist.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2518,9 +2771,12 @@ class LocationTest(ChatTestBase):
     def test_a_discovery_result_across_the_river_is_trimmed_too(self) -> None:
         """
         Checks that a discovery result across the river is trimmed too
+
         The same rule, applied to what Google hands back.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2534,13 +2790,16 @@ class LocationTest(ChatTestBase):
     def test_a_place_with_no_address_is_not_dropped_by_either_state_rule(self) -> None:
         """
         Checks that a place with no address is not dropped by either state rule
+
         SQL's NOT of a NULL is NULL, not true -- so without an explicit
         IS NULL arm, a place with no address on file passes "All of NY"
         and is silently dropped by "Outside NY", which cannot both be
         right. geo.address_allowed takes the same view: an address that
         names no state breaks no rule.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2554,12 +2813,15 @@ class LocationTest(ChatTestBase):
     def test_a_place_with_no_coordinates_is_judged_on_its_address(self) -> None:
         """
         Checks that a place with no coordinates is judged on its address
+
         Roughly a tenth of the library has no coordinates on file.
         Failing them at the box would put all of them out of reach of
         Chat under every location at once, including the default -- so
         they pass the box and the address decides, like everything else.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2580,12 +2842,15 @@ class LocationTest(ChatTestBase):
     def test_manhattan_only_excludes_the_other_boroughs(self) -> None:
         """
         Checks that manhattan only excludes the other boroughs
+
         The case a box gets wrong in the other direction. Brooklyn Bridge
         Park sits INSIDE any rectangle drawn around Manhattan, and it is
         as much New York as Midtown is, so neither the box nor the state
         can rule it out -- only the city can.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2609,9 +2874,12 @@ class LocationTest(ChatTestBase):
     def test_google_gets_a_restriction_not_a_bias(self) -> None:
         """
         Checks that google gets a restriction not a bias
+
         A bias would happily hand back Hoboken when Manhattan ran thin.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2624,8 +2892,10 @@ class LocationTest(ChatTestBase):
             def json():
                 """
                 Returns an empty places payload
+
                 Args:
                     None
+
                 Returns:
                     dict: A payload with no places
                 """
@@ -2635,11 +2905,13 @@ class LocationTest(ChatTestBase):
             def post(self, url, headers=None, json=None, timeout=None):
                 """
                 Records the JSON body sent and returns a stubbed response
+
                 Args:
                     url (str): Request URL
                     headers (dict): Request headers
                     json (dict): Request body, copied into the sent record
                     timeout (int): Request timeout
+
                 Returns:
                     FakeResponse: A stubbed 200 response
                 """
@@ -2659,10 +2931,13 @@ class LocationTest(ChatTestBase):
     def test_outside_ny_drops_the_new_york_bias(self) -> None:
         """
         Checks that outside ny drops the new york bias
+
         Biasing to New York on an explicitly not-New-York search is
         exactly backwards.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2675,8 +2950,10 @@ class LocationTest(ChatTestBase):
             def json():
                 """
                 Returns an empty places payload
+
                 Args:
                     None
+
                 Returns:
                     dict: A payload with no places
                 """
@@ -2686,11 +2963,13 @@ class LocationTest(ChatTestBase):
             def post(self, url, headers=None, json=None, timeout=None):
                 """
                 Records the JSON body sent and returns a stubbed response
+
                 Args:
                     url (str): Request URL
                     headers (dict): Request headers
                     json (dict): Request body, copied into the sent record
                     timeout (int): Request timeout
+
                 Returns:
                     FakeResponse: A stubbed 200 response
                 """
@@ -2707,8 +2986,10 @@ class LocationTest(ChatTestBase):
     def test_the_prompt_says_where_it_is_looking(self) -> None:
         """
         Checks that the prompt says where it is looking
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2720,8 +3001,10 @@ class LocationTest(ChatTestBase):
     def test_a_thread_remembers_where_it_was_looking(self) -> None:
         """
         Checks that a thread remembers where it was looking
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2752,8 +3035,10 @@ class LocationTest(ChatTestBase):
     def test_an_unknown_location_falls_back_to_nyc(self) -> None:
         """
         Checks that an unknown location falls back to nyc
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2775,8 +3060,10 @@ class ResultStreamingTest(ChatTestBase):
     def test_a_finished_result_is_released_and_the_half_written_one_held(self) -> None:
         """
         Checks that a finished result is released and the half written one held
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2790,8 +3077,10 @@ class ResultStreamingTest(ChatTestBase):
     def test_nothing_is_released_twice(self) -> None:
         """
         Checks that nothing is released twice
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2803,10 +3092,13 @@ class ResultStreamingTest(ChatTestBase):
     def test_another_tools_input_is_ignored(self) -> None:
         """
         Checks that another tools input is ignored
+
         Only present_results has a `results` array, which is what makes
         this safe to run against every tool's input stream.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2819,8 +3111,10 @@ class ResultStreamingTest(ChatTestBase):
     def test_cards_stream_out_as_the_model_writes_them(self) -> None:
         """
         Checks that cards stream out as the model writes them
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2885,8 +3179,10 @@ class ResultCountTest(ChatTestBase):
     def _seed_many(self, count):
         """
         Saves a number of Manhattan bridge places on the seeded list
+
         Args:
             count (int): How many places to insert
+
         Returns:
             None
         """
@@ -2905,8 +3201,10 @@ class ResultCountTest(ChatTestBase):
     def test_a_saved_search_can_return_more_than_ten(self) -> None:
         """
         Checks that a saved search can return more than ten
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2920,9 +3218,12 @@ class ResultCountTest(ChatTestBase):
     def test_a_saved_search_still_has_a_ceiling(self) -> None:
         """
         Checks that a saved search still has a ceiling
+
         Generous, but not a way to pull the whole library into one turn.
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2936,8 +3237,10 @@ class ResultCountTest(ChatTestBase):
     def test_present_results_no_longer_caps_the_answer(self) -> None:
         """
         Checks that present results no longer caps the answer
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2947,8 +3250,10 @@ class ResultCountTest(ChatTestBase):
     def test_the_prompt_asks_for_every_match_rather_than_ten(self) -> None:
         """
         Checks that the prompt asks for every match rather than ten
+
         Args:
             None
+
         Returns:
             None
         """
@@ -2960,8 +3265,10 @@ class ResultCountTest(ChatTestBase):
     def test_an_answer_of_twenty_five_survives_the_turn(self) -> None:
         """
         Checks that an answer of twenty five survives the turn
+
         Args:
             None
+
         Returns:
             None
         """

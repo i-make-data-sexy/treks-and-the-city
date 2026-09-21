@@ -324,6 +324,7 @@ CREATE TABLE IF NOT EXISTS app_state (
 def apply_pragmas(conn):
     """
     Applies the connection settings every caller needs
+
     Write-ahead logging is the important one. Without it, a background
     script holding a write lock blocks the web app entirely, so running
     the resolver takes the app down. WAL lets one writer and many readers
@@ -332,8 +333,10 @@ def apply_pragmas(conn):
     because services/chat_db.py's own connection helper, a second
     SQLite file that can sit on a different disk than this one (see its
     module docstring), reuses this rather than duplicating it.
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         None
     """
@@ -363,8 +366,10 @@ def apply_pragmas(conn):
 def get_db():
     """
     Returns the request-scoped SQLite connection, opening it if needed
+
     Args:
         None
+
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
@@ -382,8 +387,10 @@ def get_db():
 def close_db(exc=None):
     """
     Closes the request-scoped connection at the end of the request
+
     Args:
         exc (Exception): Exception that ended the request, if any
+
     Returns:
         None
     """
@@ -395,12 +402,15 @@ def close_db(exc=None):
 def _data_fingerprint(path, immutable=False):
     """
     Builds a cheap summary of what a database actually holds
+
     Row counts plus the newest tag timestamp, enough to tell a database
     somebody has worked in from one nothing has happened to, without
     hashing two and a half megabytes on every boot.
+
     Args:
         path (Path): Path to a database file
         immutable (bool): True for a snapshot, which nothing can be writing to. Without it SQLite creates a -shm beside any WAL database it opens, even read-only, and leaves a lock file sitting next to every backup
+
     Returns:
         tuple: The fingerprint, or None when the file cannot be read
     """
@@ -427,6 +437,7 @@ def _data_fingerprint(path, immutable=False):
 def backup_database(database_path, keep=20):
     """
     Snapshots the database, before anything gets a chance to change it
+
     Runs on boot. Hours of tagging live in this one file and there is no
     other copy of it, so a bad bulk operation, a bad migration, or a bad
     afternoon has nothing to fall back on. The snapshots are that
@@ -439,9 +450,11 @@ def backup_database(database_path, keep=20):
     itself writes to the database (the taxonomy sync), so every restart
     looks newer than its own snapshot and the reloader restarting twice a
     keystroke would bury a week of real history under identical copies.
+
     Args:
         database_path (str): Path to the live database
         keep (int): How many snapshots to retain, newest first
+
     Returns:
         Path: The snapshot written, or None when one was not needed
     """
@@ -490,8 +503,10 @@ def backup_database(database_path, keep=20):
 def connect_standalone(database_path):
     """
     Opens a connection outside a Flask request, for CLI scripts
+
     Args:
         database_path (str): Filesystem path to the SQLite database
+
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
@@ -506,10 +521,13 @@ def connect_standalone(database_path):
 def init_schema(conn):
     """
     Creates every table and index if they do not already exist
+
     Then migrates an older database up to the current shape and backfills
     slugs and chat tokens.
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         None
     """
@@ -646,11 +664,14 @@ EXPECTED_COLUMNS = {
 def migrate_schema(conn):
     """
     Adds any column the code expects that an older database is missing
+
     This is what makes the database durable across code changes. Every
     column added here is nullable or carries a default, so an existing row
     stays valid and nothing already in the database is disturbed.
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         list: Descriptions of the columns that were added
     """
@@ -681,6 +702,7 @@ def migrate_schema(conn):
 def migrate_places_fts(conn):
     """
     Rebuilds places_fts with its google_text column when an older database still has the three-column shape (name, note, summary)
+
     Unlike every ordinary table above, this can't be done with a plain
     ALTER TABLE ADD COLUMN. places_fts is an FTS5 virtual table, and this
     app's SQLite builds (confirmed locally and via the sqlite3 CLI, both
@@ -704,8 +726,10 @@ def migrate_places_fts(conn):
     worker blocks here (up to the 15s busy_timeout apply_pragmas sets)
     until the first commits, then re-checks and finds nothing left to
     do.
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         bool: Whether a rebuild happened
     """
@@ -750,8 +774,10 @@ def migrate_places_fts(conn):
 def init_app(app):
     """
     Registers the connection teardown with the Flask app
+
     Args:
         app (Flask): The application instance
+
     Returns:
         None
     """

@@ -36,9 +36,12 @@ from services.place_kinds import find_libraries, find_parks, find_pools
 def main() -> int:
     """
     Sets good_for_children to yes on every library, park, and pool and reports what changed
+
     Reads --dry-run from the command line to preview without writing
+
     Args:
         None
+
     Returns:
         int: Process exit code, 0 on success
     """

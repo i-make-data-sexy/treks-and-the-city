@@ -49,8 +49,10 @@ def _require_login_for_management():
     A chat-only session (Destinee's account) never reaches any of this --
     Manage is admin-only. require_admin() covers the JSON-vs-redirect
     split and the logged-out-vs-wrong-role split; see its own docstring.
+
     Args:
         None
+
     Returns:
         Response: A redirect or JSON error response, otherwise None
             (Flask treats a before_request returning None as "carry on")
@@ -84,8 +86,10 @@ def dashboard():
     states as a fraction were chrome the page didn't need to do its
     job, and "Choose lists, or hide several at once" already has its
     own real home under Manage.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML for the tagging dashboard
     """
@@ -123,8 +127,10 @@ def _is_search_path(path):
 
     The plain search screen is main.index ("/"), and its filtered forms
     live under /list/... and /tag/... (see main.index's extra routes).
+
     Args:
         path (str): The path portion of a URL
+
     Returns:
         bool: Whether the path is a search / card-listing route
     """
@@ -141,8 +147,10 @@ def _tagging_back_link(slug):
     all, when that is the referrer. Otherwise it drops back to this
     place's own listing page, which is always a valid parent for the
     tagging screen.
+
     Args:
         slug (str): The slug of the place being tagged
+
     Returns:
         dict: {"url": str, "label": str} for the template
     """
@@ -168,8 +176,10 @@ def tag_place(slug):
     itself names the place -- /listing/<slug>/edit sits right next to its
     listing page at /listing/<slug>/. See services/slugs.py for how the
     slug is assigned.
+
     Args:
         slug (str): The place's keyword slug
+
     Returns:
         str: Rendered HTML, or a redirect when the place is gone
     """
@@ -241,8 +251,10 @@ def api_daily_review():
     one's fetch has had a chance to mark today shown -- the second
     request in returns an empty list instead of running the whole
     checklist a second time for a day already answered.
+
     Args:
         None
+
     Returns:
         Response: JSON {"tasks": [...]}
     """
@@ -263,8 +275,10 @@ def api_daily_review():
 def api_toggle():
     """
     Turns one tag on or off for one place, saving immediately
+
     Args:
         None
+
     Returns:
         Response: JSON carrying the new state and any implied tags
     """
@@ -290,8 +304,10 @@ def api_toggle():
 def api_apply_many():
     """
     Applies several tags to one place in a single request
+
     Args:
         None
+
     Returns:
         Response: JSON listing what was applied, including implied tags
     """
@@ -322,8 +338,10 @@ def api_apply_many():
 def bulk():
     """
     Applies or removes a set of tags across every place on a list
+
     Args:
         None
+
     Returns:
         Response: Redirect back to the dashboard
     """
@@ -352,8 +370,10 @@ def list_picker():
     Excluding a list never deletes anything. It drops the list from the
     filter chips, keeps its places out of the tagging queue, and hides
     them from search, all of which is reversible from this same screen.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML, or a redirect after saving
     """
@@ -389,8 +409,10 @@ def list_picker():
 def list_detail(slug):
     """
     Redirects one list into the map view, pre-filtered to it
+
     Args:
         slug (str): The list's keyword URL
+
     Returns:
         Response: Redirect into the map view filtered to this list
     """
@@ -410,8 +432,10 @@ def _old_list_detail(list_id):
     Places that have not been resolved to coordinates yet are listed
     separately rather than silently left off the map, so the map never
     quietly under-reports what is on the list.
+
     Args:
         list_id (int): The list row id
+
     Returns:
         str: Rendered HTML, or a redirect when the list is gone
     """
@@ -443,8 +467,10 @@ def _old_list_detail(list_id):
     def is_trusted(place):
         """
         Reports whether a place has a trustworthy pin for the map
+
         Args:
             place (dict): A place row with lat, review_status, and match_score
+
         Returns:
             bool: True when it has coordinates and is accepted or scores at least 0.6
         """
@@ -489,8 +515,10 @@ def map_view():
     The map used to be a second screen you switched to from a list of
     cards. It is the whole app now and lives at "/", so a bookmark or an
     old link to /map/ lands there with its filters intact.
+
     Args:
         None
+
     Returns:
         Response: Permanent redirect to the home screen
     """
@@ -508,8 +536,10 @@ def render_map():
     Every filter, list and tag included, is a query parameter
     (?list=a&list=b&tag=c). Only a place's own listing page is a
     permalink.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML for the map screen
     """
@@ -599,8 +629,10 @@ def render_map():
     def parsed_price_bound(name):
         """
         Reads a price-level query parameter and keeps it only when it is 1 to 4
+
         Args:
             name (str): The query parameter name to read
+
         Returns:
             int: The price level, or None when missing or out of range
         """
@@ -878,8 +910,10 @@ def no_pin_view():
     resolver.adopt_pin_from_maps_url) -- links pasted before that
     mechanism existed would otherwise leave their places stranded here
     despite you having already told the app exactly where they are.
+
     Args:
         None
+
     Returns:
         str: Rendered HTML for the no-pin admin screen
     """
@@ -910,9 +944,11 @@ def legacy_map_filter_paths(list_path=None, tag_path=None):
 
     Same reversal as the search screen's legacy_filter_paths: filters
     are query parameters now, and only listing pages are permalinks.
+
     Args:
         list_path (str): Comma-joined list slugs, or None
         tag_path (str): Comma-joined tag slugs, or None
+
     Returns:
         Response: Redirect to the query-parameter form
     """
@@ -930,8 +966,10 @@ def legacy_map_filter_paths(list_path=None, tag_path=None):
 def api_exclude():
     """
     Includes or excludes places, saving straight away
+
     Args:
         None
+
     Returns:
         Response: JSON carrying the new state and updated counts
     """
@@ -974,8 +1012,10 @@ def api_restore_filtered():
     media/unvisited/price toggles. Undo selection is meant to answer
     "put back what I excluded while working this list/tag/area", not to
     re-run a natural-language search server round trip on every click.
+
     Args:
         None
+
     Returns:
         Response: JSON carrying how many rows changed
     """
@@ -1003,8 +1043,10 @@ def api_restore_filtered():
 def edit_list(slug):
     """
     Renames a list and edits its blurb
+
     Args:
         slug (str): The list's keyword URL
+
     Returns:
         str: Rendered HTML, or a redirect after saving
     """
@@ -1042,8 +1084,10 @@ def edit_list(slug):
 def closures_view():
     """
     Lists saved places Google reports as closed
+
     Args:
         None
+
     Returns:
         str: Rendered HTML for the closures screen
     """
@@ -1067,8 +1111,10 @@ def remove_closed():
     soft-excluded row around for the way there is for a place you're
     only unsure about -- this deletes the row outright (see
     resolver.delete_place), with no undo.
+
     Args:
         None
+
     Returns:
         Response: Redirect back to the closures screen
     """
@@ -1103,8 +1149,10 @@ def edit_note(place_id):
 
     The writing itself is notes.save()'s, which every note-writer in the
     app goes through -- see it for the search-index and empty-note rules.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1121,8 +1169,10 @@ def delete_ai_guess(place_id):
     one is worse than the hole. The WHERE guard means this can only
     ever delete an ai_inferred description -- a real Google description
     shares the same column and must be untouchable from here.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1167,8 +1217,10 @@ def edit_address(place_id):
     place off No Pin -- not a literal lat/lng pin. Clearing the address
     back to blank leaves review_status alone rather than un-confirming
     it, since there is nothing to un-confirm from an empty field.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1195,8 +1247,10 @@ def edit_address(place_id):
 def edit_place_lists(place_id):
     """
     Adds a place to a list, takes it off one, or files it onto a new list
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back, carrying any error to display
     """
@@ -1244,8 +1298,10 @@ def edit_map_link(place_id):
     the wrong branch of a chain or a place id that resolved to the wrong
     location needs an escape hatch. A URL pasted in here always wins.
     Clearing it goes back to whatever the automatic link would build.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1290,8 +1346,10 @@ def edit_restroom(place_id):
     on; picking Unknown clears it back to unconfirmed. Either way it is
     recorded as user_confirmed, so a real answer never looks like an
     unconfirmed AI guess again.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1330,8 +1388,10 @@ def search_restroom_ai(place_id):
     through the Yes/No/Unknown picker above, since "no" is still a real
     claim worth a second look rather than something to write on Claude's
     say-so alone.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: JSON {status, verdict, note, applied}
     """
@@ -1376,8 +1436,10 @@ def rename_place(place_id):
 
     Neither the name you saved nor the one Google returned has to win. The
     original is kept either way, so the place stays recognisable.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1427,8 +1489,10 @@ def exclude_place(place_id):
     Removing (not restoring) advances straight to the next untagged
     place, so a removal keeps a tagging pass moving instead of stranding
     you on the just-removed place's screen.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect to the next untagged place (when removing),
             back to where you came from (when restoring), or the
@@ -1483,8 +1547,10 @@ def remove_selected():
     Anything not actually checked is left untouched; a request with no
     place_id at all is a no-op, not an error, since submitting with
     nothing selected is a plain click, not a mistake worth surfacing.
+
     Args:
         None
+
     Returns:
         Response: Redirect back to where the selection was made, with
             how many were removed appended as a query param
@@ -1517,8 +1583,10 @@ def adopt_resolved_name(place_id):
     The same rename the review queue offers for a weak match, made
     available here too, since a place can drift out of date (renamed or
     taken over) long after you already accepted it.
+
     Args:
         place_id (int): The place row id
+
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1532,8 +1600,10 @@ def adopt_resolved_name(place_id):
 def review():
     """
     Shows everything the resolver was unsure about, with one action each
+
     Args:
         None
+
     Returns:
         str: Rendered HTML for the review screen
     """
@@ -1549,9 +1619,11 @@ def review():
 def review_action(place_id, action):
     """
     Accepts, rejects, consolidates, confirms, or deletes one flagged place
+
     Args:
         place_id (int): The place row id
         action (str): accept, rename, reject, consolidate, mark_okay, or remove
+
     Returns:
         Response: Redirect back to the review screen
     """
@@ -1600,8 +1672,10 @@ def consolidate_group():
     A place saved three times over shows up as three separate cards, and
     this is what lets one click clear all three rather than sending you
     back to the review screen after each one.
+
     Args:
         None
+
     Returns:
         Response: Redirect back to the review screen
     """
@@ -1633,8 +1707,10 @@ def archive():
     appearing as a filter chip and stops feeding the tagging queue, which
     is what you want for lists like Medical or Former Addresses that are
     not outings.
+
     Args:
         None
+
     Returns:
         Response: Redirect back to the dashboard
     """
@@ -1677,8 +1753,10 @@ def archive():
 def new_tag():
     """
     Creates a tag from the tags dashboard
+
     Args:
         None
+
     Returns:
         Response: Redirect back, carrying any error to display
     """
@@ -1702,8 +1780,10 @@ def new_tag():
 def reseed():
     """
     Reloads the vocabulary from taxonomy.json without losing assignments
+
     Args:
         None
+
     Returns:
         Response: Redirect back to the dashboard
     """

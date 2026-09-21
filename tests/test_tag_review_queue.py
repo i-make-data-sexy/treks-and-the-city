@@ -42,8 +42,10 @@ class TagReviewQueueTestBase(unittest.TestCase):
     def setUp(self) -> None:
         """
         Builds a temporary database, test client, and one list and tag for each test
+
         Args:
             None
+
         Returns:
             None
         """
@@ -70,8 +72,10 @@ class TagReviewQueueTestBase(unittest.TestCase):
     def tearDown(self) -> None:
         """
         Removes the temporary database file
+
         Args:
             None
+
         Returns:
             None
         """
@@ -81,8 +85,10 @@ class TagReviewQueueTestBase(unittest.TestCase):
     def _login(self) -> None:
         """
         Signs the test client in as an admin
+
         Args:
             None
+
         Returns:
             None
         """
@@ -92,9 +98,11 @@ class TagReviewQueueTestBase(unittest.TestCase):
     def _seed_place(self, name, source=None):
         """
         Adds one listed place, optionally with one tag under the given source ("google", "manual", or None for no tag at all)
+
         Args:
             name (str): The place name
             source (str): The tag source to record, or None for no tag
+
         Returns:
             int: The new place id
         """
@@ -125,8 +133,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_a_completely_untagged_place_counts(self) -> None:
         """
         Counts a place with no tags at all as needing review
+
         Args:
             None
+
         Returns:
             None
         """
@@ -137,8 +147,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_a_google_only_tagged_place_still_counts(self) -> None:
         """
         Counts a place tagged only by Google as needing review
+
         Args:
             None
+
         Returns:
             None
         """
@@ -149,8 +161,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_a_manually_tagged_place_does_not_count(self) -> None:
         """
         Leaves a manually tagged place out of the review count
+
         Args:
             None
+
         Returns:
             None
         """
@@ -161,8 +175,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_an_implied_tag_also_clears_the_queue(self) -> None:
         """
         Treats an implied tag as a human decision that clears the queue
+
         Args:
             None
+
         Returns:
             None
         """
@@ -173,8 +189,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_dashboard_queue_lists_the_google_only_place(self) -> None:
         """
         Lists a Google-only tagged place in the dashboard queue
+
         Args:
             None
+
         Returns:
             None
         """
@@ -187,8 +205,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_progress_bar_does_not_count_google_only_as_tagged(self) -> None:
         """
         Keeps Google-only places out of the tagged total in the progress figures
+
         Args:
             None
+
         Returns:
             None
         """
@@ -205,8 +225,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_bulk_tag_a_whole_list_section_is_gone(self) -> None:
         """
         Confirms the tag-a-whole-list section no longer renders on the tags page
+
         Args:
             None
+
         Returns:
             None
         """
@@ -221,8 +243,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_scope_callout_and_progress_bar_are_gone(self) -> None:
         """
         Confirms the scope callout and progress bar no longer render while the plain-text meta line stays
+
         Args:
             None
+
         Returns:
             None
         """
@@ -239,8 +263,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_queue_renders_before_your_vocabulary(self) -> None:
         """
         Places the Needs tagging queue above the vocabulary section
+
         Args:
             None
+
         Returns:
             None
         """
@@ -254,8 +280,10 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
     def test_queue_row_still_links_straight_to_the_editor(self) -> None:
         """
         Links each queue row straight to that place's tag editor
+
         Args:
             None
+
         Returns:
             None
         """
@@ -275,8 +303,10 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
     def test_with_no_after_name_returns_the_first_in_the_queue(self) -> None:
         """
         Returns the first place in the queue when no after name is given
+
         Args:
             None
+
         Returns:
             None
         """
@@ -291,8 +321,10 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
     def test_returns_the_next_place_alphabetically_after_the_given_one(self) -> None:
         """
         Returns the next place alphabetically after the given one
+
         Args:
             None
+
         Returns:
             None
         """
@@ -308,8 +340,10 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
     def test_a_place_already_reviewed_is_skipped(self) -> None:
         """
         Skips a place that has already been reviewed
+
         Args:
             None
+
         Returns:
             None
         """
@@ -325,8 +359,10 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
     def test_returns_none_when_nothing_is_left(self) -> None:
         """
         Returns None when no place is left in the queue
+
         Args:
             None
+
         Returns:
             None
         """
@@ -340,8 +376,10 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
     def test_a_name_tie_is_broken_by_id(self) -> None:
         """
         Breaks a tie between two places with the same name by id
+
         Args:
             None
+
         Returns:
             None
         """
@@ -370,8 +408,10 @@ class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
     def test_commit_button_links_to_the_next_place_in_the_queue(self) -> None:
         """
         Points the Commit button at the next place in the queue
+
         Args:
             None
+
         Returns:
             None
         """
@@ -386,8 +426,10 @@ class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
     def test_commit_button_falls_back_to_the_dashboard_when_the_queue_ends(self) -> None:
         """
         Points the Commit button at the tags dashboard when the queue is empty
+
         Args:
             None
+
         Returns:
             None
         """

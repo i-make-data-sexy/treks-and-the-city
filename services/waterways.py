@@ -58,9 +58,11 @@ WATERWAYS = {
 def _to_xy(lng, lat):
     """
     Projects a coordinate to flat meters, good enough over a few dozen kilometers
+
     Args:
         lng (float): Longitude
         lat (float): Latitude
+
     Returns:
         tuple: The x and y position in meters
     """
@@ -70,6 +72,7 @@ def _to_xy(lng, lat):
 def _point_to_segment_meters(px, py, ax, ay, bx, by):
     """
     Returns the shortest distance in meters from a point to a line segment, in the flat xy space _to_xy already scaled to
+
     Args:
         px (float): Point x
         py (float): Point y
@@ -77,6 +80,7 @@ def _point_to_segment_meters(px, py, ax, ay, bx, by):
         ay (float): Segment start y
         bx (float): Segment end x
         by (float): Segment end y
+
     Returns:
         float: Distance in meters
     """
@@ -95,9 +99,11 @@ def _point_to_segment_meters(px, py, ax, ay, bx, by):
 def distance_to_water_meters(lat, lng):
     """
     Returns the shortest distance from a coordinate to the nearest plotted waterway
+
     Args:
         lat (float): Latitude
         lng (float): Longitude
+
     Returns:
         float: Meters to the nearest plotted waterway, or None when the coordinate is missing
     """

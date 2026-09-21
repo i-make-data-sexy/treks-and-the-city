@@ -34,8 +34,10 @@ def _today():
     an hour or two off from Annie's own midnight, which is an acceptable
     trade for staying consistent with the rest of the schema rather than
     threading a timezone through a single-user, single-modal check
+
     Args:
         None
+
     Returns:
         str: ISO date, e.g. "2026-09-03"
     """
@@ -62,6 +64,7 @@ def should_show_today(conn):
 def mark_shown_today(conn):
     """
     Records that today's modal has been served, so no other device
+
     fetches it again before tomorrow.
 
     Called from inside the /api/daily-review/ route itself, at the point

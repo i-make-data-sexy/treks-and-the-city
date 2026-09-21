@@ -68,8 +68,10 @@ def _payment_sentence(raw):
 
     An example is "Accepts credit cards and contactless". Credit and debit
     are not worth distinguishing (per Annie), so either reads as "credit cards".
+
     Args:
         raw (str): The payment_options column's JSON text, or None
+
     Returns:
         str: The sentence, or None when Google reported nothing useful
     """
@@ -105,9 +107,11 @@ def _json_chips(raw, labels):
     Turns a stored JSON blob into chip labels for whichever fields Google confirmed true
 
     Used for the parking_options and payment_options columns.
+
     Args:
         raw (str): The column's JSON text, or None
         labels (tuple): (json key, chip label) pairs, in display order
+
     Returns:
         list: Chip labels for the fields that are true
     """
@@ -128,8 +132,10 @@ def _hours_lines(lines):
 
     The template can then line the times up in a fixed-width day column
     instead of running the day name and hours together.
+
     Args:
         lines (list): Strings like "Monday: 7:00 AM - 5:00 PM"
+
     Returns:
         list: Dicts with day ("Mon") and time ("7:00 AM - 5:00 PM")
     """
@@ -146,8 +152,10 @@ def _hours_lines(lines):
 def _state(value):
     """
     Turns a stored 1/0/None into the yes/no/unknown state a chip renders
+
     Args:
         value (int): The column's value, as INTEGER 1/0 or None
+
     Returns:
         str: "yes", "no", or "unknown"
     """
@@ -164,9 +172,11 @@ def rating_summary(rating, rating_count):
     which want the stars without paying for hours, amenities, and the
     rest of display_fields() on every card. The count comma-groups past
     999, matching how the listing-count plaque formats numbers.
+
     Args:
         rating (float): Google's 0-5 rating, or None when unrated
         rating_count (int): How many ratings back it, or None
+
     Returns:
         tuple: (rating_percent, rating_caption), both None when there
             is no rating -- percent is the star fill (0-100), caption
@@ -186,8 +196,10 @@ def rating_summary(rating, rating_count):
 def display_fields(place):
     """
     Builds every Google-detail block a place has data for
+
     Args:
         place (dict): A place row carrying the Google detail columns
+
     Returns:
         dict: about, ai_guess, generative_summary, review_summary,
             status_label, status_is_closed, rating_percent,
@@ -328,8 +340,10 @@ def google_search_text(place):
     the labels Google confirmed TRUE; a place explicitly marked "No
     delivery" turning up when you search "delivery" would be the
     opposite of what you're looking for.
+
     Args:
         place (dict): A place row carrying every Google detail column
+
     Returns:
         str: Space-joined searchable text, "" when there is nothing
             Google-sourced (or AI-inferred) to search on yet
@@ -382,9 +396,11 @@ def sync_place_search_text(conn, place_id):
 
     Does not commit -- callers already wrap this in their own
     transaction, same as every other places_fts write in this app.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
+
     Returns:
         None
     """

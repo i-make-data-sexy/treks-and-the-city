@@ -29,8 +29,10 @@ class InNycTest(unittest.TestCase):
     def test_a_borough_named_in_the_address_is_enough(self):
         """
         Checks that a borough named in the address is enough to count as New York City
+
         Args:
             None
+
         Returns:
             None
         """
@@ -44,8 +46,10 @@ class InNycTest(unittest.TestCase):
         # are inside a naive NYC bounding box; the address is not.
         """
         Checks that a New Jersey address is outside the city even when its coordinates fall in a naive bounding box
+
         Args:
             None
+
         Returns:
             None
         """
@@ -59,8 +63,10 @@ class InNycTest(unittest.TestCase):
         # Queens, but it is not one of the names in NYC_LOCALITIES
         """
         Checks that a Queens neighbourhood missing from the locality list still counts as New York City
+
         Args:
             None
+
         Returns:
             None
         """
@@ -72,8 +78,10 @@ class InNycTest(unittest.TestCase):
     def test_more_queens_neighbourhoods_off_the_list(self):
         """
         Checks that several more Queens neighbourhoods off the locality list count as New York City
+
         Args:
             None
+
         Returns:
             None
         """
@@ -92,8 +100,10 @@ class InNycTest(unittest.TestCase):
         # correctly without needing a list of everywhere that is not NYC
         """
         Checks that a New York State address outside the city is not in New York City
+
         Args:
             None
+
         Returns:
             None
         """
@@ -105,8 +115,10 @@ class InNycTest(unittest.TestCase):
     def test_no_address_falls_back_to_the_outline(self):
         """
         Checks that a place with no address falls back to the city outline by coordinates
+
         Args:
             None
+
         Returns:
             None
         """
@@ -117,8 +129,10 @@ class InNycTest(unittest.TestCase):
     def test_nothing_to_go_on_is_unknown_not_no(self):
         """
         Checks that a place with no address and no coordinates gives an unknown answer rather than no
+
         Args:
             None
+
         Returns:
             None
         """
@@ -139,8 +153,10 @@ class InManhattanTest(unittest.TestCase):
     def test_manhattan_reads_as_new_york(self):
         """
         Checks that a Manhattan address counts as Manhattan
+
         Args:
             None
+
         Returns:
             None
         """
@@ -152,8 +168,10 @@ class InManhattanTest(unittest.TestCase):
     def test_another_borough_in_the_address_is_a_no(self):
         """
         Checks that an address in another borough is not Manhattan
+
         Args:
             None
+
         Returns:
             None
         """

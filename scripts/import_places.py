@@ -56,9 +56,11 @@ DETAIL_FIELDS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address")
 def plan(conn, places):
     """
     Works out what the merge would do, without doing any of it
+
     Args:
         conn (sqlite3.Connection): Open connection to the target database
         places (list): The bundle's places
+
     Returns:
         dict: {"new": [...], "existing": [...], "missing_lists": [...], "missing_tags": [...]}
     """
@@ -88,8 +90,10 @@ def plan(conn, places):
 def _record_for(place):
     """
     Turns one bundled place into a normalized importer record
+
     Args:
         place (dict): One place from the bundle
+
     Returns:
         dict: A record importers.write_records understands
     """
@@ -120,10 +124,13 @@ def _record_for(place):
 def merge(conn, places):
     """
     Writes the bundle in
+
     Places are grouped by list and written in batches, places tombstoned here are skipped, and a merged place picks up the confirmation it already earned in its source library without overturning any verdict the target already holds.
+
     Args:
         conn (sqlite3.Connection): Open connection to the target database
         places (list): The bundle's places
+
     Returns:
         dict: Counts of what happened
     """
@@ -255,8 +262,10 @@ def merge(conn, places):
 def main():
     """
     Parses the arguments and runs the merge
+
     Args:
         None
+
     Returns:
         None
     """

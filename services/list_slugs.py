@@ -15,10 +15,12 @@ from services.slugs import base_slug
 def unique_list_slug(conn, name, list_id=None):
     """
     Builds a slug for a list, guaranteed not to collide with another one
+
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The list name to slugify
         list_id (int): The list this slug is for, or None for a new row
+
     Returns:
         str: A slug no other list currently holds
     """
@@ -42,14 +44,17 @@ def unique_list_slug(conn, name, list_id=None):
 def ensure_list_slug(conn, list_id, name):
     """
     Assigns a slug to one list if it does not already have one
+
     Safe to call every time a list row is touched, not just at creation.
     An importer's INSERT OR IGNORE can just as easily land on a list that
     already has a slug as on a brand new one, and re-deriving it there
     would break a link someone already has open.
+
     Args:
         conn (sqlite3.Connection): Open database connection
         list_id (int): The list row id
         name (str): The list's current name
+
     Returns:
         str: The slug now on the row, existing or newly assigned
     """
@@ -68,10 +73,13 @@ def ensure_list_slug(conn, list_id, name):
 def backfill_list_slugs(conn):
     """
     Assigns a slug to every list that does not have one yet
+
     Idempotent and cheap, so it runs on every app boot rather than
     needing a one-off migration script.
+
     Args:
         conn (sqlite3.Connection): Open database connection
+
     Returns:
         int: How many lists were assigned a slug
     """

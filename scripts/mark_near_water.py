@@ -44,8 +44,10 @@ LOCAL_RADIUS_MILES = 50
 def main():
     """
     Applies the "near water" tag to every qualifying place, and reports what changed
+
     Args:
         None
+
     Returns:
         int: Process exit code, 0 on success
     """

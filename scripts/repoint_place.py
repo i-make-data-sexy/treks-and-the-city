@@ -53,14 +53,17 @@ REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
 def google_display_name(session, key, google_place_id, timeout=20):
     """
     Asks Google what it calls a place
+
     Its own small call because fetch_place_details() does not carry a name
     It tops up a place already matched, where the name is settled
     Re-pointing is the case where it is not, and the listing's "Google calls this" line should say the new place's name rather than the old one's or nothing at all
+
     Args:
         session (requests.Session): Reused connection
         key (str): Google Maps API key
         google_place_id (str): The place's Google place id
         timeout (int): Seconds to wait
+
     Returns:
         str: The display name, or None
     """
@@ -78,9 +81,11 @@ def google_display_name(session, key, google_place_id, timeout=20):
 def describe(conn, place_id):
     """
     Reads the columns this script talks about, for the before and after views
+
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local place row id
+
     Returns:
         sqlite3.Row: The row, or None
     """
@@ -94,9 +99,11 @@ def describe(conn, place_id):
 def show(label, row) -> None:
     """
     Prints one before or after block
+
     Args:
         label (str): "before" or "after"
         row (sqlite3.Row): The row returned by describe()
+
     Returns:
         None
     """
@@ -110,9 +117,12 @@ def show(label, row) -> None:
 def main() -> int:
     """
     Re-points a local place at a different Google place id, previewing unless --apply is given
+
     Parses its own command-line arguments and can hand the work to run_remote() for the shared server database
+
     Args:
         None
+
     Returns:
         int: Process exit code, 0 on success
     """
@@ -219,8 +229,10 @@ def main() -> int:
 def run_remote(args) -> int:
     """
     Runs the same re-point against the shared server database over ssh
+
     Args:
         args (argparse.Namespace): The parsed arguments
+
     Returns:
         int: The remote exit status
     """

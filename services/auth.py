@@ -35,8 +35,10 @@ ROLE_CHAT = "chat"
 def is_logged_in():
     """
     Reports whether the current session belongs to either role
+
     Args:
         None
+
     Returns:
         bool: True once start_session has run this session, for either
             ROLE_ADMIN or ROLE_CHAT
@@ -47,8 +49,10 @@ def is_logged_in():
 def is_admin():
     """
     Reports whether the current session is the admin role
+
     Args:
         None
+
     Returns:
         bool: True only for ROLE_ADMIN, since a chat-only session or no
             session at all both return False
@@ -59,8 +63,10 @@ def is_admin():
 def current_email():
     """
     Returns the signed-in account's email, for display only
+
     Args:
         None
+
     Returns:
         str: The email start_session recorded this session, or None
     """
@@ -75,9 +81,11 @@ def resolve_role_for_email(email):
     lists gets the wider role rather than the narrower one -- in
     practice the two lists in config.py don't overlap, but the check
     costs nothing and removes any ambiguity if they ever do.
+
     Args:
         email (str): The Google account's own email address, exactly as
             the ID token returned it (see blueprints/auth/routes.py)
+
     Returns:
         str: ROLE_ADMIN or ROLE_CHAT, or None when the address is on
             neither allowlist
@@ -100,9 +108,11 @@ def start_session(email, role):
     A fresh session on every login, rather than reusing whatever an
     earlier, logged-out visit left behind, same reasoning the old
     password login followed here.
+
     Args:
         email (str): The signed-in account's email address
         role (str): ROLE_ADMIN or ROLE_CHAT, from resolve_role_for_email
+
     Returns:
         None
     """
@@ -141,8 +151,10 @@ def next_url_for_login():
     prefix on staging/prod -- see the matching comment on the "next" hidden
     field in _place_card.html), so prepending it is what keeps the
     redirect inside this app everywhere it runs.
+
     Args:
         None
+
     Returns:
         str: The path (plus query string, if any) to send login back to
     """
@@ -171,8 +183,10 @@ def login_required(view):
 
     Use this for a route any signed-in account -- admin or chat -- may
     reach. For a Manage-only route, use admin_required below instead.
+
     Args:
         view (callable): The view function to protect
+
     Returns:
         callable: The wrapped view
     """
@@ -181,9 +195,11 @@ def login_required(view):
     def wrapped(*args, **kwargs):
         """
         Redirects to the login screen when logged out, otherwise runs the wrapped view
+
         Args:
             *args (tuple): Positional arguments passed through to the view
             **kwargs (dict): Keyword arguments passed through to the view
+
         Returns:
             Response: A login redirect, or whatever the wrapped view returns
         """
@@ -204,8 +220,10 @@ def admin_required(view):
     showing login again would just be a dead end (that Google account
     will never satisfy the check). Logged-out visits still go to
     /login/, same as login_required.
+
     Args:
         view (callable): The view function to protect
+
     Returns:
         callable: The wrapped view
     """
@@ -214,9 +232,11 @@ def admin_required(view):
     def wrapped(*args, **kwargs):
         """
         Redirects logged-out visits to login and non-admin sessions to Chat, otherwise runs the wrapped view
+
         Args:
             *args (tuple): Positional arguments passed through to the view
             **kwargs (dict): Keyword arguments passed through to the view
+
         Returns:
             Response: A redirect, or whatever the wrapped view returns
         """
@@ -238,11 +258,13 @@ def require_admin(json_error="login required"):
     redirect and response choices; the JSON branch exists because these
     blueprints' /api/ routes are called by fetch(), which expects JSON back
     rather than a redirect to an HTML page.
+
     Args:
         json_error (str): The message returned when reporting an unmet
             login requirement on an /api/ path (a chat-only session
             reaching an admin route gets its own fixed "forbidden"
             message instead, regardless of this argument)
+
     Returns:
         Response: A redirect or JSON error response to return directly
             from the caller's before_request, or None to let the

@@ -68,10 +68,13 @@ CREATE INDEX IF NOT EXISTS idx_chat_usage_created ON chat_usage(created_at);
 def resolve_chat_db_path(config):
     """
     Works out where the chat usage ledger lives
+
     CHAT_DB_PATH wins when set. Point staging's and production's .env at the same absolute path, outside either app's own directory so a redeploy of either one can never delete it, to share one ledger.
     Left unset, the ledger sits beside DATABASE_PATH, named after it (places.db gets places-chat.db) rather than a fixed "chat_usage.db". DATABASE_PATH's directory alone is not a unique enough fallback, since a test run gives every temp places.db the same parent (the OS's shared temp folder), which a fixed filename would turn into one chat_usage.db shared, with its rows leaked, across every test. Naming it after DATABASE_PATH's own filename keeps it as self-contained as places.db already is, in a real deploy or a test.
+
     Args:
         config (dict): The Flask app's config mapping
+
     Returns:
         str: Filesystem path to the chat usage database
     """
@@ -86,9 +89,12 @@ def resolve_chat_db_path(config):
 def get_chat_db():
     """
     Returns the request-scoped connection to the chat usage ledger
+
     A second connection, not a second table on g.db's connection, because resolve_chat_db_path() can point this at an entirely different file than DATABASE_PATH, so it needs its own sqlite3.connect() call.
+
     Args:
         None
+
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
@@ -106,8 +112,10 @@ def get_chat_db():
 def close_chat_db(exc=None):
     """
     Closes the request-scoped ledger connection at the end of the request
+
     Args:
         exc (Exception): Exception that ended the request, if any
+
     Returns:
         None
     """
@@ -119,8 +127,10 @@ def close_chat_db(exc=None):
 def connect_standalone(chat_db_path):
     """
     Opens a connection outside a Flask request, for the migration script
+
     Args:
         chat_db_path (str): Filesystem path to the chat usage database
+
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
@@ -135,9 +145,12 @@ def connect_standalone(chat_db_path):
 def init_schema(conn):
     """
     Creates the chat_usage table and index if they do not exist yet
+
     Also adds source_env to a ledger file created before that column existed.
+
     Args:
         conn (sqlite3.Connection): Open connection to the ledger
+
     Returns:
         None
     """
@@ -153,9 +166,12 @@ def init_schema(conn):
 def init_app(app):
     """
     Registers the connection teardown with the Flask app
+
     Schema creation is a separate, explicit step (app.py calls init_schema() itself, right beside its call to db.init_schema()) so both databases get set up in the same place rather than one of them happening as a side effect of registering the teardown.
+
     Args:
         app (Flask): The application instance
+
     Returns:
         None
     """

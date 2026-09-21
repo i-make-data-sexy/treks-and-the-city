@@ -60,10 +60,12 @@ def fetch_places(conn, since=None, list_name=None):
     A place is exported with its list memberships and tags by NAME and
     SLUG rather than by id, since ids are per-database and mean nothing
     in the target.
+
     Args:
         conn (sqlite3.Connection): Open connection to the source database
         since (str): Only places created on or after this date, or None
         list_name (str): Only places on this list, or None
+
     Returns:
         list: Place dicts ready to serialize
     """
@@ -133,8 +135,10 @@ def fetch_places(conn, since=None, list_name=None):
 def summarize(places):
     """
     Prints what a bundle holds, so it can be read before it is moved
+
     Args:
         places (list): The places about to be exported
+
     Returns:
         None
     """
@@ -157,8 +161,10 @@ def summarize(places):
 def main():
     """
     Parses the arguments and writes the bundle
+
     Args:
         None
+
     Returns:
         None
     """

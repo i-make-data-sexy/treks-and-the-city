@@ -105,11 +105,12 @@ class Config:
     APPLICATION_ROOT = os.environ.get("APPLICATION_ROOT", "/")
 
     # ========================================================================
-    #   Google Sign-In. The client id/secret come from the Google Cloud
+    #   Google Sign-In
     # ========================================================================
 
-    # Console (APIs & Services > Credentials > OAuth client ID, type
-    # "Web application") and identify this app to Google; they are not
+    # The client id/secret come from the Google Cloud Console (APIs &
+    # Services > Credentials > OAuth client ID, type "Web application")
+    # and identify this app to Google; they are not
     # secret in the way a password is, but GOOGLE_CLIENT_SECRET still
     # only belongs in .env, never in code. See services/google_oauth.py
     # for how they're used and DEPLOY.md for the redirect URI each

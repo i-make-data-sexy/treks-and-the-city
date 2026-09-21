@@ -1791,11 +1791,11 @@ document.addEventListener("click", function (event) {
     /* Polygon-select tuning, in on-screen pixels since these compare
        Leaflet containerPoints, not lat/lng. See the "Polygon select"
        section below for how they're used. */
-    var CLOSE_RADIUS = 12;      // how close a tap has to land on the
+    var CLOSE_RADIUS = 12;      // How close a tap has to land on the
                                  // first vertex to close the shape
-    var DRAG_THRESHOLD = 6;     // movement before a press counts as a
+    var DRAG_THRESHOLD = 6;     // Movement before a press counts as a
                                  // drag instead of a click
-    var SAMPLE_MIN_DIST = 10;   // spacing between freehand-sampled
+    var SAMPLE_MIN_DIST = 10;   // Spacing between freehand-sampled
                                  // vertices
     var GOLD = "#E9A23B";       // --color-gold; the polygon shape's own
                                  // line, and the SELECTED pin's fill
@@ -1821,7 +1821,7 @@ document.addEventListener("click", function (event) {
     var lastSample = null;
     var toggleButton = null;
     var hintEl = null;
-    var decided = false;   // an Exclude/Include click has landed since
+    var decided = false;   // An Exclude/Include click has landed since
                             // the tool was last armed -- see markDecided()
 
 

@@ -6,11 +6,13 @@
    scales down to a phone.
 
    The canvas is square and the card crops it to fit (slice), so the same
-   drawing serves two shapes. Stacked on a phone the card is landscape and
-   shows the middle band, y 90 to 530. Beside the words it is nearly
-   square and shows all of it. Everything that has to stay visible (the
-   trail, both labels, the pin, the compass) sits inside that band, and only
-   the contour lines and the water run past it. #}
+   drawing serves every shape. Stacked on a phone the card is landscape and
+   shows the middle band, y 90 to 530. Beside the words it is nearly square,
+   and grows taller when a did-you-mean line makes the text column longer,
+   which crops the sides instead. Everything that has to stay visible (the
+   trail, both labels, the pin, the compass) sits inside x 97 to 536 and y 90
+   to 530, so a card up to about 440px tall still shows all of it, and only
+   the contour lines and the water run past. #}
 <svg class="trail-map" viewBox="0 0 620 620" preserveAspectRatio="xMidYMid slice"
      role="img" aria-labelledby="trail-map-title">
     <title id="trail-map-title">A topographic map. A dotted trail runs from the
@@ -30,22 +32,22 @@
             <path opacity="0.10" d="M400 500 C460 490 560 500 640 480"/>
         </g>
 
-        <path class="tm-trail" d="M64 410 C150 392 178 306 258 294 S382 258 424 178"/>
-        <path class="tm-spur" d="M300 292 C348 306 420 316 446 326"/>
+        <path class="tm-trail" d="M108 410 C177 392 200 306 264 294 S371 258 403 178"/>
+        <path class="tm-spur" d="M300 292 C340 306 392 316 418 326"/>
 
-        <circle class="tm-node" cx="64" cy="410" r="11"/>
-        <circle class="tm-node-dot" cx="64" cy="410" r="4.5"/>
-        <rect class="tm-label-bg" x="86" y="390" width="136" height="40" rx="10"/>
-        <text class="tm-label" x="154" y="418">Trailhead</text>
+        <circle class="tm-node" cx="108" cy="410" r="11"/>
+        <circle class="tm-node-dot" cx="108" cy="410" r="4.5"/>
+        <rect class="tm-label-bg" x="130" y="390" width="136" height="40" rx="10"/>
+        <text class="tm-label" x="198" y="418">Trailhead</text>
 
-        <g transform="translate(468 322)">
+        <g transform="translate(430 322)">
             <path class="tm-pin" d="M0 -26 C-14 -26 -22 -16 -22 -6 C-22 8 0 30 0 30 S22 8 22 -6 C22 -16 14 -26 0 -26Z"/>
             <circle class="tm-pin-dot" cx="0" cy="-6" r="6"/>
         </g>
-        <rect class="tm-label-bg" x="392" y="362" width="172" height="40" rx="10"/>
-        <text class="tm-label" x="478" y="390">You are here</text>
+        <rect class="tm-label-bg" x="364" y="362" width="172" height="40" rx="10"/>
+        <text class="tm-label" x="450" y="390">You are here</text>
 
-        <g transform="translate(560 92)">
+        <g transform="translate(496 92)">
             <circle class="tm-compass-ring" r="26"/>
             <path class="tm-compass-needle" d="M0 -17 L6.5 0 L0 17 L-6.5 0Z"/>
             <text class="tm-compass-n" y="-34">N</text>

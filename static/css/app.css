@@ -5160,6 +5160,31 @@ body { padding-bottom: 48px; }
     text-align: center;
 }
 
+/* Holds the footer at the bottom of the window when a page is shorter than
+   it. base.html adds has-footer to the body only when the footer is shown, so
+   a signed-in page never gets this layout. The body becomes a column at
+   least as tall as the window, and the fill takes the slack, which leaves the
+   footer's own 40px top margin as the smallest gap above it. The body's usual
+   bottom padding goes, or the strip would stop 48px short of the edge.
+   100dvh follows a phone's collapsing address bar where it is supported, and
+   100vh is the fallback */
+body.has-footer {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: 0;
+}
+
+.footer-fill { display: none; }
+body.has-footer .footer-fill { display: block; flex: 1 0 0; }
+
+/* A flex column stops a block from stretching when it has auto side margins,
+   which is how .wrap centres itself, so a .wrap sitting directly in the body
+   is given back the full width a block would have had. Widths here include
+   padding, and max-width still caps it, so nothing moves */
+body.has-footer > .wrap { width: 100%; }
+
 /* .action already sets the vertical margin a button needs stacked
    in-flow with text above and below it, which is redundant here, since
    .app-footer's own padding is doing that job for a footer with
@@ -5182,31 +5207,13 @@ body { padding-bottom: 48px; }
     padding: 28px 0 36px;
 }
 
-/* This page keeps the footer at the bottom of the screen when the content is
-   shorter than the window, which a plain block layout cannot do. The body
-   becomes a column that is at least as tall as the window, and the white
-   sheet grows to take up the slack, so the gray strip left under it is only
-   ever the footer's own height. The words and map stay at the top of the
-   sheet rather than moving with the window. The footer also loses its own top
-   rule and margin here, because the sheet's dotted rule is already the
-   divider, and the body's usual bottom padding goes too, or the footer would
-   stop 48px short of the edge. 100dvh follows a phone's collapsing address
-   bar where it is supported, and 100vh is the fallback */
-body.page-not-found {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    min-height: 100dvh;
-    padding-bottom: 0;
-}
-
-/* A flex column stops a block from stretching when it has auto side margins,
-   which is how .wrap centres itself, so the banners that can sit above the
-   sheet are given their full width back */
-body.page-not-found > .wrap {
-    width: 100%;
-    box-sizing: border-box;
-}
+/* On this page the white sheet, not the footer's fill, takes up the slack, so
+   the gray strip left under it is only ever the footer's own height. The words
+   and map stay at the top of the sheet rather than moving with the window. The
+   footer also loses its own top rule and margin here, because the sheet's
+   dotted rule is already the divider, and the fill is switched off so it does
+   not share the slack with the sheet */
+body.page-not-found .footer-fill { display: none; }
 
 /* A footer's height with extra room above the button, so the strip reads as
    a quiet base under the sheet and not as a leftover gap */
@@ -5256,6 +5263,41 @@ body.page-not-found .app-footer {
     line-height: 1.5;
     color: var(--color-text);
 }
+
+/* The did-you-mean link, a soft gold-edged card so it reads as help and not
+   as an error. It runs the full width of the column like the field below it,
+   and the name may wrap onto a second line when it is long */
+.off-trail-suggest {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-gold-tint-50);
+    border-radius: var(--radius);
+    background: var(--color-cream-tint-20);
+    color: var(--color-navy);
+    font-size: 16px;
+    line-height: 1.35;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.off-trail-suggest:hover {
+    background: var(--color-surface);
+    border-color: var(--color-navy);
+}
+
+.off-trail-suggest-icon {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.off-trail-suggest-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.off-trail-suggest-name { font-weight: var(--font-weight-bolder); }
 
 /* The field and its button read as one control, the same sunken fill
    lifting to white with a navy ring on focus that .search-input uses. The

@@ -12,7 +12,7 @@ from pathlib import Path
 from flask import Flask, request, send_from_directory
 
 from config import get_config
-from services import chat_db, db, google_oauth
+from services import chat_db, db, google_oauth, slugs
 
 
 def create_app(config_class=None):
@@ -357,6 +357,9 @@ def register_error_pages(app):
         """
         Renders the branded not-found page, status 404
 
+        A stale listing link also gets the place it most likely meant, when
+        one is clear enough to offer.
+
         Args:
             _error (werkzeug.exceptions.NotFound): Unused; the message
                 is the same regardless of which URL was unmatched
@@ -366,7 +369,18 @@ def register_error_pages(app):
         """
         from flask import render_template
 
-        return render_template("main/404.html"), 404
+        # A stale or mistyped listing slug can be matched to the place it
+        # most likely meant. The lookup must never turn a 404 into a 500, so
+        # any failure just means no suggestion is offered
+        suggestion = None
+        if request.endpoint == "main.place_detail":
+            try:
+                suggestion = slugs.suggest_place(
+                    db.get_db(), (request.view_args or {}).get("slug", ""))
+            except Exception:
+                app.logger.exception("The did-you-mean lookup failed")
+
+        return render_template("main/404.html", suggestion=suggestion), 404
 
 
 def register_text_filters(app):

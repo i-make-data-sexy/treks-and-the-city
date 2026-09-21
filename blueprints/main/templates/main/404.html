@@ -25,6 +25,15 @@
             <h1 class="off-trail-title">You've wandered off the trail.</h1>
             <p class="off-trail-sub">That link doesn't point at anything here anymore.</p>
 
+            {# Only for a stale place link that clearly matches one saved place
+               (see suggest_place() in services/slugs.py), so it never guesses #}
+            {% if suggestion %}
+            <a class="off-trail-suggest" href="{{ url_for('main.place_detail', slug=suggestion.slug) }}">
+                <span class="off-trail-suggest-icon">{% include "main/_pin_icon.html" %}</span>
+                <span>Did you mean <span class="off-trail-suggest-name">{{ suggestion.name }}</span>?</span>
+            </a>
+            {% endif %}
+
             {# A plain GET to the home screen, the same thing its own
                search field does, so a lost visitor can search straight
                from here #}

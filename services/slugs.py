@@ -8,6 +8,7 @@ colliding, so every place ends up with exactly one permanent, readable
 path.
 """
 
+import difflib
 import re
 
 
@@ -110,3 +111,99 @@ def backfill_slugs(conn):
         conn.commit()
 
     return len(rows)
+
+
+# ========================================================================
+#   Did you mean
+# ========================================================================
+
+# How alike a stale slug and a real one must be before the 404 page offers
+# it. Measured against the library's own slugs: typos and a dropped or
+# added word clear it, and unrelated words rarely do
+SUGGEST_CUTOFF = 0.72
+
+# How far the best match must lead the runner-up. A stale slug like
+# street-library fits a dozen numbered libraries about equally, and picking
+# one of them would be a guess dressed up as help, so a near tie offers
+# nothing
+SUGGEST_MARGIN = 0.03
+
+
+def _slug_tokens(slug):
+    """
+    Splits a slug into its words, without the numeric suffix
+
+    The suffix is what keeps two places with the same name apart, so it says
+    nothing about which name was meant.
+
+    Args:
+        slug (str): A place slug
+
+    Returns:
+        set: The hyphen-separated words, without purely numeric ones
+    """
+    return {t for t in (slug or "").split("-") if t and not t.isdigit()}
+
+
+def slug_similarity(stale, candidate):
+    """
+    Scores how alike two slugs are, from 0 (nothing in common) to 1 (same)
+
+    Takes the better of two views. Character similarity catches a typo or
+    a dropped letter. Shared words catch a place whose name gained or lost
+    a word since the link was made, which changes most of the characters
+    while leaving the name recognisable.
+
+    Args:
+        stale (str): The slug from the URL that matched nothing
+        candidate (str): A real place's slug
+
+    Returns:
+        float: The similarity score
+    """
+    by_characters = difflib.SequenceMatcher(None, stale, candidate).ratio()
+    a, b = _slug_tokens(stale), _slug_tokens(candidate)
+    by_words = len(a & b) / len(a | b) if a and b else 0.0
+    return max(by_characters, by_words)
+
+
+def suggest_place(conn, stale_slug, cutoff=SUGGEST_CUTOFF, margin=SUGGEST_MARGIN):
+    """
+    Finds the saved place a stale or mistyped listing slug most likely meant
+
+    Only places a listing page would show are considered (not removed
+    ones), so a suggestion never points at another 404. The closest one
+    wins when it clears the cutoff and clearly leads the runner-up, and
+    nothing is offered otherwise, since a wrong guess is worse than none.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        stale_slug (str): The slug from the URL that matched nothing
+        cutoff (float): The lowest similarity worth offering
+        margin (float): How far the best match must lead the next one
+
+    Returns:
+        dict: {"slug": ..., "name": ...} for the best match, or None
+    """
+    stale = base_slug(stale_slug) if stale_slug else ""
+    if not stale or stale == "place":
+        return None
+
+    scored = []
+    rows = conn.execute(
+        "SELECT slug, name FROM places "
+        "WHERE excluded = 0 AND slug IS NOT NULL AND slug != ''"
+    ).fetchall()
+    for row in rows:
+        if row["slug"] == stale:
+            continue
+        score = slug_similarity(stale, row["slug"])
+        if score >= cutoff:
+            scored.append((score, row["slug"], row["name"]))
+
+    if not scored:
+        return None
+    scored.sort(key=lambda item: item[0], reverse=True)
+    if len(scored) > 1 and scored[0][0] - scored[1][0] < margin:
+        return None
+    return {"slug": scored[0][1], "name": scored[0][2]}

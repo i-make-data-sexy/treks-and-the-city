@@ -118,7 +118,13 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js"
             defer></script>
 </head>
-<body class="page-{% block page_kind %}default{% endblock %}">
+{# Whether the logged-out Log in strip shows at the bottom (see the footer
+   below for why it exists). It also decides whether the body lays itself out
+   as a column that holds that strip at the bottom of the window, so a page
+   with nothing beneath it, and every signed-in page, keeps the plain layout
+   it has always had. #}
+{% set show_login_footer = not session.get('role') and request.endpoint != 'auth.login' %}
+<body class="page-{% block page_kind %}default{% endblock %}{{ ' has-footer' if show_login_footer else '' }}">
 
 <header class="app-header">
     <div class="wrap header-inner">
@@ -393,7 +399,10 @@
    bar at all. With nothing on the page to click, a logged-out PWA
    session was locked out for good. Hidden on the login screen itself,
    where the Google Sign-In button right above it already does the job. #}
-{% if not session.get('role') and request.endpoint != 'auth.login' %}
+{% if show_login_footer %}
+{# Soaks up whatever height the page leaves empty, so the strip below it
+   sits at the bottom of a tall window and not right under a short page #}
+<div class="footer-fill" aria-hidden="true"></div>
 <footer class="app-footer">
     <a class="action primary footer-login" href="{{ login_url() }}">Log in</a>
 </footer>

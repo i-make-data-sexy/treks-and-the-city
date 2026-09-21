@@ -147,8 +147,8 @@ def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
             (status, row["id"]),
         )
 
-        # A closed-status chip is searchable text too -- see
-        # google_details.google_search_text()
+        # A closed-status chip is searchable text too (see
+        # google_details.google_search_text())
         sync_place_search_text(conn, row["id"])
 
         if status == "CLOSED_PERMANENTLY":

@@ -1,7 +1,7 @@
 """
-The three-way library reconcile.
+Tests the three-way library reconcile.
 
-Covers the arithmetic -- who is missing what -- against the real
+Covers the arithmetic (who is missing what) against the real
 importer's matching rules. The SSH plumbing around it is not covered
 here; that is exercised by running scripts/sync_library.py --dry-run,
 which reads all three libraries without writing to any of them.
@@ -118,8 +118,8 @@ class PlanTest(unittest.TestCase):
 
 class DetailGapTest(unittest.TestCase):
     """
-    Whether a place both environments hold has had Google's own details
-    filled in on each side -- what plan_transfers cannot see, since
+    Checks whether a place both environments hold has had Google's own details
+    filled in on each side, which plan_transfers cannot see, since
     "holds the identity" and "has a rating on file" are different
     questions. See plan_detail_gaps' own docstring for the incident this
     covers: a same-day backfill on one environment never reached

@@ -33,7 +33,7 @@ PLACE_ID_RE = re.compile(r"\b(ChI[A-Za-z0-9_\-]{10,})\b")
 # is, while @lat,lng,zoom is only where the map viewport happened to be
 # centred when the link was copied. A link copied while zoomed out to the
 # whole city carries an @ pair miles from the place itself, so the two are
-# read in that order -- see parse_maps_url().
+# read in that order (see parse_maps_url()).
 AT_COORDS_RE = re.compile(r"@(-?\d+\.\d+),(-?\d+\.\d+)")
 BANG_COORDS_RE = re.compile(r"!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)")
 
@@ -139,7 +139,7 @@ def place_id_from_ftid(pair):
     Builds a Google place id out of a data blob's hex ftid pair
 
     A /maps/place/ URL copied from the address bar never carries a ChIJ
-    place id in its text -- only this hex pair -- but the two encode the
+    place id in its text, only this hex pair, but the two encode the
     same identity. A place id is the two halves of the ftid, each as
     eight little-endian bytes with a 0x11 between them, behind the
     three-byte protobuf header every id shares (which is what spells the
@@ -172,7 +172,7 @@ def cid_from_place_id(google_place_id):
     Google id has to move both, or the row would still dedupe against
     the entity it just left.
 
-    Only the ChIJ shape decodes -- the two-fixed64 protobuf whose header
+    Only the ChIJ shape decodes, being the two-fixed64 protobuf whose header
     spells that prefix, verified by the 0x11 separator sitting between
     the halves. Other real shapes exist (an address geocode's id starts
     "Ej" and is base64 of the address text itself), and reading the
@@ -206,7 +206,7 @@ def last_in_data_blob(pattern, url):
     always the last: Google lists the context first (the search you ran,
     the neighbourhood, the street address the pin sits on) and the place
     itself after it. Reading the first match instead gave two places in
-    the library the wrong identity outright -- Astoria Park was filed
+    the library the wrong identity outright. Astoria Park was filed
     under the cid of "South Hill", a hill inside it, and a Fairfield
     hotel under the cid of "325 W 33rd St", the address it stands on.
     Both were confirmed against Google's own Place Details.
@@ -277,7 +277,7 @@ def parse_maps_url(url):
     # Older saves hide the same hex pair in the data path segment, where
     # the place you picked is the last one listed (see last_in_data_blob).
     # The pair IS the place's Google identity, so it fills the place id
-    # too -- a desktop /maps/place/ link never spells a ChIJ id in its
+    # too. A desktop /maps/place/ link never spells a ChIJ id in its
     # text, and without this conversion the app was left guessing the
     # entity by name (which is how Great Hill's listing got filed under
     # a rating-less geographic feature instead of the park).
@@ -299,7 +299,7 @@ def parse_maps_url(url):
     # both, and reading the viewport first put Forest Park's pin 14 km
     # away in Manhattan, because that link was copied zoomed out far
     # enough to show the whole city. The @ pair is still worth having
-    # when it is all there is -- a dropped-pin link carries nothing else.
+    # when it is all there is, since a dropped-pin link carries nothing else.
     coords = (last_in_data_blob(BANG_COORDS_RE, url)
               or AT_COORDS_RE.search(url))
     if coords:
@@ -315,7 +315,7 @@ def parse_maps_url(url):
         # google_maps_search_url() itself builds (the chatbot's "Send to
         # Quick Add" link is exactly this), so a paste of one of our own
         # links should resolve a name too. Skip it when query looks like a
-        # bare "lat,lng" pair instead of a name -- Maps uses that same
+        # bare "lat,lng" pair instead of a name. Maps uses that same
         # param for a coordinate-only search link.
         candidate = query["query"][0].strip()
         if not re.fullmatch(r"-?\d+\.\d+,-?\d+\.\d+", candidate):
@@ -651,7 +651,7 @@ def find_existing_place(conn, record):
     Looks for a place we already have, so re-importing does not duplicate
 
     Matching goes by Google place id first, then the legacy cid. A record
-    can carry both (they are two spellings of one identity -- see
+    can carry both (they are two spellings of one identity, see
     place_id_from_ftid), and a library row saved from an older link often
     holds only the cid, so a missed place-id match falls through to the
     cid rather than stopping. Both are authoritative: when a record
@@ -771,7 +771,7 @@ def write_records(conn, records, list_id):
         if cursor.rowcount:
             stats["linked"] += 1
 
-        # Keep the search index in step with the places table -- rebuilt
+        # Keep the search index in step with the places table, rebuilt
         # from what the row actually holds, not what this record carried.
         # The update branch above is COALESCE all the way down, so an
         # incoming blank never reaches the table, but indexing the record
@@ -815,7 +815,7 @@ def import_file(conn, path):
         return {"error": "No places found in file", "file": path.name}
 
     # A place deliberately deleted in the app stays deleted, even though
-    # a Takeout export made before the deletion still lists it -- the
+    # a Takeout export made before the deletion still lists it. The
     # snapshot only records what Google Maps held when it was taken, not
     # the removal made here since. Without this, re-importing a Takeout
     # file quietly resurrected every place it predated deleting. Wanting

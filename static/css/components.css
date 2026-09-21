@@ -12,12 +12,12 @@
      Notice modal
    ======================================================================== */
 
-/* A branded stand-in for a plain alert() -- one thing to read, one way
+/* A branded stand-in for a plain alert(), with one thing to read and one way
    to close it. Distinct from the confirm modal in base.html (a yes/no
    question in front of a destructive action, so it stays plain and
    button-forward): a notice has nothing to decide, so it borrows the
-   empty state's own voice instead (see .empty in app.css) -- an icon,
-   a Playfair Display heading, a quieter supporting line -- so it reads
+   empty state's own voice instead (see .empty in app.css) with an icon,
+   a Playfair Display heading, and a quieter supporting line, so it reads
    as the app talking to you rather than a bare system dialog boxed in
    over the page. Same z-index and overlay treatment as .confirm-overlay
    on purpose, so the two stack the same way if a page ever needs both. */
@@ -53,7 +53,7 @@
     margin-bottom: 10px;
 }
 
-/* h2 already carries Playfair Display + navy globally (see app.css) --
+/* h2 already carries Playfair Display + navy globally (see app.css), so
    this only tightens the spacing a modal needs versus a full page */
 .notice-modal h2 {
     margin: 0 0 8px;
@@ -71,9 +71,9 @@
     justify-content: center;
 }
 
-/* Filled and confident rather than the plain outlined default -- a
+/* Filled and confident rather than the plain outlined default. A
    notice has exactly one thing to do, so its button should read that
-   way (same treatment .action.primary already gets elsewhere) */
+   way (same treatment .action.primary already gets elsewhere). */
 .notice-modal-actions .action.primary { margin-bottom: 0; }
 
 
@@ -81,7 +81,7 @@
      Daily review modal
    ======================================================================== */
 
-/* A wider, left-aligned variant of .notice-modal above -- that shell's
+/* A wider, left-aligned variant of .notice-modal above. That shell's
    380px/centered shape was tuned for one short sentence, and this one
    holds up to six rows of real content, which reads cramped and
    ping-pongs the eye centered. Each row borrows the review/closed

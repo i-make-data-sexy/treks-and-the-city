@@ -2,8 +2,8 @@
 Makes the library the same in all three environments.
 
 Local, staging and production each keep their own places.db, and all
-three are now places where real saving happens -- a chat run on staging
-files its finds there, one run at home files them on the laptop. This
+three are now places where real saving happens. A chat run on staging
+files its finds there, and one run at home files them on the laptop. This
 gives every environment what the others have.
 
 It is a union apart from deliberate deletions, which travel as
@@ -116,7 +116,7 @@ def import_remote(env, bundle_path, dry_run):
     if not dry_run:
         # A backup per environment per run, so any sync can be undone by
         # putting one file back. Reads DATABASE_PATH out of .env rather
-        # than assuming data/places.db -- staging and production share
+        # than assuming data/places.db, since staging and production share
         # one file since 2026-09-05 (see library_sync.py's module
         # docstring), which lives outside either app's own data/
         # directory.
@@ -185,7 +185,8 @@ def main() -> int:
         try:
             count = (export_local(bundles[env]) if env == "local"
                      else export_remote(env, bundles[env]))
-        except Exception as error:  # noqa: BLE001 -- one unreachable env should not sink the rest
+        # One unreachable environment should not sink the rest
+        except Exception as error:  # noqa: BLE001
             print(f"  {env}: unreachable, leaving it out ({error})")
             bundles.pop(env)
             continue
@@ -203,9 +204,9 @@ def main() -> int:
     missing = sync.plan_transfers(holdings)
     unheard = sync.plan_deletions({e: deletions[e] for e in holdings})
     # Places every environment already holds, but that some environment
-    # has not yet had Google's own details filled in for -- see
+    # has not yet had Google's own details filled in for (see
     # plan_detail_gaps' own docstring for why missing/unheard alone
-    # cannot see this
+    # cannot see this)
     stale = sync.plan_detail_gaps(holdings, detailed)
 
     print("\nWhat each is missing")
@@ -227,8 +228,8 @@ def main() -> int:
     print("\nMerging" + (" (dry run)" if args.dry_run else ""))
     for env in holdings:
         # A deletion, or a detail gap, counts as work even when this
-        # library is not missing a single place -- see
-        # library_sync.plan_deletions and plan_detail_gaps
+        # library is not missing a single place (see
+        # library_sync.plan_deletions and plan_detail_gaps)
         if not missing[env] and not unheard[env] and not stale[env]:
             continue
 

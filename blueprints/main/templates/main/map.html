@@ -3,13 +3,13 @@
 
 {# seo_title/seo_description come from services.seo.search_page_seo (see
    render_map() in tagging.py): the generic site pitch on a cold visit,
-   or a specific line naming whichever lists/tags are selected --
+   or a specific line naming whichever lists/tags are selected.
    "NYC Sledding · Treks and the City" reads far better in a search
    result than the bare site name every filtered view used to share. #}
 {% block title %}{{ seo_title }}{% endblock %}
 {% block meta_description %}{{ seo_description }}{% endblock %}
 
-{# Only list/tag selections make it into the canonical URL -- a page
+{# Only list/tag selections make it into the canonical URL. A page
    number, a text search, a map viewport, or "near me" all narrow the
    SAME underlying list/tag result, so they self-canonicalize back to
    it rather than each minting their own indexable address. See
@@ -18,7 +18,7 @@
 
 {% block structured_data %}
 {# The one page schema.org should point a search engine's own query
-   box at -- see services.seo.website_structured_data. Read only on a
+   box at (see services.seo.website_structured_data). Read only on a
    genuinely unfiltered visit; a filtered canonical URL is itself the
    answer to a narrower query, not the site's whole search entry
    point. #}
@@ -30,13 +30,13 @@
 {% block page_kind %}map{% endblock %}
 {# The wordmark in the header is this screen's title. The h1 stays in the
    document for the outline and for a screen reader, and .page-map hides
-   it from the eye -- see the page-map rules in app.css. #}
+   it from the eye (see the page-map rules in app.css). #}
 {% block heading %}Treks and the City{% endblock %}
 
 {% block content %}
 {# A GET form drops its action's own query string on submit, so the
    action stays bare and every filter, list/tag checkboxes included,
-   rides as a form field instead. #}
+   rides as a form field instead #}
 <form class="search-form" method="get"
       action="{{ url_for('main.index') }}"
       data-search-form>
@@ -49,7 +49,7 @@
                 <button class="search-clear" type="button" aria-label="Clear filter"
                         data-clearable-clear {{ '' if query else 'hidden' }}>&times;</button>
 
-                {# Match case, whole word, regex -- the same three the AI
+                {# Match case, whole word, regex: the same three the AI
                    Timeline admin offers. Real checkboxes so they submit
                    with the form and read correctly to a screen reader;
                    app.js resubmits on change so a flick reads as
@@ -77,14 +77,14 @@
                     </label>
                 </div>
             </div>
-            {# Square, icon-only buttons -- the visible "Go"/"Near me"
+            {# Square, icon-only buttons. The visible "Go"/"Near me"
                labels are gone, not just hidden on a phone. aria-label
                keeps the accessible name either way; data-tip is what
                explains the icon on a device that can actually hover
                one (see the tooltip section of app.js, which already
                refuses to show a bubble at all on a touch device, so
-               there's nothing to turn off here for mobile specifically
-               -- it's already off everywhere touch is the input). #}
+               there's nothing to turn off here for mobile specifically,
+               since it's already off everywhere touch is the input). #}
             <button class="search-button" type="submit"
                     aria-label="Search" data-tip="Search">
                 {% include "main/_search_icon.html" %}
@@ -92,9 +92,9 @@
 
             {# Narrows to whatever's actually near wherever the device
                says you are right now (that still meets every other
-               filter), and zooms the map to fit it -- see the Near me
+               filter), and zooms the map to fit it (see the Near me
                section of app.js for the geolocation prompt and
-               mapview.near_me_matches() for the sort/filter itself.
+               mapview.near_me_matches() for the sort/filter itself).
                Right of Go rather than a row of its own, since both are
                one-tap actions on the search field. Turning it back off
                is done from the chip in the well below, same as any
@@ -109,9 +109,9 @@
 
             {# The map's own "Update" control (top-right corner of
                #list-map, see the "Search this area" section of app.js)
-               writes here instead of near above -- same closest-page
+               writes here instead of near above, with the same closest-page
                narrowing, anchored to whatever's on screen right now
-               rather than the device's location. #}
+               rather than the device's location #}
             <input type="hidden" name="viewport" value="{{ viewport_value }}"
                    {% if viewport_value %}data-chip-label="this area" data-chip-kind="other"{% endif %}>
         </div>
@@ -188,7 +188,7 @@
                    also toggling the <details> it sits inside.
 
                    filter-name and the icon sit on one line with no
-                   whitespace between the tags -- two inline elements
+                   whitespace between the tags, since two inline elements
                    separated by a newline render with a real space between
                    them (whitespace between inline elements collapses to
                    one, it doesn't disappear), which is what was pushing
@@ -203,7 +203,7 @@
                            placeholder="Filter listings" autocomplete="off"
                            data-dropdown-search>
 
-                    {# All is the default -- Lists, Tags, and Preferences all
+                    {# All is the default. Lists, Tags, and Preferences all
                        show at once, sectioned off by the dotted rule (see
                        .dropdown-section-title in app.css). Picking a tab
                        narrows down; nothing forces you to pick one first. #}
@@ -224,7 +224,7 @@
                         <div data-filter-pane="other">
                             <p class="dropdown-section-title" data-section-title>Preferences</p>
 
-                            {# Location narrows to a geographic scope --
+                            {# Location narrows to a geographic scope,
                                computed from each place's address/coordinates
                                (see mapview.LOCATIONS), not from a tag, so it
                                works on places nobody has tagged. Checking
@@ -232,7 +232,7 @@
                                shows both, not their (empty) intersection. #}
                             <div class="dropdown-group-row">
                                 <p class="dropdown-group" data-group>Location</p>
-                                {# A display preference, not a filter -- no
+                                {# A display preference, not a filter, so it has no
                                    name, never rides in the URL, same as
                                    "Only show active options" below. One
                                    shared state with its Exclude-side twin
@@ -344,12 +344,12 @@
                anything worth filtering to is worth filtering away, and
                having to reach for a different vocabulary on this side
                was the reason Exclude only ever had three options. Its
-               Preferences pane opens with its own Location rows -- the
+               Preferences pane opens with its own Location rows (the
                same four boundaries as Include's, phrased as what to drop
                rather than what to keep, since "outside NYC" is only ever
-               a subtraction -- then the same shared Cost slider. Every
-               tab here reads exactly like Include's -- All/Lists/Tags/
-               Preferences, same labels -- so nothing drifts between the
+               a subtraction), then the same shared Cost slider. Every
+               tab here reads exactly like Include's (All/Lists/Tags/
+               Preferences, same labels) so nothing drifts between the
                two controls. #}
             <details class="filter-dropdown" data-filter-dropdown
                      {{ 'open' if request.args.get('open') == 'out' else '' }}>
@@ -383,7 +383,7 @@
                             <div class="dropdown-group-row">
                                 <p class="dropdown-group" data-group>Location</p>
                                 {# Same shared preference as Include's copy
-                                   -- see the comment there. #}
+                                   (see the comment there) #}
                                 <label class="toggle-switch tooltip-disable-toggle" data-disable-tooltips>
                                     <input type="checkbox">
                                     <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
@@ -405,8 +405,8 @@
                                data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
 
                             {# Same fields, same shared state as Include's
-                               slider -- there is only ever one price range
-                               in play, this is just a second place to set
+                               slider. There is only ever one price range
+                               in play, and this is just a second place to set
                                it. Both slider widgets stay in sync via the
                                price:change/price:reset events in app.js,
                                and the two "Include free" checkboxes (same
@@ -467,23 +467,24 @@
 
 {# The map is always up now, even on zero results (Annie's call,
    2026-09-02: a user should never land on a full page of "nothing
-   matches" text -- see the {% else %} branch further down). render_map()
+   matches" text; see the {% else %} branch further down). render_map()
    guarantees map_view is populated whenever there's nothing TRUSTED to
-   fit bounds to -- an empty `places`, or a `places` that matched
-   something but nothing confirmed enough to place a pin for (2026-09-03:
-   a search that hit exactly one place, but too unreviewed to trust its
-   geocode, used to leave map_view empty here too, and app.js never
-   creates the map at all without either a marker or a map_view -- no
-   tiles, no modal, nothing) -- so there is always a camera to open on:
+   fit bounds to (an empty `places`, or a `places` that matched
+   something but nothing confirmed enough to place a pin for). On
+   2026-09-03 a search that hit exactly one place, but too unreviewed to
+   trust its geocode, used to leave map_view empty here too, and app.js
+   never creates the map at all without either a marker or a map_view,
+   so there were no tiles, no modal, nothing. That way there is always a
+   camera to open on:
    Update's own exact camera when that's why results are empty,
    mapview.DEFAULT_MAP_VIEW otherwise. #}
 {% set show_map = True %}
-{# A cold "/" landing (no query string at all -- the exact "if not
+{# A cold "/" landing (no query string at all, the exact "if not
    request.args" render_map() itself checks) is also the one case
    app.js starts Near me on automatically (see the "Near me" section
    there), which is its own JS-built navigation that replaces this
-   whole page a moment later with the near-me view -- two page loads
-   back to back. Left alone, this first one still paints below (every
+   whole page a moment later with the near-me view, which makes two page
+   loads back to back. Left alone, this first one still paints below (every
    pin, wide fitBounds) before the second lands, which read as the map
    flashing then snapping into the near-me view. pending-near-me hides
    everything in <main> behind the spinner further down instead (see
@@ -502,7 +503,7 @@
 
     {% if show_map %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
-    {# Only present while "near me" is on -- see the "You are here"
+    {# Only present while "near me" is on. See the "You are here"
        section of app.js, which folds this into the map's fit bounds
        so the zoom reads as "here, and what's closest to it" rather
        than just fitting whatever pins happen to be on the page. #}
@@ -511,23 +512,23 @@
        when it parsed cleanly) so the map-init section of app.js can
        put the camera back exactly where Update was tapped from via
        setView(), instead of re-deriving a view from the viewport box
-       with fitBounds(). Also present -- as mapview.DEFAULT_MAP_VIEW --
+       with fitBounds(). Also present (as mapview.DEFAULT_MAP_VIEW)
        whenever `markers` below would otherwise come back empty (see
        map_view in render_map()), since there is otherwise no camera
        left to draw a pin-less map at. That can now happen alongside
        Near me too, not only an empty Update box or a plain filter
-       mismatch -- see the trusted-marker note on resolved_map_view in
-       render_map(). Null only when there's a trusted place to
+       mismatch (see the trusted-marker note on resolved_map_view in
+       render_map()). Null only when there's a trusted place to
        fitBounds() to instead. #}
     <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
 
     {# Wraps #list-map so the cold-landing spinner (only pending-near-me's
-       own CSS ever shows it -- rendered on every load, cold landing or
+       own CSS ever shows it, and it is rendered on every load, cold landing or
        not, so there's no second branch to keep in sync with the class
        above) can sit exactly on top of it. app.js's map-init section
        creates the Leaflet map here the moment this script runs, before
        Near me has any answer at all, so #list-map itself only ever goes
-       invisible (not display:none) while pending -- Leaflet reads the
+       invisible (not display:none) while pending. Leaflet reads the
        container's real box size at that exact moment, and a zero-size
        container leaves fitBounds() with a broken, tiny-zoomed map that
        nothing here ever corrects afterward once revealed. See the CSS
@@ -542,8 +543,8 @@
     {% endif %}
 
     {# Everything actively shown, pinned or not, minus whatever's greyed
-       out as removed if you're reviewing that pile -- see map_stats()
-       for how total/excluded are counted. When there's a map above,
+       out as removed if you're reviewing that pile (see map_stats()
+       for how total/excluded are counted). When there's a map above,
        is-under-map squares off the top corners so the two read as one
        flush shape (see .list-map / .map-counts-plaque in app.css). #}
     {% set showing_count = stats.total - stats.excluded %}
@@ -551,7 +552,7 @@
          role="status" aria-live="polite">
         {# Comma-grouped past 999, matching the "5,000" in the cap notice
            below. recount() in app.js formats the same way when it
-           updates this without a reload -- data-count is the same
+           updates this without a reload. data-count is the same
            number un-formatted, which is what it seeds its own running
            total from (see the "Include and exclude" section there for
            why it tracks a running count rather than counting
@@ -573,7 +574,7 @@
         </div>
     </div>
 
-    {# Only rendered when it has something to hold -- an empty bar still
+    {# Only rendered when it has something to hold, since an empty bar still
        painted its bottom border, which stacked a stray solid line right
        above the card reveal's own hairline seam #}
     {% if removed_count or show_excluded %}
@@ -593,18 +594,18 @@
     {% endif %}
 
     {% if page_places %}
-    {# The gallery renders open on every load -- no click-to-reveal gate
+    {# The gallery renders open on every load, with no click-to-reveal gate
        any more (Annie's call, 2026-09-02: the folded-behind-a-button
        version from 2026-09-01 got retired the same day it shipped). A
        pin still opens its own card as a modal (see openCardModal() in
        app.js), but browsing the full set no longer needs a click first.
        See git history (0399309, 9a4cbc4, 1de7e20) for the prior
        fold/reveal design this replaces, including the ?cards=all query
-       param and the show_all_cards/cards_open plumbing it needed --
-       none of that exists any more, so a stale bookmark with ?cards=all
+       param and the show_all_cards/cards_open plumbing it needed.
+       None of that exists any more, so a stale bookmark with ?cards=all
        on it just gets ignored rather than erroring.
 
-       page_places is just this page's slice of `places` -- render_map()
+       page_places is just this page's slice of `places`. render_map()
        still hands the map's #map-data script (below) the FULL,
        unpaginated `places` list, so every pin stays on the map no
        matter which page of cards this loop is showing (Annie's call,
@@ -618,8 +619,8 @@
              {% if place.trusted %}data-has-pin="1"{% endif %}>
 
         <div class="place-head">
-            {# No "you saved it as ..." line here -- useful provenance on
-               the review screen, noise on a browse card (dropped at
+            {# No "you saved it as ..." line here. It is useful provenance on
+               the review screen but noise on a browse card (dropped at
                Annie's call, 2026-08-31) #}
             <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
             <div class="icon-actions">
@@ -627,7 +628,7 @@
                    data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
                     {% include "main/_pencil_icon.html" %}
                 </a>
-                {# A real form, same as the listing and detail cards --
+                {# A real form, same as the listing and detail cards,
                    not a JS-only toggle. A client-side "successful"
                    remove that never actually reached the database was
                    the exact bug this replaced (see applyState() in
@@ -645,7 +646,7 @@
                       {% endif %}>
                     <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
                     {# request.full_path is path-plus-query with no
-                       SCRIPT_NAME -- correct locally, but on staging/prod
+                       SCRIPT_NAME, which is correct locally, but on staging/prod
                        (mounted under an app prefix) it lands you on
                        "/?all=1" instead of "/tools/treks-and-the-city/?all=1"
                        once exclude_place() redirects to it. Prepending
@@ -671,7 +672,7 @@
         {# The facts strip the search cards already wear: stars with the
            rating count, the place type, the price tier, and a closed
            warning when one applies. It replaced the Lists / Tags /
-           Sources badge row here -- what a card needs at a glance is
+           Sources badge row here. What a card needs at a glance is
            what the place IS, not which lists it sits on (those chips
            still live on the listing page and the tagging screen). #}
         {% set google = place|google_details %}
@@ -712,14 +713,14 @@
     {% endfor %}
     </div>
 
-    {# The card gallery's own pager -- card_page_size (mapview.CARD_PAGE_SIZE)
-       at a time, no matter how many places matched (Annie's call,
+    {# The card gallery's own pager. It shows card_page_size (mapview.CARD_PAGE_SIZE)
+       cards at a time, no matter how many places matched (Annie's call,
        2026-09-04). Only the cards page; the map above stays fitted to
        every matching pin regardless (see the page_places comment
        further up, and mapview.paginate_places()'s own docstring).
        mp carries the rest of the current filter state (see its own
        comment further up the form), so a page link changes only
-       ?page= and nothing else -- the same pattern the near-me pager
+       ?page= and nothing else, the same pattern the near-me pager
        used before Closer/Farther paging was dropped in favor of
        zooming (see git history, cbd3d23), generalized past near me
        and Update to every card list. Only reached inside the
@@ -750,7 +751,7 @@
 
     {# Near me and Update share this one summary line, and narrow the
        same way now too: both sort and filter to every match inside a
-       real box, uncapped, so zooming controls how many that is --
+       real box, uncapped, so zooming controls how many that is.
        Update's box is whatever the map's own current bounds are,
        near me's is a search radius around the device that widens on
        its own until something's inside it (see viewport_matches()
@@ -764,7 +765,7 @@
        render_map()), so it still describes the whole near/viewport
        match regardless of which page of it the gallery above and the
        pager below are showing.
-       near_value decides which copy renders, not viewport_value --
+       near_value decides which copy renders, not viewport_value.
        render_map() gives near priority whenever a hand-edited URL
        somehow carries both (see its own comment on that), so the
        wording has to follow the same priority or it would describe a
@@ -782,7 +783,7 @@
     {# One shared shell for the pin modal. Tapping a pin clones that
        place's card (from the gallery above, hidden or not) into the
        body here, so the modal card and the gallery card can never
-       drift apart -- same forms, same actions, one source. Wired in
+       drift apart, with the same forms, same actions, and one source. Wired in
        the "Pin modal" section of app.js. Sits at a lower z-index than
        #confirm-overlay so the trash icon's confirm still stacks on
        top of an open place modal. #}
@@ -796,24 +797,24 @@
     </div>
 
     {% else %}
-    {# No results, of any kind -- filters too narrow, a search term
+    {# No results, of any kind, whether filters too narrow, a search term
        nothing matches, or an Update box with nothing in it. The map
        stays up above either way (empty of pins, on map_view's fallback
-       camera -- see show_map at the top of this file and DEFAULT_MAP_VIEW
+       camera, see show_map at the top of this file and DEFAULT_MAP_VIEW
        in services/mapview.py) rather than getting replaced with a full
        page of text (Annie's call, 2026-09-02: a user should never land
        on a dead end with no map to work from). This modal is just what
        says why, then gets out of the way. The notice-modal shell
        (components.css) carries the same icon/heading voice as .empty
        elsewhere in the app rather than the confirm modal's plain,
-       decision-free shell -- there's nothing to choose between here,
+       decision-free shell, since there's nothing to choose between here,
        just something to read and dismiss. Auto-opens off
        data-results-empty on <main> above; wired in the "Empty results
        notice" section of app.js.
        Copy varies by cause: an Update box with nothing in it
        (viewport_empty) suggests panning or zooming since the map right
-       there is how you'd do that; any other empty result -- filters,
-       tags, or a search term too narrow -- suggests loosening or
+       there is how you'd do that; any other empty result (filters,
+       tags, or a search term too narrow) suggests loosening or
        clearing them instead, since there's no box to zoom out of. #}
     <div class="notice-overlay" id="empty-results-notice" hidden>
         <div class="notice-modal" role="alertdialog" aria-modal="true"

@@ -13,7 +13,7 @@
        a two-field job. The note is a textarea on its own row rather than
        a third box squeezed in beside them: a note is often a couple of
        sentences (where you heard about the place, what to order), and a
-       single-line input showed about six words of it. No maxlength --
+       single-line input showed about six words of it. No maxlength, since
        paragraphs are the point, and notes carry their line breaks
        through to the place screen (see .note.clamp-text). #}
     <form method="post" class="quick-add-form">
@@ -52,7 +52,7 @@
     <p class="note error-note">{{ request.args.get('add_error') }}</p>
     {% endif %}
 
-    {# Not an error -- the add worked. This is the "you may now have this
+    {# Not an error. The add worked. This is the "you may now have this
        twice" heads-up, which only Google's own id can tell us (see
        enrich_added_place). #}
     {% if request.args.get('add_notice') %}
@@ -68,7 +68,7 @@
        created is the one you land looking at. A #save-N fragment did
        this with no JS at all, but iOS Safari/Chrome treat a
        fragment-only redirect from the very page it targets as an
-       in-page jump and skip the reload -- see app.js for the story. #}
+       in-page jump and skip the reload. See app.js for the story. #}
     <article class="card quick-save-card" id="save-{{ row.id }}">
         <div class="place-head">
             <h3>
@@ -88,11 +88,11 @@
             </div>
         </div>
 
-        {# What fetch_preview() found the moment this was pasted --
+        {# What fetch_preview() found the moment this was pasted, namely
            rating, review count, type, price, and (folded away, same as
            the tags below) hours/phone/website/about. The exact same
            |google_details rendering a real listing page uses, reused
-           rather than reinvented -- see quick_saves.parse_preview. #}
+           rather than reinvented. See quick_saves.parse_preview. #}
         {% if row.preview %}
         {% set place = row.preview %}
         {% set google = place|google_details %}
@@ -101,7 +101,7 @@
             {# Same condition _google_details.html gates its own
                <div class="google-details"> on (minus show_note/ai_guess,
                which a preview never carries), so this fold never opens
-               to find nothing inside it. #}
+               to find nothing inside it #}
             {% if google.about or google.generative_summary or google.review_summary
                   or google.hours or google.amenities or google.parking
                   or google.payment or google.website_url or google.phone %}
@@ -117,12 +117,12 @@
             {% if row.preview and row.preview.address %}{{ row.preview.address|short_address }} &middot; {% endif %}
             <a class="note-link" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
         </p>
-        {# No place row exists yet to ask for a real address -- this is
+        {# No place row exists yet to ask for a real address, so this is
            a free, best-effort read of the pasted link's own coordinates
            (see quick_saves.location_hint), shown only when the real
            lookup above found nothing (no key configured, or Google came
            back empty), so it's labeled "roughly" rather than shown as
-           a fact. #}
+           a fact #}
         {% if not row.preview and row.location_hint %}
         <p class="quick-save-location"
            title="Estimated from the pin's coordinates, not a confirmed address">
@@ -133,7 +133,7 @@
            automatically. Add a list and tags below, and Add to my
            library will still fetch its details.</p>
         {% endif %}
-        {# No read-only copy of the note here -- the Add form's own note
+        {# No read-only copy of the note here, since the Add form's own note
            field below holds the same text, in full and editable. Showing
            it in both places just stacked the same paragraph twice. #}
         <p class="quick-save-meta">Saved {{ row.created_at }}</p>
@@ -142,7 +142,7 @@
            by side: once you have typed in them the placeholder is gone and
            nothing says which is which, and the note in particular needs the
            full width of the card plus room to grow. The note carries the
-           same rule as the capture bar above -- textarea, no maxlength. #}
+           same rule as the capture bar above, a textarea with no maxlength. #}
         <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}"
               class="quick-save-add-form">
             {# One box per list. A place often belongs on more than one
@@ -156,7 +156,7 @@
                 <div class="quick-save-lists" data-list-fields>
                     {# One box per list named at capture, so several
                        hints arrive ready to add rather than collapsed
-                       into one field you have to split by hand. #}
+                       into one field you have to split by hand #}
                     {% for hint in row.list_hints or [''] %}
                     <input type="text" name="list_name"
                            {% if loop.first %}id="quick-save-list-{{ row.id }}" required{% endif %}
@@ -178,7 +178,7 @@
             {# The whole vocabulary, in the same grouped, colored shelves
                the tagging screen uses (tag_place.html). The dashed ones
                are what a keyword guess turned up from the name, note and
-               list -- there's no place row yet to run the fuller
+               list. There's no place row yet to run the fuller
                suggest_for_place() against, so they are a guess and
                nothing more. Everything here is unchecked by default,
                same as every other suggestion in the app: a tag only
@@ -188,14 +188,14 @@
                forty chips per waiting row, which buried the list, the
                note, and the Add button under a page of pills. Closed it
                is one line; open it is the full shelf. Nothing is lost
-               either way -- <details> only hides its contents, so a tag
+               either way, since <details> only hides its contents, so a tag
                ticked and then folded back up still submits with the
                form. The summary carries the suggestion count, so a card
                with guesses waiting says so without being opened. #}
             <details class="quick-save-tag-box">
                 <summary>
                     {# The hint nests inside the title, the same as the
-                       tagging screen's own shelves -- outside it, it
+                       tagging screen's own shelves. Outside it, it
                        inherits the summary's body size instead of the
                        12px micro-label size. #}
                     <span class="shelf-title">Tags
@@ -206,7 +206,7 @@
             <div class="quick-save-tags">
                 {# The suggestion shortcut belongs up here with the chips
                    it ticks. Sitting next to Add, it read as a rival for
-                   the same job -- "does Add add the tags, or the place?" #}
+                   the same job ("does Add add the tags, or the place?") #}
                 {% if row.suggested_tags|length > 1 %}
                 <div class="shelf-head">
                     <div class="shelf-tools">
@@ -242,7 +242,7 @@
             {% endif %}
             {# The one button that finishes this card, on its own with
                nothing beside it to be confused for. "Add" alone did not
-               say what it added -- the place, or the ticked tags. #}
+               say what it added, the place or the ticked tags. #}
             <div class="quick-save-add-actions">
                 <button class="action primary" type="submit">Add to my library</button>
                 <p class="quick-save-hint">Files it under the lists above, with whatever
@@ -254,7 +254,7 @@
     {% endif %}
 
     {% if to_resave %}
-    {# These are already in the app -- the chatbot's Add flow filed them
+    {# These are already in the app. The chatbot's Add flow filed them
        into a list itself. What's still outstanding is the one step
        nothing here can do: actually saving the place on Google Maps. So
        there's no list picker, just the link and a way to check it off. #}
@@ -265,8 +265,8 @@
             <h3>{{ row.resolved_name or "Untitled" }}</h3>
         </div>
         {# A real place already exists for this one, so its rating, type,
-           and price -- Google's own confirmed answers from when the
-           chatbot added it -- show the same way a Waiting card's fresh
+           and price (Google's own confirmed answers from when the
+           chatbot added it) show the same way a Waiting card's fresh
            lookup does. See quick_saves.preview_from_place. #}
         {% if row.preview %}
         {% set place = row.preview %}
@@ -277,7 +277,7 @@
         {% endif %}
         {# A real address shows whenever Google's own enrichment has
            already reached it; otherwise the same free, coordinate-only
-           hint a "Waiting" row gets (see the block above). #}
+           hint a "Waiting" row gets (see the block above) #}
         {% if row.address %}
         <p class="card-address">{{ row.address|short_address }}</p>
         {% elif row.location_hint %}
@@ -293,8 +293,8 @@
         {# The whole vocabulary, same as a Waiting card. A real place row
            exists here, so the dashed ones come from the fuller
            suggest_for_place() pass rather than a text guess, and the
-           tags this place already carries -- whatever Google confirmed
-           when it was added -- show as already on.
+           tags this place already carries (whatever Google confirmed
+           when it was added) show as already on.
 
            Those already-on ones are read only: this form only ever adds
            (see apply_tags()), so a checkbox you could clear without
@@ -302,15 +302,15 @@
            a tag stays on the tagging screen, which is built for it. #}
         <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}"
               class="quick-save-tags-form">
-            {# Folded away by default, the same as a Waiting card's --
-               see the longer note there. The summary counts what is
+            {# Folded away by default, the same as a Waiting card's (see
+               the longer note there). The summary counts what is
                already on this place as well as what is only suggested,
                since a resave row usually arrives with Google's own
                confirmed tags already applied. #}
             <details class="quick-save-tag-box">
                 <summary>
                     {# The hint nests inside the title, the same as the
-                       tagging screen's own shelves -- outside it, it
+                       tagging screen's own shelves. Outside it, it
                        inherits the summary's body size instead of the
                        12px micro-label size. #}
                     <span class="shelf-title">Tags

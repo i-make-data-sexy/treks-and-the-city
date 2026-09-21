@@ -3,14 +3,14 @@ Turns every Google-confirmed amenity fact into a real, filterable tag.
 
 suggest.py's google_tag_overrides() already suggests these on the
 tagging screen (a chip you still have to click), but a suggestion never
-shows up in a tag filter until someone clicks it -- and most of them
+shows up in a tag filter until someone clicks it, and most of them
 never get clicked. This is the bulk-apply half: for every place where
 Google's own field is confirmed true, it writes the matching tag
 directly via tags.apply_tag(), the same function a manual chip click
 goes through, tagged source="bulk".
 
 AMENITY_TAG_MAP is the single map both this script and
-google_tag_overrides() describe in their own words -- keep the two in
+google_tag_overrides() describe in their own words. Keep the two in
 step by hand when either changes, since they read from different files
 for good reason (one is suggestion logic, one is a one-time-per-place
 backfill).
@@ -18,7 +18,7 @@ backfill).
 Safe to re-run. A place that already carries the tag is simply skipped
 (apply_tag's own INSERT OR IGNORE makes this a no-op anyway), so running
 this again after new places get resolved or enriched just catches them
-up -- run it any time after a resolve/backfill pass.
+up. Run it any time after a resolve/backfill pass.
 
 Usage:
     python3 scripts/mark_amenity_tags.py               (apply)

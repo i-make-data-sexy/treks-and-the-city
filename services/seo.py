@@ -1,12 +1,12 @@
 """
-Search-engine facing text: meta descriptions, structured data, and the
+Writes search-engine facing text: meta descriptions, structured data, and the
 sitemap.
 
 The map screen and a place's own listing page are the two surfaces a
 search engine can actually reach without logging in (see
 tagging_bp._PUBLIC_ENDPOINTS and main_bp's lack of any login gate), so
 those are what this module writes for. Everything here builds off real
-data already on the place or the request -- never a templated line that
+data already on the place or the request, never a templated line that
 could read as the same boilerplate on every page, which is exactly what
 a search snippet and a share-link preview are supposed to avoid.
 """
@@ -19,8 +19,8 @@ _PRICE_LEVEL_WORDS = {0: "free", 1: "budget-friendly", 2: "mid-range",
                        3: "upscale", 4: "high-end"}
 
 # The line used whenever a page has no real, specific text of its own to
-# draw from -- a fresh place with no enrichment yet, or a filtered search
-# with nothing distinctive to say. Matches the pitch in README.md, so the
+# draw from (a fresh place with no enrichment yet, or a filtered search
+# with nothing distinctive to say). Matches the pitch in README.md, so the
 # one generic description in the whole app still sounds like this app.
 DEFAULT_DESCRIPTION = (
     "Search and filter your saved Google Maps places by price, vibe, and "
@@ -28,7 +28,7 @@ DEFAULT_DESCRIPTION = (
     "spots a plain Google Maps search can't answer."
 )
 
-# The home screen's own <title> on a cold, unfiltered visit -- see
+# The home screen's own <title> on a cold, unfiltered visit. See
 # search_page_seo() below. Every other page's title keeps the "·"
 # separator the rest of the app uses (e.g. "Log in · Treks and the
 # City"); Annie's call to use a plain hyphen here instead (2026-09-17).
@@ -46,7 +46,7 @@ def short_address(value):
 
     Moved here from app.py's own template filter so the meta-description
     builders below can reach it too, without either copy drifting from
-    the other -- app.py's short_address filter now just points at this
+    the other. The short_address filter in app.py now just points at this
     one.
 
     Args:
@@ -63,12 +63,12 @@ def short_address(value):
 
 def _clip(text, limit=157):
     """
-    Trims text to a search-snippet-friendly length at a clean word
+    Trims text to a search-snippet-friendly length at a clean word boundary
 
-    boundary, never mid-word.
+    The cut is always at a word boundary, never mid-word.
 
     157 rather than a round 160 leaves room for the ellipsis this adds
-    when it actually has to cut something -- the visible result never
+    when it actually has to cut something, so the visible result never
     runs past the 160 characters Google traditionally renders before
     truncating its own snippet.
 
@@ -89,16 +89,16 @@ def _clip(text, limit=157):
 
 def place_meta_description(place, details):
     """
-    Builds a one-line, ~155 character description for a place's own
+    Builds a one-line, ~155 character description for a place's listing page
 
-    listing page -- what a search result snippet and a link-sharing
-    preview card both draw from.
+    This is what a search result snippet and a link-sharing preview card
+    both draw from.
 
     Prefers real prose over a templated line, in the order a reader
     would trust it: the enrichment pass's own short factual summary
     first (purpose-built for exactly this, see enrich.py), then
     Google's real About text, then Google's AI overview, then the
-    review synthesis, then an AI-inferred guess, then your own note --
+    review synthesis, then an AI-inferred guess, then your own note,
     whichever is the most specific text this place actually has on
     file. Only once none of those exist does it fall back to a
     templated line built from the type, price, and city, so a freshly
@@ -108,7 +108,7 @@ def place_meta_description(place, details):
     Args:
         place (dict): A place row, as returned by search.place_by_slug
         details (dict): That same place run through
-            google_details.display_fields -- passed in rather than
+            google_details.display_fields, passed in rather than
             recomputed, since every caller already has one
 
     Returns:
@@ -149,14 +149,14 @@ def place_structured_data(place, details, canonical_url):
     """
     Builds the schema.org JSON-LD block for a place's listing page
 
-    Typed as the generic Place rather than LocalBusiness on purpose --
+    Typed as the generic Place rather than LocalBusiness on purpose, since
     plenty of what this app saves (a park, a sledding hill, a viewpoint)
     is not a business at all, and Google's own structured-data
     guidelines treat LocalBusiness markup on a non-business as misuse.
     Place carries everything below just as well without asserting
     something that is not true. Every field is left out entirely rather
-    than sent empty when the place does not actually have it -- Google
-    penalizes fabricated structured data harder than sparse structured
+    than sent empty when the place does not actually have it, because
+    Google penalizes fabricated structured data harder than sparse structured
     data.
 
     Args:
@@ -185,8 +185,8 @@ def place_structured_data(place, details, canonical_url):
             "streetAddress": short_address(place["address"]),
         }
 
-    # Only a trusted pin -- the same bar the listing page's own little
-    # map uses (see place.trusted in search.place_by_slug) -- since a
+    # Only a trusted pin, the same bar the listing page's own little
+    # map uses (see place.trusted in search.place_by_slug), since a
     # coordinate the lookup only guessed at is worse than no geo claim
     if place.get("trusted") and place.get("lat") is not None:
         data["geo"] = {
@@ -218,7 +218,7 @@ def website_structured_data(home_url):
     screen.
 
     This is the block that makes a search engine understand the search
-    box is a real, working way to query the site -- ?q= on the home
+    box is a real, working way to query the site. The ?q= on the home
     route genuinely is the search, not a hopeful guess at the URL shape
     (see main.index / render_map's own query parsing).
 
@@ -263,18 +263,18 @@ def _join_names(names):
 
 def search_page_seo(conn, list_slugs, tag_slugs, result_count):
     """
-    Builds the <title> and meta description for the home/search screen,
+    Builds the <title> and meta description for the home/search screen
 
-    filtered or not.
+    This covers the screen whether it is filtered or not.
 
-    Only list and tag chips drive this -- a free-text query (?q=) is
+    Only list and tag chips drive this. A free-text query (?q=) is
     left out on purpose, the same way it is left out of the canonical
     URL (see canonical_url() in app.py): the query box is a search
     field with effectively infinite input, and indexing a distinct page
     per phrase typed into it is exactly the "internal search results"
     pattern Google's own guidance asks sites not to promote. A list or
-    tag chip is a bounded, curated facet instead -- there are only ever
-    as many of them as you have lists and tags -- so those are worth a
+    tag chip is a bounded, curated facet instead, since there are only
+    ever as many of them as you have lists and tags, so those are worth a
     title and description of their own.
 
     Args:
@@ -325,17 +325,17 @@ def search_page_seo(conn, list_slugs, tag_slugs, result_count):
 
 def sitemap_rows(conn):
     """
-    Returns every URL worth telling a search engine about, each with the
+    Returns every URL worth telling a search engine about, with its sitemap data
 
-    data an XML sitemap entry needs.
+    Each row carries the data an XML sitemap entry needs.
 
     Two kinds of row. Every place still on the map gets its own
-    permalink -- the one truly unique, evergreen page this app has.
+    permalink, the one truly unique, evergreen page this app has.
     Every list you are still paying attention to (not archived, see
     lists.archived) gets its own filtered view too, since a curated
     list ("NYC Sledding", "Weird Museums") is real, distinct content in
-    its own right, not just a UI toggle -- see search_page_seo above for
-    why a free-text query does not get the same treatment.
+    its own right, not just a UI toggle (see search_page_seo above for
+    why a free-text query does not get the same treatment).
 
     Args:
         conn (sqlite3.Connection): Open database connection

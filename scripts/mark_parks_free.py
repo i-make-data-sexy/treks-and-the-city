@@ -2,7 +2,7 @@
 Applies the "free" tag to every park, except amusement parks.
 
 Unlike mark_kid_friendly.py and mark_library_restrooms.py, there is no
-raw Google fact column for "is this place free to enter" -- free is
+raw Google fact column for "is this place free to enter". Free is
 itself one of the five cost tags (free, price-1 through price-4), so
 this script writes to place_tags directly via tags.apply_tag(), the
 same function a manual chip click goes through, tagged source="bulk"
@@ -12,7 +12,7 @@ What counts as a park lives in services/place_kinds.py, shared with the
 other two bulk scripts. An amusement park is excluded per Annie's own
 rule: primary_type_label == "Amusement Park" (Google's own type, trusted
 first), or, for a park Google has not typed yet, a name that literally
-contains the phrase "amusement park" -- see place_kinds.is_amusement_park.
+contains the phrase "amusement park" (see place_kinds.is_amusement_park).
 A public park (or a state/city park) is free to enter; an amusement park
 charges admission, so it does not get the tag.
 
@@ -35,8 +35,8 @@ from services import tags
 from services.db import connect_standalone, init_schema
 from services.place_kinds import find_parks, is_amusement_park
 
-# A park already carrying one of these is a genuine contradiction --
-# something (a manual tag, a past import) already says this one charges.
+# A park already carrying one of these is a genuine contradiction.
+# Something (a manual tag, a past import) already says this one charges.
 # Never silently applied over; just called out in the report so a real
 # conflict gets a person's eyes rather than a second, contradictory tag.
 PAID_TAG_SLUGS = ("price-1", "price-2", "price-3", "price-4")

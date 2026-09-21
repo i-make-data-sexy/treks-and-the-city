@@ -2,7 +2,7 @@
 Marks every library in the library as having a restroom.
 
 Public libraries in New York overwhelmingly have a public restroom, and
-Google's own data on the point is spotty -- most library rows come back
+Google's own data on the point is spotty, since most library rows come back
 with restroom left Unknown. Rather than confirming each one by hand
 through the tagging screen's restroom editor (see
 tagging.edit_restroom), this is a one-time sweep across every place
@@ -14,7 +14,7 @@ labeled it as anything else. The second branch is what catches "New
 York Public Library - Stephen A. Schwarzman Building" (Google has not
 run a Place Details call on it yet, so primary_type_label is still
 NULL) without also catching a place that has "library" in its name but
-Google has already told us is something else -- a museum or a gift
+Google has already told us is something else, such as a museum or a gift
 shop, not a library, which is exactly what NOT_ACTUALLY_FREE in
 suggest.py already tracks for the same reason on the "free" tag, reused
 here as one source of truth for the same exceptions.
@@ -108,8 +108,8 @@ def main() -> int:
             [(row["id"],) for row in to_change],
         )
 
-        # Restroom is one of the amenities the search index carries --
-        # see google_details.google_search_text()
+        # Restroom is one of the amenities the search index carries (see
+        # google_details.google_search_text())
         from services.google_details import sync_place_search_text
         for row in to_change:
             sync_place_search_text(conn, row["id"])

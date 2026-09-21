@@ -1,19 +1,19 @@
 /* ========================================================================
-     Chat -- the chatbot screen
+     Chat (the chatbot screen)
    ======================================================================== */
 
 /* Posts each question to /api/chat/ and reads the response as
    server-sent events (a manual fetch + stream reader rather than the
    native EventSource, which can neither send a POST body nor carry the
-   login cookie context the rest of this app already relies on -- see
+   login cookie context the rest of this app already relies on, see
    blueprints/chat/routes.py:api_chat).
 
    Conversations ARE saved now, which reverses what this file used to do.
    The old version deliberately kept nothing: no thread id, and a reload
    started over. That kept the first version simple, at the cost of the
    thing being least useful exactly when it had just been most useful.
-   The server owns the thread today (see services/chat_sessions.py) --
-   this file sends a session id and renders whatever comes back, rather
+   The server owns the thread today (see services/chat_sessions.py),
+   so this file sends a session id and renders whatever comes back, rather
    than carrying the conversation itself.
 
    Both halves of an answer arrive progressively: the text as it is
@@ -45,8 +45,8 @@
 
     if (!messagesEl || !formEl || !inputEl) return;
 
-    /* Which saved conversation this page is -- its URL-facing token,
-       never the row number. Empty until the first question creates one,
+    /* Which saved conversation this page is, as its URL-facing token
+       and never the row number. Empty until the first question creates one,
        at which point the server sends the token in its first event and
        the address bar is updated to match. */
     var sessionToken = (pageEl && pageEl.dataset.chatSession) || "";
@@ -307,7 +307,7 @@
         wrap.className = "chat-message is-assistant";
 
         /* Shown from the moment the question is sent, not just once a
-           tool call starts -- there's real network + model latency
+           tool call starts. There's real network + model latency
            before the first token or tool call ever reaches the client,
            and leaving that gap blank is what "nothing, then boom" was
            about. The first bit of real content (a streamed chunk of
@@ -328,7 +328,7 @@
         bubble.className = "chat-message-text";
 
         /* What actually got searched, spelled out rather than left for
-           the result badges to imply -- the two menus are a promise
+           the result badges to imply. The two menus are a promise
            about where the answer comes from, so this is the one place to
            confirm that promise was kept for this specific question */
         var searchedNote = document.createElement("p");
@@ -363,7 +363,7 @@
 
         return {
             appendText: function (chunk) {
-                /* Real answer text is now arriving -- "Thinking…" (or
+                /* Real answer text is now arriving, so "Thinking…" (or
                    whatever tool status was showing) has done its job */
                 status.hidden = true;
                 text += chunk;
@@ -427,7 +427,7 @@
     /* Each answer owns its own block: its own Select all, its own
        checked set, and its own add bar sitting directly beneath its
        cards. Selection used to be one pool spanning the whole
-       conversation, with the add controls parked in the dock -- but
+       conversation, with the add controls parked in the dock, but
        the place you decide to save something is right under the list
        you just read, which is where these now are. */
 
@@ -521,7 +521,7 @@
         selectAllBox.addEventListener("change", function () {
             /* Read the intent once, up front. Each result's own change
                handler calls syncSelectAll, which writes back to THIS
-               box -- so after the first card is ticked, and the batch is
+               box, so after the first card is ticked, and the batch is
                only part-selected, this box flips itself back off.
                Re-reading it inside the loop then compares every
                remaining card against the wrong answer and quietly stops
@@ -596,8 +596,8 @@
             /* Squares what is on screen with the answer that actually
                landed. Usually that just means drawing the last card or
                two, which never streamed. But an answer can also come
-               back SHORTER than what streamed -- the model runs out of
-               room mid-list, or the server truncates at MAX_RESULTS --
+               back SHORTER than what streamed (the model runs out of
+               room mid-list, or the server truncates at MAX_RESULTS)
                and the extra cards have to go, or the screen would show
                places the saved thread does not have and offer to file
                them. */
@@ -620,8 +620,8 @@
     /* Where a result's name should link to. A saved place gets its own
        listing page, matching every other card in the app. A new one has
        no page yet, so it opens the same Google Maps deep link
-       app.py's maps_link() builds server-side for a resolved place id --
-       name plus query_place_id, which opens the real listing rather than
+       app.py's maps_link() builds server-side for a resolved place id,
+       which is name plus query_place_id, which opens the real listing rather than
        a bare dropped pin. */
     function resultLink(result) {
         if (result.source === "saved" && result.slug) {
@@ -636,7 +636,7 @@
     }
 
     function buildResultCard(key, result, onToggle) {
-        /* A plain div, not a label wrapping everything -- the name below
+        /* A plain div, not a label wrapping everything. The name below
            is a real link (to the place's own page, or to Google Maps
            when it has none yet), and nesting a link inside a label would
            make clicking it also toggle the checkbox */
@@ -662,8 +662,8 @@
             nameEl = document.createElement("a");
             nameEl.className = "chat-result-link";
             nameEl.href = link;
-            /* A saved place's own page, or Google Maps for a new one --
-               either way this opens beside the chat rather than
+            /* A saved place's own page, or Google Maps for a new one.
+               Either way this opens beside the chat rather than
                navigating away from a conversation in progress */
             nameEl.target = "_blank";
             nameEl.rel = "noopener";
@@ -764,7 +764,7 @@
         more.appendChild(buildTagShelves());
 
         /* The button in the row above is a long way from here once the
-           tag shelves are open -- you name a list, write a note, pick
+           tag shelves are open, since you name a list, write a note, pick
            tags, and then have to go back up to the top to apply any of
            it. So the panel ends with the same action it needs. */
         var submitBelow = document.createElement("button");
@@ -797,8 +797,8 @@
 
     /* Reuses the exact shelf markup and .tag-chip/.is-on classes the
        tagging screen itself uses (see tag_place.html), cloned from the
-       template chat.html renders once server-side -- clicking a chip
-       here only toggles its own look; nothing is applied until Add to
+       template chat.html renders once server-side. Clicking a chip
+       here only toggles its own look, and nothing is applied until Add to
        list runs */
     function buildTagShelves() {
         var holder = document.createElement("div");
@@ -872,7 +872,7 @@
         }).then(function (response) {
             /* A refused add still answers with JSON (400 "Pick a list
                first", 401 when the session has expired), so the status
-               has to be checked before the body is trusted -- reading
+               has to be checked before the body is trusted, since reading
                errors off a rejection body finds none, and marking every
                card "added" on the strength of that would claim work
                that never happened */
@@ -895,8 +895,8 @@
             }
 
             /* Anything whose note was appended to one already there
-               comes back for a read-through. Already saved either way --
-               see the note-merge section at the foot of this file. */
+               comes back for a read-through. Already saved either way.
+               See the note-merge section at the foot of this file. */
             openNoteMerge(body.merged || []);
         }).catch(function (error) {
             setButtons(false, "Add to list");
@@ -907,7 +907,7 @@
     }
 
     /* Matches each key back to whether the server reported it as an
-       error -- errors don't carry the original key, only the item, so
+       error. Errors don't carry the original key, only the item, so
        this compares on place_id/google_place_id instead, the only
        reliable link back since a brand new place has no id of its own
        until it's actually written */
@@ -1002,7 +1002,7 @@
             var input = row.querySelector("[data-note-merge-input]");
             input.value = item.note || "";
             input.dataset.placeId = item.place_id;
-            /* What was written, to compare against on save -- an
+            /* What was written, to compare against on save, since an
                untouched note is not worth a request */
             input.dataset.original = item.note || "";
 
@@ -1058,7 +1058,7 @@
             closeNoteMerge();
         }).catch(function (error) {
             /* The joined note is still on the place, so nothing typed
-               before this point is at risk -- only this edit is */
+               before this point is at risk, only this edit is */
             window.alert(
                 (error && error.message) || "Could not save these notes. Try again."
             );

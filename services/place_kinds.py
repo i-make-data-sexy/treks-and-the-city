@@ -1,6 +1,6 @@
 """
 Classifies places into the venue kinds the one-off bulk scripts key off
-of -- library, park, pool -- so mark_library_restrooms.py,
+of (library, park, pool) so mark_library_restrooms.py,
 mark_kid_friendly.py, mark_parks_free.py, and anything after them all
 agree on what counts as a library, a park, or a pool instead of each
 script drifting its own slightly different name-matching rules.
@@ -8,7 +8,7 @@ script drifting its own slightly different name-matching rules.
 A place counts by Google's own primary_type_label wherever Google has
 already typed it (Library, Park, State Park, City Park, Amusement Park,
 Water Park, Swimming Pool). Where Google has not run a Place Details
-call yet (primary_type_label is still NULL), a name match steps in --
+call yet (primary_type_label is still NULL), a name match steps in,
 but only for "library" and "pool", where a name match is reliable
 enough on its own once the two known library exceptions are excluded
 (NOT_ACTUALLY_FREE, reused from suggest.py). "park" needs its own
@@ -23,7 +23,7 @@ from services.suggest import NOT_ACTUALLY_FREE
 PARK_TYPES = ("Park", "State Park", "City Park", "Amusement Park", "Water Park")
 POOL_TYPES = ("Swimming Pool",)
 
-# A saved name that reads as a park but is not one -- a gym chain, not a
+# A saved name that reads as a park but is not one, such as a gym chain rather than a
 # playground or a green space. Checked casefold against the bare name,
 # same as NOT_ACTUALLY_FREE.
 NOT_ACTUALLY_A_PARK = ["fitness park"]

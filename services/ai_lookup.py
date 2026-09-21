@@ -1,14 +1,14 @@
 """
 Asks Claude, with live web search, a narrow factual question about a
-place -- currently just whether it has a restroom. A plain model call
+place, currently just whether it has a restroom. A plain model call
 with no search would be guessing from training data, but a live search
 almost always turns up a real answer for anywhere with a website, a
 review, or a listing anywhere online.
 
 Distinct from services/enrich.py (fills in price/vibe fields in bulk
 from Claude's own knowledge, no search) and services/search.py's
-_parse_with_claude (turns a typed query into filters, also no search)
--- this is the one place in the app that gives Claude a tool.
+_parse_with_claude (turns a typed query into filters, also no search).
+This is the one place in the app that gives Claude a tool.
 """
 
 import json

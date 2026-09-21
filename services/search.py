@@ -1,5 +1,5 @@
 """
-Search and filtering over the local place index.
+Provides search and filtering over the local place index.
 
 Every query resolves to a set of structured filters, then those filters
 run as ordinary SQL. Natural language is turned into filters up front by
@@ -31,7 +31,7 @@ TYPE_KEYWORDS = {
 # 886 of 1110 places here, and it is right where the LLM enrichment is
 # loose: enrichment had 34 libraries filed under museum, which is how a
 # search for "museum" used to return libraries. Matched as substrings
-# against the lowercased label, so one entry covers a whole family --
+# against the lowercased label, so one entry covers a whole family, and
 # "restaurant" alone catches Thai, Vegan, Pizza, and the rest.
 GOOGLE_TYPE_LABELS = {
     "museum": ["museum", "gallery", "aquarium", "zoo", "planetarium"],
@@ -189,7 +189,7 @@ def _parse_with_claude(text, api_key, model):
     Args:
         text (str): The raw search box text
         api_key (str): Anthropic API key
-        model (str): Unused -- kept so parse_query()'s existing signature
+        model (str): Unused. It is kept so parse_query()'s existing signature
             and every caller of it stay unchanged. This is a narrow,
             well-defined JSON-extraction task (lift a type/price/vibes/dish
             out of a sentence), the textbook case for the cheaper model, so
@@ -248,7 +248,7 @@ def _parse_with_claude(text, api_key, model):
     # itself gave a reason for it: a word that names the type ("museum",
     # "coffee") or a food item, which implies somewhere to eat. Left to
     # the model alone, a bare word that happens to be a business name
-    # becomes a type -- "subway" came back as a restaurant (the sandwich
+    # becomes a type, as when "subway" came back as a restaurant (the sandwich
     # chain), which filtered out a listing about the Subway Map artwork
     # embedded in a SoHo sidewalk even though it was indexed and matched
     # the word exactly. Dropping the type leaves the text match to do
@@ -343,7 +343,7 @@ def matches_source(row, source_kinds):
     Says whether a place was saved from any of the given platforms
 
     Reads every link in the note rather than the stored media_kind
-    column, since that column only remembers the FIRST link -- a note
+    column, since that column only remembers the FIRST link. A note
     carrying a website link and then an Instagram reel still counts as
     saved from Instagram.
 
@@ -383,18 +383,18 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         limit (int): Maximum rows to return
         sort_by (str): "rating" (highest first, unrated last), "price"
             (cheapest first, unpriced last), or None/"relevance" for the
-            existing distance/vibe/name ordering below -- an explicit ask
+            existing distance/vibe/name ordering below. An explicit ask
             (e.g. "sort by rating") wins over that default, but distance
             still wins over an explicit sort_by, since "near me" is itself
             a request to sort a particular way
         box (tuple): (south, west, north, east) to confine results to, or
-            None for anywhere. See services/geo.py -- the Chat screen's
+            None for anywhere. See services/geo.py. The Chat screen's
             Location filter is the only caller so far
         states (list): Only places whose address names one of these state
             codes, e.g. ("NY",). A place with no address still passes:
             see geo.address_allowed for why that is the right side to
             err on
-        exclude_states (list): The mirror -- drop places whose address
+        exclude_states (list): The mirror image, which drops places whose address
             names one of these ("Outside NY")
         cities (list): Only places whose address names one of these
             cities. Manhattan is the only caller: a box cannot separate
@@ -479,7 +479,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     # only gets a say about a place Google never typed. Both used to be
     # OR'd against a NULL check, which let every unclassified place
     # through and let a bad enrichment answer stand over a good Google
-    # one -- between them, "museum" returned more libraries than museums.
+    # one. Between them, "museum" returned more libraries than museums.
     place_type = filters.get("place_type")
 
     if place_type:
@@ -499,13 +499,13 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         params.append(place_type)
 
     # Where to look. The box is the coarse half of the filter, with the
-    # address rules below doing the precise work -- see services/geo.py.
+    # address rules below doing the precise work. See services/geo.py.
     #
     # A place with no coordinates passes the box rather than failing it,
     # and is then judged on its address like everything else. Failing it
     # here would put roughly a tenth of the library out of reach of Chat
     # under every location setting at once, including the default, which
-    # is a steep price for a coordinate nobody has filled in -- the
+    # is a steep price for a coordinate nobody has filled in, since the
     # address usually says where it is perfectly well.
     if box:
         south, west, north, east = box
@@ -560,7 +560,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         # The IS NULL arm is load-bearing, not defensive: in SQL, NOT of
         # a NULL is NULL rather than true, so without it every place
         # with no address on file would be quietly dropped from this
-        # side of the filter while passing the one above -- the same
+        # side of the filter while passing the one above. The same
         # place included by "All of NY" and excluded by "Outside NY".
         # geo.address_allowed() takes the same view: an address that
         # names no state breaks no rule.
@@ -578,7 +578,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     # rule: a place Google never priced still shows, flagged unverified,
     # rather than being excluded for a fact nobody has established. The
     # slider only engages this at all once one of its three controls has
-    # actually moved -- min, max, or the free toggle.
+    # actually moved (min, max, or the free toggle).
     price_level_min = filters.get("price_level_min")
     price_level_max = filters.get("price_level_max")
     include_free = filters.get("include_free")
@@ -649,7 +649,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         rows = [r for r in rows if (r.get("list_count") or 0) >= min_lists]
 
     # Source is also applied in Python, since it reads every link in the
-    # note rather than the single stored media_kind column -- see
+    # note rather than the single stored media_kind column. See
     # matches_source() for why the column alone would miss real sources
     if source_kinds:
         wanted = {k.lower() for k in source_kinds}
@@ -785,7 +785,7 @@ def place_by_slug(conn, slug):
     way a search result is.
 
     A direct slug lookup rather than routing through search_places(),
-    since this is reached by a keyword URL, not a query -- there is no
+    since this is reached by a keyword URL, not a query, so there is no
     text or filters to apply, just one place to show.
 
     Args:

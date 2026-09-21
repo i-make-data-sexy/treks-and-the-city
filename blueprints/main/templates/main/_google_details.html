@@ -1,14 +1,14 @@
 {# The Option B card body: the story (descriptions and your note, each
    clamped with a Show more chevron) followed by one consolidated
-   detail-foot panel holding the long tail -- hours, amenities, parking,
-   payment, company info -- in two columns, replacing the old ladder of
+   detail-foot panel holding the long tail (hours, amenities, parking,
+   payment, company info) in two columns, replacing the old ladder of
    separate labeled sections. The short facts (rating, type, price,
    restroom) live in _place_facts.html up in the card header. Shared by
    the search-result card and the tag page so they cannot drift apart;
    see services/google_details.py for the `google` dict. #}
 {% set google = place|google_details %}
 
-{# Whether text gets a clamp + Show more is decided HERE, by length --
+{# Whether text gets a clamp + Show more is decided HERE, by length,
    not by measuring rendered heights in the browser, which proved
    unreliable across browser states and produced Show more links over
    nothing. Short text renders as a plain paragraph with no toggle, so
@@ -34,10 +34,10 @@
 {% endif %}
 {% endmacro %}
 
-{# Nothing to say means no section at all -- otherwise a place with no
+{# Nothing to say means no section at all, since otherwise a place with no
    Google details and no note would still paint the divider hairline.
    skip_note is set by the tagging page, whose own note edit-row already
-   shows the note -- rendering it here too printed it twice. #}
+   shows the note, so rendering it here too printed it twice. #}
 {% set show_note = place.note and not skip_note|default(false) %}
 {% set has_foot = google.hours or google.amenities or google.parking
        or google.payment or google.website_url or google.phone %}
@@ -143,8 +143,8 @@
         <ul class="hours-list">
             {% for h in google.hours %}
             {# Both halves are spans so the list can lay itself out as two
-               real columns -- see .hours-list, which sizes the day column
-               to the widest label rather than to a guessed pixel width. #}
+               real columns (see .hours-list, which sizes the day column
+               to the widest label rather than to a guessed pixel width) #}
             <li><span class="hours-day">{{ h.day }}:</span><span class="hours-time">{{ h.time }}</span></li>
             {% endfor %}
         </ul>

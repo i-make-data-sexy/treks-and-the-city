@@ -1,7 +1,7 @@
 """
-The three tools the chatbot can call, and what running each one does.
+Defines the three tools the chatbot can call, and what running each one does.
 
-search_saved_places and search_new_places are genuine tools -- Claude
+search_saved_places and search_new_places are genuine tools. Claude
 decides when and how to call them, with the same structured arguments a
 person would build by hand on the search screen. present_results is
 different: it is forced as the model's last action so the response always
@@ -10,7 +10,7 @@ the client would have to parse for place names.
 
 Tool inputs stay structured (place_type, price_max, tag_slugs, ...) rather
 than a raw sentence, because Claude already did the natural-language
-understanding by choosing those arguments -- there is no second parsing
+understanding by choosing those arguments, so there is no second parsing
 pass here, unlike the plain search box's own parse_query().
 """
 
@@ -26,7 +26,7 @@ PLACE_TYPES = ["museum", "restaurant", "bar", "cafe", "park", "shop", "theater"]
 # How many results each search can hand back.
 #
 # Both were 10, which was a number picked to keep a turn cheap rather than
-# one either source imposed -- and it quietly truncated real answers: ask
+# one either source imposed, and it quietly truncated real answers: ask
 # for every pedestrian bridge in the city and you got ten of them with no
 # sign there were more.
 #
@@ -319,8 +319,8 @@ def run_search_new_places(session, key, tool_input, location=None):
     result = resolver.text_search_candidates(
         session, key, query, limit=limit,
         # A restriction and the standing NYC bias would fight; and when
-        # the ask is explicitly "outside NY" -- the one option with no
-        # restriction -- biasing to New York is exactly backwards
+        # the ask is explicitly "outside NY" (the one option with no
+        # restriction), biasing to New York is exactly backwards
         bias_to_nyc=location is None,
         restriction=restriction,
     )
@@ -330,7 +330,7 @@ def run_search_new_places(session, key, tool_input, location=None):
 
     candidates = [_compact_new_candidate(c) for c in result["candidates"]]
 
-    # The box Google was given is coarse (it has to be -- a rectangle is
+    # The box Google was given is coarse (it has to be, since a rectangle is
     # the only shape it takes), so the state rule trims what comes back
     # to what was actually asked for
     if location:
@@ -373,7 +373,7 @@ def drop_already_saved(conn, result):
 
     kept = [c for c in candidates if c.get("google_place_id") not in saved]
 
-    # Say so rather than handing back a quietly shortened list -- an
+    # Say so rather than handing back a quietly shortened list. An
     # empty result reads very differently depending on whether nothing
     # matched or everything that matched was already on file
     trimmed = dict(result)

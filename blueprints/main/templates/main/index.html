@@ -2,15 +2,15 @@
 
 {% block title %}Card View · Treks and the City{% endblock %}
 {# The base template's default H1 is the brand name, which printed
-   "Treks and the City" twice in a row here -- once in the header,
-   again as the page title directly beneath it. The page names itself
+   "Treks and the City" twice in a row here, once in the header
+   and again as the page title directly beneath it. The page names itself
    to match its nav item instead. #}
 {% block heading %}Card View{% endblock %}
 
 {% block content %}
 {# A GET form drops its action's own query string on submit, so the
    action stays bare and every filter, list/tag checkboxes included,
-   rides as a form field instead. #}
+   rides as a form field instead #}
 <form class="search-form" method="get"
       action="{{ url_for('main.index') }}"
       data-search-form>
@@ -42,8 +42,8 @@
         <input type="hidden" name="source" value="{{ src }}">
         {% endfor %}
 
-        {# The full vocabulary lives in one dropdown with three tabs --
-           Lists, Tags, and Other (the on/off filters plus cost) -- and
+        {# The full vocabulary lives in one dropdown with three tabs
+           (Lists, Tags, and Other, the on/off filters plus cost), and
            only the ACTIVE filters stay out here as removable chips, the
            same model the map screen uses. fp is the full current
            query-string state (list/tag/source are plain query params);

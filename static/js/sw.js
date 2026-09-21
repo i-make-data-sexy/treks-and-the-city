@@ -8,8 +8,8 @@
    and fall back to the cache, so you never see stale search results but
    you still get something useful on the subway. */
 
-/* Bumped so this file is byte-different from what's already installed --
-   that's what makes a browser notice an update is available at all and
+/* Bumped so this file is byte-different from what's already installed,
+   which is what makes a browser notice an update is available at all and
    run through install/activate (which deletes every cache but this
    one). The fetch handler below has been network-first for CSS/JS for a
    while, so this shouldn't be needed going forward; it's a one-time
@@ -119,7 +119,7 @@ function cacheFirst(request) {
  * (see register_static_versioning), so the live request for app.css or
  * variables.css never has the same URL as the precached one. An exact
  * match here would always miss, fall through to the "/" page fallback,
- * and hand back an HTML document for what was requested as CSS -- which
+ * and hand back an HTML document for what was requested as CSS, which
  * renders as a totally unstyled page. Matching with ignoreSearch finds
  * the shell asset regardless of its version query string.
  */

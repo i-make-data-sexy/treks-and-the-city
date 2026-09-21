@@ -2,7 +2,7 @@
 Merges a bundle from scripts/export_places.py into this app's database.
 
 The second half of moving places between the local, staging and
-production libraries -- see export_places.py for why this is a merge
+production libraries. See export_places.py for why this is a merge
 rather than a copy.
 
 Nothing here is destructive. Every place goes through
@@ -17,7 +17,7 @@ keeps its own notes, visits and tags.
 rest of resolver.PLACE_DETAIL_FIELDS) now travels too, filled in the same
 blanks-only way as everything else here. It used to be deliberately left
 out on the theory that re-fetching per environment was cheaper than
-trusting a snapshot that might be stale by the time it landed -- but a
+trusting a snapshot that might be stale by the time it landed, but a
 place already enriched on one environment has no blanks for
 resolver.backfill_place_details() to skip on another, so that "cheaper"
 re-fetch was a second paid Enterprise + Atmosphere call for data already
@@ -49,7 +49,7 @@ from services.resolver import PLACE_DETAIL_FIELDS
 
 # "address" already travels as its own top-level bundle field (used to
 # find/create the place at all), so it is left out here to avoid
-# selecting -- and filling -- the same column twice
+# selecting, and filling, the same column twice
 DETAIL_FIELDS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address")
 
 
@@ -113,7 +113,7 @@ def _record_for(place):
     # listing re-pointed at the right Google entity (see
     # resolver.refresh_from_maps_url) carries the corrected id in its
     # columns while its old link still embeds the stale one. Preferring
-    # the URL parse -- the original order here -- re-created the stale
+    # the URL parse (the original order here) re-created the stale
     # identity in every other library on the next sync, resurrecting
     # exactly the wrong-entity rows that had just been cleaned up.
     record["place_id"] = place.get("place_id") or record["place_id"]
@@ -123,7 +123,7 @@ def _record_for(place):
 
 def merge(conn, places):
     """
-    Writes the bundle in
+    Writes the bundle into the target database
 
     Places are grouped by list and written in batches, places tombstoned here are skipped, and a merged place picks up the confirmation it already earned in its source library without overturning any verdict the target already holds.
 
@@ -170,7 +170,7 @@ def merge(conn, places):
 
     # The map hides a place until its match is vouched for, so a merged
     # place needs the confirmation it already earned in the library it
-    # came from -- otherwise it lands off the map and in the review
+    # came from. Otherwise it lands off the map and in the review
     # queue, asking to be confirmed a second time.
     #
     # Only ever fills a blank. A place the target already had keeps its
@@ -194,8 +194,8 @@ def merge(conn, places):
         )
         counts["vouched"] += 1
 
-    # Google's own answers -- rating, hours, description, every amenity
-    # flag -- filled the same blanks-only way as review_status above.
+    # Google's own answers (rating, hours, description, every amenity
+    # flag) are filled the same blanks-only way as review_status above.
     # Gated on the incoming place actually carrying details_fetched_at:
     # a place no environment has enriched yet has nothing to offer here,
     # and this must never be the thing that marks it "asked" without an
@@ -213,7 +213,7 @@ def merge(conn, places):
 
         # Read first so the count below reflects a genuine blank filled,
         # not every already-detailed place the loop happens to pass
-        # over -- the COALESCE write below is a safe no-op on a place
+        # over. The COALESCE write below is a safe no-op on a place
         # that already has its own details_fetched_at, but counting
         # every one of those as "filled" buried the real number under
         # hundreds of re-affirmations of places that already matched
@@ -292,7 +292,7 @@ def main():
     print(f"Target : {path}\n")
 
     # Deletions go first, so a place another library removed cannot be
-    # re-added by this same run -- the merge below skips anything
+    # re-added by this same run, since the merge below skips anything
     # tombstoned here, and the tombstone has to be in place for that to
     # bite
     if stones and not args.dry_run:

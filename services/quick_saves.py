@@ -1,26 +1,27 @@
 """
-The Quick Add queue: paste a Google Maps link and see the real place --
-its name, rating, review count, and address -- right away, then pick a
+Implements the Quick Add queue: paste a Google Maps link and see the real
+place, its name, rating, review count, and address, right away, then pick a
 list, jot a note, and tick a tag or two, all on the one screen. Add and
 Discard, further down, are what clears a row back out again once you've
 filed it.
 
 Distinct from capture() in blueprints/main/routes.py, which writes a
-place immediately from a phone's share sheet -- this is for the times
+place immediately from a phone's share sheet. This is for the times
 you're just pasting a link by hand and want to decide the list, or add
 several at once.
 
-2026-09-08: this used to be a two-stage queue on purpose -- log the link
+2026-09-08: this used to be a two-stage queue on purpose: log the link
 for free, decide everything else later, and only ever spend a Google
 lookup on a save that survives to Add time. In practice that meant a
-freshly pasted link sat under "Untitled -- open the link to see what it
-is" (a short share link carries no name in its own text) until you came
+freshly pasted link sat under an "Untitled" placeholder that told you to
+open the link to see what it was (a short share link carries no name in
+its own text) until you came
 back, filled in a second form, and only THEN found out what you'd
 actually saved. Annie's call: pull the real name, rating, review count,
 and address the moment the link lands (see fetch_preview()), cached on
 the row so the page never re-spends the lookup on every reload. It is
-still a two-request round trip under the hood -- paste, then Add to my
-library -- but reads as one continuous screen: paste, see the place, fill
+still a two-request round trip under the hood (paste, then Add to my
+library) but reads as one continuous screen: paste, see the place, fill
 in the list and tags right there, done.
 """
 
@@ -83,14 +84,14 @@ def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
         conn (sqlite3.Connection): Open database connection
         maps_url (str): The pasted Google Maps URL
         list_hint (str|list): The list name (or names) typed alongside
-            it, if any. Several are stored one per line -- a list name
+            it, if any. Several are stored one per line. A list name
             comes from a single-line input, so a newline is the one
             character it can never contain, which makes it a safer
             separator here than a comma.
         note (str): An optional note
         resolved_name (str): The place's name, when the caller already
             knows it (e.g. the chatbot's "Send to Quick Add", which is
-            queuing a result it already has a name for) -- skips
+            queuing a result it already has a name for), which skips
             guessing a name entirely rather than round-tripping one back
             out of the very link that was just built from it. Ignored
             when `preview` carries its own name (a real lookup beats
@@ -133,7 +134,7 @@ def fetch_preview(maps_url, api_key, session=None):
 
       1. Free. resolve_maps_url() follows a short share link's redirect
          (a plain web request, not a paid lookup) and reads whatever a
-         desktop /maps/place/ link's own text carries -- often the real
+         desktop /maps/place/ link's own text carries, often the real
          name already, for a link copied from the address bar.
       2. One real Places lookup, when a key is configured. A link
          carrying Google's own place id is asked about directly
@@ -142,7 +143,7 @@ def fetch_preview(maps_url, api_key, session=None):
          upgrades to the real listing here too); a link with only a
          name falls back to a text search.
 
-    This is a preview, not a write -- nothing lands on a places row here
+    This is a preview, not a write, so nothing lands on a places row here
     (there isn't one yet). The authoritative save still runs through
     enrich_added_place() at Add time, which is what a place's own page
     ultimately shows; this only has to be good enough to look at before
@@ -211,7 +212,7 @@ def fetch_preview(maps_url, api_key, session=None):
     # The result wins over the free parse for everything it actually
     # answered; fetch_place_details's own response (unlike lookup()'s)
     # carries no place id or location at all, so those two keep the
-    # free parse's answer whenever the lookup left them blank -- see
+    # free parse's answer whenever the lookup left them blank. See
     # resolver.DETAILS_FIELD_MASK
     preview.update(result)
     preview["status"] = "ok"
@@ -228,7 +229,7 @@ def parse_preview(row):
     Reads a quick_saves row's cached preview_json back into a place-like dict
 
     The dict is one the app's existing |google_details template filter already
-    knows how to render (see services/google_details.display_fields) --
+    knows how to render (see services/google_details.display_fields),
     the same rating stars, type chip, price chip, hours, and phone/
     website block a real listing page shows, reused rather than
     reinvented for a place that doesn't have a places row yet.
@@ -255,7 +256,7 @@ def parse_preview(row):
     if preview.get("status") != "ok":
         return None
 
-    # A truthy stand-in for the real column -- |google_details gates its
+    # A truthy stand-in for the real column. |google_details gates its
     # amenities list and its "priced vs. Google never said" distinction
     # on this, and Google WAS asked, right when this was pasted
     preview["details_fetched_at"] = "preview"
@@ -292,12 +293,12 @@ def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, n
 
     Saving it on Google Maps is the one manual step nothing here can do.
 
-    A row from here still carries status 'pending' -- it belongs in the
+    A row from here still carries status 'pending'. It belongs in the
     same "Waiting" list as an ordinary paste, it just doesn't need the
     Add flow (this place already has a list and a place row). The
     template tells the two apart by added_place_id being set, and shows
     "Open in Google Maps" + "Mark saved on Maps" instead of the picker.
-    Dismissing it reuses discard() unchanged -- it only ever deletes the
+    Dismissing it reuses discard() unchanged, since it only ever deletes the
     row, and that's exactly right here whether "done" means "I added it"
     or "I saved it on Maps."
 
@@ -305,7 +306,7 @@ def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, n
         conn (sqlite3.Connection): Open database connection
         maps_url (str): A Google Maps link for the place
         place_id (int): The places.id this reminder is already linked to
-        resolved_name (str): The place's name, already known -- never
+        resolved_name (str): The place's name, already known, so never
             worth a guess here
         list_hint (str): The list it was filed under, for display only
         note (str): The note carried over from the add, if any
@@ -367,7 +368,7 @@ def pending_saves(conn):
 #
 # Points run clockwise from the Battery, up the Hudson shore and back
 # down the Harlem and East River shore. Simplified, so it cuts corners
-# at piers and inlets by a block or so -- close enough for a hint drawn
+# at piers and inlets by a block or so, which is close enough for a hint drawn
 # from a map pin's own coordinates. Roosevelt Island reads as outside:
 # it is legally Manhattan borough but its own island in the East River,
 # and following the shoreline is the more useful answer here.
@@ -382,7 +383,7 @@ MANHATTAN_OUTLINE = [
     (40.8350, -73.9530),  # W 155th
     (40.8550, -73.9440),  # W 181st
     (40.8720, -73.9290),  # Inwood, northwest
-    (40.8785, -73.9210),  # north tip at Spuyten Duyvil
+    (40.8785, -73.9210),  # North tip at Spuyten Duyvil
     (40.8700, -73.9110),  # Inwood, east side
     (40.8480, -73.9250),  # Highbridge
     (40.8250, -73.9330),  # Harlem River at 145th
@@ -397,7 +398,7 @@ MANHATTAN_OUTLINE = [
 ]
 
 # The rest of the borough. Manhattan is a county, not just the one
-# island, and the pieces below are all legally part of it -- so a save on
+# island, and the pieces below are all legally part of it, so a save on
 # any of them belongs in Manhattan rather than being read as whichever
 # borough happens to be across the water.
 #
@@ -426,7 +427,7 @@ RANDALLS_AND_WARDS = [
     (40.7845, -73.9330),  # Wards Island, southwest
     (40.7900, -73.9350),
     (40.7960, -73.9310),  # Randalls Island, west
-    (40.8000, -73.9250),  # north, along the Bronx Kill
+    (40.8000, -73.9250),  # North, along the Bronx Kill
     (40.8005, -73.9165),
     (40.7950, -73.9120),  # East, facing Queens across Hell Gate
     (40.7900, -73.9155),
@@ -518,11 +519,11 @@ def pending_location(maps_url):
     Finds the free coordinate a not-yet-added Quick Add link carries, if any
 
     A "Waiting" row has no place row yet, and looking one up through
-    Google costs a real API call -- exactly what this queue is built to
+    Google costs a real API call, exactly what this queue is built to
     avoid spending on a link you might still discard (see log_save's own
     docstring). This only ever follows a short link's redirect (a plain
     web request, not a paid lookup) and reads whatever coordinates the
-    link -- resolved or not -- happens to carry in its own text.
+    link (resolved or not) happens to carry in its own text.
 
     Args:
         maps_url (str): The pasted Google Maps link
@@ -573,7 +574,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     Fills in everything Google knows about a place the moment it is added
 
     Quick Add used to write the name, the link, and whatever coordinates
-    the link's own text carried, then stop -- leaving the address,
+    the link's own text carried, then stop, leaving the address,
     rating, hours, type, and every amenity blank until some later
     backfill run caught up. Worse, the place was never marked as having
     a confirmed pin, so a listing added from a link you pasted yourself
@@ -584,8 +585,8 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     adding a place should add its pin, not a follow-up chore); this is
     the same treatment for a pasted link.
 
-    Two steps, and the first is free. Adopting the pin costs nothing --
-    a link you pasted IS the answer to where the place is, which is what
+    Two steps, and the first is free. Adopting the pin costs nothing,
+    since a link you pasted IS the answer to where the place is, which is what
     adopt_pin_from_maps_url() exists for. Only the details fetch spends
     a call, and only for a place that has just been committed to the
     library rather than one still sitting in the queue, which is the
@@ -596,7 +597,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
         place_id (int): The local places row id, freshly written
         maps_url (str): The resolved Google Maps link for the place
         api_key (str): Google Maps API key, or None to stop after the
-            free step -- a clone with no key configured still gets its
+            free step, since a clone with no key configured still gets its
             pin, just none of Google's own facts
         session (requests.Session): Reused connection, or None to make one
 
@@ -638,7 +639,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     # name happened to return first (which is how "Great Hill" got filed
     # under a rating-less geographic feature instead of the park). When
     # that entity turns out to be an empty shell (a neighborhood or
-    # address geocode -- "Sunset Park, Brooklyn, NY" is the rating-less
+    # address geocode, as "Sunset Park, Brooklyn, NY" is the rating-less
     # neighborhood, not the park), fetch_richest_details upgrades to the
     # real listing found beside it. The text search stays as the
     # fallback for a link with no identity at all, or the rare
@@ -663,7 +664,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
 
     resolver.save_place_details(conn, place_id, result)
 
-    # What Google calls the entity, for the "Google calls this" line --
+    # What Google calls the entity, for the "Google calls this" line,
     # filled only when blank, since a name already resolved through the
     # scored import pass is not something this shortcut should overrule.
     if result.get("name"):
@@ -679,7 +680,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     # found beside it (see fetch_richest_details), so this seconds-old
     # row's Google id follows the upgrade outright. The cid stays as it
     # is: it is what the pasted link itself carries, and the next paste
-    # of that very same link dedupes by it -- replacing it would turn a
+    # of that very same link dedupes by it, and replacing it would turn a
     # re-paste into a second copy. When the upgraded id already belongs
     # to another row, the id is left alone (the column is UNIQUE) and
     # the details still land below; the other row's name rides back so
@@ -698,15 +699,15 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
             )
 
     # A text search answers with the place id and coordinates the link
-    # never carried, so both are filled here -- neither is in
+    # never carried, so both are filled here (neither is in
     # PLACE_DETAIL_FIELDS, which only covers what a place already
-    # matched needs topping up.
+    # matched needs topping up).
     #
     # When that id already belongs to another row, this place is one you
     # already have under a different name (Google answers "Astoria Park"
     # with the same id as a row saved as "Astoria Park - South Hill").
-    # The id is left alone -- the column is UNIQUE, so writing it would
-    # abort the whole save -- and the other row's name is handed back so
+    # The id is left alone because the column is UNIQUE and writing it
+    # would abort the whole save. The other row's name is handed back so
     # the screen can say so rather than leaving a quiet second copy.
     if not google_id and result.get("place_id"):
         clash = conn.execute(
@@ -767,7 +768,7 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     Follows a short share link first if the pasted URL needs it (see
     resolver.resolve_maps_url), then runs the resolved link through the
     exact same build_record/upsert_list/write_records pipeline every
-    other place in this app goes through -- a Takeout import, a captured
+    other place in this app goes through. A Takeout import, a captured
     share-sheet link, or a chatbot add all write a place the same way,
     and this is no different. New-place enrichment (rating, hours,
     address details) is left for the ordinary backfill pass, the same
@@ -782,7 +783,7 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
             sledding hill is both "NYC Sledding" and "NYC for Kids"),
             the same as one imported from two Google lists. A bare int
             is accepted as a list of one.
-        note (str): A note to attach -- the one typed at Add time wins
+        note (str): A note to attach. The one typed at Add time wins
             over the one typed at capture, when both exist
         api_key (str): Google Maps API key, passed to
             enrich_added_place() so a place arrives with its address,
@@ -823,7 +824,7 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     )
 
     # write_records() both writes the place and files it on one list, so
-    # the first list goes through it and any others are linked after --
+    # the first list goes through it and any others are linked after,
     # rather than writing the same record once per list, which would run
     # its update-and-reindex pass again for every extra list named
     if isinstance(list_ids, int):
@@ -836,7 +837,7 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     # Checked BEFORE the write, because write_records() creates the row
     # when there isn't one and the answer would be yes either way after.
     # A link can land on a place you already have without either of you
-    # noticing -- pasting one for Forest Park matched the Forest Park
+    # noticing. Pasting one for Forest Park matched the Forest Park
     # imported from Takeout months ago, by the cid both links carry.
     already_had_it = importers.find_existing_place(conn, record)
 
@@ -860,15 +861,15 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     conn.commit()
 
     # A place you already had still gets refreshed from the link.
-    # Pasting a link for a listing you have IS how updating it looks --
-    # "Sunset Park wasn't updating, so I deleted it and added it again"
-    # is a person asking for exactly this -- so the listing gets the
+    # Pasting a link for a listing you have IS how updating it looks
+    # ("Sunset Park wasn't updating, so I deleted it and added it again"
+    # is a person asking for exactly this), so the listing gets the
     # same treatment the Edit-map-link form gives it: the link's pin,
     # the link's entity (upgraded past an empty-shell neighborhood or
     # address geocode where one hides the real listing), and a fresh
     # details fetch. Skipping all of that was the old behavior, and it
-    # meant the one thing a re-paste was trying to accomplish --
-    # getting Google's info onto a listing that never got it -- was the
+    # meant the one thing a re-paste was trying to accomplish (getting
+    # Google's info onto a listing that never got it) was the
     # one thing that did not happen. Your own name, note, lists, tags,
     # and visits on the listing are untouched, as ever.
     if already_had_it:
@@ -886,7 +887,7 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     # Everything Google knows, now rather than on some later backfill.
     # Deliberately after the quick_saves row is marked added and
     # committed above, so a slow or failing Google call can never cost
-    # you the add itself -- worst case the place lands with its pin and
+    # you the add itself. Worst case the place lands with its pin and
     # no details, which the ordinary backfill still catches up.
     enriched = enrich_added_place(conn, place_id, resolved_url, api_key=api_key)
 

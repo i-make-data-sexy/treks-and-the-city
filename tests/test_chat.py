@@ -4,9 +4,9 @@ that guard every call before it happens, the search tool's own filters
 and 10-result cap, the forced present_results happy path, and adding
 what it finds back into the library.
 
-Follows tests/test_auth.py's pattern -- a temp SQLite db per test, a
-TestingConfig subclass, create_app() run against it exactly like a real
-boot. No real Anthropic or Google Places calls happen anywhere here.
+Follows tests/test_auth.py's pattern: a temp SQLite db per test, a
+TestingConfig subclass, and create_app() run against it exactly like a
+real boot. No real Anthropic or Google Places calls happen anywhere here.
 """
 
 import json
@@ -199,8 +199,8 @@ class ChatAuthTest(ChatTestBase):
         Checks that other screens show the chat nav pill
 
         Away from the map and from Chat itself, the pill is how you get
-        there. On those two it is dropped -- the map has the floating
-        button, and the Chat screens would only be pointing at
+        there. On those two it is dropped, since the map has the floating
+        button and the Chat screens would only be pointing at
         themselves.
 
         Args:
@@ -220,8 +220,8 @@ class ChatAuthTest(ChatTestBase):
 
         Same markup as the listing and tagging screens, which is what
         gives it their padding, muted styling, navy hover and the arrow
-        that nudges left -- see .back-row/.back-link/.back-arrow in
-        app.css.
+        that nudges left (see .back-row/.back-link/.back-arrow in
+        app.css).
 
         Args:
             None
@@ -242,7 +242,7 @@ class ChatAuthTest(ChatTestBase):
 
         Chat is usually opened from the floating button while looking at
         a filtered map, so a bare link home would undo the work that
-        prompted the question -- the same reason the listing page's back
+        prompted the question. It is the same reason the listing page's back
         link returns you to your search.
 
         Args:
@@ -432,7 +432,7 @@ class ChatCapsTest(ChatTestBase):
         self.assertEqual(resp.status_code, 429)
 
         with self.app.app_context():
-            # Still exactly the 20 seeded rows -- a blocked attempt must
+            # Still exactly the 20 seeded rows, since a blocked attempt must
             # not itself count toward the next window
             count = chat_db.get_chat_db().execute(
                 "SELECT COUNT(*) FROM chat_usage"
@@ -518,7 +518,7 @@ class SharedLedgerTest(unittest.TestCase):
     def setUp(self):
         # Two separate places.db files (staging and production each keep
         # their own real library on purpose), one shared chat_usage.db
-        # (the fix) -- all three are throwaway temp files, cleaned up in
+        # (the fix). All three are throwaway temp files, cleaned up in
         # tearDown
         """
         Builds a staging app and a production app that share one chat usage database
@@ -599,8 +599,8 @@ class SharedLedgerTest(unittest.TestCase):
             conn.execute("UPDATE chat_usage SET cost_cents = 500 WHERE id = ?", (row_id,))
             conn.commit()
 
-        # "Production" -- a different app instance, a different
-        # places.db -- reads the same spend and blocks on it, because
+        # "Production" is a different app instance with a different
+        # places.db, yet it reads the same spend and blocks on it, because
         # it's the same real Anthropic key and the same real budget
         with self.prod_app.app_context():
             conn = chat_db.get_chat_db()
@@ -912,8 +912,8 @@ class FakeStream:
 
 class FakeMessages:
     """
-    Hands back one FakeResponse per call to .stream(), in order -- a
-    single response works for a one-turn test; a list lets a test drive
+    Hands back one FakeResponse per call to .stream(), in order. A
+    single response works for a one-turn test, and a list lets a test drive
     a multi-iteration tool loop (e.g. a search call, then present_results).
 
     `events` is what that stream emits on the way to the final message,
@@ -1166,7 +1166,7 @@ class NoteMergeTest(ChatTestBase):
         Checks that the merge comes back so it can be edited
 
         Two notes joined end to end rarely read as one, so the response
-        names what it joined -- that is what opens the modal.
+        names what it joined, and that is what opens the modal.
 
         Args:
             None
@@ -1262,7 +1262,7 @@ class NoteMergeTest(ChatTestBase):
         Checks that a new result that is already saved appends too
 
         The discovery path writes through importers.write_records, which
-        only fills a BLANK note -- so this branch needs the append of its
+        only fills a BLANK note, so this branch needs the append of its
         own. It reaches a place already on file whenever "Both" or
         "Saved only" put one in front of you again.
 
@@ -1525,7 +1525,7 @@ class AddResultsTest(ChatTestBase):
             self.assertEqual(row["match_score"], 1.0)
             # Trusted, per mapview.filtered_places(), is exactly this:
             # a real coordinate plus review_status accepted or a
-            # confident match_score -- confirming both is what actually
+            # confident match_score. Confirming both is what actually
             # buys the place its pin
             self.assertIsNotNone(row["lat"])
 
@@ -1638,7 +1638,7 @@ class AddResultsTest(ChatTestBase):
 
         with self.app.app_context():
             # The place is already in the app, but nobody's saved it on
-            # Google Maps yet -- that reminder is what makes this row
+            # Google Maps yet. That reminder is what makes this row
             # different from an ordinary Quick Add paste
             rows = quick_saves.pending_saves(get_db())
             self.assertEqual(len(rows), 1)
@@ -1647,7 +1647,7 @@ class AddResultsTest(ChatTestBase):
             self.assertEqual(rows[0]["list_hint"], "Adrenaline")
             self.assertIn("gplace-needs-resave", rows[0]["maps_url"])
 
-        # A "saved" result already exists on Maps by definition -- it
+        # A "saved" result already exists on Maps by definition, so it
         # shouldn't pick up a reminder too
         with self.app.app_context():
             conn = get_db()
@@ -1793,7 +1793,7 @@ class AddResultsTest(ChatTestBase):
 # ========================================================================
 
 # The screen used to keep nothing at all: a reload started over. These
-# cover the reversal -- that a thread is created, appended to, read
+# cover the reversal: that a thread is created, appended to, read
 # back for the model, and rendered again on the way in.
 
 class ChatSessionTest(ChatTestBase):
@@ -2143,7 +2143,7 @@ class ChatSessionTest(ChatTestBase):
 
         session = self._latest()
         self.assertRegex(session["token"], r"^[0-9a-f]{16}$")
-        # Not "the id does not appear in the token" -- a random hex string
+        # Not "the id does not appear in the token", since a random hex string
         # contains any given digit most of the time, which made that
         # assertion fail roughly nine runs in ten for the right reason and
         # pass for the wrong one. What matters is that the URL carries
@@ -2195,7 +2195,7 @@ class ChatSessionTest(ChatTestBase):
         Checks that a conversation saved before tokens existed gets one
 
         The column arrived after the rows could have, so init_schema
-        backfills it -- same as it does for place and list slugs.
+        backfills it, the same as it does for place and list slugs.
 
         Args:
             None
@@ -2315,7 +2315,7 @@ class ChatSessionTest(ChatTestBase):
         Checks that the model window always starts with a question
 
         The window is a slice out of the middle of a long thread, so it
-        can begin on an answer whose question fell off the end -- and the
+        can begin on an answer whose question fell off the end, and the
         API rejects a conversation that opens with an assistant turn,
         failing the whole question rather than losing a little context.
 
@@ -2330,7 +2330,7 @@ class ChatSessionTest(ChatTestBase):
             session_id = chat_sessions.create_session(conn, "first question", "saved")
 
             # More exchanges than the window holds, so it has to slice,
-            # plus one unanswered question on the end -- that odd count
+            # plus one unanswered question on the end. That odd count
             # is what lands the slice on an answer rather than a
             # question. An even thread happens to slice cleanly, so a
             # test built on one would pass with the bug still in place.
@@ -2394,7 +2394,7 @@ class ChatSessionTest(ChatTestBase):
 
 # The scope's whole promise is "places you do not have yet", so what
 # enforces it is which tools exist and what gets filtered before the
-# model ever sees it -- not a line in the prompt
+# model ever sees it, not a line in the prompt
 
 class NewOnlyScopeTest(ChatTestBase):
 
@@ -2455,9 +2455,9 @@ class NewOnlyScopeTest(ChatTestBase):
         """
         Runs one stubbed turn and reports which tools the model was given
 
-        Which tools exist is how each scope is actually enforced -- a
+        Which tools exist is how each scope is actually enforced. A
         prompt asking the model not to search saved places is a request,
-        not handing it the tool is a guarantee -- so this is what the
+        while not handing it the tool is a guarantee, so this is what the
         scope tests assert on.
 
         Args:
@@ -2613,13 +2613,13 @@ class NewOnlyScopeTest(ChatTestBase):
 # ========================================================================
 
 # Every option is a real box on the map rather than a string matched
-# against an address, so both halves of a search -- Google's and the
-# library's -- answer to the same definition of "in Manhattan"
+# against an address, so both halves of a search (Google's and the
+# library's) answer to the same definition of "in Manhattan"
 
 class LocationTest(ChatTestBase):
 
     # Times Square, Brooklyn Botanic Garden, a Catskills trailhead, and a
-    # Jersey City spot just across the water -- the last one being the
+    # Jersey City spot just across the water. The last one is the
     # case a box alone gets wrong, since every rectangle drawn around New
     # York also covers northern New Jersey
     MANHATTAN = (40.7580, -73.9855, "1 Times Sq, New York, NY 10036, USA")
@@ -2754,7 +2754,7 @@ class LocationTest(ChatTestBase):
 
         The case a box alone gets wrong. Jersey City is inside every
         rectangle you can draw around New York, so only the address
-        settles it -- which is why the two mechanisms both exist.
+        settles it, which is why the two mechanisms both exist.
 
         Args:
             None
@@ -2791,7 +2791,7 @@ class LocationTest(ChatTestBase):
         """
         Checks that a place with no address is not dropped by either state rule
 
-        SQL's NOT of a NULL is NULL, not true -- so without an explicit
+        SQL's NOT of a NULL is NULL, not true, so without an explicit
         IS NULL arm, a place with no address on file passes "All of NY"
         and is silently dropped by "Outside NY", which cannot both be
         right. geo.address_allowed takes the same view: an address that
@@ -2804,7 +2804,7 @@ class LocationTest(ChatTestBase):
             None
         """
         # Coordinates in Manhattan, but nothing written down about where
-        # it is -- so only the boxless option can speak to it
+        # it is, so only the boxless option can speak to it
         self._seed("Unaddressed Spot", 40.7580, -73.9855, None)
         self.assertIn("Unaddressed Spot", self._names_within("outside_ny"))
         self.assertTrue(geo.address_allowed("outside_ny", None))
@@ -2816,7 +2816,7 @@ class LocationTest(ChatTestBase):
 
         Roughly a tenth of the library has no coordinates on file.
         Failing them at the box would put all of them out of reach of
-        Chat under every location at once, including the default -- so
+        Chat under every location at once, including the default, so
         they pass the box and the address decides, like everything else.
 
         Args:
@@ -2846,7 +2846,7 @@ class LocationTest(ChatTestBase):
         The case a box gets wrong in the other direction. Brooklyn Bridge
         Park sits INSIDE any rectangle drawn around Manhattan, and it is
         as much New York as Midtown is, so neither the box nor the state
-        can rule it out -- only the city can.
+        can rule it out, and only the city can.
 
         Args:
             None
@@ -3171,7 +3171,7 @@ class ResultStreamingTest(ChatTestBase):
 # ========================================================================
 
 # Everything was capped at 10, in four separate places, which quietly
-# truncated real answers -- ask for every pedestrian bridge in the city
+# truncated real answers. Ask for every pedestrian bridge in the city
 # and you got ten of them with nothing saying there were more
 
 class ResultCountTest(ChatTestBase):

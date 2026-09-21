@@ -8,8 +8,8 @@ what counts as "worth showing", and what has to be visually flagged as an
 unconfirmed guess is logic, not markup. The template's job is just to
 walk the lists this module hands back.
 
-Everything Google was asked for gets surfaced somewhere on the page --
-this module does not pre-decide what's "worth showing" and quietly drop
+Everything Google was asked for gets surfaced somewhere on the page.
+This module does not pre-decide what's "worth showing" and quietly drop
 the rest. A field Google reports true, false, or never answers at all are
 three different, visible states (yes / no / unknown), not "shown" versus
 "hidden".
@@ -49,7 +49,7 @@ AMENITY_FIELDS = (
 # parking_options and payment_options are a small JSON object, not a
 # plain column, and Google tends to only report the fields it actually
 # has an opinion on rather than reliably sending an explicit false for
-# every one it doesn't -- so these stay "shown when true" rather than
+# every one it doesn't, so these stay "shown when true" rather than
 # three-state, unlike AMENITY_FIELDS above. Read in this fixed order (a
 # dict's own key order is not something to depend on).
 PARKING_LABELS = (
@@ -179,7 +179,7 @@ def rating_summary(rating, rating_count):
 
     Returns:
         tuple: (rating_percent, rating_caption), both None when there
-            is no rating -- percent is the star fill (0-100), caption
+            is no rating. Percent is the star fill (0-100), and caption
             reads like "4.5 (2,113 ratings)"
     """
     if rating is None:
@@ -223,8 +223,8 @@ def display_fields(place):
         place.get("rating"), place.get("rating_count")
     )
 
-    # Price renders in every fetched place's details, like restroom -- a
-    # violet $ tier when Google reported one, an honest Unknown when it
+    # Price renders in every fetched place's details, like restroom. It shows a
+    # violet $ tier when Google reported one and an honest Unknown when it
     # did not, never silently absent (which read as the feature missing
     # rather than the data missing)
     price_level = place.get("price_level")
@@ -245,14 +245,14 @@ def display_fields(place):
         if len(website_label) > 40:
             website_label = website_label[:37] + "..."
 
-    # Restroom keeps its own always-shown heading -- unlike the rest of
+    # Restroom keeps its own always-shown heading. Unlike the rest of
     # AMENITY_FIELDS, this one is important enough on its own (per
     # Annie) to call out rather than fold into the general list, and it's
     # the one fact both the Haiku research step and Annie herself (via
     # tagging.edit_restroom) are allowed to answer when Google doesn't.
     # Gated on details_fetched_at OR a restroom answer already being on
     # file, so a place never asked about at all doesn't show a lone
-    # "Unknown" with nothing around it -- but a place you hand-confirmed
+    # "Unknown" with nothing around it, but a place you hand-confirmed
     # before Google was ever asked still gets to show it.
     restroom_state = None
     restroom_label = None
@@ -263,7 +263,7 @@ def display_fields(place):
         restroom_is_guess = place.get("restroom_source") == "ai_inferred"
 
     # Every other plain boolean, same gate as restroom. Only the answers
-    # Google actually gave (yes or no) make the list -- a run of ten
+    # Google actually gave (yes or no) make the list. A run of ten
     # "Unknown" rows was noise that drowned the one real fact (per
     # Annie, unknowns filtered out 2026-08-30). Alphabetical by label,
     # a scannable list rather than a row of chips to hunt through.
@@ -333,7 +333,7 @@ def google_search_text(place):
     whatever a place's own detail page shows is exactly what becomes
     searchable here.
 
-    Deliberately leaves out rating_caption and price_display -- those
+    Deliberately leaves out rating_caption and price_display. Those
     are numbers, not the kind of content someone remembers and searches
     for by word, and both already have their own real filters elsewhere
     (price_max, sort_by=rating). Amenities and parking only contribute
@@ -378,23 +378,23 @@ def sync_place_search_text(conn, place_id):
     Rebuilds one place's row in places_fts from the current source data
 
     The canonical way to keep the search index in step with a place.
-    Every write path that can change what a place shows -- a fresh
+    Every write path that can change what a place shows (a fresh
     Google Place Details fetch, an AI-researched answer, a hand-confirmed
-    restroom, a deleted AI guess, a detected closure, a rename, a merge
-    -- calls this afterward rather than hand-rolling its own
+    restroom, a deleted AI guess, a detected closure, a rename, a merge)
+    calls this afterward rather than hand-rolling its own
     DELETE/INSERT into places_fts. Several of those hand-rolled versions
     (found while wiring this up) reset the LLM enrichment summary to ''
     on every note edit or rename, quietly dropping it from search until
-    the next full enrichment pass -- a real, if narrow, symptom of the
-    same root problem: nothing was recomputing places_fts from the
+    the next full enrichment pass. That was a real, if narrow, symptom of the
+    same root problem, which was that nothing was recomputing places_fts from the
     tables that actually own this data. This always does, so the
     summary and the Google-sourced text can no longer drift or get
     silently blanked by an unrelated edit.
 
-    A missing place is a silent no-op -- some callers (a hard delete)
+    A missing place is a silent no-op, since some callers (a hard delete)
     run this right after there's nothing left to index.
 
-    Does not commit -- callers already wrap this in their own
+    Does not commit, since callers already wrap this in their own
     transaction, same as every other places_fts write in this app.
 
     Args:

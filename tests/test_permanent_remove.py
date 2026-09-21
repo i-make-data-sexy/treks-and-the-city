@@ -1,19 +1,19 @@
 """
-Regression guard for the "remove a listing" flow.
+Guards against regressions in the "remove a listing" flow.
 
 2026-08-31: removing a place used to only soft-exclude it (excluded=1
 on the same row, reversible from the map's "Review removed" pane).
 Annie asked for a deliberate remove/delete click to delete the row for
-good instead -- the tagging screen's "Remove listing" button, a
-listing/detail card's trash icon, and both the single and bulk
-"Remove" actions on the /closures/ screen -- while the map's bulk
+good instead, covering the tagging screen's "Remove listing" button,
+a listing/detail card's trash icon, and both the single and bulk
+"Remove" actions on the /closures/ screen, while the map's bulk
 "Exclude all shown" / polygon-select tool stays reversible, since it's
 a working-selection tool rather than a "remove this listing" action.
 
 The map's (and No Pin's) own single-card trash icon was first built as
 a client-side fetch against its own JSON endpoint, but that let a
 "successful" removal (the card visibly disappearing) not actually
-persist -- Annie caught it reappearing on a refresh. It's a real
+persist, and Annie caught it reappearing on a refresh. It's a real
 <form> now, submitting to the same tagging.exclude_place route as the
 listing/detail cards, so it goes through the exact POST + redirect
 that /closures/ already proved reliable. This pins the whole split
@@ -34,9 +34,9 @@ from services import db
 
 class TestingConfig(Config):
     """
-    Config for an isolated, throwaway database per test run.
+    Provides config for an isolated, throwaway database per test run.
 
-    A fresh temp file rather than the real data/places.db -- this suite
+    A fresh temp file rather than the real data/places.db, since this suite
     must never touch the app's actual library.
     """
 
@@ -104,7 +104,7 @@ class PermanentRemoveTest(unittest.TestCase):
         # Every route this suite exercises now sits behind the one
         # account (see services/auth.py). Setting the session key
         # directly is the standard Flask-testing shortcut for "already
-        # logged in" -- it skips the login form entirely, which keeps
+        # logged in", since it skips the login form entirely, which keeps
         # this suite decoupled from the actual credentials.
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
@@ -176,8 +176,8 @@ class PermanentRemoveTest(unittest.TestCase):
         """
         return self._place_row(place_id) is not None
 
-    # -- tagging.exclude_place, the route the tagging screen, the
-    #    listing cards, and the standalone detail page all share --
+    # The tagging.exclude_place route, which the tagging screen, the
+    # listing cards, and the standalone detail page all share
 
     def test_exclude_place_deletes_the_row(self) -> None:
         """
@@ -219,8 +219,8 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertIsNotNone(row)
         self.assertEqual(row["excluded"], 0)
 
-    # -- /closures/remove/, both the single "Remove this one" and the
-    #    bulk "Remove all N" by scope --
+    # The /closures/remove/ route, both the single "Remove this one" and
+    # the bulk "Remove all N" by scope
 
     def test_closures_remove_one_deletes_the_row(self) -> None:
         """
@@ -287,8 +287,8 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertEqual(resp.headers["Location"], "/?list=nyc-restaurants")
         self.assertFalse(self._place_exists(place_id))
 
-    # -- /api/places/exclude/, the map's bulk "Exclude all shown" /
-    #    polygon-select tool, deliberately left alone --
+    # The /api/places/exclude/ route, the map's bulk "Exclude all shown" /
+    # polygon-select tool, deliberately left alone
 
     def test_bulk_exclude_endpoint_stays_reversible(self) -> None:
         """
@@ -311,8 +311,8 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertIsNotNone(row)
         self.assertEqual(row["excluded"], 1)
 
-    # -- tagging.remove_selected, the No Pin screen's "Select all" +
-    #    "Remove selected" bulk action, added 2026-09-04 --
+    # The tagging.remove_selected route, the No Pin screen's "Select all" +
+    # "Remove selected" bulk action, added 2026-09-04
 
     def test_remove_selected_deletes_every_checked_row(self) -> None:
         """

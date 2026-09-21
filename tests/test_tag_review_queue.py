@@ -1,5 +1,5 @@
 """
-Tests for the broadened "needs a keyword-tag pass" queue -- services/
+Covers the broadened "needs a keyword-tag pass" queue, including services/
 tags.py's NEEDS_TAG_REVIEW_CLAUSE / needs_tag_review_count(), and the
 /tags/ dashboard's queue and progress bar that share it. Follows tests/
 test_quick_add.py's pattern.
@@ -34,7 +34,7 @@ class TestingConfig(Config):
 
 class TagReviewQueueTestBase(unittest.TestCase):
     """
-    Shared setup only -- no test_* methods here, so the two other test
+    Provides shared setup only, with no test_* methods here, so the two other test
     classes below that build on this one don't also re-run every test
     in TagReviewQueueTest a second time under their own name.
     """
@@ -296,8 +296,8 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
 
 class NextNeedingTagTest(TagReviewQueueTestBase):
     """
-    tags.next_needing_tag() -- the tagging screen's Commit button target,
-    walking the exact same queue order the dashboard itself lists in.
+    Exercises tags.next_needing_tag(), the tagging screen's Commit button
+    target, which walks the exact same queue order the dashboard itself lists in.
     """
 
     def test_with_no_after_name_returns_the_first_in_the_queue(self) -> None:
@@ -402,7 +402,7 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
 
 class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
     """
-    The "Commit & next" button on the per-place tag editor.
+    Covers the "Commit & next" button on the per-place tag editor.
     """
 
     def test_commit_button_links_to_the_next_place_in_the_queue(self) -> None:

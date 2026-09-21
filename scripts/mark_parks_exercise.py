@@ -4,7 +4,7 @@ Applies the "exercise" tag to every park.
 Same mechanism as mark_parks_free.py: there is no raw fact column for
 this, so it writes to place_tags directly via tags.apply_tag() (the same
 function a manual chip click goes through), tagged source="bulk". Unlike
-the free tag, there is no exclusion here -- an amusement park, a water
+the free tag, there is no exclusion here, since an amusement park, a water
 park, and a quiet city park are all still somewhere you walk around, so
 every park found by services/place_kinds.find_parks() gets it.
 

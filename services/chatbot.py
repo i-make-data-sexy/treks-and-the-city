@@ -10,11 +10,11 @@ halves of an answer stream: the text as the model writes it, and the
 result cards one at a time as each is finished, read off the running
 parse of the present_results tool call (see stream_ready_results). The
 done event still carries the complete set, so a client that missed a
-card -- or joined late -- ends up with all of them either way:
+card, or joined late, ends up with all of them either way:
 
-    {"type": "text", "text": "..."}          -- the answer, as it's written
+    {"type": "text", "text": "..."}          (the answer, as it's written)
     {"type": "tool_status", "tool": "...", "status": "start"|"done"}
-    {"type": "result", "result": {...}, "index": 0}  -- one finished card
+    {"type": "result", "result": {...}, "index": 0}  (one finished card)
     {"type": "done", "summary": "...", "results": [...], "usage": {...}}
     {"type": "error", "text": "..."}
 """
@@ -45,15 +45,15 @@ MAX_RESULTS = 60
 #
 # chat_usage does three jobs from one table: the cost ledger the usage
 # page reads, the request log, and the rate-limit counter. A row is
-# reserved (reserve_usage_row) the moment a turn is allowed to start --
-# before the Anthropic call, not after it succeeds -- so a crash or a
+# reserved (reserve_usage_row) the moment a turn is allowed to start,
+# before the Anthropic call, not after it succeeds, so a crash or a
 # lost connection mid-turn still counts toward the hourly cap the same
 # way a clean turn does. finalize_usage_row then fills in what actually
 # happened once the turn ends, however it ends.
 #
 # Every function below takes a `conn` that must be the chat usage ledger
 # connection (services/chat_db.get_chat_db()), NOT the main app database
-# connection (services/db.get_db()) -- the ledger has lived in its own
+# connection (services/db.get_db()). The ledger has lived in its own
 # database, separate from places.db, since 2026-09-04, so staging and
 # production can be pointed at the same file and share one real total.
 # See services/chat_db.py's module docstring for why.
@@ -63,7 +63,7 @@ def check_rate_limit(conn, limit_per_hour):
     Reports whether another chatbot turn is allowed to start this hour
 
     Counts every chat_usage row in the last hour, including rows still
-    mid-turn or that ended in an error -- see the module docstring above
+    mid-turn or that ended in an error. See the module docstring above
     for why every attempt has to count, not just the billed ones.
 
     Args:
@@ -119,8 +119,8 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
     """
     Logs that a turn is starting, before the Anthropic call happens
 
-    Call this only after check_rate_limit() and check_budget() both pass
-    -- it counts as an attempt from the moment it commits, so calling it
+    Call this only after check_rate_limit() and check_budget() both pass,
+    since it counts as an attempt from the moment it commits, so calling it
     unconditionally would let a blocked request still eat into the next
     caller's rate-limit window.
 
@@ -131,7 +131,7 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
         scope (str): "saved" or "all"
         user_message (str): The person's message, truncated for the log
         source_env (str): Which deployment is logging this ("staging",
-            "production", or "local") -- config's APP_ENV. A label only;
+            "production", or "local"), config's APP_ENV. A label only;
             it plays no part in the caps or totals above.
 
     Returns:
@@ -242,14 +242,14 @@ def build_system_prompt(conn, scope, location=None):
         location (str): The Location filter's value (see services/geo.py),
             or None. The filter is already enforced on both searches
             before the model sees a result, so this only tells it where
-            it is looking -- otherwise it writes "here are some places in
+            it is looking. Otherwise it writes "here are some places in
             New York" over a list of Catskills trailheads.
 
     Returns:
         str: The system prompt
     """
     # The tag vocabulary only filters search_saved_places, so a
-    # discovery-only turn -- which never gets that tool -- would be paying
+    # discovery-only turn, which never gets that tool, would be paying
     # for a list of slugs it has no way to use
     if scope == "new":
         tag_section = ""
@@ -334,7 +334,7 @@ def stream_ready_results(snapshot, already_seen):
     present_results arrives as one tool call, but the SDK hands back a
     running parse of it as the JSON streams in (the `snapshot` on each
     input_json event). So the results can be shown one at a time, as they
-    are written, instead of all landing together at the end -- which on a
+    are written, instead of all landing together at the end, which on a
     ten-result answer is the difference between watching a list build and
     staring at a spinner.
 
@@ -350,7 +350,7 @@ def stream_ready_results(snapshot, already_seen):
 
     Returns:
         list: The newly closed results, oldest first, exactly as they
-            appear in the snapshot -- including any the caller will
+            appear in the snapshot, including any the caller will
             decide not to send. Returning the whole slice is what keeps
             the caller's index in step with the snapshot's; filtering
             here would let the two drift and re-send a result.
@@ -374,7 +374,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
 
     Args:
         conn (sqlite3.Connection): Open connection to the main app
-            database (services/db.get_db()) -- searches the saved library
+            database (services/db.get_db()), searches the saved library
         message (str): The person's new message
         history (list): Prior {"role", "content"} turns, already trimmed
             to a reasonable window by the caller
@@ -383,14 +383,14 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
         usage_row_id (int): The row reserve_usage_row() already created
             for this turn
         chat_conn (sqlite3.Connection): Open connection to the chat usage
-            ledger (services/chat_db.get_chat_db()) -- a separate
+            ledger (services/chat_db.get_chat_db()), a separate
             database from conn above, so finalize_usage_row() below is
             pointed at it explicitly rather than at conn
         on_complete (callable): Called as (summary, results, tools_used)
             the moment a turn produces its final answer, however it ends,
             and before that answer is yielded. This is the seam saving a
-            conversation hangs off (see blueprints/chat/routes.py) --
-            keeping it a callback rather than a session id argument is
+            conversation hangs off (see blueprints/chat/routes.py).
+            Keeping it a callback rather than a session id argument is
             what keeps this module about running a turn rather than about
             what the app does with one afterwards.
         location (str): The Location filter's value (see services/geo.py),
@@ -429,7 +429,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
             return
         try:
             on_complete(summary, results, tools_used)
-        except Exception:  # noqa: BLE001 -- saving a thread never breaks an answer
+        except Exception:  # noqa: BLE001 (saving a thread never breaks an answer)
             pass
 
     messages = list(history) + [{"role": "user", "content": message}]
@@ -440,8 +440,8 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     final_usage = None
     # Which search tools this turn actually called, surfaced in the done
     # event so the UI can show what was searched rather than leaving the
-    # person to infer it from the result badges -- see the "searched"
-    # caption in chat.js
+    # person to infer it from the result badges (see the "searched"
+    # caption in chat.js)
     tools_called = set()
 
     try:
@@ -484,7 +484,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
 
             if response.stop_reason != "tool_use":
                 # The model answered in plain text instead of calling
-                # present_results -- treat it as a summary with no
+                # present_results, so treat it as a summary with no
                 # results rather than losing the response entirely
                 text = "".join(
                     b.text for b in response.content if getattr(b, "type", "") == "text"
@@ -504,8 +504,8 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                 payload = present.input or {}
 
                 # present_results' schema declares `results` as an array,
-                # but a tool call is still just JSON the model wrote --
-                # it can occasionally hand back something else for a
+                # but a tool call is still just JSON the model wrote,
+                # so it can occasionally hand back something else for a
                 # field (a bare string has been seen in practice) even
                 # with tool_choice forcing the call. Slicing a string
                 # here used to silently turn it into a short string
@@ -518,10 +518,10 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
 
                 # The text the model wrote in this same response already
                 # streamed to the client via stream.text_stream above, so
-                # that's the real answer -- present_results' own summary
-                # field is only a fallback for the turn tool_choice forces
-                # present_results with no text alongside it (the last
-                # iteration). Preferring the streamed text is what makes
+                # that's the real answer. The summary field on
+                # present_results is only a fallback for the turn
+                # tool_choice forces present_results with no text
+                # alongside it (the last iteration). Preferring the streamed text is what makes
                 # the answer appear progressively instead of arriving all
                 # at once with the results.
                 streamed_text = "".join(
@@ -536,7 +536,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
 
             # Run every other tool call this turn (parallel tool use is on
             # by default), then return every tool_result in one user
-            # message -- splitting them across messages is what silently
+            # message. Splitting them across messages is what silently
             # trains the model to stop calling tools in parallel.
             assistant_blocks = []
             for b in response.content:
@@ -590,7 +590,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
         # Exhausted MAX_ITERATIONS without present_results ever landing
         # (the forced tool_choice on the last iteration should prevent
         # this, but a model that still answers in text on a forced turn
-        # is not impossible) -- log what happened and tell the person
+        # is not impossible), so log what happened and tell the person
         # plainly rather than hanging
         cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups,
                                   error="no present_results after max iterations")
@@ -605,8 +605,8 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
         # connection, which stops Anthropic generating any more of this
         # response. final_usage may still be None (a disconnect during
         # the very first stream), in which case this records a 0-cost
-        # row -- which is honest, since a mid-token cancel gives no
-        # usage object to read a real count from -- but it still counts
+        # row, which is honest, since a mid-token cancel gives no usage
+        # object to read a real count from, but it still counts
         # as an attempt for the rate limit, which is the point.
         finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups,
                            error="client disconnected")
@@ -620,6 +620,6 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     except anthropic.APIConnectionError as error:
         finalize_usage_row(chat_conn, usage_row_id, None, places_lookups, error=str(error))
         yield f"data: {json.dumps({'type': 'error', 'text': 'Could not reach Anthropic. Check the connection and try again.'})}\n\n"
-    except Exception as error:  # noqa: BLE001 -- last resort, never leave the stream hanging
+    except Exception as error:  # noqa: BLE001 (last resort, never leave the stream hanging)
         finalize_usage_row(chat_conn, usage_row_id, None, places_lookups, error=str(error))
         yield f"data: {json.dumps({'type': 'error', 'text': 'Something went wrong. Try again.'})}\n\n"

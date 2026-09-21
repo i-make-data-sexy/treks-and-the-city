@@ -1,9 +1,9 @@
 """
 Regression guard for the No Pin screen's "confirmed location" rule.
 
-2026-09-04: a place with no numbered street address at all -- a
-trailhead, an overlook, a spot only ever described by its cross streets
--- can never get a Google name match or coordinates, so the No Pin
+2026-09-04: a place with no numbered street address at all (a
+trailhead, an overlook, a spot only ever described by its cross streets)
+can never get a Google name match or coordinates, so the No Pin
 screen kept nagging about it forever even after Annie told the app
 exactly where it is. Saving any non-blank address there now marks the
 place review_status accepted, the same way resolver.mark_okay already
@@ -26,9 +26,9 @@ from services import db, mapview
 
 class TestingConfig(Config):
     """
-    Config for an isolated, throwaway database per test run.
+    Provides config for an isolated, throwaway database per test run.
 
-    A fresh temp file rather than the real data/places.db -- this suite
+    A fresh temp file rather than the real data/places.db, since this suite
     must never touch the app's actual library.
     """
 
@@ -348,7 +348,7 @@ class NoPinTest(unittest.TestCase):
         row = self._place_row(place_id)
         self.assertIsNone(row["review_status"])
         self.assertEqual(row["name"], "Unlisted")
-        # Still on the No Pin screen -- nothing was confirmed
+        # Still on the No Pin screen, since nothing was confirmed
         self.assertEqual(self._no_pin_count(), 1)
 
     def test_mark_okay_applies_the_new_label_and_keeps_search_working(self) -> None:

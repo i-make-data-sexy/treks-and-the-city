@@ -1,8 +1,8 @@
 """
-Connection and schema for the chat usage ledger.
+Provides the connection and schema for the chat usage ledger.
 
 Split out of services/db.py's places.db on 2026-09-04. Staging and
-production each run their own places.db (deliberately -- one is a real
+production each run their own places.db (deliberately, since one is a real
 library, the other is a scratch copy for testing changes before they
 reach the real one), but they spend from the same Anthropic API key, so
 a dollar spent on staging is a dollar spent on the real monthly budget.
@@ -14,7 +14,7 @@ The fix is to give the ledger its own file (see resolve_chat_db_path)
 that both environments can be pointed at via CHAT_DB_PATH, so there is
 one row-per-turn ledger and one true total, no matter which environment
 placed the call. A local clone or a test run never sets CHAT_DB_PATH, so
-it falls back to a file that sits beside places.db -- exactly as
+it falls back to a file that sits beside places.db, exactly as
 self-contained as before the split.
 
 Mirrors get_db()/close_db()/connect_standalone() in services/db.py.

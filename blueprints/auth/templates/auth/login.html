@@ -1,7 +1,7 @@
 {% extends "main/base.html" %}
 
 {% block title %}Log in · Treks and the City{% endblock %}
-{# A bare sign-in form is not something worth a search result -- it
+{# A bare sign-in form is not something worth a search result. It
    answers no query, and every real page it could send someone to is
    itself already public and indexed on its own. #}
 {% block robots_meta %}noindex, follow{% endblock %}
@@ -13,8 +13,8 @@
     <div class="card login-card">
         {% if not configured %}
         {# Only reachable on a fresh clone or a server deploy that hasn't
-           had GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET set in .env yet --
-           see config.py. The button below is dropped rather than shown
+           had GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET set in .env yet (see
+           config.py). The button below is dropped rather than shown
            and left to fail on click, since it has nowhere to send you. #}
         <p class="note error-note">Google Sign-In isn't set up yet -- ask Annie to add
             GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.</p>

@@ -1,10 +1,10 @@
 /* ========================================================================
-     Chat -- the chatbot screen, its saved conversations, and the usage log
+     Chat (the chatbot screen, its saved conversations, and the usage log)
    ======================================================================== */
 
 /* Loaded only on the chat templates (see base.html's scripts block for
    why the JS is split out too). Reuses the app's existing tokens
-   throughout rather than introducing new ones -- see variables.css. */
+   throughout rather than introducing new ones. See variables.css. */
 
 .chat-page {
     display: flex;
@@ -13,7 +13,7 @@
 
     /* Room for the docked input below, which is fixed to the bottom of
        the viewport and so takes itself out of the flow. A starting
-       value only -- chat.js measures the dock and keeps this in step as
+       value only, since chat.js measures the dock and keeps this in step as
        it grows (the add bar, its extra fields), so the newest answer is
        never left sitting behind it. */
     padding-bottom: 96px;
@@ -87,7 +87,7 @@
    ======================================================================== */
 
 /* Only on a conversation with nothing in it yet. The prompts send on
-   tap rather than filling the box -- see chat.js. */
+   tap rather than filling the box (see chat.js). */
 
 .chat-empty {
     display: flex;
@@ -220,10 +220,10 @@
     color: var(--color-text-muted);
 }
 
-/* No display property here on purpose -- a <p> is block by default and
+/* No display property here on purpose, since a <p> is block by default and
    the browser's own [hidden] rule already beats a bare type selector,
    so this hides correctly without needing the override
-   .chat-tool-status and .chat-select-all both need below. */
+   .chat-tool-status and .chat-select-all both need below */
 
 .chat-tool-status {
     display: inline-flex;
@@ -237,7 +237,7 @@
 }
 
 /* The class rule above sets display on its own, which otherwise beats
-   the browser's own [hidden] { display: none } default -- both are
+   the browser's own [hidden] { display: none } default, and both are
    one-class-equivalent specificity, and this stylesheet loads after the
    UA one, so without this the pulsing dot never actually disappears
    when JS sets el.hidden = true. */
@@ -333,7 +333,7 @@
     cursor: pointer;
 }
 
-/* Same [hidden]-losing-to-display fight as .chat-tool-status above --
+/* Same [hidden]-losing-to-display fight as .chat-tool-status above.
    syncSelectAll() hides this while there are fewer than two selectable
    results, since "select all" of one thing is just that thing */
 .chat-select-all[hidden] {
@@ -410,7 +410,7 @@
 }
 
 /* Without a flex-grow, this sizes to its content instead of filling the
-   row -- which left the badge's margin-left: auto pushing against the
+   row, which left the badge's margin-left: auto pushing against the
    name's own width rather than the card's right edge, so badges landed
    at a different spot on every card. min-width: 0 lets a long name still
    wrap instead of overflowing the card. */
@@ -432,7 +432,7 @@
     font-weight: 400;
 }
 
-/* Same treatment as .note-link -- underlined navy, brick on hover/focus --
+/* Same treatment as .note-link (underlined navy, brick on hover/focus),
    so a linked result name reads the same as any other link in the app */
 .chat-result-link {
     color: var(--color-navy);
@@ -494,7 +494,7 @@
 
 
 /* ========================================================================
-     The dock -- the question box, pinned to the bottom of the screen
+     The dock (the question box, pinned to the bottom of the screen)
    ======================================================================== */
 
 /* The conversation scrolls; asking the next question does not move. On a
@@ -519,7 +519,7 @@
    above them.
 
    The gutter belongs on the child, not on the dock, because the child
-   is what carries the 720px measure -- and max-width applies to the
+   is what carries the 720px measure, and max-width applies to the
    border box. Padding the dock instead makes the child 720px WIDE
    INSIDE a narrower bar, which lands its edges 16px outside the .wrap
    content box every other band on the page uses: the input hanging off
@@ -582,7 +582,7 @@
 }
 
 /* Only dimmed when it is disabled for some reason other than a question
-   already being in flight -- during a question it carries the spinner,
+   already being in flight. During a question it carries the spinner,
    which should read as active rather than greyed out */
 .chat-send:disabled:not(.is-busy) { opacity: .5; }
 
@@ -686,7 +686,7 @@
 }
 
 /* The shelves render on their own light panel rather than straight on
-   the bar's navy background -- .tag-chip is readable on either, but
+   the bar's navy background. The .tag-chip class is readable on either, but
    .shelf-title's muted grey is not */
 .chat-add-tags {
     max-height: 40vh;
@@ -866,8 +866,8 @@
     color: var(--color-text-muted);
 }
 
-/* The staging/production split under the month-spend tile -- see
-   env_spend in blueprints/chat/routes.py's usage(). Smaller than the
+/* The staging/production split under the month-spend tile (see
+   env_spend in blueprints/chat/routes.py's usage()). Smaller than the
    label above it since it's a secondary detail, not a second stat. */
 .usage-tile-breakdown {
     display: block;
@@ -900,7 +900,7 @@
    shell's 380px centered shape suits one short sentence, and this holds
    editable prose, which reads cramped and centers badly.
 
-   Taller than it is wide on purpose -- the whole point is seeing both
+   Taller than it is wide on purpose, since the whole point is seeing both
    halves of the note at once, so the textarea gets the room and the
    chrome around it stays thin. */
 
@@ -923,7 +923,7 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
-    /* Several merged places at once is rare but possible -- a batch add
+    /* Several merged places at once is rare but possible. A batch add
        can carry a note onto more than one. Scroll the list rather than
        letting the sheet grow past the viewport and strand its buttons. */
     max-height: min(52vh, 460px);

@@ -1,11 +1,11 @@
 """
-Where to look: the Chat screen's Location filter.
+Defines how the Chat screen's Location filter decides where to look.
 
 Two mechanisms, because neither is enough alone.
 
 A latitude/longitude box does the coarse work. It is the only shape the
 Google Places API can be restricted to, and it is exact for the sub-city
-options -- Manhattan is a shape on a map, not a word in an address.
+options. Manhattan is a shape on a map, not a word in an address.
 
 The state written in the address does the precise work, because a box
 around a STATE is a bad lie: a rectangle covering New York also covers
@@ -17,7 +17,7 @@ the saved library's addresses came from Google too, so reading the state
 code out of one is reliable where a box is not.
 
 So each option carries a box (where one is meaningful) AND a state rule,
-and both halves of a search -- Google's and the library's -- answer to
+and both halves of a search (Google's and the library's) answer to
 the same definition of where.
 """
 
@@ -37,7 +37,7 @@ NY_STATE_BOX = (40.4774, -79.7624, 45.0159, -71.7774)
 
 # Manhattan needs a third mechanism, because it is an island and a box is
 # a box: the rectangle above also holds Brooklyn Bridge Park, Long Island
-# City and Yankee Stadium, and the state rule cannot help -- they are all
+# City and Yankee Stadium, and the state rule cannot help, since they are all
 # as much New York as Midtown is. Google writes a Manhattan address with
 # "New York" as its city and never uses that for the other boroughs,
 # which do say Brooklyn, Bronx, Queens (or a neighbourhood in it) and
@@ -131,7 +131,7 @@ def cities_for(value):
     """
     Returns the city names a location requires an address to carry
 
-    Only Manhattan uses this -- see MANHATTAN_CITIES for why a box and a
+    Only Manhattan uses this. See MANHATTAN_CITIES for why a box and a
     state between them still cannot tell it from Brooklyn.
 
     Args:
@@ -178,7 +178,7 @@ def state_from_address(address):
 
     Returns:
         str: A two-letter state code, or None when there isn't one to
-            read -- a missing address, or somewhere outside the US
+            read (a missing address, or somewhere outside the US)
     """
     if not address:
         return None
@@ -210,7 +210,7 @@ def address_allowed(value, address):
 
     Anything the address does not say passes. It cannot be shown to
     break a rule, and dropping a place for a fact nobody has established
-    is the wrong side to err on -- the box has already done what it can.
+    is the wrong side to err on. The box has already done what it can.
 
     Args:
         value (str): A location value

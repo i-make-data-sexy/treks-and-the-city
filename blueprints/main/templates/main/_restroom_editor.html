@@ -7,7 +7,7 @@
     <summary>{{ 'Edit restroom setting' if google.restroom_is_guess or google.restroom_state else 'Set restroom availability' }}</summary>
 
     {# Save has to submit this form, but sits in the button row below
-       rather than inside it -- the form= attribute wires a button to a
+       rather than inside it. The form= attribute wires a button to a
        form it isn't physically inside, which is what lets Search Google
        and Save share one row without the select joining them there. #}
     <form class="rename-form" method="post" id="restroom-form-{{ place.id }}"
@@ -20,7 +20,7 @@
     </form>
 
     {# Asks Claude to search the web the same way you'd search it by hand
-       -- see tagging.search_restroom_ai. A Yes gets saved automatically
+       (see tagging.search_restroom_ai). A Yes gets saved automatically
        (as an AI guess, same as the note above); a No or an inconclusive
        answer only shows here, for you to confirm with the picker. #}
     <div class="restroom-search" data-restroom-search data-place-id="{{ place.id }}">

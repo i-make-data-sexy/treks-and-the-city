@@ -21,7 +21,7 @@ Implied tags ride along under source='implied' as they always do.
 SKIP_TAGS is the escape hatch for a suggestion that is not trustworthy
 enough to apply unseen. Seasonal is there because its suggestions read a
 keyword out of a name or a note, and a Christmas market and a place that
-merely mentions summer come through it the same way -- it still shows as
+merely mentions summer come through it the same way, so it still shows as
 an ordinary suggested chip on the tagging screen, to be judged by hand
 one place at a time rather than applied across the library sight unseen.
 """

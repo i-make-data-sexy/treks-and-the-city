@@ -1,22 +1,23 @@
 """
-Converging the library across local, staging and production.
+Converges the library across local, staging and production.
 
 2026-09-05: staging and production now point at the SAME database file
 (~/apps/shared/treks-and-the-city/places.db, set via DATABASE_PATH in
 each app's .env, the same pattern CHAT_DB_PATH already used). They used
-to each keep their own places.db -- staging existed so a schema change
+to each keep their own places.db. Staging existed so a schema change
 could be tried against real-shaped data without that attempt reaching
-the real library -- but both had become places where real saving
+the real library, but both had become places where real saving
 happens (a chat run on staging filed a list there, one run at home
 filed it on the laptop), and drift between them was never noticed until
 it was large. Sharing one file makes that pair impossible to drift
 apart. Local is still a genuinely separate machine, so it still needs
 this reconciliation; comparing staging against production below is now
 comparing the same file to itself and will always report nothing to
-add either way, which is expected, not a bug -- it's kept as its own
-environment entry rather than collapsed away so a future config change
-that ever un-shares them again is caught by this script immediately
-resuming real work, not silently doing nothing.
+add either way, which is expected, not a bug. It's kept as its own
+environment entry rather than collapsed away so that a future config
+change that ever un-shares them again is caught by this script
+immediately, with the script resuming real work rather than silently
+doing nothing.
 
 It is a union with one exception. Every environment ends up holding
 what every other one holds, and nothing is removed except where a
@@ -28,9 +29,9 @@ tombstone, wherever that tombstone has already reached, so re-adding
 something is as final as removing it.
 
 The writing is all done by scripts/import_places.py's merge, which goes
-through the same importer every Takeout file uses -- so a place another
+through the same importer every Takeout file uses, so a place another
 environment already has is recognised by its Google id (or, since
-2026-09-05, its legacy cid when it has no Google id -- see
+2026-09-05, its legacy cid when it has no Google id, see
 tombstones.py) and has its blanks filled rather than being duplicated.
 """
 
@@ -178,8 +179,8 @@ def tombstone_ids(bundle_path):
     Lists the deletions a bundle is carrying, as comparable tokens
 
     One token per identifier a tombstone holds, prefixed so a place id
-    and a cid can never collide. Reading only the place ids -- the
-    original version of this -- made a cid-keyed deletion invisible to
+    and a cid can never collide. Reading only the place ids, as the
+    original version of this did, made a cid-keyed deletion invisible to
     plan_deletions, so it counted as "heard everywhere" and never
     travelled, and the place it deleted lived on in every other
     library.
@@ -218,7 +219,7 @@ def plan_deletions(known):
 
     The missing-PLACES calculation cannot see these. A deletion means
     another library holds something it should remove, and removing is
-    the one thing "what am I missing" never asks about -- so an
+    the one thing "what am I missing" never asks about, so an
     environment that is not missing a single place can still be a whole
     deletion behind.
 
@@ -278,15 +279,15 @@ def plan_detail_gaps(holdings, detailed):
 
     This is a real gap in what plan_transfers can see. Once every
     environment holds the same place identities, missing[env] is empty
-    everywhere -- but "holds the identity" and "has Google's rating,
+    everywhere, but "holds the identity" and "has Google's rating,
     hours, and the rest of it filled in" are different questions.
     Without this, a backfill run on one environment never registers as
     unfinished business anywhere else, and the reconciliation reports
     "nothing to do" while a place enriched on one environment sits
-    blank on the others (2026-09-07 -- a same-day backfill on one
+    blank on the others. On 2026-09-07 a same-day backfill on one
     environment never reached another, and a place already fetched
     there got fetched AGAIN, and billed again, on this one, because
-    nothing here could see it had already been asked).
+    nothing here could see it had already been asked.
 
     Args:
         holdings (dict): {environment: set of identity tokens it holds}
@@ -321,8 +322,8 @@ def place_ids(places):
     both spellings, so it is the same on both sides.
 
     A place with no identifier at all cannot be matched across
-    databases with any confidence -- six branches of one shop share a
-    name -- so it is left out of the comparison entirely rather than
+    databases with any confidence (six branches of one shop share a
+    name), so it is left out of the comparison entirely rather than
     risk merging two different places into one.
 
     Args:

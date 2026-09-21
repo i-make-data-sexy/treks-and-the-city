@@ -7,7 +7,7 @@
 {# A small "back" link under the H1, in place of the old bottom nav
    buttons. It returns you to the search you came from (filters and all)
    when that is the referrer, and to this place's own listing page
-   otherwise -- see _tagging_back_link() in tagging.py. #}
+   otherwise (see _tagging_back_link() in tagging.py). #}
 {% block back_link %}
 <div class="wrap back-row">
     <a class="back-link" href="{{ back.url }}">
@@ -25,7 +25,7 @@
 
     {# Every fact on the card carries its own pencil: tap it and the
        matching editor unfolds right under that row. No tabs, no pile of
-       edit links at the bottom -- the thing you want to change IS the
+       edit links at the bottom, so the thing you want to change IS the
        control that changes it. The editors themselves are the same
        shared <details> partials the review card uses; here their
        summaries are hidden (see .tag-subject CSS) and the pencils open
@@ -156,8 +156,8 @@
 
         {# Removing now deletes the row for good (see exclude_place() in
            tagging.py), so it's confirmed first. Restoring only ever
-           shows for a place some earlier action left soft-excluded --
-           that's still reversible, so it skips the confirm. #}
+           shows for a place some earlier action left soft-excluded.
+           That's still reversible, so it skips the confirm. #}
         <form method="post" class="exclude-form"
               action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
               {% if not place.excluded %}
@@ -173,7 +173,7 @@
 
     {# Anchor for the Taxonomy tab's "Edit tags" jump link above. The tag
        chips themselves stay always-visible below the card, rather than
-       inside the tab pane -- they are the whole point of this page, not
+       inside the tab pane, since they are the whole point of this page, not
        a settings panel to tuck away. #}
     <div id="place-tags">
     {% if suggestions %}
@@ -215,8 +215,8 @@
     {% endfor %}
     </div>
 
-    {# Tags apply live as each chip is tapped (see data-tagger in app.js)
-       -- there is nothing to save here, only somewhere to go next. Annie's
+    {# Tags apply live as each chip is tapped (see data-tagger in app.js),
+       so there is nothing to save here, only somewhere to go next. Annie's
        call, 2026-09-04: finishing one place should hand you straight to
        the next one still needing a pass, not drop you back on the
        dashboard to pick the next row yourself. next_url (tagging.

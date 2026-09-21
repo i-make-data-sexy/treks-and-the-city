@@ -1,9 +1,10 @@
 """
-Applies the "near water" tag by three more signals mark_near_water.py's
-plotted-waterway distance check does not cover: a lake mentioned in the
-place's own text, and simply being on Governors Island or Roosevelt
-Island (both entirely surrounded by water, so nothing on either needs a
-distance check at all).
+Applies the "near water" tag using three signals the distance check misses
+
+These are the signals mark_near_water.py's plotted-waterway distance check
+does not cover: a lake mentioned in the place's own text, and simply being
+on Governors Island or Roosevelt Island (both entirely surrounded by water,
+so nothing on either needs a distance check at all).
 
 Lake mentions: name, note, description, and generative_summary (the
 same four fields the keyword-suggestion haystack already scans, per
@@ -14,7 +15,7 @@ also fire on some unrelated word that happens to contain it.
 Governors Island: no reliable name or address match exists in the data
 (Google's own formattedAddress for the one resolved entry there points
 at the Manhattan ferry terminal, not the island), so this is a small,
-hand-checked coordinate box instead -- verified against every place
+hand-checked coordinate box instead, verified against every place
 Google has resolved on the island so far.
 
 Roosevelt Island: address (and, as a fallback, name) containing
@@ -41,8 +42,8 @@ from services.db import connect_standalone, init_schema
 from services.suggest import matches_keyword
 
 # Verified 2026-08-30 against every place Google has resolved on the
-# island (Governors Island National Monument, Theodora Beach Club) --
-# generous enough to catch anything nearby without reaching Battery Park
+# island (Governors Island National Monument, Theodora Beach Club).
+# The box is generous enough to catch anything nearby without reaching Battery Park
 # or Red Hook on the mainland
 GOVERNORS_ISLAND_BOX = {"min_lat": 40.686, "max_lat": 40.698,
                         "min_lng": -74.022, "max_lng": -74.010}

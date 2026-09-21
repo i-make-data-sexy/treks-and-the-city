@@ -7,14 +7,14 @@ importers.last_in_data_blob). That filed a couple of listings under a
 neighbouring entity: a Fairfield hotel under "325 W 33rd St", the
 address it stands on, and Astoria Park under "South Hill", a hill
 inside it. The parsing is fixed, but a row already written keeps the
-wrong identity, and with it the wrong name, type and facts -- the hotel
+wrong identity, and with it the wrong name, type and facts. The hotel
 had no rating or hours at all, because a street address has none.
 
 This re-points one row. It replaces the Google identity, clears the
 fields that described the old entity, and re-fetches, so the listing
 ends up carrying the new place's own facts rather than a mixture.
-Everything you added yourself -- the name you gave it, your note, its
-lists, tags and visits -- is left alone.
+Everything you added yourself (the name you gave it, your note, its
+lists, tags and visits) is left alone.
 
 The new place is named by its Google place id. Take it from that
 place's own Maps link (the ChIJ... in the URL), or let --from-ftid
@@ -41,7 +41,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 # The identity conversions and the clear-before-refetch field list now
-# live with the app itself -- refresh_from_maps_url() does this same
+# live with the app itself, and refresh_from_maps_url() does this same
 # re-point automatically whenever a map link is saved on a listing, so
 # this script and the app must never disagree about how it is done
 from services.importers import cid_from_place_id, place_id_from_ftid  # noqa: E402

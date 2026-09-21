@@ -1,10 +1,10 @@
 """
-One-time backfill: copies chat_usage rows out of an old places.db (from
+Backfills chat_usage rows one time, copying them out of an old places.db (from
 before the ledger became its own database, see services/chat_db.py) into
 the new shared chat_usage.db.
 
-Run this once per environment when rolling out CHAT_DB_PATH -- once for
-staging's places.db, once for production's -- pointing --dest at the
+Run this once per environment when rolling out CHAT_DB_PATH, once for
+staging's places.db and once for production's, pointing --dest at the
 SAME shared file both times, so both environments' history lands in one
 ledger instead of starting the combined total from zero. Each row is
 tagged with --source-env so the usage page's breakdown still shows where
@@ -14,8 +14,8 @@ Purely additive: it only ever reads from --source (never writes to it,
 never drops its chat_usage table) and only ever inserts into --dest. Run
 it with --dry-run first to see the count before touching anything.
 
-Safe to run more than once against the same pair, but not idempotent --
-re-running duplicates every row it already copied, since chat_usage rows
+Safe to run more than once against the same pair, but not idempotent.
+Re-running duplicates every row it already copied, since chat_usage rows
 carry nothing more unique than a timestamp and a cost. Run it exactly
 once per (source, dest) pair.
 

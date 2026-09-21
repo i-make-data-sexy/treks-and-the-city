@@ -1,16 +1,16 @@
 {% extends "main/base.html" %}
 
 {# A real 404 (not a redirect) for any unmatched URL, place_detail's
-   stale-slug case included -- see register_error_pages() in app.py for
-   why that distinction matters for search engines. #}
+   stale-slug case included (see register_error_pages() in app.py for
+   why that distinction matters for search engines) #}
 
 {% block title %}Page not found · Treks and the City{% endblock %}
 {% block page_kind %}not-found{% endblock %}
 {% block heading %}Page not found{% endblock %}
 {% block tagline %}That link doesn't point at anything here anymore{% endblock %}
 
-{# Never worth indexing -- there is nothing here but a pointer back to
-   real content. #}
+{# Never worth indexing, since there is nothing here but a pointer back to
+   real content #}
 {% block robots_meta %}noindex, follow{% endblock %}
 
 {% block content %}

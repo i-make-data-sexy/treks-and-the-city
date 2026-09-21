@@ -1,5 +1,5 @@
 """
-Coverage for "Update" (search this area) and "near me", the map's two
+Covers "Update" (search this area) and "near me", the map's two
 box-narrowed views.
 
 mapview.viewport_matches() anchors to whatever box the map's own
@@ -8,7 +8,7 @@ of its own around the device instead, widening it until something's
 inside, rather than anchoring to a fixed headcount of the closest
 matches regardless of distance the way it used to (Annie's call,
 2026-09-01). Neither one caps or pages a real box match (Annie's call,
-2026-09-02) -- zooming the map, or how far near me's own search
+2026-09-02). Zooming the map, or how far near me's own search
 radius reaches, is what controls how much comes back. Pure functions
 over plain dicts, so no app context or database is needed to pin them
 down.
@@ -25,7 +25,7 @@ from services import mapview
 
 class ParseViewportTest(unittest.TestCase):
     """
-    parse_viewport() reading the "south,west,north,east" query value.
+    Exercises parse_viewport() reading the "south,west,north,east" query value.
     """
 
     def test_parses_a_real_box(self) -> None:
@@ -109,8 +109,8 @@ class ParseViewportTest(unittest.TestCase):
 
 class ParseMapViewTest(unittest.TestCase):
     """
-    parse_map_view() reading the "view" query value -- the exact camera
-    Update was tapped from, distinct from parse_viewport()'s box.
+    Exercises parse_map_view() reading the "view" query value, the exact
+    camera Update was tapped from, distinct from parse_viewport()'s box.
     """
 
     def test_parses_a_real_camera(self) -> None:
@@ -209,7 +209,7 @@ class ParseMapViewTest(unittest.TestCase):
 
 class NearMeMatchesTest(unittest.TestCase):
     """
-    near_me_matches() searching an actual radius around a point instead
+    Exercises near_me_matches() searching an actual radius around a point instead
     of just taking the closest handful of however far away they are.
     """
 
@@ -263,8 +263,8 @@ class NearMeMatchesTest(unittest.TestCase):
         close = self._place("Close", lat_offset_mi=0.3)
         far = self._place("Far", lat_offset_mi=8)
         # Far sits outside the 0.75mi starting radius, but well inside where the search would stop
-        # widening once Close is already found at the first radius --
-        # confirms this doesn't fall back to "everything, sorted" once
+        # widening once Close is already found at the first radius.
+        # This confirms it doesn't fall back to "everything, sorted" once
         # a real box has a match
         result = mapview.near_me_matches([close, far], *self.CENTER)
 
@@ -343,7 +343,7 @@ class NearMeMatchesTest(unittest.TestCase):
 
 class WithinBoundsTest(unittest.TestCase):
     """
-    within_bounds() keeping only what sits inside the box.
+    Exercises within_bounds() keeping only what sits inside the box.
     """
 
     def setUp(self) -> None:
@@ -379,7 +379,7 @@ class WithinBoundsTest(unittest.TestCase):
 
 class ViewportMatchesTest(unittest.TestCase):
     """
-    viewport_matches() narrowing and sorting, with no cap on the result.
+    Exercises viewport_matches() narrowing and sorting, with no cap on the result.
     """
 
     def test_sorts_from_the_box_center_and_drops_whats_outside_it(self) -> None:

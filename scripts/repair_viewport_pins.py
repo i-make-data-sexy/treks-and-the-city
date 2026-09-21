@@ -140,7 +140,7 @@ def find_repairs(conn):
         # Where the place really is, per any link that says so, and every
         # viewport centre those same links were copied at. Read from the
         # LAST entity in each blob, since that is the one that was picked
-        # -- Astoria Park's link names a hill inside the park first.
+        # (Astoria Park's link names a hill inside the park first).
         exact = next(
             (m for m in (last_in_data_blob(BANG_COORDS_RE, u) for u in urls) if m),
             None,
@@ -260,7 +260,7 @@ def apply_repairs(conn, repairs, stale):
         from services.google_details import sync_place_search_text
 
         for row in stale:
-            # A full rebuild from source, not a name-only patch -- carries
+            # A full rebuild from source, not a name-only patch, which carries
             # the LLM enrichment summary and any Google/AI text forward
             # rather than losing them the way a plain reindex would
             sync_place_search_text(conn, row["id"])

@@ -16,7 +16,7 @@ found" note) rather than re-queried on every run, so this script has no
 network dependency and is safe to read end to end.
 
 How these were found: each row's place_id/address/lat/lng came from
-resolver.lookup(session, key, "<cross streets>, <borough>, NY") -- e.g.
+resolver.lookup(session, key, "<cross streets>, <borough>, NY"), e.g.
 "Colonial Rd & 68th St, Brooklyn, NY" for Owl's Head Park. Two of the
 searches (Lower Highland Playground, Slide Hill Playground) returned
 real, distinctly named Google POIs that matched the post's location
@@ -33,8 +33,8 @@ Annie rather than interpolated, superseding an earlier estimate.
 
 All three Governors Island hills (Grassy Hill, Discovery Hill, Slide
 Hill Playground) get a second paragraph appended to their note, once,
-pointing to a short video overview of the hills -- see GI_VIDEO_NOTE
-and ensure_gi_video_note() below.
+pointing to a short video overview of the hills (see GI_VIDEO_NOTE
+and ensure_gi_video_note() below).
 
 Safe to re-run. Each row is matched by place_id where there is one, or by
 slug where there is not (the two Governors Island hills with no place_id),
@@ -65,8 +65,8 @@ NOTE = (
 MEDIA_URL = "https://www.instagram.com/p/C3RJ3ebrI-8/?img_index=1"
 MEDIA_KIND = "instagram"
 
-# Appended, once, to the note of every Governors Island hill -- see
-# ensure_gi_video_note() and GI_PLACE_NAMES below
+# Appended, once, to the note of every Governors Island hill (see
+# ensure_gi_video_note() and GI_PLACE_NAMES below)
 GI_VIDEO_NOTE = (
     "This 2-minute video provides a great overview of each of the hills "
     "on Governors Island: https://www.youtube.com/watch?v=1rI2UMj_TiE."
@@ -80,7 +80,7 @@ GI_PLACE_NAMES = {
 # Places already in the database, matched by their existing place_id.
 # Only the list link (and the sledding-hill tag) is new for these.
 EXISTING_PLACE_IDS = {
-    # Slide Hill Playground -- already saved (on NYC Attractions / NYC for
+    # Slide Hill Playground is already saved (on NYC Attractions / NYC for
     # Kids) with a note that already documents all three GI sledding
     # hills and a link to the visitor map. Its note is untouched here.
     "slide-hill-playground": "ChIJWzfEUi1bwokRf5gcLn_WFU0",
@@ -92,7 +92,7 @@ EXISTING_PLACE_IDS = {
 # dashboard's bulk-apply is the right tool for.
 NEW_PLACES = [
     {
-        # 113 St & 122 St and Morningside Ave -- the range's midpoint
+        # 113 St & 122 St and Morningside Ave, so the range's midpoint
         "name": "Morningside Park hill",
         "address": "Morningside Ave & W 116th St, New York, NY 10026, USA",
         "lat": 40.8056042,
@@ -120,7 +120,7 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Next to Tennis House & 9th St -- the historic Tennis House
+        # Next to Tennis House & 9th St, where the historic Tennis House
         # (a NYC landmark near the Picnic House / Long Meadow) sits at
         # the park's north end by this entrance, not the newer Tennis
         # Center down at Parkside Ave, which is why the cross street
@@ -166,7 +166,7 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Behind ballfield #3 at Fulton Ave -- anchored on "Baseball
+        # Behind ballfield #3 at Fulton Ave, anchored on "Baseball
         # Field 3" itself (a real, distinctly numbered Google POI), the
         # concrete landmark the post describes the hill as being behind
         "name": "Crotona Park hill",
@@ -177,8 +177,8 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Anywhere between 220th and 230th streets along Bronx Boulevard
-        # -- no single cross street was given, so this anchors on the
+        # Anywhere between 220th and 230th streets along Bronx Boulevard.
+        # No single cross street was given, so this anchors on the
         # range's midpoint (E 225th St)
         "name": "Shoelace Park hill",
         "address": "E 225th St, Bronx, NY 10466, USA",
@@ -188,7 +188,7 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # 19 St between Shore Blvd off Ditmars Blvd -- Astoria Park's
+        # 19 St between Shore Blvd off Ditmars Blvd, where Astoria Park's
         # own Google listing gives its address as this exact street
         # segment, so the park's own place_id was kept rather than a
         # separate intersection lookup
@@ -217,7 +217,7 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Jamaica Avenue & Elton Street -- "Lower Highland Playground" is
+        # Jamaica Avenue & Elton Street, where "Lower Highland Playground" is
         # a real, distinctly named Google POI at exactly this
         # intersection, so its own name and place_id are used as-is
         "name": "Lower Highland Playground",
@@ -405,7 +405,7 @@ def main():
 
     created, linked, tagged = 0, 0, 0
 
-    # Places that already exist -- link and tag only. The note is left
+    # Places that already exist get a link and a tag only. The note is left
     # alone except for the Governors Island video paragraph below, which
     # is additive and only ever appended once.
     for slug_hint, place_id_value in EXISTING_PLACE_IDS.items():

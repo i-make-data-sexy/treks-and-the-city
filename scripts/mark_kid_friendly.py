@@ -6,7 +6,7 @@ is spotty for exactly these venue kinds, and they are safe defaults to
 call kid friendly without checking each one by hand. Setting the raw
 fact here is what makes the "kid friendly" tag chip show up as a
 suggestion on the tagging screen (see suggest.py's
-google_tag_overrides) -- it still takes a click to actually apply the
+google_tag_overrides). It still takes a click to actually apply the
 tag, same as any other suggestion. This script only ever touches the
 underlying fact, never place_tags directly.
 
@@ -82,7 +82,7 @@ def main() -> int:
         )
 
         # good_for_children is one of the amenities the search index
-        # carries -- see google_details.google_search_text()
+        # carries (see google_details.google_search_text())
         from services.google_details import sync_place_search_text
         for row in to_change:
             sync_place_search_text(conn, row["id"])

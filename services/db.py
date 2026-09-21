@@ -540,7 +540,7 @@ def init_schema(conn):
 
     # places_fts is a virtual table, so migrate_schema()'s ordinary ALTER
     # TABLE approach can't add its new column the way it can for a real
-    # table -- see migrate_places_fts() for why and what it does instead
+    # table (see migrate_places_fts() for why and what it does instead)
     migrate_places_fts(conn)
 
     # The slug index and backfill both depend on the slug column existing,
@@ -648,8 +648,8 @@ EXPECTED_COLUMNS = {
     },
     "quick_saves": {
         # A one-shot business-info lookup, run the moment the link is
-        # pasted rather than deferred to Add time -- see
-        # quick_saves.fetch_preview(). Stored as one JSON blob rather
+        # pasted rather than deferred to Add time (see
+        # quick_saves.fetch_preview()). Stored as one JSON blob rather
         # than a column per field: it is display-only (the authoritative
         # write still goes through enrich_added_place() at Add time, the
         # same as before), so it does not need to join or filter the way

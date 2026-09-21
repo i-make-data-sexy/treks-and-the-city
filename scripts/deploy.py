@@ -1,8 +1,8 @@
 """
 Deploys to staging or production, then makes the libraries agree.
 
-The steps are the ones DEPLOY.md documents by hand -- pull on the server,
-restart the service -- with the library sync (scripts/sync_library.py)
+The steps are the ones DEPLOY.md documents by hand (pull on the server,
+restart the service), with the library sync (scripts/sync_library.py)
 run afterwards, so the three environments never quietly drift apart the
 way they did the day a chat on staging filed a list that production never
 heard about.
@@ -57,7 +57,7 @@ def deploy(env, branch):
 
     # A backup before the restart, because a restart is what runs any
     # pending schema migration. Reads DATABASE_PATH out of .env rather
-    # than assuming data/places.db -- staging and production share one
+    # than assuming data/places.db, since staging and production share one
     # file since 2026-09-05 (see library_sync.py's module docstring),
     # which lives outside either app's own data/ directory, and backing
     # up the same shared file from both environments during a "both"

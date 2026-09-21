@@ -1,8 +1,8 @@
 """
 The holes that let a deleted listing come back, each closed.
 
-A tombstone used to hold exactly one identifier -- whichever the
-deleted row happened to store -- and matching checked the place id
+A tombstone used to hold exactly one identifier (whichever the
+deleted row happened to store), and matching checked the place id
 first with the cid only as a fallback. So a deletion keyed one way
 sailed straight past a copy keyed the other, and the union sync handed
 the place back. On top of that, consolidating a duplicate deleted its
@@ -156,8 +156,8 @@ class CrossKeyDeletionTest(TombstoneTestBase):
 
 class CustomPinDeletionTest(TombstoneTestBase):
     """
-    The Governors Island hills case: a hand-placed pin with no Google
-    identity anywhere -- no place id, no cid, no Maps link. Its
+    Covers the Governors Island hills case, a hand-placed pin with no Google
+    identity anywhere (no place id, no cid, no Maps link). Its
     deletion is keyed by name and coordinates together, and must
     finally travel instead of the pin resurrecting on every sync.
     """
@@ -267,7 +267,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
             conn = get_db()
             resolver.delete_place(conn, pin)
             # Backdate the stone so the re-add below is unambiguously
-            # LATER -- in one test both land in the same clock second,
+            # LATER. In one test both land in the same clock second,
             # and a tie correctly goes to the deletion
             conn.execute("UPDATE deleted_places SET deleted_at ="
                          " '2020-06-01 00:00:00'")

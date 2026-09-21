@@ -1,11 +1,11 @@
 """
-Saved Chat conversations: creating them, appending turns, and reading
-them back so a thread can be picked up where it was left.
+Handles saved Chat conversations, creating them, appending turns, and
+reading them back so a thread can be picked up where it was left.
 
 Chat used to keep nothing at all. Every question started a blank screen,
 a reload threw the conversation away, and the only trace a thread ever
 left was whatever places got filed from it. That was a deliberate first
-pass -- cross-page thread persistence is easy to get wrong -- but it
+pass (cross-page thread persistence is easy to get wrong), but it
 also meant the most useful thing about a conversation, that it happened
 and what it turned up, was gone by the next morning. These tables are
 that decision reversed (see chat_sessions/chat_messages in
@@ -62,7 +62,7 @@ def derive_title(message):
         return "New conversation"
 
     # Drop a trailing question mark only on a title that gets truncated
-    # below -- a short question keeps its punctuation, since "Any good
+    # below. A short question keeps its punctuation, since "Any good
     # tacos?" reads as the question it was.
     if len(text) <= MAX_TITLE_LENGTH:
         return text
@@ -333,7 +333,7 @@ def history_for_model(conn, session_id):
     turns = [{"role": r["role"], "content": r["content"]} for r in reversed(rows)]
 
     # This is a slice out of the middle of a thread, so it can easily
-    # begin mid-exchange -- and the API rejects a conversation whose
+    # begin mid-exchange, and the API rejects a conversation whose
     # first message is an assistant turn, which would fail the whole
     # question rather than just losing a bit of context. An answer whose
     # question fell outside the window goes.
@@ -341,7 +341,7 @@ def history_for_model(conn, session_id):
         turns.pop(0)
 
     # The mirror of that at the other end: a question whose answer was
-    # never saved (the tab closed mid-answer, the model errored -- see
+    # never saved (the tab closed mid-answer, the model errored, as in
     # run_chat_turn's error paths, which have no answer to hand back)
     # leaves a user turn with nothing after it. The new question is
     # about to be appended right behind it, so it goes too.
@@ -413,7 +413,7 @@ def _mark_already_saved(conn, results):
 
     for result in results:
         if result.get("source") == "saved":
-            # Already in the library by definition -- it was found there
+            # Already in the library by definition, since it was found there
             result["added"] = False
         else:
             result["added"] = result.get("google_place_id") in saved_ids

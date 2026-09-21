@@ -39,7 +39,7 @@ body {
    change of voice rather than from headings shouting.
 
    No negative tracking here any more: that was set to tighten a light
-   sans, and Playfair is already tightly fitted -- pulling it in further
+   sans, and Playfair is already tightly fitted, and pulling it in further
    collides the serifs at heading sizes. */
 h1, h2, h3 {
     font-family: var(--font-family-headings);
@@ -49,8 +49,8 @@ h1, h2, h3 {
 }
 
 /* The small uppercase labels are headings for the document outline, not
-   for the eye. Playfair is a display serif -- at 12px, tracked out and
-   set in caps, it turns to mud -- so these keep the body face and let
+   for the eye. Playfair is a display serif, and at 12px, tracked out and
+   set in caps, it turns to mud, so these keep the body face and let
    the size, weight, and tracking carry them. */
 h2.detail-label,
 h3.shelf-title {
@@ -132,7 +132,7 @@ a {
     font-family: inherit;
 
     /* 16px minimum stops iOS Safari zooming the page on focus. Stays
-       the default for that reason -- the desktop-only override below
+       the default for that reason. The desktop-only override below
        is what actually shrinks it, since a mouse/trackpad visit has no
        such zoom to guard against. */
     font-size: 16px;
@@ -147,8 +147,8 @@ a {
                 box-shadow .15s ease;
 }
 
-/* Desktop only -- see the 16px comment above for why phones keep the
-   larger size regardless of how wide their viewport happens to be */
+/* Desktop only. See the 16px comment above for why phones keep the
+   larger size regardless of how wide their viewport happens to be. */
 @media (min-width: 501px) {
     .search-input { font-size: 14px; }
 }
@@ -167,7 +167,7 @@ a {
     white-space: nowrap;
 }
 
-/* Match case, whole word, regex -- parked inside the search field at its
+/* Match case, whole word, and regex, parked inside the search field at its
    right edge, the way an editor's find bar carries them. The input's
    right padding is widened below to leave them room. */
 .search-modes {
@@ -263,13 +263,13 @@ a {
 
 /* Square, icon-only (Annie's call, 2026-09-02: the text labels were
    crowding the search field on a phone, and a matched icon pair reads
-   cleanly at any width without needing a label at all -- aria-label
+   cleanly at any width without needing a label at all. The aria-label
    carries the accessible name, data-tip explains the glyph on hover
    for whoever can actually hover one). 44x44 is the same touch-target
    size min-height already used, just applied to both dimensions so
    the button is a true square rather than a wide pill around one
    glyph. Sharing this exact size with .near-me-btn is what makes the
-   two match width -- no separate min-width rule needed once neither
+   two match width, so no separate min-width rule needed once neither
    one is sized around a label any more. */
 .search-button {
     display: inline-flex;
@@ -298,11 +298,11 @@ a {
     outline-offset: 2px;
 }
 
-/* Right of Go in .search-row -- flex-shrink: 0 keeps it a fixed square
+/* Right of Go in .search-row. The flex-shrink: 0 keeps it a fixed square
    so the input (the row's one flex: 1 child) is what gives up width
    first on a narrow phone. Same 44x44 square as .search-button, for
    the same reason (see its own comment above). A tint of gold at rest
-   -- present, but reading as "available" rather than "on" -- stepping
+   (present, but reading as "available" rather than "on"), stepping
    up to full, saturated gold once a location is actually captured
    (is-active), so the color's own intensity is the state change
    instead of a swap to a different fill. The 50% tint, not the 20%:
@@ -342,7 +342,7 @@ a {
 .near-me-btn.is-active:hover { filter: brightness(1.08); }
 
 /* Between the tap and the browser's permission prompt or a slow GPS
-   fix -- disabled so a second tap can't fire a second request while
+   fix, disabled so a second tap can't fire a second request while
    the first is still pending */
 .near-me-btn.is-locating { opacity: .6; cursor: wait; }
 
@@ -408,7 +408,7 @@ a {
    in the app is built (the base role mixed toward white), so nothing
    outside the fixed palette gets introduced. The chip-kind-* classes
    below still land on the DOM (see CHIP_CLASS in app.js) but no longer
-   carry a fill -- kept for a future pass rather than ripped out. */
+   carry a fill, and are kept for a future pass rather than ripped out. */
 .chip.chip-side-in {
     background: color-mix(in srgb, var(--color-navy) 10%, white);
     border-color: color-mix(in srgb, var(--color-navy) 28%, white);
@@ -606,7 +606,7 @@ a {
 
 /* A tick: this is kept in, drawn in navy to match the tint's text. Kind
    no longer touches the fill (see .chip-side-in above), so this is the
-   only ink the mark needs now -- no more per-kind override for a gold
+   only ink the mark needs now, with no more per-kind override for a gold
    background that doesn't exist any more. */
 .chip-side-in .chip-mark {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231D3557' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
@@ -636,7 +636,7 @@ a {
 }
 
 /* Segmented row sitting on the panel's sunken strip, active tab lifted
-   to white -- the classic modern segmented control, in-palette */
+   to white, the classic modern segmented control, in-palette */
 .filter-tabs {
     display: flex;
     gap: 4px;
@@ -704,7 +704,7 @@ a {
 .match-preview summary:focus-visible { color: var(--color-navy); }
 
 /* Points right when closed and turns down when open, which is the whole
-   affordance -- there is no other chevron on the card */
+   affordance, since there is no other chevron on the card */
 .match-arrow {
     display: inline-block;
     font-size: 10px;
@@ -809,7 +809,7 @@ mark {
     margin: 2px 8px 8px;
 }
 
-/* Active filters wrap rather than scrolling off-screen -- unlike the
+/* Active filters wrap rather than scrolling off-screen, unlike the
    old everything-chips row, this one only ever holds what you chose */
 .chips.active-filters {
     flex-wrap: wrap;
@@ -825,7 +825,7 @@ mark {
 /* A reusable on/off control for a single setting (like "Include
    free"), used instead of a plain checkbox per Annie. Not meant for a
    multi-select list of many items (the tag/list bulk-apply checkboxes
-   elsewhere stay plain checkboxes -- a row of 29 toggle switches would
+   elsewhere stay plain checkboxes, since a row of 29 toggle switches would
    be a heavier, less scannable version of the same choice). */
 
 .toggle-switch {
@@ -837,7 +837,7 @@ mark {
 }
 
 /* The real input stays in the DOM (so it still submits with the form and
-   works with a screen reader) but is visually hidden -- .toggle-track is
+   works with a screen reader) but is visually hidden, and .toggle-track is
    what actually renders, driven entirely by the input's own state via
    the adjacent-sibling selectors below */
 .toggle-switch input {
@@ -893,14 +893,14 @@ mark {
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.04);
 }
 
-/* "Only show active options" gets navy rather than the shared violet --
-   it lives in the filter dropdown, where navy is already the accent for
+/* "Only show active options" gets navy rather than the shared violet.
+   It lives in the filter dropdown, where navy is already the accent for
    everything else active (the open dropdown border, the active tab,
    checkbox accent-color), so this toggle reads as part of that same UI
    instead of standing out in the separate on/off-preference violet used
    everywhere else. Same specificity as the rule above (one class +
    input:checked + one class), so this has to come after it in the
-   stylesheet to win the cascade -- a higher-specificity selector wasn't
+   stylesheet to win the cascade, and a higher-specificity selector wasn't
    needed here. */
 .sort-only-active input:checked + .toggle-track {
     background: var(--color-navy);
@@ -947,7 +947,7 @@ mark {
 /* Icon-only actions, for admin-style card lists (the no-pin screen) where
    a labeled pill button repeated on every card reads louder than the
    action deserves. Both rest at the same quiet gray; color
-   only shows up on hover, and it says what tapping does -- brick for the
+   only shows up on hover, and it says what tapping does, with brick for the
    destructive one, violet for the one that opens an editor. */
 .icon-actions {
     display: flex;
@@ -1030,8 +1030,8 @@ mark {
    the dashed "unconfirmed" variants further down can restore a visible
    one without the badge changing size next to its siblings.
 
-   A badge that carries a role -- a list, a tag, a source, a confirmed
-   fact -- wears that role at full strength with white text, so the badge
+   A badge that carries a role (a list, a tag, a source, a confirmed
+   fact) wears that role at full strength with white text, so the badge
    row reads as colour at a glance. The soft tints these used to wear
    were legible but too quiet to do that job.
 
@@ -1039,7 +1039,7 @@ mark {
    so gold pills carry navy instead, at 5.7:1. That is already how
    .nav-badge.is-warm behaves.
 
-   A badge with no role -- a plain fact, a price, a rating, a "no" -- is
+   A badge with no role (a plain fact, a price, a rating, a "no") is
    deliberately left on the neutral fill below. Colour on this row means
    something, so spending it on every chip would spend it on nothing. */
 .badge {
@@ -1052,12 +1052,12 @@ mark {
     color: var(--color-text-muted);
 }
 
-/* No LIST/TAG/SOURCE prefixes inside the chips anymore -- the facet
+/* No LIST/TAG/SOURCE prefixes inside the chips anymore, since the facet
    toggle above the row names the kind, and the colors (violet list,
    brick tag, gold source) carry it wherever badges appear without a
    toggle */
 .badge.list {
-    /* Violet for lists, brick (red) for tags, gold for sources -- and
+    /* Violet for lists, brick (red) for tags, gold for sources, and
        no navy, since the titles already own it */
     background: var(--color-violet);
     color: #fff;
@@ -1080,8 +1080,8 @@ mark {
      Facet badges
    ======================================================================== */
 
-/* The card badge row shows one facet at a time -- List, Tag, or
-   Source -- switched by the small segmented toggle above it. A
+/* The card badge row shows one facet at a time (List, Tag, or
+   Source), switched by the small segmented toggle above it. A
    place's own listing page defaults to Tag; everywhere else defaults
    to List (see _facet_badges.html). Status badges (visited, no pin,
    on N lists) carry no facet class, so they stay visible in every
@@ -1112,7 +1112,7 @@ mark {
 }
 
 /* The active facet wears its own chips' colors at the same strength the
-   badges do -- violet for lists, brick for tags, gold for sources -- so
+   badges do (violet for lists, brick for tags, gold for sources), so
    the toggle and the row it reveals read as one thing. The neutral rule
    is only the fallback. */
 .facet-btn.is-active {
@@ -1155,7 +1155,7 @@ a.badge {
 /* One hover for every fill, the same brightness() lift .search-button
    uses, rather than a per-role hover hex. It reads on brick, violet, and
    gold alike, and every one of them still clears 4.5:1 against its text
-   at this value -- brick, the tightest, lands exactly on it. */
+   at this value (brick, the tightest, lands exactly on it). */
 a.badge:hover,
 a.badge:focus-visible { filter: brightness(1.08); }
 
@@ -1174,7 +1174,7 @@ a.badge.is-on {
 }
 
 /* A real, obvious field, not one more small button crammed in next to
-   Look it up and Tags -- width: 100% forces it onto its own line in
+   Look it up and Tags. The width: 100% forces it onto its own line in
    the wrapping flex row above. Wraps its own two inputs + button onto
    separate lines on a narrow phone rather than squeezing the label
    input (the required one) down to nothing next to the address input. */
@@ -1217,8 +1217,8 @@ a.badge.is-on {
 .action:active { transform: scale(0.97); }
 
 /* The bulk-remove button (see .bulk-bar) is the first .action that
-   needs a real disabled state -- nothing selected yet, nothing to
-   confirm. Generic on .action rather than scoped, so any future
+   needs a real disabled state (nothing selected yet, nothing to
+   confirm). Generic on .action rather than scoped, so any future
    disabled button gets it for free. */
 .action:disabled {
     opacity: 0.5;
@@ -1233,8 +1233,8 @@ a.badge.is-on {
     margin: 10px 0;
 }
 
-/* brightness() keeps the hover inside the brand palette -- the same
-   trick as .search-button, and it works unchanged on the violet
+/* brightness() keeps the hover inside the brand palette (the same
+   trick as .search-button), and it works unchanged on the violet
    .is-done and brick .is-danger variants that override the fill */
 .action.primary:hover,
 .action.is-danger:hover {
@@ -1362,8 +1362,8 @@ a.badge.is-on {
 
 .quick-save-card { display: flex; flex-direction: column; gap: 6px; }
 
-/* Marks the card the paste form's own redirect just landed you on --
-   toggled by the "Land on the card you just pasted" JS in app.js, off
+/* Marks the card the paste form's own redirect just landed you on.
+   It is toggled by the "Land on the card you just pasted" JS in app.js, off
    the ?added=N query param the redirect carries. Not :target/#save-N:
    iOS Safari/Chrome treat a fragment-only redirect from the very page
    it targets as an in-page anchor jump and skip the real reload, which
@@ -1377,14 +1377,14 @@ a.badge.is-on {
 
 /* The business-info block fetch_preview() found the moment the link was
    pasted (or, on a resave card, what Google already confirmed when the
-   chatbot added it) -- the rating/type/price strip plus a folded-away
+   chatbot added it), the rating/type/price strip plus a folded-away
    "Business details" panel, reusing _place_facts.html/_google_details.html
    wholesale rather than a bespoke layout. Both already carry their own
    spacing (.facts-strip, .google-details), so this wrapper adds none. */
 .quick-save-business { min-width: 0; }
 
 /* Same quiet, chevron-led disclosure row as .quick-save-tag-box, for a
-   fold that isn't about tags -- kept as its own class rather than
+   fold that isn't about tags. It is kept as its own class rather than
    reusing that one so the name still means what it says. */
 .quick-save-fold {
     margin: 2px 0 0;
@@ -1424,8 +1424,8 @@ a.badge.is-on {
     color: var(--color-text-muted);
 }
 
-/* An estimate, not a confirmed address (see quick_saves.location_hint)
-   -- italic marks it as a guess at a glance, same color/size as the
+/* An estimate, not a confirmed address (see quick_saves.location_hint),
+   so italic marks it as a guess at a glance, same color/size as the
    real .card-address it stands in for */
 .quick-save-location {
     font-size: 15px;
@@ -1435,8 +1435,8 @@ a.badge.is-on {
 }
 
 /* One field per row. Two placeholder-only boxes side by side lost their
-   labels the moment you typed in them, and the note -- often a couple of
-   sentences -- showed about six words in the half-width it was left. */
+   labels the moment you typed in them, and the note (often a couple of
+   sentences) showed about six words in the half-width it was left. */
 .quick-save-add-form {
     display: flex;
     flex-wrap: wrap;
@@ -1455,13 +1455,13 @@ a.badge.is-on {
     margin: 0 0 4px;
 }
 
-/* :not([type="checkbox"]) is load-bearing, not defensive -- the tag
+/* :not([type="checkbox"]) is load-bearing, not defensive. The tag
    checkboxes further down this same form (.quick-save-tags) are also
    <input> descendants of it, and without the exclusion this rule's
    width: 100%, padding, and border landed on them too. That distorted
    every tag chip's checkbox into a box the width of the whole pill,
    which shoved the chip's own label off to whatever sliver of room was
-   left -- invisible while chips were narrow and auto-width, glaring
+   left, invisible while chips were narrow and auto-width, glaring
    once .tag-chip went full-width on mobile (see the @media (max-width:
    500px) block above .tag-row/.tag-chip) and each checkbox's box
    became the width of an entire phone screen. */
@@ -1530,8 +1530,8 @@ a.badge.is-on {
    form, so the shelves of suggested chips never squeeze in next to the
    list-name or note inputs. Shared by the Waiting section's Add form
    and the resave section's own small apply-tags form. Holds one or more
-   .tag-shelf sections (tag_place.html's own grouped/colored chip look --
-   see the .tag-chip.is-checkbox:has(input:checked) rules); the global
+   .tag-shelf sections (tag_place.html's own grouped/colored chip look,
+   styled by the .tag-chip.is-checkbox:has(input:checked) rules); the global
    .tag-shelf margin is tightened here since a whole card is a much
    smaller space than the tagging screen's own full page. */
 .quick-save-tags {
@@ -1556,7 +1556,7 @@ a.badge.is-on {
 
 /* The chips' own heading row, holding the suggestion shortcut. The
    global .shelf-head margin is tightened here the same way .tag-shelf
-   is above -- a card is a much smaller space than the tagging screen. */
+   is above. A card is a much smaller space than the tagging screen. */
 .quick-save-tags .shelf-head {
     margin-bottom: 2px;
 }
@@ -1569,7 +1569,7 @@ a.badge.is-on {
     margin: 4px 0 2px;
 }
 
-/* A quiet row, not a button -- the card's one real button is Add, and a
+/* A quiet row, not a button. The card's one real button is Add, and a
    second filled shape beside it is what made the old layout ambiguous.
    The triangle is the app's own chevron rather than the browser marker,
    so it matches the disclosure arrows elsewhere. */
@@ -1607,7 +1607,7 @@ a.badge.is-on {
     margin-top: 6px;
 }
 
-/* Already added to the app -- lighter tint than the plain .card so it
+/* Already added to the app, with a lighter tint than the plain .card so it
    reads as "almost done" next to the fuller Waiting cards above */
 .quick-save-resave {
     background: var(--color-surface-sunken);
@@ -1812,7 +1812,7 @@ pre.log {
     /* One chip per row, full width, instead of several squeezed onto
        one flex-wrap line. On a phone-width screen several chips
        sharing a line left some of them with a label-labeled checkbox
-       reading as cut off mid-word ("ar" for "art") -- white-space:
+       reading as cut off mid-word ("ar" for "art"). The white-space:
        nowrap (below) means the label itself never wraps, so a chip
        squeezed for room on a shared line has nowhere for the rest of
        its own text to go. A full-width chip is never sharing a line
@@ -1876,12 +1876,12 @@ pre.log {
 
    The .c-green / .c-amber / .c-rose class names come straight from each
    group's "color" value in taxonomy.json, so they are slot labels, not
-   literal hues -- .c-green fills with violet under the current palette.
+   literal hues, and .c-green fills with violet under the current palette.
    Renaming them would mean rewriting the taxonomy data, so the names
    stay and this comment carries the mapping.
 
    :has(input:checked) paired onto every rule here is Quick Add's
-   suggested-tag chips -- a checkbox riding along in a plain form rather
+   suggested-tag chips, where a checkbox rides along in a plain form rather
    than tag_place.html's live-toggle button, so there's no .is-on class
    to add by hand. Checking the box IS "on" here, so it gets the exact
    same fill with zero color logic duplicated. */
@@ -1899,7 +1899,7 @@ pre.log {
 }
 
 /* Navy rather than white on the gold shelf, the same as every other
-   gold fill in the app -- white on gold is 2.2:1 */
+   gold fill in the app, since white on gold is 2.2:1 */
 .c-amber .tag-chip.is-on,
 .c-amber .tag-chip.is-checkbox:has(input:checked) {
     background: var(--color-gold);
@@ -1995,7 +1995,7 @@ pre.log {
     margin: 26px 0 10px;
 }
 
-/* The small "back" link that sits directly under the H1 -- the tagging
+/* The small "back" link that sits directly under the H1. The tagging
    screen (in place of its old bottom nav buttons) and the listing page
    both use it. Muted until hover or keyboard focus, when it turns brand
    navy and the arrow nudges left to reinforce the "back" direction. */
@@ -2240,7 +2240,7 @@ kbd {
 }
 
 /* The actual "Remove this listing" state (as opposed to its "Put this
-   place back" undo, which stays the quiet style above) -- a full brick
+   place back" undo, which stays the quiet style above). A full brick
    fill reads as more deliberately destructive, and a darker shade
    sweeping in from the left on hover gives it its own hover language
    rather than the brightness() bump .action.is-danger uses in the
@@ -2252,7 +2252,7 @@ kbd {
 
 /* Shared mechanics for a full-color button whose hover state is a
    second color sweeping in from the left rather than a brightness()
-   bump -- .remove-button and .open-maps-button both use this, differing
+   bump. The .remove-button and .open-maps-button both use this, differing
    only in which two colors they carry.
 
    The overlay needs z-index: -1. A positioned pseudo-element left at
@@ -2298,7 +2298,7 @@ kbd {
     border-color: var(--color-brick);
 }
 
-/* 20% darker brick -- the hex is a same-math fallback (each channel
+/* 20% darker brick. The hex is a same-math fallback (each channel
    times 0.8) for a browser without color-mix() support; the color-mix()
    line wins wherever it is understood */
 .remove-button::before {
@@ -2307,7 +2307,7 @@ kbd {
 }
 
 /* The tagging screen's "Open in Maps" specifically (not the primary-navy
-   one on a search card or the map page's own copy) -- full gold at
+   one on a search card or the map page's own copy). Full gold at
    rest, sweeping to navy on hover. Centered as a content-width
    button rather than stretched full-width, since it sits alone above
    the Listing/Taxonomy tabs. */
@@ -2473,7 +2473,7 @@ kbd {
     height: 380px;
     margin: 16px 0 0;
     border: 1px solid var(--color-border);
-    /* Square bottom corners -- the count plaque sits flush underneath
+    /* Square bottom corners, since the count plaque sits flush underneath
        with no gap (see .map-counts-plaque.is-under-map), so together
        they read as one shape rather than two stacked rounded boxes */
     border-radius: var(--radius) var(--radius) 0 0;
@@ -2485,17 +2485,17 @@ kbd {
     .list-map { height: 460px; }
 }
 
-/* Cold-landing near-me spinner -- see the pending-near-me comment on
+/* Cold-landing near-me spinner. See the pending-near-me comment on
    <main>, and the wrap comment on #list-map's own wrapper, in
    map.html. Everything else in <main> collapses to nothing
    (display:none); .near-me-map-wrap is the one exception, since
-   #list-map inside it needs to stay a real (just invisible) box --
-   see the visibility rule further down for why display:none would
+   #list-map inside it needs to stay a real (just invisible) box.
+   See the visibility rule further down for why display:none would
    break Leaflet instead.
 
    The wrapper also takes over #list-map's own top margin (zeroed out
    below) so the spinner, absolutely positioned to fill the wrapper,
-   lines up with #list-map's real box exactly -- no hardcoded height
+   lines up with #list-map's real box exactly, with no hardcoded height
    here to drift from .list-map's own, which [data-mapview] .list-map
    further down already overrides for this exact screen. */
 .near-me-map-wrap {
@@ -2534,7 +2534,7 @@ kbd {
     font-size: 14px;
 }
 
-/* Same gold ring as .chat-spinner (chat.css) -- waiting is the app's
+/* Same gold ring as .chat-spinner (chat.css). Waiting is the app's
    own voice everywhere else it shows up, so this borrows that exact
    visual language rather than inventing a second spinner style. Its
    own keyframe and class rather than reaching into chat.css directly:
@@ -2575,7 +2575,7 @@ kbd {
 }
 
 /* Shown briefly, centered over either map, when you scroll it without
-   holding Ctrl/Cmd -- see setupWheelZoom() in app.js. A plain scroll
+   holding Ctrl/Cmd. See setupWheelZoom() in app.js. A plain scroll
    still scrolls the page as normal; this just explains the modifier
    that actually zooms, since a click no longer hands the wheel to the
    map the way it used to. Leaflet's own container is already
@@ -2607,17 +2607,17 @@ kbd {
 
 /* The tile provider's required credit (see addBaseTiles() in app.js),
    restyled to read as a quiet caption instead of Leaflet's default loud
-   gray pill -- smaller, muted, a faint wash instead of an opaque white
-   bar. The wording itself is untouched; only how it looks changes.
+   gray pill, and is smaller, muted, with a faint wash instead of an opaque
+   white bar. The wording itself is untouched; only how it looks changes.
    Leaflet's own "Leaflet | (flag)" mark that used to sit in front of it
    is turned off at the source (map.attributionControl.setPrefix(false)
    in app.js), not hidden here.
 
    leaflet.min.css loads AFTER this stylesheet in base.html, and its
    .leaflet-container .leaflet-control-attribution background rule is
-   two classes deep -- a tie against a once-repeated class here still
+   two classes deep, so a tie against a once-repeated class here still
    loses on load order. Repeating the class a second time (three deep)
-   clears that, so this wins no matter the load order -- no !important
+   clears that, so this wins no matter the load order, and no !important
    needed. */
 .leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution {
     padding: 1px 6px;
@@ -2655,10 +2655,10 @@ kbd {
     padding: 6px 12px;
     font-size: 13px;
     box-shadow: var(--shadow-sm);
-    /* Longer and explicit rather than inheriting .action's 0.15s --
-       this button's colour is a real state change (armed, decided),
+    /* Longer and explicit rather than inheriting .action's 0.15s.
+       This button's colour is a real state change (armed, decided),
        not a hover flicker, so it reads better eased in over a beat
-       rather than snapping */
+       rather than snapping. */
     transition: background-color 0.35s ease, border-color 0.35s ease,
                 color 0.35s ease;
 }
@@ -2666,7 +2666,7 @@ kbd {
 .map-draw-toggle svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
 /* Whatever's in the map's top-right corner (Update today; Select area
-   too if it comes back -- this was never about a specific control,
+   too if it comes back, since this was never about a specific control,
    just "whatever's in this corner") as one row hard against the
    corner. Leaflet stacks a corner's controls vertically by default;
    row-reverse plus DOM order is what lines them up this way, with
@@ -2675,7 +2675,7 @@ kbd {
    (Annie's call, 2026-09-01). Scoped to the collection map so the
    listing page's little pin map keeps Leaflet's defaults. wrap is a
    defensive fallback for a narrow phone where the controls plus their
-   labels don't fit one line -- the row-reverse main-start (right)
+   labels don't fit one line. The row-reverse main-start (right)
    still anchors correctly, it just grows a second line downward
    instead of overflowing sideways. */
 [data-mapview] .leaflet-top.leaflet-right {
@@ -2685,7 +2685,7 @@ kbd {
     align-items: flex-start;
 }
 
-/* Update -- "search this area". Only on stage while there is
+/* Update ("search this area"). Only on stage while there is
    something new for it to fetch: hidden at the fitted everything-
    in-view frame, shown once the view walks away from it (see the
    "Update visibility" section of app.js). The explicit [hidden] rule
@@ -2703,8 +2703,8 @@ kbd {
 
 .map-search-area-btn svg { width: 15px; height: 15px; flex: 0 0 auto; }
 
-/* Navy while the tool is armed but nothing's been decided yet -- still
-   just drawing, or reviewing a closed shape's popup. Clicking it here
+/* Navy while the tool is armed but nothing's been decided yet (still
+   just drawing, or reviewing a closed shape's popup). Clicking it here
    only turns the tool back off. */
 .map-draw-toggle.is-active {
     background: var(--color-navy);
@@ -2713,7 +2713,7 @@ kbd {
 }
 
 /* Brick instead, once Exclude selected or Include selected has
-   actually landed -- a reminder that this click changed something,
+   actually landed, a reminder that this click changed something,
    staying brick through however many more shapes you draw or dismiss
    without deciding, until you click the button itself */
 .map-draw-toggle.is-decided {
@@ -2737,7 +2737,7 @@ kbd {
     border-radius: var(--radius-sm);
 }
 
-/* No min-width -- shrinks to fit the button row (or just the count
+/* No min-width, so it shrinks to fit the button row (or just the count
    line, in the empty state) rather than leaving a gap next to
    left-aligned content */
 
@@ -2756,8 +2756,8 @@ kbd {
 }
 
 /* Whichever of Exclude/Include applies, left-aligned under the count
-   so the first button lines up with the text above it -- no Cancel
-   button here, the popup's own close (X) covers that */
+   so the first button lines up with the text above it, with no Cancel
+   button here since the popup's own close (X) covers that */
 .polygon-popup-actions {
     display: flex;
     /* Use nowrap, not wrap: with no min-width on the popup (see
@@ -2778,7 +2778,7 @@ kbd {
     font-size: 13px;
 }
 
-/* Outline instead of solid brick for Exclude here -- Include selected
+/* Outline instead of solid brick for Exclude here, while Include selected
    stays the usual filled .primary, so it's still the one button that
    reads as "the safe default" of the pair */
 .action.is-danger-outline {
@@ -2813,8 +2813,8 @@ kbd {
 /* Only rendered when something is actually flagged, so it disappears as
    you work through the queue rather than becoming permanent furniture */
 
-/* Banners are soft tinted sheets in the color that owns the message --
-   brick here for review -- rather than the old white box with a
+/* Banners are soft tinted sheets in the color that owns the message
+   (brick here for review) rather than the old white box with a
    colored bar down its left edge, which is what read as 2012 */
 .review-banner {
     display: flex;
@@ -2887,7 +2887,7 @@ kbd {
     font-variant-numeric: tabular-nums;
 }
 
-/* Sits as the first child of .place-head, ahead of the h3 -- lines up
+/* Sits as the first child of .place-head, ahead of the h3, so it lines up
    with the title's own first line rather than the card's full height */
 .bulk-checkbox {
     display: flex;
@@ -2897,7 +2897,7 @@ kbd {
 
 /* Near me and Update's shared summary line, sitting right under the
    gallery it describes. Used to be a count-and-page bar with
-   Closer/Farther nav (see the map.html comment on why that's gone --
+   Closer/Farther nav (see the map.html comment on why that's gone, since
    zooming the map is the page-size control now), so this is just a
    plain caption, no row/flex layout left to give it. */
 .near-me-summary {
@@ -2910,7 +2910,7 @@ kbd {
 
 /* The general card-gallery pager (see mapview.paginate_places() and
    the .listing-pager comment in map.html), sitting right under the
-   gallery it pages -- the same count-and-page-nav shape .near-me-pager
+   gallery it pages, the same count-and-page-nav shape .near-me-pager
    used to have before Closer/Farther paging was dropped in favor of
    zooming (see git history, cbd3d23), brought back here generalized
    past near me and Update to every card list */
@@ -2961,7 +2961,7 @@ kbd {
 .map-counts span { color: var(--color-text); font-weight: var(--font-weight-bold); }
 
 /* The listing-count plaque. Full-width (fills the same container as
-   the map above it) and short on purpose -- a slim navy stat bar, not
+   the map above it) and short on purpose, a slim navy stat bar, not
    a headline. .is-under-map squares the top corners so it sits flush
    against the map with no gap (see .list-map above); without a map
    (no markers) it falls back to rounded on all four corners. */
@@ -2989,29 +2989,29 @@ kbd {
     font-size: 54px;
     line-height: 1;
     color: var(--color-gold);
-    /* Playfair Display's default digits are old-style figures -- "9"
+    /* Playfair Display's default digits are old-style figures, so "9"
        carries a descender below the baseline, same as body-text
        numerals. That skews the glyph's bounding box low, so its
        geometric center never matches where the digits visually look
        centered no matter how the box itself is positioned (confirmed
        against a Figma mockup with the two boxes' center handles
-       connected -- they don't align, because the box is lying about
+       connected, and they don't align, because the box is lying about
        where the ink actually sits). lining-nums swaps in the flat,
        uniform-height digits built for stat displays, tables, and
-       anywhere numerals sit outside running prose -- eliminates the
+       anywhere numerals sit outside running prose, which eliminates the
        skew at the source instead of eyeballing a transform to fake a
        centered box around lopsided ink. */
     font-variant-numeric: lining-nums tabular-nums;
     /* The size is Annie's eye, not a formula. It has grown as the
        plaque has (26.5px, then 49px, now 54px), so treat the number as
-       a decision rather than something derived -- ask before deriving a
+       a decision rather than something derived. Ask before deriving a
        new one from it.
 
        The nudge is measured, though. Box math is no help here, since
        Playfair does not split the leftover space in the line box
        evenly, so -3px came off the rendered pixels: the first and last
        rows of non-background in each block. Lining figures are uniform
-       height, so one value holds for any count -- but it is an absolute
+       height, so one value holds for any count, but it is an absolute
        nudge, not a ratio, so it does not rescale with the font size
        above. If the digits ever look off-centre in the plaque, this is
        the line to re-measure. */
@@ -3122,7 +3122,7 @@ kbd {
     color: var(--color-brick);
 }
 
-/* The add worked -- this is a heads-up, not a failure -- so it wears
+/* The add worked (this is a heads-up, not a failure), so it wears
    gold rather than the brick .error-note above it */
 .add-notice {
     border-left: 3px solid var(--color-gold);
@@ -3136,7 +3136,7 @@ kbd {
    ======================================================================== */
 
 /* Lives on <body> and positioned by JS, so no ancestor overflow can clip
-   it and it always keeps clear of its container's edges. */
+   it and it always keeps clear of its container's edges */
 
 .tip {
     position: fixed;
@@ -3242,15 +3242,15 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    copied as given, not reinterpreted.
 
    vertical-align only works because the icon is nested inside
-   .filter-name rather than sitting as a direct child of <summary> --
-   <summary> is display:inline-flex, which blockifies its own direct
+   .filter-name rather than sitting as a direct child of <summary>.
+   The <summary> is display:inline-flex, which blockifies its own direct
    children (flex items aren't inline-level boxes, so vertical-align on
    one does nothing); one level deeper, inside .filter-name's own
    ordinary inline content, the icon is a normal inline-level box again
    and vertical-align works exactly as the reference expects.
 
    Hover/focus turns it gold, the same accent every other active control
-   in this dropdown uses -- the one addition on top of the reference,
+   in this dropdown uses. It is the one addition on top of the reference,
    not a deviation from it. Still a <button>, not a span, so it stays
    keyboard-focusable and never reads as a decorative glyph. This is the
    pattern to reach for anywhere else in the app a tooltip needs its own
@@ -3286,7 +3286,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     border-color: var(--color-gold);
 }
 
-/* Include and Exclude's own info icons specifically -- scoped to
+/* Include and Exclude's own info icons specifically. They are scoped to
    .filter-name rather than a bare .info-icon, since the class is
    meant to be reused elsewhere (see the comment above) and this is
    about those two summaries, not every future use of the pattern.
@@ -3354,7 +3354,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 /* The base .search-input reserves 34px of right padding for the app's
-   overlay clear button, but this input has none -- its clear is the
+   overlay clear button, but this input has none, since its clear is the
    browser's own search-cancel ✕, which renders at the content edge.
    Matching the left padding pulls that ✕ in line with the input's
    right side instead of leaving it stranded mid-field. */
@@ -3373,7 +3373,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 /* On the All tab, Lists/Tags/Other all sit in the scroll area at once.
    Rather than styling the boundary on the heading, the rule lands on
-   whichever pane comes after another VISIBLE one -- so a single picked
+   whichever pane comes after another VISIBLE one, so a single picked
    tab (only one pane ever unhidden) never grows a stray rule above it,
    the panes compose correctly no matter how many end up shown, and a
    pane a search has emptied out (see the .is-hidden rule below) drops
@@ -3387,7 +3387,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 /* One per pane, naming the section (Lists / Tags / Preferences).
-   Only shown on the All tab -- see the filter-tabs wiring in app.js --
+   Only shown on the All tab (see the filter-tabs wiring in app.js),
    since a single picked tab already says which section this is. */
 .dropdown-section-title {
     margin: 0 0 6px;
@@ -3472,8 +3472,8 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 /* Search hides a row directly, a tag subgroup heading once nothing
    under it still matches, and a whole pane (section title, dotted
-   divider, and all) once every row inside it is gone -- see
-   hideEmptyHeadings() in app.js */
+   divider, and all) once every row inside it is gone (see
+   hideEmptyHeadings() in app.js) */
 .dropdown-row.is-hidden,
 .dropdown-group.is-hidden,
 [data-filter-pane].is-hidden { display: none; }
@@ -3503,7 +3503,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 /* Progressively replaces a long <select> with a button that opens the
    same dropdown-panel/dropdown-search/dropdown-row look above, so a list
    of dozens reads and behaves like the Include filter rather than a
-   native scrollbox. See app.js -- the real <select> stays in the DOM,
+   native scrollbox. See app.js. The real <select> stays in the DOM,
    hidden, so the surrounding form needs no changes. */
 
 .combo-select {
@@ -3524,7 +3524,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 /* A plain button loses the native select's own dropdown arrow, so one is
-   drawn back on -- a chevron made of two rotated border edges rather
+   drawn back on as a chevron made of two rotated border edges rather
    than an icon font, matching how this app already avoids icon fonts
    for anything this small */
 .combo-trigger::after {
@@ -3541,9 +3541,9 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 /* The rows are <button>s (the filter panel's rows are <label>s), so
-   the browser's own button chrome -- dark border, gray fill, its own
-   font -- has to be stripped for them to read as the same quiet rows
-   as everywhere else. */
+   the browser's own button chrome (dark border, gray fill, its own
+   font) has to be stripped for them to read as the same quiet rows
+   as everywhere else */
 .combo-row {
     width: 100%;
     border: none;
@@ -3627,7 +3627,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .filter-group .chip { min-height: 40px; padding: 8px 16px; }
 
 /* The map deserves room around it, and more height now that it is the
-   main event on this screen. Bottom margin stays 0 -- [data-mapview]
+   main event on this screen. Bottom margin stays 0 because [data-mapview]
    .list-map is more specific than the base .list-map rule, so it's the
    one that actually decides whether the count plaque sits flush. */
 [data-mapview] .list-map {
@@ -3656,7 +3656,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
      Card gallery
    ======================================================================== */
 
-/* Renders open on every load, right under the map -- no click-to-reveal
+/* Renders open on every load, right under the map, with no click-to-reveal
    gate any more (Annie's call, 2026-09-02; see the matching comment in
    map.html). A pin still opens its own card as a modal, so this is just
    the browse-everything view. */
@@ -3677,9 +3677,9 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 .card-gallery .place-card { margin-bottom: 0; }
 
-/* On the map screen's cards (gallery and pin modal both -- the modal
+/* On the map screen's cards (gallery and pin modal both, since the modal
    clones a gallery card), the facts strip reads as two rows: rating
-   (and the note flag, right-aligned -- see .facts-strip-top below)
+   (and the note flag, right-aligned, per .facts-strip-top below)
    alone on the first, type and price together on the second */
 [data-mapview] .facts-strip { overflow: hidden; }
 
@@ -3694,7 +3694,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 /* Rating and the note flag's own row (see the matching comment in
    _place_facts.html for why this is a real wrapper rather than just
    two adjacent flex items). Full width only where the strip is meant
-   to read as two rows in the first place -- a width: 100% flex item
+   to read as two rows in the first place. A width: 100% flex item
    can never share a line with anything else in a wrapping flex row,
    which is what pushes type/price/etc. down to start fresh on the
    next line, the same job the old margin-right: 100% trick on
@@ -3710,7 +3710,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 /* Pins the note flag to the right edge of its row here, whether or not
-   a rating chip is sitting beside it -- an auto margin just consumes
+   a rating chip is sitting beside it, since an auto margin just consumes
    whatever space is left */
 .facts-strip-top .note-badge {
     margin-left: auto;
@@ -3721,7 +3721,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    plain last item in the ordinary .facts-strip chip row instead, and
    needs the same right-pin there. Flex auto-margins resolve per line,
    so this still lands at the right edge of whichever line the note
-   ends up on -- sharing the type/price/distance chips' row when there
+   ends up on, sharing the type/price/distance chips' row when there
    is room, or alone on the next line, flush right, when there isn't. */
 .facts-strip > .note-badge {
     margin-left: auto;
@@ -3731,7 +3731,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    which tops out around 300px inside the 720px page (and the phone
    column is no wider), so they trade a size down for the fit: tighter
    card padding, tighter pill padding, smaller type, no wrapping. The
-   modal keeps the standard pill size -- it only ever shows two. */
+   modal keeps the standard pill size, since it only ever shows two. */
 .card-gallery .place-card {
     padding: 16px 14px;
     /* Grid already stretches the two cards in a row to one height;
@@ -3799,7 +3799,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     border-radius: var(--radius-lg);
 }
 
-/* The cloned card sheds its card chrome -- the modal shell is the
+/* The cloned card sheds its card chrome. The modal shell is the
    card now. The quiet parts of the card are one big "open the
    listing" target (see the navigation delegate in app.js). */
 .place-modal .card {
@@ -3903,8 +3903,8 @@ body.has-modal { overflow: hidden; }
 
 /* Every Google-detail block (About, Rating, Restroom, Website...) lives
    inside this wrapper, which is what gives the whole section breathing
-   room above and below -- clear of the badges row before it and the
-   Open in Maps button after it -- rather than every field only spacing
+   room above and below (clear of the badges row before it and the
+   Open in Maps button after it) rather than every field only spacing
    itself off from its neighbor */
 /* Option B: the story sits under a hairline that closes the card's
    header zone (address + facts strip + badges) */
@@ -3914,7 +3914,7 @@ body.has-modal { overflow: hidden; }
     padding-top: 14px;
 }
 
-/* Empty when a place has no Google details at all -- collapse entirely
+/* Empty when a place has no Google details at all, and collapses entirely
    so an unenriched card doesn't end on a stray hairline */
 .google-details:empty { display: none; }
 
@@ -3931,8 +3931,8 @@ body.has-modal { overflow: hidden; }
 
 .facts-strip:empty { display: none; }
 
-/* The consolidated long tail -- hours, amenities, parking, payment,
-   company info -- as one inset tinted panel at the card's foot, two
+/* The consolidated long tail (hours, amenities, parking, payment,
+   company info) as one inset tinted panel at the card's foot, two
    columns where there is room */
 .detail-foot {
     display: grid;
@@ -3954,7 +3954,7 @@ body.has-modal { overflow: hidden; }
    ================================================ */
 
 /* The standalone place page (body.page-place) drops the card box
-   entirely -- content flows on the same white sheet the page title
+   entirely. Content flows on the same white sheet the page title
    starts, separated by hairlines, with the action row up top. Search
    results and the tag page keep their cards; a scrolling list needs
    the separation this page doesn't. */
@@ -4028,13 +4028,13 @@ h2.detail-label {
 .google-details h2.detail-label:first-child { margin-top: 0; }
 
 /* The note callout, just below the map on a listing page (see
-   _place_card.html) -- the reason the note-badge link on a card (see
+   _place_card.html), the reason the note-badge link on a card (see
    _place_facts.html) leads here at all. Gold-tinted, tying back to
    that badge's own color, so arriving via the icon reads as "this is
    what you came here for" instead of blending into the rest of the
    page. Sits inside .card now rather than above it, so it needs its
    own label/text color rather than the muted ones h2.detail-label and
-   .card .note use elsewhere -- gold-shade-40 is the one gold dark
+   .card .note use elsewhere, since gold-shade-40 is the one gold dark
    enough to read as small text on its own tint (see CLAUDE.md). No
    border-radius any more: a rounded floating box read right when this
    sat above .card on its own, but boxed corners fight a straight
@@ -4044,12 +4044,12 @@ h2.detail-label {
     background: var(--color-gold-tint-50);
     padding: 14px 16px;
     margin: 14px 0;
-    /* The two dotted rules the section asked for -- one closing off
+    /* The two dotted rules the section asked for, one closing off
        the map/badges above, one closing this off from the story
        below, following the same margin-top/padding-top/border-top
        shape every other in-card divider in this file uses (see
        .google-details just above, which is the very next thing after
-       this and already draws its own top rule -- the two lines ending
+       this and already draws its own top rule, so the two lines ending
        up ~30px apart, not touching, reads as two separate section
        breaks rather than a doubled-up one). #note's own scroll-margin
        is set below, for the jump-to-note link on a card. */
@@ -4069,7 +4069,7 @@ h2.detail-label {
 
 /* Landing here via a card's note-badge (see _place_facts.html) jumps
    straight to #note with no smooth-scroll compensation for a sticky
-   header, since the listing page has none -- this is just a little
+   header, since the listing page has none. This is just a little
    breathing room so the callout doesn't land flush against the very
    top edge of the viewport */
 #note {
@@ -4120,7 +4120,7 @@ h2.detail-label {
 .google-details .detail-label-row:first-child { margin-top: 0; }
 
 /* Breathing room between the white page-heading sheet and whatever the
-   page opens with -- without it, a card's top edge sat flush against
+   page opens with, since without it a card's top edge sat flush against
    the heading band */
 main.wrap { padding-top: 18px; }
 
@@ -4129,7 +4129,7 @@ main.wrap { padding-top: 18px; }
    ================================================ */
 
 /* Notes and descriptions collapse to their first few lines with a
-   Show more chevron instead of ever being hard-truncated -- the full
+   Show more chevron instead of ever being hard-truncated. The full
    text is always in the page, and app.js only reveals the toggle
    when the text genuinely overflows the clamp. */
 
@@ -4147,8 +4147,8 @@ main.wrap { padding-top: 18px; }
     overflow: hidden;
 }
 
-/* Line breaks in a saved note are real content -- paragraph breaks in a
-   pasted review, in particular -- so this is the one .note variant that
+/* Line breaks in a saved note are real content (paragraph breaks in a
+   pasted review, in particular), so this is the one .note variant that
    respects them rather than collapsing everything onto one flowing
    line. The truncated snippet elsewhere (map.html, list_detail.html)
    stays as normal flowing text; a short preview reads better compact. */
@@ -4193,7 +4193,7 @@ main.wrap { padding-top: 18px; }
 }
 
 /* An AI-researched guess must never carry the same visual weight as a
-   Google-confirmed fact -- dashed border and muted color are the same
+   Google-confirmed fact, and the dashed border and muted color are the same
    "this is a guess, not a decision" language the suggestion chips
    already use elsewhere in the app */
 .google-description.is-ai-guess {
@@ -4215,8 +4215,8 @@ main.wrap { padding-top: 18px; }
     vertical-align: middle;
 }
 
-/* A short Google fact rendered as a chip -- price, phone, website, an
-   hour, a confirmed amenity -- rather than a line of body text, so this
+/* A short Google fact rendered as a chip (price, phone, website, an
+   hour, a confirmed amenity) rather than a line of body text, so this
    whole section reads as one consistent family of small pills */
 .badge.fact {
     font-size: 13px;
@@ -4224,8 +4224,8 @@ main.wrap { padding-top: 18px; }
     margin: 0 4px 4px 0;
 }
 
-/* Brand violet for the $ signs themselves -- the chip
-   stays on the neutral .badge background, only the digits/symbols pick
+/* Brand violet for the $ signs themselves, while the chip
+   stays on the neutral .badge background and only the digits/symbols pick
    up the brand color */
 .badge.price-fact {
     color: var(--color-violet);
@@ -4246,14 +4246,14 @@ main.wrap { padding-top: 18px; }
     color: #fff;
 }
 
-/* Website and phone are plain text/links, not chips -- a URL and a phone
+/* Website and phone are plain text/links, not chips, since a URL and a phone
    number are already scannable on their own and don't need a pill */
 .google-fact {
     font-size: 16px;
     margin: 0 0 4px;
 }
 
-/* Plain rows, no bullet dots -- the two columns below are all the
+/* Plain rows, no bullet dots, since the two columns below are all the
    structure the list needs, and browser bullets read dated.
 
    The whole list is one grid, so the day column sizes itself to the
@@ -4302,8 +4302,8 @@ main.wrap { padding-top: 18px; }
     font-weight: var(--font-weight-bold);
 }
 
-/* The note-worthy flag next to the rating (see _place_facts.html) --
-   the bare glyph, no circle or fill (Annie's call, 2026-09-02: the
+/* The note-worthy flag next to the rating (see _place_facts.html), the
+   bare glyph, no circle or fill (Annie's call, 2026-09-02: the
    circle read as one more chip competing with the real fact badges
    around it). Gold rather than the muted-gray the rest of this row's
    icons use, so it still draws the eye through color alone; sized up
@@ -4324,7 +4324,7 @@ main.wrap { padding-top: 18px; }
 /* The star row: two identical five-star strings stacked on top of each
    other. The back copy is light gray (the unfilled track); the front
    copy is brand gold, clipped to --fill (the rating as a % of 5) so
-   only that much of it shows -- the classic proportional-star technique,
+   only that much of it shows, the classic proportional-star technique,
    good for a fractional rating like 4.8 without needing five separate
    icon states. */
 .star-rating {
@@ -4449,8 +4449,8 @@ main.wrap { padding-top: 18px; }
 .exclude-form { margin-top: 12px; }
 
 /* .rename-box-link is the same pencil-link look as .rename-box summary,
-   for an action that is a real navigation link rather than a disclosure
-   -- "Edit tags" jumps down the page instead of opening a form, so it
+   for an action that is a real navigation link rather than a disclosure.
+   The "Edit tags" link jumps down the page instead of opening a form, so it
    can't be a <summary>, but it should still read as the same kind of
    action as "Edit lists" right next to it. */
 .rename-box summary,
@@ -4477,7 +4477,7 @@ main.wrap { padding-top: 18px; }
     flex-wrap: wrap;
 
     /* Without this, flex's default stretch makes the submit button match
-       the height of a taller sibling next to it -- the label+select
+       the height of a taller sibling next to it, the label+select
        stack in the name picker being the case that actually showed it */
     align-items: flex-end;
 }
@@ -4573,7 +4573,7 @@ main.wrap { padding-top: 18px; }
     cursor: pointer;
 }
 
-/* The one remaining list a place sits on -- no x, and reads as inert
+/* The one remaining list a place sits on, with no x, and reads as inert
    rather than clickable, since there is nothing here to submit */
 .editor-chips .chip.is-locked {
     cursor: default;
@@ -4590,7 +4590,7 @@ main.wrap { padding-top: 18px; }
 .restroom-search { margin-top: 10px; }
 .restroom-search .note { margin-top: 8px; }
 
-/* Search Google and Save share one row -- far left and far right,
+/* Search Google and Save share one row, far left and far right,
    matching formatting since both are .action.primary now. Save lives
    here rather than inside the select's own <form> (see the form=
    attribute on the button), so the select keeps its own line above. */
@@ -4715,7 +4715,7 @@ main.wrap { padding-top: 18px; }
 /* The last pill's own right padding sets its LABEL 12px inside the
    page's content edge, while its invisible box sits flush on it. The eye
    reads the label, so against a screen with strong vertical edges below
-   the header -- Chat's two menus and its cards -- the nav looks like it
+   the header (Chat's two menus and its cards), the nav looks like it
    overhangs. Pulling the last item out by exactly that padding puts the
    label on the edge instead, and the pill keeps its full tap target and
    its rounded hover fill, which now reaches into .wrap's gutter rather
@@ -4725,8 +4725,8 @@ main.wrap { padding-top: 18px; }
 }
 
 /* Quiet pills on the light ground. Muted at rest, dark on hover, and
-   the active section reads by its navy text and badge alone -- no fill
-   behind it -- instead of the old pink underline riding the dark band. */
+   the active section reads by its navy text and badge alone (no fill
+   behind it) instead of the old pink underline riding the dark band. */
 .topnav > a,
 .topnav summary {
     position: relative;
@@ -4791,7 +4791,7 @@ main.wrap { padding-top: 18px; }
    (see base.html), and .wrap already owns the page's horizontal margin
    (16px each side) that every other section on the page also uses. A
    shorthand `padding: ... 20px` here would set all four sides at once
-   and silently override .wrap's left/right values -- which is exactly
+   and silently override .wrap's left/right values, which is exactly
    what put the H1 4px out of alignment with the search box, chips, and
    every card below it. Touching only top/bottom leaves .wrap's
    horizontal padding as the single source of truth, so this section can
@@ -4813,7 +4813,7 @@ main.wrap { padding-top: 18px; }
        holding the search form. The striping is what made the whole app
        read as dated. This paints the H1's row white edge-to-edge (the
        box-shadow projects the background past the 720px wrap to the
-       viewport edges; the clip-path crops the vertical spillover -- the
+       viewport edges; the clip-path crops the vertical spillover, the
        same full-bleed trick the other Annielytics apps use for their
        header bands), so the heading and whatever content strip follows
        it read as one continuous sheet under the dark header. */
@@ -4853,7 +4853,7 @@ body { padding-bottom: 48px; }
         /* margin-left: auto is what pushes the row against the wordmark
            at desktop width, inside a shared flex row with .brand. Once
            .header-inner wraps, .topnav is the only thing on its own
-           row, so that margin no longer does anything -- justify-content
+           row, so that margin no longer does anything. The justify-content
            is what places Manage (and Chat, on the pages that show both)
            against the right edge instead of the left. */
         margin-left: 0;
@@ -4863,20 +4863,20 @@ body { padding-bottom: 48px; }
     }
 
     .topnav a { padding: 8px 13px; font-size: 14px; }
-    /* Same longhand rule as the base .page-heading rule above -- only
+    /* Same longhand rule as the base .page-heading rule above, and only
        the vertical spacing changes at this width, horizontal alignment
        still comes from .wrap */
     .page-heading { padding-top: 20px; padding-bottom: 2px; }
 }
 
-/* Phones specifically -- narrower than the 700px breakpoint above, which
+/* Phones specifically, meaning narrower than the 700px breakpoint above, which
    still treats the wordmark as a small, height-capped mark next to a
    wrapped nav row. Below 500px the header has the row to itself anyway,
    so the wordmark goes the other direction: full width, height along
    for the ride, rather than staying small and centered in leftover
    space. */
 @media (max-width: 500px) {
-    /* .brand has no width of its own -- it shrinks to fit the image --
+    /* .brand has no width of its own (it shrinks to fit the image),
        so it has to be told to take the row before width: 100% on the
        image below means anything */
     .brand { width: 100%; }
@@ -4887,8 +4887,8 @@ body { padding-bottom: 48px; }
         height: auto;
         max-height: none;
         /* The image is ALSO a flex item (of .brand), and a flex item's
-           default min-width is auto -- its own intrinsic size (620px,
-           from the width attribute in base.html) -- not 0. Without this
+           default min-width is auto, which is its own intrinsic size (620px,
+           from the width attribute in base.html), not 0. Without this
            the image refuses to shrink below that regardless of the
            width: 100% above, and overflows a phone-width screen. Same
            fix, same reason, as .brand's own min-width: 0 further down. */
@@ -4897,7 +4897,7 @@ body { padding-bottom: 48px; }
 
     /* Match case / whole word / regex are power-user tools that just
        eat thumb-reachable width on the smallest screens. Hidden here,
-       not removed -- a checkbox already on (from a wider screen, or a
+       not removed, since a checkbox already on (from a wider screen, or a
        shared ?case=1 link) keeps submitting with the form even while
        its toggle is out of sight, so nothing about the search itself
        changes, only whether there's room to reach it by touch. The
@@ -4932,7 +4932,7 @@ body { padding-bottom: 48px; }
    Map stay first. Its badge sums the children's, so work waiting inside
    is visible without opening it. Three groups (Update metadata / Manage
    listings / Chat, 2026-09-03) since a flat list of seven links had
-   started to run together -- each is a .manage-group-trigger row in
+   started to run together. Each is a .manage-group-trigger row in
    .manage-panel that opens its own .manage-submenu flyout, rather than
    an always-visible header, per Annie's preference for real submenus
    over an in-panel accordion.
@@ -4943,7 +4943,7 @@ body { padding-bottom: 48px; }
    it opened but was invisible. Fixed positioning, set by JS from the
    summary's own position (same trick as .tip above), escapes that clip
    the way .tip escapes its containers. .manage-submenu is positioned the
-   same way, from its trigger's position -- see the Manage submenu
+   same way, from its trigger's position. See the Manage submenu
    section in app.js for how it picks beside-right / beside-left / over,
    the last one being the mobile fallback where there's no room to
    either side of .manage-panel. */
@@ -4976,7 +4976,7 @@ body { padding-bottom: 48px; }
     padding: 6px;
 }
 
-/* The flyout itself -- same chrome as .manage-panel (it reads as a
+/* The flyout itself uses the same chrome as .manage-panel (it reads as a
    second instance of the same menu, not a different kind of surface),
    a step above it in z-index so the mobile "no room beside" fallback
    (app.js positions it directly over .manage-panel there) reads as
@@ -4984,7 +4984,7 @@ body { padding-bottom: 48px; }
 .manage-submenu {
     position: fixed;
     z-index: 61;
-    /* Matches .manage-panel's own width formula exactly -- when app.js
+    /* Matches .manage-panel's own width formula exactly, since when app.js
        falls back to placing this directly over the panel (no room to
        either side), a mismatched width would leave a sliver of the
        panel showing past one edge */
@@ -4998,14 +4998,14 @@ body { padding-bottom: 48px; }
 
 /* No back affordance in here on purpose. A chevron reserves a row of
    its own no matter how small the button itself is, and that band of
-   empty space at the top was the whole complaint -- shrinking the
+   empty space at the top was the whole complaint, and shrinking the
    button never removed the row. The flyout now starts at its first
    link, the same as .manage-panel does. Closing it: move the cursor
    away (hover) or press Escape on desktop, tap the group again or tap
    outside on touch. */
 
 /* The log out row is a <button> in a <form> (logging out is a POST, not
-   navigation), not an <a> -- grouped into the same rule as the links
+   navigation), not an <a>. It is grouped into the same rule as the links
    and group triggers above rather than a lookalike rule of its own, so
    they can never drift apart and it reads as one more row in the menu. */
 .manage-panel a,
@@ -5124,7 +5124,7 @@ body { padding-bottom: 48px; }
    a logged-out visitor tries anyway (login_required's own redirect).
    Narrow and centered on top of .wrap's own gutter, rather than the
    full-width layout every other page uses, since a card this short
-   reads as lost on a wide page. There is no form any more -- the one
+   reads as lost on a wide page. There is no form any more. The one
    control here is the Google Sign-In button; Google's own screen is
    where an email/password would be typed, not this one. */
 
@@ -5147,7 +5147,7 @@ body { padding-bottom: 48px; }
      Footer
    ======================================================================== */
 
-/* Logged-out only (see base.html) -- the one way back into the login
+/* Logged-out only (see base.html), the one way back into the login
    screen once every gated nav entry point is hidden. The link reuses
    .action.primary, the same navy button the login form's own submit
    uses, so the footer reads as "the button that gets you to that form"
@@ -5161,7 +5161,7 @@ body { padding-bottom: 48px; }
 }
 
 /* .action already sets the vertical margin a button needs stacked
-   in-flow with text above and below it -- redundant here, since
+   in-flow with text above and below it, which is redundant here, since
    .app-footer's own padding is doing that job for a footer with
    nothing else in it */
 .footer-login { margin: 0; }

@@ -7,7 +7,7 @@
 
    data-chip-kind stays "list"/"tag" on both sides, so an excluded list
    reads the same colour as an included one in the chip well; only
-   data-chip-side (set to "out" here, absent -- meaning "in" -- on the
+   data-chip-side (set to "out" here, and absent, meaning "in", on the
    Include side) tells app.js which tick-vs-barred-circle icon to draw.
 
    Rows carry data-count and nothing here is sorted: the sort controls at
@@ -15,7 +15,7 @@
    (count, descending) on load. One implementation of the sort rather
    than one here and another there.
 
-   Neither pane sits behind a "hidden" here any more -- the panel's All
+   Neither pane sits behind a "hidden" here any more. The panel's All
    tab is the default, so both start visible and the Lists/Tags/Preferences
    tabs narrow down from there (see the filter-tabs wiring in app.js).
    The dropdown-section-title paragraph at the top of each pane only
@@ -23,8 +23,8 @@
    once and needs a label to say which is which.
 
    The "where" group is deliberately left out of this Tags pane. Its
-   four tags (nyc/manhattan/outside-manhattan/nj) still exist -- the
-   tagging screen can still apply them by hand -- but the Location
+   four tags (nyc/manhattan/outside-manhattan/nj) still exist (the
+   tagging screen can still apply them by hand), but the Location
    section inside Preferences (see map.html) now filters on computed
    geography instead of these tags, so this pane never renders the
    group as a filter. #}
@@ -53,7 +53,7 @@
 {% set out = mode == 'out' %}
 <div class="dropdown-scroll">
     <div data-filter-pane="lists">
-        {# Only shown on the All tab -- app.js hides it the moment a
+        {# Only shown on the All tab. app.js hides it the moment a
            single pane is picked, since the active tab already says
            "Lists" at that point. #}
         <p class="dropdown-section-title" data-section-title>Lists</p>
@@ -88,7 +88,7 @@
         {% endif %}
     </div>
 
-    {# No "hidden" here -- the All tab is the default view, so every
+    {# No "hidden" here. The All tab is the default view, so every
        pane starts visible and app.js narrows down from there rather
        than widening out. #}
     <div data-filter-pane="tags">
@@ -113,7 +113,7 @@
         {% set _ = shown.append(tag) %}{% endif %}
         {% endfor %}
         {% if shown %}
-        {# data-group marks where one sortable block ends and the next
+        {# The data-group attribute marks where one sortable block ends and the next
            begins, so sorting reorders within a group rather than
            scattering a group's tags through the others #}
         <p class="dropdown-group" data-group>{{ group.name }}</p>
@@ -145,7 +145,7 @@
     {# Folds the list down to what is already ticked, so a long pane
        becomes a review of your own choices. Off by default: the pane is
        for choosing, and a filter you have not made yet is the common
-       case. Not a form field -- it changes what the panel shows, not
+       case. Not a form field, since it changes what the panel shows, not
        what it filters, so it never rides along in the URL. #}
     <label class="toggle-switch sort-only-active" data-only-active>
         <input type="checkbox">

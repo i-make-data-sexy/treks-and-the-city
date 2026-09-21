@@ -4,17 +4,18 @@ waterways, for the "near water" tag.
 
 There is no free, ready-made body-of-water dataset already wired into
 this app, and pulling in a full GIS stack (shapely, a shoreline
-shapefile) is a much heavier dependency than anything else here carries
--- suggest.py's point_in_polygon() for the Manhattan/Staten Island
-geography tags is the existing precedent for "a short hand-plotted list
-of points is enough," and this follows the same shape.
+shapefile) is a much heavier dependency than anything else here carries.
+The precedent is point_in_polygon() in suggest.py, which handles the
+Manhattan and Staten Island geography tags. It shows that a short
+hand-plotted list of points is enough, and this module follows the same
+shape.
 
 The waypoints below are NOT survey-precision. They are enough points
 along each river, bay, and sound to answer "is this coordinate within a
 few hundred meters of the water," not to draw an accurate map. They only
-cover the NYC metro area and the immediate New Jersey waterfront --
-mark_near_water.py is what gates evaluation to places actually within
-reach of these lines, this module makes no claim about anywhere else.
+cover the NYC metro area and the immediate New Jersey waterfront.
+The mark_near_water.py script gates evaluation to places actually within
+reach of these lines, and this module makes no claim about anywhere else.
 """
 
 import math

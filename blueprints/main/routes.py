@@ -82,7 +82,7 @@ def index():
     trip is a question about where it is, so the map is the app now and
     the cards sit beneath it. This route is the home URL and the
     implementation lives with the rest of the map screen's code in
-    tagging.py -- see render_map() there. /map/ redirects here.
+    tagging.py (see render_map() there). /map/ redirects here.
 
     Args:
         None
@@ -131,9 +131,9 @@ def _is_search_path(path):
     Reports whether a path is one of the card-listing or search routes
 
     The plain search screen is main.index ("/"), and its filtered forms
-    live under /list/... and /tag/... (see index()'s extra routes). Same
-    check tagging.py makes for its own back link -- kept as a small local
-    copy rather than a cross-blueprint import, since the two blueprints
+    live under /list/... and /tag/... (see index()'s extra routes). This
+    is the same check tagging.py makes for its own back link, kept as a
+    small local copy rather than a cross-blueprint import, since the two blueprints
     otherwise have no reason to know about each other.
 
     Args:
@@ -152,7 +152,7 @@ def _place_detail_back_link():
     Builds where the small "back" link under a listing page's H1 points
 
     Returns you to the search you came from, filters and all, when that
-    is the referrer -- the common case, since most listing pages are
+    is the referrer, which is the common case, since most listing pages are
     reached by tapping a result. Otherwise it falls back to the home
     search screen, since a bookmarked or shared listing link has no real
     "back" of its own to offer.
@@ -176,7 +176,7 @@ def place_detail(slug):
     """
     Renders a single place's own permanent page, reached by its keyword slug
 
-    This is the real listing link -- something you can bookmark or share
+    This is the real listing link, something you can bookmark or share
     that always points at exactly one place, unlike a search filtered down
     to one result by a query string. Lives at /listing/ to match the
     vocabulary the app already uses: lists hold listings.
@@ -185,8 +185,8 @@ def place_detail(slug):
         slug (str): The place's keyword slug
 
     Returns:
-        str: Rendered HTML, or a real 404 when the slug is stale --
-            see app.py's register_error_pages for why this is a true
+        str: Rendered HTML, or a real 404 when the slug is stale.
+            See app.py's register_error_pages for why this is a true
             404 rather than a redirect to search
     """
     conn = get_db()
@@ -232,7 +232,7 @@ def import_screen():
     The one route outside the tagging blueprint that the Manage menu
     links to, so it carries its own @admin_required rather than relying
     on tagging_bp's before_request gate. Admin-only, same as everything
-    else under Manage -- a chat-only session never reaches it.
+    else under Manage. A chat-only session never reaches it.
 
     Args:
         None
@@ -276,7 +276,7 @@ def log_visit(place_id):
     this route lives on main_bp rather than the tagging blueprint, which
     gates its own routes wholesale via before_request. Without this, the
     map and search screens being public meant anyone with the URL could
-    POST here directly, no login needed. Admin-only -- a chat-only
+    POST here directly, no login needed. Admin-only, so a chat-only
     session hitting this directly gets sent to Chat instead.
 
     Args:
@@ -294,7 +294,7 @@ def log_visit(place_id):
     conn.commit()
 
     # The logged visit and the manual "visited" tag are supposed to read
-    # as the same signal (see mapview.visited_check) -- applying the tag
+    # as the same signal (see mapview.visited_check), and applying the tag
     # here too is what makes a place logged through this button pick up
     # a "visited" chip in the facet row immediately, the same as a place
     # someone tagged visited by hand. Without this, the two signals only
@@ -367,7 +367,7 @@ def sitemap():
 
     Served at its own path rather than the site root, matching how the
     other Annielytics tool apps under /tools/ already do this (see
-    AI Timeline's and ML Model Picker's own sitemap.xml) -- a sitemap
+    AI Timeline's and ML Model Picker's own sitemap.xml). A sitemap
     does not have to live at the domain root the way robots.txt does,
     only be discoverable, which a Sitemap: line in the domain's own
     root robots.txt handles.
@@ -395,7 +395,7 @@ def sitemap():
         urls.append({"loc": loc, "lastmod": row["lastmod"],
                      "changefreq": changefreq, "priority": priority})
 
-    # The home screen itself, highest priority, daily -- the collection
+    # The home screen itself, highest priority, daily. The collection
     # underneath it changes as often as anything gets saved, tagged, or
     # removed
     urls.insert(0, {

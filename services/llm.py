@@ -52,7 +52,7 @@ def usage_cost_cents(model, usage):
 
     Args:
         model (str): The model id the request was billed against
-        usage (anthropic.types.Usage): The response's usage object --
+        usage (anthropic.types.Usage): The response's usage object, where
             input_tokens and output_tokens are always present;
             cache_read_input_tokens and cache_creation_input_tokens may be
             absent on a response that used no caching

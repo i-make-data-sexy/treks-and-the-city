@@ -3,8 +3,8 @@ Applies the "visited" tag to every place with a logged visit that lacks it.
 
 log_visit() (see blueprints/main/routes.py) now applies the "visited" tag
 alongside every new visit it logs, so a place's badge row picks up a
-"visited" chip the moment it's marked visited -- see the fix that added
-this. That fix only runs on the NEXT visit logged, though; a place
+"visited" chip the moment it's marked visited (see the fix that added
+this). That fix only runs on the NEXT visit logged, though; a place
 already carrying a row in visits from before the fix existed has no
 "visited" tag and never will unless something applies it after the fact.
 This is that something: a one-time catch-up for the places the fix

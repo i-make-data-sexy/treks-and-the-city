@@ -2,7 +2,7 @@
 Google OAuth client setup for Sign in with Google.
 
 One Authlib client, registered once at app startup against the
-credentials in .env (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET -- see
+credentials in .env (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, see
 config.py). Discovery is via Google's own OpenID Connect metadata
 document rather than hardcoded authorize/token URLs, so nothing here
 breaks if Google ever moves them.

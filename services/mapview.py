@@ -15,7 +15,7 @@ import re
 EARTH_RADIUS_MI = 3958.8
 
 # [lat, lng, zoom] the map opens on when there are zero places to fit
-# bounds to and no Update camera to reopen on either -- the ordinary
+# bounds to and no Update camera to reopen on either, which is the ordinary
 # "your filters matched nothing" case (see render_map()'s map_view). A
 # map with nothing to frame itself against still needs somewhere to
 # point; this is a wide-enough view of the five boroughs (plus a sliver
@@ -28,7 +28,7 @@ DEFAULT_MAP_VIEW = [40.7128, -73.9700, 10]
 # The Exclude side of the Location section. All four read coordinates or
 # a geocoded address rather than tags, so they work on places you have
 # not tagged yet, which is most of them. Order here is the order they
-# render in -- see map.html.
+# render in (see map.html).
 EXCLUSIONS = [
     {
         "slug": "outside-manhattan",
@@ -61,7 +61,7 @@ EXCLUSIONS = [
 ]
 
 
-# The Include side of the Location section -- the same four boundaries as
+# The Include side of the Location section, with the same four boundaries as
 # EXCLUSIONS, phrased as what to keep rather than what to drop. Checking
 # more than one is an OR, same as ticking several lists: "Manhattan only"
 # plus "NJ only" shows Manhattan AND New Jersey, not their intersection
@@ -107,7 +107,7 @@ LOCATIONS = [
 # something like a hundred of them. Woodhaven, Richmond Hill, Maspeth,
 # Little Neck and Oakland Gardens were all being read as outside the
 # city. So a name here is a shortcut to True, and anything else in New
-# York State falls through to the outline -- see in_nyc().
+# York State falls through to the outline (see in_nyc()).
 NYC_LOCALITIES = ["new york", "brooklyn", "bronx", "queens", "staten island",
                   "astoria", "flushing", "long island city", "jamaica",
                   "ridgewood", "sunnyside", "woodside", "forest hills",
@@ -449,7 +449,7 @@ def parse_map_view(raw):
     """
     Reads the "view" query param into a (lat, lng, zoom) exact camera
 
-    viewport is a box, not a camera. It survives being recomputed from a
+    A viewport is a box, not a camera. It survives being recomputed from a
     fresh fitBounds() because it only decides which places match, not
     where the map settles afterward. That settling is what this parses.
     Update also stows the map's own getCenter()/getZoom() at the moment
@@ -639,8 +639,8 @@ MILES_PER_LAT_DEGREE = math.pi * EARTH_RADIUS_MI / 180
 
 # near_me_matches() below starts a search this wide around the device
 # (Annie's pick, 2026-09-01: a "what's around the corner" distance, not
-# "what's in the borough"), doubling out from there -- 0.75, 1.5, 3, 6,
-# 12 -- until something turns up or this ceiling is hit. Past 12 miles
+# "what's in the borough"), doubling out from there (0.75, 1.5, 3, 6,
+# 12) until something turns up or this ceiling is hit. Past 12 miles
 # "near me" has stopped meaning anything close to what the phrase
 # promises, so the search gives up on a box entirely rather than
 # doubling forever, and falls back to NEAR_ME_FALLBACK_COUNT below.
@@ -648,7 +648,7 @@ NEAR_ME_START_RADIUS_MI = 0.75
 NEAR_ME_MAX_RADIUS_MI = 12
 
 # The last resort when literally nothing sits within
-# NEAR_ME_MAX_RADIUS_MI miles -- rather than hand back a genuinely
+# NEAR_ME_MAX_RADIUS_MI miles. Rather than hand back a genuinely
 # empty near me, fall back to the closest few regardless of distance,
 # however far that turns out to be. Deliberately small for the same
 # reason a hard cap used to apply to every near-me search: this is the
@@ -681,8 +681,8 @@ def _radius_box(lat, lng, radius_mi):
     """
     lat_delta = radius_mi / MILES_PER_LAT_DEGREE
     miles_per_lng_degree = MILES_PER_LAT_DEGREE * math.cos(math.radians(lat))
-    # Guards the division for a center pinned exactly at a pole -- not
-    # a real place in this app's data, but cheap insurance against a
+    # Guards the division for a center pinned exactly at a pole. That is not
+    # a real place in this app's data, but it is cheap insurance against a
     # ZeroDivisionError over a value that's already an edge case
     lng_delta = radius_mi / max(miles_per_lng_degree, 0.0001)
 
@@ -818,8 +818,8 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
     # A place counts as visited if EITHER signal says so: a logged visit
     # in the passport (the visits table), or the older "visited" tag
     # applied by hand before that table existed. Some places only carry
-    # one of the two -- an early one tagged visited during setup, a
-    # newer one only ever logged through "Mark visited" -- so this reads
+    # one of the two (an early one tagged visited during setup, a
+    # newer one only ever logged through "Mark visited"), so this reads
     # both rather than picking a winner.
     visited_check = (
         "(EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)"
@@ -983,7 +983,7 @@ def map_stats(conn, places):
     }
 
 
-# Cards per page in the gallery -- the map itself is never paginated
+# Cards per page in the gallery. The map itself is never paginated
 # (Annie's call, 2026-09-04): every pin that matches the current filters
 # stays on the map no matter which page of cards is showing, since
 # judging a place by its pin shouldn't depend on which page it happens

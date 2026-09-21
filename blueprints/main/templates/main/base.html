@@ -9,22 +9,22 @@
        root, which url_for()-built links already do automatically. #}
     <meta name="app-prefix" content="{{ request.script_root }}">
 
-    {# viewport-fit=cover lets the app paint under the notch, which the
+    {# Viewport-fit=cover lets the app paint under the notch, which the
        safe-area CSS variables then account for #}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
     <title>{% block title %}Treks and the City{% endblock %}</title>
 
     {# One generic, site-wide pitch by default (see
-       services.seo.DEFAULT_DESCRIPTION) -- map.html and place.html both
+       services.seo.DEFAULT_DESCRIPTION). Both map.html and place.html
        override this with something specific to what's actually on the
        page, since a filtered search or one particular place has real,
        more useful text to offer than this generic default ever could. #}
     <meta name="description"
           content="{% block meta_description %}{{ default_meta_description }}{% endblock %}">
 
-    {# index, follow unless a page opts out (the login screen and this
-       app's own not-found page do -- see their own {% block
+    {# The default is index, follow unless a page opts out (the login screen and this
+       app's own not-found page do, per their own {% block
        robots_meta %}). Nothing else here needs to: every other
        login-gated screen answers a logged-out request with a redirect,
        never a 200 page with a body a crawler could read a meta tag
@@ -34,15 +34,15 @@
     {# canonical_url() (see app.py's register_seo_helpers) defaults to
        the current path with no query string at all, which is right for
        a standalone permalink and harmless for a login-gated screen.
-       map.html overrides this with its own list/tag-aware version --
-       see the comment on canonical_url() itself for why. #}
+       map.html overrides this with its own list/tag-aware version.
+       See the comment on canonical_url() itself for why. #}
     <link rel="canonical" href="{% block canonical_href %}{{ canonical_url() }}{% endblock %}">
 
     {# Open Graph + Twitter Card: what a link pasted into iMessage,
        Slack, or any social app actually renders as a preview. self.*()
        re-runs the blocks above rather than repeating their logic, so a
        page that overrides its title or description only has to do it
-       once. og:image is the one thing every page shares -- see
+       once. og:image is the one thing every page shares. See
        og_image_url()'s own docstring for why there is no per-place
        photo to use instead. #}
     <meta property="og:site_name" content="{{ site_name }}">
@@ -52,7 +52,7 @@
     <meta property="og:url" content="{{ self.canonical_href() }}">
     <meta property="og:image" content="{{ og_image_url() }}">
     {# Width/height/type let a platform lay out the preview card without
-       fetching the image first to inspect it -- a faster, more
+       fetching the image first to inspect it, which gives a faster, more
        reliably-rendered unfurl. summary_large_image (rather than the
        small square "summary" card) is what actually renders this as
        the big banner-style preview; it needs a real image at roughly
@@ -67,8 +67,8 @@
     <meta name="twitter:image" content="{{ og_image_url() }}">
 
     {# schema.org JSON-LD. Empty on every page except map.html (a
-       WebSite + SearchAction block) and place.html (a Place block) --
-       see services/seo.py for what each carries and why. #}
+       WebSite + SearchAction block) and place.html (a Place block).
+       See services/seo.py for what each carries and why. #}
     {% block structured_data %}{% endblock %}
 
     {# The tags that make this install as a standalone app. The
@@ -134,13 +134,13 @@
         {# The whole nav is behind a login. A logged-out visitor gets a
            header with just the wordmark; nothing here hints that Chat
            or an edit surface exists at all. Manage itself is admin-only
-           within that -- see the role check around it below -- so a
+           within that (see the role check around it below), so a
            chat-only session (Destinee's account) sees Chat, an Add a
            listing pill (Quick Add, the one Manage-side screen her role
            reaches), and its own Log out control. #}
         {% if session.get('role') %}
         <nav class="topnav">
-            {# Chat sits beside Manage rather than inside it -- it's a
+            {# Chat sits beside Manage rather than inside it. It's a
                screen you use, the way search is, not one that maintains
                the library.
 
@@ -165,8 +165,8 @@
                 'tagging.no_pin_view',
                 'main.import_screen', 'chat.usage', 'quick_add.quick_add') %}
 
-            {# One sum across every badge below, not just review/closed --
-               it grew to match once Tags and No Pin got their own badges
+            {# One sum across every badge below, not just review/closed.
+               It grew to match once Tags and No Pin got their own badges
                (2026-09-03), so this reads as "everything waiting on you
                across Manage" rather than two buckets out of five. #}
             {% set manage_badge_total = review_count + closed_count + quick_save_count
@@ -186,7 +186,7 @@
                     {# Each group is a trigger row plus its own fixed-
                        position flyout (.manage-submenu, positioned by
                        app.js beside the panel, or over it when there's
-                       no room -- see the Manage submenu section there).
+                       no room, per the Manage submenu section there).
                        The badge on a trigger sums its own submenu's
                        badges, same relationship manage_badge_total has
                        to these three. #}
@@ -212,14 +212,14 @@
                     </button>
 
                     {# Import (main.import_screen) is deliberately not
-                       listed here -- reorganized 2026-09-03 into named
+                       listed here. It was reorganized 2026-09-03 into named
                        groups (then into submenus), and Import didn't fit
                        one. Still reachable at /import/ by direct URL, and
                        manage_here above still covers it so "Manage" reads
                        as active there. #}
 
                     {# POST-only so a stray link or a browser prefetch can
-                       never end the session on its own -- otherwise this
+                       never end the session on its own. Otherwise this
                        row is styled and laid out exactly like the links
                        above it (see .manage-panel a, .manage-panel
                        button in app.css). #}
@@ -288,7 +288,7 @@
                 </div>
             </details>
             {% else %}
-            {# The chat role's own Manage menu -- same details/summary
+            {# The chat role's own Manage menu, with the same details/summary
                shape as admin's, just holding the one screen this role
                actually reaches (Quick Add) plus Log out, instead of
                admin's three submenus. Annie's call, 2026-09-04: a flat
@@ -296,7 +296,7 @@
                own separate feature rather than the one Manage-side thing
                this role does, and it carried the pending-save badge and
                the tag-suggestion checkboxes on the Quick Add screen
-               itself -- both of which are Annie's own queue to work, not
+               itself, both of which are Annie's own queue to work, not
                something to push at Destinee. Neither renders for this
                role any more (see quick_add.py for the tag-suggestion
                gate); she logs a place, Annie tags it. #}
@@ -312,9 +312,9 @@
                     </a>
 
                     {# POST-only so a stray link or a browser prefetch can
-                       never end the session on its own -- same reason
+                       never end the session on its own, for the same reason
                        admin's own Log out row is a form rather than a
-                       link. #}
+                       link #}
                     <form method="post" action="{{ url_for('auth.logout') }}">
                         <button type="submit">
                             <span class="manage-text">Log out
@@ -331,7 +331,7 @@
     </div>
 </header>
 
-{# heading_actions lets a page park icon buttons beside its H1 -- the
+{# heading_actions lets a page park icon buttons beside its H1. The
    listing page's edit and remove live there. Empty everywhere else,
    and the flex layout with one child renders identically to before. #}
 <div class="wrap page-heading">
@@ -345,9 +345,9 @@
 {% block back_link %}{% endblock %}
 
 {# Both banners link into admin-only Manage pages, so they stay behind
-   the same admin check Manage itself is behind -- neither a logged-out
+   the same admin check Manage itself is behind, so neither a logged-out
    visitor nor a chat-only session sees any trace of the review queue or
-   the closures list. #}
+   the closures list #}
 {% if session.get('role') == 'admin' and review_count and request.endpoint != 'tagging.review' %}
 <div class="wrap">
     <a class="review-banner" href="{{ url_for('tagging.review') }}"
@@ -380,12 +380,12 @@
 {% block content %}{% endblock %}
 
 {# The one way back into a logged-out session. Every other login entry
-   point -- the Manage menu, the Chat nav pill, the floating Chat button
-   below -- is itself gated behind session.get('role'), so a logged-out
+   point (the Manage menu, the Chat nav pill, the floating Chat button
+   below) is itself gated behind session.get('role'), so a logged-out
    visit has nothing to click through to /login/. That is invisible on
    desktop, where typing the URL is always an option, but the installed
    PWA (manifest.webmanifest sets display: standalone) has no address
-   bar at all -- with nothing on the page to click, a logged-out PWA
+   bar at all. With nothing on the page to click, a logged-out PWA
    session was locked out for good. Hidden on the login screen itself,
    where the Google Sign-In button right above it already does the job. #}
 {% if not session.get('role') and request.endpoint != 'auth.login' %}
@@ -408,7 +408,7 @@
 </a>
 {% endif %}
 
-{# The daily "Undone tasks" modal -- see services/daily_review.py and
+{# The daily "Undone tasks" modal. See services/daily_review.py and
    the "Daily review" section of app.js. Gated on session.get('role') ==
    'admin' the same way the two banners above are: the underlying
    context processor (app.py's register_daily_review()) does not check
@@ -417,7 +417,7 @@
    same principle as the nav menu itself. Markup always present (hidden)
    once logged in as admin, so the shell exists before the JS decides
    whether to open it; data-show-daily-review is the cheap, every-request
-   flag saying only whether today has shown yet -- the actual task list,
+   flag saying only whether today has shown yet. The actual task list,
    and marking today shown, come from one fetch to /api/daily-review/
    that only fires when this is "1". #}
 {% if session.get('role') == 'admin' %}
@@ -428,7 +428,7 @@
         <div class="notice-modal-icon" aria-hidden="true">&#128203;</div>
         <h2 id="daily-review-heading">Today's undone tasks</h2>
         <ul class="daily-review-list" data-daily-review-list></ul>
-        {# Shown instead of the list on a genuinely empty day -- the
+        {# Shown instead of the list on a genuinely empty day. The
            modal already announced itself by opening, so staying silent
            here would read as though nothing happened. #}
         <p class="notice-modal-message" data-daily-review-empty hidden>

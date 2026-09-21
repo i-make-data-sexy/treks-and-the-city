@@ -1,6 +1,8 @@
 """
-Routes for the chatbot -- the Chat screen, its saved conversations, the
-streaming chat endpoint, and adding what it finds back into the library.
+Holds the routes for the chatbot
+
+They cover the Chat screen, its saved conversations, the streaming chat
+endpoint, and adding what it finds back into the library.
 
 Gated the same way blueprints/main/tagging.py gates itself: every route
 here costs real money or writes data, so a before_request covers the
@@ -227,7 +229,7 @@ def _render_chat(session, messages):
         has_history=bool(session) or _has_any_session(conn),
         lists=search.all_lists(conn),
         # place_id=None here, unlike the tagging screen's own use of this
-        # function, so every tag starts un-applied -- this is a fresh
+        # function, so every tag starts un-applied, since this is a fresh
         # picker for places not yet added, not an editor for one place.
         tag_groups=tags.grouped_tags(conn),
     )
@@ -340,10 +342,10 @@ def usage():
         "SELECT COUNT(*) FROM chat_usage WHERE created_at >= ?", (month_start,)
     ).fetchone()[0]
 
-    # Purely a transparency line under the tiles -- "is this really
-    # combined?" -- so it only needs this month's split, not history,
+    # Purely a transparency line under the tiles ("is this really
+    # combined?"), so it only needs this month's split, not history,
     # and only renders (see usage.html) when more than one environment
-    # has actually logged something.
+    # has actually logged something
     env_spend = [
         dict(row) for row in conn.execute(
             """
@@ -391,8 +393,8 @@ def api_chat():
         Response: A text/event-stream response, or a plain JSON error when the turn is blocked before it starts
     """
     conn = get_db()
-    # A separate connection -- possibly to a separate database file, see
-    # services/chat_db.py -- so the rate limit, the budget, and the
+    # A separate connection, possibly to a separate database file (see
+    # services/chat_db.py), so the rate limit, the budget, and the
     # eventual cost all read against the shared ledger rather than
     # against just this environment's own places.db
     chat_conn = chat_db.get_chat_db()
@@ -407,7 +409,7 @@ def api_chat():
     location = geo.normalize(payload.get("location"))
 
     # An unknown or missing token starts a new thread rather than
-    # failing -- a conversation whose row was deleted mid-session should
+    # failing. A conversation whose row was deleted mid-session should
     # cost the person their history, not their question
     session = chat_sessions.get_session_by_token(conn, payload.get("session_token"))
 
@@ -437,7 +439,7 @@ def api_chat():
     )
 
     # Only now, once the turn is definitely going to run, does a thread
-    # come into existence -- a question blocked by the rate limit or the
+    # come into existence. A question blocked by the rate limit or the
     # budget above leaves no empty conversation behind it
     if session is None:
         session_id = chat_sessions.create_session(conn, message, scope, location)
@@ -628,7 +630,7 @@ def api_add():
             list_id = int(payload.get("list_id"))
         except (TypeError, ValueError):
             return jsonify({"error": "Pick a list first"}), 400
-        # For the Quick Add reminder below -- display only, so a list
+        # For the Quick Add reminder below. It is display only, so a list
         # that's somehow gone by the time this runs just leaves it blank
         # rather than failing the add
         row = conn.execute("SELECT name FROM lists WHERE id = ?", (list_id,)).fetchone()
@@ -668,7 +670,7 @@ def api_add():
 
             # Whatever Google has already confirmed for this place (from
             # an earlier backfill, if one ran) gets applied too, the same
-            # as for a brand-new place below -- no extra API call, just
+            # as for a brand-new place below, with no extra API call, just
             # reading what's already on the row
             place_row = conn.execute("SELECT * FROM places WHERE id = ?", (place_id,)).fetchone()
             if place_row:
@@ -711,11 +713,11 @@ def api_add():
             lng=item.get("lng"),
         )
         # build_record() only fills place_id from a maps_url, which this
-        # path has none of -- it's already known from the chat result
+        # path has none of, since it's already known from the chat result
         record["place_id"] = google_place_id
 
         # Read the note BEFORE the write, because write_records fills a
-        # blank one itself -- after it has run there is no way to tell a
+        # blank one itself. After it has run there is no way to tell a
         # note that was already there from the one just written
         prior_id = importers.find_existing_place(conn, record)
         prior_note = None
@@ -728,7 +730,7 @@ def api_add():
 
         new_local_id = importers.find_existing_place(conn, record)
         if new_local_id:
-            # save_place_details() doesn't commit on its own -- every other
+            # save_place_details() doesn't commit on its own. Every other
             # caller (resolver.backfill_place_details) commits right after
             # it, so this does too
             resolver.save_place_details(conn, new_local_id, details)
@@ -736,7 +738,7 @@ def api_add():
 
             # This place was written from a live Google Place Details
             # lookup by its own place id (google_place_id above), not a
-            # name the resolver had to guess a match for -- that is
+            # name the resolver had to guess a match for. That is
             # exactly the confidence resolver.accept() exists to record
             # for a match you have looked at and confirmed by hand.
             # Leaving review_status/match_score unset here would send it
@@ -757,13 +759,13 @@ def api_add():
 
             # Google-confirmed facts (outdoor seating, wheelchair access,
             # and the rest of google_tag_overrides()) already became real
-            # tags as a side effect of save_place_details() above -- no
-            # separate call needed here now, since that is the one place
+            # tags as a side effect of save_place_details() above, so no
+            # separate call is needed here now, since that is the one place
             # every caller of it funnels through (see its own docstring,
             # 2026-09-04)
 
             # The app now knows this place, but Google Maps itself doesn't
-            # yet -- queue a Quick Add reminder so that manual step isn't
+            # yet, so queue a Quick Add reminder so that manual step isn't
             # forgotten. Only this path needs one: a Takeout import or a
             # capture() share-sheet save already exists on Maps by
             # definition, so neither of those queues anything.
@@ -779,6 +781,6 @@ def api_add():
     chat_sessions.bump_places_added(conn, from_session_id, len(added))
 
     # The merged list carries the places whose existing note the new one was
-    # appended to, so the client can offer them back for editing --
-    # joining two notes is a rescue, not a finished note
+    # appended to, so the client can offer them back for editing,
+    # since joining two notes is a rescue, not a finished note
     return jsonify({"added": added, "errors": errors, "merged": merged})

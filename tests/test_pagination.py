@@ -1,7 +1,7 @@
 """
-Coverage for the card gallery's pagination.
+Covers the card gallery's pagination.
 
-mapview.paginate_places() only ever narrows the CARD list -- the map's
+mapview.paginate_places() only ever narrows the CARD list. The map's
 own marker set is built from the full, unpaginated `places` list in
 render_map() (blueprints/main/tagging.py), so every pin that matches
 the current filters stays on the map no matter which page of cards is
@@ -111,7 +111,7 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_a_page_past_the_end_clamps_to_the_last_page(self):
         # A stale ?page= left over from a longer, less-filtered result
         # set shouldn't strand you on a blank page once a filter
-        # narrows things down -- same guard near me's own page param
+        # narrows things down, the same guard near me's own page param
         # used to carry
         """
         Checks that a page number past the end clamps to the last page
@@ -162,8 +162,8 @@ class PaginatePlacesTest(unittest.TestCase):
 
     def test_an_empty_set_is_still_a_single_empty_page(self):
         # total_pages floors at 1 rather than 0, so "Page 1 of 1" is
-        # always a sane thing to say even with nothing to show --
-        # map.html never reaches that copy today (the gallery only
+        # always a sane thing to say even with nothing to show.
+        # The map.html template never reaches that copy today (the gallery only
         # renders inside an {% if page_places %} branch), but the
         # function itself shouldn't need a caller to dodge zero
         """

@@ -95,9 +95,9 @@ def create_app(config_class=None):
 
 def register_number_filters(app):
     """
-    Registers the template filter that adds thousands separators to a
+    Registers the template filter that adds thousands separators to counts
 
-    whole-number count.
+    The filter works on any whole-number count.
 
     Args:
         app (Flask): The application instance
@@ -109,9 +109,9 @@ def register_number_filters(app):
     @app.template_filter("commas")
     def commas(value):
         """
-        Formats a count with a comma every three digits -- 49290 ->
+        Formats a count with a comma every three digits, so 49290 becomes 49,290
 
-        "49,290". Below 1,000 this is a no-op ("142" stays "142"), so
+        Below 1,000 this is a no-op ("142" stays "142"), so
         it's safe to reach for on every count in the app rather than
         only the ones a page happens to expect will cross the line.
 
@@ -130,7 +130,7 @@ def register_number_filters(app):
 
         Every timestamp in the database is written by SQLite's
         datetime('now'), which is UTC, and this compares it against UTC
-        now -- so the answer is a duration and stays right regardless of
+        now, so the answer is a duration and stays right regardless of
         which timezone the person reading it is in.
 
         Args:
@@ -171,10 +171,10 @@ def register_number_filters(app):
 
 def register_google_details_filter(app):
     """
-    Gives templates a filter that turns a place row's Google columns into
+    Gives templates a filter that turns a place row's Google columns into blocks
 
-    the display-ready blocks the shared _google_details.html partial
-    renders.
+    The blocks are display-ready for the shared _google_details.html
+    partial to render.
 
     Args:
         app (Flask): The application instance
@@ -189,10 +189,10 @@ def register_google_details_filter(app):
 
 def register_seo_helpers(app):
     """
-    Gives templates the pieces a page needs to describe itself to a
+    Gives templates the pieces a page needs to describe itself to a crawler
 
-    search engine or a link-sharing preview: a canonical URL builder and
-    a default social-share image.
+    The pieces serve a search engine or a link-sharing preview: a
+    canonical URL builder and a default social-share image.
 
     Args:
         app (Flask): The application instance
@@ -222,13 +222,13 @@ def register_seo_helpers(app):
             Builds the canonical absolute URL for the current request
 
             Defaults to the current endpoint and its own path
-            parameters with NO query string at all -- the right choice
-            for a standalone permalink like /listing/<slug>/, and a
+            parameters with NO query string at all, which is the right choice
+            for a standalone permalink like /listing/<slug>/ and a
             harmless one for the login-gated screens nobody indexes
             anyway. The filtered search screen (main.index) overrides
             this by calling canonical_url(list=..., tag=...) itself
             (see map.html), since which lists and tags are selected is
-            real content worth its own canonical address -- but a
+            real content worth its own canonical address, but a
             page number, a map viewport, or a "near me" coordinate is
             not, and dropping those here is what keeps one search
             result from fracturing into thousands of near-duplicate
@@ -324,14 +324,14 @@ def register_seo_helpers(app):
 
 def register_error_pages(app):
     """
-    Serves a real, branded 404 for anything unmatched -- including a
+    Serves a real, branded 404 for anything unmatched
 
-    listing whose slug no longer resolves.
+    That includes a listing whose slug no longer resolves.
 
     place_detail() used to redirect a stale or removed slug straight to
     the home screen, which is a "soft 404": the browser gets a normal
     200 for a URL that is genuinely gone, and search engines are
-    explicit that this reads as broken rather than helpful -- indexing
+    explicit that this reads as broken rather than helpful. It indexes
     the redirect target under the dead URL's authority, and never
     learning the original URL should drop out of the index at all. A
     real 404 status with a page that still offers a way back (the
@@ -355,7 +355,7 @@ def register_error_pages(app):
                 is the same regardless of which URL was unmatched
 
         Returns:
-            tuple: (str, int) -- the rendered HTML and a 404 status
+            tuple: The rendered HTML (str) and a 404 status (int)
         """
         from flask import render_template
 
@@ -383,8 +383,8 @@ def register_text_filters(app):
 
     # A credited Instagrammer's handle ("Instagrammer @handle"), linked to
     # their profile. Instagram usernames are letters, digits, periods, and
-    # underscores, so an @ followed by that alone is unambiguous -- nothing
-    # else in ordinary note text takes that shape.
+    # underscores, so an @ followed by that alone is unambiguous, since
+    # nothing else in ordinary note text takes that shape.
     mention_pattern = r"@[A-Za-z0-9_.]{1,30}"
 
     combined_pattern = re.compile(f"({url_pattern})|({mention_pattern})")
@@ -392,9 +392,10 @@ def register_text_filters(app):
     @app.template_filter("linkify")
     def linkify(value):
         """
-        Escapes text and turns any URL or @handle in it into a clickable
+        Escapes text and turns any URL or @handle in it into a clickable link
 
-        link -- a URL to itself, an @handle to its Instagram profile.
+        A URL links to itself, and an @handle links to its Instagram
+        profile.
 
         Splitting on the matches and escaping each part separately avoids
         double-escaping the href, which is what breaks a link carrying a
@@ -417,7 +418,7 @@ def register_text_filters(app):
 
             if match.group(1):
                 # Stop before trailing punctuation, same reason as the note
-                # above -- "Reel: https://example.com/x. Press R..."
+                # above ("Reel: https://example.com/x. Press R...")
                 url = match.group(1).rstrip(".,;:!?)")
 
                 # Show a readable stub rather than a 90 character URL. A
@@ -436,8 +437,8 @@ def register_text_filters(app):
                 cursor = match.start() + len(url)
             else:
                 # A trailing period after a mention is ordinarily sentence
-                # punctuation, not part of the handle -- "...for sledding.
-                # @handle." reads as one credit at the end of a sentence.
+                # punctuation, not part of the handle ("...for sledding.
+                # @handle." reads as one credit at the end of a sentence).
                 handle = match.group(2).rstrip(".,;:!?")
                 profile_url = "https://www.instagram.com/%s/" % handle[1:]
 
@@ -457,8 +458,8 @@ def register_text_filters(app):
     app.template_filter("media_sources")(all_media_from_note)
 
     # Lives in services/seo.py now, so the meta-description builders
-    # there can call the exact same function this filter uses -- see
-    # its own docstring
+    # there can call the exact same function this filter uses (see
+    # its own docstring)
     from services.seo import short_address
     app.template_filter("short_address")(short_address)
 
@@ -563,7 +564,7 @@ def register_maps_links(app):
             # A place link copied from the address bar can run to 600
             # characters of viewport, zoom and session junk, and the
             # viewport in it points at wherever the map happened to be
-            # rather than at the place -- ?cid= names the listing itself
+            # rather than at the place, while ?cid= names the listing itself
             # in about 50. This alone moves 132 of the 153 places that
             # were falling back to the raw paste onto a built link.
             cid = place.get("cid")
@@ -731,8 +732,8 @@ def register_login_helper(app):
     """
     Gives templates a link back into the login screen
 
-    Every other way into /login/ -- the Manage menu, the Chat nav pill,
-    the floating Chat button -- is itself hidden behind
+    Every other way into /login/ (the Manage menu, the Chat nav pill,
+    the floating Chat button) is itself hidden behind
     session.get('role'), so a logged-out visit has nothing to click
     through to reach it otherwise. See the footer comment in base.html
     for why that is a real dead end on the installed PWA, not just a
@@ -777,12 +778,12 @@ def register_login_helper(app):
 
 def register_daily_review(app):
     """
-    Makes today's "has the daily review modal already shown" flag
+    Makes the "has today's daily review modal already shown" flag available
 
-    available to every template.
+    The flag reaches every template.
 
     Cheap by design (see daily_review.should_show_today()'s own
-    docstring) -- the actual undone-tasks list is not computed here at
+    docstring). The actual undone-tasks list is not computed here at
     all, only whether it is worth asking for. The modal shell in
     base.html reads this flag and, only when it is true, fetches
     /api/daily-review/ once to build the list and mark today as shown,
@@ -813,7 +814,7 @@ def register_daily_review(app):
         try:
             return {"show_daily_review": should_show_today(get_db())}
         except Exception:
-            # Same call as the review banner above -- deciding whether
+            # Same call as the review banner above. Deciding whether
             # to show a modal is never worth breaking a page over
             return {"show_daily_review": False}
 

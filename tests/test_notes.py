@@ -1,5 +1,5 @@
 """
-Joining and writing notes.
+Tests joining and writing notes.
 
 The note is the one thing in the library written entirely by hand, so
 these cover the two ways an automatic write could damage one: losing
@@ -27,7 +27,7 @@ class TestingConfig(Config):
 
 
 class MergeTest(unittest.TestCase):
-    """merge() is a pure function, so it needs no database."""
+    """Checks merge(), a pure function, so it needs no database."""
 
     def test_a_first_note_is_written_as_is(self):
         """
@@ -221,7 +221,7 @@ class SaveTest(unittest.TestCase):
 
             # And a word only the replaced note carried is gone with it.
             # "birria" would be the obvious thing to look for and is the
-            # wrong one -- it is in the place's NAME, which the index
+            # wrong one, since it is in the place's NAME, which the index
             # holds too, so it matches whatever the note says.
             self.assertIsNone(conn.execute(
                 "SELECT rowid FROM places_fts WHERE places_fts MATCH 'tacos'"

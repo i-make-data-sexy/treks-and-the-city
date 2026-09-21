@@ -1,17 +1,17 @@
 """
-Routes for Quick Add -- paste a Google Maps link and see the real place
+Routes for Quick Add. Paste a Google Maps link and see the real place
 (its name, rating, review count, and address) right away, then file it
 under a list with a note and a tag or two, all on the one screen. See
 services/quick_saves.py for why this is still a separate step from
 capture()'s immediate share-sheet write.
 
-Gated behind a login, but -- unlike tagging_bp -- open to BOTH roles.
+Gated behind a login, but open to BOTH roles, unlike tagging_bp.
 Pasting a Google Maps link and filing it with a list and a note is
 exactly the kind of contribution the chat role exists for (Annie's
 call, 2026-09-04), so Destinee's account reaches this screen the same
 way it reaches Chat. The rest of Manage stays admin-only, and so does
-the tag-suggestion step within this screen itself -- see quick_add()'s
-show_tag_suggestions below.
+the tag-suggestion step within this screen itself (see quick_add()'s
+show_tag_suggestions below).
 """
 
 from flask import (Blueprint, current_app, redirect, render_template, request,
@@ -27,10 +27,11 @@ quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
 @quick_add_bp.before_request
 def _require_login():
     """
-    Locks every route on this blueprint behind a login -- either role,
+    Locks every route on this blueprint behind a login
 
-    same as chat_bp.before_request rather than tagging_bp's admin gate.
-    See the module docstring for why the chat role belongs here
+    Either role gets in, the same as chat_bp.before_request rather than
+    tagging_bp's admin gate. See the module docstring for why the chat
+    role belongs here
 
     Args:
         None
@@ -46,11 +47,11 @@ def _require_login():
 
 def _added_notice(conn, place_id):
     """
-    Builds the "here's what got added" confirmation for a plain,
+    Builds the "here's what got added" confirmation for a plain add
 
-    nothing-went-wrong add -- the name, rating, review count, and type
-    Google confirmed, so the click that just happened has something to
-    show for it instead of a quiet redirect.
+    This covers the nothing-went-wrong case. It shows the name, rating,
+    review count, and type Google confirmed, so the click that just
+    happened has something to show for it instead of a quiet redirect.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -86,9 +87,7 @@ def _added_notice(conn, place_id):
 @quick_add_bp.route("/manage/quick-add/", methods=["GET", "POST"])
 def quick_add():
     """
-    Shows the Quick Add screen, and logs a new save when the capture
-
-    form is posted
+    Shows the Quick Add screen and logs a new save when the capture form is posted
 
     Args:
         None
@@ -103,10 +102,10 @@ def quick_add():
         save_id = None
         if maps_url:
             # The real lookup runs right here, before the row is even
-            # written -- see quick_saves.fetch_preview's own docstring
-            # for why this no longer waits for Add time. Several list
-            # boxes, same as the Add form further down -- log_save packs
-            # them one per line (see pack_list_hints).
+            # written (see quick_saves.fetch_preview's own docstring for why
+            # this no longer waits for Add time). Several list boxes, same
+            # as the Add form further down, and log_save packs them one per
+            # line (see pack_list_hints).
             preview = quick_saves.fetch_preview(
                 maps_url, current_app.config.get("GOOGLE_MAPS_API_KEY")
             )
@@ -122,8 +121,8 @@ def quick_add():
         # by a hunt down the Waiting list. A query string, not a fragment,
         # is deliberate: iOS Safari/Chrome (both WebKit) treat a redirect
         # differing from the CURRENT page only by fragment as an in-page
-        # anchor jump and skip re-fetching the document -- which, posted
-        # from this very page, meant the phone kept showing whatever it
+        # anchor jump and skip re-fetching the document. Posted from this
+        # very page, that meant the phone kept showing whatever it
         # looked like BEFORE the paste, forever. See the matching JS
         # ("Land on the card you just pasted") in app.js for the scroll
         # and highlight a fragment would otherwise have done for free.
@@ -135,16 +134,16 @@ def quick_add():
 
     # Only admin sees the suggested-tag chips (and, in turn, the Apply
     # tags / Apply all buttons that ride along with them in the
-    # template -- both are conditioned on tag_groups being non-empty,
-    # so leaving it [] below is enough to hide the whole tagging step
+    # template, both conditioned on tag_groups being non-empty, so
+    # leaving it [] below is enough to hide the whole tagging step
     # for the chat role, no template change needed). This
     # role logs a place; Annie tags it afterward through her own Manage
     # > Manage tags queue, the same place any place with no keyword tag
-    # yet already surfaces (see tags.needs_tag_review_count) -- so
-    # nothing here is skipped, just moved to where Annie already looks.
+    # yet already surfaces (see tags.needs_tag_review_count). Nothing
+    # here is skipped, just moved to where Annie already looks.
     show_tag_suggestions = is_admin()
 
-    # Split into two queues, not one -- a plain paste still needs the
+    # Split into two queues, not one. A plain paste still needs the
     # full add flow (pick a list, confirm a note), but a row the chatbot
     # already added to the app (added_place_id set) only needs the one
     # manual step left: actually saving it on Google Maps. Mixing them
@@ -155,7 +154,7 @@ def quick_add():
         (to_resave if row["added_place_id"] else to_file).append(row)
 
     for row in to_file:
-        # Prefills a list-name box per hint that came in -- upsert_list()
+        # Prefills a list-name box per hint that came in. upsert_list()
         # at Add time either matches an existing list by that exact name
         # or creates one, so there's no separate "existing vs. new"
         # choice to make here. list_hint stays a plain string for the
@@ -167,12 +166,12 @@ def quick_add():
         # The rating, review count, and address fetch_preview() already
         # ran at paste time, read back from the cache rather than spent
         # again on every reload of this screen. None whenever the lookup
-        # never ran (no key configured) or came back empty -- the
+        # never ran (no key configured) or came back empty, and the
         # free coordinate-only hint below still covers that case.
         row["preview"] = quick_saves.parse_preview(row)
 
         # A free, best-effort location, for whenever there's no richer
-        # preview to show instead -- see pending_location's own docstring
+        # preview to show instead (see pending_location's own docstring)
         lat, lng = quick_saves.pending_location(row["maps_url"])
         row["location_hint"] = quick_saves.location_hint(lat, lng)
 
@@ -182,7 +181,7 @@ def quick_add():
             continue
 
         # Same keyword guessing the tagging screen runs, just against
-        # text alone -- there's no place row yet to run the full
+        # text alone, since there's no place row yet to run the full
         # suggest_for_place() against (no Google data, no coordinates).
         # Nothing here applies itself; see suggest.py's own rule. The
         # checkboxes ride along in the Add form below and only become
@@ -206,7 +205,7 @@ def quick_add():
         # newlines raw
         row["list_hint"] = ", ".join(quick_saves.unpack_list_hints(row.get("list_hint")))
 
-        # A real place row exists for these -- fetched up front (not
+        # A real place row exists for these, fetched up front (not
         # gated on show_tag_suggestions below) since the chat role
         # needs it too, just for the address, not the tag guesses
         place_row = conn.execute(
@@ -214,7 +213,7 @@ def quick_add():
         ).fetchone()
 
         # A real place, so the same business-info block a Waiting card
-        # shows -- just read straight off the row instead of fetched,
+        # shows, just read straight off the row instead of fetched,
         # since Google already answered when the chatbot added this
         # (see resolver.py's own enrichment). None until that backfill
         # actually reaches this place, and the free coordinate-only
@@ -239,7 +238,7 @@ def quick_add():
 
         # The whole vocabulary here too, for the same reason as above.
         # A real place row exists on these, so passing its id marks the
-        # tags it already carries -- the template renders those as read
+        # tags it already carries. The template renders those as read
         # only, since this form only ever adds (see apply_tags()) and a
         # checkbox you could clear but not actually remove would lie.
         row["tag_groups"] = (
@@ -265,7 +264,7 @@ def add(save_id):
     """
     conn = get_db()
 
-    # One field per list, each matched or created by name -- upsert_list()
+    # One field per list, each matched or created by name. upsert_list()
     # already does the "does this list exist?" check, so there's no
     # separate picker-vs-new-name choice for the form to offer. The form
     # repeats the field rather than offering one, since a place often
@@ -300,7 +299,7 @@ def add(save_id):
     if result["status"] != "ok":
         return redirect(url_for("quick_add.quick_add", add_error=result["detail"]))
 
-    # Whichever suggested chips were left checked -- unchecked ones (see
+    # Whichever suggested chips were left checked. Unchecked ones (see
     # quick_add.html) are guesses nobody confirmed, so they're just
     # dropped rather than applied
     for slug in request.form.getlist("tags"):
@@ -326,7 +325,7 @@ def add(save_id):
 
     # Google answered with the id of a place already in the library under
     # another name, so this is a second copy of it. Said out loud rather
-    # than left to be found later -- the add still stands, since deciding
+    # than left to be found later. The add still stands, since deciding
     # which of the two to keep is a judgment call (the listing page's own
     # consolidate is where that gets made).
     duplicate_of = (result.get("enriched") or {}).get("duplicate_of")
@@ -338,7 +337,7 @@ def add(save_id):
                        % duplicate_of,
         ))
 
-    # The plain success path -- said out loud, with what Google confirmed
+    # The plain success path, said out loud with what Google confirmed
     # about it, rather than a quiet redirect back to a screen that gives
     # no sign anything happened. This is the "it extracted the name, the
     # rating, and the review count" moment made visible, right after the
@@ -351,10 +350,10 @@ def add(save_id):
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/apply-tags/", methods=["POST"])
 def apply_tags(save_id):
     """
-    Applies whichever suggested tags got checked on an already-added
+    Applies whichever suggested tags got checked on an already-added row
 
-    (added_place_id set) row -- the resave section's own equivalent of
-    add()'s tag handling, split into its own route since those rows have
+    An already-added row has added_place_id set. This is the resave
+    section's own equivalent of add()'s tag handling, split into its own route since those rows have
     no Add form of their own to ride along with
 
     Args:

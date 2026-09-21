@@ -1,12 +1,13 @@
 """
-Marks every place that already has an unambiguous Google identity, but
-was never reviewed, as reviewed -- so it draws a pin.
+Marks every unreviewed place with an unambiguous Google identity as reviewed
+
+The point is that such a place then draws a pin.
 
 A place ends up with review_status and match_score both NULL in two very
 different ways, and this script only means to fix one of them. The
 review screen's own "weak" bucket (see resolver.needs_review()) is a
 match_score that came back low from a NAME search Google had to guess
-at -- that one stays flagged on purpose. The bucket this script targets
+at, and that one stays flagged on purpose. The bucket this script targets
 never went through name-guessing at all: it has a real place_id AND real
 coordinates, meaning the identity came from an unambiguous source (a
 live Google Place Details lookup by id, or a Maps link that already
@@ -16,7 +17,7 @@ clicked Accept on the review screen by hand, so it should read that way.
 
 blueprints/chat/routes.py's api_add() now calls resolver.accept() on
 every new chat-added place for the same reason, going forward. This is
-the one-time catch-up for everything added before that fix landed --
+the one-time catch-up for everything added before that fix landed.
 "Taco Vida" (place_id, lat/lng, and a 5-star rating all on file, added
 hours before the fix shipped) is the case that surfaced it.
 

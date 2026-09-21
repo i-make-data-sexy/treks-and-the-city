@@ -17,8 +17,8 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 
-# Who Google Sign-In lets in, and with which role -- see
-# services/auth.py's resolve_role_for_email. admin gets Manage and Chat
+# Who Google Sign-In lets in, and with which role (see
+# services/auth.py's resolve_role_for_email). admin gets Manage and Chat
 # both; chat gets Chat plus Quick Add (add a listing from a Google Maps
 # link). Anyone else's Google account is turned away at the callback, no
 # matter how they got a link to the login screen.
@@ -60,11 +60,11 @@ class Config:
 
     # The chat usage ledger (services/chat_db.py) is a separate SQLite
     # file from DATABASE_PATH above, specifically so staging and
-    # production -- which each run their own places.db on purpose -- can
+    # production, which each run their own places.db on purpose, can
     # be pointed at the SAME chat_usage.db and share one real-dollar
     # total instead of each only seeing its own half. Left unset (the
     # default for a local clone or a test run), it resolves to a file
-    # beside DATABASE_PATH -- see chat_db.resolve_chat_db_path(). Only
+    # beside DATABASE_PATH (see chat_db.resolve_chat_db_path()). Only
     # set this explicitly on the server, to the same absolute path in
     # both staging's and production's .env.
     CHAT_DB_PATH = os.environ.get("CHAT_DB_PATH", "")
@@ -72,8 +72,8 @@ class Config:
     # Which deployment this process is. Purely a label recorded on each
     # chat_usage row (see services/chat_db.py) so the usage page can show
     # a per-environment breakdown even though the ledger itself, and
-    # every cap it enforces, is shared. FLASK_ENV can't do this job --
-    # both staging and production set FLASK_ENV=production (see
+    # every cap it enforces, is shared. FLASK_ENV can't do this job,
+    # since both staging and production set FLASK_ENV=production (see
     # DEPLOY.md) so ProdConfig applies to both.
     APP_ENV = os.environ.get("APP_ENV", "local")
 
@@ -89,7 +89,7 @@ class Config:
     ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5")
 
     # The chatbot's own spending caps. Both are adjustable here without
-    # touching code -- bump them in .env and restart. The monthly budget
+    # touching code, so bump them in .env and restart. The monthly budget
     # blocks new turns once this month's logged cost (services/chatbot.py,
     # month_spend_cents) reaches it; the hourly cap blocks a burst of
     # turns regardless of cost, mostly to catch a runaway client loop.
@@ -128,7 +128,7 @@ class Config:
 
     # Belt-and-suspenders on top of Flask's own HttpOnly default: never
     # readable from JS, and never sent on a cross-site request. Secure
-    # (HTTPS-only) is turned on in ProdConfig -- forcing it here would
+    # (HTTPS-only) is turned on in ProdConfig, since forcing it here would
     # stop the login cookie from being set at all over local http.
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

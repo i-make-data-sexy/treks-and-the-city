@@ -20,16 +20,16 @@ from services.db import get_db
 tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
 
 
-# The filters a cold open starts on. See render_map() for when they apply
-# -- only a bare "/" with no query string at all. A slug that no longer
+# The filters a cold open starts on. See render_map() for when they apply,
+# which is only a bare "/" with no query string at all. A slug that no longer
 # exists is dropped rather than filtering the map down to nothing.
-# No list is preselected -- a cold open starts on every list, narrowed
+# No list is preselected. A cold open starts on every list, narrowed
 # only by DEFAULT_EXCLUSIONS.
 DEFAULT_LISTS = []
 DEFAULT_EXCLUSIONS = ["outside-nyc"]
 
 
-# Every route on this blueprint edits the library -- except these three,
+# Every route on this blueprint edits the library, except these three,
 # which only ever redirect an old URL into the read-only map at "/". Gating
 # the blueprint itself, rather than each view, means a route added here
 # later is locked down by default and has to opt out on purpose, not the
@@ -46,7 +46,7 @@ def _require_login_for_management():
     """
     Locks every management route on this blueprint behind the admin role
 
-    A chat-only session (Destinee's account) never reaches any of this --
+    A chat-only session (Destinee's account) never reaches any of this.
     Manage is admin-only. require_admin() covers the JSON-vs-redirect
     split and the logged-out-vs-wrong-role split; see its own docstring.
 
@@ -74,14 +74,14 @@ def dashboard():
 
     The "tag a whole list at once" bulk UI this page used to lead with
     is gone (Annie's call, 2026-09-03: it was only ever needed once, to
-    bootstrap the taxonomy) -- the queue itself, one tap per place
+    bootstrap the taxonomy). The queue itself, one tap per place
     straight into tag_place(), is the page's whole job now. That also
     means this route no longer needs to build a suggestion set for
     every list (suggest.suggest_for_list() per list) just to throw it
     away unrendered.
 
     The list-count scope-callout and its progress bar are gone too
-    (Annie's call, 2026-09-04) -- "how many lists are in the app" and
+    (Annie's call, 2026-09-04). Both "how many lists are in the app" and
     the same tagged/untagged percentage the meta line below already
     states as a fraction were chrome the page didn't need to do its
     job, and "Choose lists, or hide several at once" already has its
@@ -173,7 +173,7 @@ def tag_place(slug):
     actually is.
 
     Addressed by its keyword slug rather than a numeric id, so the URL
-    itself names the place -- /listing/<slug>/edit sits right next to its
+    itself names the place, and /listing/<slug>/edit sits right next to its
     listing page at /listing/<slug>/. See services/slugs.py for how the
     slug is assigned.
 
@@ -192,7 +192,7 @@ def tag_place(slug):
     place = dict(row)
     place_id = place["id"]
     # Only the lists you kept, matching what /lists/ shows as approved. A
-    # list you excluded there should never surface by name again -- the
+    # list you excluded there should never surface by name again. The
     # list editor further down still shows it (muted) since removing a
     # place from a hidden list is a real action, but this badge row is
     # read-only status and has no business naming a list you hid.
@@ -203,7 +203,7 @@ def tag_place(slug):
         )
     ]
 
-    # Where the Commit button at the bottom sends you -- the next place
+    # Where the Commit button at the bottom sends you, the next place
     # still needing a keyword-tag pass, in the exact order the /tags/
     # queue itself uses, computed once at render time the same way the
     # back link above already is. Nothing left in the queue lands you
@@ -237,18 +237,18 @@ def api_daily_review():
 
     Fired by the daily review modal shell in base.html, only when the
     show_daily_review context-processor flag said today has not shown it
-    yet on any device -- so this route, and daily_review.undone_tasks(),
+    yet on any device, so this route, and daily_review.undone_tasks(),
     only actually run about once a day, not once per page load.
 
     Marking shown happens here, at the point a response is actually
     about to go out, rather than earlier when the flag was merely
-    checked -- so a page that renders the (still-hidden) shell but never
+    checked, so a page that renders the (still-hidden) shell but never
     runs this fetch, say with JS disabled, leaves today still eligible
     to try again on the next page load instead of silently never showing.
 
     Re-checks should_show_today() itself rather than trusting the caller,
     since two tabs open at once can both render the shell before either
-    one's fetch has had a chance to mark today shown -- the second
+    one's fetch has had a chance to mark today shown. The second
     request in returns an empty list instead of running the whole
     checklist a second time for a day already answered.
 
@@ -556,7 +556,7 @@ def render_map():
     source_slugs = slug_params("source")
     location_slugs = slug_params("location")
 
-    # "Near me" -- the device's own coordinates, written into the form
+    # "Near me" is the device's own coordinates, written into the form
     # by app.js after a geolocation prompt (see the Near me section
     # there). Garbage or unparseable input is treated as absent rather
     # than passed through, so a hand-edited URL can't leave the "near
@@ -564,27 +564,27 @@ def render_map():
     near = mapview.parse_near(request.args.get("near"))
     near_value = request.args.get("near") if near else ""
 
-    # "Update" -- the map's own current bounds, written into the form
+    # "Update" is the map's own current bounds, written into the form
     # by app.js when that button is tapped (see the "Search this area"
     # section there). Near me and Update are alternate ways to anchor
-    # the same closest-first sort -- device location, or whatever's on
-    # screen -- so app.js keeps them mutually exclusive on the client
+    # the same closest-first sort (device location, or whatever's on
+    # screen), so app.js keeps them mutually exclusive on the client
     # side; near takes precedence here too, on the off chance a
     # hand-edited URL carries both.
     viewport = mapview.parse_viewport(request.args.get("viewport"))
     viewport_value = request.args.get("viewport") if viewport else ""
 
-    # The exact camera Update was tapped from -- see parse_map_view()'s
+    # The exact camera Update was tapped from. See parse_map_view()'s
     # own docstring for why this rides alongside viewport rather than
     # being derived from it. Only meaningful paired with viewport
     # itself: a bare "view" with no "viewport" (a hand-edited URL, or a
     # stale field left over from before near me cleared it) has nothing
     # to confirm it against, so it's dropped rather than trusted on its
-    # own -- `if viewport else None` below, not `map_view`'s own
+    # own, via `if viewport else None` below rather than `map_view`'s own
     # truthiness.
     map_view = mapview.parse_map_view(request.args.get("view"))
 
-    # The page of the card gallery to show -- see mapview.paginate_places()
+    # The page of the card gallery to show. See mapview.paginate_places()
     # for the pagination itself and its own docstring for why only the
     # cards paginate, never the map. A bad or missing value falls back to
     # page 1 rather than erroring; paginate_places() clamps it into range
@@ -604,7 +604,7 @@ def render_map():
     exclude = [e for e in request.args.getlist("exclude") if e]
 
     # Opening the app cold starts you on every list, narrowed only by the
-    # outside-NYC exclusion below -- not every list AND every place
+    # outside-NYC exclusion below, not every list AND every place
     # outside the city too. Keyed on the query string being completely
     # empty, which is what a bare visit to "/" looks like. A link in from
     # a badge carries its own filter, and asking for everything carries
@@ -650,7 +650,7 @@ def render_map():
     # full-text index, which a LIKE on name and note cannot do. The map
     # then filters that id set exactly as it filters anything else, so
     # the sentence and the chips compose rather than competing.
-    # Aa, ab, .* -- the three switches in the search box. Any of them on
+    # Aa, ab, and .* are the three switches in the search box. Any of them on
     # means you know exactly what you are matching, so the parser is
     # skipped: there is nothing for it to understand in ^Ma.*o$.
     match_case = request.args.get("case") == "1"
@@ -702,14 +702,14 @@ def render_map():
 
     # REVERTED 2026-08-31: a places-always-visible-on-the-map version of
     # this lived here for a few hours so a drawn polygon could catch a
-    # removed place and put it back. It was wrong -- a place you removed
+    # removed place and put it back. It was wrong. A place you removed
     # is often removed BECAUSE its pin is bad (a wrong-city geocode, a
     # closed location), and putting it back on the map, greyed or not,
     # both looked like the delete had silently undone itself AND, worse,
     # dragged fitBounds() out to fit its bad coordinates, distorting the
     # whole map's zoom around a single outlier (see
     # tests/test_render_map.py, which asserts a removed place is absent
-    # from markers -- keep this guarded before touching it again). The
+    # from markers, so keep this guarded before touching it again). The
     # map's markers go back to matching the card list exactly: both
     # respect show_excluded, so a removed place has no pin unless you're
     # deliberately looking at the removed pile.
@@ -723,7 +723,7 @@ def render_map():
         missing_google_info=missing_google_info,
     )
     # Location narrows like every other Include filter, so it runs before
-    # `before` is captured -- the hit_cap check further down (see
+    # `before` is captured, since the hit_cap check further down (see
     # render_template()) reads it as the pre-Exclude count, the same one
     # the 5,000-row cap in filtered_places() would have applied against
     places = mapview.apply_locations(places, location_slugs)
@@ -731,7 +731,7 @@ def render_map():
     places = mapview.apply_exclusions(places, exclude)
 
     # The count the <title>/description describe (see seo.search_page_seo
-    # below) -- captured here, before near-me/viewport narrow `places`
+    # below) is captured here, before near-me/viewport narrow `places`
     # further. Those two are session-specific (a device's own location,
     # whatever the map happened to be zoomed to) and dropped from the
     # canonical URL entirely, so the count a search engine sees should
@@ -744,8 +744,8 @@ def render_map():
     # sort: each narrows to matches near its own point (device
     # location, or the map's own current bounds), sorted closest
     # first, and the map/card gallery/count all key off this same
-    # places list afterward. Both are uncapped for the same reason --
-    # each is already exactly what's inside a real geographic box, so
+    # places list afterward. Both are uncapped for the same reason.
+    # Each is already exactly what's inside a real geographic box, so
     # there's nothing left to reconcile. Update's box is whatever the
     # map was just zoomed to; near me's is built around the device
     # itself (see near_me_matches()'s own docstring for why a fixed
@@ -766,7 +766,7 @@ def render_map():
     # before it ran. Update has no such widening: zoom in far enough
     # and the box it reads off the map can genuinely hold nothing.
     # Either way the map stays up now (see map.html), empty of pins,
-    # with a notice modal over it -- viewport_empty only decides which
+    # with a notice modal over it. The viewport_empty flag only decides which
     # copy that modal shows (Update's "pan or zoom out" reads oddly for
     # a plain filter mismatch, and vice versa).
     viewport_empty = bool(viewport) and not places
@@ -775,21 +775,21 @@ def render_map():
     # when there is one (view.tojson on the client re-centers there
     # instead of re-deriving a view with fitBounds, which would have
     # nothing to fit anyway). Any other result with nothing to fit
-    # bounds to -- an empty `places`, or a `places` that isn't empty but
-    # holds no TRUSTED match (see the trusted flag in
-    # mapview.filtered_places()) -- has no camera of its own to reopen
+    # bounds to (an empty `places`, or a `places` that isn't empty but
+    # holds no TRUSTED match, see the trusted flag in
+    # mapview.filtered_places()) has no camera of its own to reopen
     # on, so it falls back to a standing wide view of the city rather
     # than leaving the map with nowhere to point.
     #
     # 2026-09-03: this used to key off `not places` alone. A search that
     # matched one real place with no confirmed location yet (pending
     # review, or too low a match_score to trust the geocode) left
-    # `places` non-empty -- one card, one "1 Listing" count -- but zero
+    # `places` non-empty (one card, one "1 Listing" count) but zero
     # TRUSTED rows, so `markers` below came back empty too. app.js only
     # creates the map at all `if (places.length || mapView)` (its
     # `places` is this response's `markers`, not the fuller list here),
     # so with neither, the map never rendered: no tiles, no pins, no
-    # notice modal, nothing -- the exact "just no map" state that must
+    # notice modal, nothing. That was the exact "just no map" state that must
     # never happen. Checking every place's trusted flag, not just
     # whether the list is empty, is what keeps `mapView` populated for
     # that case too.
@@ -800,7 +800,7 @@ def render_map():
     else:
         resolved_map_view = None
 
-    # Only the card gallery paginates -- the map's own marker set (built
+    # Only the card gallery paginates. The map's own marker set (built
     # from the full `places` list below) always carries every pin that
     # matches the current filters, whichever page of cards is showing
     # alongside it. See mapview.paginate_places()'s own docstring.
@@ -808,7 +808,7 @@ def render_map():
     page_places = page_result["places"]
 
     # Why this place answered that search, ready for the card to fold
-    # away. Only built for the page actually shown -- match_preview is a
+    # away. Only built for the page actually shown, since match_preview is a
     # card-only affordance, so there's no reason to compute it for
     # places that won't render on this load.
     for place in page_places:
@@ -817,7 +817,7 @@ def render_map():
         )
 
     # Sorted and deduped, independent of selected_lists/selected_tags
-    # below -- those stay in whatever order the URL carried them
+    # below. Those stay in whatever order the URL carried them
     # (checkbox render order depends on it), but the canonical URL and
     # the <title>/description need one stable order regardless of how
     # the query string happened to list them, or ?list=b&list=a and
@@ -896,18 +896,18 @@ def no_pin_view():
     unfiltered, and keeps only the ones still needing your attention.
 
     "Confirmed" here is broader than "has a pin to draw" (mapview's
-    trusted flag): a place with no numbered address at all -- a
+    trusted flag): a place with no numbered address at all (a
     trailhead, an overlook, a spot only ever described by its cross
-    streets -- will never get a Google match or coordinates, so
+    streets) will never get a Google match or coordinates, so
     requiring a literal pin left it nagging you forever even after you
     told the app exactly where it is. review_status == accepted (set
     by resolver.mark_okay on the Review screen, or by saving any
-    non-blank address here -- see edit_address) counts as confirmed
+    non-blank address here, per edit_address) counts as confirmed
     too, pin or no pin, and drops a place off this screen for good.
 
     Before rendering, any remaining place carrying a hand-pasted map
     link gets that link's coordinates adopted as its pin (see
-    resolver.adopt_pin_from_maps_url) -- links pasted before that
+    resolver.adopt_pin_from_maps_url). Links pasted before that
     mechanism existed would otherwise leave their places stranded here
     despite you having already told the app exactly where they are.
 
@@ -999,7 +999,7 @@ def api_restore_filtered():
     Applies whether or not a place currently has a pin.
 
     "Undo selection" on the map needs this precisely because a removed
-    place has no pin by default (see render_map()) -- the client's own
+    place has no pin by default (see render_map()). The client's own
     markers dict, which every other bulk action reads from, was never
     told those places exist, so it can never restore them. This answers
     the same question against the database instead: "everything the
@@ -1109,7 +1109,7 @@ def remove_closed():
 
     Google already reports these as gone, so there's nothing to keep a
     soft-excluded row around for the way there is for a place you're
-    only unsure about -- this deletes the row outright (see
+    only unsure about. This deletes the row outright (see
     resolver.delete_place), with no undo.
 
     Args:
@@ -1148,7 +1148,7 @@ def edit_note(place_id):
     Saves an edited note
 
     The writing itself is notes.save()'s, which every note-writer in the
-    app goes through -- see it for the search-index and empty-note rules.
+    app goes through. See it for the search-index and empty-note rules.
 
     Args:
         place_id (int): The place row id
@@ -1167,7 +1167,7 @@ def delete_ai_guess(place_id):
 
     The guess exists to fill a hole Google left, but a wrong or useless
     one is worse than the hole. The WHERE guard means this can only
-    ever delete an ai_inferred description -- a real Google description
+    ever delete an ai_inferred description, since a real Google description
     shares the same column and must be untouchable from here.
 
     Args:
@@ -1188,7 +1188,7 @@ def delete_ai_guess(place_id):
         (place_id,),
     )
 
-    # The deleted guess was searchable text -- drop it from the index too
+    # The deleted guess was searchable text, so drop it from the index too
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, place_id)
 
@@ -1207,14 +1207,14 @@ def edit_address(place_id):
     one Google guessed. An emptied field clears the address rather than
     storing an empty string.
 
-    A place with no numbered street address at all -- a trailhead, a
-    scenic overlook, a spot only ever described by its cross streets --
+    A place with no numbered street address at all (a trailhead, a
+    scenic overlook, a spot only ever described by its cross streets)
     will never get a Google match or a pin, so it was stuck on the No
     Pin screen forever even after you told the app exactly where it is.
     Saving ANY non-blank address here, cross streets included, marks
     review_status accepted the same way resolver.mark_okay does for the
     Review screen, so a hand-confirmed location is what graduates a
-    place off No Pin -- not a literal lat/lng pin. Clearing the address
+    place off No Pin, not a literal lat/lng pin. Clearing the address
     back to blank leaves review_status alone rather than un-confirming
     it, since there is nothing to un-confirm from an empty field.
 
@@ -1294,7 +1294,7 @@ def edit_map_link(place_id):
     Saves, or clears, a hand-typed override for this place's Open in Maps link
 
     The automatic link (place id, then the saved link, then bare
-    coordinates -- see app.py's maps_link()) is right for most places, but
+    coordinates, per app.py's maps_link()) is right for most places, but
     the wrong branch of a chain or a place id that resolved to the wrong
     location needs an escape hatch. A URL pasted in here always wins.
     Clearing it goes back to whatever the automatic link would build.
@@ -1319,7 +1319,7 @@ def edit_map_link(place_id):
     # A pasted link is the last word on this listing: its coordinates
     # become the pin, AND the entity it names has its details (rating,
     # hours, type, amenities) fetched fresh. Adopting only the pin here
-    # -- the old behavior -- is exactly what left a listing filed under
+    # (the old behavior) is exactly what left a listing filed under
     # the wrong Google entity showing none of what Google Maps shows, no
     # matter how many corrected links got pasted in. A link naming an
     # entity another listing already owns (a curated sub-spot like
@@ -1341,7 +1341,7 @@ def edit_restroom(place_id):
     Hand-sets whether a place has a restroom, overriding Google or the AI guess
 
     Google leaves this blank far more often than not, and the AI research
-    step is only ever a guess -- but you often just know, from having been
+    step is only ever a guess, but you often just know, from having been
     there. Picking Yes or No here becomes the fact the app shows from now
     on; picking Unknown clears it back to unconfirmed. Either way it is
     recorded as user_confirmed, so a real answer never looks like an
@@ -1364,8 +1364,8 @@ def edit_restroom(place_id):
         (restroom, source, place_id),
     )
 
-    # Restroom is one of the amenities in the search index -- see
-    # google_details.google_search_text()
+    # Restroom is one of the amenities in the search index. See
+    # google_details.google_search_text().
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, place_id)
 
@@ -1379,7 +1379,7 @@ def search_restroom_ai(place_id):
     """
     Asks Claude to search the web for whether this place has a restroom
 
-    The same way you'd search it by hand -- see ai_lookup.lookup_restroom.
+    The same way you'd search it by hand. See ai_lookup.lookup_restroom.
 
     Only an affirmative answer gets saved automatically, as
     restroom_source='ai_inferred' (see resolver.save_ai_inference, which
@@ -1459,10 +1459,10 @@ def rename_place(place_id):
                 (new_name, row["original_name"] or row["name"], place_id),
             )
 
-            # Rebuild the search index on the new name -- a full rebuild
+            # Rebuild the search index on the new name, as a full rebuild
             # (not just the name) so any Google/AI text already on the
-            # place survives -- see
-            # google_details.sync_place_search_text()
+            # place survives (see
+            # google_details.sync_place_search_text())
             from services.google_details import sync_place_search_text
             sync_place_search_text(conn, place_id)
             conn.commit()
@@ -1483,7 +1483,7 @@ def exclude_place(place_id):
     ever reachable for a place still marked excluded from before this
     changed, or from the map's bulk "Exclude all shown" / polygon-select
     tool, which is deliberately left working the old, reversible way
-    (see api_exclude below) -- restoring still just un-excludes it
+    (see api_exclude below), and restoring still just un-excludes it
     rather than deleting anything.
 
     Removing (not restoring) advances straight to the next untagged
@@ -1540,7 +1540,7 @@ def remove_selected():
     """
     Removes a hand-picked batch of places for good, in one action
 
-    The bulk counterpart to exclude_place's single removal -- same
+    The bulk counterpart to exclude_place's single removal. It uses the same
     resolver.delete_place underneath (a real hard delete, cascades,
     tombstoned for the other environments' next sync, no undo), just
     looped over however many checkboxes a "Select all" pass ticked.
@@ -1647,8 +1647,8 @@ def review_action(place_id, action):
             name=name if name else None,
         )
     elif action == "mark_okay":
-        # A label is required -- see resolver.mark_okay's own docstring
-        # for why. A blank one bounces back to the review screen with
+        # A label is required (see resolver.mark_okay's own docstring
+        # for why). A blank one bounces back to the review screen with
         # the place still sitting right where it was, rather than
         # silently confirming it under whatever weak name it had.
         result = resolver.mark_okay(

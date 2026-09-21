@@ -3,13 +3,13 @@ Applies every tag Google has already confirmed for a place, wherever
 that confirmation is sitting on the row unapplied.
 
 resolver.save_place_details() now calls suggest.apply_google_confirmed_
-tags() itself the moment Google detail data is written (2026-09-04:
-Annie's call -- a confirmed Google fact is never a suggestion, so it
-should never wait to be shown as a chip on the tagging screen). That
+tags() itself the moment Google detail data is written (Annie's call on
+2026-09-04, because a confirmed Google fact is never a suggestion and
+so should never wait to be shown as a chip on the tagging screen). That
 fix only runs going forward, on the NEXT Place Details fetch. A place
-whose details were already saved before it existed -- from an earlier
+whose details were already saved before it existed (from an earlier
 run of resolver.backfill_place_details(), which used to skip the
-auto-apply step entirely -- has the confirmed field sitting right there
+auto-apply step entirely) has the confirmed field sitting right there
 on the row (wheelchair_accessible, outdoor_seating, and the rest of
 suggest.google_tag_overrides()) with no tag to show for it, so it still
 surfaces as an unconfirmed suggestion on the tagging screen even though
@@ -17,8 +17,8 @@ Google already answered. This is that one-time catch-up.
 
 Reads every place with details_fetched_at set (the marker that a Place
 Details call was actually made for it) and applies whatever
-google_tag_overrides() finds, via suggest.apply_google_confirmed_tags
--- the exact same function save_place_details() now calls, so a place
+google_tag_overrides() finds, via suggest.apply_google_confirmed_tags,
+the exact same function save_place_details() now calls, so a place
 caught up here is indistinguishable from one that went through the
 fixed path from the start.
 

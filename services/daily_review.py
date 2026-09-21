@@ -1,12 +1,12 @@
 """
-The daily "Undone tasks" modal.
+Handles the daily "Undone tasks" modal.
 
 Once a calendar day, across every device rather than once per browser
 (the check below reads app_state, not localStorage), a checklist of
 everything still waiting on you: Quick Add saves, places needing a
 keyword-tag pass, weak/duplicate/unresolved matches, closed places, and
 unconfirmed locations. Every bucket here already has its own screen and
-its own count elsewhere in the app -- this only aggregates them into one
+its own count elsewhere in the app, and this only aggregates them into one
 place, so a quiet queue on a screen you have not opened in a week does
 not go unnoticed (Annie's call, 2026-09-03).
 
@@ -30,7 +30,7 @@ def _today():
     Returns today's date, as the app_state row stores it
 
     UTC rather than a local timezone, matching every other timestamp in
-    this app (datetime('now') in SQLite is UTC) -- the boundary can land
+    this app (datetime('now') in SQLite is UTC). The boundary can land
     an hour or two off from Annie's own midnight, which is an acceptable
     trade for staying consistent with the rest of the schema rather than
     threading a timezone through a single-user, single-modal check
@@ -46,7 +46,7 @@ def _today():
 
 def should_show_today(conn):
     """
-    Whether today's modal has not been shown yet on any device
+    Decides whether today's modal has not been shown yet on any device
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -63,12 +63,11 @@ def should_show_today(conn):
 
 def mark_shown_today(conn):
     """
-    Records that today's modal has been served, so no other device
+    Records that today's modal has been served
 
-    fetches it again before tomorrow.
-
-    Called from inside the /api/daily-review/ route itself, at the point
-    it actually builds a response -- not from should_show_today() above,
+    That way no other device fetches it again before tomorrow. Called from inside
+    the /api/daily-review/ route itself, at the point
+    it actually builds a response, not from should_show_today() above,
     so a page that merely renders the shell (but where the fetch never
     fires, say with JS disabled) leaves today still eligible to try
     again on the next page load.
@@ -100,8 +99,8 @@ def undone_tasks(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        list: Dicts with label, count, url, and description -- one per
-            bucket that actually has something waiting, empty when
+        list: Dicts with label, count, url, and description, one per
+            bucket that actually has something waiting, and empty when
             nothing does
     """
     from flask import url_for

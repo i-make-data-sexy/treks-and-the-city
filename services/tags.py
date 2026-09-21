@@ -341,15 +341,15 @@ def group_tag_list(conn, tag_dicts):
     """
     Arranges an arbitrary subset of tags into the same group and color shape grouped_tags() uses
 
-    A smaller surface -- currently Quick Add's suggested chips -- can then
+    A smaller surface (currently Quick Add's suggested chips) can then
     render with the identical grouped, colored look the tagging screen's
     own shelves use, instead of a second visual language for "here are
     some tags to pick from."
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        tag_dicts (list): Dicts carrying at least a "slug", in any order
-            -- extra keys (suggest.py's suggestion lists carry "reason")
+        tag_dicts (list): Dicts carrying at least a "slug", in any order.
+            Extra keys (suggest.py's suggestion lists carry "reason")
             ride along untouched
 
     Returns:
@@ -378,7 +378,7 @@ def grouped_tags_marked(conn, suggestions=None, place_id=None):
 
     Quick Add used to render only the handful of tags a keyword guess
     turned up, which meant the tags it did not guess were simply not
-    offerable -- you had to add the place first and then go find it in
+    offerable, so you had to add the place first and then go find it in
     the tagging queue to reach the rest. This returns every tag instead,
     in the same grouped, colored shelves the tagging screen uses, with
     "suggested" and "reason" set on whichever ones the guess did find so
@@ -487,7 +487,7 @@ def list_tag_state(conn, list_id):
 # A place counts as still needing a keyword-tag pass when every tag it
 # carries, if any, came only from Google (see suggest.apply_google_
 # confirmed_tags's source="google"). Google's own confirmed answers are
-# real facts, not a guess, so they never need a click to confirm -- but
+# real facts, not a guess, so they never need a click to confirm, but
 # they also do not substitute for the one thing that does: a keyword tag
 # a person has actually looked at and applied.
 NEEDS_TAG_REVIEW_CLAUSE = (
@@ -537,7 +537,7 @@ def next_needing_tag(conn, after_name=None, after_id=0):
     Powers the tagging screen's Commit button (Annie's call, 2026-09-04:
     finishing one place should hand you straight to the next one, no
     detour back through the dashboard). Ties on name are broken by id
-    so two places sharing a name -- a chain's two locations, say -- are
+    so two places sharing a name (a chain's two locations, say) are
     still ordered consistently rather than one silently shadowing the
     other.
 
@@ -590,7 +590,7 @@ def tagging_progress(conn):
             and the percent
     """
     # Only count places on lists you kept, and never a place you removed
-    # (closed, wrong, whatever the reason) -- an excluded place is never
+    # (closed, wrong, whatever the reason). An excluded place is never
     # going to get tagged, so counting it as "to go" understates how
     # close you actually are
     in_scope = (
@@ -604,8 +604,8 @@ def tagging_progress(conn):
     ).fetchone()[0]
 
     # "Tagged" means a keyword tag has actually been reviewed, not just
-    # that Google's own confirmed facts landed on the row automatically
-    # -- same NEEDS_TAG_REVIEW_CLAUSE the dashboard's queue reads, so a
+    # that Google's own confirmed facts landed on the row automatically.
+    # It is the same NEEDS_TAG_REVIEW_CLAUSE the dashboard's queue reads, so a
     # place can never show as both "done" in the percentage and "still
     # needs a look" in the queue underneath it on the very same page
     tagged = conn.execute(
@@ -633,7 +633,7 @@ def apply_tag(conn, place_id, tag_slug, source="manual"):
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         tag_slug (str): Slug of the tag to apply
-        source (str): manual, bulk, implied, or google -- google marks a
+        source (str): manual, bulk, implied, or google, where google marks a
             tag Google itself confirmed (see
             suggest.apply_google_confirmed_tags), which
             needs_tag_review_count() below reads to tell "Google already

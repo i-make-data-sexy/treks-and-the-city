@@ -1,7 +1,7 @@
 """
-Google Sign-In, for the two roles this app knows about.
+Handles Google Sign-In for the two roles this app knows about.
 
-There is no password to check any more -- Google verifies who someone
+There is no password to check any more. Google verifies who someone
 is, and this app's own job is only to decide whether that particular
 Google account is allowed in at all, and with which role. See
 services/auth.py's resolve_role_for_email for the allowlists that
@@ -23,16 +23,16 @@ from services.google_oauth import is_configured, oauth
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth", template_folder="templates")
 
 # Where authorize_redirect() stashes the post-login destination while
-# Google owns the browser -- see google_login()'s docstring for why this
-# can't just ride along on the redirect URI itself
+# Google owns the browser (see google_login()'s docstring for why this
+# can't just ride along on the redirect URI itself)
 _NEXT_SESSION_KEY = "oauth_next"
 
 
 def _safe_next(candidate):
     """
-    Only ever redirects back to a path inside this app
+    Redirects back only to a path inside this app
 
-    An unchecked next value is an open-redirect hole -- a link posted
+    An unchecked next value is an open-redirect hole. A link posted
     with next=https://evil.example could send a just-logged-in session
     wherever it wants. A bare path with no scheme or host is the only
     shape allowed through.
@@ -73,8 +73,8 @@ def login():
     if is_logged_in():
         return redirect(next_url or url_for("main.index"))
 
-    # The configured flag drives its own message on its own -- no denied=config
-    # query param needed, since is_configured() reads the same app
+    # The configured flag drives its own message on its own, so no denied=config
+    # query param is needed, since is_configured() reads the same app
     # config either way, whether this is a cold visit to /auth/login/ or
     # a bounce-back from google_login() below
     return render_template(

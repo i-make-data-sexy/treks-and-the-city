@@ -33,7 +33,7 @@
         });
 
         /* sw.js updating in the background never rewrites the JS a tab
-           is already running -- that stays whatever was loaded when the
+           is already running. That stays whatever was loaded when the
            tab was last opened, forever, until something reloads it. The
            moment a new worker actually takes over (skipWaiting +
            clients.claim in sw.js make that automatic, no user action
@@ -61,17 +61,17 @@
    the server), then applies through the same debounced-apply path
    every other filter uses (see "Applying a filter" further down) so it
    composes with whatever else is already ticked instead of navigating
-   on its own. A second tap -- or the chip well, like any other filter
-   -- turns it back off; data-chip-label below is what earns it a chip.
+   on its own. A second tap, or the chip well, like any other filter,
+   turns it back off; data-chip-label below is what earns it a chip.
 
    The narrowing and the map's zoom to fit the result both happen
-   server-side (see mapview.near_me_matches() and render_map()) -- this
+   server-side (see mapview.near_me_matches() and render_map(). This
    file's only job is getting the coordinates and handing them off. The
    one piece that IS client-side is the "You are here" marker, in the
    map-init section further down. There used to be a fixed page of 10
    with Closer/Farther paging through the rest; that paging is gone
    (Annie's call, 2026-09-02), and so is the fixed-headcount cap that
-   replaced it for a while after -- near me now searches an actual
+   replaced it for a while after. Near me now searches an actual
    radius around the device, widening on its own until something's
    inside it, the same "narrow to a box, uncapped" engine Update's
    viewport already uses (see near_me_matches()'s own docstring).
@@ -87,7 +87,7 @@
    on drops the other rather than leaving the server to guess which
    point to sort from.
 
-   A cold landing (a bare "/", no filters at all -- the exact case
+   A cold landing (a bare "/", no filters at all, the exact case
    render_map() itself treats as the default) starts Near me
    automatically rather than waiting for a tap, on every device now
    (Annie's call, 2026-09-02). See the bottom of this file for that. */
@@ -103,7 +103,7 @@
     }
 
     /* Set server-side on <main> only for a cold "/" landing (see the
-       pending-near-me comment on <main> in map.html) -- the CSS keyed
+       pending-near-me comment on <main> in map.html. The CSS keyed
        off it is what hides the all-pins map and gallery behind a
        spinner instead of ever painting them, so the automatic Near me
        attempt below can swap straight to the near-me view instead of
@@ -116,8 +116,8 @@
      * already rendered underneath it.
      *
      * Only ever needed when the automatic attempt (see the bottom of
-     * this section) comes up empty -- geolocation denied, unsupported,
-     * or timed out. A successful attempt never calls this: it queues
+     * this section) comes up empty (geolocation denied, unsupported,
+     * or timed out). A successful attempt never calls this: it queues
      * the near-me reload instead (see the success handler below), and
      * that reload replaces this whole document a moment later, so
      * there's nothing left to reveal by then.
@@ -133,13 +133,13 @@
        the search: a pass below may well still be running, and a fix
        that lands after this still navigates to the near-me view. Past
        this point a spinner reads as hung, and the likeliest reason to
-       still be waiting is an unanswered permission prompt -- where
+       still be waiting is an unanswered permission prompt, where
        nothing is actually wrong, and no geolocation timeout is running
        either, since that clock only starts once the prompt is answered. */
     var SPINNER_LIMIT_MS = 9000;
 
     /**
-     * The hidden `near` field, recreated if the chip well removed it.
+     * Returns the hidden `near` field, recreated if the chip well removed it.
      *
      * A chip's generic clear() deletes a non-checkbox input from the
      * DOM outright rather than blanking it (see "Live filter chips"),
@@ -165,7 +165,7 @@
        outward from a 0.75-mile radius, widening until something is
        inside it (see near_me_matches() in services/mapview.py), so a
        fix a few hundred metres off, or a few minutes stale, answers
-       "what is near me" exactly as well as a perfect one -- and a
+       "what is near me" exactly as well as a perfect one, and a
        high-accuracy request is precisely what makes a desktop slow and
        failure-prone at this. Chrome prints the failure in the console
        as "CoreLocation framework reported a kCLErrorLocationUnknown
@@ -223,8 +223,8 @@
         field.setAttribute("data-chip-kind", "other");
 
         /* Near me and Update anchor the same closest-page view to two
-           different points -- drop Update's viewport field (and its
-           view companion, the exact camera -- see the "Search this
+           different points. Drop Update's viewport field (and its
+           view companion, the exact camera; see the "Search this
            area" section further down for where that's written) so the
            two can't both be on at once */
         var viewportField = form.querySelector('input[name="viewport"]');
@@ -241,7 +241,7 @@
         button.classList.add("is-active");
 
         /* Sets .value directly rather than through user input, so
-           nothing fires a native change event on its own -- this is
+           nothing fires a native change event on its own. This is
            what tells the chip well (see Live filter chips) to redraw
            right away instead of waiting for the reload the line below
            queues up */
@@ -253,10 +253,10 @@
      * Gives up on locating, once every pass has come back empty.
      *
      * Args:
-     *     silent (bool): Suppresses the alert -- see requestNearMe()
+     *     silent (bool): Suppresses the alert (see requestNearMe())
      */
     function giveUp(silent) {
-        /* Denied, unavailable, or timed out -- nothing to sort by, so
+        /* Denied, unavailable, or timed out (nothing to sort by), so
            say so rather than leaving the button spinning */
         button.disabled = false;
         button.classList.remove("is-locating");
@@ -279,7 +279,7 @@
     /**
      * Closes the lingering ear, if one is open.
      *
-     * Safe to call at any time -- it is a no-op when nothing lingers,
+     * Safe to call at any time. It is a no-op when nothing lingers,
      * which is what lets requestNearMe() and clearNearMe() both call it
      * unconditionally.
      */
@@ -299,7 +299,7 @@
      *
      * The failure both asks actually get on a Mac is Core Location's
      * kCLErrorLocationUnknown, which Apple documents as "cannot answer
-     * RIGHT NOW, keep waiting" -- and Chrome proves the point by
+     * RIGHT NOW, keep waiting", and Chrome proves the point by
      * refusing both passes in under half a second on a machine that
      * had answered fine minutes earlier (Annie's console, 2026-09-05,
      * permission granted throughout). getCurrentPosition() hangs up
@@ -311,7 +311,7 @@
      * turns up the page still finishes what the cold landing started
      * and reloads into the near-me view.
      *
-     * Never called after a denial -- that is an answer, not a sulk,
+     * Never called after a denial, since that is an answer, not a sulk,
      * and listening harder cannot change it. A denial arriving
      * mid-watch shuts the ear for the same reason; the other error
      * codes just mean "nothing yet" and leave it open.
@@ -336,7 +336,7 @@
             },
             function (error) {
                 /* Any other code just means "nothing yet" and leaves
-                   the ear open -- see the docstring above */
+                   the ear open (see the docstring above) */
                 if (error && error.code === PERMISSION_DENIED) {
                     stopLingering();
                 }
@@ -369,7 +369,7 @@
             return;
         }
 
-        /* A fresh attempt owns the field -- a leftover ear from an
+        /* A fresh attempt owns the field, since a leftover ear from an
            earlier failed one would race it (see lingerForLateFix()) */
         stopLingering();
 
@@ -412,7 +412,7 @@
     }
 
     /**
-     * Turns Near me back off -- a second tap's whole job.
+     * Turns Near me back off, which is a second tap's whole job.
      *
      * Same effect as pulling the chip from the well (see Live filter
      * chips further down): drop the field, drop the class, reload
@@ -420,7 +420,7 @@
      * button itself too, rather than only from the chip.
      */
     function clearNearMe() {
-        /* Turning Near me off is also a "stop looking" -- a late fix
+        /* Turning Near me off is also a "stop looking". A late fix
            arriving after this would turn it right back on */
         stopLingering();
 
@@ -443,7 +443,7 @@
         requestNearMe(false);
     });
 
-    /* The default described in this section's header comment -- every
+    /* The default described in this section's header comment, every
        device now, not just a narrow one (Annie's call, 2026-09-02).
        window.location.search is the client-side read of the exact
        condition render_map() itself checks server-side ("if not
@@ -452,14 +452,14 @@
        filter.
 
        Fires on every bare "/" landing, not just the first one per
-       browser session -- a once-per-session sessionStorage guard used
+       browser session. A once-per-session sessionStorage guard used
        to live here, but it meant the FIRST load in a tab was the only
        one that ever asked; every reload after that (or a second visit
        in the same tab) silently did nothing, which read as "it just
        doesn't default any more" (Annie caught this on desktop,
        2026-09-01). That guard was solving a problem the browser
-       already solves better: once you answer the permission prompt --
-       Allow or Block -- the browser remembers that choice itself and
+       already solves better: once you answer the permission prompt
+       (Allow or Block), the browser remembers that choice itself and
        won't ask again on its own. Calling this every time only
        re-prompts for someone who hasn't answered yet, which is the one
        case where asking again is correct, not a nuisance. */
@@ -474,8 +474,8 @@
      Facet badges
    ======================================================================== */
 
-/* Each card's badge row shows one facet at a time -- List, Tag, or
-   Source -- picked by the small toggle above it. The chips themselves
+/* Each card's badge row shows one facet at a time (List, Tag, or
+   Source), picked by the small toggle above it. The chips themselves
    are filters: on a filter surface (search, map) a tap toggles that
    value in the current URL's query string, composing with whatever is
    already selected. Everywhere else the chip is a plain link straight
@@ -591,11 +591,11 @@
 
 /* A dual-handle range slider for Google's own $ tier (1 through 4). It
    lives inside the filter dropdown's Preferences tab, so it never
-   submits the form itself -- dragging or arrow keys write the chosen
+   submits the form itself. Dragging or arrow keys write the chosen
    bounds into the hidden price fields, and the panel's Apply button is
    the one submit, same as every other control in the panel.
 
-   There is exactly one price range, but two widgets showing it -- Cost
+   There is exactly one price range, but two widgets showing it. Cost
    now renders inside both Include's and Exclude's own Preferences pane
    (see map.html), both reading and writing the same shared hidden
    min/max inputs. Each widget is wired independently by setupSlider()
@@ -788,14 +788,14 @@
    ======================================================================== */
 
 /* Cost's "Include free" toggle renders once inside each of Include's and
-   Exclude's own Preferences pane (see map.html) -- two <input>s sharing
+   Exclude's own Preferences pane (see map.html. Two <input>s sharing
    one name and value so only one is ever submitted, whichever you
    ticked. Nothing else keeps two same-named checkboxes visually in
    agreement on its own (the price slider handles this itself, above),
    so this does: ticking one copies its checked state onto every other
    checkbox sharing its exact name AND value.
 
-   Matching on name alone would be wrong -- every tag checkbox shares
+   Matching on name alone would be wrong, since every tag checkbox shares
    name="tag" too, just with a different value per tag, and syncing by
    name alone would tick every tag at once the moment you ticked one. */
 
@@ -835,7 +835,7 @@
      Disable tooltips
    ======================================================================== */
 
-/* A personal preference, not a filter -- like "Only show active
+/* A personal preference, not a filter, like "Only show active
    options", the checkbox carries no name and never rides in the URL.
    Two copies exist (Include's Preferences pane and Exclude's, next to
    each side's own Location heading), both driving and reading the same
@@ -868,7 +868,7 @@
     try {
         stored = window.localStorage.getItem(STORAGE_KEY);
     } catch (_) {
-        /* Private browsing, or a browser blocking storage entirely -- the
+        /* Private browsing, or a browser blocking storage entirely. The
            toggle still works for the rest of this visit, it just starts
            back at off next time instead of remembering */
     }
@@ -882,7 +882,7 @@
             try {
                 window.localStorage.setItem(STORAGE_KEY, input.checked ? "1" : "0");
             } catch (_) {
-                /* Same fallback as above -- the preference just won't stick
+                /* Same fallback as above. The preference just won't stick
                    past this visit */
             }
         });
@@ -897,7 +897,7 @@
 /* Whether a block clamps AT ALL is decided server-side by text length
    (_google_details.html): short text renders as a plain paragraph with
    no wrapper and no button, so a phantom Show more is impossible by
-   construction -- no runtime measurement is involved anymore. The only
+   construction, since no runtime measurement is involved anymore. The only
    job left here is flipping an earned toggle open and closed. */
 
 (function () {
@@ -928,15 +928,15 @@
 
 /* All, Lists, Tags, and Preferences inside each filter dropdown. All is
    the default and shows every pane at once, sectioned off by the dotted
-   rule between them (.dropdown-section-title, styled in app.css) -- a tab
+   rule between them (.dropdown-section-title, styled in app.css). A tab
    only narrows down from there, so picking one is never required before
-   you can see or search anything. Pure show/hide either way -- every
+   you can see or search anything. Pure show/hide either way. Every
    pane's inputs stay in the form whether visible or not, so switching
    tabs never loses a choice made on another tab. The type-to-filter box
    scans every row in the panel regardless of which panes are showing
    (see its own section below), so it already searches across whatever
-   the current tab reveals. It stays visible on the Preferences tab too
-   -- Location's rows are searchable, Cost and Experience aren't, but
+   the current tab reveals. It stays visible on the Preferences tab too.
+   Location's rows are searchable, Cost and Experience aren't, but
    hiding the box there would also strand a search typed on another tab
    with no way to see or clear it without switching away first.
 
@@ -973,7 +973,7 @@
                     });
 
                     /* The per-pane heading only earns its keep when more
-                       than one section is on screen at once -- on a single
+                       than one section is on screen at once. On a single
                        picked tab it would just repeat what the tab itself
                        already says */
                     Array.prototype.forEach.call(titles, function (title) {
@@ -981,7 +981,7 @@
                     });
 
                     /* The search box itself stays put on every tab,
-                       Preferences included -- see the comment above */
+                       Preferences included (see the comment above) */
                 });
             });
         }
@@ -1179,7 +1179,7 @@
 /* Listing vs. Taxonomy on the per-place tagging card. Named separately
    from the filter-panel tabs above (data-action-tab/-pane rather than
    data-filter-tab/-pane) so a page could hold both without one query
-   picking up the other's tabs. Same pure show/hide behavior -- every
+   picking up the other's tabs. Same pure show/hide behavior. Every
    pane's forms stay in the DOM whether visible or not, so nothing typed
    into a hidden pane is lost by switching tabs before saving it. */
 
@@ -1219,7 +1219,7 @@
    the request takes a few real seconds (a live web search, not a
    database write), so this stays a fetch with an inline "Searching..."
    state rather than a full page reload with nothing to look at
-   meanwhile. On a Yes, the server already saved it -- the select here
+   meanwhile. On a Yes, the server already saved it. The select here
    is updated in place so the picker matches without waiting for a
    fresh page load. */
 
@@ -1227,7 +1227,7 @@
     "use strict";
 
     /* Each IIFE in this file has its own function scope, so the read
-       from the meta tag has to happen again here -- the copy at the
+       from the meta tag has to happen again here, since the copy at the
        top of this file (Service worker registration) only covers that
        one closure. Missing it is what silently threw "APP_PREFIX is
        not defined" on staging/prod, since this fetch below runs the
@@ -1378,7 +1378,7 @@
             body: JSON.stringify({ place_id: placeId, slug: slug }),
             /* Without this, tapping a chip and then immediately hitting
                the browser's back button can abort the request before it
-               reaches the server -- the chip flips on screen but the tag
+               reaches the server. The chip flips on screen but the tag
                never actually saves. keepalive tells the browser to let a
                small in-flight request finish even after the page that
                sent it is gone, which is exactly this case. */
@@ -1458,7 +1458,7 @@
    ======================================================================== */
 
 /* Quick Add's tag chips are plain checkboxes riding along in an
-   ordinary form -- no live-toggle fetch like the tagging screen's own
+   ordinary form, with no live-toggle fetch like the tagging screen's own
    "Confirm all" (see the Tagging section above), since there's no place
    row yet for most of them to toggle a tag on. So this only has to
    check the right boxes in that same form; the form's existing submit
@@ -1466,7 +1466,7 @@
 
    Scoped to [data-suggested], NOT to every checkbox in the form. The
    card shows the whole vocabulary now, so ticking all of it would tag a
-   place with every word in the taxonomy -- the button means the handful
+   place with every word in the taxonomy. The button means the handful
    the guess turned up, which is what its label says.
 
    Delegated on the document rather than scoped to one container, since
@@ -1726,7 +1726,7 @@ document.addEventListener("click", function (event) {
     }
 
     /* See the restroom-search section (top of file) for why this has
-       to be read again in every closure that needs it -- this one big
+       to be read again in every closure that needs it. This one big
        map-init IIFE is what the exclude and restore-filtered fetches
        further down both live inside */
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
@@ -1740,7 +1740,7 @@ document.addEventListener("click", function (event) {
 
     /* The count plaque's running total, tracked here rather than
        recounted from .place-card elements in the DOM (see recount()
-       further down) -- the card gallery only ever holds one page of
+       further down). The card gallery only ever holds one page of
        mapview.CARD_PAGE_SIZE places now, but a bulk polygon selection
        (see save()) can flip places well outside whichever page happens
        to be on screen, and this has to reflect all of them, not just
@@ -1752,7 +1752,7 @@ document.addEventListener("click", function (event) {
         ? parseInt(showingEl.getAttribute("data-count"), 10) || 0
         : 0;
 
-    /* [lat, lng] while "near me" is on, else null -- see the "You are
+    /* [lat, lng] while "near me" is on, else null. See the "You are
        here" section further down for how this folds into the map's
        fit bounds */
     var nearPoint = null;
@@ -1764,7 +1764,7 @@ document.addEventListener("click", function (event) {
         }
     }
 
-    /* [lat, lng, zoom] right after Update, else null -- see the
+    /* [lat, lng, zoom] right after Update, else null. See the
        map-init section further down for how this takes over from the
        usual fitBounds() call, and the "Search this area" section for
        where it's captured and written on the way out */
@@ -1825,8 +1825,8 @@ document.addEventListener("click", function (event) {
     var toggleButton = null;
     var hintEl = null;
 
-    /* An Exclude/Include click has landed since the tool was last armed --
-       see markDecided() */
+    /* An Exclude/Include click has landed since the tool was last armed.
+       See markDecided() */
     var decided = false;
 
 
@@ -1871,7 +1871,7 @@ document.addEventListener("click", function (event) {
             places = [];
         }
 
-        /* Zero markers still gets a map -- `places` here is map-data's
+        /* Zero markers still gets a map, since `places` here is map-data's
            trusted-only list (see markers in render_map()), and
            render_map() always hands over a mapView whenever that list
            is empty (Update's own camera, or the standing
@@ -1884,7 +1884,7 @@ document.addEventListener("click", function (event) {
                 scrollWheelZoom: false,
                 /* Leaflet's default zoomSnap (1) forces fitBounds() to
                    settle on a whole zoom level, floored down far enough
-                   to guarantee everything fits -- which can leave up to
+                   to guarantee everything fits, which can leave up to
                    an entire zoom level (2x) of pure margin around a
                    cluster that would have fit closer at, say, 10.75.
                    0.25 lets it land on that in-between value instead,
@@ -1892,21 +1892,21 @@ document.addEventListener("click", function (event) {
                    still reading as loose after the padding pass below
                    (Annie's call, 2026-09-02, comparing it against how
                    tight a hand-zoom got). zoomDelta is left at its
-                   default (1) on purpose -- the +/- buttons should
+                   default (1) on purpose. The +/- buttons should
                    still feel like a normal single zoom step; only the
                    fit and the wheel/pinch below move in the finer
                    increment. */
                 zoomSnap: 0.25,
                 /* Slows Ctrl/Cmd-scroll and trackpad-pinch zoom (see
                    setupWheelZoom() below) so one gesture doesn't blow
-                   past the level you meant to land on -- the default
+                   past the level you meant to land on. The default
                    (60) reads as too twitchy on a trackpad to land on a
                    specific zoom (Annie's call, 2026-09-02) */
                 wheelPxPerZoomLevel: 120
             });
 
             /* Drops Leaflet's own "Leaflet | (flag)" mark from the front
-               of the attribution -- Annie's call, not Leaflet's default;
+               of the attribution. This is Annie's call, not Leaflet's default;
                the tile provider's own required credit (set in
                addBaseTiles()) still shows in full. The attributionControl
                map option only takes a Boolean (whether to add the control
@@ -1923,14 +1923,14 @@ document.addEventListener("click", function (event) {
                     [place.lat, place.lng], styleFor(place.excluded, false)
                 ).addTo(map);
 
-                /* No popup on the pins any more -- the modal IS the
+                /* No popup on the pins any more. The modal IS the
                    pin's label now, and a gray Leaflet bubble opening
                    behind it just repeated the card's own first two
                    lines. (The polygon-select tool still uses its own
                    popup; that one is not bound to a marker.) */
 
-                /* Clicking a pin opens that place's card as a modal --
-                   the cards no longer sprawl below the map, so the pin
+                /* Clicking a pin opens that place's card as a modal.
+                   The cards no longer sprawl below the map, so the pin
                    is the way in. See the "Pin modal" section below. */
                 marker.on("click", function () {
                     /* Suppress the modal while a polygon is being drawn,
@@ -1951,7 +1951,7 @@ document.addEventListener("click", function (event) {
                 bounds.push([place.lat, place.lng]);
             });
 
-            /* "You are here" -- a small violet dot for wherever Near me
+            /* "You are here" is a small violet dot for wherever Near me
                measured from, folded into the same bounds every place pin
                is, so the initial zoom (and fitToVisibleMarkers(),
                further down) frames you alongside whatever's closest
@@ -1973,13 +1973,13 @@ document.addEventListener("click", function (event) {
                viewport box: fitBounds() pads the box out by 20px and
                picks whatever zoom level fits that padded box, which is
                reliably a little looser than the zoom the box came from
-               in the first place -- the "zooms out a bit" Annie saw
+               in the first place, which is the "zooms out a bit" Annie saw
                (2026-09-02). mapView can also arrive alongside Near me
                now (2026-09-03): a search that matched something too
                unreviewed to trust its geocode leaves zero trusted
                markers, so render_map() falls back to
                mapview.DEFAULT_MAP_VIEW so the map has somewhere to
-               point at all -- see the trusted-marker note on
+               point at all. See the trusted-marker note on
                resolved_map_view there. That fallback is the standing
                wide five-borough view, so a real nearPoint marker still
                lands inside it in the ordinary case; it just isn't
@@ -1988,19 +1988,19 @@ document.addEventListener("click", function (event) {
             if (mapView) {
                 map.setView([mapView[0], mapView[1]], mapView[2]);
             } else {
-                /* 20px, not Leaflet's cushier default -- pins should
+                /* 20px, not Leaflet's cushier default. Pins should
                    sit close to the frame's edge, not float in a wide
                    margin of empty ocean/sky (Annie's call, 2026-09-02:
                    the default-view zoom read as much too loose) */
                 map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
             }
             setupWheelZoom(map);
-            /* Select area is pulled for now -- it broke somewhere along
+            /* Select area is pulled for now. It broke somewhere along
                the way and isn't worth chasing this session. Everything
                it depends on (the "Drawing" var block above, setupPolygonSelect()
                and the whole draw/popup/save/restoreFiltered machinery
-               it wires up further down) is left in place, just unused
-               -- `drawing` simply stays false forever now, which the
+               it wires up further down) is left in place, just unused,
+               so `drawing` simply stays false forever now, which the
                two guards above/below fall back to correctly. Re-enable
                by uncommenting this call once it's fixed.
                setupPolygonSelect(); */
@@ -2017,7 +2017,7 @@ document.addEventListener("click", function (event) {
        in the long list. The list is folded away now (see the card
        gallery section further down), so the pin brings the card to
        you instead: its gallery card is CLONED into the #place-modal
-       shell, which keeps the modal and the gallery one source -- the
+       shell, which keeps the modal and the gallery one source, with the
        same forms (the trash icon's confirm included, via the
        document-level submit listener), the same links, no second
        template to drift. The clone drops the id so the gallery card
@@ -2070,13 +2070,13 @@ document.addEventListener("click", function (event) {
         var card = document.getElementById("place-" + placeId);
 
         if (!card) {
-            /* Not on this page of the card gallery -- pagination only
+            /* Not on this page of the card gallery. Pagination only
                ever renders mapview.CARD_PAGE_SIZE cards at a time (see
                map.html), so there's nothing here for a modal to clone
                from the way there always used to be before pagination
                existed. Rather than the pin silently doing nothing, go
-               straight to the place's own permanent page instead --
-               every card's own "View details" already points there, so
+               straight to the place's own permanent page instead.
+               Every card's own "View details" already points there, so
                this just gets you to the same place one tap sooner. */
             var entry = markers[placeId];
             if (entry && entry.slug) {
@@ -2126,7 +2126,7 @@ document.addEventListener("click", function (event) {
                 return;
             }
 
-            /* Anything interactive keeps its own behavior -- the title
+            /* Anything interactive keeps its own behavior, like the title
                link, the action pills, the trash form, the match-preview
                disclosure. A click on the card's quiet parts selects the
                card, which means the listing page. */
@@ -2160,8 +2160,8 @@ document.addEventListener("click", function (event) {
         }
 
         /* The gold selected style STAYS until you select a different
-           listing or the view gets re-framed (see fitToVisibleMarkers())
-           -- an expiring highlight (the original 2.2s timer) kept
+           listing or the view gets re-framed (see fitToVisibleMarkers()).
+           An expiring highlight (the original 2.2s timer) kept
            vanishing right as the eye and the mouse arrived at the pin
            it was pointing out */
         map.setView(entry.marker.getLatLng(), Math.max(map.getZoom(), 15));
@@ -2188,12 +2188,12 @@ document.addEventListener("click", function (event) {
 
             /* The per-card trash icon is a real form (see map.html /
                no_pin.html), submitting straight to exclude_place() so a
-               remove actually deletes the row -- see the "Confirm
+               remove actually deletes the row. See the "Confirm
                modal" section of this file for why that's the point. Its
                hidden excluded input always has to hold the OPPOSITE of
                the place's current state (remove when included, restore
                when excluded), so a bulk action that changes this place
-               client-side -- a polygon selection, say -- has to keep the
+               client-side (a polygon selection, say) has to keep the
                form in sync here, or a stale value would submit the wrong
                direction the next time this card's icon is clicked. */
             var form = card.querySelector("[data-toggle-place]");
@@ -2231,13 +2231,13 @@ document.addEventListener("click", function (event) {
         if (entry) {
             /* The markers map holds every TRUSTED place that matched the current
                filters, regardless of which page of cards it's on (see
-               #map-data in map.html) -- so this is reachable, and has to
+               #map-data in map.html), so this is reachable, and has to
                adjust showingCount, even for a place with no card in the
                DOM right now. Gated on an actual flip (not just called):
                save()'s revert-on-failure path (see below) calls this
                again with the OPPOSITE of what it just set, which is
-               exactly the transition that should move the count back --
-               an unconditional +/-1 here instead would double it. */
+               exactly the transition that should move the count back.
+               An unconditional +/-1 here instead would double it. */
             if (entry.excluded !== excluded) {
                 showingCount += excluded ? -1 : 1;
             }
@@ -2268,7 +2268,7 @@ document.addEventListener("click", function (event) {
     function recount() {
         /* showingCount is tracked incrementally, in applyState() above,
            rather than counted from .place-card elements in the DOM the
-           way this used to work -- the card gallery only ever holds one
+           way this used to work. The card gallery only ever holds one
            page of mapview.CARD_PAGE_SIZE places now, and a bulk polygon
            selection (see save()) can flip places well outside whichever
            page happens to be on screen, so counting only what's in the
@@ -2305,8 +2305,8 @@ document.addEventListener("click", function (event) {
        no longer there (or a lone pin now stranded off in a corner).
        Reads markers directly rather than trusting entry.excluded, so it
        reflects the map's actual current layers regardless of which
-       caller changed them. A no-op with nothing left to fit around --
-       fitBounds([]) throws -- which leaves the view exactly where it
+       caller changed them. A no-op with nothing left to fit around
+       fitBounds([]) (fitBounds([]) throws), which leaves the view exactly where it
        was, the least surprising thing to do with an empty map. */
     function fitToVisibleMarkers() {
         if (!map) {
@@ -2326,8 +2326,8 @@ document.addEventListener("click", function (event) {
             }
         });
 
-        /* Keeps you in the reframed view too, same as the initial fit --
-           see the "You are here" comment above */
+        /* Keeps you in the reframed view too, same as the initial fit.
+           See the "You are here" comment above */
         if (nearPoint) {
             bounds.push(nearPoint);
         }
@@ -2357,14 +2357,14 @@ document.addEventListener("click", function (event) {
 
        A Reset view button used to live here too, sharing this exact
        signal (hidden/shown together, since there was nothing for
-       either to do until the view had moved) -- removed (Annie's
+       either to do until the view had moved). It was removed (Annie's
        call, 2026-09-01), but the signal itself is still what drives
        Update on its own, so it stays. */
 
     /* Bare declarations on purpose: the map-init block above runs
        before this line does, and addSearchAreaControl() (called from
        it) already assigns both. An "= null" here would execute AFTER
-       that and silently wipe the assignment -- var hoisting covers the
+       that and silently wipe the assignment. Hoisting of var covers the
        declaration, not an initializer. */
     var searchAreaButton;
     var fittedView;
@@ -2399,15 +2399,15 @@ document.addEventListener("click", function (event) {
     /* Google Maps' familiar move: pan or zoom away and a control
        offers to re-run the search against whatever's on screen now,
        rather than the frame the page loaded with. Its visibility
-       rides the fitted-view signal above -- there's nothing new to
+       rides the fitted-view signal above. There's nothing new to
        fetch until the view has actually moved (see
        updateSearchAreaVisibility()). A Reset view button used to
        share that exact signal, hidden and shown alongside Update;
        removed (Annie's call, 2026-09-01), leaving Update to track
-       it alone -- see addSearchAreaControl()'s own moveend wiring
+       it alone. See addSearchAreaControl()'s own moveend wiring
        below for what used to be Reset view's job to set up.
 
-       Unlike Near me this reads no device location at all -- it
+       Unlike Near me this reads no device location at all. It
        narrows to everything inside the map's own current bounds,
        sorted from the bounds' own center outward (see
        mapview.viewport_matches() on the server, the map-side twin
@@ -2445,7 +2445,7 @@ document.addEventListener("click", function (event) {
         field.setAttribute("data-chip-kind", "other");
 
         /* The exact camera at the moment of tapping, alongside the
-           box above -- see mapview.parse_map_view()'s own docstring
+           box above. See mapview.parse_map_view()'s own docstring
            for why a box alone (however faithfully re-filtered) can't
            reproduce the zoom it came from once fitBounds() gets
            involved again on the next load. No data-chip-label of its
@@ -2469,12 +2469,12 @@ document.addEventListener("click", function (event) {
         ].join(",");
 
         /* Near me and this are alternate ways to anchor the same
-           closest-page view -- drop near me's own field so the server
+           closest-page view. Drop near me's own field so the server
            never has to guess which point to sort from (see the Near
            me section above for the matching removal there). Named
            nearInput rather than nearField to keep it distinct from the
-           unrelated nearField() helper in that earlier section --
-           different closures, but no reason to court the confusion. */
+           unrelated nearField() helper in that earlier section.
+           The two live in different closures, but there is no reason to court the confusion. */
         var nearInput = form.querySelector('input[name="near"]');
         if (nearInput) {
             nearInput.parentNode.removeChild(nearInput);
@@ -2488,9 +2488,9 @@ document.addEventListener("click", function (event) {
     }
 
     /* Rendered on the map itself, in the same pill chrome as Select
-       area -- the map is where "this area" means something */
+       area, since the map is where "this area" means something */
     function addSearchAreaControl() {
-        /* Two curved arrows chasing each other -- the standard
+        /* Two curved arrows chasing each other, the standard
            refresh/update glyph */
         var UPDATE_ICON =
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -2532,8 +2532,8 @@ document.addEventListener("click", function (event) {
         new SearchAreaControl().addTo(map);
 
         /* The load-time fitBounds already settled by the time this
-           control exists, so the current frame is the fitted one --
-           this used to be Reset view's job to establish (both buttons
+           control exists, so the current frame is the fitted one.
+           This used to be Reset view's job to establish (both buttons
            shared the one signal), but with Reset view gone Update has
            to set its own baseline and keep listening for itself */
         rememberFittedView();
@@ -2567,7 +2567,7 @@ document.addEventListener("click", function (event) {
                the click, instead of the browser cancelling it mid-flight */
             keepalive: true
         }).then(function (response) {
-            /* fetch() only rejects on a network failure -- a 4xx/5xx
+            /* fetch() only rejects on a network failure. A 4xx/5xx
                still resolves here, so an unchecked response would treat
                a real server-side failure as a silent success and leave
                the optimistic UI update above unconfirmed by the DB */
@@ -2591,7 +2591,7 @@ document.addEventListener("click", function (event) {
 
     /* Puts back every place matching the filters in the URL right now,
        regardless of whether this page ever loaded a marker or card for
-       it -- a removed place has neither by default, so save() (which
+       it. A removed place has neither by default, so save() (which
        only ever touches ids the client already knows about) can't reach
        it. This asks the server instead, then reloads, since the places
        it restores may be entirely new to this page and there's nothing
@@ -2639,8 +2639,8 @@ document.addEventListener("click", function (event) {
        vertex at a time, drag to sketch several at once, and close
        the shape by clicking the first vertex again or pressing
        Enter. Closing it highlights every pin caught inside and
-       opens a popup that reuses save() -- the same function the
-       per-card and bulk buttons call -- so a polygon selection is
+       opens a popup that reuses save(), the same function the
+       per-card and bulk buttons call, so a polygon selection is
        just another way of choosing which ids to include or exclude. */
 
     function clearRubberBand() {
@@ -2670,7 +2670,7 @@ document.addEventListener("click", function (event) {
 
     /* Grows a little once the shape has enough points to close, so the
        click target that finishes the polygon reads as different from
-       its own resting state. Kept small either way -- this is a click
+       its own resting state. Kept small either way. This is a click
        target, not a landmark. */
     function refreshFirstVertexStyle() {
         if (!vertexMarkers.length) {
@@ -2692,8 +2692,8 @@ document.addEventListener("click", function (event) {
     }
 
     /* Brick and "Clear selection", staying that way through however
-       many more shapes get drawn or dismissed without a new decision --
-       a reminder that Exclude/Include actually changed something, until
+       many more shapes get drawn or dismissed without a new decision.
+       It is a reminder that Exclude/Include actually changed something, until
        it's deliberately cleared by clicking the button itself. Only
        setDrawing() (arming fresh from idle, or exiting) resets this
        back to "Select area" / blue. */
@@ -2713,7 +2713,7 @@ document.addEventListener("click", function (event) {
     function addVertex(latlng) {
         vertices.push(latlng);
 
-        /* Only the first vertex gets a node -- it doubles as the "click
+        /* Only the first vertex gets a node, since it doubles as the "click
            here to close" target (see refreshFirstVertexStyle). Every
            later vertex is just a bend in the line; a dot at each one
            clutters a multi-point shape without showing anything the
@@ -2758,10 +2758,10 @@ document.addEventListener("click", function (event) {
        for what the shape caught, outsideIds/outsideIncludedCount for
        everything else currently on the map. Two genuinely different
        actions, not one toggle:
-         Exclude selected -- a targeted removal of just what's inside.
-         Include selected -- isolate to just this area: keep what's
+         Exclude selected: a targeted removal of just what's inside.
+         Include selected: isolate to just this area. Keep what's
            inside, exclude everything outside it. This is what "filter
-           by drawing an area" turned out to mean in practice -- not
+           by drawing an area" turned out to mean in practice, not
            "mark the inside set included" (which is a no-op almost
            everywhere, since a removed place has no pin to catch in the
            first place), but "narrow the whole map down to this shape". */
@@ -2808,7 +2808,7 @@ document.addEventListener("click", function (event) {
             body.appendChild(isolateNote);
         }
 
-        /* No Cancel button -- the popup's own close (X) already covers
+        /* No Cancel button. The popup's own close (X) already covers
            that, and a second, redundant way to dismiss it just added
            clutter. Whatever's offered here (only ever a real decision,
            per canExclude/canIsolate above) sits right-aligned on its own. */
@@ -2847,8 +2847,8 @@ document.addEventListener("click", function (event) {
                        resetDraw() and clears shape out from under us */
                     var bounds = shape.getBounds();
                     /* Order matters only for how quickly each half's
-                       optimistic UI update lands, not for correctness --
-                       both fire as their own save() call either way */
+                       optimistic UI update lands, not for correctness.
+                       Both fire as their own save() call either way */
                     save(insideIds, false);
                     save(outsideIds, true);
                     markDecided();
@@ -2865,7 +2865,7 @@ document.addEventListener("click", function (event) {
         L.popup({
             className: "polygon-popup-wrap",
             closeOnClick: false,
-            /* No minWidth -- let the popup shrink to whatever the
+            /* No minWidth, letting the popup shrink to whatever the
                button row (or the count line, in the empty state)
                actually needs, rather than forcing extra width that
                just shows up as a gap next to left-aligned content */
@@ -2903,11 +2903,11 @@ document.addEventListener("click", function (event) {
         var selectedExcludedCount = 0;
         var outsideIncludedCount = 0;
 
-        /* Every marker gets a style pass here, not just the ones caught
-           -- highlighted inside the shape, faded outside it, so the
+        /* Every marker gets a style pass here, not just the ones caught,
+           highlighted inside the shape and faded outside it, so the
            selection reads at a glance instead of by hunting for which
            pins grew slightly. The outside included count is what makes
-           "Include selected" (isolate to this area) meaningful -- it's
+           "Include selected" (isolate to this area) meaningful, since it's
            what there is to exclude. */
         Object.keys(markers).forEach(function (id) {
             var entry = markers[id];
@@ -2951,9 +2951,9 @@ document.addEventListener("click", function (event) {
         });
     }
 
-    /* Undoes everything a shape left behind -- its rubber band, its
+    /* Undoes everything a shape left behind (its rubber band, its
        vertex handles, the finished polygon, and any highlight on the
-       markers it caught -- so the map is clean whether this runs after
+       markers it caught), so the map is clean whether this runs after
        a decision, a cancel, or the tool being switched off mid-draw */
     function resetDraw() {
         clearRubberBand();
@@ -3004,7 +3004,7 @@ document.addEventListener("click", function (event) {
         map.getContainer().style.touchAction = on ? "none" : "";
 
         /* Toggling either direction starts a clean slate for the
-           brick/"decided" state -- arming fresh has nothing decided
+           brick/"decided" state. Arming fresh has nothing decided
            yet, and exiting shouldn't leave brick lingering on the idle
            "Select area" button */
         decided = false;
@@ -3015,8 +3015,8 @@ document.addEventListener("click", function (event) {
             toggleButton.setAttribute("aria-pressed", on ? "true" : "false");
 
             /* The label stays "Select area" through the whole armed-but-
-               undecided phase -- drawing, or reviewing a closed shape's
-               popup -- since you're still in the middle of selecting an
+               undecided phase (drawing, or reviewing a closed shape's
+               popup), since you're still in the middle of selecting an
                area, not yet at a point where clicking this would clear
                anything. Only markDecided() flips it to "Clear
                selection"; only getting here resets it back. */
@@ -3037,7 +3037,7 @@ document.addEventListener("click", function (event) {
     }
 
     function setupPolygonSelect() {
-        /* A closed, six-point loop rather than a real lasso glyph --
+        /* A closed, six-point loop rather than a real lasso glyph,
            simpler to keep crisp at 15px, and reads clearly as "draw a
            shape" either way */
         var LASSO_ICON =
@@ -3072,7 +3072,7 @@ document.addEventListener("click", function (event) {
                     if (decided) {
                         /* "Clear selection" here means undo what
                            Exclude/Include just did to the database, not
-                           just reset the drawing UI -- see
+                           just reset the drawing UI. See
                            restoreFiltered() above for why that has to be
                            a real server round trip rather than a client-
                            side patch */
@@ -3175,7 +3175,7 @@ document.addEventListener("click", function (event) {
     view.addEventListener("click", function (event) {
         /* The per-card trash icon is a real form now (see map.html /
            no_pin.html and applyState() above), so a click on it is a
-           normal form submit -- caught by the document-level listener
+           normal form submit, caught by the document-level listener
            in the "Confirm modal" section of this file, not here */
 
         var pinButton = event.target.closest("[data-focus-pin]");
@@ -3186,7 +3186,7 @@ document.addEventListener("click", function (event) {
         }
 
         /* The "Undo selection" / "Exclude all shown" buttons below the
-           map that used to live here are gone -- Select area's own
+           map that used to live here are gone. Select area's own
            toggle button covers the same "undo what I just did" ground
            (see restoreFiltered() and its "Clear selection" caller
            above), and a broad "exclude everything currently showing"
@@ -3200,12 +3200,12 @@ document.addEventListener("click", function (event) {
    ======================================================================== */
 
 /* Trips whenever the filters, a search term, or an Update box came back
-   with nothing -- see the data-results-empty flag [data-mapview] lands
+   with nothing. See the data-results-empty flag [data-mapview] lands
    on in map.html. The map above stays up with no pins on it rather than
    getting replaced with a page of text (see the map-init section
    further up); this modal is what actually tells you why. Markup and
    styling for the shell (.notice-overlay / .notice-modal) live in
-   map.html and components.css -- this is just open/close/dismiss
+   map.html and components.css. This is just open/close/dismiss
    wiring, the same shape as the confirm modal's further down minus its
    Cancel/danger half, since there's nothing to decide here, just
    something to read and close. */
@@ -3271,7 +3271,7 @@ document.addEventListener("click", function (event) {
     }
 
     /* scrollWheelZoom starts off so scrolling the page past the map
-       never hijacks into a zoom -- setupWheelZoom() below is what turns
+       never hijacks into a zoom, and setupWheelZoom() below is what turns
        it selectively back on, matching the collection map's behavior.
        wheelPxPerZoomLevel matches the collection map's own slower value
        too, so a Ctrl/Cmd-scroll or trackpad pinch feels the same on
@@ -3282,7 +3282,7 @@ document.addEventListener("click", function (event) {
     }).setView([lat, lng], 15);
 
     /* Drops Leaflet's "Leaflet | (flag)" prefix, same as the collection
-       map -- see the comment there for why this needs setPrefix() rather
+       map. See the comment there for why this needs setPrefix() rather
        than a map option */
     map.attributionControl.setPrefix(false);
 
@@ -3391,7 +3391,7 @@ document.addEventListener("click", function (event) {
 
         /* A touch device has no real hover, so this is what a tap that
            lingers even a moment used to fire the touch handler below and
-           pop a bubble nobody asked for -- on a phone, that's most taps.
+           pop a bubble nobody asked for. On a phone, that's most taps.
            matchMedia rather than a width check: a touch tablet in
            landscape can be wider than any phone breakpoint and still
            has no hover, and this is about the input, not the layout. */
@@ -3470,8 +3470,8 @@ document.addEventListener("click", function (event) {
 
     /* No touch long-press handler here on purpose. There used to be one
        (show the bubble on a hold, without triggering the control), but
-       on a phone even a normal tap lingers long enough to fire it --
-       every tap on every button popped a tooltip, which is exactly the
+       on a phone even a normal tap lingers long enough to fire it.
+       Every tap on every button popped a tooltip, which is exactly the
        "blasted with tooltips" a touch device should never do. The
        hover: none check in show() above is what actually turns tooltips
        off on touch; removing this handler just stops it doing the work
@@ -3492,7 +3492,7 @@ document.addEventListener("click", function (event) {
    ======================================================================== */
 
 /* Include and Exclude's .info-icon (see app.css) sits inside their own
-   <summary>, which is already a click target -- clicking anywhere in a
+   <summary>, which is already a click target. Clicking anywhere in a
    summary, including its descendants, is what opens or closes the
    <details> by default. Without this, tapping the icon to read its
    tooltip would also fire that open/close, the two purposes fighting
@@ -3573,7 +3573,7 @@ document.addEventListener("click", function (event) {
     /**
      * Hides whatever a search has emptied out, so typing "exercise"
      * drops "What it is" along with the rows under it rather than
-     * leaving a label sitting over empty space -- and on the All tab,
+     * leaving a label sitting over empty space, and on the All tab,
      * drops the whole Lists section (heading, dotted rule and all)
      * rather than leaving a stray divider above nothing.
      *
@@ -3581,13 +3581,13 @@ document.addEventListener("click", function (event) {
      * [data-group]; and a whole [data-filter-pane], which is emptied
      * the moment every .dropdown-row inside it is hidden. Hiding the
      * pane itself (not just its [data-section-title]) is what pulls
-     * the sibling divider rule with it -- see the [data-filter-pane]
+     * the sibling divider rule with it. See the [data-filter-pane]
      * sibling-combinator rule in app.css.
      *
      * A pane with no rows at all has nothing for the search to empty, so
      * it is left alone either way. A pane that MIXES rows with other
-     * kinds of controls -- Preferences, where Location's rows sit
-     * alongside the Cost slider and Experience's toggles -- is also left
+     * kinds of controls (Preferences, where Location's rows sit
+     * alongside the Cost slider and Experience's toggles) is also left
      * alone at the whole-pane level: collapsing the entire pane because a
      * search happened to empty out Location would wrongly take Cost and
      * Experience down with it. Location's own [data-group] heading still
@@ -3680,8 +3680,8 @@ document.addEventListener("click", function (event) {
    ======================================================================== */
 
 /* Esri's World Topo Map rather than standard OpenStreetMap or the old
-   Light Gray Canvas. OSM's default palette -- green parks, yellow roads,
-   blue water -- was the loudest thing on the page and fought the navy
+   Light Gray Canvas. OSM's default palette (green parks, yellow roads,
+   blue water) was the loudest thing on the page and fought the navy
    pins for attention, so this app switched to a near-silent gray canvas
    with no colour of its own. That erased water and parks entirely, which
    is its own kind of loss on a map of city neighbourhoods. Topo Map is
@@ -3689,7 +3689,7 @@ document.addEventListener("click", function (event) {
    yellow highways or building fills, so it stays calmer than plain OSM
    while giving the geography back its colour.
 
-   One layer, not two -- Topo Map ships its labels baked into the same
+   One layer, not two. Topo Map ships its labels baked into the same
    tiles as the land colour, unlike the old Light Gray Canvas, which
    shipped the canvas and the place names as separate products.
 
@@ -3724,11 +3724,11 @@ function addBaseTiles(map) {
      Zooming a map without the +/- buttons
    ======================================================================== */
 
-/* The +/- buttons and pinch (on touch, unlocked from the start -- see
+/* The +/- buttons and pinch (on touch, unlocked from the start; see
    Leaflet's own default touchZoom) were never the whole story on
    mobile. Desktop had no matching "just works" gesture: scrollWheelZoom
    starts disabled on both maps in this file, on purpose, so scrolling
-   the page past a map never hijacks into a zoom -- and the old fix (a
+   the page past a map never hijacks into a zoom, and the old fix (a
    click on the map permanently re-enabled it) needed a click no touch
    gesture ever needed, which is the asymmetry that prompted this.
 
@@ -3736,7 +3736,7 @@ function addBaseTiles(map) {
    Cmd works too, functionally, though the hint below only mentions
    Ctrl to match Google's own copy) and scroll to zoom; a plain scroll
    still scrolls the page, exactly as before. The one piece that makes
-   this free on a trackpad -- no key actually held down for it -- is
+   this free on a trackpad (no key actually held down for it) is
    that every browser delivers a genuine pinch gesture as a wheel event
    with ctrlKey already set to true, with no real keydown involved, so
    checking event.ctrlKey on the wheel event itself catches a literal
@@ -3746,7 +3746,7 @@ function addBaseTiles(map) {
    scrollWheelZoom stays permanently disabled; this function's own wheel
    listener switches Leaflet's built-in handler on for exactly the
    events it should act on and off for the rest, so Leaflet's own
-   zoom-around-cursor math still does the actual zooming -- this file
+   zoom-around-cursor math still does the actual zooming. This file
    only ever decides whether that math gets to run for a given event. */
 
 /**
@@ -3849,7 +3849,7 @@ function setupWheelZoom(map) {
    existed, the exclusions were plain links that navigated the moment you
    clicked one, and the active-filter chips were links that navigated to
    drop one. Turning both into checkboxes behind an Apply button meant a
-   tick did nothing at all until you found and pressed Apply -- while the
+   tick did nothing at all until you found and pressed Apply, while the
    chip still appeared in the well the instant you ticked, which reads as
    "this is on". Ticking and having nothing happen is the bug.
 
@@ -3860,7 +3860,7 @@ function setupWheelZoom(map) {
    applying does not cost you your place in a long list.
 
    The Apply buttons stay: after a debounced tick they are a no-op, which
-   is the right kind of no-op -- pressing the button that says Apply when
+   is the right kind of no-op, since pressing the button that says Apply when
    everything is already applied should do nothing surprising.
 
    Both paths build the target URL from the form's own state and navigate
@@ -3901,9 +3901,9 @@ function setupWheelZoom(map) {
      * the first place. All that is left to decide is dropping a field
      * that is present but blank (an empty search box, an untouched price
      * bound), and falling back to ?all=1 when nothing at all survives
-     * that. "/" and "?all=1" mean different things -- "/" is a cold open,
+     * that. "/" and "?all=1" mean different things, since "/" is a cold open,
      * which render_map answers with the default filters, and ?all=1 is
-     * you asking for everything -- so without the marker, clearing every
+     * you asking for everything, so without the marker, clearing every
      * filter would snap straight back to the defaults.
      *
      * Returns:
@@ -3913,7 +3913,7 @@ function setupWheelZoom(map) {
         var params = new URLSearchParams();
         var carries = false;
 
-        /* FormData's entries() is an iterator, not an array-like -- it
+        /* FormData's entries() is an iterator, not an array-like. It
            has no .length, so Array.prototype.forEach.call() on it (the
            pattern used everywhere else in this file for NodeLists)
            silently iterates zero times instead of throwing. A plain
@@ -4002,14 +4002,14 @@ function setupWheelZoom(map) {
 
     /**
      * Drops the Near me filter, same effect as a second tap on the Near
-     * me button itself (see clearNearMe() in that section) -- duplicated
+     * me button itself (see clearNearMe() in that section), duplicated
      * here rather than shared across the two closures, since each
      * behavior in this file owns its own scope and neither reaches into
      * the other's variables.
      *
      * Searching by text and Near me are two different ways of finding a
-     * place -- one asks "what matches this sentence", the other "what's
-     * near wherever the device is standing right now" -- and leaving
+     * place (one asks "what matches this sentence", the other "what's
+     * near wherever the device is standing right now"), and leaving
      * Near me on top of a text search silently ANDs the two together.
      * That combination can narrow a real, on-topic match down to
      * something confusing or empty with no clue why (2026-09-03: Annie
@@ -4042,7 +4042,7 @@ function setupWheelZoom(map) {
 
                 /* Only the search button actually runs a search (Enter
                    in the search box submits the form via this same
-                   button -- see the file header comment -- and the
+                   button (see the file header comment) and the
                    match-case/whole-word/regex switches click it too).
                    The Include/Exclude dropdowns' own Apply buttons are
                    a different submit button entirely and shouldn't drop
@@ -4087,7 +4087,7 @@ function setupWheelZoom(map) {
         }, TICK_DELAY);
     });
 
-    /* Removing a chip from the well. Nothing to reopen -- you were
+    /* Removing a chip from the well. Nothing to reopen. You were
        looking at the well, not at a panel. */
     form.addEventListener("filters:apply", function () {
         window.clearTimeout(pending);
@@ -4099,7 +4099,7 @@ function setupWheelZoom(map) {
     /**
      * Strips ?open= from the address bar once this one reload has used
      * it, so "come back to the panel you were just working in" only
-     * survives the ONE reload right after a tick -- not every hard
+     * survives the ONE reload right after a tick, not every hard
      * refresh, or listing removal, from then on.
      *
      * Nothing else ever clears ?open=, so left alone it sits in the URL
@@ -4122,7 +4122,7 @@ function setupWheelZoom(map) {
 
         /* Every "Remove this place for good" form on the page baked in
            the pre-cleanup URL, ?open= included, as its own hidden next
-           field when the server rendered this page -- update them to
+           field when the server rendered this page. Update them to
            match, or a removal minutes from now would still redirect back
            to the stale, Exclude-reopening version */
         var cleanNext = url.pathname + url.search;
@@ -4253,8 +4253,8 @@ function setupWheelZoom(map) {
 
     /* kind -> the chip class that colours it: brick for a list, violet
        for a tag, gold for a source, navy for everything else. Colour is
-       the same on both sides of a filter -- an excluded list still
-       reads brick -- the chip-mark icon just below is what tells an
+       the same on both sides of a filter (an excluded list still
+       reads brick), and the chip-mark icon just below is what tells an
        include from an exclude. */
     var CHIP_CLASS = {
         list: "chip-kind-list",
@@ -4309,7 +4309,7 @@ function setupWheelZoom(map) {
                             input.parentNode.removeChild(input);
 
                             /* A field with no chip of its own (view,
-                               riding along on viewport's -- see the
+                               riding along on viewport's; see the
                                "Search this area" section) goes with
                                whichever field it named as its
                                companion, so clearing "this area" here
@@ -4340,7 +4340,7 @@ function setupWheelZoom(map) {
     }
 
     /**
-     * The price chip's text, or "" when no bound is set
+     * Returns the price chip's text, or "" when no bound is set
      */
     function priceLabel() {
         if (!minInput || !maxInput) {
@@ -4461,7 +4461,7 @@ function setupWheelZoom(map) {
 /* Every plain <select> on the page with more than a handful of options
    (picking one list out of dozens, one tag group out of several) gets a
    type-to-filter panel instead of the browser's own long, unsearchable
-   native list. The <select> itself is never removed -- it just goes
+   native list. The <select> itself is never removed. It just goes
    hidden and rides along inside its form exactly as before, so no route
    that reads one of these fields needed to change. Reuses the same
    dropdown-panel/dropdown-search/dropdown-row look the Include filter
@@ -4472,7 +4472,7 @@ function setupWheelZoom(map) {
     "use strict";
 
     /* Below this many real choices, scrolling a native <select> open is
-       still faster than typing to search one -- Yes/No/Unknown never
+       still faster than typing to search one. Yes/No/Unknown never
        needs this. */
     var MIN_OPTIONS_TO_ENHANCE = 4;
 
@@ -4561,9 +4561,9 @@ function setupWheelZoom(map) {
             });
         });
 
-        /* Typing " " should type a space, not toggle anything -- there is
+        /* Typing " " should type a space, not toggle anything, since there is
            no <details> here to swallow it, but Enter closing the panel
-           without picking a row would be a surprise mid-search. */
+           without picking a row would be a surprise mid-search */
         search.addEventListener("keydown", function (event) {
             if (event.key === "Enter") { event.preventDefault(); }
         });
@@ -4727,7 +4727,7 @@ function setupWheelZoom(map) {
     document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && menu.open) {
             /* One Escape backs out of an open submenu, a second closes
-               the whole menu, same as it always has -- rather than both
+               the whole menu, same as it always has, rather than both
                collapsing in one keypress. With no back affordance inside
                the flyout any more, this is the keyboard way back. */
             if (openTrigger) {
@@ -4743,7 +4743,7 @@ function setupWheelZoom(map) {
        ======================================================================== */
 
     /* Each trigger opens its own .manage-submenu, a second fixed-
-       position flyout -- .manage-panel stays put and visible underneath
+       position flyout, and .manage-panel stays put and visible underneath
        it. positionSubmenu tries beside the panel first (right, then
        left), and only falls back to covering the panel directly when
        neither side has room, which in practice is every phone-width
@@ -4754,7 +4754,7 @@ function setupWheelZoom(map) {
     var triggers = menu.querySelectorAll("[data-manage-submenu-trigger]");
     var openTrigger = null;
 
-    /* Decided once, up front, so openSubmenu below can read it -- a
+    /* Decided once, up front, so openSubmenu below can read it. A
        touch "device" can still match :hover in some browsers on the
        first tap, which pointer: fine rules out, matching how the
        tooltip engine (further down this file) tells touch and mouse
@@ -4780,17 +4780,17 @@ function setupWheelZoom(map) {
 
         var left, top, isOver;
         if (panelRect.right + gap + submenuRect.width <= window.innerWidth - margin) {
-            // Room to the right -- the natural cascading direction
+            // Room to the right, the natural cascading direction
             left = panelRect.right + gap;
             isOver = false;
         } else if (panelRect.left - gap - submenuRect.width >= margin) {
-            /* No room on the right (menu opened near the right edge) --
+            /* No room on the right (menu opened near the right edge), so
                cascade left instead */
             left = panelRect.left - gap - submenuRect.width;
             isOver = false;
         } else {
             /* Neither side has room (narrow viewport, where .manage-panel
-               already claims nearly the full width) -- cover the panel
+               already claims nearly the full width), so cover the panel
                in place rather than spilling off-screen */
             left = panelRect.left;
             isOver = true;
@@ -4836,8 +4836,8 @@ function setupWheelZoom(map) {
         openTrigger = null;
     }
 
-    /* Always opens (switching from whatever else was open, if anything)
-       -- what hovering onto a trigger should do. openSubmenu below wraps
+    /* Always opens (switching from whatever else was open, if anything),
+       which is what hovering onto a trigger should do. openSubmenu below wraps
        this with the toggle a click needs instead. */
     function reallyOpenSubmenu(trigger) {
         cancelPendingClose();
@@ -4861,7 +4861,7 @@ function setupWheelZoom(map) {
 
     function openSubmenu(trigger) {
         /* Toggle-closing a second tap on the same trigger only makes
-           sense where a click is the sole way in -- touch. On a device
+           sense where a click is the sole way in (touch). On a device
            that can hover, the trigger is already open by the time a
            click could land on it, and closing what hover just opened
            reads as the menu fighting the person who opened it. */
@@ -4887,7 +4887,7 @@ function setupWheelZoom(map) {
        trigger into its (non-adjacent, cascaded) submenu work: without
        it, the gap between them is dead space that closes the menu the
        instant the cursor crosses it. Hovering the submenu itself, or
-       any other trigger, cancels the pending close -- only leaving
+       any other trigger, cancels the pending close. Only leaving
        both with nothing re-entered in time actually closes it. */
 
     if (canHover) {
@@ -5050,7 +5050,7 @@ function setupWheelZoom(map) {
    so the one truly destructive action in the app asks in the app's own
    voice rather than a plain, unstyled browser dialog. Delegated on
    document so any form marked this way is covered without wiring each
-   one up by hand -- including the map's and No Pin's per-card trash
+   one up by hand, including the map's and No Pin's per-card trash
    icon, which is a real form now (see map.html / no_pin.html) rather
    than a JS-driven fetch, the same reason a plain form.submit()/reload
    is what actually persists a remove: it goes through the exact same
@@ -5126,11 +5126,11 @@ function setupWheelZoom(map) {
      Daily review
    ======================================================================== */
 
-/* Once a calendar day, across every device (see services/daily_review.py
-   -- the check lives in the database, not localStorage), a modal
+/* Once a calendar day, across every device (see services/daily_review.py;
+   the check lives in the database, not localStorage), a modal
    checklist of everything still waiting: Quick Add, tags, review,
    closures, and no pin. data-show-daily-review on the shell (base.html)
-   is the only thing checked here -- it is already the cheap,
+   is the only thing checked here. It is already the cheap,
    every-request "has today shown yet" flag, so this section's entire
    job past that check is one fetch, populate the list, and wire the
    usual notice-modal open/close.
@@ -5177,7 +5177,7 @@ function setupWheelZoom(map) {
     function taskItem(task) {
         var item = document.createElement("li");
         var link = document.createElement("a");
-        /* task.url already carries the app's own path prefix -- it came
+        /* task.url already carries the app's own path prefix, since it came
            from Flask's url_for() server-side, which resolves it the same
            way every other href in this app does. Only the bare literal
            fetch path below needs APP_PREFIX prepended by hand. */
@@ -5209,7 +5209,7 @@ function setupWheelZoom(map) {
                 tasks.forEach(function (task) { list.appendChild(taskItem(task)); });
             } else {
                 /* Still worth a quiet "all clear" rather than staying
-                   silent -- the modal already announced itself by
+                   silent. The modal already announced itself by
                    opening, so saying nothing here would read as broken
                    rather than as good news */
                 emptyMessage.hidden = false;
@@ -5219,7 +5219,7 @@ function setupWheelZoom(map) {
             dismissButton.focus();
         })
         .catch(function () {
-            /* A failed fetch just means the modal does not show today --
+            /* A failed fetch just means the modal does not show today,
                no worse off than not having this feature at all, and
                today stays eligible to try again on the next page load
                (mark_shown_today() only runs server-side once this fetch
@@ -5251,7 +5251,7 @@ function setupWheelZoom(map) {
    scrollbar, which is exactly the thing that made a saved note hard to
    read back on the Waiting card. So each of these grows to its own
    content on load and as you type, up to a ceiling that keeps one long
-   note from pushing the rest of the card off the screen -- past that it
+   note from pushing the rest of the card off the screen. Past that it
    scrolls, and the CSS resize handle is still there to drag it taller.
 
    Scoped to [data-autogrow] rather than every textarea: the note editor
@@ -5305,7 +5305,7 @@ function setupWheelZoom(map) {
    ======================================================================== */
 
 /* A place often belongs on more than one list, so the list field can be
-   repeated -- on the capture bar (name="list_hint", carried through as a
+   repeated, on the capture bar (name="list_hint", carried through as a
    hint) and on each card's Add form (name="list_name", what actually
    files it). Both are read server-side with getlist(), so this copies
    whatever name the first box already has rather than knowing either.
@@ -5324,7 +5324,7 @@ document.addEventListener("click", function (event) {
     event.preventDefault();
 
     /* The button sits beside its own box, so search its parent first and
-       fall back to the enclosing form -- the capture bar puts the button
+       fall back to the enclosing form. The capture bar puts the button
        one level out from the row holding the fields */
     var box = button.parentNode.querySelector("[data-list-fields]");
     if (!box && button.form) {
@@ -5359,12 +5359,12 @@ document.addEventListener("click", function (event) {
 
 /* The paste form's own POST redirects with ?added=<id> rather than a
    #save-<id> fragment. A fragment looked simpler (pure HTML, no JS,
-   scrolls itself) but iOS Safari and iOS Chrome -- both WebKit -- treat
+   scrolls itself) but iOS Safari and iOS Chrome (both WebKit) treat
    a redirect whose target differs from the CURRENT page's URL by only
    its fragment as an in-page anchor jump, not a real navigation, and
    skip re-fetching the document entirely. Since the paste form posts
    from the very page it redirects back to, that meant the phone kept
-   showing whatever the page looked like BEFORE the paste -- "Nothing
+   showing whatever the page looked like BEFORE the paste, namely "Nothing
    waiting" forever, no matter how many links you pasted, while desktop
    (no such quirk) saw every one of them. A query string does not fall
    into that same-document special case, so every browser reloads for

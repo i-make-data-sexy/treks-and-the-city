@@ -1,10 +1,10 @@
 """
-Regression guard for the map view's marker set.
+Guards against regressions in the map view's marker set.
 
 2026-08-31: a change that plotted removed places on the map too (grey,
 so the polygon-select tool could catch and restore them) shipped and
 broke a live demo within hours. A place is often removed BECAUSE its
-pin is bad -- a wrong-city geocode, a closed location -- so putting it
+pin is bad (a wrong-city geocode, a closed location), so putting it
 back on the map, even greyed, both looked like the delete had silently
 undone itself and dragged the map's auto-zoom out to fit a bad
 coordinate states away from everything else. This test pins down the
@@ -27,9 +27,9 @@ from services import db
 
 class TestingConfig(Config):
     """
-    Config for an isolated, throwaway database per test run.
+    Configures an isolated, throwaway database per test run.
 
-    A fresh temp file rather than the real data/places.db -- this suite
+    A fresh temp file rather than the real data/places.db, since this suite
     must never touch the app's actual library.
     """
 
@@ -56,7 +56,7 @@ def _seed_place(conn, name, lat, lng, excluded, list_id):
     """
     # The card template builds a detail-page link from place.slug, so a
     # place with none crashes render_map() entirely rather than just
-    # missing from the marker set -- give every seeded place one
+    # missing from the marker set, so give every seeded place one
     slug = name.lower().replace(" ", "-")
     cur = conn.execute(
         """

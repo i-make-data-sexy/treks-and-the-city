@@ -1,12 +1,12 @@
 """
-Tests for the fix that makes a listing actually match the Google Maps
+Tests the fix that makes a listing actually match the Google Maps
 link attached to it.
 
 Two halves. parse_maps_url() now converts a desktop URL's hex ftid pair
 into the real Google place id, so a pasted link names its exact entity
 instead of leaving the app to guess by name. And saving a map link on a
 listing (tagging.edit_map_link) now re-points the listing at that entity
-and re-fetches its details, rather than only adopting the pin -- which
+and re-fetches its details, rather than only adopting the pin, which
 is what left Great Hill filed under a rating-less geographic feature no
 matter how many corrected links got pasted in.
 
@@ -29,7 +29,7 @@ from services.db import get_db
 
 # Great Hill's real identifiers, the case that surfaced the bug. The URL
 # is the shape a desktop copy of the address bar has: name, viewport,
-# and the hex ftid pair -- no ChIJ id anywhere in the text.
+# and the hex ftid pair, with no ChIJ id anywhere in the text.
 GREAT_HILL_URL = (
     "https://www.google.com/maps/place/Great+Hill/@40.7968924,-73.9615178,874m/"
     "data=!3m2!1e3!4b1!4m6!3m5!1s0x89c2f62206f96295:0x21ca26f79aadac77"
@@ -38,7 +38,7 @@ GREAT_HILL_URL = (
 GREAT_HILL_PLACE_ID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
 GREAT_HILL_CID = "2434801393441025143"
 
-# The entity the row was wrongly filed under -- a geographic feature
+# The entity the row was wrongly filed under, a geographic feature
 # with no rating, which is why the listing page showed nothing
 WRONG_PLACE_ID = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
 
@@ -300,7 +300,7 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
                 "SELECT place_id, resolved_name, details_fetched_at"
                 "  FROM places WHERE id = ?", (pid,)
             ).fetchone()
-            # Nothing cleared, nothing re-pointed -- a flaky call can
+            # Nothing cleared, nothing re-pointed, since a flaky call can
             # never strip a listing of what it already had
             self.assertEqual(row["place_id"], WRONG_PLACE_ID)
             self.assertEqual(row["resolved_name"], "Great Hill")

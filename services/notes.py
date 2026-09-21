@@ -4,8 +4,8 @@ The one place a note is joined to another and written.
 A note is the only thing in the library written entirely by hand, so it
 is the one thing an automatic write must never quietly destroy. Every
 note-writer used to fill a blank and discard anything else
-(COALESCE(NULLIF(note, ''), ?)), which is safe -- nothing already
-written is lost -- but it loses the other half: add a place you already
+(COALESCE(NULLIF(note, ''), ?)), which is safe (nothing already
+written is lost) but it loses the other half: add a place you already
 have, type a note while doing it, and the note went nowhere with nothing
 said about it.
 
@@ -24,7 +24,7 @@ from turning notes into a pile:
 """
 
 # Notes render through .note.clamp-text, which sets white-space:
-# pre-line -- so a blank line between the two halves is a real paragraph
+# pre-line, so a blank line between the two halves is a real paragraph
 # break on the page, not a run-on that only looks separated in the box
 # you typed it in.
 SEPARATOR = "\n\n"
@@ -39,7 +39,7 @@ def merge(existing, incoming):
         incoming (str): The note just written, which may be None
 
     Returns:
-        tuple: (text, appended) -- the note to store, and whether the
+        tuple: (text, appended), the note to store and whether the
             two were actually joined. Appended is False for a blank
             either side and for a repeat, which is what tells the caller
             whether there is anything worth offering to edit.
@@ -54,7 +54,7 @@ def merge(existing, incoming):
 
     # Already said. Comparing on the stripped text catches the ordinary
     # case (the same add run twice); it will not catch a rewording, and
-    # is not meant to -- a reworded note is a new thought.
+    # is not meant to, because a reworded note is a new thought.
     if incoming in existing:
         return existing, False
 
@@ -71,8 +71,8 @@ def save(conn, place_id, text):
     running its own UPDATE. Rebuilds the whole index row (via
     google_details.sync_place_search_text) rather than patching just the
     note, so the LLM enrichment summary and any Google/AI text already
-    on the place survive an edit instead of getting reset to blank --
-    which is what a plain DELETE + re-INSERT here used to do.
+    on the place survive an edit instead of getting reset to blank, which is what a
+    plain DELETE + re-INSERT here used to do.
 
     An emptied note clears rather than storing an empty string, so
     "has a note" stays a meaningful thing to ask about.

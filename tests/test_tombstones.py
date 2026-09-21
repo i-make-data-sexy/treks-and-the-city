@@ -179,7 +179,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
             resolver.delete_place(conn, row["id"])
 
         self.sync(0, 1)          # The deletion goes out
-        self.sync(1, 0)          # and B does not hand it back
+        self.sync(1, 0)          # And B does not hand it back
 
         self.assertNotIn("The Met", self.names(self.apps[0]))
         self.assertNotIn("The Met", self.names(self.apps[1]))
@@ -332,10 +332,10 @@ class DeleteCascadeTest(TombstoneTestBase):
 
 class CidFallbackTest(TombstoneTestBase):
     """
-    2026-09-05: a place with no Google place id -- including anything
-    Reject had un-mapped, which clears place_id on purpose -- could
-    never be tombstoned at all, so deleting it never stuck across a
-    sync. These are the same shapes DeletionPropagatesTest already
+    Tests the 2026-09-05 fix for a place with no Google place id, including
+    anything Reject had un-mapped (which clears place_id on purpose). Such a
+    place could never be tombstoned at all, so deleting it never stuck
+    across a sync. These are the same shapes DeletionPropagatesTest already
     proves for a place_id, run again for a place that only ever carried
     the legacy cid instead.
     """
@@ -383,7 +383,7 @@ class CidFallbackTest(TombstoneTestBase):
             resolver.delete_place(conn, row["id"])
 
         self.sync(0, 1)          # The deletion goes out
-        self.sync(1, 0)          # and B does not hand it back
+        self.sync(1, 0)          # And B does not hand it back
 
         self.assertNotIn("Rejected Match", self.names(self.apps[0]))
         self.assertNotIn("Rejected Match", self.names(self.apps[1]))

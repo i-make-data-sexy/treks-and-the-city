@@ -7,7 +7,7 @@ resolver.distance_from_nyc, the same "is this place local" measure the
 resolver already uses to decide whether to bias a lookup toward NYC).
 The plotted waterways only cover the NYC metro area and the immediate
 New Jersey waterfront, so a place upstate, in Connecticut, in the
-Poconos, or overseas gets no geometric read here at all -- it keeps
+Poconos, or overseas gets no geometric read here at all, so it keeps
 relying on the existing name/note/description/AI-summary keyword match
 instead (see suggest.py's "near water" entry), which is not restricted
 by geography.

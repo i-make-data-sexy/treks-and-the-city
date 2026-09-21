@@ -2,7 +2,7 @@
 Exports saved places to a JSON bundle, to be merged into another copy of
 the library.
 
-The three databases -- local, staging, production -- are separate files
+The three databases (local, staging, and production) are separate files
 that drift apart, because each is a real library someone has been using.
 data/places.db is gitignored, so a deploy moves code and never data, and
 copying one file over another would destroy whatever the target had that
@@ -11,7 +11,7 @@ else). So moving places between them is a MERGE, and this is its first
 half: pull out what you want to move, as data.
 
 The second half is scripts/import_places.py, which writes the bundle
-through the same importer every Takeout file goes through -- so a place
+through the same importer every Takeout file goes through, so a place
 the target already has is recognised and skipped rather than duplicated.
 
 Usage:
@@ -44,7 +44,7 @@ from services.resolver import PLACE_DETAIL_FIELDS
 # rather than selected twice. 2026-09-07: this bundle used to leave every
 # one of these behind, so a place backfilled with a rating, hours, and
 # amenities on one environment showed up on another exactly as it did
-# before the backfill ran -- the merge had nothing to fill blanks WITH,
+# before the backfill ran, and the merge had nothing to fill blanks WITH,
 # no matter how well the reconciliation logic decided a merge was owed.
 # See services/resolver.save_place_details for the fields themselves and
 # scripts/import_places.py for where they get written back in.
@@ -199,7 +199,7 @@ def main():
     from services import tombstones
 
     # Drop any tombstone this library has already overruled by saving the
-    # place again, so a stale one is never handed to anyone else -- and
+    # place again, so a stale one is never handed to anyone else, and
     # bring any older single-key tombstone up to the both-keys rule
     # first (see tombstones.heal), so what travels carries every
     # identifier it can

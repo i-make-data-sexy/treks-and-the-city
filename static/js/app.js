@@ -1783,10 +1783,10 @@ document.addEventListener("click", function (event) {
        custom property. */
     var IN_COLOR = "#1D3557";
     var OUT_COLOR = "#9aa3ac";
-    var NEAR_ME_COLOR = "#613D8F"; // --color-violet; unused by any place
-                                    // pin, so "you are here" reads as its
-                                    // own kind of mark rather than one
-                                    // more navy dot
+
+    /* The "you are here" pin, in a colour no place pin uses, so it reads as
+       its own kind of mark rather than one more navy dot */
+    var NEAR_ME_COLOR = "#613D8F"; // --color-violet
 
     /* Polygon-select tuning, in on-screen pixels since these compare
        Leaflet containerPoints, not lat/lng. See the "Polygon select"
@@ -1797,15 +1797,15 @@ document.addEventListener("click", function (event) {
                                  // drag instead of a click
     var SAMPLE_MIN_DIST = 10;   // Spacing between freehand-sampled
                                  // vertices
-    var GOLD = "#E9A23B";       // --color-gold; the polygon shape's own
-                                 // line, and the SELECTED pin's fill
-                                 // (see styleFor below) -- the one
-                                 // accent against the navy/grey
-                                 // in-or-out colour the rest carry
-    var GOLD_STROKE = "#D29235"; // gold darkened a step, so the
-                                 // selected pin's ring reads as an
-                                 // edge instead of melting into its
-                                 // own fill (Annie's pick, 2026-08-31)
+
+    /* The polygon shape's own line and the SELECTED pin's fill (see
+       styleFor below), the one accent against the navy/grey in-or-out
+       colour the rest carry */
+    var GOLD = "#E9A23B";       // --color-gold
+
+    /* Gold darkened a step, so the selected pin's ring reads as an edge
+       instead of melting into its own fill (Annie's pick, 2026-08-31) */
+    var GOLD_STROKE = "#D29235"; // --color-gold, darkened
 
     var drawing = false;
     var vertices = [];

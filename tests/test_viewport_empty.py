@@ -194,7 +194,7 @@ class ViewportEmptyTest(unittest.TestCase):
 
         self.assertEqual(resp.status_code, 200)
         self.assertIn("Unreviewed Spot", html)  # A real card renders
-        self.assertIn('id="list-map"', html)  # The map itself is up
+        self.assertIn('id="list-map"', html)    # The map itself is up
         # Confirms this actually reproduces the bug's precondition: zero
         # trusted markers even though a place matched
         self.assertIn('id="map-data">[]</script>', html)

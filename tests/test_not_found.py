@@ -154,9 +154,9 @@ class NotFoundPageTest(unittest.TestCase):
         self.assertEqual(actions.count("<a "), 1)
         self.assertIn("Back to the trailhead", actions)
 
-    def test_the_way_back_button_wears_a_hiker_icon_hidden_from_readers(self) -> None:
+    def test_the_way_back_button_leads_with_a_hiker_hidden_from_readers(self) -> None:
         """
-        Confirms the hiker glyph follows the label and is marked decorative so the label is not read twice
+        Confirms the hiker image comes before the label and is decorative so the label is not read twice
 
         Args:
             None
@@ -166,10 +166,24 @@ class NotFoundPageTest(unittest.TestCase):
         """
         html = self._html("/no-such-page-anywhere/")
         actions = html.split('class="off-trail-actions"', 1)[1].split("</a>", 1)[0]
-        self.assertIn("<svg", actions)
-        self.assertIn('aria-hidden="true"', actions)
+        self.assertIn("img/hiker.svg", actions)
+        self.assertIn('alt=""', actions)
         self.assertIn("<span>Back to the trailhead</span>", actions)
-        self.assertLess(actions.index("<span>"), actions.index("<svg"))
+        self.assertLess(actions.index("<img"), actions.index("<span>"))
+
+    def test_the_hiker_file_is_served(self) -> None:
+        """
+        Confirms the hiker image the button points at exists and is served as an SVG
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        resp = self.client.get("/static/img/hiker.svg")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("svg", resp.content_type)
 
     def test_the_map_is_described_for_a_screen_reader(self) -> None:
         """

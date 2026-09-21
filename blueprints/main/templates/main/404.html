@@ -42,8 +42,10 @@
 
             <div class="off-trail-actions">
                 <a class="action primary" href="{{ url_for('main.index') }}">
+                    {# Decorative, so the empty alt keeps a screen reader on the
+                       label alone #}
+                    <img src="{{ static_url('img/hiker.svg') }}" alt="" width="22" height="22">
                     <span>Back to the trailhead</span>
-                    {% include "main/_hiker_icon.html" %}
                 </a>
             </div>
         </div>

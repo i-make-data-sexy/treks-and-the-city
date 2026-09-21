@@ -5165,3 +5165,275 @@ body { padding-bottom: 48px; }
    .app-footer's own padding is doing that job for a footer with
    nothing else in it */
 .footer-login { margin: 0; }
+
+
+/* ========================================================================
+     Not found page
+   ======================================================================== */
+
+/* The white sheet the hero sits on. It spans the full width so it reads as
+   one surface with the header above it, and it is closed by the same
+   dotted rule the rest of the app uses where a white sheet meets the
+   gray page ground */
+.off-trail-sheet {
+    background: var(--color-surface);
+    border-bottom: var(--rule);
+    padding: 28px 0 36px;
+}
+
+/* One column on a phone, the words first and the map beneath them. The
+   track is minmax(0, 1fr) rather than auto so it can never grow wider than
+   the screen: a text input reports a width of about 20 characters as its
+   minimum, which would otherwise widen an auto track past a small phone */
+.off-trail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+}
+
+.off-trail-copy,
+.off-trail-map { min-width: 0; }
+
+.off-trail-eyebrow {
+    margin: 0 0 14px;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.off-trail-title {
+    margin: 0;
+    font-size: clamp(34px, 9vw, 42px);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.015em;
+    line-height: 1.08;
+    color: var(--color-navy);
+}
+
+.off-trail-sub {
+    margin: 14px 0 0;
+    font-size: 18px;
+    font-weight: var(--font-weight-normal);
+    line-height: 1.5;
+    color: var(--color-text);
+}
+
+/* The field and its button read as one control, the same sunken fill
+   lifting to white with a navy ring on focus that .search-input uses. The
+   ring goes on the whole row through :focus-within, since the input inside
+   it has no border of its own */
+.off-trail-search {
+    display: flex;
+    height: 52px;
+    margin-top: 24px;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface-sunken);
+    transition: background-color .15s ease, border-color .15s ease,
+                box-shadow .15s ease;
+}
+
+.off-trail-search:focus-within {
+    background: var(--color-surface);
+    border-color: var(--color-navy);
+    box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15);
+}
+
+.off-trail-field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 0 14px;
+    color: var(--color-text-muted);
+}
+
+.off-trail-field svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+}
+
+/* 16px stops iOS Safari zooming the page when the field takes focus. The
+   width of 0 gives the input no intrinsic size of its own, so the flex row
+   decides how wide it is, and an ellipsis marks a placeholder that a very
+   narrow phone cannot fit */
+.off-trail-field input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    height: 100%;
+    text-overflow: ellipsis;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-size: 16px;
+    color: var(--color-text);
+}
+
+.off-trail-field input::placeholder { color: var(--color-text-muted); }
+
+/* Desktop only, for the same reason .search-input shrinks here: a mouse or
+   trackpad visit has no iOS zoom to guard against, and the column is
+   narrow enough that the full 16px clips the placeholder */
+@media (min-width: 501px) {
+    .off-trail-field input { font-size: 15px; }
+}
+
+.off-trail-go {
+    padding: 0 20px;
+    border: 0;
+    background: var(--color-navy);
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+}
+
+.off-trail-go:hover { filter: brightness(1.08); }
+
+/* Two equal buttons that share the row, dropping to one each when the
+   column is too narrow for both. The outline button takes a 2px navy edge
+   so the pair reads as primary and secondary rather than as one filled
+   button and one faint one */
+.off-trail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.off-trail-actions .action {
+    flex: 1 1 150px;
+    justify-content: center;
+    min-height: 48px;
+    margin: 0;
+    padding: 8px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.off-trail-actions .action:not(.primary) {
+    border: 2px solid var(--color-navy);
+}
+
+.off-trail-map {
+    overflow: hidden;
+    border: var(--rule);
+    border-radius: var(--radius-lg);
+    background: var(--color-cream-tint-20);
+    line-height: 0;
+}
+
+.trail-map {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+
+/* ================================================
+     Trail map drawing
+   ================================================ */
+
+/* Every colour reads a brand variable through a class, because a
+   presentation attribute cannot use var() */
+.tm-water { fill: var(--color-navy); opacity: 0.09; }
+
+.tm-contours path {
+    fill: none;
+    stroke: var(--color-navy);
+    stroke-width: 1.6;
+}
+
+.tm-trail {
+    fill: none;
+    stroke: var(--color-brick);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 1 11;
+}
+
+.tm-spur {
+    fill: none;
+    stroke: var(--color-navy);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-dasharray: 6 7;
+    opacity: 0.6;
+}
+
+.tm-node { fill: var(--color-navy); }
+.tm-node-dot { fill: var(--color-surface); }
+.tm-label-bg { fill: var(--color-surface); }
+
+/* Sized in the drawing's own units, so a phone that scales the whole map
+   down to about 0.6 still leaves the labels near 13px */
+.tm-label {
+    font-family: var(--font-family-main);
+    font-size: 22px;
+    font-weight: var(--font-weight-bolder);
+    text-anchor: middle;
+    fill: var(--color-navy);
+}
+
+.tm-pin {
+    fill: var(--color-gold);
+    stroke: var(--color-navy);
+    stroke-width: 3;
+}
+
+.tm-pin-dot { fill: var(--color-navy); }
+
+.tm-compass-ring {
+    fill: var(--color-surface);
+    stroke: var(--color-navy);
+    stroke-width: 1.5;
+    opacity: 0.9;
+}
+
+.tm-compass-needle { fill: var(--color-navy); opacity: 0.75; }
+
+.tm-compass-n {
+    font-family: var(--font-family-main);
+    font-size: 18px;
+    font-weight: var(--font-weight-bolder);
+    text-anchor: middle;
+    fill: var(--color-navy);
+}
+
+
+/* ================================================
+     Not found page, wider screens
+   ================================================ */
+
+/* A little less padding inside the field on a small phone, so the whole
+   placeholder still fits beside the Search button at 360px wide */
+@media (max-width: 400px) {
+    .off-trail-field {
+        gap: 8px;
+        padding: 0 12px;
+    }
+
+    .off-trail-go { padding: 0 16px; }
+}
+
+/* Words and map side by side once the wrap has reached its full 720px, so
+   there is room for both. The map keeps a fixed width, and the words take
+   whatever is left */
+@media (min-width: 720px) {
+    .off-trail {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+        gap: 32px;
+    }
+
+    .off-trail-title { font-size: 38px; }
+}

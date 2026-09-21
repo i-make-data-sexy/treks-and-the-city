@@ -250,6 +250,13 @@ def register_seo_helpers(app):
                 str: The absolute canonical URL
             """
             scheme = "http" if app.debug else "https"
+
+            # A request that matched no route has no endpoint, so there is
+            # no route to rebuild a URL from, and url_for() raises on None.
+            # That is exactly the case for an unmatched URL's 404 page, which
+            # names no address of its own, so the site root is the fallback
+            if not request.endpoint:
+                return url_for("main.index", _external=True, _scheme=scheme)
             view_args = dict(request.view_args or {})
             clean_query = {k: v for k, v in query.items() if v}
             return url_for(request.endpoint, _external=True, _scheme=scheme,

@@ -6,23 +6,48 @@
 
 {% block title %}Page not found · Treks and the City{% endblock %}
 {% block page_kind %}not-found{% endblock %}
-{% block heading %}Page not found{% endblock %}
-{% block tagline %}That link doesn't point at anything here anymore{% endblock %}
 
-{# Never worth indexing, since there is nothing here but a pointer back to
-   real content #}
+{# The headline lives inside the hero below, so the shared heading band
+   is emptied here #}
+{% block page_heading %}{% endblock %}
+
+{# Never worth indexing, since there is nothing here but a way back to
+   real content, and no address worth naming as canonical either #}
 {% block robots_meta %}noindex, follow{% endblock %}
+{% block canonical_link %}{% endblock %}
 
 {% block content %}
-<main class="wrap">
-    <div class="empty">
-        <div class="big">&#128269;</div>
-        <h2>Nothing here</h2>
-        <p>The place or page you were looking for may have moved or been
-           removed.</p>
-        <div class="card-actions">
-            <a class="action primary" href="{{ url_for('main.index') }}">Back to search</a>
+<div class="off-trail-sheet">
+    <main class="wrap off-trail">
+        <div class="off-trail-copy">
+            <p class="off-trail-eyebrow">404 &middot; Page not found</p>
+            <h1 class="off-trail-title">You've wandered off the trail.</h1>
+            <p class="off-trail-sub">That link doesn't point at anything here anymore.</p>
+
+            {# A plain GET to the home screen, the same thing its own
+               search field does, so a lost visitor can search straight
+               from here #}
+            <form class="off-trail-search" method="get"
+                  action="{{ url_for('main.index') }}" role="search">
+                <label class="visually-hidden" for="off-trail-q">Search your places</label>
+                <div class="off-trail-field">
+                    {% include "main/_search_icon.html" %}
+                    <input id="off-trail-q" type="text" name="q"
+                           placeholder="Shortcut back to the trail"
+                           autocomplete="off" enterkeyhint="search">
+                </div>
+                <button class="off-trail-go" type="submit">Search</button>
+            </form>
+
+            <div class="off-trail-actions">
+                <a class="action primary" href="{{ url_for('main.index') }}">Back to the trailhead</a>
+                <a class="action" href="{{ url_for('main.index') }}">Search your places</a>
+            </div>
         </div>
-    </div>
-</main>
+
+        <div class="off-trail-map">
+            {% include "main/_off_trail_map.html" %}
+        </div>
+    </main>
+</div>
 {% endblock %}

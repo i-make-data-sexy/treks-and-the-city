@@ -36,7 +36,7 @@
        a standalone permalink and harmless for a login-gated screen.
        map.html overrides this with its own list/tag-aware version.
        See the comment on canonical_url() itself for why. #}
-    <link rel="canonical" href="{% block canonical_href %}{{ canonical_url() }}{% endblock %}">
+    {% block canonical_link %}<link rel="canonical" href="{% block canonical_href %}{{ canonical_url() }}{% endblock %}">{% endblock %}
 
     {# Open Graph + Twitter Card: what a link pasted into iMessage,
        Slack, or any social app actually renders as a preview. self.*()
@@ -334,10 +334,15 @@
 {# heading_actions lets a page park icon buttons beside its H1. The
    listing page's edit and remove live there. Empty everywhere else,
    and the flex layout with one child renders identically to before. #}
+{# The whole heading band is a block so a page that carries its own
+   headline inside its content (the not-found page) can empty it, rather
+   than leaving a second, hidden H1 behind #}
+{% block page_heading %}
 <div class="wrap page-heading">
     <h1>{% block heading %}Treks and the City{% endblock %}</h1>
     {% block heading_actions %}{% endblock %}
 </div>
+{% endblock %}
 
 {# Sits directly beneath the H1. Only a page that needs a "back" link
    fills this (the tagging screen does); everywhere else it renders as

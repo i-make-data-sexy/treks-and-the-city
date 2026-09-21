@@ -41,6 +41,7 @@ MAX_RESULTS = 60
 # ========================================================================
 #   Budget and rate limiting
 # ========================================================================
+
 #
 # chat_usage does three jobs from one table: the cost ledger the usage
 # page reads, the request log, and the rate-limit counter. A row is

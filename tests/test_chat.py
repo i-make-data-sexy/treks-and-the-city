@@ -293,10 +293,11 @@ class ChatCapsTest(ChatTestBase):
 
 # ========================================================================
 #   The shared ledger -- the whole point of splitting chat_usage into
-#   its own database (services/chat_db.py). Two Flask apps standing in
-#   for staging and production, each with their OWN places.db but
-#   pointed at the SAME chat_usage.db, must see one combined total.
 # ========================================================================
+
+# its own database (services/chat_db.py). Two Flask apps standing in
+# for staging and production, each with their OWN places.db but
+# pointed at the SAME chat_usage.db, must see one combined total.
 
 class SharedLedgerTest(unittest.TestCase):
 
@@ -390,7 +391,7 @@ class SharedLedgerTest(unittest.TestCase):
 
 
 # ========================================================================
-#   search_saved_places tool + sort_by
+#   Search_saved_places tool + sort_by
 # ========================================================================
 
 class SearchToolTest(ChatTestBase):
@@ -1164,11 +1165,11 @@ class AddResultsTest(ChatTestBase):
 
 # ========================================================================
 #   Saved conversations
-#
-#   The screen used to keep nothing at all: a reload started over. These
-#   cover the reversal -- that a thread is created, appended to, read
-#   back for the model, and rendered again on the way in.
 # ========================================================================
+
+# The screen used to keep nothing at all: a reload started over. These
+# cover the reversal -- that a thread is created, appended to, read
+# back for the model, and rendered again on the way in.
 
 class ChatSessionTest(ChatTestBase):
 
@@ -1506,11 +1507,11 @@ class ChatSessionTest(ChatTestBase):
 
 # ========================================================================
 #   New only
-#
-#   The scope's whole promise is "places you do not have yet", so what
-#   enforces it is which tools exist and what gets filtered before the
-#   model ever sees it -- not a line in the prompt.
 # ========================================================================
+
+# The scope's whole promise is "places you do not have yet", so what
+# enforces it is which tools exist and what gets filtered before the
+# model ever sees it -- not a line in the prompt.
 
 class NewOnlyScopeTest(ChatTestBase):
 
@@ -1626,11 +1627,11 @@ class NewOnlyScopeTest(ChatTestBase):
 
 # ========================================================================
 #   Location
-#
-#   Every option is a real box on the map rather than a string matched
-#   against an address, so both halves of a search -- Google's and the
-#   library's -- answer to the same definition of "in Manhattan".
 # ========================================================================
+
+# Every option is a real box on the map rather than a string matched
+# against an address, so both halves of a search -- Google's and the
+# library's -- answer to the same definition of "in Manhattan".
 
 class LocationTest(ChatTestBase):
 
@@ -1875,11 +1876,11 @@ class LocationTest(ChatTestBase):
 
 # ========================================================================
 #   Streaming the results
-#
-#   present_results arrives as one tool call, but the SDK hands back a
-#   running parse of it, so cards can be drawn as they are written
-#   instead of all landing together at the end.
 # ========================================================================
+
+# present_results arrives as one tool call, but the SDK hands back a
+# running parse of it, so cards can be drawn as they are written
+# instead of all landing together at the end.
 
 class ResultStreamingTest(ChatTestBase):
 
@@ -1959,11 +1960,11 @@ class ResultStreamingTest(ChatTestBase):
 
 # ========================================================================
 #   How many results come back
-#
-#   Everything was capped at 10, in four separate places, which quietly
-#   truncated real answers -- ask for every pedestrian bridge in the city
-#   and you got ten of them with nothing saying there were more.
 # ========================================================================
+
+# Everything was capped at 10, in four separate places, which quietly
+# truncated real answers -- ask for every pedestrian bridge in the city
+# and you got ten of them with nothing saying there were more.
 
 class ResultCountTest(ChatTestBase):
 

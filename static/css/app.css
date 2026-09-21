@@ -1,10 +1,10 @@
 /* ========================================================================
-   App styles
-
-   Mobile first throughout, since this is a phone app that happens to
-   also work on a laptop. Nothing here assumes a hover state, and every
-   tap target clears 44px.
+     App styles
    ======================================================================== */
+
+/* Mobile first throughout, since this is a phone app that happens to
+   also work on a laptop. Nothing here assumes a hover state, and every
+   tap target clears 44px. */
 
 * {
     box-sizing: border-box;
@@ -72,7 +72,7 @@ a {
 
 
 /* ========================================================================
-   Layout
+     Layout
    ======================================================================== */
 
 .wrap {
@@ -94,7 +94,7 @@ a {
 
 
 /* ========================================================================
-   Search
+     Search
    ======================================================================== */
 
 .search-form {
@@ -820,13 +820,13 @@ mark {
 
 /* ================================================
      Toggle switch
-
-     A reusable on/off control for a single setting (like "Include
-     free"), used instead of a plain checkbox per Annie. Not meant for a
-     multi-select list of many items (the tag/list bulk-apply checkboxes
-     elsewhere stay plain checkboxes -- a row of 29 toggle switches would
-     be a heavier, less scannable version of the same choice).
    ================================================ */
+
+/* A reusable on/off control for a single setting (like "Include
+   free"), used instead of a plain checkbox per Annie. Not meant for a
+   multi-select list of many items (the tag/list bulk-apply checkboxes
+   elsewhere stay plain checkboxes -- a row of 29 toggle switches would
+   be a heavier, less scannable version of the same choice). */
 
 .toggle-switch {
     display: inline-flex;
@@ -922,7 +922,7 @@ mark {
 
 
 /* ========================================================================
-   Results
+     Results
    ======================================================================== */
 
 .result-meta {
@@ -1077,15 +1077,15 @@ mark {
 }
 
 /* ========================================================================
-   Facet badges
+     Facet badges
+   ======================================================================== */
 
-   The card badge row shows one facet at a time -- List, Tag, or
+/* The card badge row shows one facet at a time -- List, Tag, or
    Source -- switched by the small segmented toggle above it. A
    place's own listing page defaults to Tag; everywhere else defaults
    to List (see _facet_badges.html). Status badges (visited, no pin,
    on N lists) carry no facet class, so they stay visible in every
-   state.
-   ======================================================================== */
+   state. */
 
 .facet-toggle {
     display: inline-flex;
@@ -1250,7 +1250,7 @@ a.badge.is-on {
 
 
 /* ========================================================================
-   Empty and utility states
+     Empty and utility states
    ======================================================================== */
 
 .empty {
@@ -1294,7 +1294,7 @@ a.badge.is-on {
 }
 
 /* ========================================================================
-    Quick Add
+     Quick Add
    ======================================================================== */
 
 /* Stacked rows, not one long flex line: the link and the list share the
@@ -1636,7 +1636,7 @@ pre.log {
 
 
 /* ========================================================================
-   Bottom navigation
+     Bottom navigation
    ======================================================================== */
 
 .tabbar {
@@ -1671,7 +1671,7 @@ pre.log {
 
 
 /* ========================================================================
-   Wider screens
+     Wider screens
    ======================================================================== */
 
 @media (min-width: 700px) {
@@ -1690,11 +1690,11 @@ pre.log {
 
 
 /* ========================================================================
-   Tagging
-
-   Built for a long bulk-entry session, so chips are big enough to hit
-   without aiming and state is legible at a glance.
+     Tagging
    ======================================================================== */
+
+/* Built for a long bulk-entry session, so chips are big enough to hit
+   without aiming and state is legible at a glance. */
 
 .progress-bar {
     height: 6px;
@@ -1719,14 +1719,14 @@ pre.log {
 
 /* ================================================
      Inline edit rows (the tagging card)
-
-     One row per fact, each with its own pencil on
-     the right that unfolds the matching editor
-     directly beneath it. Generous padding and a
-     hairline between rows air the card out; the
-     editors' own <summary> labels are hidden here,
-     since the pencil is the disclosure now.
    ================================================ */
+
+/* One row per fact, each with its own pencil on
+   the right that unfolds the matching editor
+   directly beneath it. Generous padding and a
+   hairline between rows air the card out; the
+   editors' own <summary> labels are hidden here,
+   since the pencil is the disclosure now. */
 
 .tag-subject { padding: 24px 22px; }
 
@@ -2052,7 +2052,7 @@ kbd {
 
 
 /* ========================================================================
-   List picker
+     List picker
    ======================================================================== */
 
 .picker-bucket { margin: 26px 0; }
@@ -2174,11 +2174,11 @@ kbd {
 
 
 /* ========================================================================
-   Bulk tag picker
-
-   The suggested tags sit out in the open, and the rest of the vocabulary
-   waits behind a disclosure so a 34 tag list does not bury the suggestions.
+     Bulk tag picker
    ======================================================================== */
+
+/* The suggested tags sit out in the open, and the rest of the vocabulary
+   waits behind a disclosure so a 34 tag list does not bury the suggestions. */
 
 .more-tags {
     margin: 12px 0 14px;
@@ -2223,7 +2223,7 @@ kbd {
 
 
 /* ========================================================================
-   Hide control and its undo
+     Hide control and its undo
    ======================================================================== */
 
 /* A destructive-ish action should not compete with the primary one */
@@ -2332,13 +2332,13 @@ kbd {
 
 
 /* ========================================================================
-   Confirm modal
+     Confirm modal
+   ======================================================================== */
 
-   Stands in for window.confirm() on any form marked data-confirm-remove.
+/* Stands in for window.confirm() on any form marked data-confirm-remove.
    A native browser confirm() is unstyled and reads as a warning from the
    browser rather than from the app, which is exactly backwards for the
-   one truly destructive action here.
-   ======================================================================== */
+   one truly destructive action here. */
 
 .confirm-overlay {
     position: fixed;
@@ -2409,11 +2409,11 @@ kbd {
 
 
 /* ========================================================================
-   Applied versus suggested on the bulk card
-
-   A ticked checkbox reads as "already on", so applied tags get solid
-   chips with a count and suggestions stay dashed and clearly labelled.
+     Applied versus suggested on the bulk card
    ======================================================================== */
+
+/* A ticked checkbox reads as "already on", so applied tags get solid
+   chips with a count and suggestions stay dashed and clearly labelled. */
 
 .bulk-row .count.is-done { color: var(--color-violet); }
 
@@ -2426,12 +2426,12 @@ kbd {
 
 
 /* ========================================================================
-   Scope callout
-
-   The list picker used to be reachable only through a link inside a
-   paragraph, which meant hiding lists one at a time was the only route
-   anyone found. This puts it where the decision actually gets made.
+     Scope callout
    ======================================================================== */
+
+/* The list picker used to be reachable only through a link inside a
+   paragraph, which meant hiding lists one at a time was the only route
+   anyone found. This puts it where the decision actually gets made. */
 
 .scope-callout {
     display: flex;
@@ -2466,7 +2466,7 @@ kbd {
 
 
 /* ========================================================================
-   List map
+     List map
    ======================================================================== */
 
 .list-map {
@@ -2632,13 +2632,13 @@ kbd {
 
 
 /* ========================================================================
-   Polygon select
+     Polygon select
+   ======================================================================== */
 
-   A toggle turns the map into a lasso: click or drag to trace a shape,
+/* A toggle turns the map into a lasso: click or drag to trace a shape,
    close it, and a popup offers to include or exclude everything caught
    inside. The popup and its buttons reuse .action, so they read like
-   the rest of the app rather than a different library's default chrome.
-   ======================================================================== */
+   the rest of the app rather than a different library's default chrome. */
 
 .list-map.is-drawing { cursor: crosshair; }
 
@@ -2807,11 +2807,11 @@ kbd {
 
 
 /* ========================================================================
-   Review banner
-
-   Only rendered when something is actually flagged, so it disappears as
-   you work through the queue rather than becoming permanent furniture.
+     Review banner
    ======================================================================== */
+
+/* Only rendered when something is actually flagged, so it disappears as
+   you work through the queue rather than becoming permanent furniture. */
 
 /* Banners are soft tinted sheets in the color that owns the message --
    brick here for review -- rather than the old white box with a
@@ -2839,11 +2839,11 @@ kbd {
 
 
 /* ========================================================================
-   Map view
-
-   Cards and pins are two views of one place. An excluded place stays
-   visible but visibly out, since the decision is reversible.
+     Map view
    ======================================================================== */
+
+/* Cards and pins are two views of one place. An excluded place stays
+   visible but visibly out, since the decision is reversible. */
 
 .map-bar {
     display: flex;
@@ -3097,7 +3097,7 @@ kbd {
 
 
 /* ========================================================================
-   Add a tag
+     Add a tag
    ======================================================================== */
 
 .new-tag h3 { margin: 0 0 10px; }
@@ -3132,11 +3132,11 @@ kbd {
 
 
 /* ========================================================================
-   Tooltips
-
-   Lives on <body> and positioned by JS, so no ancestor overflow can clip
-   it and it always keeps clear of its container's edges.
+     Tooltips
    ======================================================================== */
+
+/* Lives on <body> and positioned by JS, so no ancestor overflow can clip
+   it and it always keeps clear of its container's edges. */
 
 .tip {
     position: fixed;
@@ -3162,12 +3162,12 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 
 /* ========================================================================
-   Include and Exclude filter groups
-
-   One undifferentiated chip row made it impossible to tell what a chip
-   would do. These are two groups with different jobs, so they look
-   different.
+     Include and Exclude filter groups
    ======================================================================== */
+
+/* One undifferentiated chip row made it impossible to tell what a chip
+   would do. These are two groups with different jobs, so they look
+   different. */
 
 .filter-label {
     margin: 12px 0 2px;
@@ -3190,11 +3190,11 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 
 /* ========================================================================
-   Include dropdown
-
-   82 lists and 34 tags as a scrolling chip row was unusable, so the
-   choosing happens in a panel and only the active filters stay on screen.
+     Include dropdown
    ======================================================================== */
+
+/* 82 lists and 34 tags as a scrolling chip row was unusable, so the
+   choosing happens in a panel and only the active filters stay on screen. */
 
 .filter-head {
     display: flex;
@@ -3497,14 +3497,14 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 
 /* ========================================================================
-   Searchable select
+     Searchable select
+   ======================================================================== */
 
-   Progressively replaces a long <select> with a button that opens the
+/* Progressively replaces a long <select> with a button that opens the
    same dropdown-panel/dropdown-search/dropdown-row look above, so a list
    of dozens reads and behaves like the Include filter rather than a
    native scrollbox. See app.js -- the real <select> stays in the DOM,
-   hidden, so the surrounding form needs no changes.
-   ======================================================================== */
+   hidden, so the surrounding form needs no changes. */
 
 .combo-select {
     position: relative;
@@ -3561,11 +3561,11 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 
 /* ========================================================================
-   Filter shelf breathing room
-
-   The search row, both filter groups, and the map were stacking with
-   almost no space between them, so everything read as one dense block.
+     Filter shelf breathing room
    ======================================================================== */
+
+/* The search row, both filter groups, and the map were stacking with
+   almost no space between them, so everything read as one dense block. */
 
 .search-form {
     padding: 20px 0 22px;
@@ -3653,13 +3653,13 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 [data-mapview] .card-actions { margin-top: 12px; }
 
 /* ========================================================================
-   Card gallery
+     Card gallery
+   ======================================================================== */
 
-   Renders open on every load, right under the map -- no click-to-reveal
+/* Renders open on every load, right under the map -- no click-to-reveal
    gate any more (Annie's call, 2026-09-02; see the matching comment in
    map.html). A pin still opens its own card as a modal, so this is just
-   the browse-everything view.
-   ======================================================================== */
+   the browse-everything view. */
 
 /* Two-up gallery on anything wider than a phone. minmax(0, 1fr) lets a
    long unbroken name shrink its column instead of blowing the grid
@@ -3758,12 +3758,12 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 /* ========================================================================
-   Pin modal
-
-   Tapping a pin clones that place's gallery card into this shell. Sits
-   BELOW the confirm overlay (z 9500) so the trash icon's confirm can
-   stack on top of an open place modal.
+     Pin modal
    ======================================================================== */
+
+/* Tapping a pin clones that place's gallery card into this shell. Sits
+   BELOW the confirm overlay (z 9500) so the trash icon's confirm can
+   stack on top of an open place modal. */
 
 .place-modal-overlay {
     position: fixed;
@@ -3846,11 +3846,11 @@ body.has-modal { overflow: hidden; }
 
 
 /* ========================================================================
-   Review card detail
-
-   Your own note is the strongest evidence for judging a match, so it is
-   set apart rather than folded in with the app's own text.
+     Review card detail
    ======================================================================== */
+
+/* Your own note is the strongest evidence for judging a match, so it is
+   set apart rather than folded in with the app's own text. */
 
 .match-line {
     margin: 0 0 6px;
@@ -3951,13 +3951,13 @@ body.has-modal { overflow: hidden; }
 
 /* ================================================
      Option A: the open listing page
-
-     The standalone place page (body.page-place) drops the card box
-     entirely -- content flows on the same white sheet the page title
-     starts, separated by hairlines, with the action row up top. Search
-     results and the tag page keep their cards; a scrolling list needs
-     the separation this page doesn't.
    ================================================ */
+
+/* The standalone place page (body.page-place) drops the card box
+   entirely -- content flows on the same white sheet the page title
+   starts, separated by hairlines, with the action row up top. Search
+   results and the tag page keep their cards; a scrolling list needs
+   the separation this page doesn't. */
 
 /* Continue the heading's white sheet through the whole page, using the
    same full-bleed box-shadow + clip-path trick. Top padding drops to
@@ -4126,12 +4126,12 @@ main.wrap { padding-top: 18px; }
 
 /* ================================================
      Clamped long-form text
-
-     Notes and descriptions collapse to their first few lines with a
-     Show more chevron instead of ever being hard-truncated -- the full
-     text is always in the page, and app.js only reveals the toggle
-     when the text genuinely overflows the clamp.
    ================================================ */
+
+/* Notes and descriptions collapse to their first few lines with a
+   Show more chevron instead of ever being hard-truncated -- the full
+   text is always in the page, and app.js only reveals the toggle
+   when the text genuinely overflows the clamp. */
 
 .clamp-block:not(.is-open) .clamp-text {
     /* The -webkit- trio is what every browser actually clamps on today.
@@ -4414,13 +4414,13 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
-   Place action tabs (tagging screen)
+     Place action tabs (tagging screen)
+   ======================================================================== */
 
-   Listing vs. Taxonomy on the per-place card. Reuses .filter-tabs/
+/* Listing vs. Taxonomy on the per-place card. Reuses .filter-tabs/
    .filter-tab from the search page's filter dropdown for the same
    segmented-row look, wired by a separate script (data-action-tab, see
-   app.js) so the two components never interfere with each other.
-   ======================================================================== */
+   app.js) so the two components never interfere with each other. */
 
 .action-tabs { margin-top: 14px; }
 
@@ -4439,7 +4439,7 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
-   Rename
+     Rename
    ======================================================================== */
 
 .rename-box { margin-top: 12px; }
@@ -4527,7 +4527,7 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
-   Closure alerts
+     Closure alerts
    ======================================================================== */
 
 .closed-banner {
@@ -4555,7 +4555,7 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
-   List editor
+     List editor
    ======================================================================== */
 
 .list-editor .editor-body { margin-top: 10px; }
@@ -4584,7 +4584,7 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
-   Restroom search
+     Restroom search
    ======================================================================== */
 
 .restroom-search { margin-top: 10px; }
@@ -4603,7 +4603,7 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
-   Note editor
+     Note editor
    ======================================================================== */
 
 .note-form { margin-top: 10px; }
@@ -4620,7 +4620,7 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
-   Edit list
+     Edit list
    ======================================================================== */
 
 .field-label {
@@ -4637,12 +4637,12 @@ main.wrap { padding-top: 18px; }
 
 
 /* ========================================================================
-   Top navigation
-
-   One nav rather than a header plus a bottom bar. It carries the brand,
-   the sections, and a count on the two that have work waiting, so what
-   needs attention is visible from every screen.
+     Top navigation
    ======================================================================== */
+
+/* One nav rather than a header plus a bottom bar. It carries the brand,
+   the sections, and a count on the two that have work waiting, so what
+   needs attention is visible from every screen. */
 
 /* One row at desktop, on purpose. Wrapping is what let the nav drop to
    its own line the moment the wordmark plus the pills overran the
@@ -4911,7 +4911,7 @@ body { padding-bottom: 48px; }
 
 
 /* ========================================================================
-   Tag filter
+     Tag filter
    ======================================================================== */
 
 .tag-filter {
@@ -4925,9 +4925,10 @@ body { padding-bottom: 48px; }
 
 
 /* ========================================================================
-   Manage menu
+     Manage menu
+   ======================================================================== */
 
-   The routes that maintain the library, behind one item, so Search and
+/* The routes that maintain the library, behind one item, so Search and
    Map stay first. Its badge sums the children's, so work waiting inside
    is visible without opening it. Three groups (Update metadata / Manage
    listings / Chat, 2026-09-03) since a flat list of seven links had
@@ -4945,8 +4946,7 @@ body { padding-bottom: 48px; }
    same way, from its trigger's position -- see the Manage submenu
    section in app.js for how it picks beside-right / beside-left / over,
    the last one being the mobile fallback where there's no room to
-   either side of .manage-panel.
-   ======================================================================== */
+   either side of .manage-panel. */
 
 .nav-manage { position: relative; flex: 0 0 auto; }
 
@@ -5075,7 +5075,7 @@ body { padding-bottom: 48px; }
 
 
 /* ========================================================================
-   Suggested shelf header
+     Suggested shelf header
    ======================================================================== */
 
 .shelf-head {
@@ -5099,7 +5099,7 @@ body { padding-bottom: 48px; }
 
 
 /* ========================================================================
-   Links inside your notes
+     Links inside your notes
    ======================================================================== */
 
 .note-link {
@@ -5117,16 +5117,16 @@ body { padding-bottom: 48px; }
 
 
 /* ========================================================================
-   Login screen
+     Login screen
+   ======================================================================== */
 
-   Reached either by the footer's "Log in" link (below) or by an action
+/* Reached either by the footer's "Log in" link (below) or by an action
    a logged-out visitor tries anyway (login_required's own redirect).
    Narrow and centered on top of .wrap's own gutter, rather than the
    full-width layout every other page uses, since a card this short
    reads as lost on a wide page. There is no form any more -- the one
    control here is the Google Sign-In button; Google's own screen is
-   where an email/password would be typed, not this one.
-   ======================================================================== */
+   where an email/password would be typed, not this one. */
 
 .login-card {
     max-width: 360px;
@@ -5144,14 +5144,14 @@ body { padding-bottom: 48px; }
 
 
 /* ========================================================================
-   Footer
+     Footer
+   ======================================================================== */
 
-   Logged-out only (see base.html) -- the one way back into the login
+/* Logged-out only (see base.html) -- the one way back into the login
    screen once every gated nav entry point is hidden. The link reuses
    .action.primary, the same navy button the login form's own submit
    uses, so the footer reads as "the button that gets you to that form"
-   rather than a stray link competing with it once you're there.
-   ======================================================================== */
+   rather than a stray link competing with it once you're there. */
 
 .app-footer {
     margin-top: 40px;

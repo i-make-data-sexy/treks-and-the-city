@@ -123,7 +123,9 @@ class NoPinTest(unittest.TestCase):
             conn.close()
         return count
 
-    # -- Baseline: which places show up at all --
+    # ===============================
+    #   Baseline: which places show up at all
+    # ===============================
 
     def test_unreviewed_place_with_no_pin_appears(self):
         self._seed("Unreviewed Overlook")
@@ -142,7 +144,9 @@ class NoPinTest(unittest.TestCase):
         self.assertNotIn(b"Confidently Matched", resp.data)
         self.assertEqual(self._no_pin_count(), 0)
 
-    # -- The actual fix: an address alone (no pin needed) confirms it --
+    # ===============================
+    #   The actual fix: an address alone (no pin needed) confirms it
+    # ===============================
 
     def test_saving_a_cross_street_address_drops_the_place_off_no_pin(self):
         place_id = self._seed("Trailhead Junction")

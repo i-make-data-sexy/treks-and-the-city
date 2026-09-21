@@ -104,8 +104,10 @@ class Config:
 
     APPLICATION_ROOT = os.environ.get("APPLICATION_ROOT", "/")
 
-    # ---------------------------------------------------------------
-    # Google Sign-In. The client id/secret come from the Google Cloud
+    # ========================================================================
+    #   Google Sign-In. The client id/secret come from the Google Cloud
+    # ========================================================================
+
     # Console (APIs & Services > Credentials > OAuth client ID, type
     # "Web application") and identify this app to Google; they are not
     # secret in the way a password is, but GOOGLE_CLIENT_SECRET still
@@ -116,7 +118,6 @@ class Config:
     # ADMIN_EMAILS reaches Manage and Chat both; CHAT_EMAILS reaches
     # Chat and Quick Add. See _DEFAULT_ADMIN_EMAILS/_DEFAULT_CHAT_EMAILS
     # above for what they default to when unset.
-    # ---------------------------------------------------------------
     GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
     ADMIN_EMAILS = _parse_email_list(os.environ.get("ADMIN_EMAILS", _DEFAULT_ADMIN_EMAILS))

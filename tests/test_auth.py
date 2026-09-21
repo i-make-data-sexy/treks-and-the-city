@@ -95,7 +95,9 @@ class AuthGateTest(unittest.TestCase):
                 "admin@example.com" if role == "admin" else "chat@example.com"
             )
 
-    # -- The gate itself --
+    # ===============================
+    #   The gate itself
+    # ===============================
 
     def test_manage_page_redirects_to_login_when_logged_out(self):
         resp = self.client.get("/tags/")
@@ -189,7 +191,9 @@ class AuthGateTest(unittest.TestCase):
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
         self.assertIn("from the chat role", html)
 
-    # -- The header nav --
+    # ===============================
+    #   The header nav
+    # ===============================
 
     def test_home_page_hides_nav_when_logged_out(self):
         html = self.client.get("/").get_data(as_text=True)
@@ -228,7 +232,9 @@ class AuthGateTest(unittest.TestCase):
         html = self.client.get("/").get_data(as_text=True)
         self.assertEqual(html.count("Add a listing"), 1)
 
-    # -- The allowlist --
+    # ===============================
+    #   The allowlist
+    # ===============================
 
     def test_allowlisted_admin_email_resolves_to_admin(self):
         from services.auth import ROLE_ADMIN, resolve_role_for_email
@@ -253,7 +259,9 @@ class AuthGateTest(unittest.TestCase):
             self.assertIsNone(resolve_role_for_email(""))
             self.assertIsNone(resolve_role_for_email(None))
 
-    # -- Google Sign-In --
+    # ===============================
+    #   Google Sign-In
+    # ===============================
 
     def test_login_screen_shows_the_google_button_when_configured(self):
         html = self.client.get("/auth/login/").get_data(as_text=True)
@@ -360,7 +368,9 @@ class AuthGateTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp.headers["Location"], "/tags/")
 
-    # -- Logout --
+    # ===============================
+    #   Logout
+    # ===============================
 
     def test_logout_ends_the_session(self):
         self._login(role="admin")

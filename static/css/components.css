@@ -1,17 +1,18 @@
 /* ========================================================================
-   Components
+     Components
+   ======================================================================== */
 
-   Reusable UI pieces that aren't tied to one screen. app.css still holds
+/* Reusable UI pieces that aren't tied to one screen. app.css still holds
    everything page-specific; this is where a shared shell lives once
    there's a second use for it. Loaded after app.css (see base.html), so
-   a rule here can lean on app.css's cascade without repeating it.
-   ======================================================================== */
+   a rule here can lean on app.css's cascade without repeating it. */
 
 
 /* ========================================================================
-   Notice modal
+     Notice modal
+   ======================================================================== */
 
-   A branded stand-in for a plain alert() -- one thing to read, one way
+/* A branded stand-in for a plain alert() -- one thing to read, one way
    to close it. Distinct from the confirm modal in base.html (a yes/no
    question in front of a destructive action, so it stays plain and
    button-forward): a notice has nothing to decide, so it borrows the
@@ -19,8 +20,7 @@
    a Playfair Display heading, a quieter supporting line -- so it reads
    as the app talking to you rather than a bare system dialog boxed in
    over the page. Same z-index and overlay treatment as .confirm-overlay
-   on purpose, so the two stack the same way if a page ever needs both.
-   ======================================================================== */
+   on purpose, so the two stack the same way if a page ever needs both. */
 
 .notice-overlay {
     position: fixed;
@@ -78,15 +78,15 @@
 
 
 /* ========================================================================
-   Daily review modal
+     Daily review modal
+   ======================================================================== */
 
-   A wider, left-aligned variant of .notice-modal above -- that shell's
+/* A wider, left-aligned variant of .notice-modal above -- that shell's
    380px/centered shape was tuned for one short sentence, and this one
    holds up to six rows of real content, which reads cramped and
    ping-pongs the eye centered. Each row borrows the review/closed
    banners' own shape (a big tabular count beside the text) rather than
-   inventing a third visual language for "here's what's waiting."
-   ======================================================================== */
+   inventing a third visual language for "here's what's waiting." */
 
 .daily-review-modal {
     max-width: 440px;

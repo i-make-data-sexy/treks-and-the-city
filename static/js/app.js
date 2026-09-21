@@ -1,12 +1,12 @@
 /* ========================================================================
-   Front end behavior
+     Front end behavior
+   ======================================================================== */
 
-   Registers the service worker, wires the near-me toggle to the device
+/* Registers the service worker, wires the near-me toggle to the device
    geolocation, and drives the search form itself. List and tag filters
    are ordinary query parameters; see "Submitting the filter form
    ourselves" below for why that is a JS-built navigation rather than a
-   native GET submit.
-   ======================================================================== */
+   native GET submit. */
 
 (function () {
     "use strict";
@@ -53,9 +53,10 @@
 
 
 /* ========================================================================
-   Near me
+     Near me
+   ======================================================================== */
 
-   Asks the browser for the device's own coordinates and writes them
+/* Asks the browser for the device's own coordinates and writes them
    into a hidden `near` field as "lat,lng" (see mapview.parse_near on
    the server), then applies through the same debounced-apply path
    every other filter uses (see "Applying a filter" further down) so it
@@ -89,8 +90,7 @@
    A cold landing (a bare "/", no filters at all -- the exact case
    render_map() itself treats as the default) starts Near me
    automatically rather than waiting for a tap, on every device now
-   (Annie's call, 2026-09-02). See the bottom of this file for that.
-   ======================================================================== */
+   (Annie's call, 2026-09-02). See the bottom of this file for that. */
 
 (function () {
     "use strict";
@@ -471,15 +471,15 @@
 
 
 /* ========================================================================
-   Facet badges
+     Facet badges
+   ======================================================================== */
 
-   Each card's badge row shows one facet at a time -- List, Tag, or
+/* Each card's badge row shows one facet at a time -- List, Tag, or
    Source -- picked by the small toggle above it. The chips themselves
    are filters: on a filter surface (search, map) a tap toggles that
    value in the current URL's query string, composing with whatever is
    already selected. Everywhere else the chip is a plain link straight
-   to a search filtered by it, so no handler is needed there.
-   ======================================================================== */
+   to a search filtered by it, so no handler is needed there. */
 
 (function () {
     "use strict";
@@ -586,9 +586,10 @@
 
 
 /* ========================================================================
-   Price tier slider
+     Price tier slider
+   ======================================================================== */
 
-   A dual-handle range slider for Google's own $ tier (1 through 4). It
+/* A dual-handle range slider for Google's own $ tier (1 through 4). It
    lives inside the filter dropdown's Preferences tab, so it never
    submits the form itself -- dragging or arrow keys write the chosen
    bounds into the hidden price fields, and the panel's Apply button is
@@ -600,8 +601,7 @@
    min/max inputs. Each widget is wired independently by setupSlider()
    below, and every widget re-renders itself on the shared price:change /
    price:reset events, whichever widget actually caused them, so dragging
-   one moves the other's handles too rather than leaving it stale.
-   ======================================================================== */
+   one moves the other's handles too rather than leaving it stale. */
 
 (function () {
     "use strict";
@@ -784,9 +784,10 @@
 
 
 /* ========================================================================
-   Duplicate controls stay in sync
+     Duplicate controls stay in sync
+   ======================================================================== */
 
-   Cost's "Include free" toggle renders once inside each of Include's and
+/* Cost's "Include free" toggle renders once inside each of Include's and
    Exclude's own Preferences pane (see map.html) -- two <input>s sharing
    one name and value so only one is ever submitted, whichever you
    ticked. Nothing else keeps two same-named checkboxes visually in
@@ -796,8 +797,7 @@
 
    Matching on name alone would be wrong -- every tag checkbox shares
    name="tag" too, just with a different value per tag, and syncing by
-   name alone would tick every tag at once the moment you ticked one.
-   ======================================================================== */
+   name alone would tick every tag at once the moment you ticked one. */
 
 (function () {
     "use strict";
@@ -832,9 +832,10 @@
 
 
 /* ========================================================================
-   Disable tooltips
+     Disable tooltips
+   ======================================================================== */
 
-   A personal preference, not a filter -- like "Only show active
+/* A personal preference, not a filter -- like "Only show active
    options", the checkbox carries no name and never rides in the URL.
    Two copies exist (Include's Preferences pane and Exclude's, next to
    each side's own Location heading), both driving and reading the same
@@ -844,8 +845,7 @@
    The tooltip engine checks that class at the top of show() (see the
    Tooltips section above) rather than this section adding or removing
    listeners, so flipping the switch takes effect on the very next hover
-   with nothing else to coordinate.
-   ======================================================================== */
+   with nothing else to coordinate. */
 
 (function () {
     "use strict";
@@ -891,14 +891,14 @@
 
 
 /* ========================================================================
-   Clamped long-form text
+     Clamped long-form text
+   ======================================================================== */
 
-   Whether a block clamps AT ALL is decided server-side by text length
+/* Whether a block clamps AT ALL is decided server-side by text length
    (_google_details.html): short text renders as a plain paragraph with
    no wrapper and no button, so a phantom Show more is impossible by
    construction -- no runtime measurement is involved anymore. The only
-   job left here is flipping an earned toggle open and closed.
-   ======================================================================== */
+   job left here is flipping an earned toggle open and closed. */
 
 (function () {
     "use strict";
@@ -923,9 +923,10 @@
 
 
 /* ========================================================================
-   Filter panel tabs
+     Filter panel tabs
+   ======================================================================== */
 
-   All, Lists, Tags, and Preferences inside each filter dropdown. All is
+/* All, Lists, Tags, and Preferences inside each filter dropdown. All is
    the default and shows every pane at once, sectioned off by the dotted
    rule between them (.dropdown-section-title, styled in app.css) -- a tab
    only narrows down from there, so picking one is never required before
@@ -940,8 +941,7 @@
    with no way to see or clear it without switching away first.
 
    Scoped per panel: Include and Exclude both have a full set of tabs
-   now, and a document-wide query drove them as if they were one.
-   ======================================================================== */
+   now, and a document-wide query drove them as if they were one. */
 
 (function () {
     "use strict";
@@ -990,17 +990,17 @@
 
 
 /* ========================================================================
-   Sorting the options inside a filter panel
+     Sorting the options inside a filter panel
+   ======================================================================== */
 
-   Two toggles at the foot of each panel: what to sort on (the count of
+/* Two toggles at the foot of each panel: what to sort on (the count of
    places, or the name) and which way. Count descending is the default,
    since the filter worth reaching for is almost always a big one.
 
    Purely a display preference, so the rows are reordered in place rather
    than round-tripped to the server. Tags arrive grouped, and a group
    heading marks where one sortable block ends and the next begins, so a
-   sort reorders within each group instead of scattering it.
-   ======================================================================== */
+   sort reorders within each group instead of scattering it. */
 
 (function () {
     "use strict";
@@ -1173,15 +1173,15 @@
 
 
 /* ========================================================================
-   Place action tabs (tagging screen)
+     Place action tabs (tagging screen)
+   ======================================================================== */
 
-   Listing vs. Taxonomy on the per-place tagging card. Named separately
+/* Listing vs. Taxonomy on the per-place tagging card. Named separately
    from the filter-panel tabs above (data-action-tab/-pane rather than
    data-filter-tab/-pane) so a page could hold both without one query
    picking up the other's tabs. Same pure show/hide behavior -- every
    pane's forms stay in the DOM whether visible or not, so nothing typed
-   into a hidden pane is lost by switching tabs before saving it.
-   ======================================================================== */
+   into a hidden pane is lost by switching tabs before saving it. */
 
 (function () {
     "use strict";
@@ -1211,17 +1211,17 @@
 
 
 /* ========================================================================
-   Restroom search
+     Restroom search
+   ======================================================================== */
 
-   Asks Claude to search the web for whether this place has a restroom
+/* Asks Claude to search the web for whether this place has a restroom
    (tagging.search_restroom_ai). A real form submit would work too, but
    the request takes a few real seconds (a live web search, not a
    database write), so this stays a fetch with an inline "Searching..."
    state rather than a full page reload with nothing to look at
    meanwhile. On a Yes, the server already saved it -- the select here
    is updated in place so the picker matches without waiting for a
-   fresh page load.
-   ======================================================================== */
+   fresh page load. */
 
 (function () {
     "use strict";
@@ -1283,14 +1283,14 @@
 
 
 /* ========================================================================
-   Clearable filter inputs
+     Clearable filter inputs
+   ======================================================================== */
 
-   The "x" is a real button, not the browser's native type="search"
+/* The "x" is a real button, not the browser's native type="search"
    cancel button, which is inconsistent across browsers and does not
    reliably render inside the installed iOS home-screen app. It shows the
    moment a character is typed and clears + resubmits on click, so the
-   results reset along with the field.
-   ======================================================================== */
+   results reset along with the field. */
 
 (function () {
     "use strict";
@@ -1337,12 +1337,12 @@
 
 
 /* ========================================================================
-   Tagging
-
-   Toggles save over fetch so a long tagging session never reloads. The
-   chip flips immediately and rolls back if the save fails, since silently
-   losing a tag is worse than a visible error.
+     Tagging
    ======================================================================== */
+
+/* Toggles save over fetch so a long tagging session never reloads. The
+   chip flips immediately and rolls back if the save fails, since silently
+   losing a tag is worse than a visible error. */
 
 (function () {
     "use strict";
@@ -1454,9 +1454,10 @@
 
 
 /* ========================================================================
-   Check every suggested tag at once
+     Check every suggested tag at once
+   ======================================================================== */
 
-   Quick Add's tag chips are plain checkboxes riding along in an
+/* Quick Add's tag chips are plain checkboxes riding along in an
    ordinary form -- no live-toggle fetch like the tagging screen's own
    "Confirm all" (see the Tagging section above), since there's no place
    row yet for most of them to toggle a tag on. So this only has to
@@ -1469,8 +1470,7 @@
    the guess turned up, which is what its label says.
 
    Delegated on the document rather than scoped to one container, since
-   Quick Add can render this button once per pending save.
-   ======================================================================== */
+   Quick Add can render this button once per pending save. */
 
 document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-check-all-tags]");
@@ -1495,11 +1495,11 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   List picker
-
-   Keeps the violet "included" styling in step with the checkboxes, and
-   wires the per-bucket All and None shortcuts.
+     List picker
    ======================================================================== */
+
+/* Keeps the violet "included" styling in step with the checkboxes, and
+   wires the per-bucket All and None shortcuts. */
 
 (function () {
     "use strict";
@@ -1618,9 +1618,10 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   No Pin bulk select
+     No Pin bulk select
+   ======================================================================== */
 
-   A per-card checkbox and a "Select all" toggle for the No Pin screen's
+/* A per-card checkbox and a "Select all" toggle for the No Pin screen's
    bulk remove (see no_pin.html and tagging.remove_selected). Each
    checkbox points at the one outer form by id (the HTML "form"
    attribute), rather than living inside it, because the card's own
@@ -1629,8 +1630,7 @@ document.addEventListener("click", function (event) {
    The submit button stays disabled until at least one card is ticked,
    and the confirm modal's message (see the Confirm modal section below)
    is kept in step with the live count, so "Remove selected" always
-   confirms exactly how many are about to go for good.
-   ======================================================================== */
+   confirms exactly how many are about to go for good. */
 
 (function () {
     "use strict";
@@ -1707,14 +1707,14 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   Map view
+     Map view
+   ======================================================================== */
 
-   Cards and pins are two views of the same place: a pin opens its card
+/* Cards and pins are two views of the same place: a pin opens its card
    as a modal, and a card's "Show on map" walks back to its pin. The
    full card set stays folded behind the "View all cards" reveal.
    Including or excluding saves immediately and greys the pin, which is
-   the point: you decide by looking at where a place is.
-   ======================================================================== */
+   the point: you decide by looking at where a place is. */
 
 (function () {
     "use strict";
@@ -2006,22 +2006,22 @@ document.addEventListener("click", function (event) {
 
     /* ================================================
          Pin modal
-
-         Tapping a pin used to scroll the page down to that place's card
-         in the long list. The list is folded away now (see the card
-         gallery section further down), so the pin brings the card to
-         you instead: its gallery card is CLONED into the #place-modal
-         shell, which keeps the modal and the gallery one source -- the
-         same forms (the trash icon's confirm included, via the
-         document-level submit listener), the same links, no second
-         template to drift. The clone drops the id so the gallery card
-         keeps its anchor, and "Show on map" is hidden by CSS inside
-         the modal since the pin is where you just came from.
-
-         Clicking the card itself (anywhere that isn't a link, button,
-         form, or the match-preview disclosure) routes to the listing
-         page, read from data-detail-url on the card.
        ================================================ */
+
+    /* Tapping a pin used to scroll the page down to that place's card
+       in the long list. The list is folded away now (see the card
+       gallery section further down), so the pin brings the card to
+       you instead: its gallery card is CLONED into the #place-modal
+       shell, which keeps the modal and the gallery one source -- the
+       same forms (the trash icon's confirm included, via the
+       document-level submit listener), the same links, no second
+       template to drift. The clone drops the id so the gallery card
+       keeps its anchor, and "Show on map" is hidden by CSS inside
+       the modal since the pin is where you just came from.
+
+       Clicking the card itself (anywhere that isn't a link, button,
+       form, or the match-preview disclosure) routes to the listing
+       page, read from data-detail-url on the card. */
 
     var modalOverlay = document.getElementById("place-modal");
     var modalBody = modalOverlay
@@ -2340,21 +2340,21 @@ document.addEventListener("click", function (event) {
 
     /* ================================================
          Update visibility
-
-         Update only exists while there's something new for it to
-         fetch: hidden whenever the map is sitting at its fitted
-         everything-in-view frame (page load, or right after a
-         search-this-area reload), shown the moment a pan, a zoom, or
-         Show on map walks the view away from it. fittedView is the
-         center/zoom of the last fit-everything frame; every moveend
-         compares against it.
-
-         A Reset view button used to live here too, sharing this exact
-         signal (hidden/shown together, since there was nothing for
-         either to do until the view had moved) -- removed (Annie's
-         call, 2026-09-01), but the signal itself is still what drives
-         Update on its own, so it stays.
        ================================================ */
+
+    /* Update only exists while there's something new for it to
+       fetch: hidden whenever the map is sitting at its fitted
+       everything-in-view frame (page load, or right after a
+       search-this-area reload), shown the moment a pan, a zoom, or
+       Show on map walks the view away from it. fittedView is the
+       center/zoom of the last fit-everything frame; every moveend
+       compares against it.
+
+       A Reset view button used to live here too, sharing this exact
+       signal (hidden/shown together, since there was nothing for
+       either to do until the view had moved) -- removed (Annie's
+       call, 2026-09-01), but the signal itself is still what drives
+       Update on its own, so it stays. */
 
     // Bare declarations on purpose: the map-init block above runs
     // before this line does, and addSearchAreaControl() (called from
@@ -2389,27 +2389,27 @@ document.addEventListener("click", function (event) {
 
     /* ================================================
          Search this area
-
-         Google Maps' familiar move: pan or zoom away and a control
-         offers to re-run the search against whatever's on screen now,
-         rather than the frame the page loaded with. Its visibility
-         rides the fitted-view signal above -- there's nothing new to
-         fetch until the view has actually moved (see
-         updateSearchAreaVisibility()). A Reset view button used to
-         share that exact signal, hidden and shown alongside Update;
-         removed (Annie's call, 2026-09-01), leaving Update to track
-         it alone -- see addSearchAreaControl()'s own moveend wiring
-         below for what used to be Reset view's job to set up.
-
-         Unlike Near me this reads no device location at all -- it
-         narrows to everything inside the map's own current bounds,
-         sorted from the bounds' own center outward (see
-         mapview.viewport_matches() on the server, the map-side twin
-         of nearest_matches()). No cap on how many that is; zooming the
-         map before tapping this is what controls it. Tapping it
-         applies through the same debounced path every other filter
-         uses (see "Applying a filter" further down), same as Near me.
        ================================================ */
+
+    /* Google Maps' familiar move: pan or zoom away and a control
+       offers to re-run the search against whatever's on screen now,
+       rather than the frame the page loaded with. Its visibility
+       rides the fitted-view signal above -- there's nothing new to
+       fetch until the view has actually moved (see
+       updateSearchAreaVisibility()). A Reset view button used to
+       share that exact signal, hidden and shown alongside Update;
+       removed (Annie's call, 2026-09-01), leaving Update to track
+       it alone -- see addSearchAreaControl()'s own moveend wiring
+       below for what used to be Reset view's job to set up.
+
+       Unlike Near me this reads no device location at all -- it
+       narrows to everything inside the map's own current bounds,
+       sorted from the bounds' own center outward (see
+       mapview.viewport_matches() on the server, the map-side twin
+       of nearest_matches()). No cap on how many that is; zooming the
+       map before tapping this is what controls it. Tapping it
+       applies through the same debounced path every other filter
+       uses (see "Applying a filter" further down), same as Near me. */
 
     function searchThisArea() {
         if (!map) {
@@ -2628,15 +2628,15 @@ document.addEventListener("click", function (event) {
 
     /* ================================================
          Polygon select
-
-         A toggle turns the map into a lasso: click to lay down one
-         vertex at a time, drag to sketch several at once, and close
-         the shape by clicking the first vertex again or pressing
-         Enter. Closing it highlights every pin caught inside and
-         opens a popup that reuses save() -- the same function the
-         per-card and bulk buttons call -- so a polygon selection is
-         just another way of choosing which ids to include or exclude.
        ================================================ */
+
+    /* A toggle turns the map into a lasso: click to lay down one
+       vertex at a time, drag to sketch several at once, and close
+       the shape by clicking the first vertex again or pressing
+       Enter. Closing it highlights every pin caught inside and
+       opens a popup that reuses save() -- the same function the
+       per-card and bulk buttons call -- so a polygon selection is
+       just another way of choosing which ids to include or exclude. */
 
     function clearRubberBand() {
         if (rubberBand) {
@@ -3191,9 +3191,10 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   Empty results notice
+     Empty results notice
+   ======================================================================== */
 
-   Trips whenever the filters, a search term, or an Update box came back
+/* Trips whenever the filters, a search term, or an Update box came back
    with nothing -- see the data-results-empty flag [data-mapview] lands
    on in map.html. The map above stays up with no pins on it rather than
    getting replaced with a page of text (see the map-init section
@@ -3202,8 +3203,7 @@ document.addEventListener("click", function (event) {
    map.html and components.css -- this is just open/close/dismiss
    wiring, the same shape as the confirm modal's further down minus its
    Cancel/danger half, since there's nothing to decide here, just
-   something to read and close.
-   ======================================================================== */
+   something to read and close. */
 
 (function () {
     "use strict";
@@ -3241,13 +3241,13 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   Listing pin map
+     Listing pin map
+   ======================================================================== */
 
-   The detail page's little map: one place, one pin, no filters. Only
+/* The detail page's little map: one place, one pin, no filters. Only
    rendered when the place has a trusted location (the template makes
    that call), so this never draws a guessed pin. Styled to match the
-   map view's in-collection pins.
-   ======================================================================== */
+   map view's in-collection pins. */
 
 (function () {
     "use strict";
@@ -3296,17 +3296,17 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   Tooltips
+     Tooltips
+   ======================================================================== */
 
-   One bubble, portaled onto <body> and positioned by JS. A CSS ::after
+/* One bubble, portaled onto <body> and positioned by JS. A CSS ::after
    bubble cannot measure the space left before a container edge, so it
    overflows at some trigger positions and not others. This measures and
    clamps, keeping a 10px margin on all four sides, and flips above the
    trigger rather than running off the bottom.
 
    Delegated on document, so controls the app rebuilds are covered with
-   no per-element wiring.
-   ======================================================================== */
+   no per-element wiring. */
 
 (function () {
     "use strict";
@@ -3483,9 +3483,10 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   An info-icon inside a <summary> doesn't toggle it
+     An info-icon inside a <summary> doesn't toggle it
+   ======================================================================== */
 
-   Include and Exclude's .info-icon (see app.css) sits inside their own
+/* Include and Exclude's .info-icon (see app.css) sits inside their own
    <summary>, which is already a click target -- clicking anywhere in a
    summary, including its descendants, is what opens or closes the
    <details> by default. Without this, tapping the icon to read its
@@ -3493,8 +3494,7 @@ document.addEventListener("click", function (event) {
    over the same click. preventDefault() on the click, before the
    browser gets to its own default handling, is what stops the toggle;
    the icon still gets its hover/focus tooltip exactly as before, since
-   nothing here touches mouseover or focusin.
-   ======================================================================== */
+   nothing here touches mouseover or focusin. */
 
 (function () {
     "use strict";
@@ -3510,16 +3510,16 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   The Include and Exclude dropdowns
+     The Include and Exclude dropdowns
+   ======================================================================== */
 
-   Filters the options as you type, so finding one of 82 lists does not
+/* Filters the options as you type, so finding one of 82 lists does not
    mean scrolling past all of them. Also closes the panel on an outside
    click, which a bare <details> does not do on its own, and closes the
    other one when you open one, since two open panels overlap.
 
    Written for a list of dropdowns rather than one: Include and Exclude
-   are the same control twice, and Exclude simply has no search box.
-   ======================================================================== */
+   are the same control twice, and Exclude simply has no search box. */
 
 (function () {
     "use strict";
@@ -3671,9 +3671,10 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   The basemap
+     The basemap
+   ======================================================================== */
 
-   Esri's World Topo Map rather than standard OpenStreetMap or the old
+/* Esri's World Topo Map rather than standard OpenStreetMap or the old
    Light Gray Canvas. OSM's default palette -- green parks, yellow roads,
    blue water -- was the loudest thing on the page and fought the navy
    pins for attention, so this app switched to a near-silent gray canvas
@@ -3690,8 +3691,7 @@ document.addEventListener("click", function (event) {
    CARTO Positron is the other well-known light basemap with muted green
    parks and blue water, and was tried here first, but it now stamps
    every tile "API KEY REQUIRED" unless you register. Esri's is free,
-   needs no key, and asks only for the attribution below.
-   ======================================================================== */
+   needs no key, and asks only for the attribution below. */
 
 function addBaseTiles(map) {
     // The URL is written out rather than built from a shared prefix
@@ -3716,9 +3716,10 @@ function addBaseTiles(map) {
 
 
 /* ========================================================================
-   Zooming a map without the +/- buttons
+     Zooming a map without the +/- buttons
+   ======================================================================== */
 
-   The +/- buttons and pinch (on touch, unlocked from the start -- see
+/* The +/- buttons and pinch (on touch, unlocked from the start -- see
    Leaflet's own default touchZoom) were never the whole story on
    mobile. Desktop had no matching "just works" gesture: scrollWheelZoom
    starts disabled on both maps in this file, on purpose, so scrolling
@@ -3741,8 +3742,7 @@ function addBaseTiles(map) {
    listener switches Leaflet's built-in handler on for exactly the
    events it should act on and off for the rest, so Leaflet's own
    zoom-around-cursor math still does the actual zooming -- this file
-   only ever decides whether that math gets to run for a given event.
-   ======================================================================== */
+   only ever decides whether that math gets to run for a given event. */
 
 /**
  * Wires a map to zoom on Ctrl/Cmd + scroll (and a trackpad pinch),
@@ -3799,12 +3799,12 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   The search-box switches
-
-   Match case, whole word, and regex re-run the search the moment they
-   are flicked, rather than waiting for Go. They only mean anything with
-   something in the box, so an empty box leaves them alone.
+     The search-box switches
    ======================================================================== */
+
+/* Match case, whole word, and regex re-run the search the moment they
+   are flicked, rather than waiting for Go. They only mean anything with
+   something in the box, so an empty box leaves them alone. */
 
 (function () {
     "use strict";
@@ -3836,9 +3836,10 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Applying a filter
+     Applying a filter
+   ======================================================================== */
 
-   Ticking a filter applies it. That is the whole point of this section,
+/* Ticking a filter applies it. That is the whole point of this section,
    and it is a fix rather than a feature: before the filter dropdowns
    existed, the exclusions were plain links that navigated the moment you
    clicked one, and the active-filter chips were links that navigated to
@@ -3868,8 +3869,7 @@ function setupWheelZoom(map) {
    Implicit submission (Enter in the search box or in a dropdown's
    type-to-filter box) still lands here: invoking a form's default submit
    button is specified as clicking it, so Enter fires the same click
-   handler on the top "Go".
-   ======================================================================== */
+   handler on the top "Go". */
 
 (function () {
     "use strict";
@@ -4141,9 +4141,10 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Highlighting the matched words
+     Highlighting the matched words
+   ======================================================================== */
 
-   mark.js walks the preview text on each card and wraps the search terms
+/* mark.js walks the preview text on each card and wraps the search terms
    it finds, which CSS then underlines. Done here rather than server-side
    because marking up text on the way out means escaping it on the way
    out too, and one bad escape turns a note into markup.
@@ -4151,8 +4152,7 @@ function setupWheelZoom(map) {
    The terms come from the parser, not from the raw search box: a search
    for "creative museums under $20" becomes a place type and a price cap,
    and underlining the word "under" wherever it appears in your notes
-   would be noise dressed as a match.
-   ======================================================================== */
+   would be noise dressed as a match. */
 
 (function () {
     "use strict";
@@ -4218,9 +4218,10 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Live filter chips
+     Live filter chips
+   ======================================================================== */
 
-   The chip row beside the two dropdowns is built from whatever is
+/* The chip row beside the two dropdowns is built from whatever is
    ticked, not from what was last applied, so a chip appears the instant
    you tick a box and its x unticks the box it came from. On load the
    form already carries the applied state as checked attributes, so the
@@ -4233,8 +4234,7 @@ function setupWheelZoom(map) {
    ("in" or "out", "in" when absent) only ever changes its tick-vs-barred
    -circle icon, so an excluded list still reads the same brick as an
    included one. Price is the one exception: it is a slider, so its chip
-   is derived from the hidden bounds it writes into.
-   ======================================================================== */
+   is derived from the hidden bounds it writes into. */
 
 (function () {
     "use strict";
@@ -4450,9 +4450,10 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Searchable select
+     Searchable select
+   ======================================================================== */
 
-   Every plain <select> on the page with more than a handful of options
+/* Every plain <select> on the page with more than a handful of options
    (picking one list out of dozens, one tag group out of several) gets a
    type-to-filter panel instead of the browser's own long, unsearchable
    native list. The <select> itself is never removed -- it just goes
@@ -4460,8 +4461,7 @@ function setupWheelZoom(map) {
    that reads one of these fields needed to change. Reuses the same
    dropdown-panel/dropdown-search/dropdown-row look the Include filter
    above already established, so this reads as the same kind of control
-   rather than a new one.
-   ======================================================================== */
+   rather than a new one. */
 
 (function () {
     "use strict";
@@ -4605,11 +4605,11 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Tag filter
-
-   Narrows the tag picker inside a bulk card. Each card has its own box,
-   so filtering one never disturbs another.
+     Tag filter
    ======================================================================== */
+
+/* Narrows the tag picker inside a bulk card. Each card has its own box,
+   so filtering one never disturbs another. */
 
 (function () {
     "use strict";
@@ -4657,14 +4657,14 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Manage menu
+     Manage menu
+   ======================================================================== */
 
-   A bare <details> stays open when you click elsewhere, which reads as
+/* A bare <details> stays open when you click elsewhere, which reads as
    broken for a menu. The panel is also `position: fixed` (see app.css)
    because its ancestor .topnav scrolls horizontally and clips anything
    positioned relative to it, so this positions the panel itself from the
-   summary's own bounding box, the same way the tooltips do.
-   ======================================================================== */
+   summary's own bounding box, the same way the tooltips do. */
 
 (function () {
     "use strict";
@@ -4733,18 +4733,18 @@ function setupWheelZoom(map) {
         }
     });
 
-    /* ------------------------------------------------------------------
-       Submenus (Update metadata / Manage listings / Chat)
+    /* ========================================================================
+         Submenus (Update metadata / Manage listings / Chat)
+       ======================================================================== */
 
-       Each trigger opens its own .manage-submenu, a second fixed-
+    /* Each trigger opens its own .manage-submenu, a second fixed-
        position flyout -- .manage-panel stays put and visible underneath
        it. positionSubmenu tries beside the panel first (right, then
        left), and only falls back to covering the panel directly when
        neither side has room, which in practice is every phone-width
        viewport: .manage-panel already claims nearly the full width
        there (min(320px, 100vw - 32px)), so there is no room to either
-       side of it at all.
-       ------------------------------------------------------------------ */
+       side of it at all. */
 
     var triggers = menu.querySelectorAll("[data-manage-submenu-trigger]");
     var openTrigger = null;
@@ -4874,16 +4874,16 @@ function setupWheelZoom(map) {
         });
     });
 
-    /* --------------------------------------------------------------
-       Hover, for anything with a real pointer (canHover, above).
+    /* ========================================================================
+         Hover, for anything with a real pointer (canHover, above)
+       ======================================================================== */
 
-       The 200ms close delay is what makes moving the cursor from a
+    /* The 200ms close delay is what makes moving the cursor from a
        trigger into its (non-adjacent, cascaded) submenu work: without
        it, the gap between them is dead space that closes the menu the
        instant the cursor crosses it. Hovering the submenu itself, or
        any other trigger, cancels the pending close -- only leaving
-       both with nothing re-entered in time actually closes it.
-       -------------------------------------------------------------- */
+       both with nothing re-entered in time actually closes it. */
 
     if (canHover) {
         var CLOSE_DELAY = 200;
@@ -4911,11 +4911,11 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Suggested tag bulk select
-
-   Each list card has its own pair, scoped to that card's suggestions, so
-   using one never disturbs another card on the page.
+     Suggested tag bulk select
    ======================================================================== */
+
+/* Each list card has its own pair, scoped to that card's suggestions, so
+   using one never disturbs another card on the page. */
 
 (function () {
     "use strict";
@@ -4949,12 +4949,12 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Confirm all suggestions
-
-   Applies every suggestion on a place in one request, then reconciles the
-   chips with what actually landed, including any tag pulled in by an
-   implication.
+     Confirm all suggestions
    ======================================================================== */
+
+/* Applies every suggestion on a place in one request, then reconciles the
+   chips with what actually landed, including any tag pulled in by an
+   implication. */
 
 (function () {
     "use strict";
@@ -5038,9 +5038,10 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Confirm modal
+     Confirm modal
+   ======================================================================== */
 
-   Stands in for window.confirm() on any form marked data-confirm-remove,
+/* Stands in for window.confirm() on any form marked data-confirm-remove,
    so the one truly destructive action in the app asks in the app's own
    voice rather than a plain, unstyled browser dialog. Delegated on
    document so any form marked this way is covered without wiring each
@@ -5049,8 +5050,7 @@ function setupWheelZoom(map) {
    than a JS-driven fetch, the same reason a plain form.submit()/reload
    is what actually persists a remove: it goes through the exact same
    POST + redirect every other "Remove" button in the app already uses,
-   with nothing client-side left to fall out of sync with the database.
-   ======================================================================== */
+   with nothing client-side left to fall out of sync with the database. */
 
 (function () {
     "use strict";
@@ -5118,9 +5118,10 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Daily review
+     Daily review
+   ======================================================================== */
 
-   Once a calendar day, across every device (see services/daily_review.py
+/* Once a calendar day, across every device (see services/daily_review.py
    -- the check lives in the database, not localStorage), a modal
    checklist of everything still waiting: Quick Add, tags, review,
    closures, and no pin. data-show-daily-review on the shell (base.html)
@@ -5133,8 +5134,7 @@ function setupWheelZoom(map) {
    the server is cheap, but building the full checklist is still one
    fetch's worth of work, not something worth paying for on every
    request, so it only runs the one time a day this fetch actually
-   fires.
-   ======================================================================== */
+   fires. */
 
 (function () {
     "use strict";
@@ -5238,9 +5238,10 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Note fields that grow to fit
+     Note fields that grow to fit
+   ======================================================================== */
 
-   A Quick Add note is prose, and often a couple of paragraphs. A fixed
+/* A Quick Add note is prose, and often a couple of paragraphs. A fixed
    three-row box shows the first two lines and hides the rest behind a
    scrollbar, which is exactly the thing that made a saved note hard to
    read back on the Waiting card. So each of these grows to its own
@@ -5250,8 +5251,7 @@ function setupWheelZoom(map) {
 
    Scoped to [data-autogrow] rather than every textarea: the note editor
    on a place screen and the list description both size themselves fine
-   as they are, and silently changing them is not this fix's business.
-   ======================================================================== */
+   as they are, and silently changing them is not this fix's business. */
 
 (function () {
     "use strict";
@@ -5296,9 +5296,10 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-   Another list, on Quick Add
+     Another list, on Quick Add
+   ======================================================================== */
 
-   A place often belongs on more than one list, so the list field can be
+/* A place often belongs on more than one list, so the list field can be
    repeated -- on the capture bar (name="list_hint", carried through as a
    hint) and on each card's Add form (name="list_name", what actually
    files it). Both are read server-side with getlist(), so this copies
@@ -5307,8 +5308,7 @@ function setupWheelZoom(map) {
    Only the first box is required. The extras are genuinely optional, and
    a blank one is dropped server-side rather than creating a nameless
    list. Delegated on the document, since Quick Add renders this control
-   once per pending save plus once at the top of the page.
-   ======================================================================== */
+   once per pending save plus once at the top of the page. */
 
 document.addEventListener("click", function (event) {
     var button = event.target.closest("[data-add-list-field]");
@@ -5349,9 +5349,10 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
-   Land on the card you just pasted, on Quick Add
+     Land on the card you just pasted, on Quick Add
+   ======================================================================== */
 
-   The paste form's own POST redirects with ?added=<id> rather than a
+/* The paste form's own POST redirects with ?added=<id> rather than a
    #save-<id> fragment. A fragment looked simpler (pure HTML, no JS,
    scrolls itself) but iOS Safari and iOS Chrome -- both WebKit -- treat
    a redirect whose target differs from the CURRENT page's URL by only
@@ -5363,8 +5364,7 @@ document.addEventListener("click", function (event) {
    (no such quirk) saw every one of them. A query string does not fall
    into that same-document special case, so every browser reloads for
    real; this just does the scrolling a fragment would have done for
-   free.
-   ======================================================================== */
+   free. */
 
 document.addEventListener("DOMContentLoaded", function () {
     var url = new URL(window.location.href);

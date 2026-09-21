@@ -1,12 +1,12 @@
 /* ========================================================================
-   Service worker
+     Service worker
+   ======================================================================== */
 
-   Gives the app its offline shell and its home screen behavior. Strategy
+/* Gives the app its offline shell and its home screen behavior. Strategy
    is deliberately simple. Static assets are cached and served cache-first
    so the app opens instantly. Pages and API calls go to the network first
    and fall back to the cache, so you never see stale search results but
-   you still get something useful on the subway.
-   ======================================================================== */
+   you still get something useful on the subway. */
 
 // Bumped so this file is byte-different from what's already installed --
 // that's what makes a browser notice an update is available at all and

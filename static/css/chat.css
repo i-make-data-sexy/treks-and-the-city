@@ -1,10 +1,10 @@
 /* ========================================================================
-    Chat -- the chatbot screen, its saved conversations, and the usage log
-
-    Loaded only on the chat templates (see base.html's scripts block for
-    why the JS is split out too). Reuses the app's existing tokens
-    throughout rather than introducing new ones -- see variables.css.
+     Chat -- the chatbot screen, its saved conversations, and the usage log
    ======================================================================== */
+
+/* Loaded only on the chat templates (see base.html's scripts block for
+   why the JS is split out too). Reuses the app's existing tokens
+   throughout rather than introducing new ones -- see variables.css. */
 
 .chat-page {
     display: flex;
@@ -21,13 +21,13 @@
 
 
 /* ========================================================================
-   The two filter menus
+     The two filter menus
+   ======================================================================== */
 
-   What to search, and where. Plain selects rather than the row of chips
+/* What to search, and where. Plain selects rather than the row of chips
    this started as: a third scope and four locations is more than a
    segmented control can hold on a phone, and these are settings you set
-   and leave rather than flick between.
-   ======================================================================== */
+   and leave rather than flick between. */
 
 .chat-filters {
     display: flex;
@@ -83,11 +83,11 @@
 
 
 /* ========================================================================
-   Empty state
-
-   Only on a conversation with nothing in it yet. The prompts send on
-   tap rather than filling the box -- see chat.js.
+     Empty state
    ======================================================================== */
+
+/* Only on a conversation with nothing in it yet. The prompts send on
+   tap rather than filling the box -- see chat.js. */
 
 .chat-empty {
     display: flex;
@@ -166,7 +166,7 @@
 
 
 /* ========================================================================
-   Message list
+     Message list
    ======================================================================== */
 
 .chat-messages {
@@ -288,7 +288,7 @@
 
 
 /* ========================================================================
-   Result cards
+     Result cards
    ======================================================================== */
 
 .chat-results {
@@ -494,12 +494,12 @@
 
 
 /* ========================================================================
-   The dock -- the question box, pinned to the bottom of the screen
-
-   The conversation scrolls; asking the next question does not move. On a
-   phone this is the difference between a chat you can carry on and one
-   where the input is somewhere above the fold after three answers.
+     The dock -- the question box, pinned to the bottom of the screen
    ======================================================================== */
+
+/* The conversation scrolls; asking the next question does not move. On a
+   phone this is the difference between a chat you can carry on and one
+   where the input is somewhere above the fold after three answers. */
 
 .chat-dock {
     position: fixed;
@@ -588,12 +588,12 @@
 
 
 /* ========================================================================
-   Add bar
-
-   Directly beneath the results it acts on, not parked in the dock: the
-   place you decide to save something is right under the list you just
-   read.
+     Add bar
    ======================================================================== */
+
+/* Directly beneath the results it acts on, not parked in the dock: the
+   place you decide to save something is right under the list you just
+   read. */
 
 .chat-add-bar {
     margin-top: 4px;
@@ -699,11 +699,11 @@
 
 
 /* ========================================================================
-   Floating Chat button
-
-   Map screen only (see base.html). Bottom-right, clear of the home
-   indicator, sized past the 44px touch floor.
+     Floating Chat button
    ======================================================================== */
+
+/* Map screen only (see base.html). Bottom-right, clear of the home
+   indicator, sized past the 44px touch floor. */
 
 .chat-fab {
     position: fixed;
@@ -749,7 +749,7 @@
 
 
 /* ========================================================================
-   History
+     History
    ======================================================================== */
 
 .chat-new-action { margin: 0; }
@@ -836,7 +836,7 @@
 
 
 /* ========================================================================
-   Usage page
+     Usage page
    ======================================================================== */
 
 .usage-tiles {
@@ -891,9 +891,10 @@
 
 
 /* ========================================================================
-   Note merge modal
+     Note merge modal
+   ======================================================================== */
 
-   Opens when a note typed into the add bar was appended to one the place
+/* Opens when a note typed into the add bar was appended to one the place
    already had (services/notes.py). Another left-aligned variant of
    .notice-modal, for the same reason .daily-review-modal is one: that
    shell's 380px centered shape suits one short sentence, and this holds
@@ -901,8 +902,7 @@
 
    Taller than it is wide on purpose -- the whole point is seeing both
    halves of the note at once, so the textarea gets the room and the
-   chrome around it stays thin.
-   ======================================================================== */
+   chrome around it stays thin. */
 
 .note-merge-modal {
     max-width: 560px;

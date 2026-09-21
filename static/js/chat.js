@@ -1,7 +1,8 @@
 /* ========================================================================
-   Chat -- the chatbot screen
+     Chat -- the chatbot screen
+   ======================================================================== */
 
-   Posts each question to /api/chat/ and reads the response as
+/* Posts each question to /api/chat/ and reads the response as
    server-sent events (a manual fetch + stream reader rather than the
    native EventSource, which can neither send a POST body nor carry the
    login cookie context the rest of this app already relies on -- see
@@ -25,8 +26,7 @@
    One rendering path, used twice: a saved thread arrives in the
    #chat-seed JSON block and is drawn by the same functions that draw a
    live answer, so a reopened conversation and a fresh one can never
-   drift apart.
-   ======================================================================== */
+   drift apart. */
 
 (function () {
     "use strict";
@@ -58,10 +58,10 @@
 
     /* ================================================
          Keeping the conversation clear of the dock
-
-         The dock is fixed to the bottom of the viewport, so the page
-         needs padding underneath the conversation to match its height.
        ================================================ */
+
+    /* The dock is fixed to the bottom of the viewport, so the page
+       needs padding underneath the conversation to match its height. */
 
     function syncDockSpace() {
         if (!dockEl || !pageEl) return;
@@ -422,14 +422,14 @@
 
     /* ================================================
          Result cards
-
-         Each answer owns its own block: its own Select all, its own
-         checked set, and its own add bar sitting directly beneath its
-         cards. Selection used to be one pool spanning the whole
-         conversation, with the add controls parked in the dock -- but
-         the place you decide to save something is right under the list
-         you just read, which is where these now are.
        ================================================ */
+
+    /* Each answer owns its own block: its own Select all, its own
+       checked set, and its own add bar sitting directly beneath its
+       cards. Selection used to be one pool spanning the whole
+       conversation, with the add controls parked in the dock -- but
+       the place you decide to save something is right under the list
+       you just read, which is where these now are. */
 
     function buildResultsBlock() {
         var element = document.createElement("div");
@@ -969,10 +969,11 @@
     }
 
 
-    /* ====================================================================
-       Note merge modal
+    /* ========================================================================
+         Note merge modal
+       ======================================================================== */
 
-       An add that carried a note onto a place which already had one
+    /* An add that carried a note onto a place which already had one
        appends rather than overwriting (services/notes.py), and says so
        by naming those places in the response's "merged" list. Two notes
        joined end to end rarely read as one, so this hands the joined
@@ -981,8 +982,7 @@
        Nothing here is a save-or-lose-it prompt: the append is already
        written. Dismissing keeps it exactly as the app joined it, and
        Save replaces it with the version actually read through. That is
-       why closing on Esc or the backdrop is safe and needs no confirm.
-       ==================================================================== */
+       why closing on Esc or the backdrop is safe and needs no confirm. */
 
     var noteMergeOverlay = document.getElementById("note-merge-overlay");
     var noteMergeList = noteMergeOverlay

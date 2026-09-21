@@ -1,10 +1,10 @@
 /* ========================================================================
-    Variables
+     Variables
    ======================================================================== */
 :root {
     /* ===============================
          Text
-        ============================== */
+       =============================== */
 
     --font-family-main: "Mulish", Helvetica, Arial, sans-serif;
 
@@ -24,17 +24,17 @@
 
     /* ===============================
          Brand Colors
+       =============================== */
 
-         Five roles, each with a 20% tint (the base mixed 20% toward
-         white) for hover and lift states. Nothing outside this list may
-         be introduced -- reuse a role rather than inventing a colour.
+    /* Five roles, each with a 20% tint (the base mixed 20% toward
+       white) for hover and lift states. Nothing outside this list may
+       be introduced -- reuse a role rather than inventing a colour.
 
-           navy    primary            (was #0273BE blue)
-           gold    warm accent        (was #FFA500 orange)
-           brick   strong warm accent (was #E90555 fuscia)
-           violet  strong cool accent (was #8BB42D green)
-           cream   neutral ground     (new)
-        ============================== */
+       navy    primary            (was #0273BE blue)
+       gold    warm accent        (was #FFA500 orange)
+       brick   strong warm accent (was #E90555 fuscia)
+       violet  strong cool accent (was #8BB42D green)
+       cream   neutral ground     (new) */
 
     --color-navy: #1D3557;
     --color-navy-tint-20: #4A5D79;
@@ -71,7 +71,7 @@
 
     /* ===============================
          Neutrals
-        ============================== */
+       =============================== */
 
     --color-text: #333;
 
@@ -89,22 +89,22 @@
 
     /* ===============================
          Rules
+       =============================== */
 
-         One hairline for the whole app: brand gold at half strength,
-         dotted. It draws the line where the white sheet hands off to the
-         gray page ground, and the section rules inside a card, so both
-         read as the same line rather than two different grays.
+    /* One hairline for the whole app: brand gold at half strength,
+       dotted. It draws the line where the white sheet hands off to the
+       gray page ground, and the section rules inside a card, so both
+       read as the same line rather than two different grays.
 
-         A literal rgba rather than color-mix() because this rides inside
-         a border shorthand, where an unsupported colour would take the
-         whole border down with it.
-        ============================== */
+       A literal rgba rather than color-mix() because this rides inside
+       a border shorthand, where an unsupported colour would take the
+       whole border down with it. */
 
     --rule: 3px dotted rgba(233, 162, 59, 0.3);
 
     /* ===============================
          Layout
-        ============================== */
+       =============================== */
 
     /* Three radii, used by role, so every surface in the app rounds the
        same way: -sm for controls (buttons, inputs), the base for panels
@@ -117,12 +117,12 @@
 
     /* ===============================
          Elevation
+       =============================== */
 
-         One shadow scale instead of per-element one-offs. All neutral
-         black at low alpha (a shadow, not a color), layered soft the way
-         modern UI depth reads -- xs for resting cards, sm for hovered or
-         raised ones, lg for anything floating (dropdowns, modals).
-        ============================== */
+    /* One shadow scale instead of per-element one-offs. All neutral
+       black at low alpha (a shadow, not a color), layered soft the way
+       modern UI depth reads -- xs for resting cards, sm for hovered or
+       raised ones, lg for anything floating (dropdowns, modals). */
 
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.04);
     --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.06);

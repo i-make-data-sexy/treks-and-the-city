@@ -8,21 +8,21 @@
    and fall back to the cache, so you never see stale search results but
    you still get something useful on the subway. */
 
-// Bumped so this file is byte-different from what's already installed --
-// that's what makes a browser notice an update is available at all and
-// run through install/activate (which deletes every cache but this
-// one). The fetch handler below has been network-first for CSS/JS for a
-// while, so this shouldn't be needed going forward; it's a one-time
-// nudge for anyone whose install predates that and is still stuck on
-// whatever it cached before.
+/* Bumped so this file is byte-different from what's already installed --
+   that's what makes a browser notice an update is available at all and
+   run through install/activate (which deletes every cache but this
+   one). The fetch handler below has been network-first for CSS/JS for a
+   while, so this shouldn't be needed going forward; it's a one-time
+   nudge for anyone whose install predates that and is still stuck on
+   whatever it cached before. */
 const CACHE_NAME = "treks-v6";
 
-// A service worker has no document to read the app-prefix meta tag from,
-// so it derives the same prefix from its own registration scope instead
-// (app.js registers with scope APP_PREFIX + "/"). Locally that scope is
-// just "/"; on staging/prod it's "/tools/treks-and-the-city/". Building
-// every shell URL off it keeps the precache hitting this app rather than
-// the domain root once deployed behind the path prefix.
+/* A service worker has no document to read the app-prefix meta tag from,
+   so it derives the same prefix from its own registration scope instead
+   (app.js registers with scope APP_PREFIX + "/"). Locally that scope is
+   just "/"; on staging/prod it's "/tools/treks-and-the-city/". Building
+   every shell URL off it keeps the precache hitting this app rather than
+   the domain root once deployed behind the path prefix. */
 const SCOPE = self.registration.scope;
 
 const SHELL_ASSETS = [
@@ -80,10 +80,10 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    // Icons and images never change, so serving them from cache is free
-    // speed. Stylesheets and scripts DO change, and serving those from
-    // cache means an edit never reaches the browser, which looks exactly
-    // like the feature not working.
+    /* Icons and images never change, so serving them from cache is free
+       speed. Stylesheets and scripts DO change, and serving those from
+       cache means an edit never reaches the browser, which looks exactly
+       like the feature not working. */
     if (/\.(png|jpg|jpeg|svg|webp|ico|woff2?)$/i.test(url.pathname)) {
         event.respondWith(cacheFirst(request));
         return;

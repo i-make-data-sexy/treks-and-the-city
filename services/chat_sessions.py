@@ -431,7 +431,7 @@ def _mark_already_saved(conn, results):
 
     for result in results:
         if result.get("source") == "saved":
-            # Already in the library by definition -- it was found there.
+            # Already in the library by definition -- it was found there
             result["added"] = False
         else:
             result["added"] = result.get("google_place_id") in saved_ids

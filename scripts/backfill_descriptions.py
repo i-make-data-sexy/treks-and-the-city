@@ -135,7 +135,7 @@ def main():
 
     # Per-field population, so it is clear what Google is actually handing
     # over versus what comes back empty for most places -- the whole
-    # reason this report exists is to inform the go/no-go on a full pass.
+    # reason this report exists is to inform the go/no-go on a full pass
     if stats["calls"] - stats["errors"] > 0:
         answered = stats["calls"] - stats["errors"]
         print(f"\n  Field population across {answered} places answered:")

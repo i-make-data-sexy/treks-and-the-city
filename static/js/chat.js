@@ -52,7 +52,7 @@
     var sessionToken = (pageEl && pageEl.dataset.chatSession) || "";
 
     // Every rendered result card, keyed by a made-up id so an add bar can
-    // look up what a checked box actually refers to.
+    // look up what a checked box actually refers to
     var resultsByKey = {};
     var nextResultKey = 1;
 
@@ -61,7 +61,7 @@
        ================================================ */
 
     /* The dock is fixed to the bottom of the viewport, so the page
-       needs padding underneath the conversation to match its height. */
+       needs padding underneath the conversation to match its height */
 
     function syncDockSpace() {
         if (!dockEl || !pageEl) return;
@@ -179,7 +179,7 @@
         } else if (evt.type === "result") {
             // The index matters: the server counts results the model
             // closed but that had nothing worth drawing, so its numbering
-            // and a running client-side tally are not the same thing.
+            // and a running client-side tally are not the same thing
             assistant.appendResult(evt.result, evt.index);
         } else if (evt.type === "done") {
             assistant.finish(evt.summary, evt.results || [], evt.tools_used || []);
@@ -301,7 +301,7 @@
     }
 
     // Returns a small controller object the streaming handler drives as
-    // events arrive, rather than re-querying the DOM on every event.
+    // events arrive, rather than re-querying the DOM on every event
     function appendAssistantMessage() {
         var wrap = document.createElement("div");
         wrap.className = "chat-message is-assistant";
@@ -330,7 +330,7 @@
         // What actually got searched, spelled out rather than left for
         // the result badges to imply -- the two menus are a promise
         // about where the answer comes from, so this is the one place to
-        // confirm that promise was kept for this specific question.
+        // confirm that promise was kept for this specific question
         var searchedNote = document.createElement("p");
         searchedNote.className = "chat-searched-note";
         searchedNote.hidden = true;
@@ -364,7 +364,7 @@
         return {
             appendText: function (chunk) {
                 // Real answer text is now arriving -- "Thinking…" (or
-                // whatever tool status was showing) has done its job.
+                // whatever tool status was showing) has done its job
                 status.hidden = true;
                 text += chunk;
                 bubble.textContent = text;
@@ -378,7 +378,7 @@
                 }
                 scrollToLatest(wrap);
             },
-            // One card, the moment the model finishes writing it.
+            // One card, the moment the model finishes writing it
             appendResult: function (result, index) {
                 status.hidden = true;
                 results.append(result, index);
@@ -399,7 +399,7 @@
                 // Whatever already streamed in stays put; this draws
                 // the tail the `result` events did not cover, and takes
                 // back anything that streamed but did not make the
-                // final answer.
+                // final answer
                 results.reconcile(allResults);
                 scrollToLatest(wrap);
             },
@@ -412,7 +412,7 @@
         };
     }
 
-    // The gold ring that spins while an answer is on its way.
+    // The gold ring that spins while an answer is on its way
     function buildSpinner() {
         var spinner = document.createElement("span");
         spinner.className = "chat-spinner";
@@ -442,7 +442,7 @@
 
         // A switch rather than a checkbox: the individual results carry
         // checkboxes, and a control that turns all of them on at once is
-        // doing something different enough to look different.
+        // doing something different enough to look different
         var selectAllBox = document.createElement("input");
         selectAllBox.type = "checkbox";
         selectAllBox.className = "chat-toggle-input";
@@ -471,7 +471,7 @@
         var selectedKeys = {};
         // Cards by the index the server gave them, so a card that
         // streamed and one that only arrives with the final answer can
-        // never be drawn twice for the same result.
+        // never be drawn twice for the same result
         var cardsByIndex = {};
         var addBar = null;
 
@@ -483,7 +483,7 @@
 
         // Keeps the Select all switch honest against its own checkboxes:
         // on once every selectable box is, hidden entirely once nothing
-        // is left to select (everything here has been added already).
+        // is left to select (everything here has been added already)
         function syncSelectAll() {
             var boxes = selectableCheckboxes();
             var checked = boxes.filter(function (cb) { return cb.checked; }).length;
@@ -512,7 +512,7 @@
 
         // Once places are filed they stop being selectable, so the bar
         // and the Select all switch both need a fresh look at what is
-        // left.
+        // left
         function onAdded() {
             syncSelectAll();
             syncAddBar();
@@ -561,7 +561,7 @@
 
             // Keep the cards in the model's own order even if one
             // arrives out of turn, by slotting it before the first card
-            // with a higher index rather than always appending.
+            // with a higher index rather than always appending
             var after = null;
             Object.keys(cardsByIndex).forEach(function (other) {
                 if (Number(other) > Number(index)
@@ -574,7 +574,7 @@
             syncSelectAll();
 
             // The add bar belongs under the cards, so a card arriving
-            // after it was opened goes above it.
+            // after it was opened goes above it
             if (addBar) element.appendChild(addBar);
         }
 
@@ -639,7 +639,7 @@
         // A plain div, not a label wrapping everything -- the name below
         // is a real link (to the place's own page, or to Google Maps
         // when it has none yet), and nesting a link inside a label would
-        // make clicking it also toggle the checkbox.
+        // make clicking it also toggle the checkbox
         var card = document.createElement("div");
         card.className = "chat-result-card";
 
@@ -664,7 +664,7 @@
             nameEl.href = link;
             // A saved place's own page, or Google Maps for a new one --
             // either way this opens beside the chat rather than
-            // navigating away from a conversation in progress.
+            // navigating away from a conversation in progress
             nameEl.target = "_blank";
             nameEl.rel = "noopener";
         } else {
@@ -699,7 +699,7 @@
 
         // A place filed since this answer was written comes back already
         // marked (see chat_sessions._mark_already_saved), so reopening a
-        // thread never invites saving the same place a second time.
+        // thread never invites saving the same place a second time
         if (result.added) {
             markCardAdded(checkbox);
         }
@@ -799,7 +799,7 @@
     // tagging screen itself uses (see tag_place.html), cloned from the
     // template chat.html renders once server-side -- clicking a chip
     // here only toggles its own look; nothing is applied until Add to
-    // list runs.
+    // list runs
     function buildTagShelves() {
         var holder = document.createElement("div");
         holder.className = "chat-add-tags";
@@ -875,7 +875,7 @@
             // has to be checked before the body is trusted -- reading
             // errors off a rejection body finds none, and marking every
             // card "added" on the strength of that would claim work
-            // that never happened.
+            // that never happened
             return response.json().catch(function () { return {}; }).then(function (body) {
                 if (!response.ok) {
                     throw new Error(body.error || "Request failed (" + response.status + ")");
@@ -910,7 +910,7 @@
     // error -- errors don't carry the original key, only the item, so
     // this compares on place_id/google_place_id instead, the only
     // reliable link back since a brand new place has no id of its own
-    // until it's actually written.
+    // until it's actually written
     function _failedKeys(keys, errors) {
         var failed = {};
         errors.forEach(function (err) {
@@ -928,7 +928,7 @@
     }
 
     // Takes one result out of circulation: its box stops being
-    // selectable, and the card says why.
+    // selectable, and the card says why
     function markCardAdded(checkbox) {
         checkbox.checked = false;
         checkbox.disabled = true;
@@ -940,7 +940,7 @@
 
         // "not saved" stops being true the moment it is saved, so the
         // new badge replaces it rather than sitting next to it
-        // contradicting it.
+        // contradicting it
         var stale = heading.querySelector(".chat-result-badge.is-new");
         if (stale) stale.remove();
 
@@ -951,7 +951,7 @@
     }
 
     // Disables each key's checkbox and, for whichever ones didn't fail,
-    // marks the card as added.
+    // marks the card as added
     function markAdded(keys, errors) {
         var failedKeys = _failedKeys(keys, errors);
 
@@ -1003,7 +1003,7 @@
             input.value = item.note || "";
             input.dataset.placeId = item.place_id;
             // What was written, to compare against on save -- an
-            // untouched note is not worth a request.
+            // untouched note is not worth a request
             input.dataset.original = item.note || "";
 
             noteMergeList.appendChild(row);
@@ -1015,7 +1015,7 @@
         if (first) {
             first.focus();
             // Caret at the end, on the half just appended, rather than
-            // in front of text already read and settled.
+            // in front of text already read and settled
             first.setSelectionRange(first.value.length, first.value.length);
         }
     }
@@ -1058,7 +1058,7 @@
             closeNoteMerge();
         }).catch(function (error) {
             // The joined note is still on the place, so nothing typed
-            // before this point is at risk -- only this edit is.
+            // before this point is at risk -- only this edit is
             window.alert(
                 (error && error.message) || "Could not save these notes. Try again."
             );
@@ -1078,7 +1078,7 @@
                 closeNoteMerge();
                 return;
             }
-            // The backdrop itself, not the sheet sitting on it.
+            // The backdrop itself, not the sheet sitting on it
             if (event.target === noteMergeOverlay) closeNoteMerge();
         });
 

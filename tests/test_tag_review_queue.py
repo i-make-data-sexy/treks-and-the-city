@@ -116,7 +116,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         # apply_tag() always writes an implied tag with source='implied',
         # regardless of the triggering tag's own source -- a person
         # picking a tag that implies another is still a real human
-        # decision, so it counts the same as 'manual' here.
+        # decision, so it counts the same as 'manual' here
         self._seed_place("Implied Cafe", source="implied")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 0)
@@ -185,7 +185,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
 
     def test_queue_row_still_links_straight_to_the_editor(self):
         # "No extra clicks" -- every row in the queue is itself the link
-        # into that place's tag editor, same as before the reorder.
+        # into that place's tag editor, same as before the reorder
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -239,7 +239,7 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
     def test_a_name_tie_is_broken_by_id(self):
         # Two places can share a name (a chain's two locations); ordering
         # has to stay well-defined rather than one silently shadowing
-        # the other or getting skipped.
+        # the other or getting skipped
         first_id = self._seed_place("Twin Cafe")
         with self.app.app_context():
             conn = get_db()

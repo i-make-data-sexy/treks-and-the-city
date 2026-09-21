@@ -45,7 +45,7 @@ class TestingConfig(Config):
     """
 
     TESTING = True
-    DATABASE_PATH = None  # set per-test, before create_app() runs
+    DATABASE_PATH = None  # Set per-test, before create_app() runs
 
     GOOGLE_CLIENT_ID = "test-client-id"
     GOOGLE_CLIENT_SECRET = "test-client-secret"
@@ -61,10 +61,10 @@ class AuthGateTest(unittest.TestCase):
 
     def setUp(self):
         # A fresh temp file per test -- create_app() runs the schema
-        # and default seeding against it on boot, same as a real clone.
+        # and default seeding against it on boot, same as a real clone
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
-        os.remove(path)  # let sqlite create it fresh
+        os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
         config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
@@ -88,7 +88,7 @@ class AuthGateTest(unittest.TestCase):
     def _login(self, role="admin", email=None):
         # Sets the session directly rather than running the OAuth
         # handshake -- the handshake itself is covered by its own tests
-        # below, mocked at the point Google's token exchange would run.
+        # below, mocked at the point Google's token exchange would run
         with self.client.session_transaction() as sess:
             sess["role"] = role
             sess["email"] = email or (
@@ -113,7 +113,7 @@ class AuthGateTest(unittest.TestCase):
     def test_manage_page_redirects_chat_only_session_to_chat(self):
         # Already signed in, just not as the role that reaches Manage --
         # sent to Chat rather than back to a login screen that Google
-        # account would only fail again.
+        # account would only fail again
         self._login(role="chat")
         resp = self.client.get("/tags/")
         self.assertEqual(resp.status_code, 302)
@@ -121,14 +121,14 @@ class AuthGateTest(unittest.TestCase):
 
     def test_manage_json_endpoint_returns_401_when_logged_out(self):
         # A fetch() caller expects JSON back, not an HTML login page --
-        # see tagging_bp's before_request.
+        # see tagging_bp's before_request
         resp = self.client.post("/api/tags/toggle/", json={})
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.get_json(), {"error": "login required"})
 
     def test_manage_json_endpoint_returns_403_for_chat_only_session(self):
         # Logged in, but the wrong role -- a 403, not the 401 a logged
-        # out caller gets, since the two situations are different.
+        # out caller gets, since the two situations are different
         self._login(role="chat")
         resp = self.client.post("/api/tags/toggle/", json={})
         self.assertEqual(resp.status_code, 403)
@@ -136,7 +136,7 @@ class AuthGateTest(unittest.TestCase):
 
     def test_import_screen_requires_admin(self):
         # The one Manage route outside the tagging blueprint -- carries
-        # its own @admin_required rather than the blueprint gate.
+        # its own @admin_required rather than the blueprint gate
         resp = self.client.get("/import/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -152,7 +152,7 @@ class AuthGateTest(unittest.TestCase):
     def test_map_and_list_redirects_stay_public(self):
         # These three tagging.py endpoints never render an edit surface
         # themselves -- they only ever redirect into the read-only map --
-        # so they're the deliberate exception to the blueprint-wide gate.
+        # so they're the deliberate exception to the blueprint-wide gate
         for path in ("/map/", "/lists/test-list/", "/map/list/test-list/"):
             with self.subTest(path=path):
                 resp = self.client.get(path)
@@ -161,7 +161,7 @@ class AuthGateTest(unittest.TestCase):
 
     def test_chat_reaches_both_roles(self):
         # Chat is chat-role territory, and admin reaches it too --
-        # neither redirects away.
+        # neither redirects away
         for role in ("admin", "chat"):
             with self.subTest(role=role):
                 self._login(role=role)
@@ -180,7 +180,7 @@ class AuthGateTest(unittest.TestCase):
                 )
 
     def test_quick_add_capture_works_for_the_chat_role(self):
-        # Not just the screen -- the actual paste-a-link write path.
+        # Not just the screen -- the actual paste-a-link write path
         self._login(role="chat")
         resp = self.client.post("/manage/quick-add/", data={
             "maps_url": "https://maps.google.com/?q=Test+Spot",
@@ -210,7 +210,7 @@ class AuthGateTest(unittest.TestCase):
         # Destinee's role: Chat and her own Manage menu are offered, but
         # that Manage menu only holds Add a listing (Quick Add) and Log
         # out -- none of admin's metadata/listings/chat submenus, and no
-        # badge (that count is Annie's queue to work, not hers).
+        # badge (that count is Annie's queue to work, not hers)
         self._login(role="chat")
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("nav-manage", html)
@@ -227,7 +227,7 @@ class AuthGateTest(unittest.TestCase):
 
     def test_admin_nav_has_only_one_add_a_listing_entry(self):
         # Admin reaches Quick Add through Manage > Add a listing -- one
-        # entry point, not a duplicate top-level pill alongside it.
+        # entry point, not a duplicate top-level pill alongside it
         self._login(role="admin")
         html = self.client.get("/").get_data(as_text=True)
         self.assertEqual(html.count("Add a listing"), 1)
@@ -272,7 +272,7 @@ class AuthGateTest(unittest.TestCase):
         # authorize_redirect() itself is Authlib reaching out to Google's
         # real discovery endpoint -- mocked here so this test never makes
         # a network call; what's under test is only this route's own
-        # next= handling.
+        # next= handling
         with patch.object(
             google_oauth_client.google, "authorize_redirect",
             return_value=flask_redirect("https://accounts.google.com/mock"),
@@ -349,7 +349,7 @@ class AuthGateTest(unittest.TestCase):
     def test_callback_denies_an_unverified_email_even_if_allowlisted(self):
         # Belt-and-suspenders -- Google always verifies a Gmail/Workspace
         # account's email before issuing it, but this app shouldn't
-        # trust that blindly.
+        # trust that blindly
         with patch.object(
             google_oauth_client.google, "authorize_access_token",
             return_value={"userinfo": {
@@ -382,7 +382,7 @@ class AuthGateTest(unittest.TestCase):
 
     def test_logout_requires_a_post(self):
         # GET must not be a valid way to end the session -- a stray link
-        # or a browser prefetch could otherwise trigger it.
+        # or a browser prefetch could otherwise trigger it
         self._login(role="admin")
         resp = self.client.get("/auth/logout/")
         self.assertEqual(resp.status_code, 405)
@@ -429,7 +429,7 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
 
     def test_config_denial_message_shows_on_the_login_screen(self):
         # No query param needed -- is_configured() reads the same app
-        # config on a cold visit as it would on a bounce-back.
+        # config on a cold visit as it would on a bounce-back
         html = self.client.get("/auth/login/").get_data(as_text=True)
         self.assertIn("isn't set up yet", html)
         self.assertNotIn("Sign in with Google", html)

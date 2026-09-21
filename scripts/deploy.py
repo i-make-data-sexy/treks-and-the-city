@@ -73,7 +73,7 @@ def deploy(env, branch):
     sync.ssh(f"sudo systemctl restart {service}", capture=False)
 
     # The service takes a few seconds to come up, and asking too early
-    # reports "activating" as though something were wrong.
+    # reports "activating" as though something were wrong
     state = sync.ssh(
         f"for i in 1 2 3 4 5 6 7 8; do"
         f"  s=$(systemctl is-active {service});"

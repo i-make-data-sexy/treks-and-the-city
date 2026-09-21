@@ -67,7 +67,7 @@ class PaginatePlacesTest(unittest.TestCase):
         # A stale ?page= left over from a longer, less-filtered result
         # set shouldn't strand you on a blank page once a filter
         # narrows things down -- same guard near me's own page param
-        # used to carry.
+        # used to carry
         result = mapview.paginate_places(self._places(12), page=99)
 
         self.assertEqual(result["page"], 2)
@@ -91,7 +91,7 @@ class PaginatePlacesTest(unittest.TestCase):
         # always a sane thing to say even with nothing to show --
         # map.html never reaches that copy today (the gallery only
         # renders inside an {% if page_places %} branch), but the
-        # function itself shouldn't need a caller to dodge zero.
+        # function itself shouldn't need a caller to dodge zero
         result = mapview.paginate_places([])
 
         self.assertEqual(result["places"], [])

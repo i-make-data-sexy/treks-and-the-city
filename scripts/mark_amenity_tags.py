@@ -34,7 +34,7 @@ from config import get_config
 from services import tags
 from services.db import connect_standalone, init_schema
 
-# column -> (tag slug, label for the report)
+# Maps column -> (tag slug, label for the report)
 AMENITY_TAG_MAP = {
     "serves_coffee":         ("caffeine", "serves coffee"),
     "serves_alcohol":        ("alcohol", "serves alcohol"),

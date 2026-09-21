@@ -200,7 +200,7 @@ def main():
     # Places every environment already holds, but that some environment
     # has not yet had Google's own details filled in for -- see
     # plan_detail_gaps' own docstring for why missing/unheard alone
-    # cannot see this.
+    # cannot see this
     stale = sync.plan_detail_gaps(holdings, detailed)
 
     print("\nWhat each is missing")
@@ -223,7 +223,7 @@ def main():
     for env in holdings:
         # A deletion, or a detail gap, counts as work even when this
         # library is not missing a single place -- see
-        # library_sync.plan_deletions and plan_detail_gaps.
+        # library_sync.plan_deletions and plan_detail_gaps
         if not missing[env] and not unheard[env] and not stale[env]:
             continue
 

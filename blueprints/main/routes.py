@@ -379,7 +379,7 @@ def sitemap():
 
     # The home screen itself, highest priority, daily -- the collection
     # underneath it changes as often as anything gets saved, tagged, or
-    # removed.
+    # removed
     urls.insert(0, {
         "loc": url_for("main.index", _external=True, _scheme=scheme),
         "lastmod": None, "changefreq": "daily", "priority": "1.0",

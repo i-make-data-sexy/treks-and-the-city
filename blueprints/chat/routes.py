@@ -376,7 +376,7 @@ def api_chat():
     # A separate connection -- possibly to a separate database file, see
     # services/chat_db.py -- so the rate limit, the budget, and the
     # eventual cost all read against the shared ledger rather than
-    # against just this environment's own places.db.
+    # against just this environment's own places.db
     chat_conn = chat_db.get_chat_db()
     config = current_app.config
 
@@ -390,7 +390,7 @@ def api_chat():
 
     # An unknown or missing token starts a new thread rather than
     # failing -- a conversation whose row was deleted mid-session should
-    # cost the person their history, not their question.
+    # cost the person their history, not their question
     session = chat_sessions.get_session_by_token(conn, payload.get("session_token"))
 
     if not config.get("ANTHROPIC_API_KEY"):
@@ -420,7 +420,7 @@ def api_chat():
 
     # Only now, once the turn is definitely going to run, does a thread
     # come into existence -- a question blocked by the rate limit or the
-    # budget above leaves no empty conversation behind it.
+    # budget above leaves no empty conversation behind it
     if session is None:
         session_id = chat_sessions.create_session(conn, message, scope, location)
         session = chat_sessions.get_session(conn, session_id)
@@ -609,7 +609,7 @@ def api_add():
             return jsonify({"error": "Pick a list first"}), 400
         # For the Quick Add reminder below -- display only, so a list
         # that's somehow gone by the time this runs just leaves it blank
-        # rather than failing the add.
+        # rather than failing the add
         row = conn.execute("SELECT name FROM lists WHERE id = ?", (list_id,)).fetchone()
         list_name_for_hint = row["name"] if row else None
 
@@ -619,7 +619,7 @@ def api_add():
     if isinstance(tag_slugs, str):
         tag_slugs = [tag_slugs]
     # apply_tag() silently no-ops on a slug that doesn't exist, so a stray
-    # value here just does nothing rather than erroring the whole add.
+    # value here just does nothing rather than erroring the whole add
     tag_slugs = [s for s in tag_slugs if isinstance(s, str) and s.strip()]
 
     added = []
@@ -648,7 +648,7 @@ def api_add():
             # Whatever Google has already confirmed for this place (from
             # an earlier backfill, if one ran) gets applied too, the same
             # as for a brand-new place below -- no extra API call, just
-            # reading what's already on the row.
+            # reading what's already on the row
             place_row = conn.execute("SELECT * FROM places WHERE id = ?", (place_id,)).fetchone()
             if place_row:
                 suggest.apply_google_confirmed_tags(conn, place_id, dict(place_row))
@@ -690,12 +690,12 @@ def api_add():
             lng=item.get("lng"),
         )
         # build_record() only fills place_id from a maps_url, which this
-        # path has none of -- it's already known from the chat result.
+        # path has none of -- it's already known from the chat result
         record["place_id"] = google_place_id
 
         # Read the note BEFORE the write, because write_records fills a
         # blank one itself -- after it has run there is no way to tell a
-        # note that was already there from the one just written.
+        # note that was already there from the one just written
         prior_id = importers.find_existing_place(conn, record)
         prior_note = None
         if prior_id:
@@ -709,7 +709,7 @@ def api_add():
         if new_local_id:
             # save_place_details() doesn't commit on its own -- every other
             # caller (resolver.backfill_place_details) commits right after
-            # it, so this does too.
+            # it, so this does too
             resolver.save_place_details(conn, new_local_id, details)
             conn.commit()
 
@@ -727,7 +727,7 @@ def api_add():
 
             # write_records only fills a BLANK note, so a place that
             # already had one still needs the append (and the offer to
-            # edit it) that the saved branch above makes.
+            # edit it) that the saved branch above makes
             if note and prior_note:
                 merged.extend(_write_note(conn, new_local_id, note))
 
@@ -739,7 +739,7 @@ def api_add():
             # tags as a side effect of save_place_details() above -- no
             # separate call needed here now, since that is the one place
             # every caller of it funnels through (see its own docstring,
-            # 2026-09-04).
+            # 2026-09-04)
 
             # The app now knows this place, but Google Maps itself doesn't
             # yet -- queue a Quick Add reminder so that manual step isn't
@@ -757,7 +757,7 @@ def api_add():
 
     chat_sessions.bump_places_added(conn, from_session_id, len(added))
 
-    # merged carries the places whose existing note the new one was
+    # The merged list carries the places whose existing note the new one was
     # appended to, so the client can offer them back for editing --
-    # joining two notes is a rescue, not a finished note.
+    # joining two notes is a rescue, not a finished note
     return jsonify({"added": added, "errors": errors, "merged": merged})

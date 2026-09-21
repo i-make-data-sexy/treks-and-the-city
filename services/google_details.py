@@ -18,7 +18,7 @@ three different, visible states (yes / no / unknown), not "shown" versus
 import json
 
 # Google's own $ notation, the same one shown next to a listing on Google
-# Maps itself: 0 is free, 1 through 4 count the dollar signs.
+# Maps itself: 0 is free, 1 through 4 count the dollar signs
 PRICE_LEVEL_DISPLAY = {0: "Free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
 
 BUSINESS_STATUS_LABELS = {
@@ -94,7 +94,7 @@ def _payment_sentence(raw):
     return "Accepts " + " and ".join(kinds) if kinds else None
 
 # Google's weekday names, abbreviated for a compact chip row rather than a
-# multi-line list.
+# multi-line list
 DAY_ABBREVIATIONS = {
     "Monday": "Mon", "Tuesday": "Tue", "Wednesday": "Wed", "Thursday": "Thu",
     "Friday": "Fri", "Saturday": "Sat", "Sunday": "Sun",
@@ -223,7 +223,7 @@ def display_fields(place):
     # Price renders in every fetched place's details, like restroom -- a
     # violet $ tier when Google reported one, an honest Unknown when it
     # did not, never silently absent (which read as the feature missing
-    # rather than the data missing).
+    # rather than the data missing)
     price_level = place.get("price_level")
     price_display = PRICE_LEVEL_DISPLAY.get(price_level)
     price_fetched = bool(place.get("details_fetched_at"))

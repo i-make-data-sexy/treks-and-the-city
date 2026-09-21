@@ -262,7 +262,7 @@ def parse_maps_url(url):
     if "cid" in query and query["cid"]:
         result["cid"] = query["cid"][0]
 
-    # ftid carries the same identity as a hex pair, second half is the cid
+    # The ftid value carries the same identity as a hex pair, second half is the cid
     # and the whole pair converts to the real place id (place_id_from_ftid)
     if "ftid" in query and query["ftid"]:
         parts = query["ftid"][0].split(":")
@@ -759,7 +759,7 @@ def write_records(conn, records, list_id):
 
             # Assigned immediately, not left for the next boot's backfill,
             # so a place imported and opened in the same session already
-            # has a real keyword URL rather than a temporary numeric one.
+            # has a real keyword URL rather than a temporary numeric one
             from services.slugs import ensure_slug
             ensure_slug(conn, place_id, record["name"])
 

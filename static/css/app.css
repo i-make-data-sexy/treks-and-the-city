@@ -148,7 +148,7 @@ a {
 }
 
 /* Desktop only -- see the 16px comment above for why phones keep the
-   larger size regardless of how wide their viewport happens to be. */
+   larger size regardless of how wide their viewport happens to be */
 @media (min-width: 501px) {
     .search-input { font-size: 14px; }
 }
@@ -343,7 +343,7 @@ a {
 
 /* Between the tap and the browser's permission prompt or a slow GPS
    fix -- disabled so a second tap can't fire a second request while
-   the first is still pending. */
+   the first is still pending */
 .near-me-btn.is-locating { opacity: .6; cursor: wait; }
 
 .near-me-btn:focus-visible {
@@ -557,7 +557,7 @@ a {
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
 
     /* The shared .chips rule scrolls sideways, which is right for a
-       single-line strip and wrong here: the well wraps instead. */
+       single-line strip and wrong here: the well wraps instead */
     overflow: visible;
 }
 
@@ -636,7 +636,7 @@ a {
 }
 
 /* Segmented row sitting on the panel's sunken strip, active tab lifted
-   to white -- the classic modern segmented control, in-palette. */
+   to white -- the classic modern segmented control, in-palette */
 .filter-tabs {
     display: flex;
     gap: 4px;
@@ -721,7 +721,7 @@ a {
     line-height: 1.55;
     color: var(--color-text);
     /* A saved link (a Facebook reel URL, say) has no spaces to break
-       on, so without this it runs straight out past the card edge. */
+       on, so without this it runs straight out past the card edge */
     overflow-wrap: anywhere;
 }
 
@@ -839,7 +839,7 @@ mark {
 /* The real input stays in the DOM (so it still submits with the form and
    works with a screen reader) but is visually hidden -- .toggle-track is
    what actually renders, driven entirely by the input's own state via
-   the adjacent-sibling selectors below. */
+   the adjacent-sibling selectors below */
 .toggle-switch input {
     position: absolute;
     width: 1px;
@@ -933,7 +933,7 @@ mark {
 
 /* Depth comes from the soft shadow; the border drops to a low-alpha
    version of the same border gray so the edge whispers instead of
-   drawing a box around every card. */
+   drawing a box around every card */
 .card {
     position: relative;
     background: var(--color-surface);
@@ -1006,7 +1006,7 @@ mark {
 
 /* Same two places under different names read as duplicates until you
    can see they sit on different blocks, so the address is on every
-   result card, not just review's. */
+   result card, not just review's */
 .card .card-address {
     font-size: 15px;
     color: var(--color-text-muted);
@@ -1055,7 +1055,7 @@ mark {
 /* No LIST/TAG/SOURCE prefixes inside the chips anymore -- the facet
    toggle above the row names the kind, and the colors (violet list,
    brick tag, gold source) carry it wherever badges appear without a
-   toggle. */
+   toggle */
 .badge.list {
     /* Violet for lists, brick (red) for tags, gold for sources -- and
        no navy, since the titles already own it */
@@ -1145,7 +1145,7 @@ mark {
 }
 
 /* The chips are links now: to a filtered search from a listing page,
-   or toggling the filter in place on the search and map screens. */
+   or toggling the filter in place on the search and map screens */
 a.badge {
     text-decoration: none;
     cursor: pointer;
@@ -1298,7 +1298,7 @@ a.badge.is-on {
    ======================================================================== */
 
 /* Stacked rows, not one long flex line: the link and the list share the
-   first row, the note textarea gets the second to itself. */
+   first row, the note textarea gets the second to itself */
 .quick-add-form {
     display: flex;
     flex-direction: column;
@@ -1313,7 +1313,7 @@ a.badge.is-on {
 
     /* Not stretch: the list column grows as boxes are added, and the
        link beside it should keep its own height rather than becoming a
-       tall box with its text floating in the middle. */
+       tall box with its text floating in the middle */
     align-items: flex-start;
 }
 
@@ -1333,7 +1333,7 @@ a.badge.is-on {
 .quick-add-row > .quick-add-list-cell { flex: 1 1 200px; }
 
 /* The list boxes and their "+ Another list" link travel together, so
-   the link sits under the column it extends rather than under the row. */
+   the link sits under the column it extends rather than under the row */
 .quick-add-list-cell {
     display: flex;
     flex-direction: column;
@@ -1341,7 +1341,7 @@ a.badge.is-on {
 }
 
 /* The list boxes stack inside their half of the row, the same way the
-   card's own do. */
+   card's own do */
 .quick-add-lists {
     display: flex;
     flex-direction: column;
@@ -1402,14 +1402,14 @@ a.badge.is-on {
 .quick-save-fold > summary::-webkit-details-marker { display: none; }
 
 .quick-save-fold > summary::before {
-    content: "\25B8";           /* a small right-pointing triangle */
+    content: "\25B8";           /* A small right-pointing triangle */
     color: var(--color-text-muted);
     font-size: 11px;
     transition: transform .15s ease;
 }
 
 .quick-save-fold[open] > summary::before {
-    content: "\25BE";           /* and down once it is open */
+    content: "\25BE";           /* And down once it is open */
 }
 
 .quick-save-fold > summary:hover .shelf-title { color: var(--color-navy); }
@@ -1426,7 +1426,7 @@ a.badge.is-on {
 
 /* An estimate, not a confirmed address (see quick_saves.location_hint)
    -- italic marks it as a guess at a glance, same color/size as the
-   real .card-address it stands in for. */
+   real .card-address it stands in for */
 .quick-save-location {
     font-size: 15px;
     font-style: italic;
@@ -1450,7 +1450,7 @@ a.badge.is-on {
 }
 
 /* The label sits directly above its field, so it does not need the
-   14px of clearance .field-label carries on the edit-list screen. */
+   14px of clearance .field-label carries on the edit-list screen */
 .quick-save-field .field-label {
     margin: 0 0 4px;
 }
@@ -1472,7 +1472,7 @@ a.badge.is-on {
     font-family: inherit;
 
     /* 16px keeps iOS Safari from zooming the page on focus; the desktop
-       override below is what shrinks it back, matching .search-input. */
+       override below is what shrinks it back, matching .search-input */
     font-size: 16px;
     padding: 8px 10px;
     border-radius: var(--radius-sm);
@@ -1490,7 +1490,7 @@ a.badge.is-on {
 }
 
 /* One list box per line, so several read as a stack rather than as one
-   field that happens to have wrapped. */
+   field that happens to have wrapped */
 .quick-save-lists {
     display: flex;
     flex-direction: column;
@@ -1498,10 +1498,10 @@ a.badge.is-on {
 }
 
 /* "+ Another list" is a secondary move next to the field it extends, so
-   it reads as a link rather than competing with the card's real button. */
+   it reads as a link rather than competing with the card's real button */
 .link-button {
     /* Kept to its own width, so it reads as a link even when it is a
-       direct child of a stretching flex column (the capture bar). */
+       direct child of a stretching flex column (the capture bar) */
     align-self: flex-start;
     margin-top: 6px;
     padding: 4px 0;
@@ -1516,7 +1516,7 @@ a.badge.is-on {
 .link-button:hover { text-decoration: underline; }
 
 /* The one action that finishes the card, on its own row under the
-   chips, with the sentence saying what it does sitting under it. */
+   chips, with the sentence saying what it does sitting under it */
 .quick-save-add-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1585,14 +1585,14 @@ a.badge.is-on {
 .quick-save-tag-box > summary::-webkit-details-marker { display: none; }
 
 .quick-save-tag-box > summary::before {
-    content: "\25B8";           /* a small right-pointing triangle */
+    content: "\25B8";           /* A small right-pointing triangle */
     color: var(--color-text-muted);
     font-size: 11px;
     transition: transform .15s ease;
 }
 
 .quick-save-tag-box[open] > summary::before {
-    content: "\25BE";           /* and down once it is open */
+    content: "\25BE";           /* And down once it is open */
 }
 
 .quick-save-tag-box > summary:hover .shelf-title { color: var(--color-navy); }
@@ -1608,7 +1608,7 @@ a.badge.is-on {
 }
 
 /* Already added to the app -- lighter tint than the plain .card so it
-   reads as "almost done" next to the fuller Waiting cards above. */
+   reads as "almost done" next to the fuller Waiting cards above */
 .quick-save-resave {
     background: var(--color-surface-sunken);
 }
@@ -1694,7 +1694,7 @@ pre.log {
    ======================================================================== */
 
 /* Built for a long bulk-entry session, so chips are big enough to hit
-   without aiming and state is legible at a glance. */
+   without aiming and state is legible at a glance */
 
 .progress-bar {
     height: 6px;
@@ -2178,7 +2178,7 @@ kbd {
    ======================================================================== */
 
 /* The suggested tags sit out in the open, and the rest of the vocabulary
-   waits behind a disclosure so a 34 tag list does not bury the suggestions. */
+   waits behind a disclosure so a 34 tag list does not bury the suggestions */
 
 .more-tags {
     margin: 12px 0 14px;
@@ -2244,7 +2244,7 @@ kbd {
    fill reads as more deliberately destructive, and a darker shade
    sweeping in from the left on hover gives it its own hover language
    rather than the brightness() bump .action.is-danger uses in the
-   confirm modal. */
+   confirm modal */
 .exclude-form {
     display: flex;
     justify-content: center;
@@ -2300,7 +2300,7 @@ kbd {
 
 /* 20% darker brick -- the hex is a same-math fallback (each channel
    times 0.8) for a browser without color-mix() support; the color-mix()
-   line wins wherever it is understood. */
+   line wins wherever it is understood */
 .remove-button::before {
     background: #9A360B;
     background: color-mix(in srgb, var(--color-brick) 80%, black 20%);
@@ -2413,7 +2413,7 @@ kbd {
    ======================================================================== */
 
 /* A ticked checkbox reads as "already on", so applied tags get solid
-   chips with a count and suggestions stay dashed and clearly labelled. */
+   chips with a count and suggestions stay dashed and clearly labelled */
 
 .bulk-row .count.is-done { color: var(--color-violet); }
 
@@ -2475,7 +2475,7 @@ kbd {
     border: 1px solid var(--color-border);
     /* Square bottom corners -- the count plaque sits flush underneath
        with no gap (see .map-counts-plaque.is-under-map), so together
-       they read as one shape rather than two stacked rounded boxes. */
+       they read as one shape rather than two stacked rounded boxes */
     border-radius: var(--radius) var(--radius) 0 0;
     background: var(--color-surface-sunken);
     z-index: 0;   /* Keep Leaflet panes under the sticky search bar */
@@ -2658,7 +2658,7 @@ kbd {
     /* Longer and explicit rather than inheriting .action's 0.15s --
        this button's colour is a real state change (armed, decided),
        not a hover flicker, so it reads better eased in over a beat
-       rather than snapping. */
+       rather than snapping */
     transition: background-color 0.35s ease, border-color 0.35s ease,
                 color 0.35s ease;
 }
@@ -2715,7 +2715,7 @@ kbd {
 /* Brick instead, once Exclude selected or Include selected has
    actually landed -- a reminder that this click changed something,
    staying brick through however many more shapes you draw or dismiss
-   without deciding, until you click the button itself. */
+   without deciding, until you click the button itself */
 .map-draw-toggle.is-decided {
     background: var(--color-brick);
     border-color: var(--color-brick);
@@ -2739,7 +2739,7 @@ kbd {
 
 /* No min-width -- shrinks to fit the button row (or just the count
    line, in the empty state) rather than leaving a gap next to
-   left-aligned content. */
+   left-aligned content */
 
 .polygon-popup-count {
     margin: 0 0 10px;
@@ -2757,10 +2757,10 @@ kbd {
 
 /* Whichever of Exclude/Include applies, left-aligned under the count
    so the first button lines up with the text above it -- no Cancel
-   button here, the popup's own close (X) covers that. */
+   button here, the popup's own close (X) covers that */
 .polygon-popup-actions {
     display: flex;
-    /* nowrap, not wrap: with no min-width on the popup (see
+    /* Use nowrap, not wrap: with no min-width on the popup (see
        .polygon-popup below), a wrapping row's natural width can
        shrink to fit just one button, which is narrower than the
        count line above it wants and stacks Include selected onto
@@ -2780,7 +2780,7 @@ kbd {
 
 /* Outline instead of solid brick for Exclude here -- Include selected
    stays the usual filled .primary, so it's still the one button that
-   reads as "the safe default" of the pair. */
+   reads as "the safe default" of the pair */
 .action.is-danger-outline {
     background: var(--color-surface);
     border-color: var(--color-brick);
@@ -2811,11 +2811,11 @@ kbd {
    ======================================================================== */
 
 /* Only rendered when something is actually flagged, so it disappears as
-   you work through the queue rather than becoming permanent furniture. */
+   you work through the queue rather than becoming permanent furniture */
 
 /* Banners are soft tinted sheets in the color that owns the message --
    brick here for review -- rather than the old white box with a
-   colored bar down its left edge, which is what read as 2012. */
+   colored bar down its left edge, which is what read as 2012 */
 .review-banner {
     display: flex;
     align-items: center;
@@ -2888,7 +2888,7 @@ kbd {
 }
 
 /* Sits as the first child of .place-head, ahead of the h3 -- lines up
-   with the title's own first line rather than the card's full height. */
+   with the title's own first line rather than the card's full height */
 .bulk-checkbox {
     display: flex;
     align-items: center;
@@ -2913,7 +2913,7 @@ kbd {
    gallery it pages -- the same count-and-page-nav shape .near-me-pager
    used to have before Closer/Farther paging was dropped in favor of
    zooming (see git history, cbd3d23), brought back here generalized
-   past near me and Update to every card list. */
+   past near me and Update to every card list */
 .listing-pager {
     display: flex;
     align-items: center;
@@ -2937,7 +2937,7 @@ kbd {
     gap: 10px;
     /* Pushes the nav to the row's right edge on a wide screen without
        fighting .listing-pager's own justify-content once the summary
-       wraps to its own line on a phone. */
+       wraps to its own line on a phone */
     margin-left: auto;
 }
 
@@ -3123,7 +3123,7 @@ kbd {
 }
 
 /* The add worked -- this is a heads-up, not a failure -- so it wears
-   gold rather than the brick .error-note above it. */
+   gold rather than the brick .error-note above it */
 .add-notice {
     border-left: 3px solid var(--color-gold);
     padding-left: 12px;
@@ -3194,7 +3194,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    ======================================================================== */
 
 /* 82 lists and 34 tags as a scrolling chip row was unusable, so the
-   choosing happens in a panel and only the active filters stay on screen. */
+   choosing happens in a panel and only the active filters stay on screen */
 
 .filter-head {
     display: flex;
@@ -3452,7 +3452,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 }
 
 .dropdown-row:hover { background: var(--color-surface-sunken); }
-/* accent-color rather than a hand-built box: a native checkbox keeps
+/* Use accent-color rather than a hand-built box: a native checkbox keeps
    its own focus ring, its indeterminate state, and every platform's
    own touch behaviour. Left alone it ticks in the browser's default
    blue, which is the one colour on the page that is not ours. */
@@ -3473,7 +3473,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 /* Search hides a row directly, a tag subgroup heading once nothing
    under it still matches, and a whole pane (section title, dotted
    divider, and all) once every row inside it is gone -- see
-   hideEmptyHeadings() in app.js. */
+   hideEmptyHeadings() in app.js */
 .dropdown-row.is-hidden,
 .dropdown-group.is-hidden,
 [data-filter-pane].is-hidden { display: none; }
@@ -3526,7 +3526,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 /* A plain button loses the native select's own dropdown arrow, so one is
    drawn back on -- a chevron made of two rotated border edges rather
    than an icon font, matching how this app already avoids icon fonts
-   for anything this small. */
+   for anything this small */
 .combo-trigger::after {
     content: "";
     position: absolute;
@@ -3565,7 +3565,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    ======================================================================== */
 
 /* The search row, both filter groups, and the map were stacking with
-   almost no space between them, so everything read as one dense block. */
+   almost no space between them, so everything read as one dense block */
 
 .search-form {
     padding: 20px 0 22px;
@@ -3680,12 +3680,12 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 /* On the map screen's cards (gallery and pin modal both -- the modal
    clones a gallery card), the facts strip reads as two rows: rating
    (and the note flag, right-aligned -- see .facts-strip-top below)
-   alone on the first, type and price together on the second. */
+   alone on the first, type and price together on the second */
 [data-mapview] .facts-strip { overflow: hidden; }
 
 /* A rating chip that runs long ("4.5 (1,842 ratings)") still shouldn't
    wrap into a tall multi-line blob just because its row is now shared
-   with the note flag. */
+   with the note flag */
 [data-mapview] .facts-strip .rating-fact {
     flex-shrink: 0;
     white-space: nowrap;
@@ -3711,7 +3711,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 /* Pins the note flag to the right edge of its row here, whether or not
    a rating chip is sitting beside it -- an auto margin just consumes
-   whatever space is left. */
+   whatever space is left */
 .facts-strip-top .note-badge {
     margin-left: auto;
 }
@@ -3737,7 +3737,7 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     /* Grid already stretches the two cards in a row to one height;
        flex-column plus the auto top margin on the action row below is
        what pins the buttons to the bottom edge of both, so a short
-       card's actions don't float mid-card beside a tall neighbor's. */
+       card's actions don't float mid-card beside a tall neighbor's */
     display: flex;
     flex-direction: column;
 }
@@ -3850,7 +3850,7 @@ body.has-modal { overflow: hidden; }
    ======================================================================== */
 
 /* Your own note is the strongest evidence for judging a match, so it is
-   set apart rather than folded in with the app's own text. */
+   set apart rather than folded in with the app's own text */
 
 .match-line {
     margin: 0 0 6px;
@@ -3898,14 +3898,14 @@ body.has-modal { overflow: hidden; }
 }
 
 /* Same spacing as the exclude form beneath it, so the one-click "adopt
-   Google's name" button does not crowd the badges above it. */
+   Google's name" button does not crowd the badges above it */
 .adopt-name-form { margin: 0 0 12px; }
 
 /* Every Google-detail block (About, Rating, Restroom, Website...) lives
    inside this wrapper, which is what gives the whole section breathing
    room above and below -- clear of the badges row before it and the
    Open in Maps button after it -- rather than every field only spacing
-   itself off from its neighbor. */
+   itself off from its neighbor */
 /* Option B: the story sits under a hairline that closes the card's
    header zone (address + facts strip + badges) */
 .google-details {
@@ -4071,7 +4071,7 @@ h2.detail-label {
    straight to #note with no smooth-scroll compensation for a sticky
    header, since the listing page has none -- this is just a little
    breathing room so the callout doesn't land flush against the very
-   top edge of the viewport. */
+   top edge of the viewport */
 #note {
     scroll-margin-top: 16px;
 }
@@ -4185,7 +4185,7 @@ main.wrap { padding-top: 18px; }
 }
 
 /* Google's own "About" summary, styled like your own note so the two
-   read as siblings rather than one looking like an afterthought. */
+   read as siblings rather than one looking like an afterthought */
 .google-description {
     font-size: 16px;
     margin: 0 0 4px;
@@ -4195,7 +4195,7 @@ main.wrap { padding-top: 18px; }
 /* An AI-researched guess must never carry the same visual weight as a
    Google-confirmed fact -- dashed border and muted color are the same
    "this is a guess, not a decision" language the suggestion chips
-   already use elsewhere in the app. */
+   already use elsewhere in the app */
 .google-description.is-ai-guess {
     padding: 8px 10px;
     border: 1px dashed var(--color-border);
@@ -4217,7 +4217,7 @@ main.wrap { padding-top: 18px; }
 
 /* A short Google fact rendered as a chip -- price, phone, website, an
    hour, a confirmed amenity -- rather than a line of body text, so this
-   whole section reads as one consistent family of small pills. */
+   whole section reads as one consistent family of small pills */
 .badge.fact {
     font-size: 13px;
     padding: 4px 11px;
@@ -4226,7 +4226,7 @@ main.wrap { padding-top: 18px; }
 
 /* Brand violet for the $ signs themselves -- the chip
    stays on the neutral .badge background, only the digits/symbols pick
-   up the brand color. */
+   up the brand color */
 .badge.price-fact {
     color: var(--color-violet);
     font-weight: var(--font-weight-bolder);
@@ -4240,14 +4240,14 @@ main.wrap { padding-top: 18px; }
    three states, so the chip styles that went with it are gone. */
 
 /* Closed reads as a warning; operational is unremarkable and gets no
-   special color at all, since it's the expected default. */
+   special color at all, since it's the expected default */
 .badge.status-fact.is-closed {
     background: var(--color-brick);
     color: #fff;
 }
 
 /* Website and phone are plain text/links, not chips -- a URL and a phone
-   number are already scannable on their own and don't need a pill. */
+   number are already scannable on their own and don't need a pill */
 .google-fact {
     font-size: 16px;
     margin: 0 0 4px;
@@ -4276,7 +4276,7 @@ main.wrap { padding-top: 18px; }
 }
 
 /* The row itself carries no box, so its day and time drop into the
-   grid above as the two cells of one row. */
+   grid above as the two cells of one row */
 .hours-list li { display: contents; }
 
 .hours-day { font-weight: var(--font-weight-bold); }
@@ -4372,7 +4372,7 @@ main.wrap { padding-top: 18px; }
 
 /* Plain text, not the pill every other action uses, so the rare
    per-listing override never competes with the card's one real button:
-   consolidating everything above it in one pass. */
+   consolidating everything above it in one pass */
 .action-link {
     padding: 0;
     border: none;
@@ -4427,7 +4427,7 @@ main.wrap { padding-top: 18px; }
 .action-pane > *:first-child { margin-top: 0; }
 
 /* Editors inside a pane stack with the same rhythm .rename-box already
-   uses standalone, so switching tabs never changes the spacing rhythm. */
+   uses standalone, so switching tabs never changes the spacing rhythm */
 .action-pane .rename-box,
 .action-pane .exclude-form {
     margin-top: 12px;
@@ -4445,7 +4445,7 @@ main.wrap { padding-top: 18px; }
 .rename-box { margin-top: 12px; }
 
 /* Same top spacing as the rename-box shelves above it, so the quiet
-   remove/put-back action does not crowd the list editor. */
+   remove/put-back action does not crowd the list editor */
 .exclude-form { margin-top: 12px; }
 
 /* .rename-box-link is the same pencil-link look as .rename-box summary,
@@ -4574,7 +4574,7 @@ main.wrap { padding-top: 18px; }
 }
 
 /* The one remaining list a place sits on -- no x, and reads as inert
-   rather than clickable, since there is nothing here to submit. */
+   rather than clickable, since there is nothing here to submit */
 .editor-chips .chip.is-locked {
     cursor: default;
 }
@@ -4742,7 +4742,7 @@ main.wrap { padding-top: 18px; }
     /* Retuned for Mulish, which sets noticeably wider than the old
        fallback stack: at the previous 14.5px/15px the three nav pills
        plus the wordmark overran the 720px measure by a couple of pixels
-       and the nav dropped to its own line. */
+       and the nav dropped to its own line */
     font-size: 14px;
     font-weight: var(--font-weight-bold);
     white-space: nowrap;
@@ -4865,7 +4865,7 @@ body { padding-bottom: 48px; }
     .topnav a { padding: 8px 13px; font-size: 14px; }
     /* Same longhand rule as the base .page-heading rule above -- only
        the vertical spacing changes at this width, horizontal alignment
-       still comes from .wrap. */
+       still comes from .wrap */
     .page-heading { padding-top: 20px; padding-bottom: 2px; }
 }
 
@@ -4878,7 +4878,7 @@ body { padding-bottom: 48px; }
 @media (max-width: 500px) {
     /* .brand has no width of its own -- it shrinks to fit the image --
        so it has to be told to take the row before width: 100% on the
-       image below means anything. */
+       image below means anything */
     .brand { width: 100%; }
 
     .brand-logo {
@@ -4980,14 +4980,14 @@ body { padding-bottom: 48px; }
    second instance of the same menu, not a different kind of surface),
    a step above it in z-index so the mobile "no room beside" fallback
    (app.js positions it directly over .manage-panel there) reads as
-   covering the group list rather than fighting it for a top layer. */
+   covering the group list rather than fighting it for a top layer */
 .manage-submenu {
     position: fixed;
     z-index: 61;
     /* Matches .manage-panel's own width formula exactly -- when app.js
        falls back to placing this directly over the panel (no room to
        either side), a mismatched width would leave a sliver of the
-       panel showing past one edge. */
+       panel showing past one edge */
     width: min(320px, calc(100vw - 32px));
     background: var(--color-surface);
     border: 1px solid rgba(222, 222, 222, 0.6);
@@ -5051,7 +5051,7 @@ body { padding-bottom: 48px; }
 .manage-group-label { flex: 1; min-width: 0; }
 
 /* Muted so the eye lands on the label and the badge, the same way a
-   disclosure caret usually reads as chrome rather than content. */
+   disclosure caret usually reads as chrome rather than content */
 .manage-group-arrow {
     font-size: 20px;
     line-height: 1;
@@ -5163,5 +5163,5 @@ body { padding-bottom: 48px; }
 /* .action already sets the vertical margin a button needs stacked
    in-flow with text above and below it -- redundant here, since
    .app-footer's own padding is doing that job for a footer with
-   nothing else in it. */
+   nothing else in it */
 .footer-login { margin: 0; }

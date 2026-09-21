@@ -156,10 +156,10 @@ def next_url_for_login():
             # which already carries the app prefix (it's a real browsing
             # history entry, not something built from request.path) --
             # unlike the GET branch below, script_root must NOT be added
-            # again here or the prefix ends up doubled.
+            # again here or the prefix ends up doubled
             return parsed.path + (("?" + parsed.query) if parsed.query else "")
         # url_for() also resolves against the current SCRIPT_NAME on its
-        # own, so this needs no script_root prefix either.
+        # own, so this needs no script_root prefix either
         return url_for("main.index")
 
     path = request.full_path if request.query_string else request.path
@@ -251,7 +251,7 @@ def require_admin(json_error="login required"):
 
     # Logged in, but as chat rather than admin -- Chat is the one place
     # this session is actually allowed, so that's where it goes instead
-    # of a login screen it would already pass.
+    # of a login screen it would already pass
     if is_api:
         return jsonify({"error": "forbidden"}), 403
     return redirect(url_for("chat.index"))

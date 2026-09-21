@@ -68,7 +68,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         # to tell "Google already answered this" apart from "a person
         # confirmed a keyword tag" -- get the source wrong and the place
         # silently drops out of the tagging queue with no keyword pass
-        # ever offered for it.
+        # ever offered for it
         with self.app.app_context():
             conn = get_db()
             resolver.save_place_details(conn, self.place_id, {
@@ -95,7 +95,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         # None means Google never spoke to this one at all -- neither a
         # confirmed yes nor a confirmed no, so nothing to apply and
         # nothing to suppress; the keyword guesser still gets its
-        # normal turn on this tag from the tagging screen.
+        # normal turn on this tag from the tagging screen
         with self.app.app_context():
             conn = get_db()
             resolver.save_place_details(conn, self.place_id, {"status": "ok"})

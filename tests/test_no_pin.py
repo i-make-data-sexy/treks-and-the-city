@@ -33,7 +33,7 @@ class TestingConfig(Config):
     """
 
     TESTING = True
-    DATABASE_PATH = None  # set per-test, before create_app() runs
+    DATABASE_PATH = None  # Set per-test, before create_app() runs
 
 
 class NoPinTest(unittest.TestCase):
@@ -43,10 +43,10 @@ class NoPinTest(unittest.TestCase):
 
     def setUp(self):
         # A fresh temp file per test -- create_app() runs the schema
-        # and default seeding against it on boot, same as a real clone.
+        # and default seeding against it on boot, same as a real clone
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
-        os.remove(path)  # let sqlite create it fresh
+        os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
         config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
@@ -161,14 +161,14 @@ class NoPinTest(unittest.TestCase):
         row = self._place_row(place_id)
         self.assertEqual(row["address"], "5th Ave & Main St")
         self.assertEqual(row["review_status"], "accepted")
-        self.assertIsNone(row["lat"])  # still no literal pin
+        self.assertIsNone(row["lat"])  # Still no literal pin
 
         listing = self.client.get("/admin/no-pin/")
         self.assertNotIn(b"Trailhead Junction", listing.data)
         self.assertEqual(self._no_pin_count(), 0)
 
     def test_saving_a_full_street_address_also_confirms_it(self):
-        # Not just cross streets -- any non-blank address counts.
+        # Not just cross streets -- any non-blank address counts
         place_id = self._seed("Ordinary Cafe")
 
         self.client.post(
@@ -182,7 +182,7 @@ class NoPinTest(unittest.TestCase):
 
     def test_saving_a_blank_address_does_not_confirm_it(self):
         # Submitting the form with nothing typed is not a confirmation --
-        # it should behave exactly as it always has.
+        # it should behave exactly as it always has
         place_id = self._seed("Still Unknown")
 
         self.client.post(f"/places/{place_id}/address/", data={"address": "  "})
@@ -194,7 +194,7 @@ class NoPinTest(unittest.TestCase):
 
     def test_clearing_an_address_does_not_unconfirm_an_accepted_place(self):
         # Once confirmed, blanking the field later is a correction, not
-        # a request to start nagging about it again.
+        # a request to start nagging about it again
         place_id = self._seed("Already Confirmed", address="Corner of 5th & Main")
         self.client.post(
             f"/places/{place_id}/address/",

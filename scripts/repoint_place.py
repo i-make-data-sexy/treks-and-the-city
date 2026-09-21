@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT))
 # The identity conversions and the clear-before-refetch field list now
 # live with the app itself -- refresh_from_maps_url() does this same
 # re-point automatically whenever a map link is saved on a listing, so
-# this script and the app must never disagree about how it is done.
+# this script and the app must never disagree about how it is done
 from services.importers import cid_from_place_id, place_id_from_ftid  # noqa: E402
 from services.resolver import ENTITY_FIELDS  # noqa: E402
 
@@ -177,7 +177,7 @@ def main():
 
     # Another row already holding this id means these two are the same
     # place, which is a merge rather than a re-point (see
-    # resolver.merge_into) and not something to decide here.
+    # resolver.merge_into) and not something to decide here
     clash = conn.execute(
         "SELECT id, name FROM places WHERE place_id = ? AND id != ?",
         (google_place_id, args.place_id),
@@ -200,7 +200,7 @@ def main():
     conn.commit()
 
     # The app's own writer, so every field lands exactly as it would on
-    # any other fetch, including the tags Google's answer confirms.
+    # any other fetch, including the tags Google's answer confirms
     resolver.save_place_details(conn, args.place_id, result)
 
     # Set apart from the fetch above because the name is not one of

@@ -52,7 +52,7 @@
 }
 
 /* The chevron is drawn here rather than left to the browser, whose own
-   select arrow is a different shape and weight on every platform. */
+   select arrow is a different shape and weight on every platform */
 .chat-select {
     width: 100%;
     font-family: inherit;
@@ -265,7 +265,7 @@
 }
 
 /* The send button borrows the same ring while a question is in flight,
-   so the control you just pressed is itself the progress indicator. */
+   so the control you just pressed is itself the progress indicator */
 .chat-send.is-busy svg { display: none; }
 
 .chat-send.is-busy::after {
@@ -298,7 +298,7 @@
     margin-top: 12px;
 }
 
-/* Stays out of the way until the first card streams in. */
+/* Stays out of the way until the first card streams in */
 .chat-results[hidden] { display: none; }
 
 .chat-result-list {
@@ -307,7 +307,7 @@
     gap: 10px;
 }
 
-/* Each card arriving on its own, as the model finishes writing it. */
+/* Each card arriving on its own, as the model finishes writing it */
 .chat-result-card {
     animation: chat-card-in .22s ease-out;
 }
@@ -335,7 +335,7 @@
 
 /* Same [hidden]-losing-to-display fight as .chat-tool-status above --
    syncSelectAll() hides this while there are fewer than two selectable
-   results, since "select all" of one thing is just that thing. */
+   results, since "select all" of one thing is just that thing */
 .chat-select-all[hidden] {
     display: none;
 }
@@ -433,7 +433,7 @@
 }
 
 /* Same treatment as .note-link -- underlined navy, brick on hover/focus --
-   so a linked result name reads the same as any other link in the app. */
+   so a linked result name reads the same as any other link in the app */
 .chat-result-link {
     color: var(--color-navy);
     text-decoration: underline;
@@ -470,7 +470,7 @@
 
     /* Nudged down to sit on the serif name's x-height rather than its
        cap line, which reads as level where a true top alignment does
-       not. */
+       not */
     margin-top: 4px;
 }
 
@@ -583,7 +583,7 @@
 
 /* Only dimmed when it is disabled for some reason other than a question
    already being in flight -- during a question it carries the spinner,
-   which should read as active rather than greyed out. */
+   which should read as active rather than greyed out */
 .chat-send:disabled:not(.is-busy) { opacity: .5; }
 
 
@@ -593,7 +593,7 @@
 
 /* Directly beneath the results it acts on, not parked in the dock: the
    place you decide to save something is right under the list you just
-   read. */
+   read */
 
 .chat-add-bar {
     margin-top: 4px;
@@ -609,7 +609,7 @@
     .chat-add-bar { animation: none; }
 }
 
-/* The list picker and the button, together on one row. */
+/* The list picker and the button, together on one row */
 .chat-add-row {
     display: flex;
     align-items: center;
@@ -659,7 +659,7 @@
 .chat-add-submit:disabled { opacity: .6; cursor: default; transform: none; }
 
 /* Everything past "which list" is collapsed, so the bar stays one row
-   until there's a reason for it not to be. */
+   until there's a reason for it not to be */
 .chat-add-more {
     margin-top: 10px;
     font-size: 14px;
@@ -687,7 +687,7 @@
 
 /* The shelves render on their own light panel rather than straight on
    the bar's navy background -- .tag-chip is readable on either, but
-   .shelf-title's muted grey is not. */
+   .shelf-title's muted grey is not */
 .chat-add-tags {
     max-height: 40vh;
     overflow-y: auto;
@@ -733,7 +733,7 @@
 }
 
 /* A thin gold ring so the button reads as the app's own rather than a
-   generic dark circle dropped on the map. */
+   generic dark circle dropped on the map */
 .chat-fab::after {
     content: "";
     position: absolute;
@@ -939,7 +939,7 @@
     width: 100%;
     box-sizing: border-box;
     /* The blank line between the two halves is the seam being edited,
-       so it has to be visible in the box, not just on the page. */
+       so it has to be visible in the box, not just on the page */
     white-space: pre-wrap;
     line-height: 1.5;
     resize: vertical;

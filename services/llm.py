@@ -14,7 +14,7 @@ import anthropic
 SONNET_MODEL = "claude-sonnet-5"
 HAIKU_MODEL = "claude-haiku-4-5-20251001"
 
-# USD per 1M tokens.
+# USD per 1M tokens
 PRICING = {
     SONNET_MODEL: {
         "input": 2.0, "output": 10.0,

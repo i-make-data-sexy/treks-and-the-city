@@ -41,7 +41,7 @@ class TestingConfig(Config):
     """
 
     TESTING = True
-    DATABASE_PATH = None  # set per-test, before create_app() runs
+    DATABASE_PATH = None  # Set per-test, before create_app() runs
 
 
 def _seed_place(conn, name, list_id, excluded=False, business_status=None):
@@ -85,10 +85,10 @@ class PermanentRemoveTest(unittest.TestCase):
 
     def setUp(self):
         # A fresh temp file per test -- create_app() runs the schema
-        # and default seeding against it on boot, same as a real clone.
+        # and default seeding against it on boot, same as a real clone
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
-        os.remove(path)  # let sqlite create it fresh
+        os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
         config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
@@ -150,7 +150,7 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_exclude_place_restore_only_unexcludes_a_legacy_row(self):
         # Only reachable for a place some earlier action (e.g. the
         # bulk tool below) left soft-excluded -- restoring it must
-        # still just flip the flag back, not resurrect a deleted row.
+        # still just flip the flag back, not resurrect a deleted row
         place_id = self._seed("Old Style Removed", excluded=True)
 
         resp = self.client.post(
@@ -195,7 +195,7 @@ class PermanentRemoveTest(unittest.TestCase):
         # The map/No Pin trash icon (and the listing/detail cards)
         # submit their own current URL as "next" so a remove lands you
         # back where you were, not on the tagging screen's "next
-        # untagged place" flow that's only meant for that one caller.
+        # untagged place" flow that's only meant for that one caller
         place_id = self._seed("Sent Back To The Map")
 
         resp = self.client.post(
@@ -241,7 +241,7 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_leaves_unchecked_rows_alone(self):
         # Only what was actually ticked goes -- a bulk action that
         # quietly took the whole page with it would be worse than the
-        # bug it replaced.
+        # bug it replaced
         checked = self._seed("Checked For Removal")
         untouched = self._seed("Never Selected")
 
@@ -263,7 +263,7 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_ignores_garbage_ids_but_still_deletes_the_valid_ones(self):
         # A malformed value in the list (a spoofed field, a stray
         # non-numeric string) must not 500 the whole request or block
-        # the real ids alongside it.
+        # the real ids alongside it
         place_id = self._seed("Valid Alongside Garbage")
 
         resp = self.client.post(
@@ -288,7 +288,7 @@ class PermanentRemoveTest(unittest.TestCase):
     def test_remove_selected_requires_login(self):
         # Every route on this blueprint is gated in before_request except
         # a small public allowlist -- confirm this one wasn't (accidentally
-        # or otherwise) added to it.
+        # or otherwise) added to it
         place_id = self._seed("Should Stay Protected")
 
         anonymous = self.app.test_client()

@@ -173,7 +173,7 @@ def _parse_with_keywords(text):
 
     # When the structured filters consumed the whole query there is nothing
     # left to text match on, and falling back to the original string would
-    # demand that words like "under" appear in your notes.
+    # demand that words like "under" appear in your notes
     captured_structure = bool(
         filters["place_type"] or filters["price_max"] is not None or filters["vibes"]
     )
@@ -691,12 +691,12 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     elif sort_by == "rating":
         # Highest rating first; a place Google never rated sorts last
         # rather than tying with a genuine 0, which would misread as the
-        # worst-rated result instead of an unknown one.
+        # worst-rated result instead of an unknown one
         rows.sort(key=lambda r: (r["rating"] is None, -(r["rating"] or 0),
                                  r["name"].lower()))
     elif sort_by == "price":
         # Cheapest first; an unpriced place sorts last for the same reason
-        # an unrated one does above.
+        # an unrated one does above
         rows.sort(key=lambda r: (r["price_amount"] is None,
                                  r["price_amount"] or 0, r["name"].lower()))
     elif wanted_vibes:

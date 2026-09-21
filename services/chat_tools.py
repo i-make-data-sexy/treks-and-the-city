@@ -332,7 +332,7 @@ def run_search_new_places(session, key, tool_input, location=None):
         session, key, query, limit=limit,
         # A restriction and the standing NYC bias would fight; and when
         # the ask is explicitly "outside NY" -- the one option with no
-        # restriction -- biasing to New York is exactly backwards.
+        # restriction -- biasing to New York is exactly backwards
         bias_to_nyc=location is None,
         restriction=restriction,
     )
@@ -344,7 +344,7 @@ def run_search_new_places(session, key, tool_input, location=None):
 
     # The box Google was given is coarse (it has to be -- a rectangle is
     # the only shape it takes), so the state rule trims what comes back
-    # to what was actually asked for.
+    # to what was actually asked for
     if location:
         candidates = [
             c for c in candidates if geo.address_allowed(location, c.get("address"))
@@ -396,7 +396,7 @@ def drop_already_saved(conn, result):
 
     # Say so rather than handing back a quietly shortened list -- an
     # empty result reads very differently depending on whether nothing
-    # matched or everything that matched was already on file.
+    # matched or everything that matched was already on file
     trimmed = dict(result)
     trimmed["results"] = kept
     if len(kept) < len(candidates):

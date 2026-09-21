@@ -66,7 +66,7 @@ MEDIA_URL = "https://www.instagram.com/p/C3RJ3ebrI-8/?img_index=1"
 MEDIA_KIND = "instagram"
 
 # Appended, once, to the note of every Governors Island hill -- see
-# ensure_gi_video_note() and GI_PLACE_NAMES below.
+# ensure_gi_video_note() and GI_PLACE_NAMES below
 GI_VIDEO_NOTE = (
     "This 2-minute video provides a great overview of each of the hills "
     "on Governors Island: https://www.youtube.com/watch?v=1rI2UMj_TiE."
@@ -124,7 +124,7 @@ NEW_PLACES = [
         # (a NYC landmark near the Picnic House / Long Meadow) sits at
         # the park's north end by this entrance, not the newer Tennis
         # Center down at Parkside Ave, which is why the cross street
-        # (not the "tennis" name) is what was searched.
+        # (not the "tennis" name) is what was searched
         "name": "Prospect Park hill",
         "address": "Prospect Park W & 9th St, Brooklyn, NY 11215, USA",
         "lat": 40.6646355,
@@ -168,7 +168,7 @@ NEW_PLACES = [
     {
         # Behind ballfield #3 at Fulton Ave -- anchored on "Baseball
         # Field 3" itself (a real, distinctly numbered Google POI), the
-        # concrete landmark the post describes the hill as being behind.
+        # concrete landmark the post describes the hill as being behind
         "name": "Crotona Park hill",
         "address": "Crotona Park, Bronx, NY 10457, USA",
         "lat": 40.8416957,
@@ -179,7 +179,7 @@ NEW_PLACES = [
     {
         # Anywhere between 220th and 230th streets along Bronx Boulevard
         # -- no single cross street was given, so this anchors on the
-        # range's midpoint (E 225th St).
+        # range's midpoint (E 225th St)
         "name": "Shoelace Park hill",
         "address": "E 225th St, Bronx, NY 10466, USA",
         "lat": 40.8857173,
@@ -191,7 +191,7 @@ NEW_PLACES = [
         # 19 St between Shore Blvd off Ditmars Blvd -- Astoria Park's
         # own Google listing gives its address as this exact street
         # segment, so the park's own place_id was kept rather than a
-        # separate intersection lookup.
+        # separate intersection lookup
         "name": "Astoria Park hill",
         "address": (
             "19th St bet. Astoria Park S. and Ditmars Blvd, "
@@ -219,7 +219,7 @@ NEW_PLACES = [
     {
         # Jamaica Avenue & Elton Street -- "Lower Highland Playground" is
         # a real, distinctly named Google POI at exactly this
-        # intersection, so its own name and place_id are used as-is.
+        # intersection, so its own name and place_id are used as-is
         "name": "Lower Highland Playground",
         "address": "Jamaica Avenue &, Elton St, Brooklyn, NY 11208, USA",
         "lat": 40.68377650000001,

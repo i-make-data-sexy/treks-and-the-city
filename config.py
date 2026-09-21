@@ -124,7 +124,7 @@ class Config:
     CHAT_EMAILS = _parse_email_list(os.environ.get("CHAT_EMAILS", _DEFAULT_CHAT_EMAILS))
 
     # A signed-in session lasts 30 days, so the installed phone app
-    # doesn't ask you to log back in every time it reopens.
+    # doesn't ask you to log back in every time it reopens
     PERMANENT_SESSION_LIFETIME = 60 * 60 * 24 * 30
 
     # Belt-and-suspenders on top of Flask's own HttpOnly default: never

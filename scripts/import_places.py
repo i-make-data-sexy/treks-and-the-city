@@ -49,7 +49,7 @@ from services.resolver import PLACE_DETAIL_FIELDS
 
 # "address" already travels as its own top-level bundle field (used to
 # find/create the place at all), so it is left out here to avoid
-# selecting -- and filling -- the same column twice.
+# selecting -- and filling -- the same column twice
 DETAIL_FIELDS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address")
 
 
@@ -137,7 +137,7 @@ def merge(conn, places):
               "lists_made": 0, "vouched": 0, "details_filled": 0}
 
     # Group by list so each list is upserted once and written in a batch,
-    # the same shape import_file() hands the writer.
+    # the same shape import_file() hands the writer
     by_list = {}
     for place in places:
         for name in place.get("lists") or ["Chat finds"]:
@@ -215,7 +215,7 @@ def merge(conn, places):
         # over -- the COALESCE write below is a safe no-op on a place
         # that already has its own details_fetched_at, but counting
         # every one of those as "filled" buried the real number under
-        # hundreds of re-affirmations of places that already matched.
+        # hundreds of re-affirmations of places that already matched
         already_had = conn.execute(
             "SELECT details_fetched_at FROM places WHERE id = ?", (row_id,)
         ).fetchone()["details_fetched_at"]
@@ -250,7 +250,7 @@ def merge(conn, places):
 
         for slug in slugs:
             # apply_tag no-ops on a slug this database doesn't know, so a
-            # vocabulary difference costs the tag, never the place.
+            # vocabulary difference costs the tag, never the place
             tags.apply_tag(conn, place_row_id, slug)
             counts["tagged"] += 1
 
@@ -290,7 +290,7 @@ def main():
     # Deletions go first, so a place another library removed cannot be
     # re-added by this same run -- the merge below skips anything
     # tombstoned here, and the tombstone has to be in place for that to
-    # bite.
+    # bite
     if stones and not args.dry_run:
         applied = tombstones.apply(conn, stones)
         print(f"  deletions: {applied['filed']} new here,"

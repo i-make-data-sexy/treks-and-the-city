@@ -30,7 +30,7 @@ from services import importers, resolver, tombstones  # noqa: E402
 from services.db import get_db  # noqa: E402
 
 # A real, decodable id pair (Great Hill the park): the cid is the second
-# half of the ftid the id encodes, so the two are one identity.
+# half of the ftid the id encodes, so the two are one identity
 PID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
 CID = importers.cid_from_place_id(PID)
 
@@ -64,7 +64,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
 
     def test_cid_keyed_deletion_removes_a_pid_only_copy(self):
         # The reverse: A's row holds only the cid, B's copy holds only
-        # the place id that decodes to it.
+        # the place id that decodes to it
         self.add(self.apps[0], "Great Hill", None, cid=CID)
         self.add(self.apps[1], "Great Hill", PID)
 
@@ -83,7 +83,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
 
     def test_a_deletion_reaches_a_copy_with_no_stored_ids_at_all(self):
         # B's copy predates identifier storage entirely -- its identity
-        # lives only inside its own Maps link.
+        # lives only inside its own Maps link
         self.add(self.apps[0], "Great Hill", PID)
 
         with self.apps[1].app_context():
@@ -182,7 +182,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
     def test_a_same_named_pin_far_away_is_never_touched(self):
         # Two custom pins sharing a name in different places are
         # different places -- the location half of the key protects the
-        # far one.
+        # far one
         far = self._seed_pin(self.apps[1], "Sledding Hill",
                              40.8656, -73.8807,
                              created_at="2020-01-01 00:00:00")
@@ -238,7 +238,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
     def test_a_consolidated_duplicate_stays_gone_everywhere(self):
         # The duplicate exists in both libraries under its own identity;
         # consolidating it in A used to leave no tombstone, so B handed
-        # it straight back.
+        # it straight back
         other_pid = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
         dup_id, _ = self._flag_duplicate(
             self.apps[0], "Great Hill copy", other_pid, "Great Hill", PID

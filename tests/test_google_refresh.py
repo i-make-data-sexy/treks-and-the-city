@@ -39,7 +39,7 @@ GREAT_HILL_PLACE_ID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
 GREAT_HILL_CID = "2434801393441025143"
 
 # The entity the row was wrongly filed under -- a geographic feature
-# with no rating, which is why the listing page showed nothing.
+# with no rating, which is why the listing page showed nothing
 WRONG_PLACE_ID = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
 
 
@@ -48,7 +48,7 @@ class TestingConfig(Config):
     DATABASE_PATH = None
 
     # Blank so no test can spend real Google quota; tests that exercise
-    # the fetch stub resolver.fetch_place_details instead.
+    # the fetch stub resolver.fetch_place_details instead
     GOOGLE_MAPS_API_KEY = ""
 
 
@@ -357,7 +357,7 @@ class RichestDetailsTest(unittest.TestCase):
         # the neighborhood itself (Google reads the name as geographic
         # and returns nothing else), so the upgrade comes from what is
         # standing AT the link's pin -- delivered as a status-less
-        # candidate row, which must still count as a good fetch.
+        # candidate row, which must still count as a good fetch
         park_candidate = {k: v for k, v in PARK_RESULT.items()
                           if k != "status"}
         hotel = dict(park_candidate, place_id="ChIJhotel",

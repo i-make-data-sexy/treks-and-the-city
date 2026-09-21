@@ -72,7 +72,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertIn("cash-only", text)
 
     def test_an_ai_guess_is_included_the_same_as_about(self):
-        # about and ai_guess share the description column, split by
+        # About and ai_guess share the description column, split by
         # description_source -- either way it should be searchable
         text = google_search_text({
             "description": "A quiet reading room with couches.",
@@ -179,7 +179,7 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         # Quoted the same way search.py itself quotes every term before
         # it reaches FTS5 MATCH -- an unquoted hyphen (as in "cash-only")
         # is query syntax, not a literal character, and raises rather
-        # than just failing to match.
+        # than just failing to match
         return [r["rowid"] for r in conn.execute(
             "SELECT rowid FROM places_fts WHERE places_fts MATCH ?", (f'"{term}"',)
         )]
@@ -208,7 +208,7 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
-            sync_place_search_text(conn, 999999)  # does not raise
+            sync_place_search_text(conn, 999999)  # Does not raise
             conn.commit()
 
     def test_the_llm_enrichment_summary_survives_a_resync(self):
@@ -252,7 +252,7 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
             # search_places() only surfaces a place that's on a real,
             # non-archived list -- see its own WHERE EXISTS clause --
             # so this end-to-end check needs one, unlike the raw MATCH
-            # queries in SyncPlaceSearchTextTest above.
+            # queries in SyncPlaceSearchTextTest above
             list_id = conn.execute(
                 "INSERT INTO lists (name, slug) VALUES ('NYC Cafes', 'nyc-cafes')"
             ).lastrowid
@@ -268,7 +268,7 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
 
     def test_a_fetched_description_is_searchable_right_after_saving(self):
         # The real, user-facing path end to end: fetch details, then run
-        # the same search_places() the search box itself calls.
+        # the same search_places() the search box itself calls
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()

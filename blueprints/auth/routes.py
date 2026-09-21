@@ -19,12 +19,12 @@ from services.google_oauth import is_configured, oauth
 
 #: url_prefix, route names (google_login/google_callback), and the
 #: oauth_next session key all match the pattern Cloud Kingdom's own
-#: auth.py uses, so the two apps read the same way side by side.
+#: auth.py uses, so the two apps read the same way side by side
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth", template_folder="templates")
 
 # Where authorize_redirect() stashes the post-login destination while
 # Google owns the browser -- see google_login()'s docstring for why this
-# can't just ride along on the redirect URI itself.
+# can't just ride along on the redirect URI itself
 _NEXT_SESSION_KEY = "oauth_next"
 
 
@@ -70,10 +70,10 @@ def login():
     if is_logged_in():
         return redirect(next_url or url_for("main.index"))
 
-    # configured drives its own message on its own -- no denied=config
+    # The configured flag drives its own message on its own -- no denied=config
     # query param needed, since is_configured() reads the same app
     # config either way, whether this is a cold visit to /auth/login/ or
-    # a bounce-back from google_login() below.
+    # a bounce-back from google_login() below
     return render_template(
         "auth/login.html",
         next=next_url or "",
@@ -131,7 +131,7 @@ def google_callback():
     # Google always verifies the email on a consumer Gmail (or Google
     # Workspace) account before issuing it in an ID token, but the check
     # is free and this is exactly the kind of thing worth not trusting
-    # blindly.
+    # blindly
     email = (userinfo.get("email") or "").strip().lower()
     role = resolve_role_for_email(email) if userinfo.get("email_verified") else None
 

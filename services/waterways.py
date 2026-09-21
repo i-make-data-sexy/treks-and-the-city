@@ -29,7 +29,7 @@ _METERS_PER_DEGREE_LAT = 110_540
 _METERS_PER_DEGREE_LNG = 111_320 * math.cos(math.radians(_REF_LAT))
 
 # (lng, lat) waypoints, same ordering suggest.py's point_in_polygon
-# already uses for MANHATTAN_OUTLINE.
+# already uses for MANHATTAN_OUTLINE
 WATERWAYS = {
     "Hudson River": [
         (-73.913, 41.087), (-73.907, 40.933), (-73.953, 40.850),

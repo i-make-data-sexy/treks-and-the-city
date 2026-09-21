@@ -567,7 +567,7 @@ def init_schema(conn):
     backfill_list_slugs(conn)
 
     # Same shape as the two backfills above: the column arrived after the
-    # rows did, so anything written before it exists gets one now.
+    # rows did, so anything written before it exists gets one now
     from services.chat_sessions import backfill_tokens
     backfill_tokens(conn)
 

@@ -115,7 +115,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
             row = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
             resolver.delete_place(conn, row["id"])
 
-        self.sync(0, 1)          # the deletion goes out
+        self.sync(0, 1)          # The deletion goes out
         self.sync(1, 0)          # and B does not hand it back
 
         self.assertNotIn("The Met", self.names(self.apps[0]))
@@ -184,7 +184,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
 
         self.add(self.apps[0], "The Met", "gp-met", created_at="2099-01-01 00:00:00")
 
-        self.sync(0, 1)          # exporting reconciles first
+        self.sync(0, 1)          # Exporting reconciles first
         with self.apps[0].app_context():
             self.assertFalse(tombstones.is_deleted(get_db(), "gp-met"))
         with self.apps[1].app_context():
@@ -275,7 +275,7 @@ class CidFallbackTest(TombstoneTestBase):
             row = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
             resolver.delete_place(conn, row["id"])
 
-        self.sync(0, 1)          # the deletion goes out
+        self.sync(0, 1)          # The deletion goes out
         self.sync(1, 0)          # and B does not hand it back
 
         self.assertNotIn("Rejected Match", self.names(self.apps[0]))
@@ -310,7 +310,7 @@ class CidFallbackTest(TombstoneTestBase):
         self.add(self.apps[0], "Rejected Match", None, cid="legacy-1",
                   created_at="2099-01-01 00:00:00")
 
-        self.sync(0, 1)          # exporting reconciles first
+        self.sync(0, 1)          # Exporting reconciles first
         with self.apps[0].app_context():
             self.assertFalse(tombstones.is_deleted(get_db(), None, "legacy-1"))
         with self.apps[1].app_context():
@@ -319,7 +319,7 @@ class CidFallbackTest(TombstoneTestBase):
 
     def test_a_place_id_deletion_still_works_unchanged(self):
         # Regression guard: the place_id path is untouched by the cid
-        # fallback being added alongside it.
+        # fallback being added alongside it
         self.add(self.apps[0], "The Met", "gp-met")
         self.sync(0, 1)
 

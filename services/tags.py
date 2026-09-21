@@ -592,7 +592,7 @@ def tagging_progress(conn):
     # Only count places on lists you kept, and never a place you removed
     # (closed, wrong, whatever the reason) -- an excluded place is never
     # going to get tagged, so counting it as "to go" understates how
-    # close you actually are.
+    # close you actually are
     in_scope = (
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"
@@ -607,7 +607,7 @@ def tagging_progress(conn):
     # that Google's own confirmed facts landed on the row automatically
     # -- same NEEDS_TAG_REVIEW_CLAUSE the dashboard's queue reads, so a
     # place can never show as both "done" in the percentage and "still
-    # needs a look" in the queue underneath it on the very same page.
+    # needs a look" in the queue underneath it on the very same page
     tagged = conn.execute(
         f"SELECT COUNT(*) FROM places p WHERE {in_scope}"
         f"   AND NOT ({NEEDS_TAG_REVIEW_CLAUSE})"

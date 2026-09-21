@@ -679,7 +679,7 @@ def render_map():
     # Location narrows like every other Include filter, so it runs before
     # `before` is captured -- the hit_cap check further down (see
     # render_template()) reads it as the pre-Exclude count, the same one
-    # the 5,000-row cap in filtered_places() would have applied against.
+    # the 5,000-row cap in filtered_places() would have applied against
     places = mapview.apply_locations(places, location_slugs)
     before = len(places)
     places = mapview.apply_exclusions(places, exclude)

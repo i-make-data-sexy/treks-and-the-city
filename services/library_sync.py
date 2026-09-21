@@ -48,7 +48,7 @@ ENVIRONMENTS = {
     "local": {
         "label": "local",
         "remote": False,
-        "app_dir": None,  # filled in from the repo root at runtime
+        "app_dir": None,  # Filled in from the repo root at runtime
     },
     "staging": {
         "label": "staging",

@@ -48,10 +48,10 @@ class ParseViewportTest(unittest.TestCase):
         self.assertIsNone(mapview.parse_viewport("200,-74.02,40.78,-73.94"))
 
     def test_upside_down_box_is_none(self):
-        # south above north can't happen from a real Leaflet
+        # South above north can't happen from a real Leaflet
         # getBounds() call, but a hand-edited URL could send one --
         # treated as absent rather than fed to within_bounds(), which
-        # would otherwise silently match nothing and read as a bug.
+        # would otherwise silently match nothing and read as a bug
         self.assertIsNone(mapview.parse_viewport("40.78,-74.02,40.70,-73.94"))
 
 
@@ -71,7 +71,7 @@ class ParseMapViewTest(unittest.TestCase):
         # Leaflet's own zoomSnap keeps zoom on whole numbers by
         # default, but a hand-edited URL or a future zoomSnap change
         # shouldn't crash the parse -- it should just land on the
-        # nearest whole level.
+        # nearest whole level
         self.assertEqual(
             mapview.parse_map_view("40.75,-73.98,14.6"),
             (40.75, -73.98, 15),
@@ -114,7 +114,7 @@ class NearMeMatchesTest(unittest.TestCase):
     def test_finds_everything_within_the_starting_radius_uncapped(self):
         # 15 places, all comfortably inside NEAR_ME_START_RADIUS_MI --
         # the exact scenario a fixed "closest 10" cap used to truncate
-        # even though every one of them sits in the same tight cluster.
+        # even though every one of them sits in the same tight cluster
         places = [
             self._place("Place %d" % i, lat_offset_mi=0.3)
             for i in range(15)
@@ -127,17 +127,17 @@ class NearMeMatchesTest(unittest.TestCase):
 
     def test_drops_whats_outside_the_radius_it_settles_on(self):
         close = self._place("Close", lat_offset_mi=0.3)
-        far = self._place("Far", lat_offset_mi=8)  # outside the 0.75mi
-        # starting radius, but well inside where the search would stop
+        far = self._place("Far", lat_offset_mi=8)
+        # Far sits outside the 0.75mi starting radius, but well inside where the search would stop
         # widening once Close is already found at the first radius --
         # confirms this doesn't fall back to "everything, sorted" once
-        # a real box has a match.
+        # a real box has a match
         result = mapview.near_me_matches([close, far], *self.CENTER)
 
         self.assertEqual([p["name"] for p in result["places"]], ["Close"])
 
     def test_widens_the_radius_when_nothing_is_close(self):
-        # Nothing inside 0.75mi; the next widening (1.5mi) reaches it.
+        # Nothing inside 0.75mi; the next widening (1.5mi) reaches it
         place = self._place("A mile and change out", lat_offset_mi=1.3)
 
         result = mapview.near_me_matches([place], *self.CENTER)
@@ -147,7 +147,7 @@ class NearMeMatchesTest(unittest.TestCase):
 
     def test_falls_back_to_closest_beyond_the_max_radius(self):
         # Nothing within NEAR_ME_MAX_RADIUS_MI at all -- the widening
-        # loop exhausts, so this only comes back via the fallback path.
+        # loop exhausts, so this only comes back via the fallback path
         place = self._place("Fifteen miles out", lat_offset_mi=15)
 
         result = mapview.near_me_matches([place], *self.CENTER)
@@ -158,7 +158,7 @@ class NearMeMatchesTest(unittest.TestCase):
     def test_fallback_still_caps_at_near_me_fallback_count(self):
         # Once there's truly nothing nearby at all, this is the one
         # path left with no real box to bound it -- still capped, same
-        # as a fixed-headcount near me always was.
+        # as a fixed-headcount near me always was
         places = [
             self._place("Place %d" % i, lat_offset_mi=15 + i)
             for i in range(15)
@@ -223,7 +223,7 @@ class ViewportMatchesTest(unittest.TestCase):
 
     def test_returns_every_match_with_no_cap(self):
         # Used to page at 10 a time; now the whole set comes back on
-        # the one call, whatever its size.
+        # the one call, whatever its size
         places = [
             {"name": "Place %d" % i, "lat": 40.75, "lng": -73.98 + i * 0.001}
             for i in range(15)

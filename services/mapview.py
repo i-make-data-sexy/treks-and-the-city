@@ -11,7 +11,7 @@ a row of text.
 import math
 import re
 
-# Earth's mean radius in miles, for the haversine distance "Near me" uses.
+# Earth's mean radius in miles, for the haversine distance "Near me" uses
 EARTH_RADIUS_MI = 3958.8
 
 # [lat, lng, zoom] the map opens on when there are zero places to fit
@@ -704,7 +704,7 @@ def _radius_box(lat, lng, radius_mi):
     miles_per_lng_degree = MILES_PER_LAT_DEGREE * math.cos(math.radians(lat))
     # Guards the division for a center pinned exactly at a pole -- not
     # a real place in this app's data, but cheap insurance against a
-    # ZeroDivisionError over a value that's already an edge case.
+    # ZeroDivisionError over a value that's already an edge case
     lng_delta = radius_mi / max(miles_per_lng_degree, 0.0001)
 
     return (
@@ -838,7 +838,7 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
     # only_ids and query are alternatives, not a pair: when the search
     # went through the parser the ids already carry the text match, and
     # re-applying a LIKE on the raw sentence on top of them would throw
-    # away every result the parser understood but the substring cannot.
+    # away every result the parser understood but the substring cannot
     if only_ids is not None:
         if not only_ids:
             return []

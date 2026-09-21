@@ -208,11 +208,11 @@ def fetch_preview(maps_url, api_key, session=None):
         preview["status"] = result.get("status") or "error"
         return preview
 
-    # result wins over the free parse for everything it actually
+    # The result wins over the free parse for everything it actually
     # answered; fetch_place_details's own response (unlike lookup()'s)
     # carries no place id or location at all, so those two keep the
     # free parse's answer whenever the lookup left them blank -- see
-    # resolver.DETAILS_FIELD_MASK.
+    # resolver.DETAILS_FIELD_MASK
     preview.update(result)
     preview["status"] = "ok"
     preview["place_id"] = final_id
@@ -256,7 +256,7 @@ def parse_preview(row):
 
     # A truthy stand-in for the real column -- |google_details gates its
     # amenities list and its "priced vs. Google never said" distinction
-    # on this, and Google WAS asked, right when this was pasted.
+    # on this, and Google WAS asked, right when this was pasted
     preview["details_fetched_at"] = "preview"
 
     return preview
@@ -370,7 +370,7 @@ def pending_saves(conn):
 # it is legally Manhattan borough but its own island in the East River,
 # and following the shoreline is the more useful answer here.
 MANHATTAN_OUTLINE = [
-    (40.7010, -74.0195),  # the Battery, south tip
+    (40.7010, -74.0195),  # The Battery, south tip
     (40.7195, -74.0155),  # Tribeca
     (40.7350, -74.0110),  # West Village
     (40.7550, -74.0085),  # Hudson Yards
@@ -407,14 +407,14 @@ MANHATTAN_OUTLINE = [
 # Bronx is only a few hundred metres away and a generous box here would
 # recreate the exact error the rectangle used to make.
 ROOSEVELT_ISLAND = [
-    (40.7486, -73.9596),  # southern tip, Four Freedoms Park
+    (40.7486, -73.9596),  # Southern tip, Four Freedoms Park
     (40.7530, -73.9580),
-    (40.7580, -73.9548),  # west shore, facing Midtown
+    (40.7580, -73.9548),  # West shore, facing Midtown
     (40.7640, -73.9504),
     (40.7692, -73.9462),
-    (40.7722, -73.9420),  # northern tip, Lighthouse Park
+    (40.7722, -73.9420),  # Northern tip, Lighthouse Park
     (40.7706, -73.9402),
-    (40.7658, -73.9446),  # east shore, facing Queens
+    (40.7658, -73.9446),  # East shore, facing Queens
     (40.7598, -73.9494),
     (40.7538, -73.9536),
     (40.7492, -73.9568),
@@ -426,7 +426,7 @@ RANDALLS_AND_WARDS = [
     (40.7960, -73.9310),  # Randalls Island, west
     (40.8000, -73.9250),  # north, along the Bronx Kill
     (40.8005, -73.9165),
-    (40.7950, -73.9120),  # east, facing Queens across Hell Gate
+    (40.7950, -73.9120),  # East, facing Queens across Hell Gate
     (40.7900, -73.9155),
     (40.7860, -73.9230),
     (40.7830, -73.9290),
@@ -468,7 +468,7 @@ MARBLE_HILL = [
 ]
 
 # Every part of the borough, biggest first so the common answer is found
-# on the first test.
+# on the first test
 MANHATTAN_PARTS = (
     MANHATTAN_OUTLINE, ROOSEVELT_ISLAND, RANDALLS_AND_WARDS,
     GOVERNORS_ISLAND, LIBERTY_ISLAND, ELLIS_ISLAND, MARBLE_HILL,
@@ -500,7 +500,7 @@ def _inside_outline(lat, lng, outline):
         lat_b, lng_b = outline[previous]
 
         # Only edges that straddle this latitude can be crossed by a
-        # ray running due west from the point.
+        # ray running due west from the point
         if (lat_a > lat) != (lat_b > lat):
             crossing = lng_a + (lat - lat_a) * (lng_b - lng_a) / (lat_b - lat_a)
             if lng < crossing:
@@ -605,7 +605,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     """
     from services import resolver
 
-    # Free: the link's own coordinates become the confirmed pin.
+    # Free: the link's own coordinates become the confirmed pin
     pinned = resolver.adopt_pin_from_maps_url(conn, place_id, maps_url)
 
     if not api_key:
@@ -823,7 +823,7 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     # write_records() both writes the place and files it on one list, so
     # the first list goes through it and any others are linked after --
     # rather than writing the same record once per list, which would run
-    # its update-and-reindex pass again for every extra list named.
+    # its update-and-reindex pass again for every extra list named
     if isinstance(list_ids, int):
         list_ids = [list_ids]
     list_ids = list(dict.fromkeys(list_ids))

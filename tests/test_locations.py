@@ -42,7 +42,7 @@ class InNycTest(unittest.TestCase):
 
     def test_a_queens_neighbourhood_the_list_never_heard_of_is_still_nyc(self):
         # Forest Park, and the bug this test exists for: Woodhaven is
-        # Queens, but it is not one of the names in NYC_LOCALITIES.
+        # Queens, but it is not one of the names in NYC_LOCALITIES
         self.assertTrue(mapview.in_nyc({
             "address": "P535+M5, Woodhaven, NY 11421, USA",
             "lat": 40.7041875, "lng": -73.8420625,
@@ -61,7 +61,7 @@ class InNycTest(unittest.TestCase):
 
     def test_new_york_state_outside_the_city_is_still_out(self):
         # The fall-through consults the outline, which answers this one
-        # correctly without needing a list of everywhere that is not NYC.
+        # correctly without needing a list of everywhere that is not NYC
         self.assertFalse(mapview.in_nyc({
             "address": "1 Larkin Plaza, Yonkers, NY 10701, USA",
             "lat": 40.9312, "lng": -73.8988,

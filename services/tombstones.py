@@ -208,7 +208,7 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
     existing = _matches(conn, place_id, cid)
 
     # Fold what the older stones knew into this one, then replace them
-    # -- one identity, one stone, carrying every key it has ever had.
+    # -- one identity, one stone, carrying every key it has ever had
     for row in existing:
         place_id = place_id or row["place_id"]
         cid = cid or row["cid"]
@@ -413,7 +413,7 @@ def _identity_of(place):
                 break
 
     # A place holding only the place id still answers to the cid inside
-    # it, and a cid-keyed tombstone has to be able to say so.
+    # it, and a cid-keyed tombstone has to be able to say so
     if place_id and not cid:
         cid = cid_from_place_id(place_id)
 
@@ -443,13 +443,13 @@ def blocks(conn, place):
     rows = _matches(conn, place_id, cid)
     if not rows and not place_id and not cid:
         # A custom pin with no Google identity anywhere -- checked
-        # against the name-and-location stones instead.
+        # against the name-and-location stones instead
         rows = _location_matches(conn, place.get("name"),
                                  place.get("lat"), place.get("lng"))
     if not rows:
         return False
 
-    # Saved again after the deletion, so the deletion is over here too.
+    # Saved again after the deletion, so the deletion is over here too
     newest = max(row["deleted_at"] for row in rows)
     if (place.get("created_at") or "") > newest:
         forget(conn, place_id, cid, name=place.get("name"),
@@ -496,7 +496,7 @@ def apply(conn, incoming):
 
         # A name-and-location stone -- the custom pin's own deletion
         # class, handled by its own matching since SQL cannot measure
-        # the distance.
+        # the distance
         if not place_id and not cid:
             name = stone.get("name")
             lat, lng = stone.get("lat"), stone.get("lng")
@@ -528,7 +528,7 @@ def apply(conn, incoming):
 
         # Every local copy matching either key -- a place can sit here
         # twice, once under each spelling of the identity, and the
-        # deletion covers them all.
+        # deletion covers them all
         rows = conn.execute(
             "SELECT id, created_at FROM places"
             " WHERE (? IS NOT NULL AND place_id = ?)"
@@ -557,7 +557,7 @@ def apply(conn, incoming):
 
         # Saved again after it was deleted, which is the later and more
         # deliberate act -- so the place stays and the tombstone goes,
-        # here and everywhere it later travels.
+        # here and everywhere it later travels
         if rows and max(row["created_at"] or "" for row in rows) > deleted_at:
             forget(conn, place_id, cid)
             counts["outranked"] += 1
@@ -567,7 +567,7 @@ def apply(conn, incoming):
         # carries into one already here, so every library's record of
         # one deletion converges on the same full set of identifiers
         # instead of two half-keyed stones circling each other as
-        # "unheard" forever.
+        # "unheard" forever
         if not is_deleted(conn, place_id, cid):
             counts["filed"] += 1
         record(conn, place_id, cid=cid, name=stone.get("name"),

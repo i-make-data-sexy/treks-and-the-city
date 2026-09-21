@@ -94,7 +94,7 @@ self.addEventListener("fetch", (event) => {
 
 
 /**
- * Serves an asset from cache, falling back to the network and caching it.
+ * Serves an asset from cache, falling back to the network and caching it
  */
 function cacheFirst(request) {
     return caches.match(request).then((cached) => {

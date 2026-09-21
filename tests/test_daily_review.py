@@ -63,7 +63,7 @@ class ShouldShowTodayTest(DailyReviewTestBase):
         # ON CONFLICT DO UPDATE, not a plain INSERT -- a second mark on
         # the same day (the route's own two-tab race guard, or a retry)
         # has to update the existing row rather than violating the
-        # app_state primary key.
+        # app_state primary key
         with self.app.app_context():
             conn = get_db()
             daily_review.mark_shown_today(conn)
@@ -80,7 +80,7 @@ class UndoneTasksTest(DailyReviewTestBase):
         # test_request_context(), not just app_context() -- undone_tasks()
         # calls url_for() for each task's link, which needs an active
         # request context to resolve without SERVER_NAME configured (the
-        # real caller, api_daily_review(), always has one).
+        # real caller, api_daily_review(), always has one)
         with self.app.test_request_context():
             self.assertEqual(daily_review.undone_tasks(get_db()), [])
 
@@ -150,7 +150,7 @@ class UndoneTasksTest(DailyReviewTestBase):
             # This place is the only one seeded, and it already has a
             # real (non-Google) tag, so the Tags bucket should not exist
             # at all, or if something else in an empty db produced a
-            # nonzero count that would be a real bug -- assert it's gone.
+            # nonzero count that would be a real bug -- assert it's gone
             self.assertIsNone(tag_task)
 
 
@@ -183,7 +183,7 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         # have rendered show_daily_review=True before either fetch
         # landed) -- once today is marked shown, a second hit skips the
         # scan entirely rather than running it again for a day already
-        # answered.
+        # answered
         self._login()
 
         with self.app.app_context():

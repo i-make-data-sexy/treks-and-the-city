@@ -44,7 +44,7 @@ def create_app(config_class=None):
 
         # The chat usage ledger is its own database (see
         # services/chat_db.py for why), so it gets its own schema call
-        # rather than piggybacking on the one above.
+        # rather than piggybacking on the one above
         chat_conn = chat_db.connect_standalone(chat_db.resolve_chat_db_path(app.config))
         chat_db.init_schema(chat_conn)
         chat_conn.close()
@@ -443,7 +443,7 @@ def register_text_filters(app):
 
     # Lives in services/seo.py now, so the meta-description builders
     # there can call the exact same function this filter uses -- see
-    # its own docstring.
+    # its own docstring
     from services.seo import short_address
     app.template_filter("short_address")(short_address)
 

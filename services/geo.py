@@ -44,7 +44,7 @@ NY_STATE_BOX = (40.4774, -79.7624, 45.0159, -71.7774)
 # Staten Island. So for this one option the city decides.
 MANHATTAN_CITIES = ("New York",)
 
-# Order is the order they render in the menu, narrowest outward.
+# Order is the order they render in the menu, narrowest outward
 LOCATION_OPTIONS = [
     {"value": "nyc", "label": "All of NYC", "box": NYC_BOX,
      "states": ("NY",), "phrase": "New York City"},
@@ -163,7 +163,7 @@ def excluded_states_for(value):
 _STATE_WITH_ZIP = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
 _STATE_AT_END = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
 
-# The component immediately before the state is the city.
+# The component immediately before the state is the city
 _CITY_BEFORE_STATE = re.compile(
     r",\s*([^,]+?),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,\s*USA\.?)?\s*$"
 )

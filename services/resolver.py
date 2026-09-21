@@ -68,7 +68,7 @@ ENTERPRISE_ATMOSPHERE_FIELDS = (
     # Actually a cheaper-tier field riding in the same mask: Google's own
     # type for the place ("Thai Restaurant", "Botanical Garden"), which
     # for restaurants is effectively the cuisine -- the type taxonomy is
-    # cuisine-grained (thai_restaurant, sushi_restaurant, and so on).
+    # cuisine-grained (thai_restaurant, sushi_restaurant, and so on)
     "primaryTypeDisplayName"
 )
 
@@ -429,7 +429,7 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
         # Everything else this app tracks about the place -- address,
         # description, rating, hours, amenities -- comes from the same
         # text search result, at no extra cost over asking for the address
-        # and editorialSummary alone.
+        # and editorialSummary alone
         **parse_place_fields(best),
     }
 
@@ -796,7 +796,7 @@ def fetch_richest_details(session, key, google_place_id, name=None,
     if not name or lat is None or lng is None or not is_bare_geocode(result):
         return result, google_place_id
 
-    # First attempt: the straight name search.
+    # First attempt: the straight name search
     candidate = lookup(session, key, name, timeout=timeout)
     if (candidate and candidate.get("status") == "ok"
             and _upgrade_candidate_ok(candidate, google_place_id,
@@ -815,7 +815,7 @@ def fetch_richest_details(session, key, google_place_id, name=None,
 
     if best:
         # A candidate row carries no status of its own (unlike a
-        # lookup() answer), and the caller judges the fetch by it.
+        # lookup() answer), and the caller judges the fetch by it
         return {**best, "status": "ok"}, best["place_id"]
 
     return result, google_place_id
@@ -896,12 +896,12 @@ def save_place_details(conn, place_id, result):
     # because this only ever runs on a place's first Place Details save
     # (backfill_place_details() gates on details_fetched_at IS NULL, and
     # the chatbot's add flow only reaches this for a brand-new place),
-    # so what was just written above and what `result` says agree.
+    # so what was just written above and what `result` says agree
     apply_google_confirmed_tags(conn, place_id, result)
 
     # Everything just written above (type, about, hours, amenities, and
     # the rest) is what makes a place searchable by its Google content --
-    # see google_details.sync_place_search_text().
+    # see google_details.sync_place_search_text()
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, place_id)
 
@@ -1167,7 +1167,7 @@ def save_result(conn, place_id, result, confidence):
     # hours, and every amenity flag -- the same PLACE_DETAIL_FIELDS list
     # fetch_place_details() writes -- so a freshly resolved place is saved
     # with all of it in this one call and never needs the separate Details
-    # backfill later.
+    # backfill later
     detail_assignments = ", ".join(
         f"{field} = COALESCE({field}, ?)" for field in PLACE_DETAIL_FIELDS
     )
@@ -1434,7 +1434,7 @@ def needs_review(conn):
                 "address": row.get("address"),
                 # Not "items" -- dicts already have a real .items() method,
                 # and Jinja's group.items would silently resolve to that
-                # bound method instead of this list.
+                # bound method instead of this list
                 "rows": [],
             }
             group_order.append(key)
@@ -1449,7 +1449,7 @@ def needs_review(conn):
         # Consolidating cannot silently pick a winner when more than one
         # row wrote a genuinely different note, so every distinct one
         # gets collected here for the card to show and the merge box to
-        # start from.
+        # start from
         notes = []
         seen = set()
 
@@ -1648,7 +1648,7 @@ def mark_okay(conn, place_id, name=None, address=None):
 
     # Only record the original the first time, same rule rename_to_match
     # and rename_place already follow, so confirming twice never loses
-    # what you actually saved it as.
+    # what you actually saved it as
     original = row["original_name"] or row["name"]
 
     conn.execute(
@@ -1882,7 +1882,7 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
         )
 
     # The app's own writer, so every field lands exactly as it would on
-    # any other fetch, including the tags Google's answer confirms.
+    # any other fetch, including the tags Google's answer confirms
     save_place_details(conn, place_id, result)
 
     # Not one of PLACE_DETAIL_FIELDS, so written here: what Google calls
@@ -1951,7 +1951,7 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
 
     # A link with no identity in it (a bare dropped pin) can still
     # refresh whatever entity is already on file -- the ask costs the
-    # same and the answer may have grown since.
+    # same and the answer may have grown since
     if not google_id:
         google_id = row["place_id"] if row else None
 
@@ -2221,7 +2221,7 @@ def consolidate(conn, place_id, note=None, name=None):
     # search_text reads it from there, not from whatever the old FTS row
     # happened to cache), so this carries it, and everything Google or
     # the AI already knew about the primary, forward correctly without
-    # needing to hand-thread it through the merge.
+    # needing to hand-thread it through the merge
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, primary_id)
 

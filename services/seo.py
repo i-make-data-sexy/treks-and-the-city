@@ -14,7 +14,7 @@ a search snippet and a share-link preview are supposed to avoid.
 import re
 
 # Google's own $ notation reads oddly in a sentence ("$$" is not a word),
-# so the meta description spells the price band out instead.
+# so the meta description spells the price band out instead
 _PRICE_LEVEL_WORDS = {0: "free", 1: "budget-friendly", 2: "mid-range",
                        3: "upscale", 4: "high-end"}
 
@@ -185,7 +185,7 @@ def place_structured_data(place, details, canonical_url):
 
     # Only a trusted pin -- the same bar the listing page's own little
     # map uses (see place.trusted in search.place_by_slug) -- since a
-    # coordinate the lookup only guessed at is worse than no geo claim.
+    # coordinate the lookup only guessed at is worse than no geo claim
     if place.get("trusted") and place.get("lat") is not None:
         data["geo"] = {
             "@type": "GeoCoordinates",

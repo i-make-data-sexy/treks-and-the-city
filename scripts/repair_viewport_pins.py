@@ -263,7 +263,7 @@ def apply_repairs(conn, repairs, stale):
         for row in stale:
             # A full rebuild from source, not a name-only patch -- carries
             # the LLM enrichment summary and any Google/AI text forward
-            # rather than losing them the way a plain reindex would.
+            # rather than losing them the way a plain reindex would
             sync_place_search_text(conn, row["id"])
 
     conn.commit()
@@ -375,7 +375,7 @@ def run_remote(dry_run):
            % (REMOTE_DB, "--dry-run" if dry_run else ""))
 
     if dry_run:
-        # Reads only, so the app can stay up.
+        # Reads only, so the app can stay up
         command = run
     else:
         # Both services are stopped first, since they share this one file

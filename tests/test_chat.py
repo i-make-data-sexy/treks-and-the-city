@@ -32,7 +32,7 @@ class TestingConfig(Config):
     """
 
     TESTING = True
-    DATABASE_PATH = None  # set per-test, before create_app() runs
+    DATABASE_PATH = None  # Set per-test, before create_app() runs
     ANTHROPIC_API_KEY = "sk-test-not-a-real-key"
     GOOGLE_MAPS_API_KEY = "test-not-a-real-key"
 
@@ -218,7 +218,7 @@ class ChatCapsTest(ChatTestBase):
     def test_rate_limit_window_expires(self):
         with self.app.app_context():
             conn = chat_db.get_chat_db()
-            self._seed_usage(20, minutes_ago=90)  # more than an hour ago
+            self._seed_usage(20, minutes_ago=90)  # More than an hour ago
             self.assertTrue(chatbot.check_rate_limit(conn, limit_per_hour=20))
 
     def test_budget_blocks_once_month_spend_reaches_cap(self):
@@ -244,7 +244,7 @@ class ChatCapsTest(ChatTestBase):
 
         with self.app.app_context():
             # Still exactly the 20 seeded rows -- a blocked attempt must
-            # not itself count toward the next window.
+            # not itself count toward the next window
             count = chat_db.get_chat_db().execute(
                 "SELECT COUNT(*) FROM chat_usage"
             ).fetchone()[0]
@@ -253,7 +253,7 @@ class ChatCapsTest(ChatTestBase):
     def test_reserve_usage_row_counts_before_the_api_call(self):
         # The whole point of reserving before the Anthropic call: a row
         # exists the moment a turn is allowed to start, not only once it
-        # finishes -- see the module docstring in services/chatbot.py.
+        # finishes -- see the module docstring in services/chatbot.py
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
@@ -292,10 +292,11 @@ class ChatCapsTest(ChatTestBase):
 
 
 # ========================================================================
-#   The shared ledger -- the whole point of splitting chat_usage into
+#   The shared ledger
 # ========================================================================
 
-# its own database (services/chat_db.py). Two Flask apps standing in
+# The whole point of splitting chat_usage into its own database
+# (services/chat_db.py) is this. Two Flask apps standing in
 # for staging and production, each with their OWN places.db but
 # pointed at the SAME chat_usage.db, must see one combined total.
 
@@ -305,7 +306,7 @@ class SharedLedgerTest(unittest.TestCase):
         # Two separate places.db files (staging and production each keep
         # their own real library on purpose), one shared chat_usage.db
         # (the fix) -- all three are throwaway temp files, cleaned up in
-        # tearDown.
+        # tearDown
         fd, self.staging_places = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(self.staging_places)
@@ -337,7 +338,7 @@ class SharedLedgerTest(unittest.TestCase):
                     os.remove(sidecar)
 
     def test_usage_logged_on_staging_counts_toward_productions_budget(self):
-        # Spend the whole $5 budget from "staging" alone.
+        # Spend the whole $5 budget from "staging" alone
         with self.staging_app.app_context():
             conn = chat_db.get_chat_db()
             chatbot.reserve_usage_row(
@@ -351,7 +352,7 @@ class SharedLedgerTest(unittest.TestCase):
 
         # "Production" -- a different app instance, a different
         # places.db -- reads the same spend and blocks on it, because
-        # it's the same real Anthropic key and the same real budget.
+        # it's the same real Anthropic key and the same real budget
         with self.prod_app.app_context():
             conn = chat_db.get_chat_db()
             self.assertFalse(chatbot.check_budget(conn, monthly_budget_cents=500))
@@ -371,12 +372,12 @@ class SharedLedgerTest(unittest.TestCase):
             sess["role"] = "admin"
         html = staging_client.get("/manage/chat-usage/").get_data(as_text=True)
         # Both turns, though only one was ever sent through this app
-        # instance's own /api/chat/.
+        # instance's own /api/chat/
         self.assertIn("2", html)
 
     def test_a_places_db_wipe_does_not_touch_the_shared_ledger(self):
         # Confirms the split actually happened -- deleting one
-        # environment's own database must never take the ledger with it.
+        # environment's own database must never take the ledger with it
         with self.staging_app.app_context():
             conn = chat_db.get_chat_db()
             chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
@@ -500,7 +501,7 @@ class FakeStream:
     def __init__(self, response, events=None):
         self._response = response
         self._events = events or []
-        self.text_stream = iter(())  # no incidental text in these tests
+        self.text_stream = iter(())  # No incidental text in these tests
 
     def __iter__(self):
         return iter(self._events)
@@ -595,7 +596,7 @@ class ChatTurnTest(ChatTestBase):
         # function": the model handed back a bare string for `results`
         # instead of an array, [:MAX_RESULTS] silently sliced the string
         # rather than erroring, and a JSON string reached the browser
-        # where an array was expected.
+        # where an array was expected
         usage = SimpleNamespace(input_tokens=150, output_tokens=60,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         response = FakeResponse(
@@ -631,7 +632,7 @@ class ChatTurnTest(ChatTestBase):
     def test_done_event_reports_which_search_tools_actually_ran(self):
         # The point of tools_used: the UI shows a "Searched X and Y" line
         # from this rather than leaving the person to infer it from the
-        # result badges -- see chat.js's finish().
+        # result badges -- see chat.js's finish()
         usage = SimpleNamespace(input_tokens=100, output_tokens=40,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         search_turn = FakeResponse(
@@ -917,7 +918,7 @@ class AddResultsTest(ChatTestBase):
             self.assertIn("outdoor-seating", applied)
             self.assertIn("delivery", applied)
             # ...and a confirmed false never gets applied, same as a
-            # field Google never answered at all.
+            # field Google never answered at all
             self.assertNotIn("wheelchair-accessible", applied)
 
     def test_adding_a_new_result_marks_it_reviewed(self):
@@ -955,10 +956,10 @@ class AddResultsTest(ChatTestBase):
             ).fetchone()
             self.assertEqual(row["review_status"], "accepted")
             self.assertEqual(row["match_score"], 1.0)
-            # trusted, per mapview.filtered_places(), is exactly this:
+            # Trusted, per mapview.filtered_places(), is exactly this:
             # a real coordinate plus review_status accepted or a
             # confident match_score -- confirming both is what actually
-            # buys the place its pin.
+            # buys the place its pin
             self.assertIsNotNone(row["lat"])
 
     def test_adding_a_new_result_tags_google_confirmed_facts_with_google_source(self):
@@ -967,7 +968,7 @@ class AddResultsTest(ChatTestBase):
         # from "a person has actually confirmed a keyword tag" -- a tag
         # applied here with the old "manual" default would have made a
         # place with only Google-confirmed tags silently disappear from
-        # the tagging queue with no keyword pass ever offered for it.
+        # the tagging queue with no keyword pass ever offered for it
         self._login()
 
         fake_details = {"status": "ok", "address": "1 Amenity Ave",
@@ -1004,7 +1005,7 @@ class AddResultsTest(ChatTestBase):
             # Simulates a place an earlier backfill already fetched
             # Google details for, but that never got a chat-add pass
             # (or any tagging-screen visit) to turn the confirmed
-            # answer into a real tag.
+            # answer into a real tag
             conn.execute(
                 "UPDATE places SET outdoor_seating = 1, dine_in = 1 WHERE id = ?",
                 (self.place_id,),
@@ -1050,7 +1051,7 @@ class AddResultsTest(ChatTestBase):
         with self.app.app_context():
             # The place is already in the app, but nobody's saved it on
             # Google Maps yet -- that reminder is what makes this row
-            # different from an ordinary Quick Add paste.
+            # different from an ordinary Quick Add paste
             rows = quick_saves.pending_saves(get_db())
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["resolved_name"], "Zip Line Adventure")
@@ -1059,7 +1060,7 @@ class AddResultsTest(ChatTestBase):
             self.assertIn("gplace-needs-resave", rows[0]["maps_url"])
 
         # A "saved" result already exists on Maps by definition -- it
-        # shouldn't pick up a reminder too.
+        # shouldn't pick up a reminder too
         with self.app.app_context():
             conn = get_db()
             conn.execute(
@@ -1511,14 +1512,14 @@ class ChatSessionTest(ChatTestBase):
 
 # The scope's whole promise is "places you do not have yet", so what
 # enforces it is which tools exist and what gets filtered before the
-# model ever sees it -- not a line in the prompt.
+# model ever sees it -- not a line in the prompt
 
 class NewOnlyScopeTest(ChatTestBase):
 
     def test_already_saved_places_are_filtered_out_of_discovery(self):
         with self.app.app_context():
             conn = get_db()
-            # gplace-1 is the seeded Birria-Landia; gplace-new is not on file
+            # The place gplace-1 is the seeded Birria-Landia; gplace-new is not on file
             result = chat_tools.drop_already_saved(conn, {"results": [
                 {"google_place_id": "gplace-1", "name": "Birria-Landia"},
                 {"google_place_id": "gplace-new", "name": "Somewhere New"},
@@ -1631,14 +1632,14 @@ class NewOnlyScopeTest(ChatTestBase):
 
 # Every option is a real box on the map rather than a string matched
 # against an address, so both halves of a search -- Google's and the
-# library's -- answer to the same definition of "in Manhattan".
+# library's -- answer to the same definition of "in Manhattan"
 
 class LocationTest(ChatTestBase):
 
     # Times Square, Brooklyn Botanic Garden, a Catskills trailhead, and a
     # Jersey City spot just across the water -- the last one being the
     # case a box alone gets wrong, since every rectangle drawn around New
-    # York also covers northern New Jersey.
+    # York also covers northern New Jersey
     MANHATTAN = (40.7580, -73.9855, "1 Times Sq, New York, NY 10036, USA")
     BROOKLYN = (40.6680, -73.9630, "990 Washington Ave, Brooklyn, NY 11225, USA")
     CATSKILLS = (42.0300, -74.3000, "Phoenicia, NY 12464, USA")
@@ -1734,7 +1735,7 @@ class LocationTest(ChatTestBase):
         names no state breaks no rule.
         """
         # Coordinates in Manhattan, but nothing written down about where
-        # it is -- so only the boxless option can speak to it.
+        # it is -- so only the boxless option can speak to it
         self._seed("Unaddressed Spot", 40.7580, -73.9855, None)
         self.assertIn("Unaddressed Spot", self._names_within("outside_ny"))
         self.assertTrue(geo.address_allowed("outside_ny", None))
@@ -1756,7 +1757,7 @@ class LocationTest(ChatTestBase):
         self.assertIn("Coordinateless Midtown", manhattan)
 
         # ...and the filter still has teeth: the address rules out the
-        # one across the river even with nothing to place it by.
+        # one across the river even with nothing to place it by
         self.assertNotIn("Coordinateless Hoboken", manhattan)
         self.assertNotIn("Coordinateless Hoboken", self._names_within("nyc"))
         self.assertIn("Coordinateless Hoboken", self._names_within("outside_ny"))
@@ -1880,14 +1881,14 @@ class LocationTest(ChatTestBase):
 
 # present_results arrives as one tool call, but the SDK hands back a
 # running parse of it, so cards can be drawn as they are written
-# instead of all landing together at the end.
+# instead of all landing together at the end
 
 class ResultStreamingTest(ChatTestBase):
 
     def test_a_finished_result_is_released_and_the_half_written_one_held(self):
         snapshot = {"summary": "Two spots", "results": [
             {"source": "new", "name": "First Place", "address": "1 Main St"},
-            {"source": "new", "name": "Second Pl"},   # still being written
+            {"source": "new", "name": "Second Pl"},   # Still being written
         ]}
         ready = chatbot.stream_ready_results(snapshot, already_seen=0)
         self.assertEqual([r["name"] for r in ready], ["First Place"])
@@ -1923,7 +1924,7 @@ class ResultStreamingTest(ChatTestBase):
         )
 
         # The snapshot growing an entry at a time, the way the SDK
-        # reports a tool call being written.
+        # reports a tool call being written
         events = [
             FakeStreamEvent("input_json", snapshot={"results": [{"name": "One"}]}),
             FakeStreamEvent("input_json", snapshot={"results": [
@@ -1953,7 +1954,7 @@ class ResultStreamingTest(ChatTestBase):
         self.assertEqual([e["index"] for e in streamed], [0, 1])
 
         # The last card never streamed, so the done event has to carry
-        # the full set for the client to finish the list from.
+        # the full set for the client to finish the list from
         done = [json.loads(e[6:]) for e in stream if '"type": "done"' in e][0]
         self.assertEqual([r["name"] for r in done["results"]], ["One", "Two", "Three"])
 
@@ -1964,7 +1965,7 @@ class ResultStreamingTest(ChatTestBase):
 
 # Everything was capped at 10, in four separate places, which quietly
 # truncated real answers -- ask for every pedestrian bridge in the city
-# and you got ten of them with nothing saying there were more.
+# and you got ten of them with nothing saying there were more
 
 class ResultCountTest(ChatTestBase):
 

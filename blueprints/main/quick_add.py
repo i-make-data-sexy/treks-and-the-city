@@ -163,7 +163,7 @@ def quick_add():
         row["preview"] = quick_saves.parse_preview(row)
 
         # A free, best-effort location, for whenever there's no richer
-        # preview to show instead -- see pending_location's own docstring.
+        # preview to show instead -- see pending_location's own docstring
         lat, lng = quick_saves.pending_location(row["maps_url"])
         row["location_hint"] = quick_saves.location_hint(lat, lng)
 
@@ -194,12 +194,12 @@ def quick_add():
     for row in to_resave:
         # Read back the same way a Waiting row's is, so a save that named
         # several lists reads "under X, Y" rather than showing the packed
-        # newlines raw.
+        # newlines raw
         row["list_hint"] = ", ".join(quick_saves.unpack_list_hints(row.get("list_hint")))
 
         # A real place row exists for these -- fetched up front (not
         # gated on show_tag_suggestions below) since the chat role
-        # needs it too, just for the address, not the tag guesses.
+        # needs it too, just for the address, not the tag guesses
         place_row = conn.execute(
             "SELECT * FROM places WHERE id = ?", (row["added_place_id"],)
         ).fetchone()
@@ -225,7 +225,7 @@ def quick_add():
         # Google's own confirmed answers already landed as real tags
         # when this got added (see suggest.apply_google_confirmed_tags),
         # so what's left here is only ever a keyword guess still
-        # waiting on a click.
+        # waiting on a click
         row["suggested_tags"] = suggest.suggest_for_place(conn, dict(place_row)) if place_row else []
 
         # The whole vocabulary here too, for the same reason as above.
@@ -279,7 +279,7 @@ def add(save_id):
         for name in list_names
     ]
     # The key is read here rather than inside the service so quick_saves
-    # stays free of Flask, the same way every other service in here is.
+    # stays free of Flask, the same way every other service in here is
     result = quick_saves.add(
         conn, save_id, list_ids, note=request.form.get("note"),
         api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
@@ -290,7 +290,7 @@ def add(save_id):
 
     # Whichever suggested chips were left checked -- unchecked ones (see
     # quick_add.html) are guesses nobody confirmed, so they're just
-    # dropped rather than applied.
+    # dropped rather than applied
     for slug in request.form.getlist("tags"):
         tags.apply_tag(conn, result["place_id"], slug)
 

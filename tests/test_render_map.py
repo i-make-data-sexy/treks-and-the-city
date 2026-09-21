@@ -34,7 +34,7 @@ class TestingConfig(Config):
     """
 
     TESTING = True
-    DATABASE_PATH = None  # set per-test, before create_app() runs
+    DATABASE_PATH = None  # Set per-test, before create_app() runs
 
 
 def _seed_place(conn, name, lat, lng, excluded, list_id):
@@ -56,7 +56,7 @@ def _seed_place(conn, name, lat, lng, excluded, list_id):
     """
     # The card template builds a detail-page link from place.slug, so a
     # place with none crashes render_map() entirely rather than just
-    # missing from the marker set -- give every seeded place one.
+    # missing from the marker set -- give every seeded place one
     slug = name.lower().replace(" ", "-")
     cur = conn.execute(
         """
@@ -81,10 +81,10 @@ class RenderMapMarkersTest(unittest.TestCase):
 
     def setUp(self):
         # A fresh temp file per test -- create_app() runs the schema
-        # and default seeding against it on boot, same as a real clone.
+        # and default seeding against it on boot, same as a real clone
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
-        os.remove(path)  # let sqlite create it fresh
+        os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
         config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
@@ -116,7 +116,7 @@ class RenderMapMarkersTest(unittest.TestCase):
 
     def _markers(self):
         # ?all=1 skips the cold-start default-list/default-exclusion
-        # behavior, so the response reflects only what was seeded above.
+        # behavior, so the response reflects only what was seeded above
         resp = self.client.get("/?all=1")
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)

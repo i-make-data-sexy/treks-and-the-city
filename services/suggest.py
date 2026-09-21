@@ -57,7 +57,7 @@ KEYWORD_TAGS = {
                         "escape room", "climbing"],
     # "child" alone only matches "child"/"childs" -- matches_keyword's
     # plural handling appends an optional "e?s", which does not cover the
-    # irregular plural "children", so it is listed here in its own right.
+    # irregular plural "children", so it is listed here in its own right
     "kid friendly":    ["kid", "child", "children", "family friendly",
                         "playground", "toddler"],
     # The $$$$ price tag -- the keyword group's key doubles as the tag
@@ -188,7 +188,7 @@ def google_tag_overrides(place):
 
         # A confirmed price level speaks to every cost tag at once, not
         # just the one it points to -- knowing it's $$$ also confirms it
-        # is not free, $, $$, or $$$$.
+        # is not free, $, $$, or $$$$
         for slug in COST_TAG_SLUGS:
             if slug == confirmed_slug:
                 overrides[slug] = reason
@@ -416,7 +416,7 @@ def location_tags_for(place):
         return ["nj"]
 
     # No address, or an address the checks above could not place (a
-    # state well outside the NYC area, say) -- fall back to coordinates.
+    # state well outside the NYC area, say) -- fall back to coordinates
     return geography_tags(place.get("lat"), place.get("lng"))
 
 
@@ -485,7 +485,7 @@ def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
             if hit:
                 # "library" is a reliable signal for free, except the two
                 # named exceptions below: a paid museum and a retail shop
-                # that both happen to carry "library" in their own name.
+                # that both happen to carry "library" in their own name
                 if (tag_name == "free" and hit == "library"
                         and any(ex in place_name for ex in NOT_ACTUALLY_FREE)):
                     continue

@@ -250,7 +250,7 @@ def build_system_prompt(conn, scope, location=None):
     """
     # The tag vocabulary only filters search_saved_places, so a
     # discovery-only turn -- which never gets that tool -- would be paying
-    # for a list of slugs it has no way to use.
+    # for a list of slugs it has no way to use
     if scope == "new":
         tag_section = ""
     else:
@@ -360,7 +360,7 @@ def stream_ready_results(snapshot, already_seen):
 
     results = snapshot.get("results")
     # The only tool with a `results` array is present_results, which is
-    # what makes this safe to run against every tool's input stream.
+    # what makes this safe to run against every tool's input stream
     if not isinstance(results, list):
         return []
 
@@ -441,7 +441,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     # Which search tools this turn actually called, surfaced in the done
     # event so the UI can show what was searched rather than leaving the
     # person to infer it from the result badges -- see the "searched"
-    # caption in chat.js.
+    # caption in chat.js
     tools_called = set()
 
     try:
@@ -485,7 +485,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
             if response.stop_reason != "tool_use":
                 # The model answered in plain text instead of calling
                 # present_results -- treat it as a summary with no
-                # results rather than losing the response entirely.
+                # results rather than losing the response entirely
                 text = "".join(
                     b.text for b in response.content if getattr(b, "type", "") == "text"
                 )
@@ -568,7 +568,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                         # "New only" means places not already on file, so
                         # the filtering happens here rather than in the
                         # prompt: the model never sees a place the
-                        # library already has, and so cannot present one.
+                        # library already has, and so cannot present one
                         result = chat_tools.drop_already_saved(conn, result)
                 else:
                     result = {"error": f"Unknown tool {block.name}"}
@@ -591,7 +591,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
         # (the forced tool_choice on the last iteration should prevent
         # this, but a model that still answers in text on a forced turn
         # is not impossible) -- log what happened and tell the person
-        # plainly rather than hanging.
+        # plainly rather than hanging
         cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups,
                                   error="no present_results after max iterations")
         exhausted = ("That took more searching than expected. Try asking again, "

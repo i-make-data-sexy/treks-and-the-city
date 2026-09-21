@@ -5181,6 +5181,36 @@ body { padding-bottom: 48px; }
     padding: 28px 0 36px;
 }
 
+/* This page keeps the footer at the bottom of the screen when the content is
+   shorter than the window, which a plain block layout cannot do. The body
+   becomes a column that is at least as tall as the window, and the footer's
+   auto top margin takes up the slack. The footer also loses its own top rule
+   and margin here, because the sheet's dotted rule is already the divider, and
+   a second rule 40px below it drew a stray gray band between them. The
+   body's usual bottom padding goes too, or the footer would stop 48px short
+   of the edge. 100dvh follows a phone's collapsing address bar where it is
+   supported, and 100vh is the fallback */
+body.page-not-found {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: 0;
+}
+
+/* A flex column stops a block from stretching when it has auto side margins,
+   which is how .wrap centres itself, so the banners that can sit above the
+   sheet are given their full width back */
+body.page-not-found > .wrap {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+body.page-not-found .app-footer {
+    margin-top: auto;
+    border-top: 0;
+}
+
 /* One column on a phone, the words first and the map beneath them. The
    track is minmax(0, 1fr) rather than auto so it can never grow wider than
    the screen: a text input reports a width of about 20 characters as its

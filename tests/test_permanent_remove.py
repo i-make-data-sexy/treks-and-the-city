@@ -46,17 +46,13 @@ class TestingConfig(Config):
 
 def _seed_place(conn, name, list_id, excluded=False, business_status=None):
     """
-    Inserts one place attached to a list.
-
+    Inserts one place attached to a list
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): Place name
         list_id (int): The list row to attach it to
-        excluded (bool): Whether to seed it already soft-excluded, for
-            the legacy-restore case
-        business_status (str): OPERATIONAL/CLOSED_TEMPORARILY/
-            CLOSED_PERMANENTLY, for the closures-screen cases
-
+        excluded (bool): Whether to seed it already soft-excluded, for the legacy-restore case
+        business_status (str): OPERATIONAL, CLOSED_TEMPORARILY, or CLOSED_PERMANENTLY, for the closures-screen cases
     Returns:
         int: The new place's id
     """
@@ -83,9 +79,14 @@ class PermanentRemoveTest(unittest.TestCase):
     one deliberately still doesn't.
     """
 
-    def setUp(self):
-        # A fresh temp file per test -- create_app() runs the schema
-        # and default seeding against it on boot, same as a real clone
+    def setUp(self) -> None:
+        """
+        Builds a fresh temp database and logged-in test client, then seeds one list for the tests to attach places to
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
@@ -113,17 +114,39 @@ class PermanentRemoveTest(unittest.TestCase):
             conn.commit()
             conn.close()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
+        """
+        Removes the temp database file after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def _seed(self, name, **kwargs):
+        """
+        Seeds one place on the test list using its own connection
+        Args:
+            name (str): Place name
+            **kwargs (dict): Extra options passed through to _seed_place, such as excluded or business_status
+        Returns:
+            int: The new place's id
+        """
         conn = db.connect_standalone(self.db_path)
         place_id = _seed_place(conn, name, self.list_id, **kwargs)
         conn.close()
         return place_id
 
     def _place_row(self, place_id):
+        """
+        Fetches a place row straight from the test database
+        Args:
+            place_id (int): The place to look up
+        Returns:
+            sqlite3.Row: The matching row, or None when it does not exist
+        """
         conn = db.connect_standalone(self.db_path)
         row = conn.execute(
             "SELECT * FROM places WHERE id = ?", (place_id,)
@@ -131,13 +154,27 @@ class PermanentRemoveTest(unittest.TestCase):
         conn.close()
         return row
 
-    def _place_exists(self, place_id):
+    def _place_exists(self, place_id) -> bool:
+        """
+        Checks whether a place row is still in the test database
+        Args:
+            place_id (int): The place to look up
+        Returns:
+            bool: True when the row exists
+        """
         return self._place_row(place_id) is not None
 
     # -- tagging.exclude_place, the route the tagging screen, the
     #    listing cards, and the standalone detail page all share --
 
-    def test_exclude_place_deletes_the_row(self):
+    def test_exclude_place_deletes_the_row(self) -> None:
+        """
+        Confirms removing a place through the exclude route deletes its row outright
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Gone For Good")
 
         resp = self.client.post(
@@ -147,10 +184,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertFalse(self._place_exists(place_id))
 
-    def test_exclude_place_restore_only_unexcludes_a_legacy_row(self):
-        # Only reachable for a place some earlier action (e.g. the
-        # bulk tool below) left soft-excluded -- restoring it must
-        # still just flip the flag back, not resurrect a deleted row
+    def test_exclude_place_restore_only_unexcludes_a_legacy_row(self) -> None:
+        """
+        Confirms restoring a legacy soft-excluded place only clears its excluded flag
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Old Style Removed", excluded=True)
 
         resp = self.client.post(
@@ -165,7 +206,14 @@ class PermanentRemoveTest(unittest.TestCase):
     # -- /closures/remove/, both the single "Remove this one" and the
     #    bulk "Remove all N" by scope --
 
-    def test_closures_remove_one_deletes_the_row(self):
+    def test_closures_remove_one_deletes_the_row(self) -> None:
+        """
+        Confirms removing one place from the closures screen deletes its row
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed(
             "Shuttered Diner", business_status="CLOSED_PERMANENTLY"
         )
@@ -177,7 +225,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertFalse(self._place_exists(place_id))
 
-    def test_closures_remove_all_deletes_every_row_in_scope(self):
+    def test_closures_remove_all_deletes_every_row_in_scope(self) -> None:
+        """
+        Confirms the closures remove-all action deletes every place in the chosen scope and leaves the others
+        Args:
+            None
+        Returns:
+            None
+        """
         permanent_id = self._seed(
             "Gone Permanently", business_status="CLOSED_PERMANENTLY"
         )
@@ -191,11 +246,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertFalse(self._place_exists(permanent_id))
         self.assertTrue(self._place_exists(temporary_id))
 
-    def test_exclude_place_redirects_to_the_next_param_when_given(self):
-        # The map/No Pin trash icon (and the listing/detail cards)
-        # submit their own current URL as "next" so a remove lands you
-        # back where you were, not on the tagging screen's "next
-        # untagged place" flow that's only meant for that one caller
+    def test_exclude_place_redirects_to_the_next_param_when_given(self) -> None:
+        """
+        Confirms removing a place redirects to the submitted next URL and deletes the row
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Sent Back To The Map")
 
         resp = self.client.post(
@@ -210,7 +268,14 @@ class PermanentRemoveTest(unittest.TestCase):
     # -- /api/places/exclude/, the map's bulk "Exclude all shown" /
     #    polygon-select tool, deliberately left alone --
 
-    def test_bulk_exclude_endpoint_stays_reversible(self):
+    def test_bulk_exclude_endpoint_stays_reversible(self) -> None:
+        """
+        Confirms the bulk exclude API only flags places as excluded and keeps their rows
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Still Reversible")
 
         resp = self.client.post(
@@ -225,7 +290,14 @@ class PermanentRemoveTest(unittest.TestCase):
     # -- tagging.remove_selected, the No Pin screen's "Select all" +
     #    "Remove selected" bulk action, added 2026-09-04 --
 
-    def test_remove_selected_deletes_every_checked_row(self):
+    def test_remove_selected_deletes_every_checked_row(self) -> None:
+        """
+        Confirms remove-selected deletes every place that was checked
+        Args:
+            None
+        Returns:
+            None
+        """
         first = self._seed("Bulk Remove One")
         second = self._seed("Bulk Remove Two")
 
@@ -238,10 +310,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertFalse(self._place_exists(first))
         self.assertFalse(self._place_exists(second))
 
-    def test_remove_selected_leaves_unchecked_rows_alone(self):
-        # Only what was actually ticked goes -- a bulk action that
-        # quietly took the whole page with it would be worse than the
-        # bug it replaced
+    def test_remove_selected_leaves_unchecked_rows_alone(self) -> None:
+        """
+        Confirms remove-selected leaves places that were not checked in place
+        Args:
+            None
+        Returns:
+            None
+        """
         checked = self._seed("Checked For Removal")
         untouched = self._seed("Never Selected")
 
@@ -252,7 +328,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertFalse(self._place_exists(checked))
         self.assertTrue(self._place_exists(untouched))
 
-    def test_remove_selected_with_nothing_checked_is_a_noop(self):
+    def test_remove_selected_with_nothing_checked_is_a_noop(self) -> None:
+        """
+        Confirms remove-selected with no checked places redirects and deletes nothing
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Nothing Ticked")
 
         resp = self.client.post("/places/remove-selected/", data={})
@@ -260,10 +343,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertTrue(self._place_exists(place_id))
 
-    def test_remove_selected_ignores_garbage_ids_but_still_deletes_the_valid_ones(self):
-        # A malformed value in the list (a spoofed field, a stray
-        # non-numeric string) must not 500 the whole request or block
-        # the real ids alongside it
+    def test_remove_selected_ignores_garbage_ids_but_still_deletes_the_valid_ones(self) -> None:
+        """
+        Confirms malformed ids in a remove-selected request are skipped while valid ids are still deleted
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Valid Alongside Garbage")
 
         resp = self.client.post(
@@ -274,7 +361,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertFalse(self._place_exists(place_id))
 
-    def test_remove_selected_redirects_to_the_next_param_with_a_count(self):
+    def test_remove_selected_redirects_to_the_next_param_with_a_count(self) -> None:
+        """
+        Confirms remove-selected redirects to the next URL with a removed count appended
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Bulk Removed From No Pin")
 
         resp = self.client.post(
@@ -285,10 +379,14 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp.headers["Location"], "/admin/no-pin/?removed=1")
 
-    def test_remove_selected_requires_login(self):
-        # Every route on this blueprint is gated in before_request except
-        # a small public allowlist -- confirm this one wasn't (accidentally
-        # or otherwise) added to it
+    def test_remove_selected_requires_login(self) -> None:
+        """
+        Confirms an anonymous client cannot use remove-selected and the place stays in the database
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Should Stay Protected")
 
         anonymous = self.app.test_client()

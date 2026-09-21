@@ -58,13 +58,11 @@ FIELD_LABELS = {
 
 def parse_args(argv):
     """
-    Reads the command line into options.
-
+    Reads the command line into options
     Args:
         argv (list): Arguments after the script name
-
     Returns:
-        dict: Key limit, or None for everything missing
+        dict: Keys limit (None for everything missing) and only_tagged
     """
     options = {"limit": None, "only_tagged": False}
 
@@ -82,8 +80,9 @@ def parse_args(argv):
 
 def main():
     """
-    Runs a backfill pass and reports what happened.
-
+    Runs a backfill pass and reports what happened
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """
@@ -113,7 +112,12 @@ def main():
 
     def progress(row, result):
         """
-        Prints one line per place as it is looked up.
+        Prints one line per place as it is looked up
+        Args:
+            row (dict): The place row being looked up
+            result (dict): Lookup outcome with status, and optionally detail and description
+        Returns:
+            None
         """
         if result["status"] != "ok":
             detail = result.get("detail", "")

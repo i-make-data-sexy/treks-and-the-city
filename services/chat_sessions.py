@@ -47,16 +47,10 @@ VALID_SCOPES = ("new", "saved", "all")
 
 def derive_title(message):
     """
-    Turns the first question of a thread into its title.
-
-    Titles are derived rather than typed: naming a conversation before
-    having it is a chore, and the question asked is already the best
-    description of what the thread is about. Cut on a word boundary so
-    the result reads as a phrase rather than a severed word.
-
+    Turns the first question of a thread into its title
+    Titles are derived rather than typed: naming a conversation before having it is a chore, and the question asked is already the best description of what the thread is about. Cut on a word boundary so the result reads as a phrase rather than a severed word.
     Args:
         message (str): The person's first message in the thread
-
     Returns:
         str: A short title, never empty
     """
@@ -78,13 +72,11 @@ def derive_title(message):
 
 def normalize_scope(value):
     """
-    Coerces whatever arrived into one of the three real scopes.
-
+    Coerces whatever arrived into one of the three real scopes
     Args:
         value (str): A scope name from a request or a database row
-
     Returns:
-        str: 'new', 'saved', or 'all' -- defaulting to 'new'
+        str: 'new', 'saved', or 'all', defaulting to 'new'
     """
     return value if value in VALID_SCOPES else "new"
 
@@ -95,14 +87,10 @@ def normalize_scope(value):
 
 def new_token():
     """
-    Makes a conversation's URL-facing id.
-
-    Random rather than the row's own number. A sequential /chat/7/ says
-    how many conversations came before it, and invites editing the
-    number to reach one you did not open -- which is only harmless here
-    because there is exactly one account. Random costs nothing and is
-    the right habit either way.
-
+    Makes a conversation's URL-facing id
+    Random rather than the row's own number. A sequential /chat/7/ says how many conversations came before it, and invites editing the number to reach one you did not open, which is only harmless here because there is exactly one account. Random costs nothing and is the right habit either way.
+    Args:
+        None
     Returns:
         str: 16 lowercase hex characters
     """
@@ -111,11 +99,9 @@ def new_token():
 
 def backfill_tokens(conn):
     """
-    Gives a token to any conversation saved before the column existed.
-
+    Gives a token to any conversation saved before the column existed
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         int: How many rows were filled
     """
@@ -136,17 +122,13 @@ def backfill_tokens(conn):
 
 def create_session(conn, first_message, scope, location=None):
     """
-    Opens a new conversation, titled from its first question.
-
-    Called only once a turn is actually going to run, so a visit to the
-    Chat screen that never asks anything leaves nothing behind.
-
+    Opens a new conversation, titled from its first question
+    Called only once a turn is actually going to run, so a visit to the Chat screen that never asks anything leaves nothing behind.
     Args:
         conn (sqlite3.Connection): Open database connection
         first_message (str): The question that starts the thread
         scope (str): 'new', 'saved', or 'all'
         location (str): Where to look (see services/geo.py)
-
     Returns:
         int: The new session's id
     """
@@ -161,16 +143,14 @@ def create_session(conn, first_message, scope, location=None):
 
 def append_message(conn, session_id, role, content, results=None, tools=None):
     """
-    Adds one turn to a conversation and marks the thread as touched.
-
+    Adds one turn to a conversation and marks the thread as touched
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation this turn belongs to
         role (str): 'user' or 'assistant'
         content (str): The visible text of the turn
-        results (list): Assistant turns only -- the result cards produced
-        tools (list): Assistant turns only -- which search tools ran
-
+        results (list): Assistant turns only, the result cards produced
+        tools (list): Assistant turns only, which search tools ran
     Returns:
         int: The new message's id
     """
@@ -197,18 +177,13 @@ def append_message(conn, session_id, role, content, results=None, tools=None):
 
 def set_filters(conn, session_id, scope, location):
     """
-    Records the two menus a thread is now being asked under.
-
-    Either can move mid-conversation, and the thread remembers wherever
-    it was left, so reopening it comes back to the same settings rather
-    than the app's defaults.
-
+    Records the two menus a thread is now being asked under
+    Either can move mid-conversation, and the thread remembers wherever it was left, so reopening it comes back to the same settings rather than the app's defaults.
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation to update
         scope (str): 'new', 'saved', or 'all'
         location (str): Where to look (see services/geo.py)
-
     Returns:
         None
     """
@@ -221,13 +196,11 @@ def set_filters(conn, session_id, scope, location):
 
 def bump_places_added(conn, session_id, count):
     """
-    Credits a conversation with the places filed from it.
-
+    Credits a conversation with the places filed from it
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation the add came from
         count (int): How many places were actually written
-
     Returns:
         None
     """
@@ -248,12 +221,10 @@ def bump_places_added(conn, session_id, count):
 
 def get_session_by_token(conn, token):
     """
-    Looks up one conversation by its URL-facing id.
-
+    Looks up one conversation by its URL-facing id
     Args:
         conn (sqlite3.Connection): Open database connection
         token (str): The token from the URL
-
     Returns:
         dict: The session row, or None when there is no such thread
     """
@@ -268,18 +239,12 @@ def get_session_by_token(conn, token):
 
 def rename(conn, session_id, title):
     """
-    Renames a conversation.
-
-    A thread is titled from its first question, which is a good guess and
-    sometimes only that -- this is how a guess becomes the name you
-    actually want. A blank name falls back to the derived one rather than
-    leaving a row with no title at all.
-
+    Renames a conversation
+    A thread is titled from its first question, which is a good guess and sometimes only that. This is how a guess becomes the name you actually want. A blank name falls back to the derived one rather than leaving a row with no title at all.
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation to rename
         title (str): The new name
-
     Returns:
         str: The title actually stored
     """
@@ -303,12 +268,10 @@ def rename(conn, session_id, title):
 
 def get_session(conn, session_id):
     """
-    Looks up one conversation.
-
+    Looks up one conversation
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation to fetch
-
     Returns:
         dict: The session row, or None when there is no such thread
     """
@@ -320,18 +283,11 @@ def get_session(conn, session_id):
 
 def history_for_model(conn, session_id):
     """
-    The last few turns of a thread, in the shape the model expects.
-
-    Text only, and capped -- see MODEL_HISTORY_TURNS. The result cards
-    that rode along with each answer are deliberately left out: the model
-    already summarized them in its own text, and re-sending the whole
-    findings payload on every follow-up is what would make a long thread
-    expensive.
-
+    Returns the last few turns of a thread in the shape the model expects
+    Text only, and capped, see MODEL_HISTORY_TURNS. The result cards that rode along with each answer are deliberately left out: the model already summarized them in its own text, and re-sending the whole findings payload on every follow-up is what would make a long thread expensive.
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation to read
-
     Returns:
         list: Up to MODEL_HISTORY_TURNS {"role", "content"} dicts, oldest first
     """
@@ -367,18 +323,11 @@ def history_for_model(conn, session_id):
 
 def messages_for_render(conn, session_id):
     """
-    The whole thread, ready for the browser to draw.
-
-    Each assistant turn comes back with its result cards rebuilt, and
-    every card carries whether that place is on file NOW rather than
-    whether it was when the answer was written -- a place added since
-    (from this thread or anywhere else) comes back marked as added, so
-    reopening a conversation never invites filing the same place twice.
-
+    Returns the whole thread, ready for the browser to draw
+    Each assistant turn comes back with its result cards rebuilt, and every card carries whether that place is on file NOW rather than whether it was when the answer was written. A place added since (from this thread or anywhere else) comes back marked as added, so reopening a conversation never invites filing the same place twice.
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation to read
-
     Returns:
         list: Message dicts with role, content, results, and tools_used
     """
@@ -402,12 +351,10 @@ def messages_for_render(conn, session_id):
 
 def _mark_already_saved(conn, results):
     """
-    Flags any 'new' result that has since been saved to the library.
-
+    Flags any 'new' result that has since been saved to the library
     Args:
         conn (sqlite3.Connection): Open database connection
         results (list): Result cards read back from a stored answer
-
     Returns:
         list: The same cards, each with an "added" flag set honestly
     """
@@ -441,16 +388,11 @@ def _mark_already_saved(conn, results):
 
 def recent_sessions(conn, limit=60):
     """
-    The conversation list behind the History screen.
-
-    Each row carries a snippet of the last thing said in the thread, so
-    the list reads as what happened rather than a column of titles and
-    dates.
-
+    Returns the conversation list behind the History screen
+    Each row carries a snippet of the last thing said in the thread, so the list reads as what happened rather than a column of titles and dates.
     Args:
         conn (sqlite3.Connection): Open database connection
         limit (int): How many threads to return, newest first
-
     Returns:
         list: Session dicts with a `snippet` and `message_count` added
     """

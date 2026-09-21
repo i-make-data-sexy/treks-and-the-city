@@ -32,7 +32,7 @@ SEPARATOR = "\n\n"
 
 def merge(existing, incoming):
     """
-    Joins a new note to whatever is already on the place.
+    Joins a new note to whatever is already on the place
 
     Args:
         existing (str): The note already stored, which may be None
@@ -63,7 +63,7 @@ def merge(existing, incoming):
 
 def save(conn, place_id, text):
     """
-    Writes a note and keeps the search index in step with it.
+    Writes a note and keeps the search index in step with it
 
     Notes are searchable, so the text has to move in two places at once.
     Forgetting the second is the kind of thing that goes unnoticed for

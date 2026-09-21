@@ -10,12 +10,10 @@ can only reflect the filing you already did rather than improve on it.
 
 def lists_for_place(conn, place_id):
     """
-    Returns the lists a place currently sits on.
-
+    Returns the lists a place currently sits on
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
-
     Returns:
         list: List rows, hidden ones flagged
     """
@@ -33,15 +31,12 @@ def lists_for_place(conn, place_id):
 
 def addable_lists(conn, place_id):
     """
-    Returns the lists a place is not already on.
-
+    Returns the lists a place is not already on
     Only lists you kept are offered. Filing something onto a list you have
     hidden would put it somewhere you cannot see.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
-
     Returns:
         list: List rows available to add to
     """
@@ -59,13 +54,11 @@ def addable_lists(conn, place_id):
 
 def add_to_list(conn, place_id, list_id):
     """
-    Files a place onto a list.
-
+    Files a place onto a list
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         list_id (int): The list row id
-
     Returns:
         bool: True when it was added, False when it was already there
     """
@@ -79,16 +72,13 @@ def add_to_list(conn, place_id, list_id):
 
 def remove_from_list(conn, place_id, list_id):
     """
-    Takes a place off a list.
-
+    Takes a place off a list
     Refuses to remove the last list a place sits on, since a place on no
     list at all becomes unreachable from every screen in the app.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         list_id (int): The list row id
-
     Returns:
         dict: What happened, with an error when it was refused
     """
@@ -110,13 +100,11 @@ def remove_from_list(conn, place_id, list_id):
 
 def create_list_with(conn, name, place_id):
     """
-    Creates a new list and files a place onto it.
-
+    Creates a new list and files a place onto it
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The new list's name
         place_id (int): The place to file onto it
-
     Returns:
         dict: The new list id and name, or an error
     """

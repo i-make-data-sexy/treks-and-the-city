@@ -25,12 +25,10 @@ from services import search
 
 def _parse_as_model(query, reply):
     """
-    Runs _parse_with_claude with the model stubbed to return `reply`.
-
+    Runs the model-backed query parse with the Anthropic client stubbed to return a fixed reply
     Args:
         query (str): The search box text
         reply (dict): The JSON the fake model answers with
-
     Returns:
         dict: The filters parse_query settles on
     """
@@ -45,7 +43,14 @@ def _parse_as_model(query, reply):
 
 
 class ModelPlaceTypeTest(unittest.TestCase):
-    def test_a_bare_business_name_does_not_become_a_type(self):
+    def test_a_bare_business_name_does_not_become_a_type(self) -> None:
+        """
+        Confirms a bare business name in the query does not end up as a place type even when the model guesses one
+        Args:
+            None
+        Returns:
+            None
+        """
         parsed = _parse_as_model("subway", {
             "text": "subway", "place_type": "restaurant", "price_max": None,
             "vibes": [], "dish": None,
@@ -54,7 +59,14 @@ class ModelPlaceTypeTest(unittest.TestCase):
         self.assertIsNone(parsed["place_type"])
         self.assertEqual(parsed["text"], "subway")
 
-    def test_a_type_word_in_the_query_keeps_the_type(self):
+    def test_a_type_word_in_the_query_keeps_the_type(self) -> None:
+        """
+        Confirms a place type the query actually names is kept
+        Args:
+            None
+        Returns:
+            None
+        """
         parsed = _parse_as_model("museums", {
             "text": "", "place_type": "museum", "price_max": None,
             "vibes": [], "dish": None,
@@ -62,7 +74,14 @@ class ModelPlaceTypeTest(unittest.TestCase):
 
         self.assertEqual(parsed["place_type"], "museum")
 
-    def test_a_named_dish_keeps_the_restaurant_type(self):
+    def test_a_named_dish_keeps_the_restaurant_type(self) -> None:
+        """
+        Confirms a query naming a dish keeps the restaurant type from the model
+        Args:
+            None
+        Returns:
+            None
+        """
         parsed = _parse_as_model("bone marrow", {
             "text": "bone marrow", "place_type": "restaurant",
             "price_max": None, "vibes": [], "dish": "bone marrow",
@@ -70,7 +89,14 @@ class ModelPlaceTypeTest(unittest.TestCase):
 
         self.assertEqual(parsed["place_type"], "restaurant")
 
-    def test_no_type_from_the_model_stays_none(self):
+    def test_no_type_from_the_model_stays_none(self) -> None:
+        """
+        Confirms the place type stays None when the model returns none
+        Args:
+            None
+        Returns:
+            None
+        """
         parsed = _parse_as_model("lingonberry", {
             "text": "lingonberry", "place_type": None, "price_max": None,
             "vibes": [], "dish": None,

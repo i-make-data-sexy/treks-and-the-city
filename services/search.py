@@ -78,7 +78,7 @@ STOPWORD_RE = re.compile(r"\b(" + "|".join(STOPWORDS) + r")\b", re.I)
 
 def parse_query(text, anthropic_key=None, model=None):
     """
-    Turns a natural language search into structured filters.
+    Turns a natural language search into structured filters
 
     Uses Claude when an API key is configured, since it handles phrasing
     the keyword pass cannot. Falls back to keyword heuristics otherwise,
@@ -102,7 +102,7 @@ def parse_query(text, anthropic_key=None, model=None):
 
 def _residual_text(text, filters):
     """
-    Strips the parts of a query the structured filters already captured.
+    Strips the parts of a query the structured filters already captured
 
     "creative museums under $20" becomes a place type, a price cap, and a
     vibe, and what is left is nothing. Matching on the whole sentence
@@ -139,7 +139,7 @@ def _residual_text(text, filters):
 
 def _parse_with_keywords(text):
     """
-    Extracts filters from a query using plain keyword matching.
+    Extracts filters from a query using plain keyword matching
 
     Args:
         text (str): The raw search box text
@@ -184,7 +184,7 @@ def _parse_with_keywords(text):
 
 def _parse_with_claude(text, api_key, model):
     """
-    Asks Claude to turn a natural language query into structured filters.
+    Asks Claude to turn a natural language query into structured filters
 
     Args:
         text (str): The raw search box text
@@ -282,7 +282,7 @@ def _parse_with_claude(text, api_key, model):
 
 def haversine_miles(lat1, lng1, lat2, lng2):
     """
-    Computes great circle distance between two points in miles.
+    Computes great circle distance between two points in miles
 
     Args:
         lat1 (float): Latitude of the first point
@@ -313,7 +313,7 @@ def haversine_miles(lat1, lng1, lat2, lng2):
 
 def split_ref_pairs(raw):
     """
-    Splits a GROUP_CONCAT of slug-and-name pairs into dicts.
+    Splits a GROUP_CONCAT of slug-and-name pairs into dicts
 
     The badge chips need both halves of each list and tag: the name to
     show and the slug to filter by. Concatenating them as one paired
@@ -340,7 +340,7 @@ def split_ref_pairs(raw):
 
 def matches_source(row, source_kinds):
     """
-    Says whether a place was saved from any of the given platforms.
+    Says whether a place was saved from any of the given platforms
 
     Reads every link in the note rather than the stored media_kind
     column, since that column only remembers the FIRST link -- a note
@@ -366,7 +366,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
                   sort_by=None, box=None, states=None, exclude_states=None,
                   cities=None):
     """
-    Runs a filtered search over saved places.
+    Runs a filtered search over saved places
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -521,6 +521,13 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     # a state code can be followed by a ZIP, a comma, or the end of the
     # string.
     def _state_patterns(code):
+        """
+        Builds the three LIKE patterns that match a state code in an address
+        Args:
+            code (str): Two letter state code
+        Returns:
+            list: Patterns for a code followed by a ZIP, a comma, or the end of the string
+        """
         return [f"%, {code} %", f"%, {code},%", f"%, {code}"]
 
     if states:
@@ -712,7 +719,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
 
 def build_provenance(row, filters):
     """
-    Builds the one line explaining why a result matched and where it came from.
+    Builds the one line explaining why a result matched and where it came from
 
     Args:
         row (dict): A result row from search_places
@@ -847,7 +854,7 @@ def place_by_slug(conn, slug):
 
 def all_lists(conn):
     """
-    Returns every list with a count of the places on it.
+    Returns every list with a count of the places on it
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -870,7 +877,7 @@ def all_lists(conn):
 
 def library_stats(conn):
     """
-    Returns headline counts for the home screen.
+    Returns headline counts for the home screen
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -879,6 +886,13 @@ def library_stats(conn):
         dict: Counts of places, lists, places with media, and unvisited places
     """
     def scalar(sql):
+        """
+        Runs a single-value count query
+        Args:
+            sql (str): A SELECT returning one value in its first column
+        Returns:
+            int: The first column of the first row, or 0 when there is no row
+        """
         row = conn.execute(sql).fetchone()
         return row[0] if row else 0
 

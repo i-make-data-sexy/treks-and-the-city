@@ -17,7 +17,7 @@ from services import chat_db, db, google_oauth
 
 def create_app(config_class=None):
     """
-    Builds and configures the Flask application.
+    Builds and configures the Flask application
 
     Args:
         config_class (type): Config class to use, or None to pick from env
@@ -124,7 +124,7 @@ def register_number_filters(app):
     @app.template_filter("relative_time")
     def relative_time(value):
         """
-        Turns a stored timestamp into "2 hours ago".
+        Turns a stored timestamp into "2 hours ago"
 
         Every timestamp in the database is written by SQLite's
         datetime('now'), which is UTC, and this compares it against UTC
@@ -200,7 +200,10 @@ def register_seo_helpers(app):
     @app.context_processor
     def seo_helpers():
         """
-        Exposes canonical_url() and og_image_url() to the templates.
+        Exposes canonical_url() and og_image_url() to the templates
+
+        Args:
+            None
 
         Returns:
             dict: The two callables, plus the site name and the
@@ -212,7 +215,7 @@ def register_seo_helpers(app):
 
         def canonical_url(**query):
             """
-            Builds the canonical absolute URL for the current request.
+            Builds the canonical absolute URL for the current request
 
             Defaults to the current endpoint and its own path
             parameters with NO query string at all -- the right choice
@@ -250,7 +253,7 @@ def register_seo_helpers(app):
 
         def og_image_url():
             """
-            The image a link-sharing preview falls back to.
+            Returns the image a link-sharing preview falls back to
 
             No place in the library carries its own photo (Google's
             Place Photos API is a paid, per-request cost this app has
@@ -264,6 +267,9 @@ def register_seo_helpers(app):
             Facebook) renders full-width rather than as a small square
             thumbnail.
 
+            Args:
+                None
+
             Returns:
                 str: The absolute URL of the fallback image
             """
@@ -273,7 +279,7 @@ def register_seo_helpers(app):
 
         def website_json_ld():
             """
-            The home screen's own WebSite + SearchAction JSON-LD block.
+            Builds the home screen's own WebSite + SearchAction JSON-LD block
 
             A callable, not a plain dict, for the same reason
             canonical_url() is one: it needs url_for(), which only
@@ -282,6 +288,9 @@ def register_seo_helpers(app):
             request's URL happens to be, so it reads the same
             regardless of which filtered view actually triggered the
             render.
+
+            Args:
+                None
 
             Returns:
                 dict: A JSON-LD document, ready for |tojson
@@ -334,7 +343,7 @@ def register_error_pages(app):
     @app.errorhandler(404)
     def not_found(_error):
         """
-        Renders the branded not-found page, status 404.
+        Renders the branded not-found page, status 404
 
         Args:
             _error (werkzeug.exceptions.NotFound): Unused; the message
@@ -350,7 +359,7 @@ def register_error_pages(app):
 
 def register_text_filters(app):
     """
-    Registers the template filter that turns URLs in your notes into links.
+    Registers the template filter that turns URLs in your notes into links
 
     Args:
         app (Flask): The application instance
@@ -450,7 +459,7 @@ def register_text_filters(app):
 
 def register_membership_helpers(app):
     """
-    Gives templates the list-membership lookups the editor needs.
+    Gives templates the list-membership lookups the editor needs
 
     Args:
         app (Flask): The application instance
@@ -462,7 +471,10 @@ def register_membership_helpers(app):
     @app.context_processor
     def membership_helpers():
         """
-        Exposes the per-place list lookups to the templates.
+        Exposes the per-place list lookups to the templates
+
+        Args:
+            None
 
         Returns:
             dict: place_lists and addable_lists callables
@@ -478,7 +490,7 @@ def register_membership_helpers(app):
 
 def register_maps_links(app):
     """
-    Gives templates a helper that links to a real place, not a pin.
+    Gives templates a helper that links to a real place, not a pin
 
     A link built from coordinates opens Google Maps on a bare dropped pin
     titled with the latitude and longitude, which tells you nothing. A
@@ -495,7 +507,10 @@ def register_maps_links(app):
     @app.context_processor
     def maps_helper():
         """
-        Exposes the Maps link builder to the templates.
+        Exposes the Maps link builder to the templates
+
+        Args:
+            None
 
         Returns:
             dict: A maps_link callable for the templates
@@ -503,7 +518,7 @@ def register_maps_links(app):
 
         def maps_link(place):
             """
-            Builds the best available Google Maps URL for a place.
+            Builds the best available Google Maps URL for a place
 
             A hand-typed override always wins, for the rare place where
             none of the automatic options actually open the right thing
@@ -566,7 +581,7 @@ def register_maps_links(app):
 
 def register_filter_url_helper(app):
     """
-    Gives templates one helper for building a filtered search/map URL.
+    Gives templates one helper for building a filtered search/map URL
 
     Filters ride as ordinary query parameters (?list=a&list=b&tag=c),
     lowercased, since filtered views are dynamic screens rather than
@@ -584,7 +599,7 @@ def register_filter_url_helper(app):
     @app.template_global("filter_url")
     def filter_url(endpoint, list_slugs=None, tag_slugs=None, **query):
         """
-        Builds a URL for a filtered screen.
+        Builds a URL for a filtered screen
 
         Args:
             endpoint (str): The Flask endpoint, e.g. "tagging.map_view"
@@ -607,7 +622,7 @@ def register_filter_url_helper(app):
 
 def register_static_versioning(app):
     """
-    Appends a file's modification time to its static URL.
+    Appends a file's modification time to its static URL
 
     Without this, a browser or the service worker can hold an old
     stylesheet or script indefinitely, which presents as a feature simply
@@ -624,7 +639,10 @@ def register_static_versioning(app):
     @app.context_processor
     def static_helper():
         """
-        Exposes a versioned static URL builder to the templates.
+        Exposes a versioned static URL builder to the templates
+
+        Args:
+            None
 
         Returns:
             dict: A static_url callable for the templates
@@ -632,7 +650,7 @@ def register_static_versioning(app):
 
         def static_url(filename):
             """
-            Builds a static URL carrying the file's modification time.
+            Builds a static URL carrying the file's modification time
 
             Args:
                 filename (str): Path under the static folder
@@ -654,7 +672,7 @@ def register_static_versioning(app):
 
 def register_review_banner(app):
     """
-    Makes every Manage-menu badge count available to every template.
+    Makes every Manage-menu badge count available to every template
 
     Kept as a context processor so a banner or badge can appear wherever
     you happen to be, rather than only on a screen you might not visit.
@@ -671,7 +689,10 @@ def register_review_banner(app):
     @app.context_processor
     def review_count():
         """
-        Counts every Manage-menu bucket for its nav badge.
+        Counts every Manage-menu bucket for its nav badge
+
+        Args:
+            None
 
         Returns:
             dict: One *_count value per badge for the templates
@@ -702,7 +723,7 @@ def register_review_banner(app):
 
 def register_login_helper(app):
     """
-    Gives templates a link back into the login screen.
+    Gives templates a link back into the login screen
 
     Every other way into /login/ -- the Manage menu, the Chat nav pill,
     the floating Chat button -- is itself hidden behind
@@ -721,7 +742,10 @@ def register_login_helper(app):
     @app.context_processor
     def login_helper():
         """
-        Exposes a login_url callable that returns to wherever you were.
+        Exposes a login_url callable that returns to wherever you were
+
+        Args:
+            None
 
         Returns:
             dict: A login_url callable for the templates
@@ -732,7 +756,10 @@ def register_login_helper(app):
 
         def login_url():
             """
-            Builds a login link carrying the current page as ?next=.
+            Builds a login link carrying the current page as ?next=
+
+            Args:
+                None
 
             Returns:
                 str: The URL for the login screen
@@ -765,7 +792,10 @@ def register_daily_review(app):
     @app.context_processor
     def daily_review_flag():
         """
-        Checks whether today's modal still needs to show.
+        Checks whether today's modal still needs to show
+
+        Args:
+            None
 
         Returns:
             dict: A show_daily_review value for the templates
@@ -787,7 +817,7 @@ def register_daily_review(app):
 
 def register_pwa_routes(app):
     """
-    Serves the two files that turn a normal web app into an installable one.
+    Serves the two files that turn a normal web app into an installable one
 
     A service worker may only control pages at or below its own URL path,
     so it has to be served from the site root rather than from /static/.
@@ -804,7 +834,10 @@ def register_pwa_routes(app):
     @app.route("/sw.js")
     def service_worker():
         """
-        Serves the service worker from the root so its scope covers the app.
+        Serves the service worker from the root so its scope covers the app
+
+        Args:
+            None
 
         Returns:
             Response: The service worker JavaScript file
@@ -826,7 +859,10 @@ def register_pwa_routes(app):
     @app.route("/manifest.webmanifest")
     def manifest():
         """
-        Serves the web app manifest that drives home screen installation.
+        Serves the web app manifest that drives home screen installation
+
+        Args:
+            None
 
         Returns:
             Response: The manifest JSON file

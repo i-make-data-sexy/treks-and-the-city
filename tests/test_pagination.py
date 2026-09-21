@@ -27,9 +27,23 @@ class PaginatePlacesTest(unittest.TestCase):
     """
 
     def _places(self, count):
+        """
+        Builds a list of dummy place dicts
+        Args:
+            count (int): How many places to build
+        Returns:
+            list: Place dicts named Place 0 onward
+        """
         return [{"name": "Place %d" % i} for i in range(count)]
 
     def test_defaults_to_the_first_page(self):
+        """
+        Checks that pagination defaults to the first page
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places(self._places(25))
 
         self.assertEqual(result["page"], 1)
@@ -40,6 +54,13 @@ class PaginatePlacesTest(unittest.TestCase):
         )
 
     def test_second_page_picks_up_where_the_first_left_off(self):
+        """
+        Checks that the second page continues where the first page ends
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places(self._places(25), page=2)
 
         self.assertEqual(result["page"], 2)
@@ -49,6 +70,13 @@ class PaginatePlacesTest(unittest.TestCase):
         )
 
     def test_last_page_is_a_short_page(self):
+        """
+        Checks that the last page holds only the leftover places
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places(self._places(25), page=3)
 
         self.assertEqual(len(result["places"]), 5)
@@ -58,6 +86,13 @@ class PaginatePlacesTest(unittest.TestCase):
         )
 
     def test_total_pages_and_total_reflect_the_whole_set_not_one_page(self):
+        """
+        Checks that the total and total pages describe the whole set rather than one page
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places(self._places(25), page=1)
 
         self.assertEqual(result["total"], 25)
@@ -68,12 +103,27 @@ class PaginatePlacesTest(unittest.TestCase):
         # set shouldn't strand you on a blank page once a filter
         # narrows things down -- same guard near me's own page param
         # used to carry
+        """
+        Checks that a page number past the end clamps to the last page
+        This keeps a stale page parameter from stranding the user on a blank page after a filter narrows the results
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places(self._places(12), page=99)
 
         self.assertEqual(result["page"], 2)
         self.assertEqual(len(result["places"]), 2)
 
     def test_a_page_below_one_clamps_to_page_one(self):
+        """
+        Checks that a page number below one clamps to page one
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places(self._places(12), page=0)
         self.assertEqual(result["page"], 1)
 
@@ -81,6 +131,13 @@ class PaginatePlacesTest(unittest.TestCase):
         self.assertEqual(result["page"], 1)
 
     def test_a_set_no_larger_than_one_page_is_a_single_page(self):
+        """
+        Checks that a set no larger than one page yields a single page
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places(self._places(7))
 
         self.assertEqual(result["total_pages"], 1)
@@ -92,6 +149,14 @@ class PaginatePlacesTest(unittest.TestCase):
         # map.html never reaches that copy today (the gallery only
         # renders inside an {% if page_places %} branch), but the
         # function itself shouldn't need a caller to dodge zero
+        """
+        Checks that an empty set still yields one empty page
+        Total pages floors at one so the function needs no caller to dodge zero
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places([])
 
         self.assertEqual(result["places"], [])
@@ -100,6 +165,13 @@ class PaginatePlacesTest(unittest.TestCase):
         self.assertEqual(result["total"], 0)
 
     def test_exactly_one_full_page_has_no_second_page(self):
+        """
+        Checks that exactly one full page of places has no second page
+        Args:
+            None
+        Returns:
+            None
+        """
         result = mapview.paginate_places(self._places(mapview.CARD_PAGE_SIZE))
         self.assertEqual(result["total_pages"], 1)
 

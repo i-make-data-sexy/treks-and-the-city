@@ -41,11 +41,12 @@ from services import suggest
 from services.db import connect_standalone, init_schema
 
 
-def main():
+def main() -> int:
     """
-    Applies every unapplied Google-confirmed tag across the library,
-    and reports what changed.
-
+    Applies every unapplied Google-confirmed tag across the library and reports what changed
+    Reads --dry-run from the command line to preview without writing
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """

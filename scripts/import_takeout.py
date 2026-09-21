@@ -22,7 +22,7 @@ from services.db import connect_standalone, init_schema
 
 def report_preview(result):
     """
-    Prints one file's dry run summary.
+    Prints one file's dry run summary
 
     Args:
         result (dict): Output of importers.preview_file
@@ -44,7 +44,7 @@ def report_preview(result):
 
 def report_import(result):
     """
-    Prints one file's import result.
+    Prints one file's import result
 
     Args:
         result (dict): Output of importers.import_file
@@ -60,8 +60,9 @@ def report_import(result):
 
 def main():
     """
-    Imports or previews whatever path was given on the command line.
-
+    Imports or previews whatever path was given on the command line
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """

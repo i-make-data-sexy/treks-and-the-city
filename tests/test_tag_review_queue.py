@@ -39,7 +39,14 @@ class TagReviewQueueTestBase(unittest.TestCase):
     in TagReviewQueueTest a second time under their own name.
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
+        """
+        Builds a temporary database, test client, and one list and tag for each test
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -60,18 +67,36 @@ class TagReviewQueueTestBase(unittest.TestCase):
             ).fetchone()["slug"]
             conn.commit()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
+        """
+        Removes the temporary database file
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _login(self):
+    def _login(self) -> None:
+        """
+        Signs the test client in as an admin
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
     def _seed_place(self, name, source=None):
         """
-        Adds one listed place, optionally with one tag under the given
-        source ("google", "manual", or None for no tag at all).
+        Adds one listed place, optionally with one tag under the given source ("google", "manual", or None for no tag at all)
+        Args:
+            name (str): The place name
+            source (str): The tag source to record, or None for no tag
+        Returns:
+            int: The new place id
         """
         with self.app.app_context():
             conn = get_db()
@@ -97,38 +122,76 @@ class TagReviewQueueTestBase(unittest.TestCase):
 
 class TagReviewQueueTest(TagReviewQueueTestBase):
 
-    def test_a_completely_untagged_place_counts(self):
+    def test_a_completely_untagged_place_counts(self) -> None:
+        """
+        Counts a place with no tags at all as needing review
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Bare Cafe")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 1)
 
-    def test_a_google_only_tagged_place_still_counts(self):
+    def test_a_google_only_tagged_place_still_counts(self) -> None:
+        """
+        Counts a place tagged only by Google as needing review
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Google Only Cafe", source="google")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 1)
 
-    def test_a_manually_tagged_place_does_not_count(self):
+    def test_a_manually_tagged_place_does_not_count(self) -> None:
+        """
+        Leaves a manually tagged place out of the review count
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Reviewed Cafe", source="manual")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 0)
 
-    def test_an_implied_tag_also_clears_the_queue(self):
-        # apply_tag() always writes an implied tag with source='implied',
-        # regardless of the triggering tag's own source -- a person
-        # picking a tag that implies another is still a real human
-        # decision, so it counts the same as 'manual' here
+    def test_an_implied_tag_also_clears_the_queue(self) -> None:
+        """
+        Treats an implied tag as a human decision that clears the queue
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Implied Cafe", source="implied")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 0)
 
-    def test_dashboard_queue_lists_the_google_only_place(self):
+    def test_dashboard_queue_lists_the_google_only_place(self) -> None:
+        """
+        Lists a Google-only tagged place in the dashboard queue
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
         html = self.client.get("/tags/").get_data(as_text=True)
         self.assertIn("Google Only Cafe", html)
 
-    def test_progress_bar_does_not_count_google_only_as_tagged(self):
+    def test_progress_bar_does_not_count_google_only_as_tagged(self) -> None:
+        """
+        Keeps Google-only places out of the tagged total in the progress figures
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Google Only Cafe", source="google")
         self._seed_place("Reviewed Cafe", source="manual")
 
@@ -139,11 +202,14 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         self.assertEqual(progress["tagged"], 1)
         self.assertEqual(progress["untagged"], 1)
 
-    def test_bulk_tag_a_whole_list_section_is_gone(self):
-        # 2026-09-03: the "tag a whole list at once" UI was only ever
-        # needed once, to bootstrap the taxonomy -- Annie's call to drop
-        # it in favor of the queue itself being the page's primary
-        # content. This pins down that it stays gone.
+    def test_bulk_tag_a_whole_list_section_is_gone(self) -> None:
+        """
+        Confirms the tag-a-whole-list section no longer renders on the tags page
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -152,13 +218,14 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         self.assertNotIn("Tag all", html)
         self.assertNotIn("Hide this list", html)
 
-    def test_scope_callout_and_progress_bar_are_gone(self):
-        # 2026-09-04: the list-count callout ("N lists in the app... /
-        # Choose lists, or hide several at once") and its progress bar
-        # were chrome the page didn't need to do its job -- the same
-        # tagged/untagged fraction is already stated in plain text
-        # right below, and "Choose lists" already has its own home
-        # under Manage > Lists. The plain-text meta line stays.
+    def test_scope_callout_and_progress_bar_are_gone(self) -> None:
+        """
+        Confirms the scope callout and progress bar no longer render while the plain-text meta line stays
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -169,13 +236,14 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         self.assertNotIn('class="progress-bar"', html)
         self.assertIn("places tagged", html)
 
-    def test_queue_renders_before_your_vocabulary(self):
-        # The queue is the page's primary content now, not something
-        # buried below the taxonomy shelves. Matches the <h2> itself
-        # (not a bare substring search), since the nav's own "Your
-        # vocabulary, and what still needs tagging" menu blurb also
-        # contains "Your vocabulary" and renders earlier in the page,
-        # in the header above the actual content.
+    def test_queue_renders_before_your_vocabulary(self) -> None:
+        """
+        Places the Needs tagging queue above the vocabulary section
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -183,9 +251,14 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         self.assertLess(html.find("<h2>Needs tagging</h2>"),
                         html.find("<h2>Your vocabulary</h2>"))
 
-    def test_queue_row_still_links_straight_to_the_editor(self):
-        # "No extra clicks" -- every row in the queue is itself the link
-        # into that place's tag editor, same as before the reorder
+    def test_queue_row_still_links_straight_to_the_editor(self) -> None:
+        """
+        Links each queue row straight to that place's tag editor
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -199,7 +272,14 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
     walking the exact same queue order the dashboard itself lists in.
     """
 
-    def test_with_no_after_name_returns_the_first_in_the_queue(self):
+    def test_with_no_after_name_returns_the_first_in_the_queue(self) -> None:
+        """
+        Returns the first place in the queue when no after name is given
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Bare Zebra Cafe")
         self._seed_place("Bare Apple Cafe")
 
@@ -208,7 +288,14 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
 
         self.assertEqual(first["name"], "Bare Apple Cafe")
 
-    def test_returns_the_next_place_alphabetically_after_the_given_one(self):
+    def test_returns_the_next_place_alphabetically_after_the_given_one(self) -> None:
+        """
+        Returns the next place alphabetically after the given one
+        Args:
+            None
+        Returns:
+            None
+        """
         apple_id = self._seed_place("Bare Apple Cafe")
         self._seed_place("Bare Middle Cafe")
         self._seed_place("Bare Zebra Cafe")
@@ -218,7 +305,14 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
 
         self.assertEqual(nxt["name"], "Bare Middle Cafe")
 
-    def test_a_place_already_reviewed_is_skipped(self):
+    def test_a_place_already_reviewed_is_skipped(self) -> None:
+        """
+        Skips a place that has already been reviewed
+        Args:
+            None
+        Returns:
+            None
+        """
         apple_id = self._seed_place("Bare Apple Cafe")
         self._seed_place("Bare Middle Cafe", source="manual")
         self._seed_place("Bare Zebra Cafe")
@@ -228,7 +322,14 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
 
         self.assertEqual(nxt["name"], "Bare Zebra Cafe")
 
-    def test_returns_none_when_nothing_is_left(self):
+    def test_returns_none_when_nothing_is_left(self) -> None:
+        """
+        Returns None when no place is left in the queue
+        Args:
+            None
+        Returns:
+            None
+        """
         only_id = self._seed_place("Only Cafe")
 
         with self.app.app_context():
@@ -236,10 +337,14 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
 
         self.assertIsNone(nxt)
 
-    def test_a_name_tie_is_broken_by_id(self):
-        # Two places can share a name (a chain's two locations); ordering
-        # has to stay well-defined rather than one silently shadowing
-        # the other or getting skipped
+    def test_a_name_tie_is_broken_by_id(self) -> None:
+        """
+        Breaks a tie between two places with the same name by id
+        Args:
+            None
+        Returns:
+            None
+        """
         first_id = self._seed_place("Twin Cafe")
         with self.app.app_context():
             conn = get_db()
@@ -262,7 +367,14 @@ class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
     The "Commit & next" button on the per-place tag editor.
     """
 
-    def test_commit_button_links_to_the_next_place_in_the_queue(self):
+    def test_commit_button_links_to_the_next_place_in_the_queue(self) -> None:
+        """
+        Points the Commit button at the next place in the queue
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Bare Apple Cafe")
         self._seed_place("Bare Zebra Cafe")
         self._login()
@@ -271,7 +383,14 @@ class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
         self.assertIn("Commit", html)
         self.assertIn('href="/listing/bare-zebra-cafe/edit"', html)
 
-    def test_commit_button_falls_back_to_the_dashboard_when_the_queue_ends(self):
+    def test_commit_button_falls_back_to_the_dashboard_when_the_queue_ends(self) -> None:
+        """
+        Points the Commit button at the tags dashboard when the queue is empty
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_place("Only Cafe")
         self._login()
 

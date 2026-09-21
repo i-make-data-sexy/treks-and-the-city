@@ -66,7 +66,7 @@ ENVIRONMENTS = {
 
 def ssh(command, capture=True):
     """
-    Runs one command on the server.
+    Runs one command on the server
 
     Args:
         command (str): The shell command to run there
@@ -91,7 +91,7 @@ def ssh(command, capture=True):
 
 def scp_down(remote_path, local_path):
     """
-    Copies a file off the server.
+    Copies a file off the server
 
     Args:
         remote_path (str): Path on the server
@@ -113,7 +113,7 @@ def scp_down(remote_path, local_path):
 
 def scp_up(local_path, remote_path):
     """
-    Copies a file to the server.
+    Copies a file to the server
 
     Args:
         local_path (Path): The file here
@@ -135,7 +135,7 @@ def scp_up(local_path, remote_path):
 
 def plan_transfers(holdings):
     """
-    Works out what each environment is missing.
+    Works out what each environment is missing
 
     Args:
         holdings (dict): {environment: set of Google place ids}
@@ -152,7 +152,7 @@ def plan_transfers(holdings):
 
 def describe_plan(holdings, missing):
     """
-    Turns a plan into the lines a person reads before agreeing to it.
+    Turns a plan into the lines a person reads before agreeing to it
 
     Args:
         holdings (dict): {environment: set of Google place ids}
@@ -175,7 +175,7 @@ def describe_plan(holdings, missing):
 
 def tombstone_ids(bundle_path):
     """
-    The deletions a bundle is carrying, as comparable tokens.
+    Lists the deletions a bundle is carrying, as comparable tokens
 
     One token per identifier a tombstone holds, prefixed so a place id
     and a cid can never collide. Reading only the place ids -- the
@@ -214,7 +214,7 @@ def tombstone_ids(bundle_path):
 
 def plan_deletions(known):
     """
-    Works out which deletions each environment has not heard about.
+    Works out which deletions each environment has not heard about
 
     The missing-PLACES calculation cannot see these. A deletion means
     another library holds something it should remove, and removing is
@@ -237,7 +237,7 @@ def plan_deletions(known):
 
 def read_bundle(path):
     """
-    Reads an exported bundle off disk.
+    Reads an exported bundle off disk
 
     Args:
         path (Path): The bundle file
@@ -250,7 +250,7 @@ def read_bundle(path):
 
 def detail_ids(places):
     """
-    Which places in a bundle already carry Google Place Details.
+    Finds which places in a bundle already carry Google Place Details
 
     Args:
         places (list): Places from a bundle
@@ -308,7 +308,7 @@ def plan_detail_gaps(holdings, detailed):
 
 def place_ids(places):
     """
-    The identifiers a merge dedups on, one canonical token per place.
+    Builds the identifiers a merge dedups on, one canonical token per place
 
     The cid is preferred over the place id because it is the stabler
     spelling of the identity: one real place can sit in two libraries

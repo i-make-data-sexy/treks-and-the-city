@@ -34,12 +34,10 @@ SERVICES = {
 
 def deploy(env, branch):
     """
-    Pulls and restarts one environment.
-
+    Pulls and restarts one environment
     Args:
         env (str): "staging" or "production"
         branch (str): The branch to deploy
-
     Returns:
         str: The commit now checked out there
     """
@@ -92,16 +90,10 @@ def deploy(env, branch):
 
 def smoke_test(env):
     """
-    Asks the running app for a page, through its own prefix.
-
-    Curling the bare "/" of the gunicorn port returns a 500: SCRIPT_NAME
-    is set to the app's URL prefix and gunicorn refuses a path that does
-    not start with it. That is configuration working, not the app being
-    broken, and this is here so nobody has to rediscover it.
-
+    Asks the running app for a page, through its own prefix
+    Curling the bare "/" of the gunicorn port returns a 500, because SCRIPT_NAME is set to the app's URL prefix and gunicorn refuses a path that does not start with it. That is configuration working, not the app being broken, and this is here so nobody has to rediscover it.
     Args:
         env (str): "staging" or "production"
-
     Returns:
         str: The HTTP status of the home page
     """
@@ -116,8 +108,9 @@ def smoke_test(env):
 
 def main():
     """
-    Runs the deploy, then the sync.
-
+    Runs the deploy, then the sync
+    Args:
+        None
     Returns:
         int: 0 on success
     """

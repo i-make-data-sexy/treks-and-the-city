@@ -52,9 +52,9 @@ AMENITY_TAG_MAP = {
 
 def main():
     """
-    Applies every amenity tag to every place Google confirms it for, and
-    reports what changed.
-
+    Applies every amenity tag to every place Google confirms it for and reports what changed
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """

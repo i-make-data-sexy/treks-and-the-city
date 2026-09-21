@@ -30,20 +30,37 @@ class MergeTest(unittest.TestCase):
     """merge() is a pure function, so it needs no database."""
 
     def test_a_first_note_is_written_as_is(self):
+        """
+        Checks that a first note is written unchanged
+        Args:
+            None
+        Returns:
+            None
+        """
         text, appended = notes.merge(None, "Great birria tacos")
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
 
     def test_a_blank_incoming_note_leaves_the_existing_one_alone(self):
+        """
+        Checks that a blank incoming note leaves the existing note alone
+        Args:
+            None
+        Returns:
+            None
+        """
         text, appended = notes.merge("Great birria tacos", "")
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
 
     def test_a_second_note_is_appended_rather_than_dropped(self):
         """
-        The whole point. The old rule filled a blank and discarded
-        anything else, so a note typed while re-adding a place went
-        nowhere with nothing said about it.
+        Checks that a second note is appended rather than dropped
+        The old rule filled a blank and discarded anything else, so a note typed while re-adding a place went nowhere
+        Args:
+            None
+        Returns:
+            None
         """
         text, appended = notes.merge("Great birria tacos", "Cash only, closes at 9")
         self.assertEqual(text, "Great birria tacos\n\nCash only, closes at 9")
@@ -51,25 +68,50 @@ class MergeTest(unittest.TestCase):
 
     def test_the_same_note_twice_is_not_appended_twice(self):
         """
-        Re-adding the same place with the same note is a repeat, and a
-        sync replaying an old bundle is not a new note at all.
+        Checks that the same note is not appended twice
+        Re-adding a place with the same note is a repeat, and a sync replaying an old bundle is not a new note
+        Args:
+            None
+        Returns:
+            None
         """
         text, appended = notes.merge("Great birria tacos", "Great birria tacos")
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
 
     def test_a_note_already_contained_in_the_existing_one_is_not_appended(self):
+        """
+        Checks that a note already contained in the existing one is not appended
+        Args:
+            None
+        Returns:
+            None
+        """
         text, appended = notes.merge(
             "Great birria tacos\n\nCash only", "Cash only")
         self.assertEqual(text, "Great birria tacos\n\nCash only")
         self.assertFalse(appended)
 
     def test_surrounding_whitespace_does_not_make_a_note_look_new(self):
+        """
+        Checks that surrounding whitespace does not make a repeated note look new
+        Args:
+            None
+        Returns:
+            None
+        """
         text, appended = notes.merge("Great birria tacos", "  Great birria tacos  ")
         self.assertFalse(appended)
         self.assertEqual(text, "Great birria tacos")
 
     def test_two_blanks_stay_blank(self):
+        """
+        Checks that merging two empty notes gives an empty note
+        Args:
+            None
+        Returns:
+            None
+        """
         text, appended = notes.merge(None, None)
         self.assertEqual(text, "")
         self.assertFalse(appended)
@@ -78,6 +120,13 @@ class MergeTest(unittest.TestCase):
 class SaveTest(unittest.TestCase):
 
     def setUp(self):
+        """
+        Creates a temporary database with one place and a note before each test
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -96,10 +145,24 @@ class SaveTest(unittest.TestCase):
             conn.commit()
 
     def tearDown(self):
+        """
+        Removes the temporary database file after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def test_it_writes_the_note(self):
+        """
+        Checks that saving writes the note to the place
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             self.assertTrue(notes.save(conn, self.place_id, "Cash only"))
@@ -109,9 +172,12 @@ class SaveTest(unittest.TestCase):
 
     def test_the_search_index_moves_with_the_text(self):
         """
-        Notes are searchable. Forgetting the index is the kind of thing
-        that goes unnoticed for months, which is why every writer goes
-        through save() rather than running its own UPDATE.
+        Checks that the search index follows the saved note text
+        Notes are searchable, so every writer goes through save() rather than running its own UPDATE
+        Args:
+            None
+        Returns:
+            None
         """
         with self.app.app_context():
             conn = get_db()
@@ -137,7 +203,14 @@ class SaveTest(unittest.TestCase):
             ).fetchone())
 
     def test_an_emptied_note_clears_rather_than_storing_an_empty_string(self):
-        """Keeps "has a note" a meaningful thing to ask about."""
+        """
+        Checks that an emptied note is cleared rather than stored as an empty string
+        This keeps asking whether a place has a note meaningful
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             notes.save(conn, self.place_id, "   ")
@@ -146,6 +219,13 @@ class SaveTest(unittest.TestCase):
             self.assertIsNone(row["note"])
 
     def test_it_reports_a_place_that_does_not_exist(self):
+        """
+        Checks that saving a note for a missing place reports failure
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             self.assertFalse(notes.save(get_db(), 9999, "Nowhere"))
 

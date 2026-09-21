@@ -25,6 +25,13 @@ class PlanTest(unittest.TestCase):
     """What a union says each environment still needs."""
 
     def test_each_environment_is_told_what_the_others_have(self):
+        """
+        Checks that each environment is told which places the other environments hold that it lacks
+        Args:
+            None
+        Returns:
+            None
+        """
         holdings = {
             "local": {"a", "b"},
             "staging": {"b", "c"},
@@ -37,21 +44,41 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(missing["production"], {"b", "c"})
 
     def test_libraries_that_already_agree_need_nothing(self):
+        """
+        Checks that libraries holding identical places produce an empty transfer plan
+        Args:
+            None
+        Returns:
+            None
+        """
         holdings = {"local": {"a", "b"}, "staging": {"a", "b"}}
         missing = library_sync.plan_transfers(holdings)
 
         self.assertFalse(any(missing.values()))
 
     def test_an_empty_environment_is_given_everything(self):
+        """
+        Checks that an empty environment is planned to receive every place from the others
+        Args:
+            None
+        Returns:
+            None
+        """
         holdings = {"local": {"a", "b", "c"}, "production": set()}
         self.assertEqual(library_sync.plan_transfers(holdings)["production"],
                          {"a", "b", "c"})
 
     def test_a_place_with_no_google_id_is_left_out_of_the_comparison(self):
         """
+        Leaves a place with no Google identifier out of the cross-database comparison
+
         Six branches of one shop share a name, so a place carrying no
         identifier cannot be matched across databases with any
-        confidence -- counting it would report a false difference.
+        confidence, and counting it would report a false difference.
+        Args:
+            None
+        Returns:
+            None
         """
         places = [
             {"place_id": "gp-1", "name": "The Met"},
@@ -62,10 +89,16 @@ class PlanTest(unittest.TestCase):
 
     def test_two_spellings_of_one_identity_compare_as_one_place(self):
         """
+        Treats two place ids that share a cid as one place in the comparison
+
         A listing re-pointed at the right Google entity in one library
         keeps its old place id in another until the next merge. The cid
         rides inside both spellings, so comparing on it stops the pair
         reading as a place each library is missing forever.
+        Args:
+            None
+        Returns:
+            None
         """
         here = [{"place_id": "gp-old", "cid": "42", "name": "Great Hill"}]
         there = [{"place_id": "gp-new", "cid": "42", "name": "Great Hill"}]
@@ -85,14 +118,35 @@ class DetailGapTest(unittest.TestCase):
     """
 
     def test_a_fetched_place_is_not_flagged_where_it_was_fetched(self):
+        """
+        Checks that a place with a fetch timestamp yields a detail token
+        Args:
+            None
+        Returns:
+            None
+        """
         places = [{"place_id": "gp-1", "details_fetched_at": "2026-09-06 12:00:00"}]
         self.assertEqual(library_sync.detail_ids(places), {"pid:gp-1"})
 
     def test_an_unfetched_place_carries_no_detail_token(self):
+        """
+        Checks that a place with no fetch timestamp yields no detail token
+        Args:
+            None
+        Returns:
+            None
+        """
         places = [{"place_id": "gp-1", "details_fetched_at": None}]
         self.assertEqual(library_sync.detail_ids(places), set())
 
     def test_an_environment_missing_details_another_already_fetched_is_flagged(self):
+        """
+        Checks that an environment lacking details another has already fetched is flagged with a gap
+        Args:
+            None
+        Returns:
+            None
+        """
         holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1"}}
         detailed = {"local": set(), "staging": {"pid:gp-1"}}
 
@@ -102,6 +156,13 @@ class DetailGapTest(unittest.TestCase):
         self.assertEqual(gaps["staging"], set())
 
     def test_a_place_neither_environment_has_fetched_flags_nobody(self):
+        """
+        Checks that a place no environment has fetched details for produces no gap
+        Args:
+            None
+        Returns:
+            None
+        """
         holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1"}}
         detailed = {"local": set(), "staging": set()}
 
@@ -111,10 +172,16 @@ class DetailGapTest(unittest.TestCase):
 
     def test_a_detail_gap_never_flags_a_place_this_environment_lacks_entirely(self):
         """
-        A fetched place local does not even hold is a missing-PLACE
-        problem (plan_transfers' job), not a detail gap -- flagging it
+        Checks that a detail gap never flags a place the environment does not hold at all
+
+        A fetched place local does not even hold is a missing-place
+        problem (plan_transfers' job), not a detail gap, and flagging it
         here too would double-count the same work under two different
         reports.
+        Args:
+            None
+        Returns:
+            None
         """
         holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1", "pid:gp-2"}}
         detailed = {"local": set(), "staging": {"pid:gp-1", "pid:gp-2"}}
@@ -124,6 +191,13 @@ class DetailGapTest(unittest.TestCase):
         self.assertEqual(gaps["local"], {"pid:gp-1"})
 
     def test_the_summary_names_every_environment(self):
+        """
+        Checks that the plan summary has one line per environment with the right wording
+        Args:
+            None
+        Returns:
+            None
+        """
         holdings = {"local": {"a"}, "staging": set()}
         lines = library_sync.describe_plan(holdings, library_sync.plan_transfers(holdings))
 
@@ -144,6 +218,13 @@ class RoundTripTest(unittest.TestCase):
     """
 
     def setUp(self):
+        """
+        Creates two temporary databases and an app bound to each
+        Args:
+            None
+        Returns:
+            None
+        """
         self.paths = []
         self.apps = []
         for _ in range(2):
@@ -155,11 +236,29 @@ class RoundTripTest(unittest.TestCase):
             self.apps.append(create_app(config))
 
     def tearDown(self):
+        """
+        Removes the temporary database files after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         for path in self.paths:
             if os.path.exists(path):
                 os.remove(path)
 
     def _add_place(self, app, name, google_id, rating=None, details_fetched_at=None):
+        """
+        Inserts a list and an accepted place linked to it into one app's database
+        Args:
+            app (Flask): The app whose database receives the place
+            name (str): Place name, also used to build the list name and slugs
+            google_id (str): Google place id to store
+            rating (float): Optional rating to store
+            details_fetched_at (str): Optional timestamp marking details as fetched
+        Returns:
+            None
+        """
         with app.app_context():
             conn = get_db()
             conn.execute("INSERT INTO lists (name, slug, kind) VALUES (?, ?, 'saved_list')",
@@ -177,11 +276,26 @@ class RoundTripTest(unittest.TestCase):
             conn.commit()
 
     def _library(self, app):
+        """
+        Collects every Google place id held in one app's database
+        Args:
+            app (Flask): The app whose database is read
+        Returns:
+            set: The non-null place ids
+        """
         with app.app_context():
             return {r["place_id"] for r in get_db().execute(
                 "SELECT place_id FROM places WHERE place_id IS NOT NULL")}
 
     def _rating(self, app, google_id):
+        """
+        Reads the rating and fetch timestamp stored for one Google place id
+        Args:
+            app (Flask): The app whose database is read
+            google_id (str): Google place id to look up
+        Returns:
+            tuple: (rating, details_fetched_at)
+        """
         with app.app_context():
             row = get_db().execute(
                 "SELECT rating, details_fetched_at FROM places WHERE place_id = ?",
@@ -190,6 +304,13 @@ class RoundTripTest(unittest.TestCase):
             return (row["rating"], row["details_fetched_at"])
 
     def test_a_place_saved_in_one_library_reaches_the_other(self):
+        """
+        Checks that exporting one library and importing it into another carries the place across without disturbing either side
+        Args:
+            None
+        Returns:
+            None
+        """
         import subprocess
 
         root = Path(__file__).resolve().parent.parent
@@ -215,11 +336,17 @@ class RoundTripTest(unittest.TestCase):
 
     def test_google_details_fill_a_blank_on_the_other_side(self):
         """
-        2026-09-07: a backfill run on one environment used to be
-        stranded there -- the bundle never carried the rating in the
-        first place, so the other environment's blank stayed blank no
-        matter how many times a sync ran. Same place (same Google id)
-        in both libraries; only one has been fetched.
+        Checks that a fetched rating in one library fills the blank in the other after an export and import
+
+        On 2026-09-07 a backfill run on one environment was stranded
+        there, since the bundle never carried the rating in the first
+        place and the other environment's blank stayed blank no matter
+        how many times a sync ran. Same place (same Google id) in both
+        libraries, with only one fetched.
+        Args:
+            None
+        Returns:
+            None
         """
         import subprocess
 
@@ -246,10 +373,16 @@ class RoundTripTest(unittest.TestCase):
 
     def test_google_details_never_overwrite_what_is_already_on_file(self):
         """
-        Two independently-fetched copies of the same place is a
-        conflict this merge does not try to resolve -- it only fills a
+        Checks that an import never replaces details the receiving library already holds
+
+        Two independently fetched copies of the same place is a
+        conflict this merge does not try to resolve. It only fills a
         blank, the same rule review_status already follows, so neither
         side's own answer is silently replaced by the other's.
+        Args:
+            None
+        Returns:
+            None
         """
         import subprocess
 

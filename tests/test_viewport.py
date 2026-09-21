@@ -28,30 +28,69 @@ class ParseViewportTest(unittest.TestCase):
     parse_viewport() reading the "south,west,north,east" query value.
     """
 
-    def test_parses_a_real_box(self):
+    def test_parses_a_real_box(self) -> None:
+        """
+        Confirms a well-formed south,west,north,east string parses into a tuple of four floats
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertEqual(
             mapview.parse_viewport("40.70,-74.02,40.78,-73.94"),
             (40.70, -74.02, 40.78, -73.94),
         )
 
-    def test_missing_value_is_none(self):
+    def test_missing_value_is_none(self) -> None:
+        """
+        Confirms a missing or empty viewport value parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_viewport(None))
         self.assertIsNone(mapview.parse_viewport(""))
 
-    def test_wrong_number_of_parts_is_none(self):
+    def test_wrong_number_of_parts_is_none(self) -> None:
+        """
+        Confirms a viewport string without exactly four parts parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_viewport("40.70,-74.02,40.78"))
 
-    def test_unparseable_number_is_none(self):
+    def test_unparseable_number_is_none(self) -> None:
+        """
+        Confirms a viewport string with non-numeric parts parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_viewport("a,b,c,d"))
 
-    def test_out_of_range_coordinate_is_none(self):
+    def test_out_of_range_coordinate_is_none(self) -> None:
+        """
+        Confirms a viewport with a latitude or longitude outside the valid range parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_viewport("200,-74.02,40.78,-73.94"))
 
-    def test_upside_down_box_is_none(self):
-        # South above north can't happen from a real Leaflet
-        # getBounds() call, but a hand-edited URL could send one --
-        # treated as absent rather than fed to within_bounds(), which
-        # would otherwise silently match nothing and read as a bug
+    def test_upside_down_box_is_none(self) -> None:
+        """
+        Confirms a viewport whose south edge sits above its north edge parses to None
+        Such a box can only come from a hand-edited URL, so it is treated as absent
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_viewport("40.78,-74.02,40.70,-73.94"))
 
 
@@ -61,37 +100,82 @@ class ParseMapViewTest(unittest.TestCase):
     Update was tapped from, distinct from parse_viewport()'s box.
     """
 
-    def test_parses_a_real_camera(self):
+    def test_parses_a_real_camera(self) -> None:
+        """
+        Confirms a well-formed lat,lng,zoom string parses into a tuple of two floats and an integer zoom
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertEqual(
             mapview.parse_map_view("40.751000,-73.981000,14"),
             (40.751, -73.981, 14),
         )
 
-    def test_rounds_a_fractional_zoom(self):
-        # Leaflet's own zoomSnap keeps zoom on whole numbers by
-        # default, but a hand-edited URL or a future zoomSnap change
-        # shouldn't crash the parse -- it should just land on the
-        # nearest whole level
+    def test_rounds_a_fractional_zoom(self) -> None:
+        """
+        Confirms a fractional zoom level rounds to the nearest whole level instead of failing the parse
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertEqual(
             mapview.parse_map_view("40.75,-73.98,14.6"),
             (40.75, -73.98, 15),
         )
 
-    def test_missing_value_is_none(self):
+    def test_missing_value_is_none(self) -> None:
+        """
+        Confirms a missing or empty map view value parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_map_view(None))
         self.assertIsNone(mapview.parse_map_view(""))
 
-    def test_wrong_number_of_parts_is_none(self):
+    def test_wrong_number_of_parts_is_none(self) -> None:
+        """
+        Confirms a map view string without exactly three parts parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98"))
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,14,1"))
 
-    def test_unparseable_number_is_none(self):
+    def test_unparseable_number_is_none(self) -> None:
+        """
+        Confirms a map view string with non-numeric parts parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_map_view("a,b,c"))
 
-    def test_out_of_range_coordinate_is_none(self):
+    def test_out_of_range_coordinate_is_none(self) -> None:
+        """
+        Confirms a map view with a latitude outside the valid range parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_map_view("200,-73.98,14"))
 
-    def test_out_of_range_zoom_is_none(self):
+    def test_out_of_range_zoom_is_none(self) -> None:
+        """
+        Confirms a map view with a zoom level below 0 or above the maximum parses to None
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,-1"))
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,25"))
 
@@ -104,17 +188,27 @@ class NearMeMatchesTest(unittest.TestCase):
 
     CENTER = (40.751, -73.981)
 
-    def _place(self, name, lat_offset_mi=0, lng_offset_mi=0):
-        # A place lat_offset_mi/lng_offset_mi miles off self.CENTER,
-        # using mapview's own mile-to-degree conversion so a test's
-        # idea of "half a mile away" matches the function under test's.
+    def _place(self, name, lat_offset_mi=0, lng_offset_mi=0) -> dict:
+        """
+        Builds a place dict offset from the test center by a number of miles
+        Args:
+            name (str): Name to give the place
+            lat_offset_mi (float): Miles north of the center
+            lng_offset_mi (float): Raw longitude offset added to the center longitude
+        Returns:
+            dict: A place with name, lat, and lng keys
+        """
         lat = self.CENTER[0] + lat_offset_mi / mapview.MILES_PER_LAT_DEGREE
         return {"name": name, "lat": lat, "lng": self.CENTER[1] + lng_offset_mi}
 
-    def test_finds_everything_within_the_starting_radius_uncapped(self):
-        # 15 places, all comfortably inside NEAR_ME_START_RADIUS_MI --
-        # the exact scenario a fixed "closest 10" cap used to truncate
-        # even though every one of them sits in the same tight cluster
+    def test_finds_everything_within_the_starting_radius_uncapped(self) -> None:
+        """
+        Confirms every place inside the starting radius comes back with no headcount cap
+        Args:
+            None
+        Returns:
+            None
+        """
         places = [
             self._place("Place %d" % i, lat_offset_mi=0.3)
             for i in range(15)
@@ -125,7 +219,14 @@ class NearMeMatchesTest(unittest.TestCase):
         self.assertEqual(result["total"], 15)
         self.assertEqual(len(result["places"]), 15)
 
-    def test_drops_whats_outside_the_radius_it_settles_on(self):
+    def test_drops_whats_outside_the_radius_it_settles_on(self) -> None:
+        """
+        Confirms places beyond the radius the search settles on are dropped rather than falling back to everything
+        Args:
+            None
+        Returns:
+            None
+        """
         close = self._place("Close", lat_offset_mi=0.3)
         far = self._place("Far", lat_offset_mi=8)
         # Far sits outside the 0.75mi starting radius, but well inside where the search would stop
@@ -136,8 +237,14 @@ class NearMeMatchesTest(unittest.TestCase):
 
         self.assertEqual([p["name"] for p in result["places"]], ["Close"])
 
-    def test_widens_the_radius_when_nothing_is_close(self):
-        # Nothing inside 0.75mi; the next widening (1.5mi) reaches it
+    def test_widens_the_radius_when_nothing_is_close(self) -> None:
+        """
+        Confirms the search widens its radius until it reaches a place that is not close
+        Args:
+            None
+        Returns:
+            None
+        """
         place = self._place("A mile and change out", lat_offset_mi=1.3)
 
         result = mapview.near_me_matches([place], *self.CENTER)
@@ -145,9 +252,14 @@ class NearMeMatchesTest(unittest.TestCase):
         self.assertEqual(result["total"], 1)
         self.assertEqual(result["places"][0]["name"], "A mile and change out")
 
-    def test_falls_back_to_closest_beyond_the_max_radius(self):
-        # Nothing within NEAR_ME_MAX_RADIUS_MI at all -- the widening
-        # loop exhausts, so this only comes back via the fallback path
+    def test_falls_back_to_closest_beyond_the_max_radius(self) -> None:
+        """
+        Confirms the closest places are returned when nothing sits within the maximum radius
+        Args:
+            None
+        Returns:
+            None
+        """
         place = self._place("Fifteen miles out", lat_offset_mi=15)
 
         result = mapview.near_me_matches([place], *self.CENTER)
@@ -155,10 +267,14 @@ class NearMeMatchesTest(unittest.TestCase):
         self.assertEqual(result["total"], 1)
         self.assertEqual(result["places"][0]["name"], "Fifteen miles out")
 
-    def test_fallback_still_caps_at_near_me_fallback_count(self):
-        # Once there's truly nothing nearby at all, this is the one
-        # path left with no real box to bound it -- still capped, same
-        # as a fixed-headcount near me always was
+    def test_fallback_still_caps_at_near_me_fallback_count(self) -> None:
+        """
+        Confirms the fallback path still caps its results at the fallback count
+        Args:
+            None
+        Returns:
+            None
+        """
         places = [
             self._place("Place %d" % i, lat_offset_mi=15 + i)
             for i in range(15)
@@ -168,7 +284,14 @@ class NearMeMatchesTest(unittest.TestCase):
 
         self.assertEqual(result["total"], mapview.NEAR_ME_FALLBACK_COUNT)
 
-    def test_drops_places_with_no_confirmed_location(self):
+    def test_drops_places_with_no_confirmed_location(self) -> None:
+        """
+        Confirms places with no confirmed coordinates are left out of the results
+        Args:
+            None
+        Returns:
+            None
+        """
         placed = self._place("Placed", lat_offset_mi=0.3)
         unplaced = {"name": "Unplaced", "lat": None, "lng": None}
 
@@ -182,7 +305,14 @@ class WithinBoundsTest(unittest.TestCase):
     within_bounds() keeping only what sits inside the box.
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
+        """
+        Builds a small set of places inside, outside, and without coordinates for the bounds tests
+        Args:
+            None
+        Returns:
+            None
+        """
         self.places = [
             {"name": "Inside", "lat": 40.75, "lng": -73.98},
             {"name": "North of the box", "lat": 40.90, "lng": -73.98},
@@ -190,7 +320,14 @@ class WithinBoundsTest(unittest.TestCase):
             {"name": "No confirmed location", "lat": None, "lng": None},
         ]
 
-    def test_keeps_only_placeable_places_inside_the_box(self):
+    def test_keeps_only_placeable_places_inside_the_box(self) -> None:
+        """
+        Confirms only places with coordinates inside the box are kept
+        Args:
+            None
+        Returns:
+            None
+        """
         kept = mapview.within_bounds(self.places, 40.70, -74.02, 40.78, -73.94)
         self.assertEqual([p["name"] for p in kept], ["Inside"])
 
@@ -200,11 +337,14 @@ class ViewportMatchesTest(unittest.TestCase):
     viewport_matches() narrowing and sorting, with no cap on the result.
     """
 
-    def test_sorts_from_the_box_center_and_drops_whats_outside_it(self):
-        # A tight box around (40.75, -73.98) -- its own center. "Near
-        # the center" sits closer than "still inside, but toward an
-        # edge"; "outside the box" is dropped entirely, the one thing
-        # nearest_matches() alone would never do.
+    def test_sorts_from_the_box_center_and_drops_whats_outside_it(self) -> None:
+        """
+        Confirms viewport matches sort by distance from the box center and drop places outside the box
+        Args:
+            None
+        Returns:
+            None
+        """
         places = [
             {"name": "Near the center", "lat": 40.751, "lng": -73.981},
             {"name": "Near an edge", "lat": 40.77, "lng": -73.98},
@@ -221,9 +361,14 @@ class ViewportMatchesTest(unittest.TestCase):
             ["Near the center", "Near an edge"],
         )
 
-    def test_returns_every_match_with_no_cap(self):
-        # Used to page at 10 a time; now the whole set comes back on
-        # the one call, whatever its size
+    def test_returns_every_match_with_no_cap(self) -> None:
+        """
+        Confirms every match in the viewport comes back on one call with no paging cap
+        Args:
+            None
+        Returns:
+            None
+        """
         places = [
             {"name": "Place %d" % i, "lat": 40.75, "lng": -73.98 + i * 0.001}
             for i in range(15)

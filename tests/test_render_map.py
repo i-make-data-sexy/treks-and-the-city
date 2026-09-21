@@ -39,8 +39,7 @@ class TestingConfig(Config):
 
 def _seed_place(conn, name, lat, lng, excluded, list_id):
     """
-    Inserts one trusted, listed place for the test to look for.
-
+    Inserts one trusted, listed place for the test to look for
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): Place name
@@ -50,7 +49,6 @@ def _seed_place(conn, name, lat, lng, excluded, list_id):
         list_id (int): The list row to attach it to, so it clears the
             "on at least one non-archived list" clause every place
             needs to be considered for the map at all
-
     Returns:
         int: The new place's id
     """
@@ -79,9 +77,14 @@ class RenderMapMarkersTest(unittest.TestCase):
     Asserts what the map's marker payload does and doesn't include.
     """
 
-    def setUp(self):
-        # A fresh temp file per test -- create_app() runs the schema
-        # and default seeding against it on boot, same as a real clone
+    def setUp(self) -> None:
+        """
+        Builds a temporary app and database seeded with one kept and one removed place
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
@@ -110,26 +113,51 @@ class RenderMapMarkersTest(unittest.TestCase):
             )
             conn.close()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
+        """
+        Removes the temporary database file
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def _markers(self):
         # ?all=1 skips the cold-start default-list/default-exclusion
         # behavior, so the response reflects only what was seeded above
+        """
+        Fetches the home page with every filter off and returns its HTML
+        Args:
+            None
+        Returns:
+            str: The rendered page HTML
+        """
         resp = self.client.get("/?all=1")
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)
 
-    def test_removed_place_has_no_marker_by_default(self):
+    def test_removed_place_has_no_marker_by_default(self) -> None:
+        """
+        Leaves a removed place off the map by default
+        Args:
+            None
+        Returns:
+            None
+        """
         html = self._markers()
         self.assertIn("Kept Diner", html)
         self.assertNotIn("Removed Outlier", html)
 
-    def test_removed_place_gets_a_marker_when_reviewing_removed(self):
-        # show_removed=1 is the one view where a removed place is
-        # supposed to be visible again, on the map as well as the card
-        # list -- that's the "Review N removed" toggle.
+    def test_removed_place_gets_a_marker_when_reviewing_removed(self) -> None:
+        """
+        Shows a removed place on the map when reviewing removed places
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.get("/?all=1&show_removed=1")
         html = resp.get_data(as_text=True)
         self.assertIn("Kept Diner", html)

@@ -43,13 +43,11 @@ FREE_IN_NOTE_RE = re.compile(r"\bfree\b", re.I)
 
 def infer_from_text(blob):
     """
-    Guesses a place type, vibe tags, and price from free text.
-
+    Guesses a place type, vibe tags, and price from free text
     Args:
         blob (str): List names and note text concatenated
-
     Returns:
-        dict: Keys primary_type, vibe_tags, price_amount, any may be None
+        dict: Keys primary_type, vibe_tags, and price_amount, any of which may be None
     """
     lowered = (blob or "").lower()
 
@@ -77,14 +75,12 @@ def infer_from_text(blob):
 
 def enrich_locally(conn, overwrite=False):
     """
-    Runs the free inference pass across every place.
-
+    Runs the free inference pass across every place
     Args:
         conn (sqlite3.Connection): Open database connection
         overwrite (bool): Replace existing enrichment rows when True
-
     Returns:
-        dict: Counts of rows written and rows skipped
+        dict: Counts of rows written and rows considered
     """
     where = "" if overwrite else (
         " WHERE p.id NOT IN (SELECT place_id FROM enrichment"
@@ -152,14 +148,12 @@ Return only a JSON array, one object per place, in the same order, each with:
 
 def enrich_with_claude(conn, api_key, model, limit=40):
     """
-    Fills in enrichment fields using Claude for places the local pass missed.
-
+    Fills in enrichment fields using Claude for places the local pass missed
     Args:
         conn (sqlite3.Connection): Open database connection
         api_key (str): Anthropic API key
         model (str): Model id to call
         limit (int): Maximum places to send in this run
-
     Returns:
         dict: Counts of rows updated, plus any error message
     """

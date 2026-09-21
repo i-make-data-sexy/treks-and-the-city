@@ -31,20 +31,25 @@ NOT_ACTUALLY_A_PARK = ["fitness park"]
 
 def _rows(conn, sql, params=()):
     """
-    Runs a query and hands back plain dicts.
+    Runs a query and hands back plain dicts
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        sql (str): The SQL to run
+        params (tuple): Values bound to the placeholders in sql
+    Returns:
+        list: One dict per result row
     """
     return [dict(row) for row in conn.execute(sql, params)]
 
 
 def find_libraries(conn):
     """
-    Every place that counts as a library, minus the two names
-    NOT_ACTUALLY_FREE already tracks (a museum and a gift shop, both with
-    "library" in their own name).
+    Finds every place that counts as a library
 
+    Leaves out the two names NOT_ACTUALLY_FREE already tracks (a museum
+    and a gift shop, both with "library" in their own name).
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         list: Place rows, each tagged kind="library"
     """
@@ -62,13 +67,13 @@ def find_libraries(conn):
 
 def find_parks(conn):
     """
-    Every place Google types as a park, plus a name match for the ones
-    Google has not typed yet -- minus NOT_ACTUALLY_A_PARK and anything
-    that reads as "parking" rather than "park".
+    Finds every place Google types as a park
 
+    Adds a name match for the ones Google has not typed yet, and leaves
+    out NOT_ACTUALLY_A_PARK and anything that reads as "parking" rather
+    than "park".
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         list: Place rows, each tagged kind="park"
     """
@@ -93,12 +98,11 @@ def find_parks(conn):
 
 def find_pools(conn):
     """
-    Every place Google types as a pool, plus a name match for the ones
-    Google has not typed yet.
+    Finds every place Google types as a pool
 
+    Adds a name match for the ones Google has not typed yet.
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         list: Place rows, each tagged kind="pool"
     """
@@ -120,17 +124,15 @@ def find_pools(conn):
 
 def is_amusement_park(row):
     """
-    Says whether a park row is specifically an amusement park.
+    Says whether a park row is specifically an amusement park
 
     Trusts Google's own primary_type_label first (a place typed
     "Amusement Park" is one, full stop). Where Google has not typed the
     place at all, falls back to the name itself carrying the phrase
     "amusement park", so an unfetched amusement park is not silently
     treated as an ordinary, free one.
-
     Args:
         row (dict): A place row, as returned by find_parks()
-
     Returns:
         bool: True when the place is an amusement park
     """

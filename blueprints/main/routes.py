@@ -26,13 +26,14 @@ main_bp = Blueprint("main", __name__, template_folder="templates")
 
 def lowercase_slug_redirect():
     """
-    Redirects to the same URL with its slug params forced lowercase.
+    Redirects to the same URL with its slug params forced lowercase
 
     Filtered views are dynamic query-string URLs, and slugs are stored
     lowercase, so ?list=NYC-Sledding would silently match nothing. One
     canonical lowercase form means a hand-typed or pasted URL with the
     wrong case still lands on the right results.
-
+    Args:
+        None
     Returns:
         Response: The redirect, or None when the URL is already lowercase
     """
@@ -54,11 +55,9 @@ def lowercase_slug_redirect():
 
 def slug_params(key):
     """
-    Reads a repeatable slug query parameter, lowercased and de-blanked.
-
+    Reads a repeatable slug query parameter, lowercased and de-blanked
     Args:
         key (str): The parameter name, e.g. "list"
-
     Returns:
         list: The cleaned values, possibly empty
     """
@@ -72,7 +71,7 @@ def slug_params(key):
 @main_bp.route("/")
 def index():
     """
-    Renders the home screen, which is the filtered map.
+    Renders the home screen, which is the filtered map
 
     The app used to open on a list of result cards with the map as a
     second screen you switched to. Judging whether a place is worth the
@@ -80,7 +79,8 @@ def index():
     the cards sit beneath it. This route is the home URL and the
     implementation lives with the rest of the map screen's code in
     tagging.py -- see render_map() there. /map/ redirects here.
-
+    Args:
+        None
     Returns:
         str: Rendered HTML for the map screen
     """
@@ -96,17 +96,15 @@ def index():
 @main_bp.route("/list/<list_path>/tag/<tag_path>/")
 def legacy_filter_paths(list_path=None, tag_path=None):
     """
-    Redirects the retired path-segment filter URLs to their query form.
+    Redirects the retired path-segment filter URLs to their query form
 
     List and tag filters briefly lived as path segments
     (/list/nyc-sledding/tag/free/). Only listing pages are permalinks
     now, so any bookmarked path-form URL lands on the equivalent
     ?list=&tag= search instead of a 404.
-
     Args:
         list_path (str): Comma-joined list slugs, or None
         tag_path (str): Comma-joined tag slugs, or None
-
     Returns:
         Response: Redirect to the query-parameter form
     """
@@ -122,17 +120,15 @@ def legacy_filter_paths(list_path=None, tag_path=None):
 
 def _is_search_path(path):
     """
-    True when a path is one of the card-listing / search routes.
+    Reports whether a path is one of the card-listing or search routes
 
     The plain search screen is main.index ("/"), and its filtered forms
     live under /list/... and /tag/... (see index()'s extra routes). Same
     check tagging.py makes for its own back link -- kept as a small local
     copy rather than a cross-blueprint import, since the two blueprints
     otherwise have no reason to know about each other.
-
     Args:
         path (str): The path portion of a URL
-
     Returns:
         bool: Whether the path is a search / card-listing route
     """
@@ -143,14 +139,15 @@ def _is_search_path(path):
 
 def _place_detail_back_link():
     """
-    Where the small "back" link under a listing page's H1 points.
+    Builds where the small "back" link under a listing page's H1 points
 
     Returns you to the search you came from, filters and all, when that
     is the referrer -- the common case, since most listing pages are
     reached by tapping a result. Otherwise it falls back to the home
     search screen, since a bookmarked or shared listing link has no real
     "back" of its own to offer.
-
+    Args:
+        None
     Returns:
         dict: {"url": str, "label": str} for the template
     """
@@ -165,16 +162,14 @@ def _place_detail_back_link():
 @main_bp.route("/listing/<slug>/")
 def place_detail(slug):
     """
-    A single place's own permanent page, reached by its keyword slug.
+    Renders a single place's own permanent page, reached by its keyword slug
 
     This is the real listing link -- something you can bookmark or share
     that always points at exactly one place, unlike a search filtered down
     to one result by a query string. Lives at /listing/ to match the
     vocabulary the app already uses: lists hold listings.
-
     Args:
         slug (str): The place's keyword slug
-
     Returns:
         str: Rendered HTML, or a real 404 when the slug is stale --
             see app.py's register_error_pages for why this is a true
@@ -200,14 +195,12 @@ def place_detail(slug):
 @main_bp.route("/place/<slug>/")
 def legacy_place_path(slug):
     """
-    Redirects the retired /place/ permalinks to their /listing/ form.
+    Redirects the retired /place/ permalinks to their /listing/ form
 
     These were permalinks, so anything bookmarked or shared under the
     old segment keeps working.
-
     Args:
         slug (str): The place's keyword slug
-
     Returns:
         Response: Permanent redirect to the /listing/ URL
     """
@@ -218,13 +211,14 @@ def legacy_place_path(slug):
 @admin_required
 def import_screen():
     """
-    Shows the import screen and runs an import when the form is posted.
+    Shows the import screen and runs an import when the form is posted
 
     The one route outside the tagging blueprint that the Manage menu
     links to, so it carries its own @admin_required rather than relying
     on tagging_bp's before_request gate. Admin-only, same as everything
     else under Manage -- a chat-only session never reaches it.
-
+    Args:
+        None
     Returns:
         str: Rendered HTML for the import screen
     """
@@ -257,8 +251,7 @@ def import_screen():
 @admin_required
 def log_visit(place_id):
     """
-    Records a visit to a place, which feeds the passport and the
-    never-visited filter.
+    Records a visit to a place, which feeds the passport and the never-visited filter
 
     Writes data, so it's gated the same as every other edit in the app
     (the pencil, the trash icon, everything under Manage) even though
@@ -267,10 +260,8 @@ def log_visit(place_id):
     map and search screens being public meant anyone with the URL could
     POST here directly, no login needed. Admin-only -- a chat-only
     session hitting this directly gets sent to Chat instead.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect back to where the request came from
     """
@@ -296,13 +287,14 @@ def log_visit(place_id):
 @main_bp.route("/capture/", methods=["GET", "POST"])
 def capture():
     """
-    Receives a link shared into the app from a phone share sheet.
+    Receives a link shared into the app from a phone share sheet
 
     On Android the installed PWA registers as a share target, so a reel
     or video can be sent here directly. On iPhone there is no share
     target API, so an iOS Shortcut posts the same fields to this route.
     Either way the link lands in an Inbox list for you to name later.
-
+    Args:
+        None
     Returns:
         str: Rendered confirmation screen
     """
@@ -345,10 +337,11 @@ def capture():
 @main_bp.route("/sitemap.xml")
 def sitemap():
     """
-    Lists every URL worth telling a search engine about: every place
-    still on the map, plus a filtered view per list you're still
-    paying attention to. See services.seo.sitemap_rows for exactly
-    what counts and why.
+    Lists every URL worth telling a search engine about
+
+    That is every place still on the map, plus a filtered view per list
+    you're still paying attention to. See services.seo.sitemap_rows for
+    exactly what counts and why.
 
     Served at its own path rather than the site root, matching how the
     other Annielytics tool apps under /tools/ already do this (see
@@ -356,7 +349,8 @@ def sitemap():
     does not have to live at the domain root the way robots.txt does,
     only be discoverable, which a Sitemap: line in the domain's own
     root robots.txt handles.
-
+    Args:
+        None
     Returns:
         Response: The sitemap, as application/xml
     """
@@ -396,8 +390,9 @@ def sitemap():
 @main_bp.route("/api/stats/")
 def api_stats():
     """
-    Returns headline library counts as JSON.
-
+    Returns headline library counts as JSON
+    Args:
+        None
     Returns:
         Response: JSON stats payload
     """
@@ -407,8 +402,9 @@ def api_stats():
 @main_bp.route("/api/parse/")
 def api_parse():
     """
-    Exposes the query parser so you can see how a search was interpreted.
-
+    Exposes the query parser so you can see how a search was interpreted
+    Args:
+        None
     Returns:
         Response: JSON filter payload
     """

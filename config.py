@@ -33,15 +33,10 @@ _DEFAULT_CHAT_EMAILS = "destineeryan118@gmail.com"
 
 def _parse_email_list(raw):
     """
-    Turns a comma-separated .env value into a set of lowercased addresses.
-
-    Lowercased so a comparison against a signed-in Google account's own
-    email (also lowercased -- see resolve_role_for_email) never fails
-    over a stray capital letter.
-
+    Turns a comma-separated .env value into a set of lowercased addresses
+    Lowercased so a comparison against a signed-in Google account's own email (also lowercased, see resolve_role_for_email) never fails over a stray capital letter.
     Args:
         raw (str): The raw comma-separated env value
-
     Returns:
         set: The addresses, lowercased and stripped, empty strings dropped
     """
@@ -156,8 +151,9 @@ class ProdConfig(Config):
 
 def get_config():
     """
-    Selects the config class from the FLASK_ENV environment variable.
-
+    Selects the config class from the FLASK_ENV environment variable
+    Args:
+        None
     Returns:
         type: The configuration class to hand to Flask
     """

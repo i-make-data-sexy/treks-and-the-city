@@ -27,7 +27,7 @@ FIELD_MASK = "places.id,places.displayName,places.formattedAddress,places.locati
 
 def diagnose(status, payload):
     """
-    Turns a Google error response into the action that fixes it.
+    Turns a Google error response into the action that fixes it
 
     Args:
         status (int): HTTP status code
@@ -77,8 +77,9 @@ def diagnose(status, payload):
 
 def main():
     """
-    Runs the check and prints what to do next.
-
+    Runs the check and prints what to do next
+    Args:
+        None
     Returns:
         int: Process exit code, 0 when the key works
     """

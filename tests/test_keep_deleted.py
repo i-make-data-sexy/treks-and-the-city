@@ -42,9 +42,14 @@ URL = ("https://www.google.com/maps/place/Great+Hill/"
 class CrossKeyDeletionTest(TombstoneTestBase):
     """One deletion, two spellings of the identity."""
 
-    def test_pid_keyed_deletion_removes_a_cid_only_copy(self):
-        # A stores the place id; B's copy predates ids and holds only
-        # the cid. The old one-key matching missed this entirely.
+    def test_pid_keyed_deletion_removes_a_cid_only_copy(self) -> None:
+        """
+        Removes a copy holding only the cid when the deletion was keyed by place id
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "Great Hill", PID)
         self.add(self.apps[1], "Great Hill", None, cid=CID)
 
@@ -62,9 +67,14 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         self.sync(1, 0)
         self.assertNotIn("Great Hill", self.names(self.apps[0]))
 
-    def test_cid_keyed_deletion_removes_a_pid_only_copy(self):
-        # The reverse: A's row holds only the cid, B's copy holds only
-        # the place id that decodes to it
+    def test_cid_keyed_deletion_removes_a_pid_only_copy(self) -> None:
+        """
+        Removes a copy holding only the place id when the deletion was keyed by cid
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "Great Hill", None, cid=CID)
         self.add(self.apps[1], "Great Hill", PID)
 
@@ -81,9 +91,14 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         self.sync(1, 0)
         self.assertNotIn("Great Hill", self.names(self.apps[0]))
 
-    def test_a_deletion_reaches_a_copy_with_no_stored_ids_at_all(self):
-        # B's copy predates identifier storage entirely -- its identity
-        # lives only inside its own Maps link
+    def test_a_deletion_reaches_a_copy_with_no_stored_ids_at_all(self) -> None:
+        """
+        Carries a deletion to a copy whose identity lives only in its Maps link
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "Great Hill", PID)
 
         with self.apps[1].app_context():
@@ -105,11 +120,14 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         self.sync(0, 1)
         self.assertNotIn("Great Hill", self.names(self.apps[1]))
 
-    def test_deleting_an_id_less_place_still_travels_via_its_link(self):
-        # The deleted row itself stored no ids -- the tombstone's
-        # identity comes out of the row's own Maps link. The other
-        # library's copy exists BEFORE the deletion (a copy created
-        # after it would legitimately outrank the tombstone).
+    def test_deleting_an_id_less_place_still_travels_via_its_link(self) -> None:
+        """
+        Carries the deletion of an id-less place using the identity in its own Maps link
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[1], "Great Hill", PID,
                  created_at="2020-01-01 00:00:00")
 
@@ -137,6 +155,17 @@ class CustomPinDeletionTest(TombstoneTestBase):
     """
 
     def _seed_pin(self, app, name, lat, lng, created_at=None):
+        """
+        Inserts one accepted hand-placed pin into the given app's database
+        Args:
+            app (Flask): The app whose database receives the pin
+            name (str): Pin name
+            lat (float): Latitude
+            lng (float): Longitude
+            created_at (str): Creation timestamp, or None for now
+        Returns:
+            int: The new place id
+        """
         with app.app_context():
             conn = get_db()
             cursor = conn.execute(
@@ -150,7 +179,14 @@ class CustomPinDeletionTest(TombstoneTestBase):
             conn.commit()
             return cursor.lastrowid
 
-    def test_a_deleted_custom_pin_stays_deleted_everywhere(self):
+    def test_a_deleted_custom_pin_stays_deleted_everywhere(self) -> None:
+        """
+        Keeps a deleted hand-placed pin deleted in both libraries in either sync direction
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_pin(self.apps[1], "Governors Island Grassy Hill",
                        40.6863298, -74.0238538,
                        created_at="2020-01-01 00:00:00")
@@ -179,10 +215,14 @@ class CustomPinDeletionTest(TombstoneTestBase):
         self.assertNotIn("Governors Island Grassy Hill",
                          self.names(self.apps[1]))
 
-    def test_a_same_named_pin_far_away_is_never_touched(self):
-        # Two custom pins sharing a name in different places are
-        # different places -- the location half of the key protects the
-        # far one
+    def test_a_same_named_pin_far_away_is_never_touched(self) -> None:
+        """
+        Leaves a same-named pin far from the deleted one untouched
+        Args:
+            None
+        Returns:
+            None
+        """
         far = self._seed_pin(self.apps[1], "Sledding Hill",
                              40.8656, -73.8807,
                              created_at="2020-01-01 00:00:00")
@@ -197,7 +237,14 @@ class CustomPinDeletionTest(TombstoneTestBase):
         self.assertIn("Sledding Hill", self.names(self.apps[1]))
         self.assertIsNotNone(far)
 
-    def test_a_custom_pin_re_added_after_deletion_wins(self):
+    def test_a_custom_pin_re_added_after_deletion_wins(self) -> None:
+        """
+        Lets a pin re-created after its deletion win over the older tombstone
+        Args:
+            None
+        Returns:
+            None
+        """
         pin = self._seed_pin(self.apps[0], "Picnic Rock",
                              40.7, -74.0, created_at="2020-01-01 00:00:00")
         with self.apps[0].app_context():
@@ -224,6 +271,18 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
 
     def _flag_duplicate(self, app, dup_name, dup_pid, primary_name, primary_pid,
                         primary_cid=None):
+        """
+        Adds a duplicate and its primary place and flags the first as a duplicate of the second
+        Args:
+            app (Flask): The app whose database receives the rows
+            dup_name (str): Name of the duplicate
+            dup_pid (str): Place id of the duplicate
+            primary_name (str): Name of the primary place
+            primary_pid (str): Place id of the primary place
+            primary_cid (str): Cid of the primary place, or None
+        Returns:
+            tuple: (duplicate id, primary id)
+        """
         dup_id = self.add(app, dup_name, dup_pid)
         primary_id = self.add(app, primary_name, primary_pid, cid=primary_cid)
         with app.app_context():
@@ -235,10 +294,14 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
             conn.commit()
         return dup_id, primary_id
 
-    def test_a_consolidated_duplicate_stays_gone_everywhere(self):
-        # The duplicate exists in both libraries under its own identity;
-        # consolidating it in A used to leave no tombstone, so B handed
-        # it straight back
+    def test_a_consolidated_duplicate_stays_gone_everywhere(self) -> None:
+        """
+        Keeps a consolidated duplicate gone from both libraries
+        Args:
+            None
+        Returns:
+            None
+        """
         other_pid = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
         dup_id, _ = self._flag_duplicate(
             self.apps[0], "Great Hill copy", other_pid, "Great Hill", PID
@@ -256,10 +319,14 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
         self.assertNotIn("Great Hill copy", self.names(self.apps[0]))
         self.assertIn("Great Hill", self.names(self.apps[0]))
 
-    def test_a_duplicate_sharing_the_survivors_identity_is_not_tombstoned(self):
-        # The duplicate's id decodes to the survivor's own cid -- one
-        # entity, two spellings. A tombstone here would mark the
-        # survivor's copies elsewhere for deletion.
+    def test_a_duplicate_sharing_the_survivors_identity_is_not_tombstoned(self) -> None:
+        """
+        Skips the tombstone when the duplicate shares the survivor's identity
+        Args:
+            None
+        Returns:
+            None
+        """
         dup_id, _ = self._flag_duplicate(
             self.apps[0], "Great Hill dup", PID, "Great Hill", None,
             primary_cid=CID,
@@ -278,6 +345,13 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
 class TakeoutReimportTest(TombstoneTestBase):
 
     def _csv_with(self, *rows):
+        """
+        Writes a temporary Takeout style CSV holding the given rows
+        Args:
+            *rows (tuple): (title, url) pairs to write
+        Returns:
+            Path: Location of the temporary CSV file
+        """
         fd, path = tempfile.mkstemp(suffix=".csv")
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write("Title,Note,URL\n")
@@ -285,7 +359,14 @@ class TakeoutReimportTest(TombstoneTestBase):
                 handle.write(f"{title},,{url}\n")
         return Path(path)
 
-    def test_a_reimported_takeout_file_does_not_resurrect_a_deletion(self):
+    def test_a_reimported_takeout_file_does_not_resurrect_a_deletion(self) -> None:
+        """
+        Keeps a deleted place deleted when a Takeout file that lists it is imported again
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "Great Hill", PID)
         with self.apps[0].app_context():
             conn = get_db()
@@ -313,11 +394,14 @@ class TakeoutReimportTest(TombstoneTestBase):
 
 class CorrectedIdentityTravelsTest(TombstoneTestBase):
 
-    def test_a_repointed_listing_syncs_under_its_corrected_id(self):
-        # The row was re-pointed at the right entity, so its columns
-        # carry the corrected id -- but its original link still embeds
-        # the stale one. The sync must trust the columns, or the stale
-        # identity gets re-created in every other library.
+    def test_a_repointed_listing_syncs_under_its_corrected_id(self) -> None:
+        """
+        Syncs a re-pointed listing under its corrected id rather than the stale one in its link
+        Args:
+            None
+        Returns:
+            None
+        """
         stale_pid = "EjJzb21lLXN0YWxlLWdlb2NvZGUtaWQ"
         stale_url = ("https://www.google.com/maps/search/?api=1"
                      "&query=Great+Hill&query_place_id=" + stale_pid)
@@ -344,7 +428,14 @@ class CorrectedIdentityTravelsTest(TombstoneTestBase):
 
 class HealTest(TombstoneTestBase):
 
-    def test_heal_fills_the_missing_cid_on_an_old_tombstone(self):
+    def test_heal_fills_the_missing_cid_on_an_old_tombstone(self) -> None:
+        """
+        Fills the missing cid on an old tombstone and does nothing on a second run
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.apps[0].app_context():
             conn = get_db()
             # An old-style stone, exactly as pre-fix code wrote it
@@ -364,7 +455,14 @@ class HealTest(TombstoneTestBase):
             # Idempotent
             self.assertEqual(tombstones.heal(conn), 0)
 
-    def test_heal_merges_two_half_keyed_stones_for_one_deletion(self):
+    def test_heal_merges_two_half_keyed_stones_for_one_deletion(self) -> None:
+        """
+        Merges two half-keyed tombstones for one deletion into a single row
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.apps[0].app_context():
             conn = get_db()
             conn.execute(

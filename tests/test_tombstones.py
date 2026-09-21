@@ -32,6 +32,13 @@ class TombstoneTestBase(unittest.TestCase):
     """Two libraries, to move deletions between."""
 
     def setUp(self):
+        """
+        Creates two temporary library apps and a scratch directory before each test
+        Args:
+            None
+        Returns:
+            None
+        """
         self.paths, self.apps = [], []
         for _ in range(2):
             fd, path = tempfile.mkstemp(suffix=".db")
@@ -43,12 +50,29 @@ class TombstoneTestBase(unittest.TestCase):
         self.work = Path(tempfile.mkdtemp())
 
     def tearDown(self):
+        """
+        Removes the temporary database files after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         for path in self.paths:
             if os.path.exists(path):
                 os.remove(path)
 
     def add(self, app, name, google_id, created_at=None, cid=None):
-        """Saves a place on a list, the way an import would."""
+        """
+        Saves a place on a shared list, the way an import would
+        Args:
+            app (Flask): Library app to add the place to
+            name (str): Place name
+            google_id (str | None): Google place id, or None for none
+            created_at (str | None): Creation timestamp, or None for now
+            cid (str | None): Legacy cid, or None for none
+        Returns:
+            int: Row id of the new place
+        """
         with app.app_context():
             conn = get_db()
             conn.execute(
@@ -68,11 +92,25 @@ class TombstoneTestBase(unittest.TestCase):
             return cursor.lastrowid
 
     def names(self, app):
+        """
+        Returns the names of all places in a library
+        Args:
+            app (Flask): Library app to read from
+        Returns:
+            set: Place names
+        """
         with app.app_context():
             return {r["name"] for r in get_db().execute("SELECT name FROM places")}
 
     def sync(self, source, target):
-        """Exports one library and merges it into the other, as the sync does."""
+        """
+        Exports one library and merges it into the other, as the sync does
+        Args:
+            source (int): Index of the library to export from
+            target (int): Index of the library to import into
+        Returns:
+            str: Output printed by the import script
+        """
         bundle = self.work / "bundle.json"
         subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "export_places.py"),
@@ -87,6 +125,13 @@ class TombstoneTestBase(unittest.TestCase):
 class DeletionPropagatesTest(TombstoneTestBase):
 
     def test_a_deletion_reaches_the_other_library(self):
+        """
+        Checks that deleting a place in one library removes it from the other after a sync
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "The Met", "gp-met")
         self.sync(0, 1)
         self.assertIn("The Met", self.names(self.apps[1]))
@@ -103,9 +148,12 @@ class DeletionPropagatesTest(TombstoneTestBase):
 
     def test_the_place_does_not_come_back_from_the_library_that_still_has_it(self):
         """
-        The case the whole thing turns on. Deleting in A used to be undone
-        by the next sync FROM B, which still held it and could not tell a
-        deletion from a place it had simply never sent.
+        Checks that a deleted place is not handed back by a library that still held it
+        The deletion in A used to be undone by the next sync from B, which could not tell a deletion from a place it had never sent
+        Args:
+            None
+        Returns:
+            None
         """
         self.add(self.apps[0], "The Met", "gp-met")
         self.sync(0, 1)
@@ -123,8 +171,12 @@ class DeletionPropagatesTest(TombstoneTestBase):
 
     def test_a_place_saved_again_after_the_deletion_wins(self):
         """
-        Re-saving is the later, more deliberate act. Without this the two
-        would fight on every sync.
+        Checks that saving a place again after its deletion overrules the tombstone
+        Re-saving is the later, more deliberate act, and without this the two libraries would fight on every sync
+        Args:
+            None
+        Returns:
+            None
         """
         self.add(self.apps[0], "The Met", "gp-met", created_at="2020-01-01 00:00:00")
         with self.apps[0].app_context():
@@ -143,11 +195,12 @@ class DeletionPropagatesTest(TombstoneTestBase):
 
     def test_saving_it_again_reaches_a_library_that_already_deleted_it(self):
         """
-        The mirror of the test above, and the one that bit in practice.
-        Once the deletion has travelled, EVERY library holds a tombstone
-        for it -- so saving the place again has to overrule the tombstone
-        at each door it arrives at, not only at the one it was saved
-        behind. Otherwise a deliberate re-save reaches nowhere.
+        Checks that saving a place again overrules the tombstone in a library that already deleted it
+        Once a deletion has travelled every library holds a tombstone, so a re-save has to overrule the tombstone at each door it arrives at
+        Args:
+            None
+        Returns:
+            None
         """
         self.add(self.apps[0], "The Met", "gp-met", created_at="2020-01-01 00:00:00")
         self.sync(0, 1)
@@ -172,9 +225,12 @@ class DeletionPropagatesTest(TombstoneTestBase):
 
     def test_a_library_drops_a_tombstone_it_has_overruled_itself(self):
         """
-        Saving the place again here settles it here too. A tombstone left
-        standing over a place the library deliberately holds would keep
-        being handed to everyone else as a deletion.
+        Checks that a library drops its own tombstone once it saves the place again
+        A tombstone left standing over a deliberately held place would keep being handed to other libraries as a deletion
+        Args:
+            None
+        Returns:
+            None
         """
         self.add(self.apps[0], "The Met", "gp-met", created_at="2020-01-01 00:00:00")
         with self.apps[0].app_context():
@@ -192,6 +248,13 @@ class DeletionPropagatesTest(TombstoneTestBase):
         self.assertIn("The Met", self.names(self.apps[1]))
 
     def test_a_deletion_leaves_everything_else_alone(self):
+        """
+        Checks that deleting one place leaves the other places untouched
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "The Met", "gp-met")
         self.add(self.apps[0], "The Frick", "gp-frick")
         self.sync(0, 1)
@@ -209,11 +272,12 @@ class DeleteCascadeTest(TombstoneTestBase):
 
     def test_a_place_added_through_chat_can_be_deleted(self):
         """
-        quick_saves points at a place with no ON DELETE CASCADE, so its
-        row has to be cleared by hand. Until it was, a place added
-        through Chat or Quick Add -- the only two that leave a
-        quick_saves row -- could not be removed at all: the delete died
-        on a foreign key.
+        Checks that a place added through chat or quick add can be deleted
+        The quick_saves row has no ON DELETE CASCADE, so it is cleared by hand and goes with the place
+        Args:
+            None
+        Returns:
+            None
         """
         place_id = self.add(self.apps[0], "Chat Find", "gp-chat-find")
 
@@ -248,6 +312,13 @@ class CidFallbackTest(TombstoneTestBase):
     """
 
     def test_a_deletion_with_no_place_id_but_a_cid_still_propagates(self):
+        """
+        Checks that deleting a place with only a cid still propagates to the other library
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "Rejected Match", None, cid="legacy-1")
         self.sync(0, 1)
         self.assertIn("Rejected Match", self.names(self.apps[1]))
@@ -264,8 +335,11 @@ class CidFallbackTest(TombstoneTestBase):
 
     def test_a_cid_only_place_does_not_come_back_from_the_library_that_still_has_it(self):
         """
-        The same case DeletionPropagatesTest's own version of this test
-        turns on, just with no place_id to key the tombstone on.
+        Checks that a deleted cid-only place is not handed back by a library that still held it
+        Args:
+            None
+        Returns:
+            None
         """
         self.add(self.apps[0], "Rejected Match", None, cid="legacy-1")
         self.sync(0, 1)
@@ -282,6 +356,13 @@ class CidFallbackTest(TombstoneTestBase):
         self.assertNotIn("Rejected Match", self.names(self.apps[1]))
 
     def test_a_place_saved_again_after_a_cid_only_deletion_wins(self):
+        """
+        Checks that saving a cid-only place again after its deletion overrules the tombstone
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "Rejected Match", None, cid="legacy-1",
                   created_at="2020-01-01 00:00:00")
         with self.apps[0].app_context():
@@ -300,6 +381,13 @@ class CidFallbackTest(TombstoneTestBase):
             self.assertFalse(tombstones.is_deleted(get_db(), None, "legacy-1"))
 
     def test_a_library_drops_a_cid_tombstone_it_has_overruled_itself(self):
+        """
+        Checks that a library drops its own cid tombstone once it saves the place again
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "Rejected Match", None, cid="legacy-1",
                   created_at="2020-01-01 00:00:00")
         with self.apps[0].app_context():
@@ -320,6 +408,13 @@ class CidFallbackTest(TombstoneTestBase):
     def test_a_place_id_deletion_still_works_unchanged(self):
         # Regression guard: the place_id path is untouched by the cid
         # fallback being added alongside it
+        """
+        Checks that deletion by place id still works now that the cid fallback exists
+        Args:
+            None
+        Returns:
+            None
+        """
         self.add(self.apps[0], "The Met", "gp-met")
         self.sync(0, 1)
 
@@ -336,12 +431,12 @@ class TombstoneSafetyTest(TombstoneTestBase):
 
     def test_a_place_with_no_google_id_is_not_tombstoned(self):
         """
-        It could only be matched by name in another library, and six
-        branches of one shop share a name -- deleting the wrong place is
-        far worse than failing to carry one deletion. Still true when
-        NEITHER a place id nor a cid exists -- the cid fallback added
-        alongside this only covers the case where one of the two is
-        present.
+        Checks that a place with neither a place id nor a cid gets no tombstone
+        Such a place could only be matched by name elsewhere, and deleting the wrong place is far worse than failing to carry one deletion
+        Args:
+            None
+        Returns:
+            None
         """
         place_id = self.add(self.apps[0], "Nameless Spot", None)
 
@@ -351,6 +446,13 @@ class TombstoneSafetyTest(TombstoneTestBase):
             self.assertEqual(tombstones.all_tombstones(conn), [])
 
     def test_recording_the_same_deletion_twice_keeps_one_tombstone(self):
+        """
+        Checks that recording the same deletion twice keeps a single tombstone
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.apps[0].app_context():
             conn = get_db()
             tombstones.record(conn, "gp-met", "The Met")
@@ -360,9 +462,12 @@ class TombstoneSafetyTest(TombstoneTestBase):
 
     def test_the_sync_deleting_does_not_write_a_second_tombstone(self):
         """
-        The sync is already carrying the tombstone that sent it here;
-        recording another would just restamp it with a later time and
-        outrank a legitimate re-save elsewhere.
+        Checks that a deletion applied by the sync does not write a second tombstone
+        Recording another would restamp it with a later time and outrank a legitimate re-save elsewhere
+        Args:
+            None
+        Returns:
+            None
         """
         self.add(self.apps[1], "The Met", "gp-met")
         with self.apps[1].app_context():

@@ -35,9 +35,9 @@ from services.db import connect_standalone, init_schema
 
 def main():
     """
-    Applies the "visited" tag to every visited-but-untagged place, and
-    reports what changed.
-
+    Applies the "visited" tag to every visited-but-untagged place, and reports what changed
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """

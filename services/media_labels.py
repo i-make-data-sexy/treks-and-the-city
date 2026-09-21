@@ -15,11 +15,9 @@ _LABELS = {
 
 def media_label(media_kind):
     """
-    Maps a stored media_kind to what should show on screen.
-
+    Maps a stored media_kind to what should show on screen
     Args:
         media_kind (str): The raw value from the places table
-
     Returns:
         str: The label to display, or the original value unchanged
     """

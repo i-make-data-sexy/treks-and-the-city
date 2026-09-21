@@ -37,7 +37,7 @@ HOME_TITLE = "Treks and the City - The hottest spots to visit in NYC"
 
 def short_address(value):
     """
-    Drops the trailing country from a display address.
+    Drops the trailing country from a display address
 
     Every place here is stateside, so the ", USA" Google appends to each
     formatted address says nothing and just pads every card. Display-only
@@ -145,7 +145,7 @@ def place_meta_description(place, details):
 
 def place_structured_data(place, details, canonical_url):
     """
-    Builds the schema.org JSON-LD block for a place's listing page.
+    Builds the schema.org JSON-LD block for a place's listing page
 
     Typed as the generic Place rather than LocalBusiness on purpose --
     plenty of what this app saves (a park, a sledding hill, a viewpoint)
@@ -240,7 +240,7 @@ def website_structured_data(home_url):
 
 def _join_names(names):
     """
-    Joins a list of display names into one readable phrase.
+    Joins a list of display names into one readable phrase
 
     Args:
         names (list): Display-name strings, already in the order to show

@@ -32,7 +32,7 @@ from services import library_sync as sync
 
 def export_local(out_path):
     """
-    Writes this machine's whole library to a bundle.
+    Writes this machine's whole library to a bundle
 
     Args:
         out_path (Path): Where to write it
@@ -50,7 +50,7 @@ def export_local(out_path):
 
 def export_remote(env, out_path):
     """
-    Writes one server environment's library to a bundle and fetches it.
+    Writes one server environment's library to a bundle and fetches it
 
     Args:
         env (str): "staging" or "production"
@@ -78,7 +78,7 @@ def export_remote(env, out_path):
 
 def import_local(bundle_path, dry_run):
     """
-    Merges a bundle into this machine's library.
+    Merges a bundle into this machine's library
 
     Args:
         bundle_path (Path): The bundle to merge
@@ -97,7 +97,7 @@ def import_local(bundle_path, dry_run):
 
 def import_remote(env, bundle_path, dry_run):
     """
-    Merges a bundle into one server environment's library.
+    Merges a bundle into one server environment's library
 
     Args:
         env (str): "staging" or "production"
@@ -137,7 +137,7 @@ def import_remote(env, bundle_path, dry_run):
 
 def _summary_line(output):
     """
-    Pulls the one line worth repeating out of a merge's output.
+    Pulls the one line worth repeating out of a merge's output
 
     Args:
         output (str): Everything the merge printed
@@ -151,12 +151,14 @@ def _summary_line(output):
     return "(no summary)"
 
 
-def main():
+def main() -> int:
     """
-    Reconciles every environment against every other one.
-
+    Reconciles every environment against every other one
+    Reads --dry-run and --skip from the command line
+    Args:
+        None
     Returns:
-        int: 0 on success
+        int: 0 on success, 1 when fewer than two libraries could be read
     """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true",

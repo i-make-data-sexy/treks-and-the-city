@@ -21,8 +21,9 @@ from services.db import connect_standalone, init_schema
 
 def main():
     """
-    Runs a closure check and reports what it found.
-
+    Runs a closure check and reports what it found
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """
@@ -47,7 +48,12 @@ def main():
 
     def progress(row, result):
         """
-        Prints a line only for places that turn out to be closed.
+        Prints a line only for places that turn out to be closed, or that errored
+        Args:
+            row (dict): The place row that was checked
+            result (dict): The lookup outcome, carrying status or error
+        Returns:
+            None
         """
         if result.get("error"):
             print(f"    error   {row['name'][:44]}: {result['error']}")

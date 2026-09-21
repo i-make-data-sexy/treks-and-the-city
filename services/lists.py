@@ -42,7 +42,7 @@ UTILITY_TOKENS = [
 
 def classify(name):
     """
-    Guesses which bucket a list belongs in.
+    Guesses which bucket a list belongs in
 
     Args:
         name (str): The list name
@@ -52,7 +52,14 @@ def classify(name):
     """
     lowered = " " + (name or "").lower() + " "
 
-    def hit(tokens):
+    def hit(tokens) -> bool:
+        """
+        Checks whether any of the tokens appears as a word start in the lowercased list name
+        Args:
+            tokens (iterable): Word fragments to look for
+        Returns:
+            bool: True when at least one token matches
+        """
         return any(re.search(r"\b" + re.escape(t.strip()), lowered)
                    for t in tokens)
 
@@ -114,7 +121,7 @@ BUCKETS = [
 
 def picker_buckets(conn):
     """
-    Returns every list sorted into its bucket, ready for the picker.
+    Returns every list sorted into its bucket, ready for the picker
 
     A list that has already been decided keeps that decision. Only lists
     you have never sorted fall back to the bucket default, so revisiting
@@ -164,7 +171,7 @@ SELECTIONS_FILE = "list_selections.json"
 
 def selections_path(conn):
     """
-    Works out where the selections backup lives, beside the database.
+    Works out where the selections backup lives, beside the database
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -179,7 +186,7 @@ def selections_path(conn):
 
 def write_selections(conn):
     """
-    Saves the current include or exclude choice for every list.
+    Saves the current include or exclude choice for every list
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -205,7 +212,7 @@ def write_selections(conn):
 
 def restore_selections(conn):
     """
-    Reapplies saved choices to any list that has not been decided yet.
+    Reapplies saved choices to any list that has not been decided yet
 
     Runs on boot. It only fills in undecided lists, so a choice you have
     made in this database always beats the file.
@@ -243,7 +250,7 @@ def restore_selections(conn):
 
 def save_picks(conn, included_ids):
     """
-    Records which lists are in and which are out.
+    Records which lists are in and which are out
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -270,7 +277,7 @@ def save_picks(conn, included_ids):
 
 def inclusion_stats(conn):
     """
-    Returns how much of the library is currently in scope.
+    Returns how much of the library is currently in scope
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -300,7 +307,7 @@ def inclusion_stats(conn):
 
 def rename_list(conn, list_id, new_name, description=None):
     """
-    Renames a list, and carries its saved include or exclude choice across.
+    Renames a list, and carries its saved include or exclude choice across
 
     Renaming matters because a list shared with you cannot be renamed in
     Google Maps at all, so the name you are stuck with there is the name

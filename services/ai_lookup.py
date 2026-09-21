@@ -17,15 +17,12 @@ import re
 
 def _street_name(address):
     """
-    Pulls just the street name out of a formatted address, the way you'd
-    say it out loud -- "279 9th Ave, New York, NY 10001, USA" becomes
-    "9th Ave", dropping the house number and everything past the street.
-
+    Pulls just the street name out of a formatted address, the way you'd say it out loud
+    For example, "279 9th Ave, New York, NY 10001, USA" becomes "9th Ave", dropping the house number and everything past the street
     Args:
         address (str): A formatted address, or None
-
     Returns:
-        str: The street name, or "" when there is no address to read
+        str: The street name, or an empty string when there is no address to read
     """
     if not address:
         return ""
@@ -36,25 +33,15 @@ def _street_name(address):
 
 def lookup_restroom(name, address, api_key, model):
     """
-    Asks Claude to search the web and answer whether a place has a
-    restroom.
-
-    The search query is the same shape as searching this by hand --
-    "Does <name> on <street> have a restroom?", the street pulled from
-    the saved address, or just "Does <name> have a restroom?" when there
-    is no address to read a street from. That alone reliably surfaces
-    the right result, and the model still knows to disambiguate using
-    whatever else the search turns up.
-
+    Asks Claude to search the web and answer whether a place has a restroom
+    The search query is the same shape as searching this by hand, "Does <name> on <street> have a restroom?", with the street pulled from the saved address, or just "Does <name> have a restroom?" when there is no address to read a street from. That alone reliably surfaces the right result, and the model still knows to disambiguate using whatever else the search turns up.
     Args:
         name (str): The place's name
         address (str): The place's formatted address, or None
         api_key (str): Anthropic API key
         model (str): Model id to call
-
     Returns:
-        dict: {"status": "ok", "verdict": "yes"/"no"/"unclear",
-               "note": "..."}, or {"status": "error", "detail": "..."}
+        dict: {"status": "ok", "verdict": "yes"/"no"/"unclear", "note": "..."}, or {"status": "error", "detail": "..."}
     """
     try:
         import anthropic

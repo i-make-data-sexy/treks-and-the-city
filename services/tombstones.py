@@ -91,7 +91,7 @@ def _same_spot(stone_name, stone_lat, stone_lng, name, lat, lng):
 
 def _location_matches(conn, name, lat, lng):
     """
-    Every name-and-location tombstone matching a custom pin.
+    Every name-and-location tombstone matching a custom pin
 
     Only stones carrying NO Google identity are location-keyed -- a
     stone with an id matches by that id alone, so a same-named place
@@ -122,7 +122,7 @@ def _location_matches(conn, name, lat, lng):
 
 def _matches(conn, place_id, cid):
     """
-    Every tombstone matching either identifier.
+    Every tombstone matching either identifier
 
     The either-key comparison at the heart of the module: a stone
     matches when any key it holds equals any key asked about. The
@@ -151,7 +151,7 @@ def _matches(conn, place_id, cid):
 def record(conn, place_id, cid=None, name=None, deleted_at=None,
            derive_cid=True, lat=None, lng=None):
     """
-    Notes that a place has been removed for good.
+    Notes that a place has been removed for good
 
     Both identifiers land on the one tombstone row, and any older stone
     matching either of them is folded into it, so one deletion never
@@ -226,7 +226,7 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
 
 def forget(conn, place_id=None, cid=None, name=None, lat=None, lng=None):
     """
-    Drops a tombstone, because the place is deliberately back.
+    Drops a tombstone, because the place is deliberately back
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -249,7 +249,7 @@ def forget(conn, place_id=None, cid=None, name=None, lat=None, lng=None):
 
 def all_tombstones(conn):
     """
-    Every deletion this library knows about.
+    Every deletion this library knows about
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -265,7 +265,7 @@ def all_tombstones(conn):
 
 def is_deleted(conn, place_id, cid=None, name=None, lat=None, lng=None):
     """
-    Whether a place has been tombstoned here, by any identity it has.
+    Whether a place has been tombstoned here, by any identity it has
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -286,7 +286,7 @@ def is_deleted(conn, place_id, cid=None, name=None, lat=None, lng=None):
 
 def reconcile(conn):
     """
-    Drops any tombstone the library itself has since overruled.
+    Drops any tombstone the library itself has since overruled
 
     A place saved again here, after it was deleted here, means the
     deletion is over -- however that re-save happened, whether through
@@ -347,7 +347,7 @@ def reconcile(conn):
 
 def heal(conn):
     """
-    Brings older, single-key tombstones up to the both-keys rule.
+    Brings older, single-key tombstones up to the both-keys rule
 
     Tombstones written before 2026-09-06 hold exactly one identifier.
     This decodes the missing cid out of each decodable place id and, via
@@ -422,7 +422,7 @@ def _identity_of(place):
 
 def blocks(conn, place):
     """
-    Whether a tombstone should stop this place being written.
+    Whether a tombstone should stop this place being written
 
     The mirror of the rule in apply(): there, a place already here is
     kept when it was saved after the incoming deletion. Here, a place
@@ -461,7 +461,7 @@ def blocks(conn, place):
 
 def apply(conn, incoming):
     """
-    Takes on another library's deletions and acts on them.
+    Takes on another library's deletions and acts on them
 
     A tombstone is filed here too, not just acted on, so it keeps
     travelling -- otherwise the deletion would have to reach every

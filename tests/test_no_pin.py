@@ -41,9 +41,15 @@ class NoPinTest(unittest.TestCase):
     Asserts what actually graduates a place off the No Pin screen.
     """
 
-    def setUp(self):
-        # A fresh temp file per test -- create_app() runs the schema
-        # and default seeding against it on boot, same as a real clone
+    def setUp(self) -> None:
+        """
+        Creates a fresh temp database, a logged-in test client, and a test list for each test
+        A fresh temp file per test, since create_app() runs the schema and default seeding against it on boot, same as a real clone
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
@@ -69,24 +75,27 @@ class NoPinTest(unittest.TestCase):
             conn.commit()
             conn.close()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
+        """
+        Removes the temp database file after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def _seed(self, name, lat=None, review_status=None, address=None,
               match_score=None):
         """
-        Inserts one place attached to the test list.
-
+        Inserts one place attached to the test list
         Args:
             name (str): Place name
             lat (float): Confirmed coordinate, or None to leave unpinned
-            review_status (str): "accepted"/"rejected", or None for a
-                place nobody has looked at yet
-            address (str): A saved address (full or cross-street), or
-                None to leave it blank
+            review_status (str): "accepted" or "rejected", or None for a place nobody has looked at yet
+            address (str): A saved address (full or cross-street), or None to leave it blank
             match_score (float): The resolver's confidence, or None
-
         Returns:
             int: The new place's id
         """
@@ -109,6 +118,13 @@ class NoPinTest(unittest.TestCase):
         return place_id
 
     def _place_row(self, place_id):
+        """
+        Reads one place row straight from the test database
+        Args:
+            place_id (int): The place row id
+        Returns:
+            sqlite3.Row: The full place row
+        """
         conn = db.connect_standalone(self.db_path)
         row = conn.execute(
             "SELECT * FROM places WHERE id = ?", (place_id,)
@@ -117,6 +133,13 @@ class NoPinTest(unittest.TestCase):
         return row
 
     def _no_pin_count(self):
+        """
+        Counts the places the No Pin screen would list
+        Args:
+            None
+        Returns:
+            int: How many places still need a confirmed location
+        """
         with self.app.app_context():
             conn = db.connect_standalone(self.db_path)
             count = mapview.no_pin_count(conn)
@@ -127,7 +150,14 @@ class NoPinTest(unittest.TestCase):
     #   Baseline: which places show up at all
     # ===============================
 
-    def test_unreviewed_place_with_no_pin_appears(self):
+    def test_unreviewed_place_with_no_pin_appears(self) -> None:
+        """
+        Lists an unreviewed place with no pin on the No Pin screen and counts it
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed("Unreviewed Overlook")
 
         resp = self.client.get("/admin/no-pin/")
@@ -136,7 +166,14 @@ class NoPinTest(unittest.TestCase):
         self.assertIn(b"Unreviewed Overlook", resp.data)
         self.assertEqual(self._no_pin_count(), 1)
 
-    def test_place_with_a_real_pin_and_high_score_does_not_appear(self):
+    def test_place_with_a_real_pin_and_high_score_does_not_appear(self) -> None:
+        """
+        Keeps a confidently matched place with a real pin off the No Pin screen
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed("Confidently Matched", lat=40.7, match_score=0.9)
 
         resp = self.client.get("/admin/no-pin/")
@@ -148,7 +185,14 @@ class NoPinTest(unittest.TestCase):
     #   The actual fix: an address alone (no pin needed) confirms it
     # ===============================
 
-    def test_saving_a_cross_street_address_drops_the_place_off_no_pin(self):
+    def test_saving_a_cross_street_address_drops_the_place_off_no_pin(self) -> None:
+        """
+        Confirms a place and drops it off No Pin when a cross-street address is saved, even though it still has no literal pin
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Trailhead Junction")
         self.assertEqual(self._no_pin_count(), 1)
 
@@ -167,8 +211,14 @@ class NoPinTest(unittest.TestCase):
         self.assertNotIn(b"Trailhead Junction", listing.data)
         self.assertEqual(self._no_pin_count(), 0)
 
-    def test_saving_a_full_street_address_also_confirms_it(self):
-        # Not just cross streets -- any non-blank address counts
+    def test_saving_a_full_street_address_also_confirms_it(self) -> None:
+        """
+        Confirms a place when any non-blank address is saved, not just cross streets
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Ordinary Cafe")
 
         self.client.post(
@@ -180,9 +230,14 @@ class NoPinTest(unittest.TestCase):
         self.assertEqual(row["review_status"], "accepted")
         self.assertEqual(self._no_pin_count(), 0)
 
-    def test_saving_a_blank_address_does_not_confirm_it(self):
-        # Submitting the form with nothing typed is not a confirmation --
-        # it should behave exactly as it always has
+    def test_saving_a_blank_address_does_not_confirm_it(self) -> None:
+        """
+        Leaves a place unconfirmed when the address form is submitted with nothing typed
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Still Unknown")
 
         self.client.post(f"/places/{place_id}/address/", data={"address": "  "})
@@ -192,9 +247,14 @@ class NoPinTest(unittest.TestCase):
         self.assertIsNone(row["review_status"])
         self.assertEqual(self._no_pin_count(), 1)
 
-    def test_clearing_an_address_does_not_unconfirm_an_accepted_place(self):
-        # Once confirmed, blanking the field later is a correction, not
-        # a request to start nagging about it again
+    def test_clearing_an_address_does_not_unconfirm_an_accepted_place(self) -> None:
+        """
+        Keeps an accepted place confirmed after its address is blanked, since clearing it later is a correction and not a request to nag again
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Already Confirmed", address="Corner of 5th & Main")
         self.client.post(
             f"/places/{place_id}/address/",
@@ -209,11 +269,18 @@ class NoPinTest(unittest.TestCase):
         self.assertEqual(row["review_status"], "accepted")
         self.assertEqual(self._no_pin_count(), 0)
 
-    def test_mark_okay_on_the_review_screen_also_drops_it_off_no_pin(self):
-        # resolver.mark_okay is the Review screen's version of the same
-        # promise -- confirm it actually reaches No Pin too, not just
-        # the address editor added here. A label is required (2026-09-07)
-        # so this now provides one, same as the real form does.
+    def test_mark_okay_on_the_review_screen_also_drops_it_off_no_pin(self) -> None:
+        """
+        Drops a place off No Pin when the Review screen's mark okay confirms it
+        resolver.mark_okay is the Review screen's version of the same
+        promise, so this checks it reaches No Pin too, not just the address
+        editor. A label is required (2026-09-07), so this provides one, same as
+        the real form does.
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._seed("Reviewed Elsewhere")
         self.assertEqual(self._no_pin_count(), 1)
 
@@ -227,13 +294,18 @@ class NoPinTest(unittest.TestCase):
         self.assertEqual(self._place_row(place_id)["review_status"], "accepted")
         self.assertEqual(self._no_pin_count(), 0)
 
-    def test_mark_okay_without_a_label_does_not_confirm_the_place(self):
+    def test_mark_okay_without_a_label_does_not_confirm_the_place(self) -> None:
         """
+        Refuses to confirm a place on mark okay when no label is given
         2026-09-07: a blank label used to leave whatever weak name the
         place was saved under untouched, findable afterward only by
-        searching its note -- the exact complaint this closes. Refusing
+        searching its note, which is the complaint this closes. Refusing
         to confirm without one is what makes the review screen the
         place this gets asked, not a rename hunted down later.
+        Args:
+            None
+        Returns:
+            None
         """
         place_id = self._seed("Unlisted")
 
@@ -250,11 +322,15 @@ class NoPinTest(unittest.TestCase):
         # Still on the No Pin screen -- nothing was confirmed
         self.assertEqual(self._no_pin_count(), 1)
 
-    def test_mark_okay_applies_the_new_label_and_keeps_search_working(self):
+    def test_mark_okay_applies_the_new_label_and_keeps_search_working(self) -> None:
         """
-        The whole point: a real label replaces the weak name, and the
-        search index moves with it, so the place is findable by its own
-        name afterward instead of by a keyword in its note.
+        Replaces the weak name with the new label on mark okay and moves the search index with it
+        The place is then findable by its own name afterward instead of by a
+        keyword in its note.
+        Args:
+            None
+        Returns:
+            None
         """
         place_id = self._seed("Unlisted")
 
@@ -277,7 +353,14 @@ class NoPinTest(unittest.TestCase):
             conn.close()
         self.assertIsNotNone(hit)
 
-    def test_no_pin_count_matches_what_the_screen_actually_lists(self):
+    def test_no_pin_count_matches_what_the_screen_actually_lists(self) -> None:
+        """
+        Keeps the No Pin count in agreement with what the screen actually lists
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed("Needs Attention")
         confirmed_id = self._seed("Address Only")
         self._seed("Trusted And Drawn", lat=40.7, review_status="accepted")

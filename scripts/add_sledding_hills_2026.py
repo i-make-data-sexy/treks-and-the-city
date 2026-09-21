@@ -257,13 +257,12 @@ NEW_PLACES = [
 
 def build_maps_url(name, place_id):
     """
-    Builds a working Google Maps link from a place id, matching the
-    format the app's own maps_link() template helper generates.
+    Builds a working Google Maps link from a place id
 
+    Matches the format the app's own maps_link() template helper generates.
     Args:
         name (str): The place's display name
         place_id (str): A Google place id
-
     Returns:
         str: A Google Maps search URL that opens the real listing
     """
@@ -277,14 +276,11 @@ def build_maps_url(name, place_id):
 
 def get_or_create_list(conn, name, dry_run):
     """
-    Finds the target list, creating it if this is somehow the first
-    place ever added to it.
-
+    Finds the target list, creating it if this is somehow the first place ever added to it
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The list's display name
         dry_run (bool): When true, never writes
-
     Returns:
         int: The list's row id, or None in a dry run with no existing list
     """
@@ -310,14 +306,12 @@ def get_or_create_list(conn, name, dry_run):
 
 def link_to_list(conn, place_id, list_id, dry_run):
     """
-    Adds a place to a list if it is not already on it.
-
+    Adds a place to a list if it is not already on it
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         list_id (int): The list row id
         dry_run (bool): When true, never writes
-
     Returns:
         bool: True when a new link was created
     """
@@ -334,17 +328,15 @@ def link_to_list(conn, place_id, list_id, dry_run):
 
 def ensure_gi_video_note(conn, place_id, dry_run):
     """
-    Appends GI_VIDEO_NOTE to a place's note as its own paragraph, once.
+    Appends GI_VIDEO_NOTE to a place's note as its own paragraph, once
 
     Safe to call on every run: if the video note is already in there
     (whether this script added it or someone typed it by hand), nothing
     happens.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         dry_run (bool): When true, never writes
-
     Returns:
         bool: True when the note was appended
     """
@@ -365,15 +357,12 @@ def ensure_gi_video_note(conn, place_id, dry_run):
 
 def apply_tags(conn, place_id, tag_slugs, dry_run):
     """
-    Applies every tag in tag_slugs to a place, skipping ones it already
-    carries.
-
+    Applies every tag in tag_slugs to a place, skipping ones it already carries
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         tag_slugs (list): Tag slugs to apply
         dry_run (bool): When true, never writes
-
     Returns:
         None
     """
@@ -386,10 +375,11 @@ def apply_tags(conn, place_id, tag_slugs, dry_run):
 
 def main():
     """
-    Adds every location in NEW_PLACES and EXISTING_PLACE_IDS to the NYC
-    Sledding list, creating new place rows only where one does not
-    already exist.
+    Adds every location in NEW_PLACES and EXISTING_PLACE_IDS to the NYC Sledding list
 
+    Creates new place rows only where one does not already exist.
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """

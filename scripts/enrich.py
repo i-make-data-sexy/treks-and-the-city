@@ -19,8 +19,9 @@ from services.db import connect_standalone, init_schema
 
 def main():
     """
-    Runs whichever enrichment passes were requested on the command line.
-
+    Runs whichever enrichment passes were requested on the command line
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """

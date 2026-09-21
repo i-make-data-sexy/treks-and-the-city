@@ -54,7 +54,11 @@ class TestingConfig(Config):
 
 def fake_details(**overrides):
     """
-    A fetch_place_details() result shaped like the real park's answer.
+    Builds a fetch_place_details() result shaped like the real park's answer
+    Args:
+        **overrides (dict): Fields that replace the defaults in the result
+    Returns:
+        dict: The fake details answer
     """
     result = {
         "status": "ok",
@@ -72,30 +76,65 @@ def fake_details(**overrides):
 
 class ParseFtidTest(unittest.TestCase):
 
-    def test_desktop_url_yields_the_real_place_id(self):
+    def test_desktop_url_yields_the_real_place_id(self) -> None:
+        """
+        Parses a desktop maps URL into the real place id, cid, and name
+        Args:
+            None
+        Returns:
+            None
+        """
         parsed = importers.parse_maps_url(GREAT_HILL_URL)
         self.assertEqual(parsed["place_id"], GREAT_HILL_PLACE_ID)
         self.assertEqual(parsed["cid"], GREAT_HILL_CID)
         self.assertEqual(parsed["name"], "Great Hill")
 
-    def test_explicit_query_place_id_still_wins(self):
+    def test_explicit_query_place_id_still_wins(self) -> None:
+        """
+        Prefers an explicit query_place_id in the URL over other identity hints
+        Args:
+            None
+        Returns:
+            None
+        """
         url = ("https://www.google.com/maps/search/?api=1&query=Great+Hill"
                "&query_place_id=" + GREAT_HILL_PLACE_ID)
         parsed = importers.parse_maps_url(url)
         self.assertEqual(parsed["place_id"], GREAT_HILL_PLACE_ID)
 
-    def test_cid_round_trips_through_the_place_id(self):
+    def test_cid_round_trips_through_the_place_id(self) -> None:
+        """
+        Builds a place id from an ftid pair and recovers the same cid from it
+        Args:
+            None
+        Returns:
+            None
+        """
         built = importers.place_id_from_ftid(
             "0x89c2f62206f96295:0x21ca26f79aadac77"
         )
         self.assertEqual(built, GREAT_HILL_PLACE_ID)
         self.assertEqual(importers.cid_from_place_id(built), GREAT_HILL_CID)
 
-    def test_malformed_pair_returns_none(self):
+    def test_malformed_pair_returns_none(self) -> None:
+        """
+        Returns None for an ftid pair that is malformed
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(importers.place_id_from_ftid("not-a-pair"))
         self.assertIsNone(importers.place_id_from_ftid("0x1:0xzz"))
 
-    def test_url_with_no_identity_still_parses(self):
+    def test_url_with_no_identity_still_parses(self) -> None:
+        """
+        Parses a maps URL that carries no place identity and reports no place id or cid
+        Args:
+            None
+        Returns:
+            None
+        """
         parsed = importers.parse_maps_url(
             "https://www.google.com/maps/@40.79,-73.96,15z"
         )
@@ -105,7 +144,14 @@ class ParseFtidTest(unittest.TestCase):
 
 class RefreshTestBase(unittest.TestCase):
 
-    def setUp(self):
+    def setUp(self) -> None:
+        """
+        Creates a throwaway database file and a test client for each test
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -116,18 +162,38 @@ class RefreshTestBase(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
+        """
+        Removes the throwaway database file after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def _login(self, role="admin"):
+        """
+        Signs the test client in by setting a role in the session
+        Args:
+            role (str): The session role to set
+        Returns:
+            None
+        """
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
     def _seed_great_hill(self, conn, **columns):
         """
-        A row in the wrong-entity state the bug produced: a stale place
-        id, a stamped details_fetched_at, and none of Google's facts.
+        Inserts a row in the wrong-entity state the bug produced
+        The row carries a stale place id, a stamped details_fetched_at, and
+        none of Google's facts.
+        Args:
+            conn (sqlite3.Connection): Open database connection
+            **columns (dict): Column values that replace the defaults
+        Returns:
+            int: The new place row id
         """
         fields = {
             "name": "Great Hill",
@@ -151,7 +217,14 @@ class RefreshTestBase(unittest.TestCase):
 
 class RefreshFromMapsUrlTest(RefreshTestBase):
 
-    def test_repoints_to_the_urls_entity_and_saves_fresh_details(self):
+    def test_repoints_to_the_urls_entity_and_saves_fresh_details(self) -> None:
+        """
+        Repoints a stale row to the entity the URL names and saves fresh Google details
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             pid = self._seed_great_hill(conn)
@@ -179,7 +252,14 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             self.assertAlmostEqual(row["lat"], 40.7968924)
             self.assertEqual(row["review_status"], "accepted")
 
-    def test_failed_fetch_leaves_the_row_untouched(self):
+    def test_failed_fetch_leaves_the_row_untouched(self) -> None:
+        """
+        Leaves the row untouched when the details fetch fails
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             pid = self._seed_great_hill(conn)
@@ -201,14 +281,14 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             self.assertEqual(row["resolved_name"], "Great Hill")
             self.assertEqual(row["details_fetched_at"], "2026-08-30 04:44:39")
 
-    def test_shared_entity_still_gets_details_without_stealing_the_id(self):
-        # The curated-sub-spot case: "Riverside Park hill" is its own
-        # listing, but the only link that exists for it names the park's
-        # Google entity, which the Riverside Park row already owns. The
-        # details must land anyway -- refusing here is what read as the
-        # app flat out refusing a link update -- while the Google id
-        # stays with the listing that holds it (the column is UNIQUE,
-        # and dedupe should keep matching that link to the park).
+    def test_shared_entity_still_gets_details_without_stealing_the_id(self) -> None:
+        """
+        Saves details for a listing whose URL names an entity another row owns, without taking that Google id
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             other = self._seed_great_hill(
@@ -241,7 +321,14 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             ).fetchone()
             self.assertEqual(owner["place_id"], GREAT_HILL_PLACE_ID)
 
-    def test_no_key_stops_after_the_free_pin(self):
+    def test_no_key_stops_after_the_free_pin(self) -> None:
+        """
+        Stops after adopting the free pin from the link when no API key is set
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             pid = self._seed_great_hill(conn, lat=None, lng=None)
@@ -260,8 +347,13 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
 
 def bare_geocode(**overrides):
     """
-    A details answer with no listing substance -- the shape a
-    neighborhood or address entity gives back (an address, nothing else).
+    Builds a details answer with no listing substance
+    This is the shape a neighborhood or address entity gives back, an
+    address and nothing else.
+    Args:
+        **overrides (dict): Fields that replace the defaults in the result
+    Returns:
+        dict: The fake bare details answer
     """
     result = {
         "status": "ok",
@@ -303,6 +395,14 @@ class RichestDetailsTest(unittest.TestCase):
     SHELL_PID = "ChIJfWVm5LNawokRMvYNqC6zPgg"
 
     def _run(self, direct, candidate):
+        """
+        Runs fetch_richest_details() with a stubbed direct answer and search candidate
+        Args:
+            direct (dict): What the direct details fetch returns
+            candidate (dict): What the name lookup returns
+        Returns:
+            tuple: The details result and the final place id
+        """
         with patch.object(resolver, "fetch_place_details",
                           return_value=direct), \
              patch.object(resolver, "lookup", return_value=candidate):
@@ -312,12 +412,26 @@ class RichestDetailsTest(unittest.TestCase):
                 lat=40.6526345, lng=-74.0091872,
             )
 
-    def test_a_bare_geocode_upgrades_to_the_real_listing_beside_it(self):
+    def test_a_bare_geocode_upgrades_to_the_real_listing_beside_it(self) -> None:
+        """
+        Upgrades a bare geocode to the real listing found beside it
+        Args:
+            None
+        Returns:
+            None
+        """
         result, final_id = self._run(bare_geocode(), dict(PARK_RESULT))
         self.assertEqual(final_id, PARK_PID)
         self.assertEqual(result["rating"], 4.7)
 
-    def test_an_entity_with_substance_is_never_swapped(self):
+    def test_an_entity_with_substance_is_never_swapped(self) -> None:
+        """
+        Keeps an entity that already has substance and never searches for a swap
+        Args:
+            None
+        Returns:
+            None
+        """
         direct = bare_geocode(rating=4.2, primary_type_label="Park")
         with patch.object(resolver, "fetch_place_details",
                           return_value=direct), \
@@ -330,21 +444,40 @@ class RichestDetailsTest(unittest.TestCase):
         self.assertEqual(final_id, self.SHELL_PID)
         self.assertEqual(result["rating"], 4.2)
 
-    def test_a_far_away_candidate_cannot_hijack_the_listing(self):
-        # Same name, real substance, but miles away -- another Sunset
-        # Park entirely. The distance guard keeps the shell.
+    def test_a_far_away_candidate_cannot_hijack_the_listing(self) -> None:
+        """
+        Keeps the shell when a same-named candidate sits miles away
+        Args:
+            None
+        Returns:
+            None
+        """
         far = dict(PARK_RESULT, lat=40.85, lng=-73.85)
         result, final_id = self._run(bare_geocode(), far)
         self.assertEqual(final_id, self.SHELL_PID)
         self.assertIsNone(result["rating"])
 
-    def test_a_name_mismatch_cannot_hijack_the_listing(self):
+    def test_a_name_mismatch_cannot_hijack_the_listing(self) -> None:
+        """
+        Keeps the shell when the candidate has a different name
+        Args:
+            None
+        Returns:
+            None
+        """
         wrong = dict(PARK_RESULT, name="Industry City",
                      address="220 36th St, Brooklyn, NY")
         result, final_id = self._run(bare_geocode(), wrong)
         self.assertEqual(final_id, self.SHELL_PID)
 
-    def test_a_bare_candidate_is_no_upgrade(self):
+    def test_a_bare_candidate_is_no_upgrade(self) -> None:
+        """
+        Keeps the shell when the candidate is just as bare
+        Args:
+            None
+        Returns:
+            None
+        """
         result, final_id = self._run(
             bare_geocode(),
             dict(PARK_RESULT, rating=None, rating_count=None,
@@ -352,12 +485,14 @@ class RichestDetailsTest(unittest.TestCase):
         )
         self.assertEqual(final_id, self.SHELL_PID)
 
-    def test_the_nearby_search_rescues_a_collapsed_name_search(self):
-        # The real Sunset Park shape: the text search collapses back to
-        # the neighborhood itself (Google reads the name as geographic
-        # and returns nothing else), so the upgrade comes from what is
-        # standing AT the link's pin -- delivered as a status-less
-        # candidate row, which must still count as a good fetch
+    def test_the_nearby_search_rescues_a_collapsed_name_search(self) -> None:
+        """
+        Upgrades through the nearby search when the text search collapses back to the neighborhood
+        Args:
+            None
+        Returns:
+            None
+        """
         park_candidate = {k: v for k, v in PARK_RESULT.items()
                           if k != "status"}
         hotel = dict(park_candidate, place_id="ChIJhotel",
@@ -382,7 +517,14 @@ class RichestDetailsTest(unittest.TestCase):
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["rating"], 4.7)
 
-    def test_no_anchor_coordinates_means_no_swap(self):
+    def test_no_anchor_coordinates_means_no_swap(self) -> None:
+        """
+        Skips the swap search when there are no anchor coordinates
+        Args:
+            None
+        Returns:
+            None
+        """
         with patch.object(resolver, "fetch_place_details",
                           return_value=bare_geocode()), \
              patch.object(resolver, "lookup") as search:
@@ -409,7 +551,14 @@ class QuickAddRefreshTest(RefreshTestBase):
         "!8m2!3d40.6526345!4d-74.0091872!16zL20vMDJubmxo"
     )
 
-    def test_re_adding_an_existing_listing_refreshes_it(self):
+    def test_re_adding_an_existing_listing_refreshes_it(self) -> None:
+        """
+        Refreshes an existing listing with the real park's facts when it is quick added again
+        Args:
+            None
+        Returns:
+            None
+        """
         from services import importers, quick_saves
 
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
@@ -458,7 +607,14 @@ class QuickAddRefreshTest(RefreshTestBase):
 
 class EditMapLinkRouteTest(RefreshTestBase):
 
-    def test_saving_a_link_refetches_google_details(self):
+    def test_saving_a_link_refetches_google_details(self) -> None:
+        """
+        Refetches Google details when a map link is saved
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
 
@@ -483,7 +639,14 @@ class EditMapLinkRouteTest(RefreshTestBase):
         self.assertEqual(row["rating"], 4.7)
         self.assertEqual(row["maps_url_override"], GREAT_HILL_URL)
 
-    def test_clearing_the_link_makes_no_fetch(self):
+    def test_clearing_the_link_makes_no_fetch(self) -> None:
+        """
+        Makes no Google fetch when the map link is cleared
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
 

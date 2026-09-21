@@ -15,11 +15,9 @@ from pathlib import Path
 
 def slugify(name):
     """
-    Converts a tag name into a stable slug.
-
+    Converts a tag name into a stable slug
     Args:
         name (str): Human readable tag name
-
     Returns:
         str: Lowercase hyphenated slug
     """
@@ -32,11 +30,9 @@ def slugify(name):
 
 def load_taxonomy(path):
     """
-    Reads the tag vocabulary from its JSON file.
-
+    Reads the tag vocabulary from its JSON file
     Args:
         path (Path): Path to taxonomy.json
-
     Returns:
         list: Group dicts, each holding its tags
     """
@@ -46,16 +42,14 @@ def load_taxonomy(path):
 
 def seed_tags(conn, taxonomy_path, prune=False):
     """
-    Writes the vocabulary into the tags table, leaving assignments intact.
+    Writes the vocabulary into the tags table, leaving assignments intact
 
     Re-running is safe. Existing tags are updated in place so a place keeps
     its tags even when a group or color changes in the JSON.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         taxonomy_path (Path): Path to taxonomy.json
         prune (bool): Delete tags no longer in the file, and their assignments
-
     Returns:
         dict: Counts of tags written and pruned
     """
@@ -104,19 +98,17 @@ def seed_tags(conn, taxonomy_path, prune=False):
 
 def add_tag(conn, name, group_slug, taxonomy_path, implies=None):
     """
-    Adds a tag from the app, and writes it back into taxonomy.json.
+    Adds a tag from the app, and writes it back into taxonomy.json
 
     The JSON file stays the source of truth, so a tag added here survives
     a reseed and can still be edited or regrouped by hand later. Adding it
     only to the database would quietly lose it on the next boot.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The tag name as you would write it
         group_slug (str): Which shelf it belongs on
         taxonomy_path (Path): Path to taxonomy.json
         implies (list): Slugs to apply alongside it, or None
-
     Returns:
         dict: The created tag, or an error key explaining why not
     """
@@ -164,18 +156,16 @@ def add_tag(conn, name, group_slug, taxonomy_path, implies=None):
 
 def rename_tag(conn, old_slug, new_name, taxonomy_path):
     """
-    Renames a tag without disturbing anything already tagged with it.
+    Renames a tag without disturbing anything already tagged with it
 
     The tag row keeps its id, so every place carrying it carries the new
     name automatically. The JSON file is updated too, since that is what
     the vocabulary reseeds from on boot.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         old_slug (str): Slug of the tag to rename
         new_name (str): The new name
         taxonomy_path (Path): Path to taxonomy.json
-
     Returns:
         dict: The new slug and how many places kept it, or an error
     """
@@ -235,13 +225,11 @@ def rename_tag(conn, old_slug, new_name, taxonomy_path):
 
 def delete_tag(conn, slug, taxonomy_path):
     """
-    Removes a tag from the vocabulary and from every place carrying it.
-
+    Removes a tag from the vocabulary and from every place carrying it
     Args:
         conn (sqlite3.Connection): Open database connection
         slug (str): Slug of the tag to remove
         taxonomy_path (Path): Path to taxonomy.json
-
     Returns:
         dict: How many assignments went with it, or an error
     """
@@ -277,11 +265,9 @@ def delete_tag(conn, slug, taxonomy_path):
 
 def all_tags(conn):
     """
-    Returns every tag with a count of how many places carry it.
-
+    Returns every tag with a count of how many places carry it
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         list: Tag rows with an added place_count field
     """
@@ -305,15 +291,13 @@ def all_tags(conn):
 
 def grouped_tags(conn, place_id=None):
     """
-    Returns the vocabulary arranged into its groups, ready to render.
+    Returns the vocabulary arranged into its groups, ready to render
 
     When a place id is given, each tag carries whether that place has it,
     so the tagging screen can render toggle state in one pass.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): Place to mark applied tags for, or None
-
     Returns:
         list: Group dicts, each with a tags list
     """
@@ -339,18 +323,17 @@ def grouped_tags(conn, place_id=None):
 
 def group_tag_list(conn, tag_dicts):
     """
-    Arranges an arbitrary subset of tags into the same group/color shape
-    grouped_tags() uses, so a smaller surface -- currently Quick Add's
-    suggested chips -- can render with the identical grouped, colored
-    look the tagging screen's own shelves use, instead of a second
-    visual language for "here are some tags to pick from."
+    Arranges an arbitrary subset of tags into the same group and color shape grouped_tags() uses
 
+    A smaller surface -- currently Quick Add's suggested chips -- can then
+    render with the identical grouped, colored look the tagging screen's
+    own shelves use, instead of a second visual language for "here are
+    some tags to pick from."
     Args:
         conn (sqlite3.Connection): Open database connection
         tag_dicts (list): Dicts carrying at least a "slug", in any order
             -- extra keys (suggest.py's suggestion lists carry "reason")
             ride along untouched
-
     Returns:
         list: Group dicts (name, slug, color, tags), skipping any group
             with nothing in tag_dicts, in taxonomy order
@@ -373,7 +356,7 @@ def group_tag_list(conn, tag_dicts):
 
 def grouped_tags_marked(conn, suggestions=None, place_id=None):
     """
-    The whole vocabulary in its groups, with the guessed ones flagged.
+    Returns the whole vocabulary in its groups, with the guessed tags flagged
 
     Quick Add used to render only the handful of tags a keyword guess
     turned up, which meant the tags it did not guess were simply not
@@ -382,14 +365,12 @@ def grouped_tags_marked(conn, suggestions=None, place_id=None):
     in the same grouped, colored shelves the tagging screen uses, with
     "suggested" and "reason" set on whichever ones the guess did find so
     they can still be marked and checked as a group.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         suggestions (list): Suggestion dicts carrying "slug", and
             usually "reason" (see suggest.py), or None for no guesses
         place_id (int): Place whose existing tags to mark applied, or
             None when no place row exists yet
-
     Returns:
         list: Every group dict, each tag carrying "suggested", "reason",
             and "applied"
@@ -413,12 +394,10 @@ def grouped_tags_marked(conn, suggestions=None, place_id=None):
 
 def tags_for_place(conn, place_id):
     """
-    Returns the tags currently on one place.
-
+    Returns the tags currently on one place
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
-
     Returns:
         list: Tag rows in vocabulary order
     """
@@ -436,16 +415,14 @@ def tags_for_place(conn, place_id):
 
 def list_tag_state(conn, list_id):
     """
-    Reports what is actually tagged on a list, as opposed to suggested.
+    Reports what is actually tagged on a list, as opposed to suggested
 
     The bulk screen shows proposals as ticked checkboxes, which reads as
     applied state unless the card says otherwise. This gives the template
     the real numbers so it can tell the two apart.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         list_id (int): The list row id
-
     Returns:
         dict: Places tagged, the tags in use, and whether any came in bulk
     """
@@ -511,15 +488,13 @@ NEEDS_TAG_REVIEW_SCOPE = (
 
 def needs_tag_review_count(conn):
     """
-    Counts places still waiting on a keyword-tag pass.
+    Counts places still waiting on a keyword-tag pass
 
     The badge/modal and the dashboard's own queue must agree, so both
     read NEEDS_TAG_REVIEW_SCOPE rather than each writing their own copy
     of the same condition.
-
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         int: How many in-scope, non-excluded places have no tag beyond
             what Google already confirmed on its own
@@ -531,8 +506,7 @@ def needs_tag_review_count(conn):
 
 def next_needing_tag(conn, after_name=None, after_id=0):
     """
-    The next place still needing a keyword-tag pass, in the exact
-    alphabetical order the /tags/ dashboard's own queue uses.
+    Finds the next place still needing a keyword-tag pass, in the /tags/ dashboard's alphabetical order
 
     Powers the tagging screen's Commit button (Annie's call, 2026-09-04:
     finishing one place should hand you straight to the next one, no
@@ -540,7 +514,6 @@ def next_needing_tag(conn, after_name=None, after_id=0):
     so two places sharing a name -- a chain's two locations, say -- are
     still ordered consistently rather than one silently shadowing the
     other.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         after_name (str): Only return a place sorting after this name;
@@ -548,7 +521,6 @@ def next_needing_tag(conn, after_name=None, after_id=0):
             the same place "Start tagging" jumps to
         after_id (int): The id to break a name tie against; ignored
             when after_name is None
-
     Returns:
         dict: {"id": int, "slug": str, "name": str}, or None when
             nothing is left in the queue
@@ -580,11 +552,9 @@ def next_needing_tag(conn, after_name=None, after_id=0):
 
 def tagging_progress(conn):
     """
-    Returns how far through the collection the tagging has got.
-
+    Returns how far through the collection the tagging has got
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         dict: Total places, how many carry at least one reviewed tag,
             and the percent
@@ -627,8 +597,7 @@ def tagging_progress(conn):
 
 def apply_tag(conn, place_id, tag_slug, source="manual"):
     """
-    Adds a tag to a place, along with anything that tag implies.
-
+    Adds a tag to a place, along with anything that tag implies
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -638,7 +607,6 @@ def apply_tag(conn, place_id, tag_slug, source="manual"):
             suggest.apply_google_confirmed_tags), which
             needs_tag_review_count() below reads to tell "Google already
             answered this" apart from "a person has actually looked"
-
     Returns:
         list: Slugs actually added, including implied ones
     """
@@ -683,16 +651,14 @@ def apply_tag(conn, place_id, tag_slug, source="manual"):
 
 def remove_tag(conn, place_id, tag_slug):
     """
-    Removes a tag from a place.
+    Removes a tag from a place
 
     Implied parents are deliberately left alone, since another child tag
     may still justify them and guessing wrong loses your work.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         tag_slug (str): Slug of the tag to remove
-
     Returns:
         bool: True when a row was removed
     """
@@ -707,13 +673,11 @@ def remove_tag(conn, place_id, tag_slug):
 
 def toggle_tag(conn, place_id, tag_slug):
     """
-    Turns a tag on if it is off, and off if it is on.
-
+    Turns a tag on if it is off, and off if it is on
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         tag_slug (str): Slug of the tag to toggle
-
     Returns:
         dict: The resulting state and any implied tags that came with it
     """
@@ -734,17 +698,15 @@ def toggle_tag(conn, place_id, tag_slug):
 
 def bulk_apply(conn, list_id, tag_slugs):
     """
-    Applies tags to every place on a list in one action.
+    Applies tags to every place on a list in one action
 
     This is the single biggest time saver in the tagging pass. Everything
     on a list called "Weird Museums" is weird and is art, and saying so
     once beats saying it thirty times.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         list_id (int): The list to apply across
         tag_slugs (list): Slugs of the tags to apply
-
     Returns:
         dict: How many places were touched and how many assignments landed
     """
@@ -766,13 +728,11 @@ def bulk_apply(conn, list_id, tag_slugs):
 
 def undo_bulk(conn, list_id, tag_slugs):
     """
-    Reverses a bulk apply, leaving hand-picked tags untouched.
-
+    Reverses a bulk apply, leaving hand-picked tags untouched
     Args:
         conn (sqlite3.Connection): Open database connection
         list_id (int): The list the bulk apply ran against
         tag_slugs (list): Slugs to pull back off
-
     Returns:
         int: How many assignments were removed
     """

@@ -30,8 +30,9 @@ from services.place_kinds import find_parks
 
 def main():
     """
-    Applies the "exercise" tag to every park, and reports what changed.
-
+    Applies the exercise tag to every park and reports what changed
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """

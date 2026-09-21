@@ -27,6 +27,13 @@ from services import mapview
 class InNycTest(unittest.TestCase):
 
     def test_a_borough_named_in_the_address_is_enough(self):
+        """
+        Checks that a borough named in the address is enough to count as New York City
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertTrue(mapview.in_nyc({
             "address": "123 Fake St, Brooklyn, NY 11201, USA",
             "lat": 40.6928, "lng": -73.9903,
@@ -35,6 +42,13 @@ class InNycTest(unittest.TestCase):
     def test_new_jersey_is_out_on_the_address_alone(self):
         # The whole reason the address is read first. These coordinates
         # are inside a naive NYC bounding box; the address is not.
+        """
+        Checks that a New Jersey address is outside the city even when its coordinates fall in a naive bounding box
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertFalse(mapview.in_nyc({
             "address": "210 14th St, Hoboken, NJ 07030, USA",
             "lat": 40.7509, "lng": -74.0286,
@@ -43,12 +57,26 @@ class InNycTest(unittest.TestCase):
     def test_a_queens_neighbourhood_the_list_never_heard_of_is_still_nyc(self):
         # Forest Park, and the bug this test exists for: Woodhaven is
         # Queens, but it is not one of the names in NYC_LOCALITIES
+        """
+        Checks that a Queens neighbourhood missing from the locality list still counts as New York City
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertTrue(mapview.in_nyc({
             "address": "P535+M5, Woodhaven, NY 11421, USA",
             "lat": 40.7041875, "lng": -73.8420625,
         }))
 
     def test_more_queens_neighbourhoods_off_the_list(self):
+        """
+        Checks that several more Queens neighbourhoods off the locality list count as New York City
+        Args:
+            None
+        Returns:
+            None
+        """
         for address, lat, lng in [
             ("Myrtle Av, Freedom Dr, Richmond Hill, NY 11418, USA", 40.7023875, -73.8507008),
             ("Douglaston Pkwy, Little Neck, NY 11362, USA", 40.7626, -73.7326),
@@ -62,17 +90,38 @@ class InNycTest(unittest.TestCase):
     def test_new_york_state_outside_the_city_is_still_out(self):
         # The fall-through consults the outline, which answers this one
         # correctly without needing a list of everywhere that is not NYC
+        """
+        Checks that a New York State address outside the city is not in New York City
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertFalse(mapview.in_nyc({
             "address": "1 Larkin Plaza, Yonkers, NY 10701, USA",
             "lat": 40.9312, "lng": -73.8988,
         }))
 
     def test_no_address_falls_back_to_the_outline(self):
+        """
+        Checks that a place with no address falls back to the city outline by coordinates
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertTrue(mapview.in_nyc(
             {"address": None, "lat": 40.7041875, "lng": -73.8420625}
         ))
 
     def test_nothing_to_go_on_is_unknown_not_no(self):
+        """
+        Checks that a place with no address and no coordinates gives an unknown answer rather than no
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertIsNone(mapview.in_nyc(
             {"address": None, "lat": None, "lng": None}
         ))
@@ -88,12 +137,26 @@ class InManhattanTest(unittest.TestCase):
     """
 
     def test_manhattan_reads_as_new_york(self):
+        """
+        Checks that a Manhattan address counts as Manhattan
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertTrue(mapview.in_manhattan({
             "address": "350 5th Ave, New York, NY 10118, USA",
             "lat": 40.7484, "lng": -73.9857,
         }))
 
     def test_another_borough_in_the_address_is_a_no(self):
+        """
+        Checks that an address in another borough is not Manhattan
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertFalse(mapview.in_manhattan({
             "address": "1 Brooklyn Way, Brooklyn, NY 11201, USA",
             "lat": 40.6928, "lng": -73.9903,

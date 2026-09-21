@@ -22,11 +22,9 @@ from services.db import connect_standalone, init_schema
 
 def parse_args(argv):
     """
-    Reads the command line into options.
-
+    Reads the command line into options
     Args:
         argv (list): Arguments after the script name
-
     Returns:
         dict: Keys list_name and limit, either of which may be None
     """
@@ -46,8 +44,9 @@ def parse_args(argv):
 
 def main():
     """
-    Runs a resolve pass and reports what happened.
-
+    Runs a resolve pass and reports what happened
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """
@@ -83,7 +82,13 @@ def main():
 
     def progress(row, result, confidence):
         """
-        Prints one line per place as it is resolved.
+        Prints one line per place as it is resolved
+        Args:
+            row (dict): The place row that was looked up
+            result (dict): The lookup outcome, carrying a status
+            confidence (float): How confident the match is
+        Returns:
+            None
         """
         if result["status"] == "from_name":
             print(f"    coords  {row['name'][:36]:<38}read from the name")

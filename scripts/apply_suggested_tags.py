@@ -41,11 +41,9 @@ SKIP_TAGS = {"seasonal"}
 
 def tag_counts(conn):
     """
-    Counts how many places carry each tag.
-
+    Counts how many places carry each tag
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         dict: Tag slug to the number of places carrying it
     """
@@ -60,7 +58,11 @@ def tag_counts(conn):
 
 def main():
     """
-    Applies every suggestion outside SKIP_TAGS, and reports what changed.
+    Applies every suggestion outside SKIP_TAGS, and reports what changed
+    Args:
+        None
+    Returns:
+        int: Process exit code, 0 on success, 1 when no database path was given
     """
     if len(sys.argv) < 2:
         print(__doc__)

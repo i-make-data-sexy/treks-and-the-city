@@ -29,7 +29,7 @@ DMS_RE = re.compile(
 
 def parse_coordinate_name(name):
     """
-    Reads a place name that is itself a coordinate.
+    Reads a place name that is itself a coordinate
 
     Args:
         name (str): The saved place name
@@ -43,6 +43,16 @@ def parse_coordinate_name(name):
         return None
 
     def to_decimal(deg, minute, second, hemisphere):
+        """
+        Converts degrees, minutes, and seconds to a signed decimal degree
+        Args:
+            deg (str): Whole degrees
+            minute (str): Whole minutes
+            second (str): Seconds, possibly fractional
+            hemisphere (str): N, S, E, or W, where S and W make the value negative
+        Returns:
+            float: The signed decimal degrees
+        """
         value = int(deg) + int(minute) / 60 + float(second) / 3600
         return -value if hemisphere.upper() in ("S", "W") else value
 
@@ -120,7 +130,7 @@ LOCAL_MAX_MILES = 150
 
 def normalize(name):
     """
-    Reduces a place name to a comparable form.
+    Reduces a place name to a comparable form
 
     Args:
         name (str): A place name from either side of the comparison
@@ -147,7 +157,7 @@ STREET_WORDS = {"st", "street", "ave", "avenue", "rd", "road", "blvd", "dr",
 
 def looks_like_address(name):
     """
-    Says whether a saved name reads as a street address.
+    Says whether a saved name reads as a street address
 
     Args:
         name (str): The saved place name
@@ -163,7 +173,7 @@ def looks_like_address(name):
 
 def last_street_word(name):
     """
-    Returns the street type at the end of an address, if there is one.
+    Returns the street type at the end of an address, if there is one
 
     Only the last one counts. "St John's Cres" opens with St meaning
     Saint and ends with Cres meaning Crescent, and reading the first one
@@ -181,7 +191,7 @@ def last_street_word(name):
 
 def text_overlap(a, b):
     """
-    Scores how much of one string's wording survives in another.
+    Scores how much of one string's wording survives in another
 
     Args:
         a (str): The string we asked for
@@ -205,7 +215,7 @@ def text_overlap(a, b):
 
 def score_match(saved_name, returned_name, returned_address=None):
     """
-    Judges how well a search result matches what we asked for.
+    Judges how well a search result matches what we asked for
 
     Scores against the returned address as well as the returned name, and
     keeps whichever is better. A saved name of "210 14th St" scores zero
@@ -283,7 +293,7 @@ def _bool_or_none(value):
 
 def parse_place_fields(payload):
     """
-    Reads every Enterprise + Atmosphere field out of one Place resource.
+    Reads every Enterprise + Atmosphere field out of one Place resource
 
     Shared by lookup() and fetch_place_details(), since a text search
     result and a Place Details response carry the same Place resource
@@ -363,7 +373,7 @@ def parse_place_fields(payload):
 
 def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     """
-    Runs one text search and returns the best candidate.
+    Runs one text search and returns the best candidate
 
     Args:
         session (requests.Session): Reused connection
@@ -610,7 +620,7 @@ RICHER_NEARBY_RADIUS_M = 1500
 
 def is_bare_geocode(result):
     """
-    Whether a details answer carries no listing substance at all.
+    Whether a details answer carries no listing substance at all
 
     Args:
         result (dict): A fetch_place_details() or lookup() result
@@ -623,7 +633,7 @@ def is_bare_geocode(result):
 
 def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
     """
-    Whether a search result may replace a bare-geocode entity.
+    Whether a search result may replace a bare-geocode entity
 
     The guards that keep a wrong swap out: the candidate is a different
     entity with real substance, its name (or address) clears the
@@ -667,7 +677,7 @@ def search_nearby_candidates(session, key, lat, lng,
                              radius_m=RICHER_NEARBY_RADIUS_M, limit=20,
                              timeout=20):
     """
-    The prominent places around a point, regardless of type or name.
+    The prominent places around a point, regardless of type or name
 
     The retrieval behind the empty-shell upgrade's second attempt. A
     text search for a name Google reads as geographic ("Sunset Park")
@@ -1046,7 +1056,7 @@ def save_ai_inference(conn, place_id, description=None, restroom=None):
 
 def miles_between(lat1, lng1, lat2, lng2):
     """
-    Miles between two points.
+    Miles between two points
 
     Args:
         lat1 (float): First latitude
@@ -1073,7 +1083,7 @@ def miles_between(lat1, lng1, lat2, lng2):
 
 def distance_from_nyc(lat, lng):
     """
-    Miles between a point and midtown Manhattan.
+    Miles between a point and midtown Manhattan
 
     Args:
         lat (float): Latitude
@@ -1088,7 +1098,7 @@ def distance_from_nyc(lat, lng):
 
 def pending_places(conn, only_list_id=None, limit=None):
     """
-    Returns the places still missing coordinates.
+    Returns the places still missing coordinates
 
     Re-running is safe and picks up where the last run stopped, since a
     place with coordinates is never queried again.
@@ -1135,7 +1145,7 @@ def pending_places(conn, only_list_id=None, limit=None):
 
 def save_result(conn, place_id, result, confidence):
     """
-    Writes a lookup back to the database.
+    Writes a lookup back to the database
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1216,7 +1226,7 @@ def save_result(conn, place_id, result, confidence):
 def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
             on_progress=None):
     """
-    Resolves places to coordinates, one text search at a time.
+    Resolves places to coordinates, one text search at a time
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1328,7 +1338,7 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
 
 def needs_review(conn):
     """
-    Returns everything the resolver was not confident about.
+    Returns everything the resolver was not confident about
 
     Three cases end up here. A weak name match, which usually means a
     chain returned the wrong branch. A duplicate, where two saved rows
@@ -1341,6 +1351,13 @@ def needs_review(conn):
         dict: Lists keyed weak, duplicates, and unresolved
     """
     def rows(sql):
+        """
+        Runs a query and returns every row as a dict
+        Args:
+            sql (str): The SELECT to run
+        Returns:
+            list: One dict per row
+        """
         return [dict(row) for row in conn.execute(sql)]
 
     weak = rows("""
@@ -1478,6 +1495,13 @@ def needs_review(conn):
         seen_names = set()
 
         def add_name(value):
+            """
+            Adds one name to the picker list unless it is blank or already present, ignoring case
+            Args:
+                value (str): A candidate name
+            Returns:
+                None
+            """
             value = (value or "").strip()
             key = value.casefold()
             if value and key not in seen_names:
@@ -1503,7 +1527,7 @@ def needs_review(conn):
 
 def accept(conn, place_id):
     """
-    Marks a flagged match as correct, so it stops being flagged.
+    Marks a flagged match as correct, so it stops being flagged
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1522,7 +1546,7 @@ def accept(conn, place_id):
 
 def rename_to_match(conn, place_id):
     """
-    Adopts the name the lookup returned, keeping the one you saved.
+    Adopts the name the lookup returned, keeping the one you saved
 
     Places get renamed in the real world, and a stale name makes a place
     hard to find later. The name you originally saved is preserved rather
@@ -1724,7 +1748,7 @@ def resolve_maps_url(url, timeout=8):
 
 def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     """
-    Adopts a hand-pasted Google Maps link as this place's confirmed pin.
+    Adopts a hand-pasted Google Maps link as this place's confirmed pin
 
     A link you pasted yourself IS the answer to where the place is, so
     any coordinates it carries become the place's coordinates, its
@@ -1984,7 +2008,7 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
 
 def delete_place(conn, place_id, tombstone=True):
     """
-    Removes a place from the library for good.
+    Removes a place from the library for good
 
     For the place that actually closed, or was never right to begin
     with, unmapping it is not enough since the row itself stays and
@@ -2057,7 +2081,7 @@ def delete_place(conn, place_id, tombstone=True):
 
 def consolidate(conn, place_id, note=None, name=None):
     """
-    Folds a flagged duplicate into the place it duplicates.
+    Folds a flagged duplicate into the place it duplicates
 
     Every list and tag the duplicate carried moves onto the row it
     duplicates, so nothing you picked is lost, and a visit or a saved
@@ -2231,7 +2255,7 @@ def consolidate(conn, place_id, note=None, name=None):
 
 def consolidate_many(conn, duplicate_ids, note=None, name=None):
     """
-    Consolidates every duplicate of one place in a single submit.
+    Consolidates every duplicate of one place in a single submit
 
     A place saved three times produces three separate duplicate rows,
     all pointing at the same original, and clicking Consolidate should
@@ -2261,7 +2285,7 @@ def consolidate_many(conn, duplicate_ids, note=None, name=None):
 
 def review_count(conn):
     """
-    Counts everything the review screen would show.
+    Counts everything the review screen would show
 
     The badge and the page must agree, so both read this. A badge that
     over-counts sends you looking for things that are not there, which is

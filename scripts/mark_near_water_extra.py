@@ -52,12 +52,9 @@ TEXT_FIELDS = ("name", "note", "description", "generative_summary")
 
 def find_lake_mentions(conn):
     """
-    Every place whose name, note, description, or AI summary mentions a
-    lake, as a whole word.
-
+    Finds every place whose name, note, description, or AI summary mentions a lake as a whole word
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
         list: Place rows, each tagged reason="mentions a lake"
     """
@@ -82,7 +79,11 @@ def find_lake_mentions(conn):
 
 def find_governors_island(conn):
     """
-    Every place inside the hand-checked Governors Island box.
+    Finds every place inside the hand-checked Governors Island box
+    Args:
+        conn (sqlite3.Connection): Open database connection
+    Returns:
+        list: Place rows, each tagged reason="on Governors Island"
     """
     box = GOVERNORS_ISLAND_BOX
     rows = [
@@ -99,8 +100,11 @@ def find_governors_island(conn):
 
 def find_roosevelt_island(conn):
     """
-    Every place whose address (or, failing that, name) says Roosevelt
-    Island.
+    Finds every place whose address (or, failing that, name) says Roosevelt Island
+    Args:
+        conn (sqlite3.Connection): Open database connection
+    Returns:
+        list: Place rows, each tagged reason="on Roosevelt Island"
     """
     rows = [
         dict(row) for row in conn.execute(
@@ -116,11 +120,11 @@ def find_roosevelt_island(conn):
 
 def main():
     """
-    Applies "near water" for the three signals above, and reports what
-    changed.
-
+    Applies "near water" for the three signals above, and reports what changed
+    Args:
+        None
     Returns:
-        int: Process exit code, 0 on success
+        int: Process exit code, 0 on success, 1 when the near-water tag is missing
     """
     dry_run = "--dry-run" in sys.argv[1:]
 

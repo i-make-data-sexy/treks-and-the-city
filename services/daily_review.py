@@ -27,14 +27,15 @@ SHOWN_KEY = "daily_review_shown_on"
 
 def _today():
     """
-    Today's date, as the app_state row stores it.
+    Returns today's date, as the app_state row stores it
 
     UTC rather than a local timezone, matching every other timestamp in
     this app (datetime('now') in SQLite is UTC) -- the boundary can land
     an hour or two off from Annie's own midnight, which is an acceptable
     trade for staying consistent with the rest of the schema rather than
-    threading a timezone through a single-user, single-modal check.
-
+    threading a timezone through a single-user, single-modal check
+    Args:
+        None
     Returns:
         str: ISO date, e.g. "2026-09-03"
     """
@@ -43,7 +44,7 @@ def _today():
 
 def should_show_today(conn):
     """
-    Whether today's modal has not been shown yet on any device.
+    Whether today's modal has not been shown yet on any device
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -85,7 +86,7 @@ def mark_shown_today(conn):
 
 def undone_tasks(conn):
     """
-    Builds the daily modal's checklist.
+    Builds the daily modal's checklist
 
     Every count is read from the same function that already drives that
     bucket's own badge, banner, or page elsewhere in the app, so this

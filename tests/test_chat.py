@@ -44,6 +44,13 @@ class ChatTestBase(unittest.TestCase):
     """
 
     def setUp(self):
+        """
+        Builds a throwaway app on a temp database and seeds one list with one place
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -81,10 +88,24 @@ class ChatTestBase(unittest.TestCase):
             self.place_id = place_id
 
     def tearDown(self):
+        """
+        Removes the temporary database file
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def _login(self):
+        """
+        Marks the test client's session as an admin
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
@@ -95,50 +116,95 @@ class ChatTestBase(unittest.TestCase):
 
 class ChatAuthTest(ChatTestBase):
 
-    def test_chat_page_redirects_when_logged_out(self):
+    def test_chat_page_redirects_when_logged_out(self) -> None:
+        """
+        Checks that chat page redirects when logged out
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.get("/chat/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
 
-    def test_api_chat_returns_401_not_a_redirect_when_logged_out(self):
+    def test_api_chat_returns_401_not_a_redirect_when_logged_out(self) -> None:
+        """
+        Checks that api chat returns 401 not a redirect when logged out
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.post("/api/chat/", json={"message": "hi"})
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.get_json(), {"error": "login required"})
 
-    def test_chat_page_loads_once_logged_in(self):
+    def test_chat_page_loads_once_logged_in(self) -> None:
+        """
+        Checks that chat page loads once logged in
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         resp = self.client.get("/chat/")
         self.assertEqual(resp.status_code, 200)
 
-    def test_usage_page_requires_login(self):
+    def test_usage_page_requires_login(self) -> None:
+        """
+        Checks that usage page requires login
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.get("/manage/chat-usage/")
         self.assertEqual(resp.status_code, 302)
 
-    def test_map_shows_the_chat_button_once_logged_in(self):
-        """The map screen's entry point is the floating button, not a nav pill."""
+    def test_map_shows_the_chat_button_once_logged_in(self) -> None:
+        """
+        Checks that map shows the chat button once logged in
+        The map screen's entry point is the floating button, not a nav pill.
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("chat-fab", html)
         self.assertNotIn("nav-chat", html)
 
-    def test_other_screens_show_the_chat_nav_pill(self):
+    def test_other_screens_show_the_chat_nav_pill(self) -> None:
         """
+        Checks that other screens show the chat nav pill
         Away from the map and from Chat itself, the pill is how you get
         there. On those two it is dropped -- the map has the floating
         button, and the Chat screens would only be pointing at
         themselves.
+        Args:
+            None
+        Returns:
+            None
         """
         self._login()
         html = self.client.get("/manage/chat-usage/").get_data(as_text=True)
         self.assertIn("nav-chat", html)
         self.assertNotIn("chat-fab", html)
 
-    def test_the_back_link_matches_every_other_one_in_the_app(self):
+    def test_the_back_link_matches_every_other_one_in_the_app(self) -> None:
         """
+        Checks that the back link matches every other one in the app
         Same markup as the listing and tagging screens, which is what
         gives it their padding, muted styling, navy hover and the arrow
         that nudges left -- see .back-row/.back-link/.back-arrow in
         app.css.
+        Args:
+            None
+        Returns:
+            None
         """
         self._login()
         for url in ("/chat/", "/chat/history/"):
@@ -147,12 +213,17 @@ class ChatAuthTest(ChatTestBase):
             self.assertIn('<span class="back-arrow" aria-hidden="true">&larr;</span>',
                           html, url)
 
-    def test_back_to_map_keeps_the_filters_you_came_from(self):
+    def test_back_to_map_keeps_the_filters_you_came_from(self) -> None:
         """
+        Checks that back to map keeps the filters you came from
         Chat is usually opened from the floating button while looking at
         a filtered map, so a bare link home would undo the work that
         prompted the question -- the same reason the listing page's back
         link returns you to your search.
+        Args:
+            None
+        Returns:
+            None
         """
         self._login()
         filtered = "/?near=40.793937%2C-73.973675&exclude=outside-nyc"
@@ -162,21 +233,42 @@ class ChatAuthTest(ChatTestBase):
         self.assertIn("near=40.793937", html)
         self.assertIn("exclude=outside-nyc", html)
 
-    def test_back_to_map_falls_home_when_there_is_no_map_to_return_to(self):
+    def test_back_to_map_falls_home_when_there_is_no_map_to_return_to(self) -> None:
+        """
+        Checks that back to map falls home when there is no map to return to
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         html = self.client.get(
             "/chat/", headers={"Referer": "http://localhost/manage/chat-usage/"}
         ).get_data(as_text=True)
         self.assertIn('<a class="back-link" href="/">', html)
 
-    def test_the_chat_screens_drop_their_own_nav_pill(self):
+    def test_the_chat_screens_drop_their_own_nav_pill(self) -> None:
+        """
+        Checks that the chat screens drop their own nav pill
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         for url in ("/chat/", "/chat/history/"):
             html = self.client.get(url).get_data(as_text=True)
             self.assertNotIn("nav-chat", html, url)
             self.assertIn("Back to map" if url == "/chat/" else "Back to Chat", html)
 
-    def test_the_old_ask_url_still_lands_on_chat(self):
+    def test_the_old_ask_url_still_lands_on_chat(self) -> None:
+        """
+        Checks that the old ask url still lands on chat
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         resp = self.client.get("/ask/")
         self.assertEqual(resp.status_code, 301)
@@ -190,6 +282,15 @@ class ChatAuthTest(ChatTestBase):
 class ChatCapsTest(ChatTestBase):
 
     def _seed_usage(self, count, cost_cents=0.0, minutes_ago=0):
+        """
+        Inserts chat_usage rows stamped a given number of minutes in the past
+        Args:
+            count (int): How many rows to insert
+            cost_cents (float): Cost recorded on each row
+            minutes_ago (int): How far back to stamp the rows
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             stamp = (datetime.utcnow() - timedelta(minutes=minutes_ago)).strftime(
@@ -203,37 +304,79 @@ class ChatCapsTest(ChatTestBase):
                 )
             conn.commit()
 
-    def test_rate_limit_blocks_at_cap(self):
+    def test_rate_limit_blocks_at_cap(self) -> None:
+        """
+        Checks that rate limit blocks at cap
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(20, minutes_ago=5)
             self.assertFalse(chatbot.check_rate_limit(conn, limit_per_hour=20))
 
-    def test_rate_limit_allows_under_cap(self):
+    def test_rate_limit_allows_under_cap(self) -> None:
+        """
+        Checks that rate limit allows under cap
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(19, minutes_ago=5)
             self.assertTrue(chatbot.check_rate_limit(conn, limit_per_hour=20))
 
-    def test_rate_limit_window_expires(self):
+    def test_rate_limit_window_expires(self) -> None:
+        """
+        Checks that rate limit window expires
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(20, minutes_ago=90)  # More than an hour ago
             self.assertTrue(chatbot.check_rate_limit(conn, limit_per_hour=20))
 
-    def test_budget_blocks_once_month_spend_reaches_cap(self):
+    def test_budget_blocks_once_month_spend_reaches_cap(self) -> None:
+        """
+        Checks that budget blocks once month spend reaches cap
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(1, cost_cents=500.0)
             self.assertFalse(chatbot.check_budget(conn, monthly_budget_cents=500))
 
-    def test_budget_allows_under_cap(self):
+    def test_budget_allows_under_cap(self) -> None:
+        """
+        Checks that budget allows under cap
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(1, cost_cents=100.0)
             self.assertTrue(chatbot.check_budget(conn, monthly_budget_cents=500))
 
-    def test_api_chat_blocked_returns_429_without_reserving_a_row(self):
+    def test_api_chat_blocked_returns_429_without_reserving_a_row(self) -> None:
+        """
+        Checks that api chat blocked returns 429 without reserving a row
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         with self.app.app_context():
             conn = chat_db.get_chat_db()
@@ -250,10 +393,14 @@ class ChatCapsTest(ChatTestBase):
             ).fetchone()[0]
             self.assertEqual(count, 20)
 
-    def test_reserve_usage_row_counts_before_the_api_call(self):
-        # The whole point of reserving before the Anthropic call: a row
-        # exists the moment a turn is allowed to start, not only once it
-        # finishes -- see the module docstring in services/chatbot.py
+    def test_reserve_usage_row_counts_before_the_api_call(self) -> None:
+        """
+        Checks that reserve usage row counts before the api call
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
@@ -264,7 +411,14 @@ class ChatCapsTest(ChatTestBase):
             self.assertEqual(row["scope"], "saved")
             self.assertEqual(row["cost_cents"], 0)
 
-    def test_finalize_usage_row_records_cost(self):
+    def test_finalize_usage_row_records_cost(self) -> None:
+        """
+        Checks that finalize usage row records cost
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
@@ -279,7 +433,14 @@ class ChatCapsTest(ChatTestBase):
             self.assertEqual(row["input_tokens"], 1000)
             self.assertAlmostEqual(row["cost_cents"], cost)
 
-    def test_reserve_usage_row_records_source_env(self):
+    def test_reserve_usage_row_records_source_env(self) -> None:
+        """
+        Checks that reserve usage row records source env
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(
@@ -307,6 +468,13 @@ class SharedLedgerTest(unittest.TestCase):
         # their own real library on purpose), one shared chat_usage.db
         # (the fix) -- all three are throwaway temp files, cleaned up in
         # tearDown
+        """
+        Builds a staging app and a production app that share one chat usage database
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, self.staging_places = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(self.staging_places)
@@ -320,6 +488,14 @@ class SharedLedgerTest(unittest.TestCase):
         os.remove(self.shared_chat_db)
 
         def make_config(database_path, app_env):
+            """
+            Builds a test config class pointed at the given places database and the shared ledger
+            Args:
+                database_path (str): Path of the places database for this app
+                app_env (str): Environment name, such as 'staging' or 'production'
+            Returns:
+                type: A TestingConfig subclass
+            """
             return type("SharedLedgerConfig", (TestingConfig,), {
                 "DATABASE_PATH": database_path,
                 "CHAT_DB_PATH": self.shared_chat_db,
@@ -330,6 +506,13 @@ class SharedLedgerTest(unittest.TestCase):
         self.prod_app = create_app(make_config(self.prod_places, "production"))
 
     def tearDown(self):
+        """
+        Removes the temporary database files and their WAL sidecars
+        Args:
+            None
+        Returns:
+            None
+        """
         for path in (self.staging_places, self.prod_places, self.shared_chat_db):
             if os.path.exists(path):
                 os.remove(path)
@@ -337,8 +520,14 @@ class SharedLedgerTest(unittest.TestCase):
                 if os.path.exists(sidecar):
                     os.remove(sidecar)
 
-    def test_usage_logged_on_staging_counts_toward_productions_budget(self):
-        # Spend the whole $5 budget from "staging" alone
+    def test_usage_logged_on_staging_counts_toward_productions_budget(self) -> None:
+        """
+        Checks that usage logged on staging counts toward productions budget
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.staging_app.app_context():
             conn = chat_db.get_chat_db()
             chatbot.reserve_usage_row(
@@ -358,7 +547,14 @@ class SharedLedgerTest(unittest.TestCase):
             self.assertFalse(chatbot.check_budget(conn, monthly_budget_cents=500))
             self.assertEqual(chatbot.month_spend_cents(conn), 500)
 
-    def test_usage_page_on_either_environment_shows_the_combined_total(self):
+    def test_usage_page_on_either_environment_shows_the_combined_total(self) -> None:
+        """
+        Checks that usage page on either environment shows the combined total
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.staging_app.app_context():
             conn = chat_db.get_chat_db()
             chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi", source_env="staging")
@@ -375,9 +571,14 @@ class SharedLedgerTest(unittest.TestCase):
         # instance's own /api/chat/
         self.assertIn("2", html)
 
-    def test_a_places_db_wipe_does_not_touch_the_shared_ledger(self):
-        # Confirms the split actually happened -- deleting one
-        # environment's own database must never take the ledger with it
+    def test_a_places_db_wipe_does_not_touch_the_shared_ledger(self) -> None:
+        """
+        Checks that a places db wipe does not touch the shared ledger
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.staging_app.app_context():
             conn = chat_db.get_chat_db()
             chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
@@ -397,24 +598,42 @@ class SharedLedgerTest(unittest.TestCase):
 
 class SearchToolTest(ChatTestBase):
 
-    def test_run_search_saved_places_finds_the_seeded_place(self):
+    def test_run_search_saved_places_finds_the_seeded_place(self) -> None:
+        """
+        Checks that run search saved places finds the seeded place
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             result = chat_tools.run_search_saved_places(conn, {"dish": "birria"})
             names = [r["name"] for r in result["results"]]
             self.assertIn("Birria-Landia", names)
 
-    def test_run_search_saved_places_includes_the_slug(self):
-        # The chat UI links a saved result straight to its own listing
-        # page (/listing/<slug>/), which needs the slug in the tool
-        # result -- present_results can only carry through what it saw.
+    def test_run_search_saved_places_includes_the_slug(self) -> None:
+        """
+        Checks that run search saved places includes the slug
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             result = chat_tools.run_search_saved_places(conn, {"dish": "birria"})
             row = next(r for r in result["results"] if r["name"] == "Birria-Landia")
             self.assertEqual(row["slug"], "birria-landia")
 
-    def test_run_search_saved_places_caps_at_ten(self):
+    def test_run_search_saved_places_caps_at_ten(self) -> None:
+        """
+        Checks that run search saved places caps at ten
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             for i in range(15):
@@ -426,7 +645,14 @@ class SearchToolTest(ChatTestBase):
             result = chat_tools.run_search_saved_places(conn, {"limit": 20})
             self.assertLessEqual(len(result["results"]), 10)
 
-    def test_sort_by_rating_orders_highest_first(self):
+    def test_sort_by_rating_orders_highest_first(self) -> None:
+        """
+        Checks that sort by rating orders highest first
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             conn.execute(
@@ -437,7 +663,14 @@ class SearchToolTest(ChatTestBase):
             rated = [r for r in rows if r["rating"] is not None]
             self.assertEqual(rated, sorted(rated, key=lambda r: -r["rating"]))
 
-    def test_sort_by_price_orders_cheapest_first(self):
+    def test_sort_by_price_orders_cheapest_first(self) -> None:
+        """
+        Checks that sort by price orders cheapest first
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             conn.execute(
@@ -454,7 +687,14 @@ class SearchToolTest(ChatTestBase):
             priced = [r for r in rows if r["price_amount"] is not None]
             self.assertEqual(priced, sorted(priced, key=lambda r: r["price_amount"]))
 
-    def test_omitting_sort_by_reproduces_default_ordering(self):
+    def test_omitting_sort_by_reproduces_default_ordering(self) -> None:
+        """
+        Checks that omitting sort by reproduces default ordering
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             default_order = [r["id"] for r in search.search_places(conn)]
@@ -468,6 +708,15 @@ class SearchToolTest(ChatTestBase):
 
 class FakeToolUseBlock:
     def __init__(self, id, name, input):
+        """
+        Stores the fields of a stubbed tool_use content block
+        Args:
+            id (str): Tool call id
+            name (str): Tool name
+            input (dict): Tool input payload
+        Returns:
+            None
+        """
         self.type = "tool_use"
         self.id = id
         self.name = name
@@ -476,6 +725,15 @@ class FakeToolUseBlock:
 
 class FakeResponse:
     def __init__(self, content, stop_reason, usage):
+        """
+        Stores the fields of a stubbed final Anthropic message
+        Args:
+            content (list): Content blocks
+            stop_reason (str): Why the model stopped
+            usage (object): Token usage counts
+        Returns:
+            None
+        """
         self.content = content
         self.stop_reason = stop_reason
         self.usage = usage
@@ -490,6 +748,14 @@ class FakeStreamEvent:
     """
 
     def __init__(self, type, **fields):
+        """
+        Sets the event type and copies each extra field onto the event as an attribute
+        Args:
+            type (str): Event type
+            **fields (object): Extra attributes carried by that event type
+        Returns:
+            None
+        """
         self.type = type
         for name, value in fields.items():
             setattr(self, name, value)
@@ -499,20 +765,56 @@ class FakeStream:
     """A context manager standing in for client.messages.stream(...)."""
 
     def __init__(self, response, events=None):
+        """
+        Stores the final message and the events to emit, with an empty text stream
+        Args:
+            response (FakeResponse): The message returned by get_final_message
+            events (list): Events emitted while iterating, or None for none
+        Returns:
+            None
+        """
         self._response = response
         self._events = events or []
         self.text_stream = iter(())  # No incidental text in these tests
 
     def __iter__(self):
+        """
+        Iterates over the stubbed stream events
+        Args:
+            None
+        Returns:
+            iterator: An iterator over the stored events
+        """
         return iter(self._events)
 
     def __enter__(self):
+        """
+        Enters the context manager and returns the stream itself
+        Args:
+            None
+        Returns:
+            FakeStream: This stream
+        """
         return self
 
     def __exit__(self, *exc_info):
+        """
+        Leaves the context manager without suppressing exceptions
+        Args:
+            *exc_info (object): Exception type, value, and traceback, if any
+        Returns:
+            bool: Always False
+        """
         return False
 
     def get_final_message(self):
+        """
+        Returns the stubbed final message
+        Args:
+            None
+        Returns:
+            FakeResponse: The response given at construction
+        """
         return self._response
 
 
@@ -527,11 +829,26 @@ class FakeMessages:
     """
 
     def __init__(self, responses, events=None):
+        """
+        Stores the responses to hand back, one per stream call
+        Args:
+            responses (FakeResponse | list): A single response or a list used in order
+            events (list): Events each stream emits before the final message, or None
+        Returns:
+            None
+        """
         self._responses = responses if isinstance(responses, list) else [responses]
         self._events = events
         self._calls = 0
 
     def stream(self, **kwargs):
+        """
+        Returns a FakeStream for the next queued response, repeating the last one when the queue runs out
+        Args:
+            **kwargs (object): Ignored request arguments
+        Returns:
+            FakeStream: A stream wrapping the next response
+        """
         response = self._responses[min(self._calls, len(self._responses) - 1)]
         self._calls += 1
         return FakeStream(response, self._events)
@@ -539,12 +856,28 @@ class FakeMessages:
 
 class FakeAnthropicClient:
     def __init__(self, responses, events=None, **kwargs):
+        """
+        Builds a client whose messages attribute serves the given stubbed responses
+        Args:
+            responses (FakeResponse | list): Responses to serve
+            events (list): Events each stream emits, or None
+            **kwargs (object): Ignored client arguments
+        Returns:
+            None
+        """
         self.messages = FakeMessages(responses, events)
 
 
 class ChatTurnTest(ChatTestBase):
 
-    def test_present_results_is_delivered_as_the_done_event(self):
+    def test_present_results_is_delivered_as_the_done_event(self) -> None:
+        """
+        Checks that present results is delivered as the done event
+        Args:
+            None
+        Returns:
+            None
+        """
         usage = SimpleNamespace(input_tokens=200, output_tokens=80,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         response = FakeResponse(
@@ -589,14 +922,14 @@ class ChatTurnTest(ChatTestBase):
             self.assertEqual(row["input_tokens"], 200)
             self.assertGreater(row["cost_cents"], 0)
 
-    def test_a_non_array_results_field_degrades_to_an_empty_list(self):
-        # present_results' own schema declares `results` as an array, but
-        # a tool call is still just JSON the model wrote -- this is what
-        # actually reached the client as "results.forEach is not a
-        # function": the model handed back a bare string for `results`
-        # instead of an array, [:MAX_RESULTS] silently sliced the string
-        # rather than erroring, and a JSON string reached the browser
-        # where an array was expected
+    def test_a_non_array_results_field_degrades_to_an_empty_list(self) -> None:
+        """
+        Checks that a non array results field degrades to an empty list
+        Args:
+            None
+        Returns:
+            None
+        """
         usage = SimpleNamespace(input_tokens=150, output_tokens=60,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         response = FakeResponse(
@@ -629,10 +962,14 @@ class ChatTurnTest(ChatTestBase):
             payload = json.loads(done_events[0].split("data: ", 1)[1])
             self.assertEqual(payload["results"], [])
 
-    def test_done_event_reports_which_search_tools_actually_ran(self):
-        # The point of tools_used: the UI shows a "Searched X and Y" line
-        # from this rather than leaving the person to infer it from the
-        # result badges -- see chat.js's finish()
+    def test_done_event_reports_which_search_tools_actually_ran(self) -> None:
+        """
+        Checks that done event reports which search tools actually ran
+        Args:
+            None
+        Returns:
+            None
+        """
         usage = SimpleNamespace(input_tokens=100, output_tokens=40,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         search_turn = FakeResponse(
@@ -684,12 +1021,26 @@ class NoteMergeTest(ChatTestBase):
     """
 
     def _note(self):
+        """
+        Reads the seeded place's current note from the database
+        Args:
+            None
+        Returns:
+            str: The note text, or None when the place has none
+        """
         with self.app.app_context():
             return get_db().execute(
                 "SELECT note FROM places WHERE id = ?", (self.place_id,)
             ).fetchone()["note"]
 
-    def test_a_note_is_appended_to_the_one_already_there(self):
+    def test_a_note_is_appended_to_the_one_already_there(self) -> None:
+        """
+        Checks that a note is appended to the one already there
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         resp = self.client.post("/api/chat/add/", json={
@@ -702,10 +1053,15 @@ class NoteMergeTest(ChatTestBase):
         self.assertEqual(
             self._note(), "Great birria tacos\n\nCash only, closes at 9")
 
-    def test_the_merge_comes_back_so_it_can_be_edited(self):
+    def test_the_merge_comes_back_so_it_can_be_edited(self) -> None:
         """
+        Checks that the merge comes back so it can be edited
         Two notes joined end to end rarely read as one, so the response
         names what it joined -- that is what opens the modal.
+        Args:
+            None
+        Returns:
+            None
         """
         self._login()
 
@@ -721,8 +1077,15 @@ class NoteMergeTest(ChatTestBase):
         self.assertEqual(merged[0]["name"], "Birria-Landia")
         self.assertEqual(merged[0]["note"], "Great birria tacos\n\nCash only")
 
-    def test_a_first_note_is_not_reported_as_a_merge(self):
-        """Nothing was joined, so there is nothing to read through."""
+    def test_a_first_note_is_not_reported_as_a_merge(self) -> None:
+        """
+        Checks that a first note is not reported as a merge
+        Nothing was joined, so there is nothing to read through.
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         with self.app.app_context():
@@ -739,7 +1102,14 @@ class NoteMergeTest(ChatTestBase):
         self.assertEqual(resp.get_json()["merged"], [])
         self.assertEqual(self._note(), "Cash only")
 
-    def test_adding_the_same_place_twice_with_the_same_note_says_it_once(self):
+    def test_adding_the_same_place_twice_with_the_same_note_says_it_once(self) -> None:
+        """
+        Checks that adding the same place twice with the same note says it once
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         for _ in range(2):
@@ -751,7 +1121,14 @@ class NoteMergeTest(ChatTestBase):
 
         self.assertEqual(self._note(), "Great birria tacos\n\nCash only")
 
-    def test_adding_without_a_note_leaves_the_existing_one_alone(self):
+    def test_adding_without_a_note_leaves_the_existing_one_alone(self) -> None:
+        """
+        Checks that adding without a note leaves the existing one alone
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         resp = self.client.post("/api/chat/add/", json={
@@ -762,12 +1139,17 @@ class NoteMergeTest(ChatTestBase):
         self.assertEqual(resp.get_json()["merged"], [])
         self.assertEqual(self._note(), "Great birria tacos")
 
-    def test_a_new_result_that_is_already_saved_appends_too(self):
+    def test_a_new_result_that_is_already_saved_appends_too(self) -> None:
         """
+        Checks that a new result that is already saved appends too
         The discovery path writes through importers.write_records, which
         only fills a BLANK note -- so this branch needs the append of its
         own. It reaches a place already on file whenever "Both" or
         "Saved only" put one in front of you again.
+        Args:
+            None
+        Returns:
+            None
         """
         self._login()
 
@@ -790,7 +1172,14 @@ class NoteMergeTest(ChatTestBase):
         self.assertEqual(self._note(), "Great birria tacos\n\nCash only")
         self.assertEqual(len(resp.get_json()["merged"]), 1)
 
-    def test_the_edited_note_can_be_saved_back(self):
+    def test_the_edited_note_can_be_saved_back(self) -> None:
+        """
+        Checks that the edited note can be saved back
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         resp = self.client.post("/api/chat/note/", json={
@@ -802,18 +1191,39 @@ class NoteMergeTest(ChatTestBase):
         self.assertEqual(
             self._note(), "Great birria tacos. Cash only, closes at 9.")
 
-    def test_saving_a_note_for_a_place_that_is_not_there(self):
+    def test_saving_a_note_for_a_place_that_is_not_there(self) -> None:
+        """
+        Checks that saving a note for a place that is not there
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         resp = self.client.post("/api/chat/note/", json={
             "place_id": 9999, "note": "Nowhere"})
         self.assertEqual(resp.status_code, 404)
 
-    def test_saving_a_note_needs_a_place_id(self):
+    def test_saving_a_note_needs_a_place_id(self) -> None:
+        """
+        Checks that saving a note needs a place id
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         resp = self.client.post("/api/chat/note/", json={"note": "Nowhere"})
         self.assertEqual(resp.status_code, 400)
 
-    def test_the_note_route_is_behind_the_login(self):
+    def test_the_note_route_is_behind_the_login(self) -> None:
+        """
+        Checks that the note route is behind the login
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.post("/api/chat/note/", json={
             "place_id": self.place_id, "note": "Nowhere"})
         self.assertEqual(resp.status_code, 401)
@@ -821,7 +1231,14 @@ class NoteMergeTest(ChatTestBase):
 
 class AddResultsTest(ChatTestBase):
 
-    def test_adding_a_saved_result_links_it_to_the_chosen_list(self):
+    def test_adding_a_saved_result_links_it_to_the_chosen_list(self) -> None:
+        """
+        Checks that adding a saved result links it to the chosen list
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         with self.app.app_context():
@@ -849,7 +1266,14 @@ class AddResultsTest(ChatTestBase):
             ).fetchone()
             self.assertIsNotNone(linked)
 
-    def test_adding_a_new_result_creates_exactly_one_place(self):
+    def test_adding_a_new_result_creates_exactly_one_place(self) -> None:
+        """
+        Checks that adding a new result creates exactly one place
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         fake_details = {
@@ -883,7 +1307,14 @@ class AddResultsTest(ChatTestBase):
             self.assertEqual(rows[0]["address"], "123 Fake St")
             self.assertEqual(rows[0]["rating"], 4.5)
 
-    def test_adding_a_new_result_auto_applies_google_confirmed_amenity_tags(self):
+    def test_adding_a_new_result_auto_applies_google_confirmed_amenity_tags(self) -> None:
+        """
+        Checks that adding a new result auto applies google confirmed amenity tags
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         fake_details = {
@@ -921,15 +1352,14 @@ class AddResultsTest(ChatTestBase):
             # field Google never answered at all
             self.assertNotIn("wheelchair-accessible", applied)
 
-    def test_adding_a_new_result_marks_it_reviewed(self):
-        # 2026-09-03: a brand-new place written from a live Google Place
-        # Details lookup by its own place id used to leave review_status
-        # and match_score both unset, same as an ordinary unresolved
-        # Takeout import -- which meant it drew no pin and sat in the
-        # review/no-pin queues for a second, redundant approval on a
-        # match that was never actually uncertain. This is the fix:
-        # a chat add IS the confirmation, so it should read the same as
-        # resolver.accept() would for a match you looked at by hand.
+    def test_adding_a_new_result_marks_it_reviewed(self) -> None:
+        """
+        Checks that adding a new result marks it reviewed
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         fake_details = {"status": "ok", "address": "1 Confirmed Way"}
@@ -962,13 +1392,14 @@ class AddResultsTest(ChatTestBase):
             # buys the place its pin
             self.assertIsNotNone(row["lat"])
 
-    def test_adding_a_new_result_tags_google_confirmed_facts_with_google_source(self):
-        # The source column is what needs_tag_review_count() (services/
-        # tags.py) reads to tell "Google already answered this" apart
-        # from "a person has actually confirmed a keyword tag" -- a tag
-        # applied here with the old "manual" default would have made a
-        # place with only Google-confirmed tags silently disappear from
-        # the tagging queue with no keyword pass ever offered for it
+    def test_adding_a_new_result_tags_google_confirmed_facts_with_google_source(self) -> None:
+        """
+        Checks that adding a new result tags google confirmed facts with google source
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         fake_details = {"status": "ok", "address": "1 Amenity Ave",
@@ -997,7 +1428,14 @@ class AddResultsTest(ChatTestBase):
             ).fetchone()
             self.assertEqual(row["source"], "google")
 
-    def test_adding_a_saved_result_auto_applies_google_confirmed_tags_already_on_file(self):
+    def test_adding_a_saved_result_auto_applies_google_confirmed_tags_already_on_file(self) -> None:
+        """
+        Checks that adding a saved result auto applies google confirmed tags already on file
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         with self.app.app_context():
@@ -1028,7 +1466,14 @@ class AddResultsTest(ChatTestBase):
             self.assertIn("outdoor-seating", applied)
             self.assertIn("dine-in", applied)
 
-    def test_adding_a_new_result_queues_a_quick_add_reminder_to_save_it_on_maps(self):
+    def test_adding_a_new_result_queues_a_quick_add_reminder_to_save_it_on_maps(self) -> None:
+        """
+        Checks that adding a new result queues a quick add reminder to save it on maps
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         fake_details = {"status": "ok", "address": "1 Adrenaline Way"}
@@ -1077,7 +1522,14 @@ class AddResultsTest(ChatTestBase):
         with self.app.app_context():
             self.assertEqual(len(quick_saves.pending_saves(get_db())), 1)
 
-    def test_adding_the_same_new_place_twice_does_not_duplicate(self):
+    def test_adding_the_same_new_place_twice_does_not_duplicate(self) -> None:
+        """
+        Checks that adding the same new place twice does not duplicate
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         fake_details = {"status": "ok", "address": "1 Loop Rd"}
@@ -1101,14 +1553,28 @@ class AddResultsTest(ChatTestBase):
             ).fetchone()[0]
             self.assertEqual(count, 1)
 
-    def test_add_requires_login(self):
+    def test_add_requires_login(self) -> None:
+        """
+        Checks that add requires login
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.post("/api/chat/add/", json={
             "items": [{"source": "saved", "place_id": self.place_id}],
             "list_id": self.list_id,
         })
         self.assertEqual(resp.status_code, 401)
 
-    def test_adding_a_saved_result_with_tags_applies_them(self):
+    def test_adding_a_saved_result_with_tags_applies_them(self) -> None:
+        """
+        Checks that adding a saved result with tags applies them
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         with self.app.app_context():
@@ -1129,7 +1595,14 @@ class AddResultsTest(ChatTestBase):
             ).fetchone()
             self.assertIsNotNone(applied)
 
-    def test_adding_a_new_result_with_tags_applies_them(self):
+    def test_adding_a_new_result_with_tags_applies_them(self) -> None:
+        """
+        Checks that adding a new result with tags applies them
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         with self.app.app_context():
@@ -1175,7 +1648,14 @@ class AddResultsTest(ChatTestBase):
 class ChatSessionTest(ChatTestBase):
 
     def _present_response(self, summary="Found one taco spot.", results=None):
-        """One stubbed turn that goes straight to present_results."""
+        """
+        Builds one stubbed turn that goes straight to present_results
+        Args:
+            summary (str): Summary the model reports
+            results (list): Result items to present, or None for an empty list
+        Returns:
+            FakeResponse: The stubbed response
+        """
         usage = SimpleNamespace(input_tokens=100, output_tokens=40,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         return FakeResponse(
@@ -1188,7 +1668,16 @@ class ChatSessionTest(ChatTestBase):
         )
 
     def _ask(self, message, scope="saved", token=None, summary="Found one taco spot."):
-        """Posts one question with the Anthropic client stubbed out."""
+        """
+        Posts one question with the Anthropic client stubbed out
+        Args:
+            message (str): The question to ask
+            scope (str): Search scope sent with the question
+            token (str): Session token of an existing thread, or None to start one
+            summary (str): Summary the stubbed model returns
+        Returns:
+            tuple: The response object and its body text
+        """
         original = chatbot.anthropic.Anthropic
         chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(
             self._present_response(summary=summary)
@@ -1204,11 +1693,24 @@ class ChatSessionTest(ChatTestBase):
         return resp, body
 
     def _latest(self):
-        """The most recent saved conversation."""
+        """
+        Returns the most recent saved conversation
+        Args:
+            None
+        Returns:
+            Row: The newest chat session row
+        """
         with self.app.app_context():
             return chat_sessions.recent_sessions(get_db())[0]
 
-    def test_first_question_creates_a_thread_and_announces_it(self):
+    def test_first_question_creates_a_thread_and_announces_it(self) -> None:
+        """
+        Checks that first question creates a thread and announces it
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         resp, body = self._ask("where can I get birria tacos")
 
@@ -1220,7 +1722,14 @@ class ChatSessionTest(ChatTestBase):
             self.assertEqual(len(sessions), 1)
             self.assertEqual(sessions[0]["title"], "where can I get birria tacos")
 
-    def test_both_sides_of_the_turn_are_saved(self):
+    def test_both_sides_of_the_turn_are_saved(self) -> None:
+        """
+        Checks that both sides of the turn are saved
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos", summary="Birria-Landia is your spot.")
 
@@ -1233,8 +1742,15 @@ class ChatSessionTest(ChatTestBase):
         self.assertEqual(messages[0]["content"], "birria tacos")
         self.assertEqual(messages[1]["content"], "Birria-Landia is your spot.")
 
-    def test_a_follow_up_carries_the_thread_to_the_model(self):
-        """The second question is answered with the first one in context."""
+    def test_a_follow_up_carries_the_thread_to_the_model(self) -> None:
+        """
+        Checks that a follow up carries the thread to the model
+        The second question is answered with the first one in context.
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
 
@@ -1244,6 +1760,18 @@ class ChatSessionTest(ChatTestBase):
         original = chatbot.run_chat_turn
 
         def spy(conn, message, history, scope, *args, **kwargs):
+            """
+            Records the history handed to run_chat_turn, then delegates to the real function
+            Args:
+                conn (Connection): Database connection
+                message (str): The question being asked
+                history (list): Prior turns passed to the model
+                scope (str): Search scope
+                *args (object): Passed through unchanged
+                **kwargs (object): Passed through unchanged
+            Returns:
+                generator: The real run_chat_turn result
+            """
             seen["history"] = history
             return original(conn, message, history, scope, *args, **kwargs)
 
@@ -1258,7 +1786,14 @@ class ChatSessionTest(ChatTestBase):
             ["birria tacos", "Found one taco spot."],
         )
 
-    def test_a_follow_up_stays_in_the_same_thread(self):
+    def test_a_follow_up_stays_in_the_same_thread(self) -> None:
+        """
+        Checks that a follow up stays in the same thread
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
 
@@ -1270,7 +1805,14 @@ class ChatSessionTest(ChatTestBase):
             self.assertEqual(len(chat_sessions.recent_sessions(conn)), 1)
             self.assertEqual(len(chat_sessions.messages_for_render(conn, session["id"])), 4)
 
-    def test_changing_scope_mid_thread_is_remembered(self):
+    def test_changing_scope_mid_thread_is_remembered(self) -> None:
+        """
+        Checks that changing scope mid thread is remembered
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos", scope="saved")
 
@@ -1279,7 +1821,14 @@ class ChatSessionTest(ChatTestBase):
 
         self.assertEqual(self._latest()["scope"], "new")
 
-    def test_reopening_a_thread_renders_what_was_said(self):
+    def test_reopening_a_thread_renders_what_was_said(self) -> None:
+        """
+        Checks that reopening a thread renders what was said
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos", summary="Birria-Landia is your spot.")
 
@@ -1292,14 +1841,28 @@ class ChatSessionTest(ChatTestBase):
         # The thread's own title takes the heading over the generic one
         self.assertIn("birria tacos", html)
 
-    def test_a_thread_that_no_longer_exists_starts_a_fresh_one(self):
+    def test_a_thread_that_no_longer_exists_starts_a_fresh_one(self) -> None:
+        """
+        Checks that a thread that no longer exists starts a fresh one
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         resp = self.client.get("/chat/deadbeefdeadbeef/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/chat/", resp.headers["Location"])
 
-    def test_a_blocked_question_leaves_no_empty_thread_behind(self):
-        """Nothing is created for a turn the budget refuses to run."""
+    def test_a_blocked_question_leaves_no_empty_thread_behind(self) -> None:
+        """
+        Checks that a blocked question leaves no empty thread behind
+        Nothing is created for a turn the budget refuses to run.
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self.app.config["CHAT_MONTHLY_BUDGET_CENTS"] = 0
 
@@ -1309,14 +1872,28 @@ class ChatSessionTest(ChatTestBase):
         with self.app.app_context():
             self.assertEqual(chat_sessions.recent_sessions(get_db()), [])
 
-    def test_visiting_the_screen_without_asking_saves_nothing(self):
+    def test_visiting_the_screen_without_asking_saves_nothing(self) -> None:
+        """
+        Checks that visiting the screen without asking saves nothing
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self.client.get("/chat/")
 
         with self.app.app_context():
             self.assertEqual(chat_sessions.recent_sessions(get_db()), [])
 
-    def test_history_lists_the_thread(self):
+    def test_history_lists_the_thread(self) -> None:
+        """
+        Checks that history lists the thread
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
 
@@ -1326,7 +1903,14 @@ class ChatSessionTest(ChatTestBase):
         self.assertIn("Saved only", html)
         self.assertIn("All of NYC", html)
 
-    def test_adding_from_a_thread_credits_it(self):
+    def test_adding_from_a_thread_credits_it(self) -> None:
+        """
+        Checks that adding from a thread credits it
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
 
@@ -1341,7 +1925,14 @@ class ChatSessionTest(ChatTestBase):
 
         self.assertEqual(self._latest()["places_added"], 1)
 
-    def test_a_long_question_is_cut_to_a_readable_title(self):
+    def test_a_long_question_is_cut_to_a_readable_title(self) -> None:
+        """
+        Checks that a long question is cut to a readable title
+        Args:
+            None
+        Returns:
+            None
+        """
         long_question = (
             "where can I find somewhere quiet to read on a rainy afternoon "
             "without paying too much for coffee"
@@ -1352,7 +1943,14 @@ class ChatSessionTest(ChatTestBase):
         # Cut on a word boundary, never mid-word
         self.assertNotIn("afterno\u2026", title)
 
-    def test_a_thread_is_addressed_by_a_random_token_not_its_row_number(self):
+    def test_a_thread_is_addressed_by_a_random_token_not_its_row_number(self) -> None:
+        """
+        Checks that a thread is addressed by a random token not its row number
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
 
@@ -1369,7 +1967,14 @@ class ChatSessionTest(ChatTestBase):
         self.assertIn(f"/chat/{session['token']}/", html)
         self.assertNotIn(f'href="/chat/{session["id"]}/"', html)
 
-    def test_two_threads_get_different_tokens(self):
+    def test_two_threads_get_different_tokens(self) -> None:
+        """
+        Checks that two threads get different tokens
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
         self._ask("tortas")
@@ -1378,7 +1983,14 @@ class ChatSessionTest(ChatTestBase):
             tokens = [s["token"] for s in chat_sessions.recent_sessions(get_db())]
         self.assertEqual(len(set(tokens)), 2)
 
-    def test_an_old_numeric_url_still_reaches_its_thread(self):
+    def test_an_old_numeric_url_still_reaches_its_thread(self) -> None:
+        """
+        Checks that an old numeric url still reaches its thread
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
         session = self._latest()
@@ -1387,10 +1999,15 @@ class ChatSessionTest(ChatTestBase):
         self.assertEqual(resp.status_code, 301)
         self.assertIn(session["token"], resp.headers["Location"])
 
-    def test_a_conversation_saved_before_tokens_existed_gets_one(self):
+    def test_a_conversation_saved_before_tokens_existed_gets_one(self) -> None:
         """
+        Checks that a conversation saved before tokens existed gets one
         The column arrived after the rows could have, so init_schema
         backfills it -- same as it does for place and list slugs.
+        Args:
+            None
+        Returns:
+            None
         """
         with self.app.app_context():
             conn = get_db()
@@ -1408,7 +2025,14 @@ class ChatSessionTest(ChatTestBase):
             ).fetchone()
         self.assertRegex(row["token"], r"^[0-9a-f]{16}$")
 
-    def test_a_thread_can_be_renamed(self):
+    def test_a_thread_can_be_renamed(self) -> None:
+        """
+        Checks that a thread can be renamed
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
         session = self._latest()
@@ -1424,8 +2048,15 @@ class ChatSessionTest(ChatTestBase):
         html = self.client.get(f"/chat/{session['token']}/").get_data(as_text=True)
         self.assertIn("Taco research", html)
 
-    def test_renaming_to_nothing_falls_back_to_the_question_asked(self):
-        """A row with no title at all would read as a broken thread."""
+    def test_renaming_to_nothing_falls_back_to_the_question_asked(self) -> None:
+        """
+        Checks that renaming to nothing falls back to the question asked
+        A row with no title at all would read as a broken thread.
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._ask("birria tacos")
         session = self._latest()
@@ -1433,7 +2064,14 @@ class ChatSessionTest(ChatTestBase):
         self.client.post(f"/chat/{session['token']}/rename/", data={"title": "   "})
         self.assertEqual(self._latest()["title"], "birria tacos")
 
-    def test_the_rename_control_only_appears_once_there_is_a_thread(self):
+    def test_the_rename_control_only_appears_once_there_is_a_thread(self) -> None:
+        """
+        Checks that the rename control only appears once there is a thread
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         fresh = self.client.get("/chat/").get_data(as_text=True)
         self.assertNotIn("chat-title-editor", fresh)
@@ -1444,21 +2082,40 @@ class ChatSessionTest(ChatTestBase):
         ).get_data(as_text=True)
         self.assertIn("chat-title-editor", opened)
 
-    def test_the_answer_is_told_not_to_narrate_its_own_search(self):
+    def test_the_answer_is_told_not_to_narrate_its_own_search(self) -> None:
+        """
+        Checks that the answer is told not to narrate its own search
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             prompt = chatbot.build_system_prompt(get_db(), "all", "nyc")
         self.assertIn("never about your own search", prompt)
         self.assertIn("what you discarded", prompt)
 
-    def test_a_short_question_keeps_its_own_wording(self):
+    def test_a_short_question_keeps_its_own_wording(self) -> None:
+        """
+        Checks that a short question keeps its own wording
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertEqual(chat_sessions.derive_title("any good tacos?"), "any good tacos?")
 
-    def test_the_model_window_always_starts_with_a_question(self):
+    def test_the_model_window_always_starts_with_a_question(self) -> None:
         """
+        Checks that the model window always starts with a question
         The window is a slice out of the middle of a long thread, so it
         can begin on an answer whose question fell off the end -- and the
         API rejects a conversation that opens with an assistant turn,
         failing the whole question rather than losing a little context.
+        Args:
+            None
+        Returns:
+            None
         """
         with self.app.app_context():
             conn = get_db()
@@ -1479,11 +2136,16 @@ class ChatSessionTest(ChatTestBase):
         self.assertTrue(history)
         self.assertEqual(history[0]["role"], "user")
 
-    def test_a_question_whose_answer_was_never_saved_is_dropped(self):
+    def test_a_question_whose_answer_was_never_saved_is_dropped(self) -> None:
         """
+        Checks that a question whose answer was never saved is dropped
         A turn that died mid-answer (closed tab, model error) leaves a
         user message with nothing after it. The next question is about to
         be appended right behind it, so it goes.
+        Args:
+            None
+        Returns:
+            None
         """
         with self.app.app_context():
             conn = get_db()
@@ -1497,7 +2159,14 @@ class ChatSessionTest(ChatTestBase):
         self.assertEqual([turn["role"] for turn in history], ["user", "assistant"])
         self.assertEqual(history[-1]["content"], "first answer")
 
-    def test_a_thread_of_one_orphaned_question_sends_no_history(self):
+    def test_a_thread_of_one_orphaned_question_sends_no_history(self) -> None:
+        """
+        Checks that a thread of one orphaned question sends no history
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             session_id = chat_sessions.create_session(conn, "only question", "saved")
@@ -1516,7 +2185,14 @@ class ChatSessionTest(ChatTestBase):
 
 class NewOnlyScopeTest(ChatTestBase):
 
-    def test_already_saved_places_are_filtered_out_of_discovery(self):
+    def test_already_saved_places_are_filtered_out_of_discovery(self) -> None:
+        """
+        Checks that already saved places are filtered out of discovery
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             # The place gplace-1 is the seeded Birria-Landia; gplace-new is not on file
@@ -1528,22 +2204,36 @@ class NewOnlyScopeTest(ChatTestBase):
         self.assertEqual([r["name"] for r in result["results"]], ["Somewhere New"])
         self.assertEqual(result["already_saved_count"], 1)
 
-    def test_a_candidate_with_no_place_id_is_kept(self):
-        """Unmatchable is not the same as already-saved."""
+    def test_a_candidate_with_no_place_id_is_kept(self) -> None:
+        """
+        Checks that a candidate with no place id is kept
+        Unmatchable is not the same as already-saved.
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             result = chat_tools.drop_already_saved(get_db(), {"results": [
                 {"name": "No Id Here"},
             ]})
         self.assertEqual(len(result["results"]), 1)
 
-    def test_an_error_result_passes_straight_through(self):
+    def test_an_error_result_passes_straight_through(self) -> None:
+        """
+        Checks that an error result passes straight through
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             result = chat_tools.drop_already_saved(get_db(), {"error": "lookup failed"})
         self.assertEqual(result, {"error": "lookup failed"})
 
     def _tools_offered_for(self, scope):
         """
-        Runs one stubbed turn and reports which tools the model was given.
+        Runs one stubbed turn and reports which tools the model was given
 
         Which tools exist is how each scope is actually enforced -- a
         prompt asking the model not to search saved places is a request,
@@ -1560,6 +2250,13 @@ class NewOnlyScopeTest(ChatTestBase):
 
         class CapturingMessages(FakeMessages):
             def stream(self, **kwargs):
+                """
+                Records the tool names in the request, then delegates to the base stream
+                Args:
+                    **kwargs (object): Request arguments, including the tools list
+                Returns:
+                    FakeStream: A stream wrapping the next response
+                """
                 captured["tools"] = [t["name"] for t in kwargs.get("tools", [])]
                 return super().stream(**kwargs)
 
@@ -1572,6 +2269,13 @@ class NewOnlyScopeTest(ChatTestBase):
 
         class CapturingClient:
             def __init__(self, **kwargs):
+                """
+                Builds a client whose messages attribute captures the tools it is given
+                Args:
+                    **kwargs (object): Ignored client arguments
+                Returns:
+                    None
+                """
                 self.messages = CapturingMessages(response)
 
         with self.app.app_context():
@@ -1592,35 +2296,77 @@ class NewOnlyScopeTest(ChatTestBase):
 
         return captured["tools"]
 
-    def test_new_only_never_gets_the_saved_search_tool(self):
+    def test_new_only_never_gets_the_saved_search_tool(self) -> None:
+        """
+        Checks that new only never gets the saved search tool
+        Args:
+            None
+        Returns:
+            None
+        """
         tools = self._tools_offered_for("new")
         self.assertIn("search_new_places", tools)
         self.assertNotIn("search_saved_places", tools)
 
-    def test_saved_only_never_gets_the_discovery_tool(self):
+    def test_saved_only_never_gets_the_discovery_tool(self) -> None:
+        """
+        Checks that saved only never gets the discovery tool
+        Args:
+            None
+        Returns:
+            None
+        """
         tools = self._tools_offered_for("saved")
         self.assertIn("search_saved_places", tools)
         self.assertNotIn("search_new_places", tools)
 
-    def test_all_listings_gets_both(self):
+    def test_all_listings_gets_both(self) -> None:
+        """
+        Checks that all listings gets both
+        Args:
+            None
+        Returns:
+            None
+        """
         tools = self._tools_offered_for("all")
         self.assertIn("search_saved_places", tools)
         self.assertIn("search_new_places", tools)
 
-    def test_the_new_only_prompt_says_saved_places_were_filtered_out(self):
+    def test_the_new_only_prompt_says_saved_places_were_filtered_out(self) -> None:
+        """
+        Checks that the new only prompt says saved places were filtered out
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             prompt = chatbot.build_system_prompt(get_db(), "new")
         self.assertIn("discovery ONLY", prompt)
         self.assertIn("filtered out", prompt)
 
-    def test_new_only_needs_a_maps_key(self):
+    def test_new_only_needs_a_maps_key(self) -> None:
+        """
+        Checks that new only needs a maps key
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self.app.config["GOOGLE_MAPS_API_KEY"] = ""
         resp = self.client.post("/api/chat/", json={"message": "hi", "scope": "new"})
         self.assertEqual(resp.status_code, 400)
         self.assertIn("GOOGLE_MAPS_API_KEY", resp.get_json()["error"])
 
-    def test_an_unknown_scope_falls_back_to_new(self):
+    def test_an_unknown_scope_falls_back_to_new(self) -> None:
+        """
+        Checks that an unknown scope falls back to new
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertEqual(chat_sessions.normalize_scope("nonsense"), "new")
         self.assertEqual(chat_sessions.normalize_scope(None), "new")
         self.assertEqual(chat_sessions.normalize_scope("all"), "all")
@@ -1647,9 +2393,14 @@ class LocationTest(ChatTestBase):
 
     def _seed(self, name, lat, lng, address=None):
         """
-        Saves one place, on a list -- search_places only returns places
-        that are on one, so a bare row would never come back and every
-        assertion below would pass for the wrong reason.
+        Saves one place on a list
+        Args:
+            name (str): Place name
+            lat (float): Latitude, or None
+            lng (float): Longitude, or None
+            address (str): Address text, or None
+        Returns:
+            None
         """
         with self.app.app_context():
             conn = get_db()
@@ -1664,6 +2415,13 @@ class LocationTest(ChatTestBase):
             conn.commit()
 
     def _names_within(self, location):
+        """
+        Returns the names of saved places that pass every rule for a location
+        Args:
+            location (str): Location key, such as 'manhattan'
+        Returns:
+            set: Matching place names
+        """
         with self.app.app_context():
             rows = search.search_places(
                 get_db(),
@@ -1675,41 +2433,81 @@ class LocationTest(ChatTestBase):
         return {row["name"] for row in rows}
 
     def setUp(self):
+        """
+        Seeds the base fixtures plus one place in each test region
+        Args:
+            None
+        Returns:
+            None
+        """
         super().setUp()
         self._seed("Times Square", *self.MANHATTAN)
         self._seed("Botanic Garden", *self.BROOKLYN)
         self._seed("Catskills Trail", *self.CATSKILLS)
         self._seed("Jersey Spot", *self.NEW_JERSEY)
 
-    def test_manhattan_excludes_the_other_boroughs(self):
+    def test_manhattan_excludes_the_other_boroughs(self) -> None:
+        """
+        Checks that manhattan excludes the other boroughs
+        Args:
+            None
+        Returns:
+            None
+        """
         names = self._names_within("manhattan")
         self.assertIn("Times Square", names)
         self.assertNotIn("Botanic Garden", names)
         self.assertNotIn("Jersey Spot", names)
 
-    def test_all_of_nyc_covers_the_boroughs_but_not_the_state(self):
+    def test_all_of_nyc_covers_the_boroughs_but_not_the_state(self) -> None:
+        """
+        Checks that all of nyc covers the boroughs but not the state
+        Args:
+            None
+        Returns:
+            None
+        """
         names = self._names_within("nyc")
         self.assertIn("Times Square", names)
         self.assertIn("Botanic Garden", names)
         self.assertNotIn("Catskills Trail", names)
 
-    def test_all_of_ny_reaches_upstate(self):
+    def test_all_of_ny_reaches_upstate(self) -> None:
+        """
+        Checks that all of ny reaches upstate
+        Args:
+            None
+        Returns:
+            None
+        """
         names = self._names_within("ny")
         self.assertIn("Catskills Trail", names)
         self.assertIn("Times Square", names)
         self.assertNotIn("Jersey Spot", names)
 
-    def test_outside_ny_is_the_mirror_image(self):
+    def test_outside_ny_is_the_mirror_image(self) -> None:
+        """
+        Checks that outside ny is the mirror image
+        Args:
+            None
+        Returns:
+            None
+        """
         names = self._names_within("outside_ny")
         self.assertIn("Jersey Spot", names)
         self.assertNotIn("Times Square", names)
         self.assertNotIn("Catskills Trail", names)
 
-    def test_new_jersey_is_not_new_york_however_close_it_sits(self):
+    def test_new_jersey_is_not_new_york_however_close_it_sits(self) -> None:
         """
+        Checks that new jersey is not new york however close it sits
         The case a box alone gets wrong. Jersey City is inside every
         rectangle you can draw around New York, so only the address
         settles it -- which is why the two mechanisms both exist.
+        Args:
+            None
+        Returns:
+            None
         """
         for location in ("nyc", "manhattan", "ny"):
             self.assertNotIn("Jersey Spot", self._names_within(location), location)
@@ -1717,8 +2515,15 @@ class LocationTest(ChatTestBase):
         self.assertTrue(geo.contains(geo.NY_STATE_BOX, *self.NEW_JERSEY[:2]))
         self.assertTrue(geo.contains(geo.NYC_BOX, *self.NEW_JERSEY[:2]))
 
-    def test_a_discovery_result_across_the_river_is_trimmed_too(self):
-        """The same rule, applied to what Google hands back."""
+    def test_a_discovery_result_across_the_river_is_trimmed_too(self) -> None:
+        """
+        Checks that a discovery result across the river is trimmed too
+        The same rule, applied to what Google hands back.
+        Args:
+            None
+        Returns:
+            None
+        """
         candidates = [
             {"name": "Manhattan Spot", "address": "5 Ave, New York, NY 10011, USA"},
             {"name": "Hoboken Spot", "address": "1 Hudson St, Hoboken, NJ 07030, USA"},
@@ -1726,13 +2531,18 @@ class LocationTest(ChatTestBase):
         kept = [c for c in candidates if geo.address_allowed("nyc", c["address"])]
         self.assertEqual([c["name"] for c in kept], ["Manhattan Spot"])
 
-    def test_a_place_with_no_address_is_not_dropped_by_either_state_rule(self):
+    def test_a_place_with_no_address_is_not_dropped_by_either_state_rule(self) -> None:
         """
+        Checks that a place with no address is not dropped by either state rule
         SQL's NOT of a NULL is NULL, not true -- so without an explicit
         IS NULL arm, a place with no address on file passes "All of NY"
         and is silently dropped by "Outside NY", which cannot both be
         right. geo.address_allowed takes the same view: an address that
         names no state breaks no rule.
+        Args:
+            None
+        Returns:
+            None
         """
         # Coordinates in Manhattan, but nothing written down about where
         # it is -- so only the boxless option can speak to it
@@ -1741,12 +2551,17 @@ class LocationTest(ChatTestBase):
         self.assertTrue(geo.address_allowed("outside_ny", None))
         self.assertTrue(geo.address_allowed("ny", None))
 
-    def test_a_place_with_no_coordinates_is_judged_on_its_address(self):
+    def test_a_place_with_no_coordinates_is_judged_on_its_address(self) -> None:
         """
+        Checks that a place with no coordinates is judged on its address
         Roughly a tenth of the library has no coordinates on file.
         Failing them at the box would put all of them out of reach of
         Chat under every location at once, including the default -- so
         they pass the box and the address decides, like everything else.
+        Args:
+            None
+        Returns:
+            None
         """
         self._seed("Coordinateless Midtown", None, None,
                    "1 W 34th St, New York, NY 10001, USA")
@@ -1762,12 +2577,17 @@ class LocationTest(ChatTestBase):
         self.assertNotIn("Coordinateless Hoboken", self._names_within("nyc"))
         self.assertIn("Coordinateless Hoboken", self._names_within("outside_ny"))
 
-    def test_manhattan_only_excludes_the_other_boroughs(self):
+    def test_manhattan_only_excludes_the_other_boroughs(self) -> None:
         """
+        Checks that manhattan only excludes the other boroughs
         The case a box gets wrong in the other direction. Brooklyn Bridge
         Park sits INSIDE any rectangle drawn around Manhattan, and it is
         as much New York as Midtown is, so neither the box nor the state
         can rule it out -- only the city can.
+        Args:
+            None
+        Returns:
+            None
         """
         self._seed("Brooklyn Bridge Park", 40.7003, -73.9967,
                    "334 Furman St, Brooklyn, NY 11201, USA")
@@ -1786,9 +2606,14 @@ class LocationTest(ChatTestBase):
         self.assertIn("Brooklyn Bridge Park", nyc)
         self.assertIn("Yankee Stadium", nyc)
 
-    def test_google_gets_a_restriction_not_a_bias(self):
+    def test_google_gets_a_restriction_not_a_bias(self) -> None:
         """
+        Checks that google gets a restriction not a bias
         A bias would happily hand back Hoboken when Manhattan ran thin.
+        Args:
+            None
+        Returns:
+            None
         """
         sent = {}
 
@@ -1797,10 +2622,27 @@ class LocationTest(ChatTestBase):
 
             @staticmethod
             def json():
+                """
+                Returns an empty places payload
+                Args:
+                    None
+                Returns:
+                    dict: A payload with no places
+                """
                 return {"places": []}
 
         class FakeSession:
             def post(self, url, headers=None, json=None, timeout=None):
+                """
+                Records the JSON body sent and returns a stubbed response
+                Args:
+                    url (str): Request URL
+                    headers (dict): Request headers
+                    json (dict): Request body, copied into the sent record
+                    timeout (int): Request timeout
+                Returns:
+                    FakeResponse: A stubbed 200 response
+                """
                 sent.update(json or {})
                 return FakeResponse()
 
@@ -1814,9 +2656,16 @@ class LocationTest(ChatTestBase):
         self.assertAlmostEqual(rectangle["low"]["latitude"], geo.MANHATTAN_BOX[0])
         self.assertAlmostEqual(rectangle["high"]["longitude"], geo.MANHATTAN_BOX[3])
 
-    def test_outside_ny_drops_the_new_york_bias(self):
-        """Biasing to New York on an explicitly not-New-York search is
-        exactly backwards."""
+    def test_outside_ny_drops_the_new_york_bias(self) -> None:
+        """
+        Checks that outside ny drops the new york bias
+        Biasing to New York on an explicitly not-New-York search is
+        exactly backwards.
+        Args:
+            None
+        Returns:
+            None
+        """
         sent = {}
 
         class FakeResponse:
@@ -1824,10 +2673,27 @@ class LocationTest(ChatTestBase):
 
             @staticmethod
             def json():
+                """
+                Returns an empty places payload
+                Args:
+                    None
+                Returns:
+                    dict: A payload with no places
+                """
                 return {"places": []}
 
         class FakeSession:
             def post(self, url, headers=None, json=None, timeout=None):
+                """
+                Records the JSON body sent and returns a stubbed response
+                Args:
+                    url (str): Request URL
+                    headers (dict): Request headers
+                    json (dict): Request body, copied into the sent record
+                    timeout (int): Request timeout
+                Returns:
+                    FakeResponse: A stubbed 200 response
+                """
                 sent.update(json or {})
                 return FakeResponse()
 
@@ -1838,13 +2704,27 @@ class LocationTest(ChatTestBase):
         self.assertNotIn("locationBias", sent)
         self.assertNotIn("locationRestriction", sent)
 
-    def test_the_prompt_says_where_it_is_looking(self):
+    def test_the_prompt_says_where_it_is_looking(self) -> None:
+        """
+        Checks that the prompt says where it is looking
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             prompt = chatbot.build_system_prompt(get_db(), "new", "manhattan")
         self.assertIn("Manhattan", prompt)
         self.assertIn("must not widen it", prompt)
 
-    def test_a_thread_remembers_where_it_was_looking(self):
+    def test_a_thread_remembers_where_it_was_looking(self) -> None:
+        """
+        Checks that a thread remembers where it was looking
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         original = chatbot.anthropic.Anthropic
@@ -1869,7 +2749,14 @@ class LocationTest(ChatTestBase):
         html = self.client.get(f"/chat/{session['token']}/").get_data(as_text=True)
         self.assertIn('value="ny"\n                        selected', html)
 
-    def test_an_unknown_location_falls_back_to_nyc(self):
+    def test_an_unknown_location_falls_back_to_nyc(self) -> None:
+        """
+        Checks that an unknown location falls back to nyc
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertEqual(geo.normalize("mars"), "nyc")
         self.assertEqual(geo.normalize(None), "nyc")
         self.assertEqual(geo.normalize("manhattan"), "manhattan")
@@ -1885,7 +2772,14 @@ class LocationTest(ChatTestBase):
 
 class ResultStreamingTest(ChatTestBase):
 
-    def test_a_finished_result_is_released_and_the_half_written_one_held(self):
+    def test_a_finished_result_is_released_and_the_half_written_one_held(self) -> None:
+        """
+        Checks that a finished result is released and the half written one held
+        Args:
+            None
+        Returns:
+            None
+        """
         snapshot = {"summary": "Two spots", "results": [
             {"source": "new", "name": "First Place", "address": "1 Main St"},
             {"source": "new", "name": "Second Pl"},   # Still being written
@@ -1893,16 +2787,28 @@ class ResultStreamingTest(ChatTestBase):
         ready = chatbot.stream_ready_results(snapshot, already_seen=0)
         self.assertEqual([r["name"] for r in ready], ["First Place"])
 
-    def test_nothing_is_released_twice(self):
+    def test_nothing_is_released_twice(self) -> None:
+        """
+        Checks that nothing is released twice
+        Args:
+            None
+        Returns:
+            None
+        """
         snapshot = {"results": [{"name": "A"}, {"name": "B"}, {"name": "C"}]}
         first = chatbot.stream_ready_results(snapshot, already_seen=0)
         self.assertEqual([r["name"] for r in first], ["A", "B"])
         self.assertEqual(chatbot.stream_ready_results(snapshot, already_seen=2), [])
 
-    def test_another_tools_input_is_ignored(self):
+    def test_another_tools_input_is_ignored(self) -> None:
         """
+        Checks that another tools input is ignored
         Only present_results has a `results` array, which is what makes
         this safe to run against every tool's input stream.
+        Args:
+            None
+        Returns:
+            None
         """
         self.assertEqual(
             chatbot.stream_ready_results({"text": "birria", "vibes": ["cozy"]}, 0), []
@@ -1910,7 +2816,14 @@ class ResultStreamingTest(ChatTestBase):
         self.assertEqual(chatbot.stream_ready_results("not a dict", 0), [])
         self.assertEqual(chatbot.stream_ready_results({"results": "oops"}, 0), [])
 
-    def test_cards_stream_out_as_the_model_writes_them(self):
+    def test_cards_stream_out_as_the_model_writes_them(self) -> None:
+        """
+        Checks that cards stream out as the model writes them
+        Args:
+            None
+        Returns:
+            None
+        """
         usage = SimpleNamespace(input_tokens=10, output_tokens=5,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         final = FakeResponse(
@@ -1970,6 +2883,13 @@ class ResultStreamingTest(ChatTestBase):
 class ResultCountTest(ChatTestBase):
 
     def _seed_many(self, count):
+        """
+        Saves a number of Manhattan bridge places on the seeded list
+        Args:
+            count (int): How many places to insert
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             for n in range(count):
@@ -1982,7 +2902,14 @@ class ResultCountTest(ChatTestBase):
                              (cursor.lastrowid, self.list_id))
             conn.commit()
 
-    def test_a_saved_search_can_return_more_than_ten(self):
+    def test_a_saved_search_can_return_more_than_ten(self) -> None:
+        """
+        Checks that a saved search can return more than ten
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_many(40)
         with self.app.app_context():
             found = chat_tools.run_search_saved_places(
@@ -1990,8 +2917,15 @@ class ResultCountTest(ChatTestBase):
             )
         self.assertEqual(len(found["results"]), 40)
 
-    def test_a_saved_search_still_has_a_ceiling(self):
-        """Generous, but not a way to pull the whole library into one turn."""
+    def test_a_saved_search_still_has_a_ceiling(self) -> None:
+        """
+        Checks that a saved search still has a ceiling
+        Generous, but not a way to pull the whole library into one turn.
+        Args:
+            None
+        Returns:
+            None
+        """
         self._seed_many(60)
         with self.app.app_context():
             found = chat_tools.run_search_saved_places(
@@ -1999,17 +2933,38 @@ class ResultCountTest(ChatTestBase):
             )
         self.assertEqual(len(found["results"]), chat_tools.SAVED_SEARCH_MAX)
 
-    def test_present_results_no_longer_caps_the_answer(self):
+    def test_present_results_no_longer_caps_the_answer(self) -> None:
+        """
+        Checks that present results no longer caps the answer
+        Args:
+            None
+        Returns:
+            None
+        """
         schema = chat_tools.PRESENT_RESULTS_TOOL["input_schema"]
         self.assertNotIn("maxItems", schema["properties"]["results"])
 
-    def test_the_prompt_asks_for_every_match_rather_than_ten(self):
+    def test_the_prompt_asks_for_every_match_rather_than_ten(self) -> None:
+        """
+        Checks that the prompt asks for every match rather than ten
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             prompt = chatbot.build_system_prompt(get_db(), "all", "nyc")
         self.assertNotIn("Cap every result list", prompt)
         self.assertIn("not a sample", prompt)
 
-    def test_an_answer_of_twenty_five_survives_the_turn(self):
+    def test_an_answer_of_twenty_five_survives_the_turn(self) -> None:
+        """
+        Checks that an answer of twenty five survives the turn
+        Args:
+            None
+        Returns:
+            None
+        """
         results = [{"source": "new", "name": f"Bridge {n}"} for n in range(25)]
         usage = SimpleNamespace(input_tokens=10, output_tokens=5,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)

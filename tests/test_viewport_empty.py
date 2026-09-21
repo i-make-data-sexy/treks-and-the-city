@@ -49,7 +49,14 @@ class ViewportEmptyTest(unittest.TestCase):
     and confirms the map (and its notice modal) stays up for all three.
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
+        """
+        Builds a test app on a throwaway database seeded with one accepted NYC place on a list
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
@@ -82,14 +89,25 @@ class ViewportEmptyTest(unittest.TestCase):
             conn.commit()
             conn.close()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
+        """
+        Deletes the throwaway database file
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def test_map_stays_up_with_a_notice_when_update_finds_nothing(self):
-        # A box nowhere near the seeded place, with the "view" param
-        # Update always sends alongside viewport (see searchThisArea()
-        # in app.js) -- the exact camera to reopen the map on
+    def test_map_stays_up_with_a_notice_when_update_finds_nothing(self) -> None:
+        """
+        Confirms an Update search with no matches keeps the map up and shows the Update-specific empty notice
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.get(
             "/?all=1&viewport=0,150,1,151&view=0.5,150.5,15"
         )
@@ -104,7 +122,14 @@ class ViewportEmptyTest(unittest.TestCase):
         self.assertIn("No listings match your search criteria.", html)
         self.assertNotIn("Nothing matches those filters", html)
 
-    def test_a_viewport_search_with_a_match_is_unaffected(self):
+    def test_a_viewport_search_with_a_match_is_unaffected(self) -> None:
+        """
+        Confirms an Update search that finds a place shows the map with no empty notice
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.get(
             "/?all=1&viewport=40,-75,41,-73&view=40.73,-73.99,12"
         )
@@ -114,12 +139,18 @@ class ViewportEmptyTest(unittest.TestCase):
         self.assertNotIn('id="empty-results-notice"', html)
         self.assertNotIn('data-results-empty="1"', html)
 
-    def test_an_ordinary_empty_filter_also_keeps_the_map_up(self):
-        # No viewport at all -- an Include/Exclude combination (or a
-        # search) that matches nothing used to fall through to a
-        # full-page "Nothing matches those filters" state with no map.
-        # It gets the same map-stays-up notice modal now, just with the
-        # filter-specific wording rather than Update's.
+    def test_an_ordinary_empty_filter_also_keeps_the_map_up(self) -> None:
+        """
+        Confirms an ordinary filter with no matches keeps the map up and shows the filter-specific empty notice
+
+        There is no viewport here -- an Include/Exclude combination (or a
+        search) that matches nothing used to fall through to a full-page
+        "Nothing matches those filters" state with no map.
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.get("/?all=1&q=zzz-nomatch-zzz")
         html = resp.get_data(as_text=True)
 
@@ -131,12 +162,18 @@ class ViewportEmptyTest(unittest.TestCase):
         # The old full-page empty state is gone from this screen entirely
         self.assertNotIn('class="empty"', html)
 
-    def test_a_malformed_viewport_with_no_view_still_shows_a_map(self):
-        # A hand-edited URL could carry viewport without the view param
-        # Update always pairs it with. There's no exact camera to
-        # reopen on, but the map still comes up now -- on
-        # DEFAULT_MAP_VIEW's standing fallback -- rather than falling
-        # back to a mapless page the way it used to.
+    def test_a_malformed_viewport_with_no_view_still_shows_a_map(self) -> None:
+        """
+        Confirms a viewport without its paired view param still renders a map on the default camera
+
+        A hand-edited URL could carry viewport without the view param
+        Update always pairs it with. There's no exact camera to reopen on,
+        but the map still comes up on DEFAULT_MAP_VIEW's standing fallback.
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.get("/?all=1&viewport=0,150,1,151")
         html = resp.get_data(as_text=True)
 
@@ -146,8 +183,10 @@ class ViewportEmptyTest(unittest.TestCase):
         # even without an exact camera -- the Update wording applies
         self.assertIn("No listings match your search criteria.", html)
 
-    def test_a_real_but_untrusted_match_still_shows_a_map(self):
+    def test_a_real_but_untrusted_match_still_shows_a_map(self) -> None:
         """
+        Confirms a match that earns no marker still renders a map
+
         2026-09-03: render_map() used to hand the template a map_view
         only when `places` (its own full result list) was completely
         empty. A place with real coordinates but nothing confirmed about
@@ -160,6 +199,10 @@ class ViewportEmptyTest(unittest.TestCase):
         whole map area rendered blank -- no tiles, no pins, no notice
         modal, nothing. That is the exact "just no map" state that must
         never happen, whether or not there is technically a result.
+        Args:
+            None
+        Returns:
+            None
         """
         with self.app.app_context():
             conn = db.connect_standalone(self.db_path)

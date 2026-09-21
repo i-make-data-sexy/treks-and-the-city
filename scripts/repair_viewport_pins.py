@@ -60,17 +60,14 @@ WORTH_MOVING_M = 50.0
 
 def metres_between(lat_a, lng_a, lat_b, lng_b):
     """
-    Approximate ground distance between two coordinates.
-
-    Equirectangular rather than haversine: everything here is within one
+    Computes the approximate ground distance between two coordinates
+    Equirectangular rather than haversine. Everything here is within one
     city, where the two agree to well under a metre.
-
     Args:
         lat_a (float): First latitude
         lng_a (float): First longitude
         lat_b (float): Second latitude
         lng_b (float): Second longitude
-
     Returns:
         float: Distance in metres
     """
@@ -82,26 +79,22 @@ def metres_between(lat_a, lng_a, lat_b, lng_b):
 
 def links_for(conn, place_id, maps_url, maps_url_override):
     """
-    Every Google Maps link this place has been written from.
-
+    Gathers every Google Maps link this place has been written from
     The place's own two URL columns, plus any Quick Add paste that
-    resolved to it -- the pasted link is often the only one carrying
+    resolved to it. The pasted link is often the only one carrying
     coordinates at all, since write_records() keeps whichever maps_url
     the place already had.
-
     A hand-pasted override comes first, because it is the one that was
     chosen deliberately and the app already treats it as winning for the
-    link. Some rows carry two links naming two different things: "2nd
+    link. Some rows carry two links naming two different things. "2nd
     STREET Chelsea" was imported as Angel Street Thrift Shop and later
     corrected by an override, and it is the correction that says where
     the pin belongs.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         maps_url (str): The place's maps_url column, or None
         maps_url_override (str): Its maps_url_override column, or None
-
     Returns:
         list: The URLs, without blanks
     """
@@ -120,13 +113,11 @@ def links_for(conn, place_id, maps_url, maps_url_override):
 
 def find_repairs(conn):
     """
-    Collects every pin sitting on a map viewport instead of its place.
-
+    Collects every pin sitting on a map viewport instead of its place
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
-        list: Dicts of id, name, from (lat, lng), to (lat, lng), metres
+        list: Dicts of id, name, from (lat, lng), to (lat, lng), and metres
     """
     repairs = []
 
@@ -175,19 +166,16 @@ def find_repairs(conn):
 
 def find_wrong_identities(conn):
     """
-    Collects every place filed under a cid its own link disagrees with.
-
+    Collects every place filed under a cid its own link disagrees with
     Reported, never rewritten. A cid is what find_existing_place() matches
     on, so changing one decides which rows count as the same place, and
     that is Annie's call rather than a repair script's. The two known
     cases are a park filed under a hill inside it and a hotel filed under
     its street address.
-
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
-        list: Dicts of id, name, stored, per_link
+        list: Dicts of id, name, stored, and per_link
     """
     wrong = []
 
@@ -220,13 +208,11 @@ def find_wrong_identities(conn):
 
 def find_stale_index_rows(conn):
     """
-    Collects every search row whose name no longer matches its place.
-
+    Collects every search row whose name no longer matches its place
     Args:
         conn (sqlite3.Connection): Open database connection
-
     Returns:
-        list: Dicts of id, name, indexed_as
+        list: Dicts of id, name, and indexed_as
     """
     return [
         {"id": row["id"], "name": row["name"], "indexed_as": row["indexed_as"]}
@@ -240,13 +226,11 @@ def find_stale_index_rows(conn):
 
 def apply_repairs(conn, repairs, stale):
     """
-    Writes the corrections back.
-
+    Writes the corrections back
     Args:
         conn (sqlite3.Connection): Open database connection
         repairs (list): find_repairs() output
         stale (list): find_stale_index_rows() output
-
     Returns:
         None
     """
@@ -271,13 +255,11 @@ def apply_repairs(conn, repairs, stale):
 
 def report(repairs, stale, wrong):
     """
-    Prints what was found.
-
+    Prints what was found
     Args:
         repairs (list): find_repairs() output
         stale (list): find_stale_index_rows() output
         wrong (list): find_wrong_identities() output
-
     Returns:
         None
     """
@@ -307,6 +289,13 @@ def report(repairs, stale, wrong):
 
 
 def main():
+    """
+    Parses the command line, then reports on and optionally repairs the pins and search index
+    Args:
+        None
+    Returns:
+        int: The process exit status
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true",
                         help="report without changing anything")
@@ -350,19 +339,15 @@ def main():
 
 def run_remote(dry_run):
     """
-    Runs the same pass against the shared server database over ssh.
-
+    Runs the same pass against the shared server database over ssh
     Staging and production are one file (see services/library_sync.py),
     so this is one run, not two.
-
     It runs the copy deployed on staging rather than piping this file
     over, both because the pass imports the app's own URL parsing (the
     same reading of a link the fix corrected) and because that keeps the
-    repair and the running code in step -- deploy the branch first.
-
+    repair and the running code in step, so deploy the branch first.
     Args:
         dry_run (bool): Report without changing anything
-
     Returns:
         int: The remote exit status
     """

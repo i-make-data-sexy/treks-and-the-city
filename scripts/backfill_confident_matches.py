@@ -45,9 +45,9 @@ from services.db import connect_standalone, init_schema
 
 def main():
     """
-    Marks every unambiguously-identified, never-reviewed place as
-    reviewed, and reports what changed.
-
+    Marks every unambiguously identified, never-reviewed place as reviewed and reports what changed
+    Args:
+        None
     Returns:
         int: Process exit code, 0 on success
     """

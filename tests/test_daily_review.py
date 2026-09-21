@@ -23,7 +23,14 @@ class TestingConfig(Config):
 
 class DailyReviewTestBase(unittest.TestCase):
 
-    def setUp(self):
+    def setUp(self) -> None:
+        """
+        Builds a test app on a throwaway database file and a test client
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -34,11 +41,25 @@ class DailyReviewTestBase(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
+        """
+        Deletes the throwaway database file
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _login(self):
+    def _login(self) -> None:
+        """
+        Puts an admin role into the test client's session
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
@@ -49,21 +70,43 @@ class ShouldShowTodayTest(DailyReviewTestBase):
     once-a-day check the context processor runs on every request.
     """
 
-    def test_shows_the_first_time(self):
+    def test_shows_the_first_time(self) -> None:
+        """
+        Confirms the daily review shows the first time it is checked
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             self.assertTrue(daily_review.should_show_today(get_db()))
 
-    def test_stays_off_for_the_rest_of_the_day_once_marked(self):
+    def test_stays_off_for_the_rest_of_the_day_once_marked(self) -> None:
+        """
+        Confirms the daily review stays off for the rest of the day once marked shown
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             daily_review.mark_shown_today(conn)
             self.assertFalse(daily_review.should_show_today(conn))
 
-    def test_marking_shown_twice_does_not_error(self):
-        # ON CONFLICT DO UPDATE, not a plain INSERT -- a second mark on
-        # the same day (the route's own two-tab race guard, or a retry)
-        # has to update the existing row rather than violating the
-        # app_state primary key
+    def test_marking_shown_twice_does_not_error(self) -> None:
+        """
+        Confirms marking today shown twice updates the existing row instead of erroring
+
+        ON CONFLICT DO UPDATE, not a plain INSERT -- a second mark on
+        the same day (the route's own two-tab race guard, or a retry)
+        has to update the existing row rather than violating the
+        app_state primary key.
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             conn = get_db()
             daily_review.mark_shown_today(conn)
@@ -76,15 +119,30 @@ class UndoneTasksTest(DailyReviewTestBase):
     undone_tasks() -- the aggregated checklist itself.
     """
 
-    def test_empty_library_reports_nothing(self):
-        # test_request_context(), not just app_context() -- undone_tasks()
-        # calls url_for() for each task's link, which needs an active
-        # request context to resolve without SERVER_NAME configured (the
-        # real caller, api_daily_review(), always has one)
+    def test_empty_library_reports_nothing(self) -> None:
+        """
+        Confirms an empty library produces no undone tasks
+
+        Uses test_request_context(), not just app_context() -- undone_tasks()
+        calls url_for() for each task's link, which needs an active
+        request context to resolve without SERVER_NAME configured (the
+        real caller, api_daily_review(), always has one).
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.test_request_context():
             self.assertEqual(daily_review.undone_tasks(get_db()), [])
 
-    def test_a_pending_quick_add_save_shows_up(self):
+    def test_a_pending_quick_add_save_shows_up(self) -> None:
+        """
+        Confirms a pending Quick Add save appears as a task with a count, link, and description
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.test_request_context():
             conn = get_db()
             quick_saves.log_save(conn, "https://maps.google.com/?q=Test+Place")
@@ -99,7 +157,14 @@ class UndoneTasksTest(DailyReviewTestBase):
             # just a bare count
             self.assertTrue(quick_add_task["description"])
 
-    def test_a_place_with_only_a_google_tag_shows_up_under_tags(self):
+    def test_a_place_with_only_a_google_tag_shows_up_under_tags(self) -> None:
+        """
+        Confirms a place carrying only a Google-sourced tag is counted under the Tags task
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.test_request_context():
             conn = get_db()
             list_id = conn.execute(
@@ -125,7 +190,14 @@ class UndoneTasksTest(DailyReviewTestBase):
             self.assertIsNotNone(tag_task)
             self.assertGreaterEqual(tag_task["count"], 1)
 
-    def test_a_manually_tagged_place_does_not_count_as_needing_review(self):
+    def test_a_manually_tagged_place_does_not_count_as_needing_review(self) -> None:
+        """
+        Confirms a place with a manually applied tag is not counted as needing a tag review
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.test_request_context():
             conn = get_db()
             list_id = conn.execute(
@@ -160,11 +232,25 @@ class ApiDailyReviewTest(DailyReviewTestBase):
     shown-once-a-day guard.
     """
 
-    def test_requires_login(self):
+    def test_requires_login(self) -> None:
+        """
+        Confirms the daily review endpoint answers 401 when logged out
+        Args:
+            None
+        Returns:
+            None
+        """
         resp = self.client.get("/api/daily-review/")
         self.assertEqual(resp.status_code, 401)
 
-    def test_returns_tasks_and_marks_today_shown(self):
+    def test_returns_tasks_and_marks_today_shown(self) -> None:
+        """
+        Confirms the daily review endpoint returns tasks and marks today as shown
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         with self.app.app_context():
@@ -178,12 +264,20 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         with self.app.app_context():
             self.assertFalse(daily_review.should_show_today(get_db()))
 
-    def test_a_second_call_the_same_day_returns_no_tasks(self):
-        # The route's own race guard (two tabs open at once could both
-        # have rendered show_daily_review=True before either fetch
-        # landed) -- once today is marked shown, a second hit skips the
-        # scan entirely rather than running it again for a day already
-        # answered
+    def test_a_second_call_the_same_day_returns_no_tasks(self) -> None:
+        """
+        Confirms a second call the same day returns an empty task list
+
+        This is the route's own race guard (two tabs open at once could both
+        have rendered show_daily_review=True before either fetch
+        landed) -- once today is marked shown, a second hit skips the
+        scan entirely rather than running it again for a day already
+        answered.
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
 
         with self.app.app_context():
@@ -203,14 +297,20 @@ class NavBadgesTest(DailyReviewTestBase):
     queue.py's seeding pattern.
     """
 
-    def _seed_untagged_place(self, name):
+    def _seed_untagged_place(self, name) -> None:
         """
+        Seeds a trusted, listed place that has no tag at all
+
         A place that is trusted (real coordinates, review_status
         accepted) and on a real list, but has no tag at all -- isolated
         to trip only the Tags badge, not Review or No Pin too. A bare
         INSERT with no lat/lng would make the place trip all three at
         once (no location IS both "needs review" and "no pin"), which
         would make a badge-count assertion here about more than just Tags.
+        Args:
+            name (str): The place name to insert
+        Returns:
+            None
         """
         with self.app.app_context():
             conn = get_db()
@@ -228,12 +328,26 @@ class NavBadgesTest(DailyReviewTestBase):
             )
             conn.commit()
 
-    def test_no_badges_when_nothing_is_waiting(self):
+    def test_no_badges_when_nothing_is_waiting(self) -> None:
+        """
+        Confirms no nav badges render when nothing is waiting
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("nav-badge", html)
 
-    def test_tag_and_quick_add_badges_show_their_live_counts(self):
+    def test_tag_and_quick_add_badges_show_their_live_counts(self) -> None:
+        """
+        Confirms the Tags and Quick Add nav badges show their live counts and the Manage badge sums them
+        Args:
+            None
+        Returns:
+            None
+        """
         self._login()
         self._seed_untagged_place("Bare Cafe")
 

@@ -44,12 +44,13 @@ _PUBLIC_ENDPOINTS = {
 @tagging_bp.before_request
 def _require_login_for_management():
     """
-    Locks every management route on this blueprint behind the admin role.
+    Locks every management route on this blueprint behind the admin role
 
     A chat-only session (Destinee's account) never reaches any of this --
     Manage is admin-only. require_admin() covers the JSON-vs-redirect
     split and the logged-out-vs-wrong-role split; see its own docstring.
-
+    Args:
+        None
     Returns:
         Response: A redirect or JSON error response, otherwise None
             (Flask treats a before_request returning None as "carry on")
@@ -67,8 +68,7 @@ def _require_login_for_management():
 @tagging_bp.route("/tags/")
 def dashboard():
     """
-    Shows tagging progress and the queue of places still waiting on a
-    keyword-tag pass.
+    Shows tagging progress and the queue of places still waiting on a keyword-tag pass
 
     The "tag a whole list at once" bulk UI this page used to lead with
     is gone (Annie's call, 2026-09-03: it was only ever needed once, to
@@ -84,7 +84,8 @@ def dashboard():
     states as a fraction were chrome the page didn't need to do its
     job, and "Choose lists, or hide several at once" already has its
     own real home under Manage.
-
+    Args:
+        None
     Returns:
         str: Rendered HTML for the tagging dashboard
     """
@@ -118,14 +119,12 @@ def dashboard():
 
 def _is_search_path(path):
     """
-    True when a path is one of the card-listing / search routes.
+    Reports whether a path is one of the card-listing or search routes
 
     The plain search screen is main.index ("/"), and its filtered forms
     live under /list/... and /tag/... (see main.index's extra routes).
-
     Args:
         path (str): The path portion of a URL
-
     Returns:
         bool: Whether the path is a search / card-listing route
     """
@@ -136,16 +135,14 @@ def _is_search_path(path):
 
 def _tagging_back_link(slug):
     """
-    Where the small "back" link under the tagging screen's H1 points.
+    Builds where the small "back" link under the tagging screen's H1 points
 
     Returns you to the search / card listing you came from, filters and
     all, when that is the referrer. Otherwise it drops back to this
     place's own listing page, which is always a valid parent for the
     tagging screen.
-
     Args:
         slug (str): The slug of the place being tagged
-
     Returns:
         dict: {"url": str, "label": str} for the template
     """
@@ -160,19 +157,19 @@ def _tagging_back_link(slug):
 @tagging_bp.route("/listing/<slug>/edit")
 def tag_place(slug):
     """
-    The edit screen for one place (per-fact editors, suggestions surfaced
-    first). The user-facing name is "Edit Listing"; internally this is
-    still the tagging screen (tags.py, tag_place.html) since that's what
-    most of the work on it actually is.
+    Renders the edit screen for one place
+
+    Per-fact editors, with suggestions surfaced first. The user-facing
+    name is "Edit Listing"; internally this is still the tagging screen
+    (tags.py, tag_place.html) since that's what most of the work on it
+    actually is.
 
     Addressed by its keyword slug rather than a numeric id, so the URL
     itself names the place -- /listing/<slug>/edit sits right next to its
     listing page at /listing/<slug>/. See services/slugs.py for how the
     slug is assigned.
-
     Args:
         slug (str): The place's keyword slug
-
     Returns:
         str: Rendered HTML, or a redirect when the place is gone
     """
@@ -226,7 +223,7 @@ def tag_place(slug):
 @tagging_bp.route("/api/daily-review/")
 def api_daily_review():
     """
-    Builds today's undone-tasks checklist, and marks today as shown.
+    Builds today's undone-tasks checklist, and marks today as shown
 
     Fired by the daily review modal shell in base.html, only when the
     show_daily_review context-processor flag said today has not shown it
@@ -244,7 +241,8 @@ def api_daily_review():
     one's fetch has had a chance to mark today shown -- the second
     request in returns an empty list instead of running the whole
     checklist a second time for a day already answered.
-
+    Args:
+        None
     Returns:
         Response: JSON {"tasks": [...]}
     """
@@ -264,8 +262,9 @@ def api_daily_review():
 @tagging_bp.route("/api/tags/toggle/", methods=["POST"])
 def api_toggle():
     """
-    Turns one tag on or off for one place, saving immediately.
-
+    Turns one tag on or off for one place, saving immediately
+    Args:
+        None
     Returns:
         Response: JSON carrying the new state and any implied tags
     """
@@ -290,8 +289,9 @@ def api_toggle():
 @tagging_bp.route("/api/tags/apply/", methods=["POST"])
 def api_apply_many():
     """
-    Applies several tags to one place in a single request.
-
+    Applies several tags to one place in a single request
+    Args:
+        None
     Returns:
         Response: JSON listing what was applied, including implied tags
     """
@@ -321,8 +321,9 @@ def api_apply_many():
 @tagging_bp.route("/tags/bulk/", methods=["POST"])
 def bulk():
     """
-    Applies or removes a set of tags across every place on a list.
-
+    Applies or removes a set of tags across every place on a list
+    Args:
+        None
     Returns:
         Response: Redirect back to the dashboard
     """
@@ -346,12 +347,13 @@ def bulk():
 @tagging_bp.route("/lists/", methods=["GET", "POST"])
 def list_picker():
     """
-    The screen for choosing which lists the app pays attention to.
+    Shows the screen for choosing which lists the app pays attention to
 
     Excluding a list never deletes anything. It drops the list from the
     filter chips, keeps its places out of the tagging queue, and hides
     them from search, all of which is reversible from this same screen.
-
+    Args:
+        None
     Returns:
         str: Rendered HTML, or a redirect after saving
     """
@@ -386,11 +388,9 @@ def list_picker():
 @tagging_bp.route("/lists/<slug>/")
 def list_detail(slug):
     """
-    One list on the map view, pre-filtered to it.
-
+    Redirects one list into the map view, pre-filtered to it
     Args:
         slug (str): The list's keyword URL
-
     Returns:
         Response: Redirect into the map view filtered to this list
     """
@@ -405,15 +405,13 @@ def list_detail(slug):
 
 def _old_list_detail(list_id):
     """
-    Shows one list on a map, with its places underneath.
+    Shows one list on a map, with its places underneath
 
     Places that have not been resolved to coordinates yet are listed
     separately rather than silently left off the map, so the map never
     quietly under-reports what is on the list.
-
     Args:
         list_id (int): The list row id
-
     Returns:
         str: Rendered HTML, or a redirect when the list is gone
     """
@@ -443,6 +441,13 @@ def _old_list_detail(list_id):
     # A doubtful match stays off the map until you have confirmed it, since
     # a wrong pin sends you to a wrong address
     def is_trusted(place):
+        """
+        Reports whether a place has a trustworthy pin for the map
+        Args:
+            place (dict): A place row with lat, review_status, and match_score
+        Returns:
+            bool: True when it has coordinates and is accepted or scores at least 0.6
+        """
         return (place["lat"] is not None
                 and (place["review_status"] == "accepted"
                      or (place["match_score"] or 0) >= 0.6))
@@ -479,12 +484,13 @@ def _old_list_detail(list_id):
 @tagging_bp.route("/map/")
 def map_view():
     """
-    Redirects the old map URL to the home screen it became.
+    Redirects the old map URL to the home screen it became
 
     The map used to be a second screen you switched to from a list of
     cards. It is the whole app now and lives at "/", so a bookmark or an
     old link to /map/ lands there with its filters intact.
-
+    Args:
+        None
     Returns:
         Response: Permanent redirect to the home screen
     """
@@ -493,7 +499,7 @@ def map_view():
 
 def render_map():
     """
-    Builds the home screen: a filtered map with a card per place.
+    Builds the home screen, a filtered map with a card per place
 
     Called by main.index, which owns the "/" route. Judging whether a
     place belongs is far easier as a pin than as a row of text, which is
@@ -502,7 +508,8 @@ def render_map():
     Every filter, list and tag included, is a query parameter
     (?list=a&list=b&tag=c). Only a place's own listing page is a
     permalink.
-
+    Args:
+        None
     Returns:
         str: Rendered HTML for the map screen
     """
@@ -590,6 +597,13 @@ def render_map():
     missing_google_info = request.args.get("missing_info") == "1"
 
     def parsed_price_bound(name):
+        """
+        Reads a price-level query parameter and keeps it only when it is 1 to 4
+        Args:
+            name (str): The query parameter name to read
+        Returns:
+            int: The price level, or None when missing or out of range
+        """
         raw = request.args.get(name)
         if raw and raw.isdigit() and 1 <= int(raw) <= 4:
             return int(raw)
@@ -842,8 +856,7 @@ def render_map():
 @tagging_bp.route("/admin/no-pin/")
 def no_pin_view():
     """
-    Lists every place still waiting on a confirmed location, as plain
-    cards.
+    Lists every place still waiting on a confirmed location, as plain cards
 
     The map view's own "no pin" count is scoped to whatever list, tag,
     and filter selections happen to be active there, so it never shows
@@ -865,7 +878,8 @@ def no_pin_view():
     resolver.adopt_pin_from_maps_url) -- links pasted before that
     mechanism existed would otherwise leave their places stranded here
     despite you having already told the app exactly where they are.
-
+    Args:
+        None
     Returns:
         str: Rendered HTML for the no-pin admin screen
     """
@@ -892,15 +906,13 @@ def no_pin_view():
 @tagging_bp.route("/map/list/<list_path>/tag/<tag_path>/")
 def legacy_map_filter_paths(list_path=None, tag_path=None):
     """
-    Redirects the retired path-segment map URLs to their query form.
+    Redirects the retired path-segment map URLs to their query form
 
     Same reversal as the search screen's legacy_filter_paths: filters
     are query parameters now, and only listing pages are permalinks.
-
     Args:
         list_path (str): Comma-joined list slugs, or None
         tag_path (str): Comma-joined tag slugs, or None
-
     Returns:
         Response: Redirect to the query-parameter form
     """
@@ -917,8 +929,9 @@ def legacy_map_filter_paths(list_path=None, tag_path=None):
 @tagging_bp.route("/api/places/exclude/", methods=["POST"])
 def api_exclude():
     """
-    Includes or excludes places, saving straight away.
-
+    Includes or excludes places, saving straight away
+    Args:
+        None
     Returns:
         Response: JSON carrying the new state and updated counts
     """
@@ -943,8 +956,9 @@ def api_exclude():
 @tagging_bp.route("/api/places/restore-filtered/", methods=["POST"])
 def api_restore_filtered():
     """
-    Puts back every place matching the current list/tag/source filters
-    and exclusion chips, whether or not it currently has a pin.
+    Puts back every place matching the current list, tag, and source filters and exclusion chips
+
+    Applies whether or not a place currently has a pin.
 
     "Undo selection" on the map needs this precisely because a removed
     place has no pin by default (see render_map()) -- the client's own
@@ -960,7 +974,8 @@ def api_restore_filtered():
     media/unvisited/price toggles. Undo selection is meant to answer
     "put back what I excluded while working this list/tag/area", not to
     re-run a natural-language search server round trip on every click.
-
+    Args:
+        None
     Returns:
         Response: JSON carrying how many rows changed
     """
@@ -987,11 +1002,9 @@ def api_restore_filtered():
 @tagging_bp.route("/lists/<slug>/edit/", methods=["GET", "POST"])
 def edit_list(slug):
     """
-    Renames a list and edits its blurb.
-
+    Renames a list and edits its blurb
     Args:
         slug (str): The list's keyword URL
-
     Returns:
         str: Rendered HTML, or a redirect after saving
     """
@@ -1028,8 +1041,9 @@ def edit_list(slug):
 @tagging_bp.route("/closures/")
 def closures_view():
     """
-    Lists saved places Google reports as closed.
-
+    Lists saved places Google reports as closed
+    Args:
+        None
     Returns:
         str: Rendered HTML for the closures screen
     """
@@ -1047,13 +1061,14 @@ def closures_view():
 @tagging_bp.route("/closures/remove/", methods=["POST"])
 def remove_closed():
     """
-    Removes closed places for good, either one or a whole group.
+    Removes closed places for good, either one or a whole group
 
     Google already reports these as gone, so there's nothing to keep a
     soft-excluded row around for the way there is for a place you're
     only unsure about -- this deletes the row outright (see
     resolver.delete_place), with no undo.
-
+    Args:
+        None
     Returns:
         Response: Redirect back to the closures screen
     """
@@ -1084,14 +1099,12 @@ def remove_closed():
 @tagging_bp.route("/places/<int:place_id>/note/", methods=["POST"])
 def edit_note(place_id):
     """
-    Saves an edited note.
+    Saves an edited note
 
     The writing itself is notes.save()'s, which every note-writer in the
     app goes through -- see it for the search-index and empty-note rules.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1102,16 +1115,14 @@ def edit_note(place_id):
 @tagging_bp.route("/places/<int:place_id>/ai-guess/delete/", methods=["POST"])
 def delete_ai_guess(place_id):
     """
-    Deletes the AI's guessed description for one place.
+    Deletes the AI's guessed description for one place
 
     The guess exists to fill a hole Google left, but a wrong or useless
     one is worse than the hole. The WHERE guard means this can only
     ever delete an ai_inferred description -- a real Google description
     shares the same column and must be untouchable from here.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1139,7 +1150,7 @@ def delete_ai_guess(place_id):
 @tagging_bp.route("/places/<int:place_id>/address/", methods=["POST"])
 def edit_address(place_id):
     """
-    Saves a hand-corrected address.
+    Saves a hand-corrected address
 
     The lookup writes most addresses, but when it matched the wrong
     listing or found nothing, the address you know is better than the
@@ -1156,10 +1167,8 @@ def edit_address(place_id):
     place off No Pin -- not a literal lat/lng pin. Clearing the address
     back to blank leaves review_status alone rather than un-confirming
     it, since there is nothing to un-confirm from an empty field.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1185,8 +1194,9 @@ def edit_address(place_id):
 @tagging_bp.route("/places/<int:place_id>/lists/", methods=["POST"])
 def edit_place_lists(place_id):
     """
-    Adds a place to a list, takes it off one, or files it onto a new list.
-
+    Adds a place to a list, takes it off one, or files it onto a new list
+    Args:
+        place_id (int): The place row id
     Returns:
         Response: Redirect back, carrying any error to display
     """
@@ -1227,18 +1237,15 @@ def edit_place_lists(place_id):
 @tagging_bp.route("/places/<int:place_id>/map-link/", methods=["POST"])
 def edit_map_link(place_id):
     """
-    Saves, or clears, a hand-typed override for this place's Open in Maps
-    link.
+    Saves, or clears, a hand-typed override for this place's Open in Maps link
 
     The automatic link (place id, then the saved link, then bare
     coordinates -- see app.py's maps_link()) is right for most places, but
     the wrong branch of a chain or a place id that resolved to the wrong
     location needs an escape hatch. A URL pasted in here always wins.
     Clearing it goes back to whatever the automatic link would build.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1275,8 +1282,7 @@ def edit_map_link(place_id):
 @tagging_bp.route("/places/<int:place_id>/restroom/", methods=["POST"])
 def edit_restroom(place_id):
     """
-    Hand-sets whether a place has a restroom, overriding Google or the AI
-    guess.
+    Hand-sets whether a place has a restroom, overriding Google or the AI guess
 
     Google leaves this blank far more often than not, and the AI research
     step is only ever a guess -- but you often just know, from having been
@@ -1284,10 +1290,8 @@ def edit_restroom(place_id):
     on; picking Unknown clears it back to unconfirmed. Either way it is
     recorded as user_confirmed, so a real answer never looks like an
     unconfirmed AI guess again.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1315,8 +1319,9 @@ def edit_restroom(place_id):
 @tagging_bp.route("/places/<int:place_id>/restroom/search/", methods=["POST"])
 def search_restroom_ai(place_id):
     """
-    Asks Claude to search the web for whether this place has a restroom,
-    the same way you'd search it by hand -- see ai_lookup.lookup_restroom.
+    Asks Claude to search the web for whether this place has a restroom
+
+    The same way you'd search it by hand -- see ai_lookup.lookup_restroom.
 
     Only an affirmative answer gets saved automatically, as
     restroom_source='ai_inferred' (see resolver.save_ai_inference, which
@@ -1325,10 +1330,8 @@ def search_restroom_ai(place_id):
     through the Yes/No/Unknown picker above, since "no" is still a real
     claim worth a second look rather than something to write on Claude's
     say-so alone.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: JSON {status, verdict, note, applied}
     """
@@ -1369,14 +1372,12 @@ def search_restroom_ai(place_id):
 @tagging_bp.route("/places/<int:place_id>/rename/", methods=["POST"])
 def rename_place(place_id):
     """
-    Renames a place to whatever you actually call it.
+    Renames a place to whatever you actually call it
 
     Neither the name you saved nor the one Google returned has to win. The
     original is kept either way, so the place stays recognisable.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1410,9 +1411,9 @@ def rename_place(place_id):
 @tagging_bp.route("/places/<int:place_id>/exclude/", methods=["POST"])
 def exclude_place(place_id):
     """
-    Removes one place for good, or restores a place some earlier action
-    left soft-excluded -- from the tagging screen, a listing card, or a
-    detail page.
+    Removes one place for good, or restores a place some earlier action left soft-excluded
+
+    Works from the tagging screen, a listing card, or a detail page.
 
     Removing now deletes the row outright (see resolver.delete_place)
     rather than the old reversible exclusion, so there is no undo and no
@@ -1426,10 +1427,8 @@ def exclude_place(place_id):
     Removing (not restoring) advances straight to the next untagged
     place, so a removal keeps a tagging pass moving instead of stranding
     you on the just-removed place's screen.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect to the next untagged place (when removing),
             back to where you came from (when restoring), or the
@@ -1475,7 +1474,7 @@ def exclude_place(place_id):
 @tagging_bp.route("/places/remove-selected/", methods=["POST"])
 def remove_selected():
     """
-    Removes a hand-picked batch of places for good, in one action.
+    Removes a hand-picked batch of places for good, in one action
 
     The bulk counterpart to exclude_place's single removal -- same
     resolver.delete_place underneath (a real hard delete, cascades,
@@ -1484,10 +1483,8 @@ def remove_selected():
     Anything not actually checked is left untouched; a request with no
     place_id at all is a no-op, not an error, since submitting with
     nothing selected is a plain click, not a mistake worth surfacing.
-
     Args:
-        (none -- reads place_id (repeated) and next from the form)
-
+        None
     Returns:
         Response: Redirect back to where the selection was made, with
             how many were removed appended as a query param
@@ -1515,15 +1512,13 @@ def remove_selected():
 @tagging_bp.route("/places/<int:place_id>/adopt-name/", methods=["POST"])
 def adopt_resolved_name(place_id):
     """
-    Adopts the name Google Maps has on file, from the tagging screen.
+    Adopts the name Google Maps has on file, from the tagging screen
 
     The same rename the review queue offers for a weak match, made
     available here too, since a place can drift out of date (renamed or
     taken over) long after you already accepted it.
-
     Args:
         place_id (int): The place row id
-
     Returns:
         Response: Redirect back to where you came from
     """
@@ -1536,8 +1531,9 @@ def adopt_resolved_name(place_id):
 @tagging_bp.route("/review/")
 def review():
     """
-    Shows everything the resolver was unsure about, with one action each.
-
+    Shows everything the resolver was unsure about, with one action each
+    Args:
+        None
     Returns:
         str: Rendered HTML for the review screen
     """
@@ -1552,12 +1548,10 @@ def review():
 @tagging_bp.route("/review/<int:place_id>/<action>/", methods=["POST"])
 def review_action(place_id, action):
     """
-    Accepts, rejects, consolidates, confirms, or deletes one flagged place.
-
+    Accepts, rejects, consolidates, confirms, or deletes one flagged place
     Args:
         place_id (int): The place row id
         action (str): accept, rename, reject, consolidate, mark_okay, or remove
-
     Returns:
         Response: Redirect back to the review screen
     """
@@ -1601,12 +1595,13 @@ def review_action(place_id, action):
 @tagging_bp.route("/review/consolidate-group/", methods=["POST"])
 def consolidate_group():
     """
-    Folds every duplicate of one place into it in a single submit.
+    Folds every duplicate of one place into it in a single submit
 
     A place saved three times over shows up as three separate cards, and
     this is what lets one click clear all three rather than sending you
     back to the review screen after each one.
-
+    Args:
+        None
     Returns:
         Response: Redirect back to the review screen
     """
@@ -1632,13 +1627,14 @@ def consolidate_group():
 @tagging_bp.route("/tags/archive/", methods=["POST"])
 def archive():
     """
-    Hides a list, or brings it back.
+    Hides a list, or brings it back
 
     An archived list keeps all its places and tags. It simply stops
     appearing as a filter chip and stops feeding the tagging queue, which
     is what you want for lists like Medical or Former Addresses that are
     not outings.
-
+    Args:
+        None
     Returns:
         Response: Redirect back to the dashboard
     """
@@ -1680,8 +1676,9 @@ def archive():
 @tagging_bp.route("/tags/new/", methods=["POST"])
 def new_tag():
     """
-    Creates a tag from the tags dashboard.
-
+    Creates a tag from the tags dashboard
+    Args:
+        None
     Returns:
         Response: Redirect back, carrying any error to display
     """
@@ -1704,8 +1701,9 @@ def new_tag():
 @tagging_bp.route("/tags/reseed/", methods=["POST"])
 def reseed():
     """
-    Reloads the vocabulary from taxonomy.json without losing assignments.
-
+    Reloads the vocabulary from taxonomy.json without losing assignments
+    Args:
+        None
     Returns:
         Response: Redirect back to the dashboard
     """

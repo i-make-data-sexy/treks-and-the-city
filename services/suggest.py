@@ -113,7 +113,7 @@ COST_TAG_SLUGS = ("free", "price-1", "price-2", "price-3", "price-4")
 
 def _price_level_reason(level):
     """
-    Builds the reason text for a Google-confirmed price level.
+    Builds the reason text for a Google-confirmed price level
 
     Args:
         level (int): 0 through 4, Google's own $ count
@@ -150,7 +150,16 @@ def google_tag_overrides(place):
     overrides = {}
     suppressed = set()
 
-    def apply(slug, value, reason):
+    def apply(slug, value, reason) -> None:
+        """
+        Records one Google field as an override or a suppression, skipping fields Google never reported
+        Args:
+            slug (str): The tag slug the field speaks to
+            value (bool): What Google reported, or None when it did not report
+            reason (str): The reason shown on the chip when the value is true
+        Returns:
+            None
+        """
         if value is None:
             return
         if value:
@@ -275,7 +284,7 @@ STATEN_ISLAND_BOX = (-74.27, 40.487, -74.049, 40.652)   # W, S, E, N
 
 def matches_keyword(text, word):
     """
-    Tests for a keyword on word boundaries rather than as a bare substring.
+    Tests for a keyword on word boundaries rather than as a bare substring
 
     Substring matching quietly ruins this. "bar" sits inside "Barnes", and
     "pub" sits inside "Public Restrooms", so a naive search tags a
@@ -303,7 +312,7 @@ def matches_keyword(text, word):
 
 def point_in_polygon(lng, lat, polygon):
     """
-    Ray casting test for whether a point falls inside a polygon.
+    Ray casting test for whether a point falls inside a polygon
 
     Args:
         lng (float): Longitude of the point
@@ -331,7 +340,7 @@ def point_in_polygon(lng, lat, polygon):
 
 def in_manhattan_shape(lng, lat):
     """
-    Tests a coordinate against Manhattan island and Governors Island.
+    Tests a coordinate against Manhattan island and Governors Island
 
     Two separate outlines rather than one merged shape, since Governors
     Island does not touch the island of Manhattan on the map -- unioning
@@ -351,7 +360,7 @@ def in_manhattan_shape(lng, lat):
 
 def geography_tags(lat, lng):
     """
-    Works out the location tags for a coordinate.
+    Works out the location tags for a coordinate
 
     Args:
         lat (float): Latitude
@@ -383,7 +392,7 @@ def geography_tags(lat, lng):
 
 def location_tags_for(place):
     """
-    Works out the location tags for a place, address first.
+    Works out the location tags for a place, address first
 
     The coordinate outline is coarse (a straight line between a handful
     of points standing in for the actual coastline), and it nicks real
@@ -424,13 +433,16 @@ def location_tags_for(place):
 #   Putting it together
 # ========================================================================
 
-def _is_coffee_shop_exception(tag_name, hit, text_blob):
+def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
     """
-    True when "shop" is only matching because of "coffee shop".
-
-    A coffee shop is not a retail shop, unless it also reads as a
-    museum, bookstore, or similar combo venue that genuinely sells
-    things alongside the coffee.
+    Checks whether "shop" is only matching because of "coffee shop"
+    A coffee shop is not a retail shop, unless it also reads as a museum, bookstore, or similar combo venue that genuinely sells things alongside the coffee
+    Args:
+        tag_name (str): The tag being tested
+        hit (str): The keyword that matched
+        text_blob (str): The lowercased place text the keywords were matched against
+    Returns:
+        bool: True when the match should be ignored
     """
     if tag_name != "shop" or hit != "shop":
         return False
@@ -502,7 +514,7 @@ def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
 
 def suggest_for_place(conn, place):
     """
-    Builds the suggested tag list for one place.
+    Builds the suggested tag list for one place
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -612,7 +624,7 @@ def suggest_from_text(conn, name=None, note=None, list_hint=None):
 
 def suggest_for_list(conn, list_id):
     """
-    Finds tags worth bulk applying to a whole list.
+    Finds tags worth bulk applying to a whole list
 
     A tag is proposed when it would be suggested for most places on the
     list, which is the signal that it describes the list itself.

@@ -52,6 +52,13 @@ class TestingConfig(Config):
 
 
 def _app(path):
+    """
+    Builds a Flask test app that points at the given database file
+    Args:
+        path (str): Filesystem path for the test database
+    Returns:
+        Flask: The configured test app
+    """
     config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
     app = create_app(config)
     app.config["TESTING"] = True
@@ -62,9 +69,23 @@ class GoogleSearchTextTest(unittest.TestCase):
     """google_search_text() is a pure function -- no database needed."""
 
     def test_empty_place_returns_empty_string(self):
+        """
+        Checks that an empty place yields an empty search text
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertEqual(google_search_text({}), "")
 
     def test_about_is_included(self):
+        """
+        Checks that the about description is included in the search text
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({
             "description": "Popular, cash-only venue for serious Italian dining.",
             "description_source": "google",
@@ -74,6 +95,13 @@ class GoogleSearchTextTest(unittest.TestCase):
     def test_an_ai_guess_is_included_the_same_as_about(self):
         # About and ai_guess share the description column, split by
         # description_source -- either way it should be searchable
+        """
+        Checks that an AI-inferred description is searchable the same way as an about description
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({
             "description": "A quiet reading room with couches.",
             "description_source": "ai_inferred",
@@ -81,6 +109,13 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertIn("reading room", text)
 
     def test_generative_summary_and_review_summary_are_included(self):
+        """
+        Checks that the generative summary and review summary both appear in the search text
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({
             "generative_summary": "Handmade pasta and a strong wine list.",
             "review_summary": "Diners love the seafood and tender meats.",
@@ -89,20 +124,48 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertIn("tender meats", text)
 
     def test_type_label_is_included(self):
+        """
+        Checks that the primary type label appears in the search text
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({"primary_type_label": "Italian Restaurant"})
         self.assertIn("Italian Restaurant", text)
 
     def test_closed_status_is_included(self):
+        """
+        Checks that a closed business status appears as readable text
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({"business_status": "CLOSED_TEMPORARILY"})
         self.assertIn("Temporarily closed", text)
 
     def test_operational_status_contributes_nothing(self):
         # display_fields() only surfaces the closed states -- operational
         # is the expected default and would just be noise here too
+        """
+        Checks that an operational status adds nothing to the search text
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({"business_status": "OPERATIONAL"})
         self.assertEqual(text, "")
 
     def test_hours_are_flattened_into_day_and_time(self):
+        """
+        Checks that opening hours are flattened into day and time text
+        Args:
+            None
+        Returns:
+            None
+        """
         import json
         text = google_search_text({
             "opening_hours": json.dumps(["Monday: 7:00 AM - 5:00 PM"]),
@@ -111,6 +174,13 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertIn("7:00 AM - 5:00 PM", text)
 
     def test_only_true_amenities_are_included(self):
+        """
+        Checks that only amenities marked true appear in the search text
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({
             "details_fetched_at": "2026-09-18",
             "serves_coffee": 1,
@@ -123,10 +193,24 @@ class GoogleSearchTextTest(unittest.TestCase):
         # No details_fetched_at at all -- a restroom answered by hand
         # before Google was ever asked still counts, same rule
         # display_fields() itself follows
+        """
+        Checks that a restroom confirmed by hand is searchable without Google details
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({"restroom": 1, "restroom_source": "user_confirmed"})
         self.assertIn("Restroom", text)
 
     def test_true_parking_options_are_included(self):
+        """
+        Checks that parking options marked true appear in the search text
+        Args:
+            None
+        Returns:
+            None
+        """
         import json
         text = google_search_text({
             "parking_options": json.dumps({"freeParkingLot": True}),
@@ -134,6 +218,13 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertIn("Free lot parking", text)
 
     def test_payment_sentence_is_included(self):
+        """
+        Checks that the payment options sentence appears in the search text
+        Args:
+            None
+        Returns:
+            None
+        """
         import json
         text = google_search_text({
             "payment_options": json.dumps({"acceptsCashOnly": True}),
@@ -144,6 +235,13 @@ class GoogleSearchTextTest(unittest.TestCase):
         # Numbers, not content anyone remembers and searches for by
         # word -- and both already have their own real filters
         # (price_max, sort_by=rating) elsewhere in search.py
+        """
+        Checks that rating and price are left out of the search text
+        Args:
+            None
+        Returns:
+            None
+        """
         text = google_search_text({
             "rating": 4.7, "rating_count": 235, "price_level": 2,
         })
@@ -154,6 +252,13 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
     """sync_place_search_text() -- the write path, and that it's findable."""
 
     def setUp(self):
+        """
+        Creates a temporary database file and app before each test
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -172,6 +277,13 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
             conn.commit()
 
     def tearDown(self):
+        """
+        Removes the temporary database file after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -180,11 +292,26 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         # it reaches FTS5 MATCH -- an unquoted hyphen (as in "cash-only")
         # is query syntax, not a literal character, and raises rather
         # than just failing to match
+        """
+        Returns the row ids in the full-text index that match a quoted term
+        Args:
+            conn (sqlite3.Connection): Open database connection
+            term (str): Word or phrase to look up
+        Returns:
+            list: Matching row ids
+        """
         return [r["rowid"] for r in conn.execute(
             "SELECT rowid FROM places_fts WHERE places_fts MATCH ?", (f'"{term}"',)
         )]
 
     def test_google_content_becomes_searchable(self):
+        """
+        Checks that syncing a place makes its Google description searchable
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -196,6 +323,13 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
     def test_a_word_only_in_the_name_still_matches(self):
         # A real regression risk with any rewrite of this write path:
         # losing the ordinary name search that already worked
+        """
+        Checks that a word found only in the place name still matches after syncing
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -205,6 +339,13 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
             self.assertEqual(self._match(conn, "Gennaro"), [self.place_id])
 
     def test_a_missing_place_is_a_silent_no_op(self):
+        """
+        Checks that syncing a place id that does not exist does nothing and does not raise
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -217,6 +358,13 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         # each one carefully carried it forward by hand. sync_place_
         # search_text() reads it from the enrichment table instead, so
         # it can't be lost this way again.
+        """
+        Checks that the enrichment summary stays searchable after the search text is resynced
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -236,6 +384,13 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
     """The real, live write path: a fresh Place Details fetch."""
 
     def setUp(self):
+        """
+        Creates a temporary database with one place on a list before each test
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -263,12 +418,26 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
             conn.commit()
 
     def tearDown(self):
+        """
+        Removes the temporary database file after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def test_a_fetched_description_is_searchable_right_after_saving(self):
         # The real, user-facing path end to end: fetch details, then run
         # the same search_places() the search box itself calls
+        """
+        Checks that a description saved from fetched details is searchable immediately
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -285,6 +454,13 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in results], [self.place_id])
 
     def test_an_ai_researched_restroom_answer_is_searchable(self):
+        """
+        Checks that an AI-researched restroom answer is searchable immediately
+        Args:
+            None
+        Returns:
+            None
+        """
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -301,21 +477,35 @@ class MigratePlacesFtsTest(unittest.TestCase):
     """migrate_places_fts() -- bringing an existing database up to date."""
 
     def setUp(self):
+        """
+        Reserves a temporary database path before each test
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         self.db_path = path
 
     def tearDown(self):
+        """
+        Removes the temporary database file after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def _old_shape_db(self):
         """
-        Builds a real, fully-schemaed database (via init_schema() itself,
-        so it can never drift from the actual table definitions), then
-        downgrades places_fts back to its pre-migration three-column
-        shape -- exactly what an existing database looks like before
-        this feature shipped.
+        Builds a database whose full-text index has the old three-column shape
+        Args:
+            None
+        Returns:
+            int: Id of the place inserted
         """
         conn = connect_standalone(self.db_path)
         init_schema(conn)
@@ -339,6 +529,13 @@ class MigratePlacesFtsTest(unittest.TestCase):
         return place_id
 
     def test_an_old_three_column_index_gains_google_text_and_is_searchable(self):
+        """
+        Checks that migrating an old three-column index adds the Google text column and keeps places searchable
+        Args:
+            None
+        Returns:
+            None
+        """
         place_id = self._old_shape_db()
 
         # init_schema() runs the real migration path this app boots
@@ -366,6 +563,13 @@ class MigratePlacesFtsTest(unittest.TestCase):
         self.assertIn(place_id, hits)
 
     def test_running_it_twice_is_a_no_op_the_second_time(self):
+        """
+        Checks that running the index migration a second time changes nothing
+        Args:
+            None
+        Returns:
+            None
+        """
         self._old_shape_db()
 
         conn = connect_standalone(self.db_path)
@@ -387,6 +591,13 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
     """
 
     def setUp(self):
+        """
+        Creates a temporary database with two listed places before each test
+        Args:
+            None
+        Returns:
+            None
+        """
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -422,10 +633,24 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
             conn.commit()
 
     def tearDown(self):
+        """
+        Removes the temporary database file after each test
+        Args:
+            None
+        Returns:
+            None
+        """
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
     def test_a_search_for_google_content_returns_only_the_matching_place(self):
+        """
+        Checks that a search for Google content returns only the matching place
+        Args:
+            None
+        Returns:
+            None
+        """
         client = self.app.test_client()
         resp = client.get("/?q=cash-only")
 
@@ -443,6 +668,13 @@ class GoogleFactPreviewTest(unittest.TestCase):
     """
 
     def test_a_wheelchair_match_previews_the_amenity_label(self):
+        """
+        Checks that a wheelchair match previews the amenity label
+        Args:
+            None
+        Returns:
+            None
+        """
         place = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 1}
         preview = mapview.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "Wheelchair accessible entrance")
@@ -450,17 +682,38 @@ class GoogleFactPreviewTest(unittest.TestCase):
     def test_a_false_amenity_is_never_shown_as_a_match(self):
         # The same rule google_search_text() follows: a place explicitly
         # marked without an amenity should never read as a match for it
+        """
+        Checks that an amenity marked false never previews as a match
+        Args:
+            None
+        Returns:
+            None
+        """
         place = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 0}
         preview = mapview.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "")
 
     def test_a_parking_match_previews_the_parking_label(self):
+        """
+        Checks that a parking match previews the parking label
+        Args:
+            None
+        Returns:
+            None
+        """
         import json
         place = {"parking_options": json.dumps({"freeParkingLot": True})}
         preview = mapview.match_preview(place, ["parking"])
         self.assertEqual(preview, "Free lot parking")
 
     def test_a_type_match_previews_the_type_label(self):
+        """
+        Checks that a type match previews the type label
+        Args:
+            None
+        Returns:
+            None
+        """
         place = {"primary_type_label": "Italian Restaurant"}
         preview = mapview.match_preview(place, ["Italian"])
         self.assertEqual(preview, "Italian Restaurant")
@@ -468,6 +721,13 @@ class GoogleFactPreviewTest(unittest.TestCase):
     def test_prose_still_wins_over_a_google_fact_when_both_match(self):
         # match_preview()'s existing PREVIEW_FIELDS loop runs first --
         # this fallback only ever fires when nothing there matched
+        """
+        Checks that matching prose is previewed ahead of a Google fact
+        Args:
+            None
+        Returns:
+            None
+        """
         place = {
             "description": "A cozy wheelchair-friendly cafe on the corner.",
             "description_source": "google",
@@ -478,12 +738,26 @@ class GoogleFactPreviewTest(unittest.TestCase):
         self.assertIn("cozy wheelchair-friendly cafe", preview)
 
     def test_no_terms_and_no_google_facts_still_returns_empty(self):
+        """
+        Checks that no terms and no Google facts give an empty preview
+        Args:
+            None
+        Returns:
+            None
+        """
         self.assertEqual(mapview.match_preview({}, []), "")
 
     def test_a_name_only_match_has_no_preview_from_either_source(self):
         # A place that matched purely on its own name (no note, no
         # Google content at all) genuinely has nothing to preview --
         # this stays "", it doesn't error
+        """
+        Checks that a match on the name alone gives an empty preview
+        Args:
+            None
+        Returns:
+            None
+        """
         place = {"name": "Wheelchair Repair Shop"}
         preview = mapview.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "")
@@ -504,6 +778,13 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
     """
 
     def test_a_hyphenated_term_matches_text_with_a_space_instead(self):
+        """
+        Checks that a hyphenated term matches text that uses a space
+        Args:
+            None
+        Returns:
+            None
+        """
         place = {"description": "Small counter spot. Cash only, no cards.",
                  "description_source": "google"}
         preview = mapview.match_preview(place, ["cash-only"])
@@ -511,6 +792,13 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
 
     def test_a_hyphenated_term_still_matches_the_literal_phrase_first(self):
         # The exact phrase is still tried before falling back to pieces
+        """
+        Checks that a hyphenated term still matches its literal phrase first
+        Args:
+            None
+        Returns:
+            None
+        """
         place = {
             "description": "A tucked-away, cash-only noodle spot.",
             "description_source": "google",
@@ -519,6 +807,13 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         self.assertIn("cash-only", preview)
 
     def test_a_hyphenated_term_matches_a_google_fact_with_a_space(self):
+        """
+        Checks that a hyphenated term matches a Google fact written with a space
+        Args:
+            None
+        Returns:
+            None
+        """
         import json
         place = {"payment_options": json.dumps({"acceptsCashOnly": True})}
         preview = mapview.match_preview(place, ["cash-only"])
@@ -527,6 +822,13 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
     def test_only_one_half_of_the_hyphenated_term_is_not_enough(self):
         # Both pieces have to appear -- text that mentions "cash" with
         # no "only" anywhere should not read as a cash-only match
+        """
+        Checks that text containing only one half of a hyphenated term does not match
+        Args:
+            None
+        Returns:
+            None
+        """
         place = {"description": "Cash accepted at the register.",
                  "description_source": "google"}
         preview = mapview.match_preview(place, ["cash-only"])

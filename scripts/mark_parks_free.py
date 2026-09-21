@@ -44,11 +44,12 @@ PAID_TAG_SLUGS = ("price-1", "price-2", "price-3", "price-4")
 
 def main():
     """
-    Applies the "free" tag to every non-amusement park, and reports what
-    changed.
-
+    Applies the "free" tag to every non-amusement park and reports what changed
+    Supports a --dry-run flag that reports without writing.
+    Args:
+        None
     Returns:
-        int: Process exit code, 0 on success
+        int: Process exit code, 0 on success and 1 when the free tag is missing
     """
     dry_run = "--dry-run" in sys.argv[1:]
 

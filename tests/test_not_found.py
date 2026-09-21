@@ -139,9 +139,9 @@ class NotFoundPageTest(unittest.TestCase):
         self.assertIn('placeholder="Shortcut back to the trail"', html)
         self.assertIn('<label class="visually-hidden" for="off-trail-q">', html)
 
-    def test_the_way_back_links_are_present(self) -> None:
+    def test_there_is_one_way_back_and_it_is_not_duplicated(self) -> None:
         """
-        Confirms both buttons that lead back into the app render
+        Confirms the page carries a single Back to the trailhead button and no second one that does the same job
 
         Args:
             None
@@ -150,8 +150,25 @@ class NotFoundPageTest(unittest.TestCase):
             None
         """
         html = self._html("/no-such-page-anywhere/")
-        self.assertIn("Back to the trailhead", html)
-        self.assertIn("Search your places", html)
+        actions = html.split('class="off-trail-actions"', 1)[1].split("</div>", 1)[0]
+        self.assertEqual(actions.count("<a "), 1)
+        self.assertIn("Back to the trailhead", actions)
+
+    def test_the_way_back_button_wears_a_hiker_icon_hidden_from_readers(self) -> None:
+        """
+        Confirms the button carries the hiker glyph and marks it decorative so the label is not read twice
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self._html("/no-such-page-anywhere/")
+        actions = html.split('class="off-trail-actions"', 1)[1].split("</a>", 1)[0]
+        self.assertIn("<svg", actions)
+        self.assertIn('aria-hidden="true"', actions)
+        self.assertIn("<span>Back to the trailhead</span>", actions)
 
     def test_the_map_is_described_for_a_screen_reader(self) -> None:
         """

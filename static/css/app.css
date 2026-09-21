@@ -5336,29 +5336,27 @@ body.page-not-found .app-footer {
 
 .off-trail-go:hover { filter: brightness(1.08); }
 
-/* Two equal buttons that share the row, dropping to one each when the
-   column is too narrow for both. The outline button takes a 2px navy edge
-   so the pair reads as primary and secondary rather than as one filled
-   button and one faint one */
+/* The one way back, full width so it lines up with the search field above
+   it. It keeps the app's own button styling and only gains the height and
+   centering the field beside it has */
 .off-trail-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
     margin-top: 16px;
 }
 
 .off-trail-actions .action {
-    flex: 1 1 150px;
+    display: flex;
     justify-content: center;
+    gap: 8px;
     min-height: 48px;
     margin: 0;
     padding: 8px;
     text-align: center;
-    white-space: nowrap;
 }
 
-.off-trail-actions .action:not(.primary) {
-    border: 2px solid var(--color-navy);
+.off-trail-actions .action svg {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
 }
 
 /* Stacked under the words on a phone, the card keeps the landscape shape

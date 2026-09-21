@@ -5176,6 +5176,7 @@ body { padding-bottom: 48px; }
    dotted rule the rest of the app uses where a white sheet meets the
    gray page ground */
 .off-trail-sheet {
+    flex: 1 0 auto;
     background: var(--color-surface);
     border-bottom: var(--rule);
     padding: 28px 0 36px;
@@ -5183,13 +5184,14 @@ body { padding-bottom: 48px; }
 
 /* This page keeps the footer at the bottom of the screen when the content is
    shorter than the window, which a plain block layout cannot do. The body
-   becomes a column that is at least as tall as the window, and the footer's
-   auto top margin takes up the slack. The footer also loses its own top rule
-   and margin here, because the sheet's dotted rule is already the divider, and
-   a second rule 40px below it drew a stray gray band between them. The
-   body's usual bottom padding goes too, or the footer would stop 48px short
-   of the edge. 100dvh follows a phone's collapsing address bar where it is
-   supported, and 100vh is the fallback */
+   becomes a column that is at least as tall as the window, and the white
+   sheet grows to take up the slack, so the gray strip left under it is only
+   ever the footer's own height. The words and map stay at the top of the
+   sheet rather than moving with the window. The footer also loses its own top
+   rule and margin here, because the sheet's dotted rule is already the
+   divider, and the body's usual bottom padding goes too, or the footer would
+   stop 48px short of the edge. 100dvh follows a phone's collapsing address
+   bar where it is supported, and 100vh is the fallback */
 body.page-not-found {
     display: flex;
     flex-direction: column;
@@ -5206,8 +5208,11 @@ body.page-not-found > .wrap {
     box-sizing: border-box;
 }
 
+/* A footer's height with extra room above the button, so the strip reads as
+   a quiet base under the sheet and not as a leftover gap */
 body.page-not-found .app-footer {
-    margin-top: auto;
+    margin-top: 0;
+    padding: 30px 0 calc(24px + var(--safe-bottom));
     border-top: 0;
 }
 
@@ -5218,13 +5223,14 @@ body.page-not-found .app-footer {
 .off-trail {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
     align-items: center;
 }
 
 .off-trail-copy,
 .off-trail-map { min-width: 0; }
 
+/* Its own row across the top rather than part of the text column, so the map
+   beside the words can start at the headline instead of at this line */
 .off-trail-eyebrow {
     margin: 0 0 14px;
     font-size: 12px;
@@ -5355,18 +5361,26 @@ body.page-not-found .app-footer {
     border: 2px solid var(--color-navy);
 }
 
+/* Stacked under the words on a phone, the card keeps the landscape shape
+   the drawing was made for. Beside the words (the wider block below) it
+   takes the height of the text column instead. The drawing fills the card
+   from an absolutely placed layer, so its own size never sets the height of
+   the row */
 .off-trail-map {
+    position: relative;
+    margin-top: 28px;
+    aspect-ratio: 620 / 440;
     overflow: hidden;
     border: var(--rule);
     border-radius: var(--radius-lg);
     background: var(--color-cream-tint-20);
-    line-height: 0;
 }
 
 .trail-map {
-    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
+    height: 100%;
 }
 
 
@@ -5462,7 +5476,19 @@ body.page-not-found .app-footer {
 @media (min-width: 720px) {
     .off-trail {
         grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
-        gap: 32px;
+        column-gap: 32px;
+        align-items: stretch;
+    }
+
+    .off-trail-eyebrow { grid-column: 1 / -1; }
+
+    /* The map runs from the top of the headline's letters down to the
+       bottom of the buttons. The offset is the gap between the top of the
+       headline's box and the top of its tallest letters, which the font's
+       spacing puts there, so it is tied to the 38px size set below */
+    .off-trail-map {
+        margin-top: 6px;
+        aspect-ratio: auto;
     }
 
     .off-trail-title { font-size: 38px; }

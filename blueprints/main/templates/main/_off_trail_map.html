@@ -3,40 +3,52 @@
    here. Every colour comes from a class in app.css (the Not found page
    section) so it reads the brand variables, and the label text is sized
    in the drawing's own units so it stays readable when the whole map
-   scales down to a phone. #}
-<svg class="trail-map" viewBox="0 30 620 440" role="img"
-     aria-labelledby="trail-map-title">
+   scales down to a phone.
+
+   The canvas is square and the card crops it to fit (slice), so the same
+   drawing serves two shapes. Stacked on a phone the card is landscape and
+   shows the middle band, y 90 to 530. Beside the words it is nearly
+   square and shows all of it. Everything that has to stay visible (the
+   trail, both labels, the pin, the compass) sits inside that band, and only
+   the contour lines and the water run past it. #}
+<svg class="trail-map" viewBox="0 0 620 620" preserveAspectRatio="xMidYMid slice"
+     role="img" aria-labelledby="trail-map-title">
     <title id="trail-map-title">A topographic map. A dotted trail runs from the
         Trailhead and stops. A gold pin marked You are here sits off the trail.</title>
 
-    <path class="tm-water" d="M0 360 C70 340 120 380 190 400 S320 470 380 480 L0 480Z"/>
+    <g transform="translate(0 60)">
+        <path class="tm-water" d="M0 360 C70 340 120 380 190 400 S320 470 380 480 S520 520 640 500 L640 560 L0 560Z"/>
 
-    <g class="tm-contours">
-        <path opacity="0.16" d="M40 120 C110 60 230 70 300 110 S470 150 560 100"/>
-        <path opacity="0.13" d="M30 170 C120 110 240 130 310 165 S470 210 590 150"/>
-        <path opacity="0.11" d="M20 230 C120 190 250 200 330 240 S500 280 600 210"/>
-        <path opacity="0.16" d="M340 300 C400 260 480 280 520 330 S560 430 470 450 S330 420 340 300Z"/>
-        <path opacity="0.13" d="M375 322 C420 296 470 310 495 345 S515 410 460 424 S372 396 375 322Z"/>
-    </g>
+        <g class="tm-contours">
+            <path opacity="0.10" d="M-10 -20 C100 -60 240 -50 320 -10 S480 30 640 -20"/>
+            <path opacity="0.12" d="M-10 30 C110 -10 240 0 320 40 S480 80 640 30"/>
+            <path opacity="0.16" d="M40 120 C110 60 230 70 300 110 S470 150 560 100"/>
+            <path opacity="0.13" d="M30 170 C120 110 240 130 310 165 S470 210 590 150"/>
+            <path opacity="0.11" d="M20 230 C120 190 250 200 330 240 S500 280 600 210"/>
+            <path opacity="0.16" d="M340 300 C400 260 480 280 520 330 S560 430 470 450 S330 420 340 300Z"/>
+            <path opacity="0.13" d="M375 322 C420 296 470 310 495 345 S515 410 460 424 S372 396 375 322Z"/>
+            <path opacity="0.10" d="M400 500 C460 490 560 500 640 480"/>
+        </g>
 
-    <path class="tm-trail" d="M64 410 C150 392 178 306 258 294 S382 258 424 178"/>
-    <path class="tm-spur" d="M300 292 C348 306 420 316 446 326"/>
+        <path class="tm-trail" d="M64 410 C150 392 178 306 258 294 S382 258 424 178"/>
+        <path class="tm-spur" d="M300 292 C348 306 420 316 446 326"/>
 
-    <circle class="tm-node" cx="64" cy="410" r="11"/>
-    <circle class="tm-node-dot" cx="64" cy="410" r="4.5"/>
-    <rect class="tm-label-bg" x="86" y="390" width="136" height="40" rx="10"/>
-    <text class="tm-label" x="154" y="418">Trailhead</text>
+        <circle class="tm-node" cx="64" cy="410" r="11"/>
+        <circle class="tm-node-dot" cx="64" cy="410" r="4.5"/>
+        <rect class="tm-label-bg" x="86" y="390" width="136" height="40" rx="10"/>
+        <text class="tm-label" x="154" y="418">Trailhead</text>
 
-    <g transform="translate(468 322)">
-        <path class="tm-pin" d="M0 -26 C-14 -26 -22 -16 -22 -6 C-22 8 0 30 0 30 S22 8 22 -6 C22 -16 14 -26 0 -26Z"/>
-        <circle class="tm-pin-dot" cx="0" cy="-6" r="6"/>
-    </g>
-    <rect class="tm-label-bg" x="392" y="362" width="172" height="40" rx="10"/>
-    <text class="tm-label" x="478" y="390">You are here</text>
+        <g transform="translate(468 322)">
+            <path class="tm-pin" d="M0 -26 C-14 -26 -22 -16 -22 -6 C-22 8 0 30 0 30 S22 8 22 -6 C22 -16 14 -26 0 -26Z"/>
+            <circle class="tm-pin-dot" cx="0" cy="-6" r="6"/>
+        </g>
+        <rect class="tm-label-bg" x="392" y="362" width="172" height="40" rx="10"/>
+        <text class="tm-label" x="478" y="390">You are here</text>
 
-    <g transform="translate(560 92)">
-        <circle class="tm-compass-ring" r="26"/>
-        <path class="tm-compass-needle" d="M0 -17 L6.5 0 L0 17 L-6.5 0Z"/>
-        <text class="tm-compass-n" y="-34">N</text>
+        <g transform="translate(560 92)">
+            <circle class="tm-compass-ring" r="26"/>
+            <path class="tm-compass-needle" d="M0 -17 L6.5 0 L0 17 L-6.5 0Z"/>
+            <text class="tm-compass-n" y="-34">N</text>
+        </g>
     </g>
 </svg>

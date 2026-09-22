@@ -77,6 +77,7 @@ def create_app(config_class=None):
     app.register_blueprint(quick_add_bp)
 
     register_pwa_routes(app)
+    register_no_cache_pages(app)
     register_review_banner(app)
     register_login_helper(app)
     register_daily_review(app)
@@ -898,6 +899,52 @@ def register_pwa_routes(app):
         """
         response = send_from_directory(app.static_folder, "manifest.webmanifest")
         response.headers["Content-Type"] = "application/manifest+json"
+        return response
+
+
+def register_no_cache_pages(app):
+    """
+    Stops the browser from reusing an old page for one it saved a note on
+
+    Every page here is rendered fresh per request from live database state
+    (a place's note, tags, or list membership), and Flask sends no
+    Cache-Control of its own to say so. Without one, a browser is free to
+    answer a later request for that same URL out of its own HTTP cache
+    instead of asking the server again, using nothing more than its usual
+    heuristics, with no error and no offline indicator to show it happened.
+    That is how editing a note from a phone, then opening the place's own
+    page on that SAME phone, could still show the note from before the
+    edit: the second load was answered from the phone's cache rather than
+    reaching this app at all. sw.js's networkFirst has its own matching
+    fix for the service-worker path; this is the one that also covers a
+    browser tab with no service worker installed.
+
+    Static assets are versioned by static_url() instead (see
+    register_static_versioning) and need to stay cacheable for that to
+    pay off, so this only touches responses that were not served from
+    Flask's /static/ route.
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.after_request
+    def add_no_cache_header(response):
+        """
+        Adds Cache-Control: no-store to every non-static response
+
+        Args:
+            response (Response): The response about to go out
+
+        Returns:
+            Response: The same response, header added
+        """
+        if not request.path.startswith("/static/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+
         return response
 
 

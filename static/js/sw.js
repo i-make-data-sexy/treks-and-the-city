@@ -14,8 +14,14 @@
    one). The fetch handler below has been network-first for CSS/JS for a
    while, so this shouldn't be needed going forward; it's a one-time
    nudge for anyone whose install predates that and is still stuck on
-   whatever it cached before. */
-const CACHE_NAME = "treks-v6";
+   whatever it cached before.
+
+   v7 bypasses the browser's own HTTP cache on every network-first fetch
+   (see networkFirst below), so bump again here to push that out to
+   phones already running v6: "network-first" only means something if
+   the fetch it makes actually reaches the network, and one call site
+   wasn't (see that function's own comment for the bug this closes). */
+const CACHE_NAME = "treks-v7";
 
 /* A service worker has no document to read the app-prefix meta tag from,
    so it derives the same prefix from its own registration scope instead
@@ -122,9 +128,24 @@ function cacheFirst(request) {
  * and hand back an HTML document for what was requested as CSS, which
  * renders as a totally unstyled page. Matching with ignoreSearch finds
  * the shell asset regardless of its version query string.
+ *
+ * "Network first" only works if the fetch it makes actually leaves the
+ * device. A bare fetch(request) is still allowed to be answered straight
+ * out of the browser's own HTTP cache (a layer this handler never sees or
+ * controls) whenever that cache considers the prior response still
+ * fresh, since app.py sends no Cache-Control on a page route to say
+ * otherwise. That let a phone open a listing page, silently get a
+ * browser-cached copy from before a note was edited elsewhere, and show
+ * the old note indefinitely with nothing to signal it was stale: no
+ * offline banner, no failed request, just quietly wrong content one tap
+ * of "add a note" away from looking unrelated to this. cache: "no-store"
+ * forces this fetch specifically to hit the network and skip writing to
+ * (or reading from) that HTTP cache, so every page and API call this app
+ * makes is provably live, and the explicit catch below remains the only
+ * path back to the offline shell.
  */
 function networkFirst(request) {
-    return fetch(request)
+    return fetch(request, { cache: "no-store" })
         .then((response) => {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));

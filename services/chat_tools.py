@@ -11,7 +11,8 @@ the client would have to parse for place names.
 Tool inputs stay structured (place_type, price_max, tag_slugs, ...) rather
 than a raw sentence, because Claude already did the natural-language
 understanding by choosing those arguments, so there is no second parsing
-pass here, unlike the plain search box's own parse_query().
+pass here. The plain search box does no parsing at all: it is a keyword
+search (see mapview.keyword_match_ids).
 """
 
 from services import geo, search

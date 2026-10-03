@@ -644,24 +644,23 @@ def render_map():
     price_min = parsed_price_bound("price_min")
     price_max = parsed_price_bound("price_max")
 
-    # The search box reads a sentence, not a substring. parse_query lifts
-    # the structure out of it ("under $20" becomes a price cap, "museums"
-    # a place type) and search_places answers the whole thing over the
-    # full-text index, which a LIKE on name and note cannot do. The map
-    # then filters that id set exactly as it filters anything else, so
-    # the sentence and the chips compose rather than competing.
-    # Aa, ab, and .* are the three switches in the search box. Any of them on
-    # means you know exactly what you are matching, so the parser is
-    # skipped: there is nothing for it to understand in ^Ma.*o$.
+    # The search box is a keyword search. With no switches on, every word
+    # you type has to appear somewhere in a place's text, matched partially
+    # and without regard to case, so "tech" finds techno and technical too.
+    # Aa, ab, and .* each tighten that: any of them on reads the whole box
+    # as one pattern instead (see mapview.literal_match_ids).
+    #
+    # 2026-10-03: this used to hand the box to a language model to split
+    # into a place type, a price cap, and "vibes". Vibes only reordered
+    # results, so a word the model filed as a vibe was dropped from the
+    # search entirely, and "tech" returned the whole library. Removed.
     match_case = request.args.get("case") == "1"
     whole_word = request.args.get("word") == "1"
     use_regex = request.args.get("re") == "1"
     literal = match_case or whole_word or use_regex
 
-    parsed = None
     only_ids = None
     bad_pattern = False
-
     preview_matcher = None
 
     if query and literal:
@@ -685,20 +684,11 @@ def render_map():
             bad_pattern = True
             only_ids = []
     elif query:
-        parsed = search.parse_query(
-            query,
-            anthropic_key=current_app.config["ANTHROPIC_API_KEY"],
-            model=current_app.config["ANTHROPIC_MODEL"],
-        )
-        only_ids = [
-            row["id"] for row in search.search_places(
-                conn, filters=parsed, limit=5000
-            )
-        ]
+        only_ids = mapview.keyword_match_ids(conn, query)
 
-    # A literal search highlights exactly what it matched on. Anything
-    # else defers to the parser, which knows which words survived it.
-    terms = [query] if (query and literal) else mapview.search_terms(parsed, query)
+    # The highlighter underlines exactly what was searched for: the whole
+    # pattern under a switch, each keyword otherwise
+    terms = [query] if (query and literal) else mapview.keyword_terms(query)
 
     # REVERTED 2026-08-31: a places-always-visible-on-the-map version of
     # this lived here for a few hours so a drawn polygon could catch a
@@ -868,7 +858,6 @@ def render_map():
         selected_tags=tag_slugs,
         selected_sources=source_slugs,
         query=query or "",
-        parsed=parsed,
         search_terms=terms,
         match_case=match_case,
         whole_word=whole_word,

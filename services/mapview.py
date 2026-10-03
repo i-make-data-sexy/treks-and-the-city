@@ -794,10 +794,10 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         )
         params.append(slug)
 
-    # only_ids and query are alternatives, not a pair: when the search
-    # went through the parser the ids already carry the text match, and
-    # re-applying a LIKE on the raw sentence on top of them would throw
-    # away every result the parser understood but the substring cannot
+    # only_ids and query are alternatives, not a pair: the search box's
+    # ids already carry the text match (every keyword, across every text
+    # field), and re-applying a LIKE on the raw box on top of them would
+    # demand the whole phrase appear in the name or note
     if only_ids is not None:
         if not only_ids:
             return []
@@ -1045,11 +1045,47 @@ def removed_count(conn):
     ).fetchone()[0]
 
 
-# The text a literal search reads. Name and address so you can find a
-# place by what it is called or where it is, and every prose field so you
-# can find it by something you wrote or something a review said.
+# The text every search reads, plain or switched. Name and address so you
+# can find a place by what it is called or where it is, every prose field
+# so you can find it by something you wrote or something a review said,
+# and the three side stores a search used to reach only through the
+# full-text index: Google's amenity/hours/payment labels, the enrichment
+# summary, and the dishes. Kept per field rather than joined into one
+# blob, so a regex can never match across the seam between two fields.
 LITERAL_FIELDS = ("name", "original_name", "address", "note", "description",
                   "review_summary", "generative_summary")
+
+
+def _search_corpus(conn):
+    """
+    Reads every place's searchable text, one list of fields per place
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list: (place id, list of text fields) pairs, empty fields dropped
+    """
+    columns = ", ".join(f"p.{field}" for field in LITERAL_FIELDS)
+    rows = conn.execute(
+        f"""
+        SELECT p.id, {columns},
+               (SELECT f.google_text FROM places_fts f WHERE f.rowid = p.id)
+                   AS google_text,
+               (SELECT e.summary FROM enrichment e WHERE e.place_id = p.id)
+                   AS enrichment_summary,
+               (SELECT GROUP_CONCAT(d.dish, char(10))
+                  FROM dishes d WHERE d.place_id = p.id) AS dish_text
+          FROM places p
+        """
+    ).fetchall()
+
+    extra = ("google_text", "enrichment_summary", "dish_text")
+
+    return [
+        (row["id"], [row[field] for field in LITERAL_FIELDS + extra if row[field]])
+        for row in rows
+    ]
 
 
 def literal_matcher(query, match_case=False, whole_word=False, regex=False):
@@ -1077,20 +1113,13 @@ def literal_matcher(query, match_case=False, whole_word=False, regex=False):
 
     return re.compile(pattern, 0 if match_case else re.IGNORECASE)
 
-
 def literal_match_ids(conn, query, match_case=False, whole_word=False,
                       regex=False):
     """
-    Finds places whose text matches the query literally, not by meaning
+    Finds places whose text matches the query under the Aa, ab, or .* switch
 
-    The ordinary search box reads a sentence and asks the parser what it
-    meant. With any of the three switches on you are saying you know
-    exactly what you are matching, so the parser is skipped entirely and
-    this is what answers instead. A regular expression especially has
-    nothing for a parser to understand in ^Ma.*o$.
-    Reads its own narrow query rather than going through filtered_places,
-    since it needs seven text columns off a thousand rows and none of the
-    joins that build a card.
+    With a switch on the whole box is one pattern ("bone marrow" is a
+    phrase, ^Ma.*o$ is a regex), tested against each field on its own.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1107,59 +1136,71 @@ def literal_match_ids(conn, query, match_case=False, whole_word=False,
     except re.error:
         return None
 
-    columns = ", ".join(LITERAL_FIELDS)
-    rows = conn.execute(f"SELECT id, {columns} FROM places").fetchall()
-
     return [
-        row["id"] for row in rows
-        if any(rx.search(row[field] or "") for field in LITERAL_FIELDS)
+        place_id for place_id, fields in _search_corpus(conn)
+        if any(rx.search(text) for text in fields)
     ]
 
 
-def search_terms(parsed, query):
+def keyword_terms(query):
     """
-    Picks the words to highlight from whatever the parser made of the query
+    Splits the search box into the keywords a plain search looks for
 
-    The parser lifts structure out of the sentence (a price cap, a place
-    type), and those are not words to underline in a note. What is left
-    worth highlighting is the residue it could not classify, plus any
-    dish it named, plus the vibe words, meaning the parts that made it into the
-    text match. Falls back to the raw query when there is no parse.
+    No switches on means a plain keyword search: split on spaces, and
+    nothing else. No word is dropped or reinterpreted, so what you typed
+    is exactly what is searched for and exactly what gets highlighted.
 
     Args:
-        parsed (dict): Output of search.parse_query, or None
         query (str): The raw search box text
 
     Returns:
-        list: Distinct terms, longest first so a longer phrase wins over a word inside it when the highlighter walks them in order
+        list: Distinct keywords, longest first so a longer term wins over a word inside it when the highlighter walks them in order
     """
-    if not parsed:
-        raw = (query or "").strip()
-        return [raw] if raw else []
-
-    words = []
-
-    for value in [parsed.get("dish"), parsed.get("text")]:
-        if value:
-            words.append(str(value))
-
-    words.extend(str(v) for v in parsed.get("vibes") or [])
-
     seen = set()
     terms = []
 
-    for word in words:
-        for part in re.split(r"[^\w'-]+", word):
-            cleaned = part.strip("'-")
+    for word in (query or "").split():
+        if word.lower() in seen:
+            continue
 
-            # One and two letter fragments light up half a paragraph
-            if len(cleaned) < 3 or cleaned.lower() in seen:
-                continue
-
-            seen.add(cleaned.lower())
-            terms.append(cleaned)
+        seen.add(word.lower())
+        terms.append(word)
 
     return sorted(terms, key=len, reverse=True)
+
+
+def keyword_match_ids(conn, query):
+    """
+    Finds places containing every keyword in the query, anywhere in their text
+
+    Case-insensitive and partial, so "tech" finds tech, techno, and
+    technical. Every keyword has to appear, though not necessarily in
+    the same field, so "bone marrow" does not match a place that only
+    mentions bone. Whole-word matching is the ab switch's job, never
+    this one's.
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        query (str): The raw search box text
+
+    Returns:
+        list: Matching place ids
+    """
+    terms = keyword_terms(query)
+
+    if not terms:
+        return []
+
+    matches = []
+
+    for place_id, fields in _search_corpus(conn):
+        lowered = [text.lower() for text in fields]
+
+        if all(any(_find_term_hit(term, text) != -1 for text in lowered)
+               for term in terms):
+            matches.append(place_id)
+
+    return matches
 
 
 # Where a match is worth showing from, best first. Your own note beats
@@ -1175,21 +1216,16 @@ def _find_term_hit(term, lowered_text):
     A plain substring search first. When the term is hyphenated and
     that whole-phrase search finds nothing, falls back to requiring
     every hyphen-separated piece to appear somewhere in the text, and
-    returns where the first piece hit. This matches how FTS5's own
-    tokenizer, and search.py's own term-splitting for the actual query
-    (re.split(r"\W+", needle)), treat a hyphen as a word boundary, not
-    part of the word. search_terms() deliberately does NOT split on
-    hyphens (so a real compound like "well-lit" highlights as one
-    excerpt rather than two unrelated fragments), which is right for
-    that case but means a query like "cash-only" stayed one unsplit
-    term here even though the place it correctly matched (through
-    google_search_text()) might only ever say "Cash only", leaving a real
-    match with no excerpt to show for it. Confirmed against a real case
-    (2026-09-18), where Cheong Fun Cart matches "cash-only" only through
-    its payment label ("Cash only"), nowhere as the literal hyphenated substring.
+    returns where the first piece hit. keyword_terms() splits only on
+    spaces, so a real compound like "well-lit" stays one term, but a
+    search for "cash-only" should still find a place whose payment label
+    (see google_search_text()) only ever says "Cash only". Confirmed
+    against a real case (2026-09-18), Cheong Fun Cart. keyword_match_ids()
+    decides matches with this same function, so a place that matches
+    always has an excerpt to show for it.
 
     Args:
-        term (str): One search term, from search_terms()
+        term (str): One search term, from keyword_terms()
         lowered_text (str): Already-lowercased text to search
 
     Returns:
@@ -1219,7 +1255,7 @@ def match_preview(place, terms, width=260, matcher=None):
 
     Args:
         place (dict): A place row
-        terms (list): Search terms, from search_terms()
+        terms (list): Search terms, from keyword_terms()
         width (int): Roughly how many characters of context to keep
         matcher (re.Pattern): The compiled pattern a literal or regex search ran under, which takes precedence over terms. Without it a regex search would find no excerpt at all, since "^The" appears nowhere in anybody's note as those four characters
 
@@ -1286,7 +1322,7 @@ def _google_fact_preview(place, terms, matcher):
 
     Args:
         place (dict): A place row carrying the Google detail columns
-        terms (list): Search terms, from search_terms()
+        terms (list): Search terms, from keyword_terms()
         matcher (re.Pattern): A literal or regex search's own pattern, same as match_preview()'s own parameter
 
     Returns:

@@ -58,9 +58,13 @@
        in on load and as you tick, and puts them back where they came
        from as you untick. One group per pane, so a single picked tab
        shows only its own active filters and the All tab shows them all,
-       in pane order. #}
+       in pane order. Near me sits above them all: its real switch is in
+       the options menu, so app.js drops a stand-in row into its own
+       group here while it is on, shown on the tabs Preferences covers
+       (data-active-tab). #}
     <div class="dropdown-active" data-active-area hidden>
         <p class="dropdown-active-title">Active</p>
+        <div data-active-group="near" data-active-tab="other"></div>
         <div data-active-group="lists"></div>
         <div data-active-group="tags"></div>
         <div data-active-group="other"></div>

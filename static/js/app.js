@@ -66,9 +66,10 @@
    is what earns it a chip.
 
    It used to be a pin button beside Go. Since 2026-10-03 it is the
-   "Use my location" switch in the options menu (Annie's call), and
-   turning it off is remembered on this device (see LOCATION_PREF_KEY),
-   so a cold landing stops asking until it is turned back on.
+   "Use my location" switch in the options menu (Annie's call). It
+   defaults to on: turning it off holds for the rest of this visit (see
+   LOCATION_PREF_KEY), so the plain address it lands on does not start
+   it straight back up, and the next fresh visit starts on again.
 
    The narrowing and the map's zoom to fit the result both happen
    server-side (see mapview.near_me_matches() and render_map(). This
@@ -112,20 +113,31 @@
        wait cursor) while a request is in flight */
     var toggleRow = toggle.closest(".toggle-switch");
 
-    /* "off" when you turned Use my location off on this device. Absent
-       means the default, on. A preference about you rather than about
-       one search, so it lives in localStorage rather than the URL. */
+    /* "off" when you turned Use my location off during this visit.
+       Absent means the default, on. sessionStorage, not localStorage:
+       the switch defaults to on, so turning it off must not outlive the
+       visit (Annie, 2026-10-03, after a remembered "off" kept a later
+       visit from starting on). */
     var LOCATION_PREF_KEY = "treks:use-location";
 
+    /* The first version kept "off" in localStorage, where it never
+       expired. Clearing it lets any browser that picked one up start on
+       again. */
+    try {
+        window.localStorage.removeItem(LOCATION_PREF_KEY);
+    } catch (_) {
+        /* Nothing to clear when storage is blocked */
+    }
+
     /**
-     * Reads whether Use my location was turned off on this device.
+     * Reads whether Use my location was turned off during this visit.
      *
      * Returns:
      *     bool: True when the cold-landing request should be skipped
      */
     function locationTurnedOff() {
         try {
-            return window.localStorage.getItem(LOCATION_PREF_KEY) === "off";
+            return window.sessionStorage.getItem(LOCATION_PREF_KEY) === "off";
         } catch (_) {
             /* Storage blocked (private mode, site data cleared) reads
                as the default, which is on */
@@ -134,7 +146,7 @@
     }
 
     /**
-     * Remembers the switch's position for the next cold landing.
+     * Remembers the switch's position for the rest of this visit.
      *
      * Args:
      *     on (bool): Whether Use my location is now on
@@ -142,9 +154,9 @@
     function rememberLocationChoice(on) {
         try {
             if (on) {
-                window.localStorage.removeItem(LOCATION_PREF_KEY);
+                window.sessionStorage.removeItem(LOCATION_PREF_KEY);
             } else {
-                window.localStorage.setItem(LOCATION_PREF_KEY, "off");
+                window.sessionStorage.setItem(LOCATION_PREF_KEY, "off");
             }
         } catch (_) {
             /* Not remembering is a smaller problem than not working */
@@ -4189,9 +4201,10 @@ function setupWheelZoom(map) {
 
         /* ?all=1 only exists to stop a bare "/" restarting Near me. When
            Use my location was just turned off, that choice is already
-           remembered (see the Near me section) and a bare "/" excludes
-           nothing, so the plain address means the same thing and the
-           coordinates simply come off the URL (Annie's call, 2026-10-03) */
+           remembered for this visit (see the Near me section) and a bare
+           "/" excludes nothing, so the plain address means the same
+           thing and the coordinates simply come off the URL (Annie's
+           call, 2026-10-03) */
         if (bareWhenEmpty && params.toString() === "all=1") {
             params.delete("all");
         }

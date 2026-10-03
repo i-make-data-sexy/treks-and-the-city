@@ -130,9 +130,9 @@
                     {# Near me, as a switch. No name, so it never submits
                        itself: it fills the hidden near field below, the
                        same one the old pin button did (see the Near me
-                       section of app.js). Turning it off is remembered on
-                       this device, so a cold landing stops asking for
-                       your location until you turn it back on. #}
+                       section of app.js). On by default: turning it off
+                       holds for the rest of this visit, and the next fresh
+                       visit starts on again. #}
                     <label class="toggle-switch options-row"
                            data-tip="Narrows the map to what's near you, using your device's location.">
                         <input type="checkbox" data-near-me-toggle

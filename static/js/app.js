@@ -3431,19 +3431,33 @@ document.addEventListener("click", function (event) {
     function position(target) {
         var tip = ensureBubble();
         var r = target.getBoundingClientRect();
-        var tw = tip.offsetWidth;
-        var th = tip.offsetHeight;
 
         /* Clamp to the card or panel the trigger sits in, intersected with
-           the viewport, rather than to whatever narrow strip contains it */
-        var box = target.closest(".card, .picker-bucket, .wrap");
+           the viewport, rather than to whatever narrow strip contains it.
+           The options menu's panel comes first: it floats over the page,
+           so a bubble from inside it has to stay inside it (Annie's call,
+           2026-10-03), all four sides, not just left and right. */
+        var box = target.closest(".options-panel, .card, .picker-bucket, .wrap");
         var rect = box ? box.getBoundingClientRect() : null;
+        var inPanel = Boolean(box && box.classList.contains("options-panel"));
 
         var minLeft = Math.max(MARGIN, rect ? rect.left + MARGIN : MARGIN);
         var maxRight = Math.min(window.innerWidth - MARGIN,
                                 rect ? rect.right - MARGIN : window.innerWidth - MARGIN);
-        var minTop = MARGIN;
-        var maxBottom = window.innerHeight - MARGIN;
+        var minTop = Math.max(MARGIN, inPanel ? rect.top + MARGIN : MARGIN);
+        var maxBottom = Math.min(window.innerHeight - MARGIN,
+                                 inPanel ? rect.bottom - MARGIN : window.innerHeight - MARGIN);
+
+        /* A bubble wider than the room it has is narrowed to fit rather
+           than left to spill past the edge. Reset first so a narrow
+           container last time does not cap a roomier one now. */
+        tip.style.maxWidth = "";
+        if (tip.offsetWidth > maxRight - minLeft) {
+            tip.style.maxWidth = (maxRight - minLeft) + "px";
+        }
+
+        var tw = tip.offsetWidth;
+        var th = tip.offsetHeight;
 
         // Prefer below, flip above when it would run off the bottom
         var top = r.bottom + GAP;
@@ -3451,15 +3465,12 @@ document.addEventListener("click", function (event) {
             top = r.top - GAP - th;
         }
 
-        var left = r.left + r.width / 2 - tw / 2;
+        /* Still too tall either way (a long tip near the middle of a
+           short panel): keep it inside the bottom edge */
+        top = Math.min(top, maxBottom - th);
 
-        /* A bubble wider than its container gets pinned to the left edge
-           rather than centred and overflowing both sides */
-        if (tw > maxRight - minLeft) {
-            left = minLeft;
-        } else {
-            left = Math.max(minLeft, Math.min(left, maxRight - tw));
-        }
+        var left = r.left + r.width / 2 - tw / 2;
+        left = Math.max(minLeft, Math.min(left, maxRight - tw));
 
         tip.style.top = Math.max(minTop, top) + "px";
         tip.style.left = left + "px";

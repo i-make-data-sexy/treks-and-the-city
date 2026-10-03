@@ -61,8 +61,14 @@
    the server), then applies through the same debounced-apply path
    every other filter uses (see "Applying a filter" further down) so it
    composes with whatever else is already ticked instead of navigating
-   on its own. A second tap, or the chip well, like any other filter,
-   turns it back off; data-chip-label below is what earns it a chip.
+   on its own. Turning the switch off, or pulling the chip from the
+   well like any other filter, turns it back off; data-chip-label below
+   is what earns it a chip.
+
+   It used to be a pin button beside Go. Since 2026-10-03 it is the
+   "Use my location" switch in the options menu (Annie's call), and
+   turning it off is remembered on this device (see LOCATION_PREF_KEY),
+   so a cold landing stops asking until it is turned back on.
 
    The narrowing and the map's zoom to fit the result both happen
    server-side (see mapview.near_me_matches() and render_map(). This
@@ -96,10 +102,67 @@
     "use strict";
 
     var form = document.querySelector("[data-search-form]");
-    var button = document.querySelector("[data-near-me-btn]");
+    var toggle = document.querySelector("[data-near-me-toggle]");
 
-    if (!form || !button) {
+    if (!form || !toggle) {
         return;
+    }
+
+    /* The switch's own row, which carries the locating state (dimmed,
+       wait cursor) while a request is in flight */
+    var toggleRow = toggle.closest(".toggle-switch");
+
+    /* "off" when you turned Use my location off on this device. Absent
+       means the default, on. A preference about you rather than about
+       one search, so it lives in localStorage rather than the URL. */
+    var LOCATION_PREF_KEY = "treks:use-location";
+
+    /**
+     * Reads whether Use my location was turned off on this device.
+     *
+     * Returns:
+     *     bool: True when the cold-landing request should be skipped
+     */
+    function locationTurnedOff() {
+        try {
+            return window.localStorage.getItem(LOCATION_PREF_KEY) === "off";
+        } catch (_) {
+            /* Storage blocked (private mode, site data cleared) reads
+               as the default, which is on */
+            return false;
+        }
+    }
+
+    /**
+     * Remembers the switch's position for the next cold landing.
+     *
+     * Args:
+     *     on (bool): Whether Use my location is now on
+     */
+    function rememberLocationChoice(on) {
+        try {
+            if (on) {
+                window.localStorage.removeItem(LOCATION_PREF_KEY);
+            } else {
+                window.localStorage.setItem(LOCATION_PREF_KEY, "off");
+            }
+        } catch (_) {
+            /* Not remembering is a smaller problem than not working */
+        }
+    }
+
+    /**
+     * Shows or clears the locating state on the switch.
+     *
+     * Args:
+     *     locating (bool): Whether a location request is in flight
+     */
+    function setLocating(locating) {
+        toggle.disabled = locating;
+
+        if (toggleRow) {
+            toggleRow.classList.toggle("is-locating", locating);
+        }
     }
 
     /* Set server-side on <main> only for a cold "/" landing (see the
@@ -236,9 +299,8 @@
             viewField.parentNode.removeChild(viewField);
         }
 
-        button.disabled = false;
-        button.classList.remove("is-locating");
-        button.classList.add("is-active");
+        setLocating(false);
+        toggle.checked = true;
 
         /* Sets .value directly rather than through user input, so
            nothing fires a native change event on its own. This is
@@ -257,9 +319,10 @@
      */
     function giveUp(silent) {
         /* Denied, unavailable, or timed out (nothing to sort by), so
-           say so rather than leaving the button spinning */
-        button.disabled = false;
-        button.classList.remove("is-locating");
+           say so rather than leaving the switch on with nothing
+           behind it */
+        setLocating(false);
+        toggle.checked = false;
         revealDefaultView();
         if (!silent) {
             window.alert(
@@ -373,8 +436,7 @@
            earlier failed one would race it (see lingerForLateFix()) */
         stopLingering();
 
-        button.disabled = true;
-        button.classList.add("is-locating");
+        setLocating(true);
 
         navigator.geolocation.getCurrentPosition(
             useLocation,
@@ -384,7 +446,7 @@
                     return;
                 }
 
-                /* The second pass described above FIRST_TRY. The button
+                /* The second pass described above FIRST_TRY. The switch
                    stays disabled and locating across both, since to the
                    person watching this is still the one search they
                    asked for rather than a new one. */
@@ -395,7 +457,7 @@
                             giveUp(silent);
 
                             /* giveUp() first, linger second: the map is
-                               shown and the button freed either way, and
+                               shown and the switch freed either way, and
                                the ear only stays open for the failures
                                Apple calls temporary, never for a denial */
                             if (!laterError
@@ -412,12 +474,12 @@
     }
 
     /**
-     * Turns Near me back off, which is a second tap's whole job.
+     * Turns Near me back off, which is the switch going off.
      *
      * Same effect as pulling the chip from the well (see Live filter
      * chips further down): drop the field, drop the class, reload
      * through the normal debounced-apply path. Reachable from the
-     * button itself too, rather than only from the chip.
+     * switch itself too, rather than only from the chip.
      */
     function clearNearMe() {
         /* Turning Near me off is also a "stop looking". A late fix
@@ -430,12 +492,14 @@
             field.parentNode.removeChild(field);
         }
 
-        button.classList.remove("is-active");
+        toggle.checked = false;
         form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
     }
 
-    button.addEventListener("click", function () {
-        if (button.classList.contains("is-active")) {
+    toggle.addEventListener("change", function () {
+        rememberLocationChoice(toggle.checked);
+
+        if (!toggle.checked) {
             clearNearMe();
             return;
         }
@@ -464,6 +528,13 @@
        re-prompts for someone who hasn't answered yet, which is the one
        case where asking again is correct, not a nuisance. */
     if (!window.location.search) {
+        /* Turned off on this device, so no request, and nothing to wait
+           for behind the spinner either */
+        if (locationTurnedOff()) {
+            revealDefaultView();
+            return;
+        }
+
         window.setTimeout(revealDefaultView, SPINNER_LIMIT_MS);
         requestNearMe(true);
     }
@@ -3676,6 +3747,108 @@ document.addEventListener("click", function (event) {
 
 
 /* ========================================================================
+     The options menu
+   ======================================================================== */
+
+/* Every search and filter option sits behind the sliders button beside
+   Go (Annie's call, 2026-10-03): the three search switches, Use my
+   location, and one filter dropdown that works on whichever side the
+   Include/Exclude switch is set to. Both dropdowns stay in the form,
+   only one shows, so a tick made on the hidden side still submits and
+   keeps its chip.
+
+   Closes on an outside click or Escape, which a bare <details> does not
+   do on its own. The gold dot on the button tracks the search switches
+   as they flick, since those are the one applied setting with no chip
+   in the well to show for it. */
+
+(function () {
+    "use strict";
+
+    var menu = document.querySelector("[data-options-menu]");
+
+    if (!menu) {
+        return;
+    }
+
+    var sideButtons = menu.querySelectorAll("[data-filter-side]");
+    var dropdowns = menu.querySelectorAll("[data-filter-dropdown][data-side]");
+
+    /**
+     * Shows the dropdown for one side and hides the other.
+     *
+     * Args:
+     *     side (str): "in" for Include or "out" for Exclude
+     */
+    function showSide(side) {
+        Array.prototype.forEach.call(sideButtons, function (button) {
+            var active = button.getAttribute("data-filter-side") === side;
+
+            button.classList.toggle("is-active", active);
+            button.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+
+        Array.prototype.forEach.call(dropdowns, function (dropdown) {
+            var shown = dropdown.getAttribute("data-side") === side;
+
+            dropdown.hidden = !shown;
+
+            /* Switching sides is asking for that side's options, so it
+               opens; the side you left closes rather than sitting open
+               out of sight */
+            dropdown.open = shown;
+        });
+    }
+
+    Array.prototype.forEach.call(sideButtons, function (button) {
+        button.addEventListener("click", function (event) {
+            /* The dropdown section closes an open dropdown on any click
+               outside it, and this click is outside the one it is about
+               to open, so it stops here */
+            event.stopPropagation();
+            showSide(button.getAttribute("data-filter-side"));
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+        if (menu.open && !menu.contains(event.target)) {
+            menu.open = false;
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && menu.open) {
+            menu.open = false;
+            menu.querySelector("summary").focus();
+        }
+    });
+
+    /* Keeps the dot honest while the box is empty, when flicking a
+       switch saves it for the next search rather than reloading */
+    var summary = menu.querySelector("summary");
+    var modes = menu.querySelectorAll("[data-search-mode]");
+
+    Array.prototype.forEach.call(modes, function (box) {
+        box.addEventListener("change", function () {
+            var anyOn = Array.prototype.some.call(modes, function (mode) {
+                return mode.checked;
+            });
+            var dot = summary.querySelector(".options-dot");
+
+            if (anyOn && !dot) {
+                dot = document.createElement("span");
+                dot.className = "options-dot";
+                dot.setAttribute("aria-hidden", "true");
+                summary.appendChild(dot);
+            } else if (!anyOn && dot) {
+                dot.parentNode.removeChild(dot);
+            }
+        });
+    });
+}());
+
+
+/* ========================================================================
      The basemap
    ======================================================================== */
 
@@ -3809,7 +3982,10 @@ function setupWheelZoom(map) {
 
 /* Match case, whole word, and regex re-run the search the moment they
    are flicked, rather than waiting for Go. They only mean anything with
-   something in the box, so an empty box leaves them alone. */
+   something in the box, so an empty box leaves them alone. They live in
+   the options menu now (see map.html), which comes back open after the
+   reload (?open=opts), so flicking a second one is right where you
+   left it. */
 
 (function () {
     "use strict";
@@ -3821,18 +3997,16 @@ function setupWheelZoom(map) {
     }
 
     Array.prototype.forEach.call(
-        form.querySelectorAll(".search-mode input"),
+        form.querySelectorAll("[data-search-mode]"),
         function (box) {
             box.addEventListener("change", function () {
                 var text = form.querySelector(".search-input");
-                var submitButton = form.querySelector('button[type="submit"]');
 
-                /* Routes through the same click handler Go and Apply
-                   use (see "Submitting the filter form ourselves" below)
-                   rather than form.requestSubmit(), so flicking a switch
-                   gets the same cleaned-up URL a manual submit would */
-                if (text && text.value.trim() && submitButton) {
-                    submitButton.click();
+                /* Handed to the "Applying a filter" section below, which
+                   runs it exactly like Go (Near me dropped, same
+                   cleaned-up URL) but reopens the options menu */
+                if (text && text.value.trim()) {
+                    form.dispatchEvent(new CustomEvent("search:rerun", {bubbles: true}));
                 }
             });
         }
@@ -3938,8 +4112,9 @@ function setupWheelZoom(map) {
      * Navigates to the form's current state.
      *
      * Args:
-     *     reopen (str): "in" or "out" to reopen that dropdown on the
-     *         next page, or null to leave both closed
+     *     reopen (str): "in" or "out" to reopen the options menu with
+     *         that dropdown open on the next page, "opts" to reopen the
+     *         menu alone, or null to leave everything closed
      */
     function apply(reopen) {
         var params = paramsFromForm();
@@ -4026,9 +4201,11 @@ function setupWheelZoom(map) {
             field.parentNode.removeChild(field);
         }
 
-        var nearMeButton = document.querySelector("[data-near-me-btn]");
-        if (nearMeButton) {
-            nearMeButton.classList.remove("is-active");
+        /* Unchecked, not remembered: a search setting Near me aside is
+           not you turning Use my location off on this device */
+        var nearMeToggle = document.querySelector("[data-near-me-toggle]");
+        if (nearMeToggle) {
+            nearMeToggle.checked = false;
         }
     }
 
@@ -4085,6 +4262,14 @@ function setupWheelZoom(map) {
         pending = window.setTimeout(function () {
             apply(side);
         }, TICK_DELAY);
+    });
+
+    /* A search switch flicked in the options menu (see "The search-box
+       switches"). Runs like Go, but reopens the menu it came from. */
+    form.addEventListener("search:rerun", function () {
+        window.clearTimeout(pending);
+        dropNearMeForSearch();
+        apply("opts");
     });
 
     /* Removing a chip from the well. Nothing to reopen. You were

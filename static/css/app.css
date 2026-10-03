@@ -137,8 +137,8 @@ a {
        such zoom to guard against. */
     font-size: 16px;
 
-    /* Right padding clears the x plus the three mode switches */
-    padding: 12px 140px 12px 16px;
+    /* Right padding clears the x */
+    padding: 12px 44px 12px 16px;
     border: 1px solid transparent;
     border-radius: var(--radius);
     background: var(--color-surface-sunken);
@@ -155,9 +155,8 @@ a {
 
 .search-input::placeholder { color: var(--color-text-muted); }
 
-/* Off-screen but still read aloud. The three switches show a two-glyph
-   shorthand (Aa, ab, .*) that means nothing to a screen reader, so each
-   carries its real name here. */
+/* Off-screen but still read aloud, for a label the eye does not need
+   but a screen reader does (see the 404 page's search box) */
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -165,63 +164,6 @@ a {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-}
-
-/* Match case, whole word, and regex, parked inside the search field at its
-   right edge, the way an editor's find bar carries them. The input's
-   right padding is widened below to leave them room. */
-.search-modes {
-    position: absolute;
-    top: 50%;
-    right: 8px;
-    transform: translateY(-50%);
-    display: flex;
-    align-items: center;
-    /* gap: 2px; */
-}
-
-.search-mode {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    /* min-width: 30px; */
-    height: 30px;
-    padding: 0 4px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-muted);
-    transition: background-color .3s ease, color .3s ease;
-}
-
-/* The real checkbox stays in the DOM so it submits and so it keeps its
-   own keyboard behaviour; the label is what renders */
-.search-mode input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.search-mode:hover { background: var(--color-surface-sunken); }
-
-/* Whole-word is drawn as an underlined "ab", which is the convention
-   every editor uses for it */
-.search-mode.is-word span[aria-hidden] {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-.search-mode:has(input:checked) {
-    background: var(--color-navy);
-    color: #fff;
-}
-
-.search-mode:has(input:focus-visible) {
-    outline: 2px solid var(--color-navy);
-    outline-offset: 1px;
 }
 
 .search-error {
@@ -237,17 +179,14 @@ a {
     box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15);
 }
 
-/* The x sits to the left of the three switches rather than at the very
-   edge, so the row inside the field reads x | Aa ab .*
-
-   A gold disc so it stands out in the field (Annie's call, 2026-10-03).
+/* The x sits at the field's right edge. A gold disc so it stands out in the field (Annie's call, 2026-10-03).
    The x on it is navy, never white or bare gold: gold is the one light
    role, so a gold glyph straight on the field would be about 2:1. Hover
    inverts it, navy disc and gold x. */
 .search-clear {
     position: absolute;
     top: 50%;
-    right: 75px;
+    right: 10px;
     transform: translateY(-50%);
     width: 24px;
     height: 24px;
@@ -276,9 +215,9 @@ a {
    for whoever can actually hover one). 44x44 is the same touch-target
    size min-height already used, just applied to both dimensions so
    the button is a true square rather than a wide pill around one
-   glyph. Sharing this exact size with .near-me-btn is what makes the
-   two match width, so no separate min-width rule needed once neither
-   one is sized around a label any more. */
+   glyph. Sharing this exact size with .options-button is what makes
+   the two match width, so no separate min-width rule needed once
+   neither one is sized around a label any more. */
 .search-button {
     display: inline-flex;
     align-items: center;
@@ -306,59 +245,172 @@ a {
     outline-offset: 2px;
 }
 
-/* Right of Go in .search-row. The flex-shrink: 0 keeps it a fixed square
-   so the input (the row's one flex: 1 child) is what gives up width
-   first on a narrow phone. Same 44x44 square as .search-button, for
-   the same reason (see its own comment above). A tint of gold at rest
-   (present, but reading as "available" rather than "on"), stepping
-   up to full, saturated gold once a location is actually captured
-   (is-active), so the color's own intensity is the state change
-   instead of a swap to a different fill. The 50% tint, not the 20%:
-   the lighter step reads clearly as "not this one" next to full gold,
-   where the 20% tint sat too close to tell apart at a glance (Annie's
-   call, 2026-09-02). Navy text throughout: both tints are lighter than
-   full gold, so navy (5.7:1 on full gold, better still on either tint)
-   stays the right choice across the board. */
-.near-me-btn {
+/* ================================================
+     Options menu
+   ================================================ */
+
+/* Every search and filter option behind one button right of Go (Annie's
+   call, 2026-10-03). The row anchors the panel, so it opens under the
+   whole row at its right edge rather than under the 44px button. */
+.search-row { position: relative; }
+
+.options-menu { flex-shrink: 0; }
+
+/* The square the Near me pin used to occupy, in the same gold tint at
+   rest and full gold while open: navy reads at 5.7:1 on full gold and
+   better on the tint. The knobs take the button's own fill so each rail
+   reads as passing behind its knob. */
+.options-button {
+    --options-knob-fill: var(--color-gold-tint-50);
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
     width: 44px;
     height: 44px;
-    padding: 0;
     border: 1px solid var(--color-gold-tint-50);
     border-radius: var(--radius);
     background: var(--color-gold-tint-50);
     color: var(--color-navy);
+    list-style: none;
     cursor: pointer;
-    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+    transition: background-color .15s ease, border-color .15s ease;
 }
 
-.near-me-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.options-button::-webkit-details-marker { display: none; }
 
-/* brightness() rather than a second gold, the same trick .search-button
-   uses to stay inside the brand palette on hover */
-.near-me-btn:hover { filter: brightness(1.05); }
+.options-button svg { width: 20px; height: 20px; flex-shrink: 0; }
 
-.near-me-btn.is-active {
+.options-button:hover { filter: brightness(1.05); }
+
+.options-menu[open] .options-button {
+    --options-knob-fill: var(--color-gold);
     background: var(--color-gold);
     border-color: var(--color-gold);
-    color: var(--color-navy);
 }
 
-.near-me-btn.is-active:hover { filter: brightness(1.08); }
-
-/* Between the tap and the browser's permission prompt or a slow GPS
-   fix, disabled so a second tap can't fire a second request while
-   the first is still pending */
-.near-me-btn.is-locating { opacity: .6; cursor: wait; }
-
-.near-me-btn:focus-visible {
+.options-button:focus-visible {
     outline: 2px solid var(--color-navy);
     outline-offset: 2px;
 }
 
+/* A search switch is on. Brick rather than gold, since a gold dot would
+   vanish into the gold button, ringed in white so it reads on either
+   fill. */
+.options-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--color-surface);
+    border-radius: 50%;
+    background: var(--color-brick);
+}
+
+/* Floats over the results like the dropdown panels do, so the map stays
+   put while you choose. Scrolls on its own when an open filter dropdown
+   makes it taller than the screen. */
+.options-panel {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(420px, 100%);
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    padding: 6px 16px 16px;
+    background: var(--color-surface);
+    border: 1px solid rgba(222, 222, 222, 0.6);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.options-heading {
+    margin: 12px 0 8px;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-navy);
+}
+
+/* One rule between Search and Filters, the app's one hairline */
+.options-heading + .options-row ~ .options-heading {
+    padding-top: 12px;
+    border-top: var(--rule);
+}
+
+/* Doubled class so it outranks .toggle-switch's own inline-flex, which
+   comes later in this file and would otherwise run the rows together */
+.toggle-switch.options-row {
+    display: flex;
+    margin: 0 0 10px;
+}
+
+/* Between the tap and the browser's permission prompt or a slow GPS
+   fix, the switch is disabled, and this says so */
+.toggle-switch.is-locating { opacity: .6; cursor: wait; }
+
+/* Include | Exclude. A segmented control rather than an on/off switch,
+   since neither side is "off". The picked side lifts to navy. */
+.side-switch {
+    display: flex;
+    width: fit-content;
+    gap: 2px;
+    margin: 4px 0 12px;
+    padding: 3px;
+    border-radius: var(--radius);
+    background: var(--color-surface-sunken);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.side-switch-option {
+    padding: 6px 18px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: background-color .2s ease, color .2s ease;
+}
+
+.side-switch-option:hover { color: var(--color-navy); }
+
+.side-switch-option.is-active {
+    background: var(--color-navy);
+    color: #fff;
+}
+
+.side-switch-option:focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 1px;
+}
+
+/* The one filter dropdown, inside the menu. Its panel unfolds in place
+   rather than floating, since it is already inside a floating panel. */
+.options-panel .filter-bar {
+    display: block;
+    margin-top: 0;
+}
+
+.options-panel .filter-dropdown summary {
+    width: 100%;
+    min-width: 0;
+}
+
+.options-panel .dropdown-panel {
+    position: static;
+    width: auto;
+    min-width: 0;
+    margin-top: 8px;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+}
 
 /* ================================================
      Filter chips
@@ -4903,18 +4955,6 @@ body { padding-bottom: 48px; }
         min-width: 0;
     }
 
-    /* Match case / whole word / regex are power-user tools that just
-       eat thumb-reachable width on the smallest screens. Hidden here,
-       not removed, since a checkbox already on (from a wider screen, or a
-       shared ?case=1 link) keeps submitting with the form even while
-       its toggle is out of sight, so nothing about the search itself
-       changes, only whether there's room to reach it by touch. The
-       clear button and the input's own right padding both pull in to
-       match, so hiding the switches reclaims their space instead of
-       leaving a gap where they used to sit. */
-    .search-modes { display: none; }
-    .search-clear { right: 8px; }
-    .search-input { padding-right: 44px; }
 }
 
 

@@ -3394,6 +3394,42 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     color: #fff;
 }
 
+/* The same pill on each filter tab inside the panel, sized down to sit
+   beside the tab's label without crowding four tabs out of one row, and
+   kept to the summary pill's quiet gray rather than the navy an open
+   dropdown gives its summary. On an inactive tab it sits on the gray
+   strip, so it steps one shade darker to stay visible. */
+.filter-tab .tab-count,
+.filter-dropdown[open] .filter-tab .tab-count {
+    display: inline-block;
+    min-width: 18px;
+    margin-left: 5px;
+    padding: 0 5px;
+    background: var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 11px;
+    font-weight: var(--font-weight-bold);
+    line-height: 1.6;
+    vertical-align: 1px;
+}
+
+.filter-dropdown[open] .filter-tab.is-active .tab-count {
+    background: var(--color-surface-sunken);
+}
+
+/* The display above would otherwise beat the hidden attribute, and a
+   tab with nothing on would show a 0 */
+.filter-tab .tab-count[hidden] { display: none; }
+
+/* With a pill beside it, "Preferences" would otherwise break onto a
+   second line. Keeping each tab to one line and trimming the side
+   padding lets the longer tab take the width it needs from the
+   shorter ones. */
+.dropdown-panel .filter-tab {
+    padding: 6px 4px;
+    white-space: nowrap;
+}
+
 .filter-dropdown summary::after {
     content: "";
     width: 0;
@@ -3457,8 +3493,8 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
    pane a search has emptied out (see the .is-hidden rule below) drops
    out of the chain along with its own divider rather than leaving one
    standing over nothing. */
-[data-filter-pane]:not([hidden]):not(.is-hidden)
-    ~ [data-filter-pane]:not([hidden]):not(.is-hidden) {
+[data-filter-pane]:not([hidden]):not(.is-hidden):not(.is-emptied)
+    ~ [data-filter-pane]:not([hidden]):not(.is-hidden):not(.is-emptied) {
     margin-top: 14px;
     padding-top: 14px;
     border-top: var(--rule);
@@ -3555,6 +3591,53 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .dropdown-row.is-hidden,
 .dropdown-group.is-hidden,
 [data-filter-pane].is-hidden { display: none; }
+
+/* A tag group heading, or a whole Lists or Tags pane, whose every row
+   has floated up into the Active area (see "Active filters" in app.js).
+   Its own class rather than .is-hidden, which the search box owns, so
+   clearing a search never brings back a heading over nothing. */
+.dropdown-group.is-emptied,
+[data-filter-pane].is-emptied { display: none; }
+
+/* The Active area at the top of each filter panel's scroll list. A
+   faint navy wash marks it off from the panes below without a heavier
+   border. On the All tab, lists and tags can share a name, so each
+   ticked box takes the colour the chip well gives its kind: brick for
+   a list, violet for a tag. Preferences keeps the navy every other
+   box and switch in the panel uses. */
+.dropdown-active {
+    margin: 0 0 12px;
+    padding: 6px 4px 4px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-navy) 6%, white);
+}
+
+.dropdown-active-title {
+    margin: 0 0 2px 8px;
+    font-size: 12px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--color-navy);
+}
+
+[data-active-group="lists"] .dropdown-row input { accent-color: var(--color-brick); }
+[data-active-group="tags"] .dropdown-row input { accent-color: var(--color-violet); }
+
+.dropdown-active .cost-unit > .dropdown-group { margin: 6px 8px 4px; }
+
+/* A brief gold glow on whatever just moved, in or out, so the eye can
+   follow it rather than wondering where the row went */
+@keyframes active-arrive {
+    from { background-color: var(--color-gold-tint-50); }
+    to { background-color: transparent; }
+}
+
+.is-arriving { animation: active-arrive .9s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+    .is-arriving { animation: none; }
+}
 
 .dropdown-actions {
     display: flex;

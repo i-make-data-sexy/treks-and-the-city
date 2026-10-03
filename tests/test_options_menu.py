@@ -193,6 +193,40 @@ class OptionsMenuTest(unittest.TestCase):
         self.assertRegex(html, r"data-advanced-toggle\s+checked")
         self.assertNotRegex(html, r"data-advanced-modes\s+hidden")
 
+    def test_both_panels_carry_tab_counts_and_an_active_area(self):
+        """
+        Checks that every filter tab has a count pill and each panel an Active area
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self._html("all=1")
+
+        # Four tabs (All, Lists, Tags, Preferences) on each of two panels
+        self.assertEqual(html.count("data-tab-count"), 8)
+        self.assertEqual(html.count("data-active-area"), 2)
+        self.assertEqual(html.count('data-active-group="other"'), 2)
+
+    def test_cost_moves_as_one_block(self):
+        """
+        Checks that each panel wraps Cost's heading and slider together
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self._html("all=1")
+
+        self.assertEqual(html.count("data-cost-unit"), 2)
+        self.assertRegex(
+            html, r"data-cost-unit>\s*<p class=\"dropdown-group\"[^>]*>Cost</p>"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

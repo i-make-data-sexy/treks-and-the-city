@@ -194,16 +194,19 @@
                                 {# All is the default. Lists, Tags, and Preferences all
                                    show at once, sectioned off by the dotted rule (see
                                    .dropdown-section-title in app.css). Picking a tab
-                                   narrows down; nothing forces you to pick one first. #}
+                                   narrows down; nothing forces you to pick one first.
+                                   Each tab's count pill reports how many filters are
+                                   on in that tab, and All's reports the total (see
+                                   the active-filters section of app.js). #}
                                 <div class="filter-tabs" role="tablist">
                                     <button type="button" class="filter-tab is-active"
-                                            data-filter-tab="all">All</button>
+                                            data-filter-tab="all">All<span class="filter-count tab-count" data-tab-count hidden></span></button>
                                     <button type="button" class="filter-tab"
-                                            data-filter-tab="lists">Lists</button>
+                                            data-filter-tab="lists">Lists<span class="filter-count tab-count" data-tab-count hidden></span></button>
                                     <button type="button" class="filter-tab"
-                                            data-filter-tab="tags">Tags</button>
+                                            data-filter-tab="tags">Tags<span class="filter-count tab-count" data-tab-count hidden></span></button>
                                     <button type="button" class="filter-tab"
-                                            data-filter-tab="other">Preferences</button>
+                                            data-filter-tab="other">Preferences<span class="filter-count tab-count" data-tab-count hidden></span></button>
                                 </div>
 
                                 {{ panes.option_panes('in', all_lists, tag_groups, available,
@@ -245,32 +248,37 @@
                                         </label>
                                         {% endfor %}
 
-                                        <p class="dropdown-group"
-                                           data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
+                                        {# Cost's heading and its block travel together into the
+                                           panel's Active area once a price bound or Include free is
+                                           set (see the active-filters section of app.js) #}
+                                        <div class="cost-unit" data-cost-unit>
+                                            <p class="dropdown-group"
+                                               data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
 
-                                        <div class="price-filter">
-                                            <div class="price-slider" data-price-slider
-                                                 data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
-                                                <div class="price-slider-track"></div>
-                                                <div class="price-slider-range" data-price-range></div>
-                                                <button type="button" class="price-slider-handle" data-handle="min"
-                                                        role="slider" aria-valuemin="1" aria-valuemax="4"
-                                                        aria-label="Minimum price"></button>
-                                                <button type="button" class="price-slider-handle" data-handle="max"
-                                                        role="slider" aria-valuemin="1" aria-valuemax="4"
-                                                        aria-label="Maximum price"></button>
-                                            </div>
-                                            <div class="price-slider-ticks" aria-hidden="true">
-                                                <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
-                                            </div>
+                                            <div class="price-filter">
+                                                <div class="price-slider" data-price-slider
+                                                     data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
+                                                    <div class="price-slider-track"></div>
+                                                    <div class="price-slider-range" data-price-range></div>
+                                                    <button type="button" class="price-slider-handle" data-handle="min"
+                                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                                            aria-label="Minimum price"></button>
+                                                    <button type="button" class="price-slider-handle" data-handle="max"
+                                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                                            aria-label="Maximum price"></button>
+                                                </div>
+                                                <div class="price-slider-ticks" aria-hidden="true">
+                                                    <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
+                                                </div>
 
-                                            <label class="toggle-switch price-free-toggle">
-                                                <input type="checkbox" name="include_free" value="1"
-                                                       data-chip-label="free" data-chip-kind="other"
-                                                       {{ 'checked' if include_free else '' }}>
-                                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                                <span class="toggle-switch-label">Include free</span>
-                                            </label>
+                                                <label class="toggle-switch price-free-toggle">
+                                                    <input type="checkbox" name="include_free" value="1"
+                                                           data-chip-label="free" data-chip-kind="other"
+                                                           {{ 'checked' if include_free else '' }}>
+                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                    <span class="toggle-switch-label">Include free</span>
+                                                </label>
+                                            </div>
                                         </div>
 
                                         <p class="dropdown-group">Experience</p>
@@ -317,12 +325,12 @@
 
                                 <div class="dropdown-actions">
                                     <button class="action primary" type="submit">Apply</button>
-                                    {# Clears everything, the cold-open defaults
-                                       included. Carrying an explicit (empty) q is
-                                       what tells render_map this is a deliberate
-                                       empty state rather than a bare visit, so the
-                                       defaults do not snap straight back. #}
-                                    <a class="action" href="{{ url_for('main.index', all='1',
+                                    {# Clears everything. data-clear-all tells app.js
+                                       to mark the landing as a deliberate clear, so
+                                       the bare "/" it lands on does not start Use my
+                                       location the way a cold open does (see
+                                       CLEARED_KEY in app.js). #}
+                                    <a class="action" data-clear-all href="{{ url_for('main.index',
                                        show_removed='1' if show_excluded else none) }}">Clear all</a>
                                 </div>
                             </div>
@@ -354,13 +362,13 @@
 
                                 <div class="filter-tabs" role="tablist">
                                     <button type="button" class="filter-tab is-active"
-                                            data-filter-tab="all">All</button>
+                                            data-filter-tab="all">All<span class="filter-count tab-count" data-tab-count hidden></span></button>
                                     <button type="button" class="filter-tab"
-                                            data-filter-tab="lists">Lists</button>
+                                            data-filter-tab="lists">Lists<span class="filter-count tab-count" data-tab-count hidden></span></button>
                                     <button type="button" class="filter-tab"
-                                            data-filter-tab="tags">Tags</button>
+                                            data-filter-tab="tags">Tags<span class="filter-count tab-count" data-tab-count hidden></span></button>
                                     <button type="button" class="filter-tab"
-                                            data-filter-tab="other">Preferences</button>
+                                            data-filter-tab="other">Preferences<span class="filter-count tab-count" data-tab-count hidden></span></button>
                                 </div>
 
                                 {{ panes.option_panes('out', all_lists, tag_groups, available,
@@ -390,40 +398,45 @@
                                         </label>
                                         {% endfor %}
 
-                                        <p class="dropdown-group"
-                                           data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
+                                        {# Cost's heading and its block travel together into the
+                                           panel's Active area once a price bound or Include free is
+                                           set (see the active-filters section of app.js) #}
+                                        <div class="cost-unit" data-cost-unit>
+                                            <p class="dropdown-group"
+                                               data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
 
-                                        {# Same fields, same shared state as Include's
-                                           slider. There is only ever one price range
-                                           in play, and this is just a second place to set
-                                           it. Both slider widgets stay in sync via the
-                                           price:change/price:reset events in app.js,
-                                           and the two "Include free" checkboxes (same
-                                           name, same value, two copies) mirror each
-                                           other through the change listener there too. #}
-                                        <div class="price-filter">
-                                            <div class="price-slider" data-price-slider
-                                                 data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
-                                                <div class="price-slider-track"></div>
-                                                <div class="price-slider-range" data-price-range></div>
-                                                <button type="button" class="price-slider-handle" data-handle="min"
-                                                        role="slider" aria-valuemin="1" aria-valuemax="4"
-                                                        aria-label="Minimum price"></button>
-                                                <button type="button" class="price-slider-handle" data-handle="max"
-                                                        role="slider" aria-valuemin="1" aria-valuemax="4"
-                                                        aria-label="Maximum price"></button>
-                                            </div>
-                                            <div class="price-slider-ticks" aria-hidden="true">
-                                                <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
-                                            </div>
+                                            {# Same fields, same shared state as Include's
+                                               slider. There is only ever one price range
+                                               in play, and this is just a second place to set
+                                               it. Both slider widgets stay in sync via the
+                                               price:change/price:reset events in app.js,
+                                               and the two "Include free" checkboxes (same
+                                               name, same value, two copies) mirror each
+                                               other through the change listener there too. #}
+                                            <div class="price-filter">
+                                                <div class="price-slider" data-price-slider
+                                                     data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
+                                                    <div class="price-slider-track"></div>
+                                                    <div class="price-slider-range" data-price-range></div>
+                                                    <button type="button" class="price-slider-handle" data-handle="min"
+                                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                                            aria-label="Minimum price"></button>
+                                                    <button type="button" class="price-slider-handle" data-handle="max"
+                                                            role="slider" aria-valuemin="1" aria-valuemax="4"
+                                                            aria-label="Maximum price"></button>
+                                                </div>
+                                                <div class="price-slider-ticks" aria-hidden="true">
+                                                    <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
+                                                </div>
 
-                                            <label class="toggle-switch price-free-toggle">
-                                                <input type="checkbox" name="include_free" value="1"
-                                                       data-chip-label="free" data-chip-kind="other"
-                                                       {{ 'checked' if include_free else '' }}>
-                                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                                <span class="toggle-switch-label">Include free</span>
-                                            </label>
+                                                <label class="toggle-switch price-free-toggle">
+                                                    <input type="checkbox" name="include_free" value="1"
+                                                           data-chip-label="free" data-chip-kind="other"
+                                                           {{ 'checked' if include_free else '' }}>
+                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                    <span class="toggle-switch-label">Include free</span>
+                                                </label>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -432,7 +445,7 @@
 
                                 <div class="dropdown-actions">
                                     <button class="action primary" type="submit">Apply</button>
-                                    <a class="action" href="{{ url_for('main.index', all='1',
+                                    <a class="action" data-clear-all href="{{ url_for('main.index',
                                        show_removed='1' if show_excluded else none) }}">Clear all</a>
                                 </div>
                             </div>
@@ -511,11 +524,11 @@
            after Apply, and its x unticks the box it came from. Reads in
            a fixed order (list, tag, source, other, exclusion) however the
            panes happen to be laid out. data-clear-url is the same
-           deliberate-empty destination as the dropdowns' own Clear all
+           destination as the dropdowns' own Clear all
            links; app.js appends a clear-everything button at the well's
            right edge pointing at it. #}
         <div class="filter-well" data-filter-chips hidden
-             data-clear-url="{{ url_for('main.index', all='1',
+             data-clear-url="{{ url_for('main.index',
                 show_removed='1' if show_excluded else none) }}"></div>
     </div>
 </form>
@@ -703,7 +716,7 @@
                     {# request.full_path is path-plus-query with no
                        SCRIPT_NAME, which is correct locally, but on staging/prod
                        (mounted under an app prefix) it lands you on
-                       "/?all=1" instead of "/tools/treks-and-the-city/?all=1"
+                       "/?tag=art" instead of "/tools/treks-and-the-city/?tag=art"
                        once exclude_place() redirects to it. Prepending
                        request.script_root (empty locally, the app's own
                        prefix on staging/prod) is what keeps the redirect

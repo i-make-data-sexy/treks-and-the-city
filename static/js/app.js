@@ -120,6 +120,59 @@
        visit from starting on). */
     var LOCATION_PREF_KEY = "treks:use-location";
 
+    /* Set just before landing on a bare "/" on purpose, from Clear all
+       or from unticking the last filter, so that one landing reads as
+       "show me everything" rather than as a cold open that starts Use my
+       location. It replaces the ?all=1 marker that used to ride in the
+       URL for the same job (Annie, 2026-10-03). Read and removed on the
+       very next page load, whatever that page is, so a later reload or a
+       fresh visit to "/" starts Use my location as usual. The apply
+       code in "Submitting the filter form ourselves" writes the same
+       key. */
+    var CLEARED_KEY = "treks:cleared-filters";
+
+    /**
+     * Reads and removes the one-landing "cleared on purpose" flag.
+     *
+     * Returns:
+     *     bool: True when this page load is a deliberate clear
+     */
+    function takeClearedFlag() {
+        try {
+            var cleared = window.sessionStorage.getItem(CLEARED_KEY) === "1";
+
+            window.sessionStorage.removeItem(CLEARED_KEY);
+            return cleared;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    var cleared = takeClearedFlag();
+
+    /* A link or bookmark from before the flag still carries ?all=1.
+       Treat it as the deliberate clear it always meant and take it off
+       the address bar, so it never gets copied into a new link. */
+    var landing = new URL(window.location.href);
+
+    if (landing.searchParams.has("all")) {
+        landing.searchParams.delete("all");
+        window.history.replaceState(null, "", landing);
+        cleared = true;
+    }
+
+    /* Every Clear all control (both dropdowns' links and the well's
+       button, which app.js builds later) lands on a bare "/" */
+    document.addEventListener("click", function (event) {
+        if (event.target.closest("[data-clear-all]")) {
+            try {
+                window.sessionStorage.setItem(CLEARED_KEY, "1");
+            } catch (_) {
+                /* Without storage, the landing starts Use my location */
+            }
+        }
+    });
+
     /* The first version kept "off" in localStorage, where it never
        expired. Clearing it lets any browser that picked one up start on
        again. */
@@ -505,10 +558,7 @@
         }
 
         toggle.checked = false;
-        form.dispatchEvent(new CustomEvent("filters:apply", {
-            bubbles: true,
-            detail: {bareWhenEmpty: true}
-        }));
+        form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
     }
 
     toggle.addEventListener("change", function () {
@@ -545,7 +595,7 @@
     if (!window.location.search) {
         /* Turned off on this device, so no request, and nothing to wait
            for behind the spinner either */
-        if (locationTurnedOff()) {
+        if (locationTurnedOff() || cleared) {
             revealDefaultView();
             return;
         }
@@ -1138,11 +1188,19 @@
             }
 
             /**
-             * Reorders every pane in this panel to the current setting
+             * Reorders every pane in this panel to the current setting,
+             * plus the Lists and Tags groups of the panel's Active area
+             * (see "Active filters" below), so a ticked row keeps to the
+             * same order up there as it would have in its pane.
+             * Preferences' Active group stays in markup order: its rows
+             * sit beside toggles and the Cost block, which don't sort.
              */
             function apply() {
                 Array.prototype.forEach.call(
-                    panel.querySelectorAll("[data-filter-pane]"),
+                    panel.querySelectorAll(
+                        "[data-filter-pane], "
+                        + '[data-active-group="lists"], [data-active-group="tags"]'
+                    ),
                     function (pane) {
                         blocks(pane).forEach(function (rows) {
                             var anchor = rows[rows.length - 1].nextSibling;
@@ -1252,9 +1310,391 @@
                 apply();
             });
 
+            /* Raised by "Active filters" below whenever it moves a row
+               into or out of the Active area, so the row lands in sort
+               order rather than wherever it was dropped */
+            panel.addEventListener("filters:resort", apply);
+
             apply();
         }
     );
+}());
+
+
+/* ========================================================================
+     Active filters
+   ======================================================================== */
+
+/* Two ways of seeing what is on inside each filter panel, since a long
+   panel made it easy to lose track of what was ticked.
+
+   1. A count pill on every tab: Lists, Tags, and Preferences each count
+      the filters on in that tab, and All counts them all. Tallied from
+      what is ticked right now, like the summary's own count, so it moves
+      the moment you tick rather than waiting for the reload.
+   2. An Active area at the top of the panel's scroll list. A ticked row
+      floats up into it, out of its pane, and drops back to exactly where
+      it came from when unticked. A comment node left at each row's
+      starting spot marks the way home, and since a comment is not an
+      element, the sort, search, and "Only show active options" code,
+      which all walk elements, never notice it is there.
+
+   The Active area holds one group per pane, so a single picked tab shows
+   only its own active filters and the All tab shows every one, Lists
+   first. Preferences moves whole controls rather than rows: a Location
+   row, an Experience switch, or the Cost block (heading, slider, and
+   Include free together), which counts as on once a price bound or
+   Include free is set.
+
+   Moving a control out of the DOM and back in drops keyboard focus, so
+   whatever had focus gets it back afterward, without scrolling the list
+   up to where it landed. A Cost block never moves mid-drag either. It
+   waits for the pointer to come up, since yanking the slider out from
+   under a finger ends the drag. */
+
+(function () {
+    "use strict";
+
+    var form = document.querySelector("[data-search-form]");
+
+    if (!form) {
+        return;
+    }
+
+    var minInput = form.querySelector("[data-price-min-input]");
+    var maxInput = form.querySelector("[data-price-max-input]");
+    var PANES = ["lists", "tags", "other"];
+    var dragging = false;
+
+    /**
+     * Says whether a price bound is set, by the same test the chip row
+     * uses, so the count and the chip never disagree
+     *
+     * Returns:
+     *     bool: True when either bound has a value
+     */
+    function priceIsSet() {
+        if (!minInput || !maxInput) {
+            return false;
+        }
+
+        return Boolean(
+            parseInt(minInput.value, 10) || parseInt(maxInput.value, 10)
+        );
+    }
+
+    /**
+     * Wires one filter panel's Active area and tab counts.
+     *
+     * Args:
+     *     panel (Element): One .dropdown-panel holding an Active area
+     *
+     * Returns:
+     *     Function: Re-runs the layout, passing true to flash anything
+     *     that moves
+     */
+    function setupPanel(panel) {
+        var area = panel.querySelector("[data-active-area]");
+        var units = [];
+
+        /* Every movable control, in markup order, each with a marker
+           left where it started */
+        Array.prototype.forEach.call(
+            panel.querySelectorAll("[data-filter-pane]"),
+            function (pane) {
+                var from = pane.getAttribute("data-filter-pane");
+
+                Array.prototype.forEach.call(
+                    pane.querySelectorAll(
+                        ".dropdown-row, .filter-toggle-row, [data-cost-unit]"
+                    ),
+                    function (el) {
+                        var home = document.createComment(" active-filter home ");
+
+                        el.parentNode.insertBefore(home, el);
+                        el.setAttribute("data-active-from", from);
+                        units.push({el: el, home: home, from: from});
+                    }
+                );
+            }
+        );
+
+        /**
+         * Says whether one control is a filter that is on right now
+         *
+         * Args:
+         *     unit (Object): One {el, home, from} entry
+         *
+         * Returns:
+         *     bool: True when it belongs in the Active area
+         */
+        function isOn(unit) {
+            if (unit.el.hasAttribute("data-cost-unit")) {
+                var free = unit.el.querySelector('input[name="include_free"]');
+
+                return priceIsSet() || Boolean(free && free.checked);
+            }
+
+            var box = unit.el.querySelector('input[type="checkbox"][name]');
+
+            return Boolean(box && box.checked);
+        }
+
+        /**
+         * Hides a group heading, or a whole Lists or Tags pane, that has
+         * had every control under it float up into the Active area
+         */
+        function markEmptied() {
+            Array.prototype.forEach.call(
+                panel.querySelectorAll("[data-filter-pane]"),
+                function (pane) {
+                    Array.prototype.forEach.call(pane.children, function (heading) {
+                        if (!heading.matches("p.dropdown-group")) {
+                            return;
+                        }
+
+                        var node = heading.nextElementSibling;
+                        var any = false;
+
+                        while (node && !node.matches(
+                            "p.dropdown-group, .dropdown-group-row"
+                        )) {
+                            if (node.matches(
+                                ".dropdown-row, .filter-toggle-row, [data-cost-unit]"
+                            )) {
+                                any = true;
+                                break;
+                            }
+                            node = node.nextElementSibling;
+                        }
+
+                        heading.classList.toggle("is-emptied", !any);
+                    });
+
+                    /* Preferences always keeps its Location row (it
+                       carries the Disable tooltips switch), so only
+                       Lists and Tags can empty out completely */
+                    var name = pane.getAttribute("data-filter-pane");
+                    var started = units.some(function (unit) {
+                        return unit.from === name;
+                    });
+
+                    pane.classList.toggle(
+                        "is-emptied",
+                        name !== "other" && started
+                            && !pane.querySelector(".dropdown-row")
+                    );
+                }
+            );
+        }
+
+        /**
+         * Shows the Active groups the current tab covers and hides the
+         * whole area when none of them has anything in it
+         */
+        function showForTab() {
+            var tab = panel.querySelector(".filter-tab.is-active");
+            var name = tab ? tab.getAttribute("data-filter-tab") : "all";
+            var any = false;
+
+            Array.prototype.forEach.call(
+                area.querySelectorAll("[data-active-group]"),
+                function (group) {
+                    var show = (name === "all"
+                                || name === group.getAttribute("data-active-group"))
+                        && group.children.length > 0;
+
+                    group.hidden = !show;
+                    any = any || show;
+                }
+            );
+
+            area.hidden = !any;
+        }
+
+        /**
+         * Fills in the count pill on each tab
+         */
+        function count() {
+            var tally = {lists: 0, tags: 0, other: 0};
+
+            Array.prototype.forEach.call(
+                panel.querySelectorAll(
+                    'input[type="checkbox"][name][data-chip-label]'
+                ),
+                function (box) {
+                    var holder = box.closest("[data-active-from]");
+                    var from = holder && holder.getAttribute("data-active-from");
+
+                    if (box.checked && tally.hasOwnProperty(from)) {
+                        tally[from] += 1;
+                    }
+                }
+            );
+
+            /* The price range is one filter however it is set, and it
+               lives in Preferences on whichever panel shows a slider */
+            if (priceIsSet() && panel.querySelector("[data-cost-unit]")) {
+                tally.other += 1;
+            }
+
+            var total = tally.lists + tally.tags + tally.other;
+
+            Array.prototype.forEach.call(
+                panel.querySelectorAll("[data-filter-tab]"),
+                function (tab) {
+                    var pill = tab.querySelector("[data-tab-count]");
+                    var name = tab.getAttribute("data-filter-tab");
+                    var n = name === "all" ? total : (tally[name] || 0);
+
+                    if (!pill) {
+                        return;
+                    }
+
+                    pill.textContent = n.toLocaleString("en-US");
+                    pill.hidden = !n;
+                }
+            );
+        }
+
+        /**
+         * Moves every control to where it belongs right now, then
+         * refreshes the headings, the area, and the counts
+         *
+         * Args:
+         *     flash (bool): Briefly highlight whatever moved, which only
+         *         earns its keep when the move answers your own tick
+         */
+        function layout(flash) {
+            count();
+
+            if (dragging) {
+                return;
+            }
+
+            var focused = document.activeElement;
+            var moved = [];
+
+            units.forEach(function (unit) {
+                var on = isOn(unit);
+
+                if (on === area.contains(unit.el)) {
+                    return;
+                }
+
+                if (!on) {
+                    unit.home.parentNode.insertBefore(unit.el, unit.home.nextSibling);
+                }
+                moved.push(unit);
+            });
+
+            /* Re-append everything that is on, in markup order, so the
+               Active area reads in the same order as the panes. Lists
+               and Tags then take the panel's sort setting on top. */
+            units.forEach(function (unit) {
+                if (isOn(unit)) {
+                    area.querySelector(
+                        '[data-active-group="' + unit.from + '"]'
+                    ).appendChild(unit.el);
+                }
+            });
+
+            if (moved.length) {
+                panel.dispatchEvent(new CustomEvent("filters:resort"));
+            }
+
+            if (focused && moved.some(function (unit) {
+                return unit.el.contains(focused);
+            })) {
+                focused.focus({preventScroll: true});
+            }
+
+            if (flash) {
+                moved.forEach(function (unit) {
+                    unit.el.classList.remove("is-arriving");
+
+                    /* Reading a layout property restarts the animation
+                       when the same row moves twice in quick succession */
+                    void unit.el.offsetWidth;
+                    unit.el.classList.add("is-arriving");
+                });
+            }
+
+            markEmptied();
+            showForTab();
+        }
+
+        panel.addEventListener("animationend", function (event) {
+            event.target.classList.remove("is-arriving");
+        });
+
+        /* The tab wiring above flips is-active on its own click
+           listener, which runs before this one bubbles up to the panel */
+        panel.addEventListener("click", function (event) {
+            if (event.target.closest("[data-filter-tab]")) {
+                showForTab();
+            }
+        });
+
+        layout(false);
+
+        return layout;
+    }
+
+    var layouts = [];
+
+    Array.prototype.forEach.call(
+        document.querySelectorAll(".dropdown-panel"),
+        function (panel) {
+            if (panel.querySelector("[data-active-area]")) {
+                layouts.push(setupPanel(panel));
+            }
+        }
+    );
+
+    if (!layouts.length) {
+        return;
+    }
+
+    /**
+     * Re-runs every panel's layout. Both panels, not just the one you
+     * touched: the two Include free switches and the price bounds are
+     * shared, so a change on one side moves the other side's Cost block
+     * too.
+     *
+     * Args:
+     *     flash (bool): Highlight whatever moves
+     */
+    function layoutAll(flash) {
+        layouts.forEach(function (layout) {
+            layout(flash);
+        });
+    }
+
+    form.addEventListener("change", function () {
+        layoutAll(true);
+    });
+    form.addEventListener("price:change", function () {
+        layoutAll(true);
+    });
+    form.addEventListener("price:reset", function () {
+        layoutAll(false);
+    });
+
+    form.addEventListener("pointerdown", function (event) {
+        if (event.target.closest(".price-slider")) {
+            dragging = true;
+        }
+    }, true);
+
+    ["pointerup", "pointercancel"].forEach(function (type) {
+        window.addEventListener(type, function () {
+            if (dragging) {
+                dragging = false;
+                layoutAll(true);
+            }
+        });
+    });
 }());
 
 
@@ -4163,18 +4603,14 @@ function setupWheelZoom(map) {
      * left out, and an unchecked checkbox or radio was never in there in
      * the first place. All that is left to decide is dropping a field
      * that is present but blank (an empty search box, an untouched price
-     * bound), and falling back to ?all=1 when nothing at all survives
-     * that. "/" and "?all=1" mean different things, since "/" is a cold open,
-     * which render_map answers with the default filters, and ?all=1 is
-     * you asking for everything, so without the marker, clearing every
-     * filter would snap straight back to the defaults.
+     * bound). When nothing survives, the result is empty and apply()
+     * lands on a bare "/".
      *
      * Returns:
      *     URLSearchParams: The cleaned-up query string to navigate to
      */
     function paramsFromForm() {
         var params = new URLSearchParams();
-        var carries = false;
 
         /* FormData's entries() is an iterator, not an array-like. It
            has no .length, so Array.prototype.forEach.call() on it (the
@@ -4186,12 +4622,7 @@ function setupWheelZoom(map) {
 
             if (typeof value === "string" && value !== "") {
                 params.append(entry[0], value);
-                carries = true;
             }
-        }
-
-        if (!carries) {
-            params.set("all", "1");
         }
 
         return params;
@@ -4204,20 +4635,20 @@ function setupWheelZoom(map) {
      *     reopen (str): "in" or "out" to reopen the options menu with
      *         that dropdown open on the next page, "opts" to reopen the
      *         menu alone, or null to leave everything closed
-     *     bareWhenEmpty (bool): Land on the plain address rather than
-     *         ?all=1 when nothing else is applied
      */
-    function apply(reopen, bareWhenEmpty) {
+    function apply(reopen) {
         var params = paramsFromForm();
 
-        /* ?all=1 only exists to stop a bare "/" restarting Near me. When
-           Use my location was just turned off, that choice is already
-           remembered for this visit (see the Near me section) and a bare
-           "/" excludes nothing, so the plain address means the same
-           thing and the coordinates simply come off the URL (Annie's
-           call, 2026-10-03) */
-        if (bareWhenEmpty && params.toString() === "all=1") {
-            params.delete("all");
+        /* Nothing left applied means a bare "/", which on its own reads
+           as a cold open and starts Use my location. The one-landing
+           flag (see CLEARED_KEY in the Near me section) says this one
+           is a deliberate clear instead. */
+        if (!params.toString()) {
+            try {
+                window.sessionStorage.setItem("treks:cleared-filters", "1");
+            } catch (_) {
+                /* Without storage, the landing starts Use my location */
+            }
         }
 
         if (reopen) {
@@ -4375,12 +4806,10 @@ function setupWheelZoom(map) {
 
     /* Removing a chip from the well. Nothing to reopen. You were
        looking at the well, not at a panel. */
-    form.addEventListener("filters:apply", function (event) {
-        var bareWhenEmpty = Boolean(event.detail && event.detail.bareWhenEmpty);
-
+    form.addEventListener("filters:apply", function () {
         window.clearTimeout(pending);
         pending = window.setTimeout(function () {
-            apply(null, bareWhenEmpty);
+            apply(null);
         }, TICK_DELAY);
     });
 
@@ -4705,16 +5134,18 @@ function setupWheelZoom(map) {
         });
 
         /* One tap to drop every filter at once, sitting at the well's
-           right edge. A plain link to the same deliberate-empty URL as
-           the dropdowns' own Clear all (all=1 keeps the cold-open
-           defaults from snapping back). Rebuilt along with the chips
-           since this render pass empties the row first. */
+           right edge. A plain link to the same bare "/" as the
+           dropdowns' own Clear all, marked data-clear-all so the landing
+           reads as a deliberate clear rather than a cold open (see
+           CLEARED_KEY in the Near me section). Rebuilt along with the
+           chips since this render pass empties the row first. */
         var clearUrl = row.getAttribute("data-clear-url");
 
         if (picked.length && clearUrl) {
             var clearAll = document.createElement("a");
 
             clearAll.className = "chip-well-clear";
+            clearAll.setAttribute("data-clear-all", "");
             clearAll.href = clearUrl;
             clearAll.setAttribute("data-tip", "Clear all filters");
             clearAll.setAttribute("aria-label", "Clear all filters");

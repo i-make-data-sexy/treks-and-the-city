@@ -52,6 +52,20 @@
                       selected_lists, selected_tags, selected_exclusions) %}
 {% set out = mode == 'out' %}
 <div class="dropdown-scroll">
+    {# Every ticked filter floats up here, out of its pane, so what is on
+       sits at the top of the stack instead of scattered through a long
+       list. Empty and hidden in the markup: app.js moves the ticked rows
+       in on load and as you tick, and puts them back where they came
+       from as you untick. One group per pane, so a single picked tab
+       shows only its own active filters and the All tab shows them all,
+       in pane order. #}
+    <div class="dropdown-active" data-active-area hidden>
+        <p class="dropdown-active-title">Active</p>
+        <div data-active-group="lists"></div>
+        <div data-active-group="tags"></div>
+        <div data-active-group="other"></div>
+    </div>
+
     <div data-filter-pane="lists">
         {# Only shown on the All tab. app.js hides it the moment a
            single pane is picked, since the active tab already says

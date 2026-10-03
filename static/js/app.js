@@ -493,7 +493,10 @@
         }
 
         toggle.checked = false;
-        form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
+        form.dispatchEvent(new CustomEvent("filters:apply", {
+            bubbles: true,
+            detail: {bareWhenEmpty: true}
+        }));
     }
 
     toggle.addEventListener("change", function () {
@@ -3828,23 +3831,86 @@ document.addEventListener("click", function (event) {
     var summary = menu.querySelector("summary");
     var modes = menu.querySelectorAll("[data-search-mode]");
 
-    Array.prototype.forEach.call(modes, function (box) {
-        box.addEventListener("change", function () {
-            var anyOn = Array.prototype.some.call(modes, function (mode) {
-                return mode.checked;
-            });
-            var dot = summary.querySelector(".options-dot");
+    /**
+     * Reports whether any of the three search switches is on.
+     *
+     * Returns:
+     *     bool: True when Match case, whole word, or regex is ticked
+     */
+    function anyModeOn() {
+        return Array.prototype.some.call(modes, function (mode) {
+            return mode.checked;
+        });
+    }
 
-            if (anyOn && !dot) {
-                dot = document.createElement("span");
-                dot.className = "options-dot";
-                dot.setAttribute("aria-hidden", "true");
-                summary.appendChild(dot);
-            } else if (!anyOn && dot) {
-                dot.parentNode.removeChild(dot);
+    /**
+     * Adds or removes the dot on the options button to match the switches.
+     */
+    function updateDot() {
+        var dot = summary.querySelector(".options-dot");
+
+        if (anyModeOn() && !dot) {
+            dot = document.createElement("span");
+            dot.className = "options-dot";
+            dot.setAttribute("aria-hidden", "true");
+            summary.appendChild(dot);
+        } else if (!anyModeOn() && dot) {
+            dot.parentNode.removeChild(dot);
+        }
+    }
+
+    Array.prototype.forEach.call(modes, function (box) {
+        box.addEventListener("change", updateDot);
+    });
+
+    /* Advanced: off by default, and the three switches only show under
+       it. Turning it on is remembered on this device; it also comes up
+       on by itself (see map.html) whenever a switch is already on. */
+    var advanced = menu.querySelector("[data-advanced-toggle]");
+    var advancedModes = menu.querySelector("[data-advanced-modes]");
+    var ADVANCED_KEY = "treks:advanced-search";
+
+    if (advanced && advancedModes) {
+        try {
+            if (window.localStorage.getItem(ADVANCED_KEY) === "on") {
+                advanced.checked = true;
+                advancedModes.hidden = false;
+            }
+        } catch (_) {
+            /* Storage blocked reads as the default, which is off */
+        }
+
+        advanced.addEventListener("change", function () {
+            advancedModes.hidden = !advanced.checked;
+
+            try {
+                if (advanced.checked) {
+                    window.localStorage.setItem(ADVANCED_KEY, "on");
+                } else {
+                    window.localStorage.removeItem(ADVANCED_KEY);
+                }
+            } catch (_) {
+                /* Not remembering is a smaller problem than not working */
+            }
+
+            if (advanced.checked || !anyModeOn()) {
+                return;
+            }
+
+            /* Off means a plain keyword search again, so the switches go
+               off with it rather than staying applied out of sight. With
+               something in the box that is a new search, run like Go. */
+            Array.prototype.forEach.call(modes, function (mode) {
+                mode.checked = false;
+            });
+            updateDot();
+
+            var text = document.querySelector(".search-input");
+            if (text && text.value.trim()) {
+                menu.dispatchEvent(new CustomEvent("search:rerun", {bubbles: true}));
             }
         });
-    });
+    }
 }());
 
 
@@ -4115,9 +4181,20 @@ function setupWheelZoom(map) {
      *     reopen (str): "in" or "out" to reopen the options menu with
      *         that dropdown open on the next page, "opts" to reopen the
      *         menu alone, or null to leave everything closed
+     *     bareWhenEmpty (bool): Land on the plain address rather than
+     *         ?all=1 when nothing else is applied
      */
-    function apply(reopen) {
+    function apply(reopen, bareWhenEmpty) {
         var params = paramsFromForm();
+
+        /* ?all=1 only exists to stop a bare "/" restarting Near me. When
+           Use my location was just turned off, that choice is already
+           remembered (see the Near me section) and a bare "/" excludes
+           nothing, so the plain address means the same thing and the
+           coordinates simply come off the URL (Annie's call, 2026-10-03) */
+        if (bareWhenEmpty && params.toString() === "all=1") {
+            params.delete("all");
+        }
 
         if (reopen) {
             params.set("open", reopen);
@@ -4274,10 +4351,12 @@ function setupWheelZoom(map) {
 
     /* Removing a chip from the well. Nothing to reopen. You were
        looking at the well, not at a panel. */
-    form.addEventListener("filters:apply", function () {
+    form.addEventListener("filters:apply", function (event) {
+        var bareWhenEmpty = Boolean(event.detail && event.detail.bareWhenEmpty);
+
         window.clearTimeout(pending);
         pending = window.setTimeout(function () {
-            apply(null);
+            apply(null, bareWhenEmpty);
         }, TICK_DELAY);
     });
 

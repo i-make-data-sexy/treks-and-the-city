@@ -163,6 +163,36 @@ class OptionsMenuTest(unittest.TestCase):
         self.assertIn('value="outside-nyc"', html)
         self.assertNotRegex(html, r'value="outside-nyc"[^>]*checked')
 
+    def test_advanced_is_off_and_its_switches_hidden_by_default(self):
+        """
+        Checks that a plain search renders Advanced off with its switches hidden
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self._html("q=tech")
+
+        self.assertNotRegex(html, r"data-advanced-toggle\s+checked")
+        self.assertRegex(html, r"data-advanced-modes\s+hidden")
+
+    def test_advanced_comes_up_on_when_a_switch_is_applied(self):
+        """
+        Checks that an applied switch keeps Advanced on and its switches showing
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self._html("q=tech&word=1")
+
+        self.assertRegex(html, r"data-advanced-toggle\s+checked")
+        self.assertNotRegex(html, r"data-advanced-modes\s+hidden")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -348,6 +348,12 @@ a {
     margin: 0 0 10px;
 }
 
+/* The three switches under Advanced, set in a step so they read as its
+   children */
+.advanced-modes { padding-left: 14px; }
+
+.advanced-modes[hidden] { display: none; }
+
 /* Navy rather than the shared violet for every switch in the menu,
    including the ones in the filter dropdown's Preferences (Annie's
    call, 2026-10-03), same lit-and-raised treatment as the violet. The

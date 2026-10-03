@@ -85,29 +85,45 @@
                 <div class="options-panel">
                     <p class="options-heading">Search</p>
 
-                    {# Real checkboxes so they submit with the form and
-                       read correctly to a screen reader. app.js re-runs
-                       the search the moment one is flicked. Any of them
-                       on reads the whole box as one pattern instead of
-                       separate keywords (see render_map). #}
+                    {# Off by default (Annie's call, 2026-10-03): the box is a
+                       plain keyword search, and these three are for when you
+                       want more. Comes up on whenever one of them is already
+                       on, so a switch that is applied is never tucked away.
+                       app.js also remembers turning it on, on this device,
+                       and turning it off switches the three off with it. #}
                     <label class="toggle-switch options-row">
-                        <input type="checkbox" name="case" value="1" data-search-mode
-                               {{ 'checked' if match_case else '' }}>
+                        <input type="checkbox" data-advanced-toggle
+                               {{ 'checked' if search_mode_on else '' }}>
                         <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                        <span class="toggle-switch-label">Match case</span>
+                        <span class="toggle-switch-label">Advanced</span>
                     </label>
-                    <label class="toggle-switch options-row">
-                        <input type="checkbox" name="word" value="1" data-search-mode
-                               {{ 'checked' if whole_word else '' }}>
-                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                        <span class="toggle-switch-label">Match whole word</span>
-                    </label>
-                    <label class="toggle-switch options-row">
-                        <input type="checkbox" name="re" value="1" data-search-mode
-                               {{ 'checked' if use_regex else '' }}>
-                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                        <span class="toggle-switch-label">Regex match</span>
-                    </label>
+
+                    <div class="advanced-modes" data-advanced-modes
+                         {{ '' if search_mode_on else 'hidden' }}>
+                        {# Real checkboxes so they submit with the form and
+                           read correctly to a screen reader. app.js re-runs
+                           the search the moment one is flicked. Any of them
+                           on reads the whole box as one pattern instead of
+                           separate keywords (see render_map). #}
+                        <label class="toggle-switch options-row">
+                            <input type="checkbox" name="case" value="1" data-search-mode
+                                   {{ 'checked' if match_case else '' }}>
+                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                            <span class="toggle-switch-label">Match case</span>
+                        </label>
+                        <label class="toggle-switch options-row">
+                            <input type="checkbox" name="word" value="1" data-search-mode
+                                   {{ 'checked' if whole_word else '' }}>
+                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                            <span class="toggle-switch-label">Match whole word</span>
+                        </label>
+                        <label class="toggle-switch options-row">
+                            <input type="checkbox" name="re" value="1" data-search-mode
+                                   {{ 'checked' if use_regex else '' }}>
+                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                            <span class="toggle-switch-label">Regex match</span>
+                        </label>
+                    </div>
 
                     <p class="options-heading">Filters</p>
 

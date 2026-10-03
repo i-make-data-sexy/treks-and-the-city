@@ -238,27 +238,35 @@ a {
 }
 
 /* The x sits to the left of the three switches rather than at the very
-   edge, so the row inside the field reads x | Aa ab .* */
+   edge, so the row inside the field reads x | Aa ab .*
+
+   A gold disc so it stands out in the field (Annie's call, 2026-10-03).
+   The x on it is navy, never white or bare gold: gold is the one light
+   role, so a gold glyph straight on the field would be about 2:1. Hover
+   inverts it, navy disc and gold x. */
 .search-clear {
     position: absolute;
     top: 50%;
     right: 75px;
     transform: translateY(-50%);
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
     border: none;
     border-radius: 50%;
-    background: none;
-    color: var(--color-text-muted);
-    font-size: 19px;
+    background: var(--color-gold);
+    color: var(--color-navy);
+    font-size: 17px;
+    font-weight: 700;
     line-height: 1;
     cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .search-clear:hover,
 .search-clear:focus-visible {
-    background: var(--color-surface-sunken);
-    color: var(--color-text);
+    background: var(--color-navy);
+    color: var(--color-gold);
 }
 
 /* Square, icon-only (Annie's call, 2026-09-02: the text labels were

@@ -3631,6 +3631,42 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 
 .dropdown-active .cost-unit > .dropdown-group { margin: 6px 8px 4px; }
 
+/* Inside the Active area every filter reads as a checkbox, switches
+   included (Annie's call, 2026-10-03: a switch beside a column of ticks
+   looked odd). The switch's own input is already a real checkbox,
+   hidden behind .toggle-track, so this just swaps which one shows. The
+   row turns back into a switch the moment it drops back to its pane. */
+.dropdown-active .toggle-switch {
+    display: flex;
+    gap: 9px;
+    min-height: 40px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+.dropdown-active .toggle-switch:hover { background: var(--color-surface-sunken); }
+
+.dropdown-active .toggle-switch input {
+    position: static;
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    opacity: 1;
+    pointer-events: auto;
+    accent-color: var(--color-navy);
+}
+
+.dropdown-active .toggle-track { display: none; }
+
+/* Include free sits inside the price filter's own 8px side margin, so
+   pull it back out to line its box up with every other row's */
+.dropdown-active .price-free-toggle {
+    margin-right: -8px;
+    margin-left: -8px;
+}
+
 /* A brief gold glow on whatever just moved, in or out, so the eye can
    follow it rather than wondering where the row went */
 @keyframes active-arrive {

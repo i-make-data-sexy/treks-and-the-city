@@ -5094,6 +5094,11 @@ function setupWheelZoom(map) {
        one first and the excluded one after. */
     var CHIP_ORDER = ["list", "tag", "source", "other"];
 
+    /* Near me is the one chip that jumps the kind order and always
+       leads the row (Annie's call, 2026-10-03), the same way it leads
+       each filter panel's Active area */
+    var LEADING_FIELD = "near";
+
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
     var counts = Array.prototype.slice.call(
@@ -5121,6 +5126,7 @@ function setupWheelZoom(map) {
                 picked.push({
                     label: input.getAttribute("data-chip-label"),
                     kind: input.getAttribute("data-chip-kind") || "list",
+                    leads: input.name === LEADING_FIELD,
                     /* Which side of the filter this is on. Only the
                        Exclude pane's rows set this to "out"; anything
                        without one (every Include control) is "in". */
@@ -5156,8 +5162,12 @@ function setupWheelZoom(map) {
             picked.push({label: price, kind: "other", side: "in", clear: clearPrice});
         }
 
-        // A stable sort by kind: within a kind the markup order stands
+        // A stable sort by kind, Near me first: within a kind the
+        // markup order stands
         return picked.sort(function (a, b) {
+            if (Boolean(a.leads) !== Boolean(b.leads)) {
+                return a.leads ? -1 : 1;
+            }
             return CHIP_ORDER.indexOf(a.kind) - CHIP_ORDER.indexOf(b.kind);
         });
     }

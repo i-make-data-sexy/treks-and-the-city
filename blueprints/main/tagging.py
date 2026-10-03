@@ -14,7 +14,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
 
 from services import (ai_lookup, closures, lists, mapview, membership,
                       notes, resolver, search, seo, suggest, tags)
-from services.auth import require_admin
+from services.auth import is_logged_in, require_admin
 from services.db import get_db
 
 tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
@@ -625,10 +625,17 @@ def render_map():
     # The same Include filters the card view offers, so the two screens
     # are two renderings of one filtered collection
     has_media = request.args.get("media") == "1"
-    unvisited = request.args.get("unvisited") == "1"
-    visited = request.args.get("visited") == "1"
     include_free = request.args.get("include_free") == "1"
-    missing_google_info = request.args.get("missing_info") == "1"
+
+    # Visited, Never visited, and Missing Google info are for the
+    # signed-in accounts only (Annie's call, 2026-10-03), so map.html
+    # hides their switches from everyone else. Ignored here too, so a
+    # link carrying one never narrows a signed-out visitor's map by a
+    # filter they can't see or turn off.
+    signed_in = is_logged_in()
+    unvisited = signed_in and request.args.get("unvisited") == "1"
+    visited = signed_in and request.args.get("visited") == "1"
+    missing_google_info = signed_in and request.args.get("missing_info") == "1"
 
     def parsed_price_bound(name):
         """

@@ -198,16 +198,16 @@
                        to these three. #}
                     <button type="button" class="manage-group-trigger"
                             data-manage-submenu-trigger aria-haspopup="true"
-                            aria-expanded="false" aria-controls="manage-submenu-metadata">
-                        <span class="manage-group-label">Update metadata</span>
-                        {% if metadata_badge %}<span class="nav-badge">{{ metadata_badge|commas }}</span>{% endif %}
+                            aria-expanded="false" aria-controls="manage-submenu-listings">
+                        <span class="manage-group-label">Listings</span>
+                        {% if listings_badge %}<span class="nav-badge">{{ listings_badge|commas }}</span>{% endif %}
                         <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
                     </button>
                     <button type="button" class="manage-group-trigger"
                             data-manage-submenu-trigger aria-haspopup="true"
-                            aria-expanded="false" aria-controls="manage-submenu-listings">
-                        <span class="manage-group-label">Manage listings</span>
-                        {% if listings_badge %}<span class="nav-badge">{{ listings_badge|commas }}</span>{% endif %}
+                            aria-expanded="false" aria-controls="manage-submenu-metadata">
+                        <span class="manage-group-label">Metadata</span>
+                        {% if metadata_badge %}<span class="nav-badge">{{ metadata_badge|commas }}</span>{% endif %}
                         <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
                     </button>
                     <button type="button" class="manage-group-trigger"
@@ -254,6 +254,12 @@
                 </div>
 
                 <div class="manage-submenu" id="manage-submenu-listings" data-manage-submenu hidden>
+                    <a href="{{ url_for('quick_add.quick_add') }}"
+                       class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
+                        <span class="manage-text">Add a listing
+                            <small>Paste a Google Maps link, see it, tag it, add it</small></span>
+                        {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
+                    </a>
                     <a href="{{ url_for('tagging.review') }}"
                        class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
                         <span class="manage-text">Review matches
@@ -271,12 +277,6 @@
                         <span class="manage-text">Update addresses
                             <small>Places with no confirmed location</small></span>
                         {% if no_pin_count %}<span class="nav-badge">{{ no_pin_count|commas }}</span>{% endif %}
-                    </a>
-                    <a href="{{ url_for('quick_add.quick_add') }}"
-                       class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
-                        <span class="manage-text">Add a listing
-                            <small>Paste a Google Maps link, see it, tag it, add it</small></span>
-                        {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
                     </a>
                 </div>
 

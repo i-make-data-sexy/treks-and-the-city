@@ -146,6 +146,23 @@ class OptionsMenuTest(unittest.TestCase):
         self.assertRegex(on, r"data-near-me-toggle\s+checked")
         self.assertNotRegex(off, r"data-near-me-toggle\s+checked")
 
+    def test_a_cold_open_excludes_nothing(self):
+        """
+        Checks that a bare visit no longer pre-ticks Outside NYC under Exclude
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.get_data(as_text=True)
+
+        self.assertIn('value="outside-nyc"', html)
+        self.assertNotRegex(html, r'value="outside-nyc"[^>]*checked')
+
 
 if __name__ == "__main__":
     unittest.main()

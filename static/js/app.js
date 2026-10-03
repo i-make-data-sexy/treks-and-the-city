@@ -5457,7 +5457,7 @@ function setupWheelZoom(map) {
     });
 
     /* ========================================================================
-         Submenus (Update metadata / Manage listings / Chat)
+         Submenus (Listings / Metadata / Chat)
        ======================================================================== */
 
     /* Each trigger opens its own .manage-submenu, a second fixed-

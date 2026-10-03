@@ -1583,15 +1583,15 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
 
 class NavMenuDepthTest(QuickAddTestBase):
     """
-    Checks that Add a listing lives inside the "Manage listings" flyout,
+    Checks that Add a listing lives inside the "Listings" flyout, first,
     alongside the other listing-maintenance rows, reached by Manage ->
-    Manage listings -> Add a listing (a brief top-level promotion on 2026-09-08 was
+    Listings -> Add a listing (a brief top-level promotion on 2026-09-08 was
     reverted the same day, Annie's call, back to this nesting).
     """
 
     def test_add_a_listing_is_inside_the_manage_listings_flyout(self) -> None:
         """
-        Places the Add a listing link inside the Manage listings flyout
+        Places the Add a listing link first inside the Listings flyout
 
         Args:
             None
@@ -1604,6 +1604,7 @@ class NavMenuDepthTest(QuickAddTestBase):
 
         submenu = html.split('id="manage-submenu-listings"')[1].split("</div>")[0]
         self.assertIn("Add a listing", submenu)
+        self.assertLess(submenu.index("Add a listing"), submenu.index("Review matches"))
 
 
 class NoteFieldTest(QuickAddTestBase):

@@ -5079,8 +5079,8 @@ body { padding-bottom: 48px; }
 
 /* The routes that maintain the library, behind one item, so Search and
    Map stay first. Its badge sums the children's, so work waiting inside
-   is visible without opening it. Three groups (Update metadata / Manage
-   listings / Chat, 2026-09-03) since a flat list of seven links had
+   is visible without opening it. Three groups (Listings / Metadata / Chat,
+   2026-09-03; renamed and reordered 2026-10-03) since a flat list of seven links had
    started to run together. Each is a .manage-group-trigger row in
    .manage-panel that opens its own .manage-submenu flyout, rather than
    an always-visible header, per Annie's preference for real submenus

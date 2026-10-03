@@ -376,7 +376,7 @@ a {
     display: flex;
     width: fit-content;
     gap: 2px;
-    margin: 4px 0 12px;
+    margin: 20px 0 12px;
     padding: 3px;
     border-radius: var(--radius);
     background: var(--color-surface-sunken);

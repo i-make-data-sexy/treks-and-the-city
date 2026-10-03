@@ -1346,6 +1346,12 @@
    Include free together), which counts as on once a price bound or
    Include free is set.
 
+   Near me is the one exception to "a ticked row floats up". Its real
+   switch lives in the options menu, not in either panel, so each
+   panel's Preferences group gets a stand-in "Near me" switch while it
+   is on. The stand-in has no name, so it never submits or applies on
+   its own; flipping it off flips the real switch, which does the work.
+
    Moving a control out of the DOM and back in drops keyboard focus, so
    whatever had focus gets it back afterward, without scrolling the list
    up to where it landed. A Cost block never moves mid-drag either. It
@@ -1363,6 +1369,7 @@
 
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
+    var nearToggle = document.querySelector("[data-near-me-toggle]");
     var PANES = ["lists", "tags", "other"];
     var dragging = false;
 
@@ -1384,6 +1391,57 @@
     }
 
     /**
+     * Says whether Near me is on, read from its real switch in the
+     * options menu
+     *
+     * Returns:
+     *     bool: True when the switch is on
+     */
+    function nearIsOn() {
+        return Boolean(nearToggle && nearToggle.checked);
+    }
+
+    /**
+     * Builds one panel's "Near me" stand-in, styled like the other
+     * Preferences switches
+     *
+     * No name on the checkbox, so neither the apply code nor the URL
+     * ever sees it. Flipping it hands the change to the real switch,
+     * whose own change handler turns Near me off (or back on).
+     *
+     * Returns:
+     *     Element|null: The switch's label, or null when the page has
+     *     no Near me switch
+     */
+    function buildNearMirror() {
+        if (!nearToggle) {
+            return null;
+        }
+
+        var row = document.createElement("label");
+        var source = nearToggle.closest(".toggle-switch");
+
+        row.className = "toggle-switch filter-toggle-row";
+        row.setAttribute("data-near-me-mirror", "");
+
+        if (source && source.hasAttribute("data-tip")) {
+            row.setAttribute("data-tip", source.getAttribute("data-tip"));
+        }
+
+        row.innerHTML = '<input type="checkbox" checked>'
+            + '<span class="toggle-track" aria-hidden="true">'
+            + '<span class="toggle-thumb"></span></span>'
+            + '<span class="toggle-switch-label">Near me</span>';
+
+        row.querySelector("input").addEventListener("change", function (event) {
+            nearToggle.checked = event.target.checked;
+            nearToggle.dispatchEvent(new Event("change", {bubbles: true}));
+        });
+
+        return row;
+    }
+
+    /**
      * Wires one filter panel's Active area and tab counts.
      *
      * Args:
@@ -1396,6 +1454,7 @@
     function setupPanel(panel) {
         var area = panel.querySelector("[data-active-area]");
         var units = [];
+        var nearMirror = buildNearMirror();
 
         /* Every movable control, in markup order, each with a marker
            left where it started */
@@ -1538,6 +1597,12 @@
                 tally.other += 1;
             }
 
+            /* Near me is one more Preferences filter, shown by its
+               stand-in in the Active area */
+            if (nearIsOn()) {
+                tally.other += 1;
+            }
+
             var total = tally.lists + tally.tags + tally.other;
 
             Array.prototype.forEach.call(
@@ -1620,8 +1685,48 @@
                 });
             }
 
+            placeNearMirror(flash);
             markEmptied();
             showForTab();
+        }
+
+        /**
+         * Puts the Near me stand-in at the top of the Preferences group
+         * while Near me is on, and takes it out when it is off
+         *
+         * Taken out rather than hidden, since showForTab() reads an
+         * empty group as one with nothing on.
+         *
+         * Args:
+         *     flash (bool): Highlight it when it arrives
+         */
+        function placeNearMirror(flash) {
+            if (!nearMirror) {
+                return;
+            }
+
+            var group = area.querySelector('[data-active-group="other"]');
+            var on = nearIsOn();
+            var box = nearMirror.querySelector("input");
+
+            box.checked = on;
+
+            if (!on) {
+                if (nearMirror.parentNode) {
+                    nearMirror.parentNode.removeChild(nearMirror);
+                }
+                return;
+            }
+
+            if (group.firstChild !== nearMirror) {
+                group.insertBefore(nearMirror, group.firstChild);
+
+                if (flash) {
+                    nearMirror.classList.remove("is-arriving");
+                    void nearMirror.offsetWidth;
+                    nearMirror.classList.add("is-arriving");
+                }
+            }
         }
 
         panel.addEventListener("animationend", function (event) {

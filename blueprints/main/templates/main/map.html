@@ -325,12 +325,12 @@
 
                                 <div class="dropdown-actions">
                                     <button class="action primary" type="submit">Apply</button>
-                                    {# Clears everything, the cold-open defaults
-                                       included. Carrying an explicit (empty) q is
-                                       what tells render_map this is a deliberate
-                                       empty state rather than a bare visit, so the
-                                       defaults do not snap straight back. #}
-                                    <a class="action" href="{{ url_for('main.index', all='1',
+                                    {# Clears everything. data-clear-all tells app.js
+                                       to mark the landing as a deliberate clear, so
+                                       the bare "/" it lands on does not start Use my
+                                       location the way a cold open does (see
+                                       CLEARED_KEY in app.js). #}
+                                    <a class="action" data-clear-all href="{{ url_for('main.index',
                                        show_removed='1' if show_excluded else none) }}">Clear all</a>
                                 </div>
                             </div>
@@ -445,7 +445,7 @@
 
                                 <div class="dropdown-actions">
                                     <button class="action primary" type="submit">Apply</button>
-                                    <a class="action" href="{{ url_for('main.index', all='1',
+                                    <a class="action" data-clear-all href="{{ url_for('main.index',
                                        show_removed='1' if show_excluded else none) }}">Clear all</a>
                                 </div>
                             </div>
@@ -524,11 +524,11 @@
            after Apply, and its x unticks the box it came from. Reads in
            a fixed order (list, tag, source, other, exclusion) however the
            panes happen to be laid out. data-clear-url is the same
-           deliberate-empty destination as the dropdowns' own Clear all
+           destination as the dropdowns' own Clear all
            links; app.js appends a clear-everything button at the well's
            right edge pointing at it. #}
         <div class="filter-well" data-filter-chips hidden
-             data-clear-url="{{ url_for('main.index', all='1',
+             data-clear-url="{{ url_for('main.index',
                 show_removed='1' if show_excluded else none) }}"></div>
     </div>
 </form>
@@ -716,7 +716,7 @@
                     {# request.full_path is path-plus-query with no
                        SCRIPT_NAME, which is correct locally, but on staging/prod
                        (mounted under an app prefix) it lands you on
-                       "/?all=1" instead of "/tools/treks-and-the-city/?all=1"
+                       "/?tag=art" instead of "/tools/treks-and-the-city/?tag=art"
                        once exclude_place() redirects to it. Prepending
                        request.script_root (empty locally, the app's own
                        prefix on staging/prod) is what keeps the redirect

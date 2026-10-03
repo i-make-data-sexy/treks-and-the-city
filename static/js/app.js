@@ -120,6 +120,59 @@
        visit from starting on). */
     var LOCATION_PREF_KEY = "treks:use-location";
 
+    /* Set just before landing on a bare "/" on purpose, from Clear all
+       or from unticking the last filter, so that one landing reads as
+       "show me everything" rather than as a cold open that starts Use my
+       location. It replaces the ?all=1 marker that used to ride in the
+       URL for the same job (Annie, 2026-10-03). Read and removed on the
+       very next page load, whatever that page is, so a later reload or a
+       fresh visit to "/" starts Use my location as usual. The apply
+       code in "Submitting the filter form ourselves" writes the same
+       key. */
+    var CLEARED_KEY = "treks:cleared-filters";
+
+    /**
+     * Reads and removes the one-landing "cleared on purpose" flag.
+     *
+     * Returns:
+     *     bool: True when this page load is a deliberate clear
+     */
+    function takeClearedFlag() {
+        try {
+            var cleared = window.sessionStorage.getItem(CLEARED_KEY) === "1";
+
+            window.sessionStorage.removeItem(CLEARED_KEY);
+            return cleared;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    var cleared = takeClearedFlag();
+
+    /* A link or bookmark from before the flag still carries ?all=1.
+       Treat it as the deliberate clear it always meant and take it off
+       the address bar, so it never gets copied into a new link. */
+    var landing = new URL(window.location.href);
+
+    if (landing.searchParams.has("all")) {
+        landing.searchParams.delete("all");
+        window.history.replaceState(null, "", landing);
+        cleared = true;
+    }
+
+    /* Every Clear all control (both dropdowns' links and the well's
+       button, which app.js builds later) lands on a bare "/" */
+    document.addEventListener("click", function (event) {
+        if (event.target.closest("[data-clear-all]")) {
+            try {
+                window.sessionStorage.setItem(CLEARED_KEY, "1");
+            } catch (_) {
+                /* Without storage, the landing starts Use my location */
+            }
+        }
+    });
+
     /* The first version kept "off" in localStorage, where it never
        expired. Clearing it lets any browser that picked one up start on
        again. */
@@ -505,10 +558,7 @@
         }
 
         toggle.checked = false;
-        form.dispatchEvent(new CustomEvent("filters:apply", {
-            bubbles: true,
-            detail: {bareWhenEmpty: true}
-        }));
+        form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
     }
 
     toggle.addEventListener("change", function () {
@@ -545,7 +595,7 @@
     if (!window.location.search) {
         /* Turned off on this device, so no request, and nothing to wait
            for behind the spinner either */
-        if (locationTurnedOff()) {
+        if (locationTurnedOff() || cleared) {
             revealDefaultView();
             return;
         }
@@ -4553,18 +4603,14 @@ function setupWheelZoom(map) {
      * left out, and an unchecked checkbox or radio was never in there in
      * the first place. All that is left to decide is dropping a field
      * that is present but blank (an empty search box, an untouched price
-     * bound), and falling back to ?all=1 when nothing at all survives
-     * that. "/" and "?all=1" mean different things, since "/" is a cold open,
-     * which render_map answers with the default filters, and ?all=1 is
-     * you asking for everything, so without the marker, clearing every
-     * filter would snap straight back to the defaults.
+     * bound). When nothing survives, the result is empty and apply()
+     * lands on a bare "/".
      *
      * Returns:
      *     URLSearchParams: The cleaned-up query string to navigate to
      */
     function paramsFromForm() {
         var params = new URLSearchParams();
-        var carries = false;
 
         /* FormData's entries() is an iterator, not an array-like. It
            has no .length, so Array.prototype.forEach.call() on it (the
@@ -4576,12 +4622,7 @@ function setupWheelZoom(map) {
 
             if (typeof value === "string" && value !== "") {
                 params.append(entry[0], value);
-                carries = true;
             }
-        }
-
-        if (!carries) {
-            params.set("all", "1");
         }
 
         return params;
@@ -4594,20 +4635,20 @@ function setupWheelZoom(map) {
      *     reopen (str): "in" or "out" to reopen the options menu with
      *         that dropdown open on the next page, "opts" to reopen the
      *         menu alone, or null to leave everything closed
-     *     bareWhenEmpty (bool): Land on the plain address rather than
-     *         ?all=1 when nothing else is applied
      */
-    function apply(reopen, bareWhenEmpty) {
+    function apply(reopen) {
         var params = paramsFromForm();
 
-        /* ?all=1 only exists to stop a bare "/" restarting Near me. When
-           Use my location was just turned off, that choice is already
-           remembered for this visit (see the Near me section) and a bare
-           "/" excludes nothing, so the plain address means the same
-           thing and the coordinates simply come off the URL (Annie's
-           call, 2026-10-03) */
-        if (bareWhenEmpty && params.toString() === "all=1") {
-            params.delete("all");
+        /* Nothing left applied means a bare "/", which on its own reads
+           as a cold open and starts Use my location. The one-landing
+           flag (see CLEARED_KEY in the Near me section) says this one
+           is a deliberate clear instead. */
+        if (!params.toString()) {
+            try {
+                window.sessionStorage.setItem("treks:cleared-filters", "1");
+            } catch (_) {
+                /* Without storage, the landing starts Use my location */
+            }
         }
 
         if (reopen) {
@@ -4765,12 +4806,10 @@ function setupWheelZoom(map) {
 
     /* Removing a chip from the well. Nothing to reopen. You were
        looking at the well, not at a panel. */
-    form.addEventListener("filters:apply", function (event) {
-        var bareWhenEmpty = Boolean(event.detail && event.detail.bareWhenEmpty);
-
+    form.addEventListener("filters:apply", function () {
         window.clearTimeout(pending);
         pending = window.setTimeout(function () {
-            apply(null, bareWhenEmpty);
+            apply(null);
         }, TICK_DELAY);
     });
 
@@ -5095,16 +5134,18 @@ function setupWheelZoom(map) {
         });
 
         /* One tap to drop every filter at once, sitting at the well's
-           right edge. A plain link to the same deliberate-empty URL as
-           the dropdowns' own Clear all (all=1 keeps the cold-open
-           defaults from snapping back). Rebuilt along with the chips
-           since this render pass empties the row first. */
+           right edge. A plain link to the same bare "/" as the
+           dropdowns' own Clear all, marked data-clear-all so the landing
+           reads as a deliberate clear rather than a cold open (see
+           CLEARED_KEY in the Near me section). Rebuilt along with the
+           chips since this render pass empties the row first. */
         var clearUrl = row.getAttribute("data-clear-url");
 
         if (picked.length && clearUrl) {
             var clearAll = document.createElement("a");
 
             clearAll.className = "chip-well-clear";
+            clearAll.setAttribute("data-clear-all", "");
             clearAll.href = clearUrl;
             clearAll.setAttribute("data-tip", "Clear all filters");
             clearAll.setAttribute("aria-label", "Clear all filters");

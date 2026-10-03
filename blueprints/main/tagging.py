@@ -611,11 +611,10 @@ def render_map():
     # Opening the app cold starts you on the defaults above, which now
     # means every list with nothing excluded. Keyed on the query string
     # being completely empty, which is what a bare visit to "/" looks
-    # like. A link in from
-    # a badge carries its own filter, and asking for everything carries
-    # ?all=1 (see the clean-filter-URLs section of app.js), so pressing
-    # Apply with nothing ticked, or Clear all, genuinely clears rather
-    # than snapping back to these.
+    # like. Both defaults are empty now, so a cold open and a deliberate
+    # clear render the same page. The browser alone tells the two apart,
+    # to decide whether to start Use my location (see CLEARED_KEY in
+    # app.js).
     all_lists = search.all_lists(conn)
 
     if not request.args:

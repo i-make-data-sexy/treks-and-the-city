@@ -5514,13 +5514,22 @@ function setupWheelZoom(map) {
             isOver = true;
         }
 
-        /* Beside the panel, top-align with the row that opened it, the
-           usual cascading-menu feel, clamped so a submenu near the
-           bottom of the screen doesn't run off it. Covering the panel,
-           match its top exactly so the overlay lines up edge to edge. */
+        /* Beside the panel, line the submenu's first row up with the
+           row that opened it, the usual cascading-menu feel. Aligning
+           the flyout's outer edge with the trigger instead left its
+           first row sitting one border-plus-padding lower than the
+           trigger's, so the offset of that first row is taken off.
+           Clamped so a submenu near the bottom of the screen doesn't
+           run off it. Covering the panel, match its top exactly so the
+           overlay lines up edge to edge. */
+        var firstRow = submenu.querySelector("a, button");
+        var rowInset = firstRow
+            ? firstRow.getBoundingClientRect().top - submenuRect.top
+            : 0;
         top = isOver
             ? panelRect.top
-            : Math.min(triggerRect.top, window.innerHeight - submenuRect.height - margin);
+            : Math.min(triggerRect.top - rowInset,
+                       window.innerHeight - submenuRect.height - margin);
 
         submenu.style.left = left + "px";
         submenu.style.top = Math.max(margin, top) + "px";

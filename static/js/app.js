@@ -4154,10 +4154,9 @@ function setupWheelZoom(map) {
    because marking up text on the way out means escaping it on the way
    out too, and one bad escape turns a note into markup.
 
-   The terms come from the parser, not from the raw search box: a search
-   for "creative museums under $20" becomes a place type and a price cap,
-   and underlining the word "under" wherever it appears in your notes
-   would be noise dressed as a match. */
+   The terms are exactly what was searched for: each keyword, matched
+   partially ("tech" underlines the tech in techno), or the whole box as
+   one pattern when Aa, ab, or .* is on. */
 
 (function () {
     "use strict";

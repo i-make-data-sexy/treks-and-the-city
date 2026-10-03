@@ -423,24 +423,3 @@ def api_stats():
         Response: JSON stats payload
     """
     return jsonify(search.library_stats(get_db()))
-
-
-@main_bp.route("/api/parse/")
-def api_parse():
-    """
-    Exposes the query parser so you can see how a search was interpreted
-
-    Args:
-        None
-
-    Returns:
-        Response: JSON filter payload
-    """
-    query = (request.args.get("q") or "").strip()
-    return jsonify(
-        search.parse_query(
-            query,
-            anthropic_key=current_app.config["ANTHROPIC_API_KEY"],
-            model=current_app.config["ANTHROPIC_MODEL"],
-        )
-    )

@@ -1,10 +1,10 @@
 """
 Provides search and filtering over the local place index.
 
-Every query resolves to a set of structured filters, then those filters
-run as ordinary SQL. Natural language is turned into filters up front by
-parse_query, so results stay predictable and explainable rather than
-depending on a similarity score nobody can audit.
+Filters run as ordinary SQL, so results stay predictable and explainable
+rather than depending on a similarity score nobody can audit. The search
+box's own keyword matching lives in services/mapview.py
+(keyword_match_ids); search_places here serves Chat's tools.
 """
 
 import math
@@ -12,21 +12,10 @@ import re
 
 
 # ========================================================================
-#   Query parsing
+#   Place types
 # ========================================================================
 
-# Rough type vocabulary, enough to route the common asks without an API key
-TYPE_KEYWORDS = {
-    "museum": ["museum", "museums", "gallery", "galleries", "exhibit"],
-    "restaurant": ["restaurant", "restaurants", "dinner", "lunch", "eat", "food"],
-    "bar": ["bar", "bars", "cocktail", "cocktails", "drinks", "speakeasy"],
-    "cafe": ["cafe", "cafes", "coffee", "bakery", "pastry"],
-    "park": ["park", "parks", "garden", "gardens", "outdoors", "trail"],
-    "shop": ["shop", "shops", "store", "bookstore", "vintage", "thrift"],
-    "theater": ["theater", "theatre", "show", "comedy", "improv", "concert"],
-}
-
-# What each of those types looks like in Google's own words. Google gives
+# What each place type Chat can filter on looks like in Google's own words. Google gives
 # a place a specific label ("Art museum", "Coffee Shop", "Wine Bar") on
 # 886 of 1110 places here, and it is right where the LLM enrichment is
 # loose: enrichment had 34 libraries filed under museum, which is how a
@@ -51,229 +40,6 @@ GOOGLE_TYPE_LABELS = {
     "theater": ["theater", "theatre", "cinema", "movie", "concert",
                 "comedy", "performing arts", "live music", "event venue"],
 }
-
-# Adjectives worth keeping as vibe filters rather than dropping into text search
-VIBE_WORDS = [
-    "creative", "weird", "quirky", "quiet", "cozy", "romantic", "cheap",
-    "fancy", "casual", "hidden", "historic", "artsy", "loud", "chill",
-]
-
-PRICE_RE = re.compile(r"(?:under|below|less than|max|up to)\s*\$?\s*(\d+)", re.I)
-FREE_RE = re.compile(r"\bfree\b", re.I)
-
-# Words that carry no search value once the structured filters are out.
-# "dishes" and "spots" matter here, since a query like "restaurant with
-# bone marrow dishes" should search for bone marrow, not for dishes.
-STOPWORDS = [
-    "with", "for", "a", "an", "the", "in", "near", "me", "that", "has",
-    "have", "and", "or", "of", "to", "at", "on", "is", "are", "my", "i",
-    "dish", "dishes", "place", "places", "spot", "spots", "thing", "things",
-    "something", "some", "want", "looking", "find", "show", "good", "best",
-    "any", "serving", "serves", "where", "can", "get", "do", "does", "go",
-    "see", "visit", "nearby", "today", "tonight", "this", "weekend", "us",
-    "we", "our", "somewhere", "cool", "fun", "nice",
-]
-STOPWORD_RE = re.compile(r"\b(" + "|".join(STOPWORDS) + r")\b", re.I)
-
-
-def parse_query(text, anthropic_key=None, model=None):
-    """
-    Turns a natural language search into structured filters
-
-    Uses Claude when an API key is configured, since it handles phrasing
-    the keyword pass cannot. Falls back to keyword heuristics otherwise,
-    so the app stays useful with no key set.
-
-    Args:
-        text (str): The raw search box text
-        anthropic_key (str): Anthropic API key, or empty to skip the model
-        model (str): Model id to call when a key is present
-
-    Returns:
-        dict: Filters with keys text, place_type, price_max, vibes, dish
-    """
-    if anthropic_key:
-        parsed = _parse_with_claude(text, anthropic_key, model)
-        if parsed:
-            return parsed
-
-    return _parse_with_keywords(text)
-
-
-def _residual_text(text, filters):
-    """
-    Strips the parts of a query the structured filters already captured
-
-    "creative museums under $20" becomes a place type, a price cap, and a
-    vibe, and what is left is nothing. Matching on the whole sentence
-    after that would demand the words "under" and "museums" appear in
-    your notes, which is why a query the parser understood best used to
-    return the fewest results.
-
-    Args:
-        text (str): The raw search box text
-        filters (dict): What the parser already pulled out of it
-
-    Returns:
-        str: The words no structured filter accounted for
-    """
-    residue = (text or "").lower()
-    residue = PRICE_RE.sub(" ", residue)
-
-    # A price word has already become a filter, so leaving it in the text
-    # would also demand the word appear in your notes
-    if filters.get("price_max") is not None:
-        residue = FREE_RE.sub(" ", residue)
-
-    for words in TYPE_KEYWORDS.values():
-        for word in words:
-            residue = re.sub(rf"\b{re.escape(word)}\b", " ", residue)
-
-    for vibe in filters.get("vibes") or []:
-        residue = re.sub(rf"\b{re.escape(str(vibe))}\b", " ", residue)
-
-    residue = re.sub(STOPWORD_RE, " ", residue)
-
-    return re.sub(r"\s+", " ", residue).strip()
-
-
-def _parse_with_keywords(text):
-    """
-    Extracts filters from a query using plain keyword matching
-
-    Args:
-        text (str): The raw search box text
-
-    Returns:
-        dict: Filters with keys text, place_type, price_max, vibes, dish
-    """
-    lowered = (text or "").lower()
-    filters = {"text": text or "", "place_type": None, "price_max": None,
-               "vibes": [], "dish": None}
-
-    price_match = PRICE_RE.search(lowered)
-    if price_match:
-        filters["price_max"] = float(price_match.group(1))
-    elif FREE_RE.search(lowered):
-        filters["price_max"] = 0.0
-
-    for place_type, words in TYPE_KEYWORDS.items():
-        if any(re.search(rf"\b{re.escape(w)}\b", lowered) for w in words):
-            filters["place_type"] = place_type
-            break
-
-    filters["vibes"] = [v for v in VIBE_WORDS if re.search(rf"\b{v}\b", lowered)]
-
-    # Anything left after stripping the structured bits is the free text.
-    # For a restaurant query that residue is usually a dish name.
-    residue = _residual_text(text, filters)
-
-    if residue and filters["place_type"] == "restaurant":
-        filters["dish"] = residue
-
-    # When the structured filters consumed the whole query there is nothing
-    # left to text match on, and falling back to the original string would
-    # demand that words like "under" appear in your notes
-    captured_structure = bool(
-        filters["place_type"] or filters["price_max"] is not None or filters["vibes"]
-    )
-    filters["text"] = residue if (residue or captured_structure) else (text or "")
-
-    return filters
-
-
-def _parse_with_claude(text, api_key, model):
-    """
-    Asks Claude to turn a natural language query into structured filters
-
-    Args:
-        text (str): The raw search box text
-        api_key (str): Anthropic API key
-        model (str): Unused. It is kept so parse_query()'s existing signature
-            and every caller of it stay unchanged. This is a narrow,
-            well-defined JSON-extraction task (lift a type/price/vibes/dish
-            out of a sentence), the textbook case for the cheaper model, so
-            it always calls Haiku regardless of what model the rest of the
-            app is configured to use for everything else.
-
-    Returns:
-        dict: Parsed filters, or None when the call fails for any reason
-    """
-    try:
-        import anthropic
-    except ImportError:
-        return None
-
-    from services import llm
-
-    schema_note = (
-        "Return only JSON with these keys. "
-        "text: the free text worth matching against names and notes. "
-        "place_type: one of museum, restaurant, bar, cafe, park, shop, "
-        "theater, or null. "
-        "price_max: a dollar number the user capped spending at, or null. "
-        "vibes: an array of short adjectives such as creative or quiet. "
-        "dish: a specific food item the user named, or null."
-    )
-
-    try:
-        client = anthropic.Anthropic(api_key=api_key)
-        response = client.messages.create(
-            model=llm.HAIKU_MODEL,
-            max_tokens=400,
-            system=schema_note,
-            messages=[{"role": "user", "content": text}],
-        )
-        raw = "".join(block.text for block in response.content
-                      if getattr(block, "type", "") == "text")
-
-        import json
-        match = re.search(r"\{.*\}", raw, re.S)
-        if not match:
-            return None
-
-        parsed = json.loads(match.group(0))
-    except Exception:
-        return None
-
-    filters = {
-        "text": parsed.get("text") or text or "",
-        "place_type": parsed.get("place_type"),
-        "price_max": parsed.get("price_max"),
-        "vibes": parsed.get("vibes") or [],
-        "dish": parsed.get("dish"),
-    }
-
-    # A place type is a hard filter, so it only stands when the search
-    # itself gave a reason for it: a word that names the type ("museum",
-    # "coffee") or a food item, which implies somewhere to eat. Left to
-    # the model alone, a bare word that happens to be a business name
-    # becomes a type, as when "subway" came back as a restaurant (the sandwich
-    # chain), which filtered out a listing about the Subway Map artwork
-    # embedded in a SoHo sidewalk even though it was indexed and matched
-    # the word exactly. Dropping the type leaves the text match to do
-    # the work, which is what a one-word search means.
-    if filters["place_type"] and not filters["dish"]:
-        type_words = TYPE_KEYWORDS.get(filters["place_type"], [])
-        lowered = (text or "").lower()
-
-        if not any(re.search(rf"\b{re.escape(w)}\b", lowered)
-                   for w in type_words):
-            filters["place_type"] = None
-
-    # Claude hands back the sentence it was given as "text", having
-    # already lifted the type, the price, and the vibes out of it. Left
-    # alone that sentence becomes an AND of every word in it, so the
-    # better the parse, the fewer the results. Same reduction the keyword
-    # path does, so both paths mean the same thing by "text".
-    residue = _residual_text(filters["text"], filters)
-    captured = bool(
-        filters["place_type"] or filters["price_max"] is not None
-        or filters["vibes"] or filters["dish"]
-    )
-    filters["text"] = residue if (residue or captured) else filters["text"]
-
-    return filters
 
 
 # ========================================================================
@@ -370,7 +136,8 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        filters (dict): Output of parse_query, or None for no text filtering
+        filters (dict): Structured filters (text, dish, place_type, vibes,
+            price_max), or None for no text filtering
         list_slugs (list): Restrict to these lists, or None for all lists
         has_media (bool): Only places whose note carried a reel or video link
         media_kind (str): Restrict to one platform such as youtube

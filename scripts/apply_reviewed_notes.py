@@ -397,6 +397,94 @@ REVIEWED_NOTES = {
         "lobster tail (which he said you can only get on the weekend). "
         "Looks amazing. He said the smaller version is crispier."
     ),
+
+    # --- Batch 6, 2026-10-04 ---------------------------------------------
+    "stavros-niarchos-foundation-library": (
+        "Free rooftop on the 7th floor.\n\n"
+        "YouTube short [here](https://www.youtube.com/watch?v=SepRZiBhX5M)."
+    ),
+    "steight-behind-kuniya-hair": (
+        "Hidden behind a hair salon. \n\n"
+        "Reel [here](https://www.facebook.com/share/r/1AtfmrF9DU/?mibextid=wwXIfr)."
+    ),
+    # Also fixes "It's hidden in  a laundromat" (double space) to "The
+    # speakeasy is hidden in a laundromat", per Annie's own rewrite
+    "sunshine-laundromat": (
+        "The speakeasy is hidden in a laundromat and has arcade games! \n\n"
+        "Reel [here](https://www.facebook.com/share/r/1C4YsG9CvD/)."
+    ),
+    "sylvias": (
+        "Known for ribs and fried chicken and waffles. \n\n"
+        "YouTube short [here](https://youtu.be/YvPqrwGDgnM?t=190)."
+    ),
+    # Rewrites the all-caps schedule into a normal sentence and links
+    # the venue's own address (already in the note) as "their website"
+    "the-downtown-boathouse-at-pier-26": (
+        "From May to Oct at pier 26, they offer free kayaking. Calendar "
+        "with dates and times can be found on "
+        "[their website](https://www.downtownboathouse.org/free-kayaking)."
+    ),
+    # Fixes the missing "T" typo ("he best" -> "Reportedly the best")
+    # and drops "$9" entirely, per Annie's rewrite
+    "the-halal-guys": (
+        "Reportedly the best Halal Guys in the city. People wait for "
+        "hours. Get the chicken and rice with white sauce and red "
+        "sauce.\n\n"
+        "YouTube short [here](https://youtu.be/yygImdiCkYI?t=525)."
+    ),
+    # Only the trailing "Hours of Operation" block changes -- the happy
+    # hour paragraph above it is untouched
+    "the-ready-cantina": (
+        "Crazy happy hour!\n$1 Tacos & $9 Margaritas Happy Hour\n"
+        "Monday – Friday | 4pm–6pm\nSaturday – Sunday | "
+        "12pm–3pm\n\n\n"
+        "Hours of Operation\nMonday – Friday 4PM-11PM\nSaturday "
+        "– Sunday 12PM-11PM\n\n"
+        "Website [here](https://moxyeastvillage.com/the-ready-rooftop-bar/)."
+    ),
+    # Adds "4-cheese" (new content) and moves the address out of the
+    # inline parenthetical into its own trailing "Reel here." sentence
+    "tutto-apposto-cucina-italiana": (
+        "Need to try the 4-cheese lobster risotto. And it’s "
+        "gluten-free.\n\n"
+        "Reel [here](https://www.facebook.com/share/r/151ENvmtCw/)."
+    ),
+    # Removes the mid-sentence address (it interrupted "...sandwich. "
+    # and "He gets spicy...") and relocates it to a trailing sentence
+    "vanessas-dumpling-house": (
+        "The YouTube reviewer highly recommended the sesame pancake "
+        "sandwich. He gets spicy, hot oil wontons and sesame pancake "
+        "sandwich w/ beef. He puts dumpling sauce and sriracha on his. "
+        "He complained they don't give you enough meat. Maybe order it "
+        "w/ extra beef? He also dips pieces of the pancake into the hot "
+        "sauce from the wontons.\n\n"
+        "YouTube short [here](https://youtu.be/3zbrbNCdn_U?t=823)."
+    ),
+    "village-square-pizza": (
+        "YouTuber said it was some of the best he's ever had. They got "
+        "pepperoni pizza w/ honey (sweet and spicy honey). Looked like "
+        "deep dish. \n\n"
+        "YouTube video [here](https://youtu.be/yygImdiCkYI?t=325)."
+    ),
+    "vinnies": (
+        "Internet-famous pizza! Known for their pizza-on-pizza. Also "
+        "gluten-free options! \n\n"
+        "YouTube video [here](https://youtu.be/yygImdiCkYI?t=882)."
+    ),
+    # Three addresses, each gets its own "here": the first (mid-sentence,
+    # no label) becomes "YouTube video here" -- Annie wrote "Youtube"
+    # lowercase in her message, corrected to match her own capitalization
+    # everywhere else in this same batch ("YouTube short/video here").
+    # The other two keep their existing labels and just drop the colon.
+    "wah-fung-fast-food": (
+        "YouTube reviewer's fave place in NYC. Great deal on Amazing and "
+        "CHEAP Chinese fast food. YouTube video "
+        "[here](https://youtu.be/3zbrbNCdn_U?t=781). Reviews on Yelp are "
+        "also over the top "
+        "[here](https://www.yelp.com/biz/wah-fung-no-1-fast-food-new-york-3). "
+        "Also in BI's video of top 31 places in NYC "
+        "[here](https://youtu.be/YvPqrwGDgnM?t=210)."
+    ),
 }
 
 

@@ -29,7 +29,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
 
     def test_a_labeled_address_keeps_the_label_and_drops_the_colon(self):
         """
-        "Reel: https://..." becomes "Reel [here](https://...)"
+        "Reel: https://..." becomes "Reel [here](https://...)." with a period added
 
         Args:
             None
@@ -39,7 +39,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         """
         after, changed, urls = propose_link_sweep("Reel: https://example.com/x")
         self.assertTrue(changed)
-        self.assertEqual(after, "Reel [here](https://example.com/x)")
+        self.assertEqual(after, "Reel [here](https://example.com/x).")
         self.assertEqual(urls, ["https://example.com/x"])
 
     def test_a_label_inside_parens_keeps_the_parens(self):
@@ -69,7 +69,86 @@ class ProposeLinkSweepTest(unittest.TestCase):
         """
         after, changed, _ = propose_link_sweep("https://example.com/x")
         self.assertTrue(changed)
-        self.assertEqual(after, "[here](https://example.com/x)")
+        self.assertEqual(after, "[here](https://example.com/x).")
+
+    def test_an_unlabeled_reel_domain_address_is_labeled_reel(self):
+        """
+        An unlabeled Instagram or Facebook address gets "Reel" as its label
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        for url in (
+            "https://www.instagram.com/reel/abc123/",
+            "https://www.facebook.com/share/r/abc123/",
+        ):
+            after, changed, _ = propose_link_sweep(url)
+            self.assertTrue(changed)
+            self.assertEqual(after, "Reel [here](%s)." % url)
+
+    def test_an_unlabeled_non_reel_domain_address_stays_bare(self):
+        """
+        An unlabeled address on a platform that isn't clearly reels isn't guessed at
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep("https://www.timeout.com/x")
+        self.assertTrue(changed)
+        self.assertEqual(after, "[here](https://www.timeout.com/x).")
+
+    def test_a_trailing_link_with_more_text_after_it_gets_no_period(self):
+        """
+        A period is only added when the link is the last thing in the note
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep(
+            "Reel: https://example.com/x and more to say after it")
+        self.assertEqual(
+            after, "Reel [here](https://example.com/x) and more to say after it")
+
+    def test_an_already_written_link_missing_its_period_gets_one(self):
+        """
+        Even a note with no bare address at all gets a period if it ends on a bare link
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, urls = propose_link_sweep("[Video](https://example.com/y)")
+        self.assertTrue(changed)
+        self.assertEqual(after, "[Video](https://example.com/y).")
+        self.assertEqual(urls, [])
+
+    def test_a_label_already_ending_in_here_is_not_doubled(self):
+        """
+        "Instructions here: url" links the label's own "here" instead of adding another
+
+        Written before the Ctrl-K shortcut existed, a note's label
+        sometimes already ends in the word "here" -- the naive rewrite
+        would otherwise read "Instructions here here"
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep("Instructions here: https://example.com/x")
+        self.assertEqual(after, "Instructions [here](https://example.com/x).")
 
     def test_a_long_run_of_prose_before_a_colon_is_not_treated_as_a_label(self):
         """
@@ -121,7 +200,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertEqual(
             after,
             "Mango sticky rice [here](https://a.example.com/x)"
-            "\n\n[here](https://b.example.com/y)",
+            "\n\n[here](https://b.example.com/y).",
         )
         self.assertEqual(urls, ["https://a.example.com/x", "https://b.example.com/y"])
 
@@ -197,7 +276,7 @@ class SweepDatabaseTest(unittest.TestCase):
                 "INSERT INTO places (name, slug, note) VALUES "
                 "('Bare Link Spot', 'bare-link-spot', 'Reel: https://example.com/x'),"
                 "('Already Linked Spot', 'already-linked-spot',"
-                " '[Video](https://example.com/y)'),"
+                " '[Video](https://example.com/y).'),"
                 "('No Note Spot', 'no-note-spot', NULL)")
             conn.commit()
             self.bare_id = conn.execute(
@@ -252,7 +331,7 @@ class SweepDatabaseTest(unittest.TestCase):
 
             row = conn.execute(
                 "SELECT note FROM places WHERE id = ?", (self.bare_id,)).fetchone()
-            self.assertEqual(row["note"], "Reel [here](https://example.com/x)")
+            self.assertEqual(row["note"], "Reel [here](https://example.com/x).")
 
     def test_apply_link_sweep_skips_a_place_with_nothing_to_rewrite(self):
         """
@@ -404,7 +483,7 @@ class LinkSweepRouteTest(unittest.TestCase):
             conn = get_db()
             row = conn.execute(
                 "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
-            self.assertEqual(row["note"], "Reel [here](https://example.com/x)")
+            self.assertEqual(row["note"], "Reel [here](https://example.com/x).")
 
     def test_submitting_with_nothing_checked_changes_nothing(self):
         """

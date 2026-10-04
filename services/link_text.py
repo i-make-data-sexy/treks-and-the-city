@@ -16,6 +16,7 @@ too, and the two never drift out of step with each other.
 """
 
 import re
+from urllib.parse import urlparse
 
 from markupsafe import Markup, escape
 
@@ -60,6 +61,40 @@ BARE_URL_TRAILING = ".,;:!?)"
 # of the line, a space, or an opening paren ("Bryant Park (pic: ...)")
 # -- and isn't part of the captured label itself.
 LABEL_PATTERN = re.compile(r"(?:^|[\s(])([A-Za-z][\w /&'-]{0,39}):[ \t]*$")
+
+# Platforms whose content is unambiguously a short video/post (reels,
+# Stories-style shares, TikToks), which a bare, unlabeled address on one
+# of them can safely be labeled "Reel" without reading as a guess. A
+# listicle, a venue's own website, or a shortened bit.ly link isn't
+# "clearly a reel" and keeps the bare fallback instead -- see the
+# Timeout speakeasies notes for why a wrong label is worse than none.
+REEL_DOMAINS = ("instagram.com", "facebook.com", "fb.com", "tiktok.com")
+
+# A markdown link ending the text with nothing after it but whitespace,
+# and no sentence-ending punctuation already there
+TRAILING_LINK_NO_PUNCTUATION = re.compile(r"\]\([^()]+\)(?=\s*$)")
+
+# A detected label that already ends in the word "here" ("Instructions
+# here:", "Register here:") -- written before the Ctrl-K shortcut
+# existed, back when a plain-English "here" was the only way to point
+# at the link that followed. Appending another "[here]" after it reads
+# as "Instructions here here"; this is matched so that existing "here"
+# becomes the link instead of bolting on a second one.
+LABEL_ENDING_IN_HERE = re.compile(r"\bhere$", re.IGNORECASE)
+
+
+def _is_reel_domain(url):
+    """
+    Checks whether an address belongs to a platform that's clearly reels
+
+    Args:
+        url (str): The address to check
+
+    Returns:
+        bool: Whether the address's domain is in REEL_DOMAINS
+    """
+    netloc = urlparse(url).netloc.lower().removeprefix("www.")
+    return any(netloc == d or netloc.endswith("." + d) for d in REEL_DOMAINS)
 
 
 def linkify(value):
@@ -144,10 +179,16 @@ def propose_link_sweep(text):
 
     Tries to find a short "Label: " lead-in immediately before each bare
     address ("Reel: https://..." becomes "Reel [here](https://...)").
-    Without one, the address is simply replaced with "[here](address)"
-    where it stood. An address already written as [label](url), or an
-    @handle, is left exactly as it is -- this only ever touches a bare
-    one.
+    Without one, an address on a platform that's clearly reels
+    (Instagram, Facebook, TikTok -- see REEL_DOMAINS) is labeled "Reel";
+    any other unlabeled address is simply replaced with "[here](address)"
+    where it stood, since guessing a label for a listicle or a venue's
+    own website is worse than leaving it bare for review. An address
+    already written as [label](url), or an @handle, is left exactly as
+    it is -- this only ever touches a bare one. If the very last thing
+    in the result is a link with nothing (or only whitespace) after it,
+    a period is added, since a sentence that ends on a bare link reads
+    as unfinished.
 
     This is the proposal only; nothing is written to the database here.
     See services/link_sweep.py for the admin screen that reviews these
@@ -190,8 +231,21 @@ def propose_link_sweep(text):
         label_match = LABEL_PATTERN.search(label_source)
 
         if label_match:
+            label_text = label_match.group(1).rstrip()
             replace_start = line_start + label_match.start(1)
-            replacement = "%s [here](%s)" % (label_match.group(1).rstrip(), url)
+
+            here_match = LABEL_ENDING_IN_HERE.search(label_text)
+            if here_match:
+                # The label's own trailing "here" becomes the link, so
+                # "Instructions here:" doesn't turn into "Instructions
+                # here [here](url)"
+                prefix = label_text[:here_match.start()]
+                replacement = "%s[here](%s)" % (prefix, url)
+            else:
+                replacement = "%s [here](%s)" % (label_text, url)
+        elif _is_reel_domain(url):
+            replace_start = match.start()
+            replacement = "Reel [here](%s)" % url
         else:
             replace_start = match.start()
             replacement = "[here](%s)" % url
@@ -202,4 +256,14 @@ def propose_link_sweep(text):
 
     out.append(text[cursor:])
     after = "".join(out)
-    return after, bool(urls), urls
+
+    # A sentence that ends on the link itself, with nothing after it but
+    # whitespace, needs a period -- "Reel here" reads as cut off where
+    # "Reel here." reads as finished. Runs even on a note with no bare
+    # addresses of its own, since an already-written [label](url) link
+    # (left untouched above) can be missing its period too -- which is
+    # also why `changed` below compares the text itself rather than
+    # just checking whether any bare address was found.
+    after = TRAILING_LINK_NO_PUNCTUATION.sub(lambda m: m.group(0) + ".", after, count=1)
+
+    return after, after != text, urls

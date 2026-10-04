@@ -62,7 +62,7 @@ AUTHORITATIVE = {
     ),
     'prospect-park-hill': (
         'Prospect Park',
-        'This hill was identified as Instagrammer @littlekidbigcity_newyork as good for sledding. Post [here](https://www.instagram.com/p/C3RJ3ebrI-8/)\r\n\r\nThe hill is reportedly between the Tennis House and 9th Stree. Pin to the Tennis House [here](https://maps.app.goo.gl/bdykGPuC37x8JBf39).',
+        'This hill was identified as Instagrammer @littlekidbigcity_newyork as good for sledding. Post [here](https://www.instagram.com/p/C3RJ3ebrI-8/).\r\n\r\nThe hill is reportedly between the Tennis House and 9th Stree. Pin to the Tennis House [here](https://maps.app.goo.gl/bdykGPuC37x8JBf39).',
     ),
     'sunshine-laundromat': (
         'Sunshine Laundromat (and Speakeasy) 🧺🍷🍻🥃',
@@ -82,7 +82,7 @@ AUTHORITATIVE = {
     ),
     'rockaway-beach': (
         'Rockaway Beach',
-        'The ferry ride from the city is half the experience. Instructions [here](https://www.instagram.com/reel/C7WjHQ2A5kh/)\r\n\r\nFrom its Google Maps listing:\r\nA vast, sandy beach and 5.5-mile boardwalk draw throngs of families to Rockaway Beach in summer for swimming, sunbathing, and sports like volleyball and skateboarding. Seasonal vendors sell pizza, arepas, and Italian ice, and bars have lively patios. Surfers catch year-round breaks all along the coast. Pastel condos and houses, many rebuilt since 2012’s Hurricane Sandy, line the streets, as do 1960s apartment towers.',
+        'The ferry ride from the city is half the experience. Instructions [here](https://www.instagram.com/reel/C7WjHQ2A5kh/).\r\n\r\nFrom its Google Maps listing:\r\nA vast, sandy beach and 5.5-mile boardwalk draw throngs of families to Rockaway Beach in summer for swimming, sunbathing, and sports like volleyball and skateboarding. Seasonal vendors sell pizza, arepas, and Italian ice, and bars have lively patios. Surfers catch year-round breaks all along the coast. Pastel condos and houses, many rebuilt since 2012’s Hurricane Sandy, line the streets, as do 1960s apartment towers.',
     ),
     'golden-diner': (
         'Golden Diner',

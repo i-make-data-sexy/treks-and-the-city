@@ -607,9 +607,12 @@ def render_map():
     # isn't one of mapview's own keys, or that's missing its matching
     # sort_dir, is treated as sort being off altogether -- the plain
     # A-to-Z default -- rather than a hand-edited URL reaching some
-    # half-applied ordering by typo.
-    sort_by = request.args.get("sort_by")
-    sort_dir = request.args.get("sort_dir")
+    # half-applied ordering by typo. The query params themselves are
+    # "sort-by"/"sort-dir", hyphenated; mapview's own sort_by/sort_dir
+    # stay underscored, since those are Python keyword arguments, not
+    # URL text, and can't take a hyphen at all.
+    sort_by = request.args.get("sort-by")
+    sort_dir = request.args.get("sort-dir")
 
     if sort_by not in mapview.SORT_BY_SQL or sort_dir not in mapview.SORT_DIR_SQL:
         sort_by = None

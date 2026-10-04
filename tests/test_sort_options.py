@@ -137,7 +137,7 @@ class SortOptionsTest(unittest.TestCase):
         order their cards appear
 
         Args:
-            query_string (str): Appended to "/", e.g. "?sort_by=date&sort_dir=desc"
+            query_string (str): Appended to "/", e.g. "?sort-by=date&sort-dir=desc"
 
         Returns:
             list: Place names in card order
@@ -171,7 +171,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
         self.assertEqual(
-            self._card_order("?sort_by=name&sort_dir=asc"),
+            self._card_order("?sort-by=name&sort-dir=asc"),
             ["Apple", "Banana", "Cherry"],
         )
 
@@ -186,7 +186,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
         self.assertEqual(
-            self._card_order("?sort_by=name&sort_dir=desc"),
+            self._card_order("?sort-by=name&sort-dir=desc"),
             ["Cherry", "Banana", "Apple"],
         )
 
@@ -201,7 +201,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
         self.assertEqual(
-            self._card_order("?sort_by=date&sort_dir=desc"),
+            self._card_order("?sort-by=date&sort-dir=desc"),
             ["Apple", "Cherry", "Banana"],
         )
 
@@ -216,7 +216,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
         self.assertEqual(
-            self._card_order("?sort_by=date&sort_dir=asc"),
+            self._card_order("?sort-by=date&sort-dir=asc"),
             ["Banana", "Cherry", "Apple"],
         )
 
@@ -231,7 +231,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
         self.assertEqual(
-            self._card_order("?sort_by=count&sort_dir=desc"),
+            self._card_order("?sort-by=count&sort-dir=desc"),
             ["Banana", "Apple", "Cherry"],
         )
 
@@ -246,7 +246,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
         self.assertEqual(
-            self._card_order("?sort_by=count&sort_dir=asc"),
+            self._card_order("?sort-by=count&sort-dir=asc"),
             ["Cherry", "Apple", "Banana"],
         )
 
@@ -263,7 +263,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
-        self.assertEqual(self._card_order("?sort_by=date"), ["Apple", "Banana", "Cherry"])
+        self.assertEqual(self._card_order("?sort-by=date"), ["Apple", "Banana", "Cherry"])
 
     def test_sort_dir_without_sort_by_falls_back_to_default(self):
         """
@@ -275,7 +275,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
-        self.assertEqual(self._card_order("?sort_dir=desc"), ["Apple", "Banana", "Cherry"])
+        self.assertEqual(self._card_order("?sort-dir=desc"), ["Apple", "Banana", "Cherry"])
 
     def test_unrecognized_sort_by_falls_back_to_default(self):
         """
@@ -289,7 +289,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
         self.assertEqual(
-            self._card_order("?sort_by=bogus&sort_dir=desc"),
+            self._card_order("?sort-by=bogus&sort-dir=desc"),
             ["Apple", "Banana", "Cherry"],
         )
 
@@ -307,7 +307,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
-        html = self.client.get("/?sort_by=date&sort_dir=asc").get_data(as_text=True)
+        html = self.client.get("/?sort-by=date&sort-dir=asc").get_data(as_text=True)
 
         enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
         fields = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
@@ -368,10 +368,26 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
-        html = self.client.get("/?sort_by=count&sort_dir=desc").get_data(as_text=True)
+        html = self.client.get("/?sort-by=count&sort-dir=desc").get_data(as_text=True)
         enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
 
         self.assertIn("data-chip-no-count", enable)
+
+    def test_chip_label_puts_direction_in_parentheses(self):
+        """
+        Checks the well chip reads "sorted by date added (asc)", the
+        direction parenthesized rather than comma-separated
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self.client.get("/?sort-by=date&sort-dir=asc").get_data(as_text=True)
+        enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+
+        self.assertIn('data-chip-label="sorted by date added (asc)"', enable)
 
     # -- mapview.filtered_places() directly -------------------------------
 

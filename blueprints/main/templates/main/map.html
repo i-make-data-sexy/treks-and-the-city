@@ -145,7 +145,7 @@
                     <label class="toggle-switch options-row"
                            data-tip="Reorder your results instead of the default A to Z.">
                         <input type="checkbox" data-sort-enable
-                               data-chip-label="sorted by {{ sort_by_labels.get(sort_by, 'count') }}, {{ sort_dir_labels.get(sort_dir, 'desc') }}"
+                               data-chip-label="sorted by {{ sort_by_labels.get(sort_by, 'count') }} ({{ sort_dir_labels.get(sort_dir, 'desc') }})"
                                data-chip-kind="other" data-chip-no-count
                                {{ 'checked' if sort_by else '' }}>
                         <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
@@ -166,7 +166,7 @@
                     <div class="sort-fields" data-sort-fields {{ '' if sort_by else 'hidden' }}>
                         <div class="sort-field">
                             <label for="sort-by-select" class="sort-label">By</label>
-                            <select id="sort-by-select" class="search-input" name="sort_by" data-sort-by
+                            <select id="sort-by-select" class="search-input" name="sort-by" data-sort-by
                                     {{ '' if sort_by else 'disabled' }}>
                                 <option value="count" {{ 'selected' if not sort_by or sort_by == 'count' else '' }}>Count</option>
                                 <option value="name" {{ 'selected' if sort_by == 'name' else '' }}>Alphabetical</option>
@@ -175,7 +175,7 @@
                         </div>
                         <div class="sort-field">
                             <label for="sort-dir-select" class="sort-label">Order</label>
-                            <select id="sort-dir-select" class="search-input" name="sort_dir" data-sort-dir
+                            <select id="sort-dir-select" class="search-input" name="sort-dir" data-sort-dir
                                     {{ '' if sort_by else 'disabled' }}>
                                 <option value="desc" {{ 'selected' if not sort_dir or sort_dir == 'desc' else '' }}>Desc</option>
                                 <option value="asc" {{ 'selected' if sort_dir == 'asc' else '' }}>Asc</option>

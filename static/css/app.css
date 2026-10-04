@@ -378,6 +378,32 @@ a {
 
 .advanced-modes[hidden] { display: none; }
 
+/* By/Order, the Sort switch's own pair, side by side rather than
+   stacked, since each is a single short select and a whole row apiece
+   would waste the width. Reuses .search-input for the selects
+   themselves and .sort-label (see the filter dropdown's own Sort By,
+   further down) for "By"/"Order", so this reads as the same kind of
+   control as the rest of the app rather than a one-off. */
+.sort-fields {
+    display: flex;
+    gap: 10px;
+    margin: 0 0 10px 14px;
+}
+
+.sort-fields[hidden] { display: none; }
+
+.sort-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.sort-field .sort-label {
+    display: block;
+    margin: 0 0 4px;
+}
+
+.sort-field select:disabled { opacity: .5; }
+
 /* Navy rather than the shared violet for every switch in the menu,
    including the ones in the filter dropdown's Preferences, with the same
    lit-and-raised treatment as the violet. The selector outranks

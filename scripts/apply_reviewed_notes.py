@@ -377,6 +377,26 @@ REVIEWED_NOTES = {
         "The pastries are wild!\n\n"
         "Reel [here](https://www.facebook.com/share/r/1NEmFXviaq/)."
     ),
+
+    # --- Batch 5, 2026-10-04 ---------------------------------------------
+    "katzs-delicatessen": (
+        "One of NYC's original Jewish delis. Was in the movie Harry "
+        "Meets Sally (orgasm scene). Meat is really tender. Charming "
+        "guy had the pastrami on rye with deli mustard. It was huge. \n\n"
+        "YouTube short [here](https://youtu.be/yygImdiCkYI?t=87)."
+    ),
+    # The original just said "Recommended here:" -- "here" was the
+    # label itself, so the mechanical rewrite doubled it ("Recommended
+    # here here"). Annie's rewrite also adds real content (crediting
+    # Strictly Dumpling, a weekend-only note, attributing the crispier
+    # comment), not just the link fix.
+    "la-bella-ferrara": (
+        "Recommended by Strictly Dumpling "
+        "[here](https://youtu.be/3zbrbNCdn_U?t=618). It's supposed to "
+        "be one of the most famous bakeries in NYC. He showed the "
+        "lobster tail (which he said you can only get on the weekend). "
+        "Looks amazing. He said the smaller version is crispier."
+    ),
 }
 
 

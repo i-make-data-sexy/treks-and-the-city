@@ -83,9 +83,8 @@
     --color-border: #DEDEDE;
 
     /* Quiet gray for low-priority glyphs, like the search field's clear
-       x, that should sit back until hovered. Below text contrast on
-       purpose, so it never carries words. */
-    --color-text-faint: #ABABAB;
+       x, that should sit back until hovered */
+    --color-text-faint: #666;
     --color-surface: #ffffff;
 
     /* The page ground, and the fill for sunken controls (search field,

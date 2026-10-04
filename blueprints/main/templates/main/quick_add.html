@@ -1,4 +1,5 @@
 {% extends "main/base.html" %}
+{% import "main/_list_picker.html" as picker %}
 
 {% block title %}Quick Add · Treks and the City{% endblock %}
 {% block heading %}Quick Add{% endblock %}
@@ -20,20 +21,12 @@
         <div class="quick-add-row">
             <input type="url" name="maps_url" placeholder="Paste a Google Maps link"
                    required autocomplete="off">
-            {# The same repeating list box the Add form below uses, so a
-               save can name every list it belongs on at the moment you
-               paste it rather than only once you come back to file it.
-               Each name is carried through as a hint and prefills a box
-               on the card (see pack_list_hints). #}
-            <div class="quick-add-list-cell">
-                <div class="quick-add-lists" data-list-fields>
-                    <input type="text" name="list_hint" placeholder="list (optional)"
-                           list="quick-add-list-names" maxlength="80" autocomplete="off">
-                </div>
-                <button type="button" class="link-button" data-add-list-field>
-                    + Another list
-                </button>
-            </div>
+            {# The same list picker the Add form below uses, so a save
+               can name every list it belongs on at the moment you paste
+               it rather than only once you come back to file it. Each
+               name is carried through as a hint and prefills this same
+               control on the card (see pack_list_hints). #}
+            {{ picker.list_picker('list_hint', lists, placeholder='list (optional)') }}
         </div>
         <textarea name="note" rows="3" class="quick-add-note" data-autogrow
                   data-link-shortcut
@@ -43,12 +36,6 @@
             <button class="action primary" type="submit">Log it</button>
         </div>
     </form>
-
-    <datalist id="quick-add-list-names">
-        {% for lst in lists %}
-        <option value="{{ lst.name }}">
-        {% endfor %}
-    </datalist>
 
     {% if request.args.get('add_error') %}
     <p class="note error-note">{{ request.args.get('add_error') }}</p>
@@ -147,28 +134,16 @@
            same rule as the capture bar above, a textarea with no maxlength. #}
         <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}"
               class="quick-save-add-form">
-            {# One box per list. A place often belongs on more than one
-               (a sledding hill is both "NYC Sledding" and "NYC for
-               Kids"), and filing it twice by hand meant adding it, then
-               going back to find it again. Type a new name or pick an
-               existing one from the same datalist; the route matches or
-               creates each by name. #}
+            {# A place often belongs on more than one list (a sledding
+               hill is both "NYC Sledding" and "NYC for Kids"), and
+               filing it twice by hand meant adding it, then going back
+               to find it again. Tick any existing list, or type a name
+               nobody has used yet; the route matches or creates each by
+               name. Whatever was named at capture arrives pre-checked
+               (see row.list_hints). #}
             <div class="quick-save-field">
-                <label class="field-label" for="quick-save-list-{{ row.id }}">Lists</label>
-                <div class="quick-save-lists" data-list-fields>
-                    {# One box per list named at capture, so several
-                       hints arrive ready to add rather than collapsed
-                       into one field you have to split by hand #}
-                    {% for hint in row.list_hints or [''] %}
-                    <input type="text" name="list_name"
-                           {% if loop.first %}id="quick-save-list-{{ row.id }}" required{% endif %}
-                           list="quick-add-list-names" placeholder="List name"
-                           value="{{ hint }}" maxlength="80" autocomplete="off">
-                    {% endfor %}
-                </div>
-                <button type="button" class="link-button" data-add-list-field>
-                    + Another list
-                </button>
+                <label class="field-label">Lists</label>
+                {{ picker.list_picker('list_name', lists, selected=row.list_hints) }}
             </div>
             <div class="quick-save-field">
                 <label class="field-label" for="quick-save-note-{{ row.id }}">Note</label>

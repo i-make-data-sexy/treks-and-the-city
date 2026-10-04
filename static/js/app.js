@@ -6195,56 +6195,178 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
-     Another list, on Quick Add
+     List picker, on Quick Add
    ======================================================================== */
 
-/* A place often belongs on more than one list, so the list field can be
-   repeated, on the capture bar (name="list_hint", carried through as a
-   hint) and on each card's Add form (name="list_name", what actually
-   files it). Both are read server-side with getlist(), so this copies
-   whatever name the first box already has rather than knowing either.
+/* The list field used to be a free-text input paired with a native
+   <datalist>. iOS Safari does not show datalist suggestions at all, so
+   on a phone the field read as a plain text box with no way to see or
+   pick an existing list, and the popup other browsers DID render was
+   small, unstyled, and easy to mistap.
 
-   Only the first box is required. The extras are genuinely optional, and
-   a blank one is dropped server-side rather than creating a nameless
-   list. Delegated on the document, since Quick Add renders this control
-   once per pending save plus once at the top of the page. */
+   This reuses the house "filter-dropdown" control (see .filter-dropdown
+   in app.css and "The Include and Exclude dropdowns" above) as a
+   MULTI-select: every existing list is a checkbox row, and typing
+   filters them for free, from the generic [data-dropdown-search] wiring
+   above (it matches on any .dropdown-row's data-label, which is exactly
+   what _list_picker.html renders). What's added here is just the part
+   that wiring can't do on its own: offering to add a name nobody has
+   used yet, and keeping the closed control's own label in sync with
+   what's checked. See _list_picker.html for the markup this wires, and
+   quick_add.py for how list_hint/list_name are read back server-side
+   (unchanged -- still request.form.getlist(), same as the repeated text
+   inputs this replaced). */
 
-document.addEventListener("click", function (event) {
-    var button = event.target.closest("[data-add-list-field]");
-    if (!button) {
+(function () {
+    "use strict";
+
+    var pickers = document.querySelectorAll("[data-list-picker]");
+
+    if (!pickers.length) {
         return;
     }
 
-    event.preventDefault();
+    /**
+     * Reflects what's checked onto the closed control's own label, so
+     * "2 lists" (or the one list you picked) shows without opening the
+     * panel, the same way the Filters button elsewhere reports its
+     * count.
+     *
+     * Args:
+     *     picker (Element): The <details data-list-picker>
+     */
+    function updateSummary(picker) {
+        var summary = picker.querySelector("summary");
+        var placeholder = summary.getAttribute("data-placeholder") || "";
+        var checked = picker.querySelectorAll(".dropdown-row input:checked");
 
-    /* The button sits beside its own box, so search its parent first and
-       fall back to the enclosing form. The capture bar puts the button
-       one level out from the row holding the fields */
-    var box = button.parentNode.querySelector("[data-list-fields]");
-    if (!box && button.form) {
-        box = button.form.querySelector("[data-list-fields]");
+        if (!checked.length) {
+            summary.textContent = placeholder;
+        } else if (checked.length === 1) {
+            summary.textContent =
+                checked[0].closest(".dropdown-row").getAttribute("data-label");
+        } else {
+            summary.textContent = checked.length + " lists";
+        }
     }
 
-    var first = box && box.querySelector("input");
-    if (!first) {
-        return;
-    }
+    Array.prototype.forEach.call(pickers, function (picker) {
+        var search = picker.querySelector("[data-list-picker-search]");
+        var addButton = picker.querySelector("[data-list-picker-add]");
+        var addName = picker.querySelector("[data-list-picker-add-name]");
+        var rows = picker.querySelector("[data-list-picker-rows]");
+        var empty = picker.querySelector("[data-list-picker-empty]");
+        var fieldName = picker.getAttribute("data-field-name");
 
-    var field = document.createElement("input");
-    field.type = "text";
-    field.name = first.name;
-    field.placeholder = "Another list";
-    field.autocomplete = "off";
-    field.maxLength = 80;
+        updateSummary(picker);
 
-    /* The same datalist as the first box, so an extra list autocompletes
-       against what already exists rather than inviting a near-duplicate
-       typed from memory */
-    field.setAttribute("list", first.getAttribute("list"));
+        /**
+         * True once some row already carries this exact name, case
+         * insensitively, whether it came from the real list of lists or
+         * from an earlier add made during this same visit.
+         *
+         * Args:
+         *     name (str): The name to check for, already trimmed
+         *
+         * Returns:
+         *     bool: Whether a row with that name already exists
+         */
+        function alreadyExists(name) {
+            var needle = name.toLowerCase();
+            return Array.prototype.some.call(
+                picker.querySelectorAll(".dropdown-row"),
+                function (row) {
+                    return (row.getAttribute("data-label") || "")
+                        .toLowerCase() === needle;
+                }
+            );
+        }
 
-    box.appendChild(field);
-    field.focus();
-});
+        /**
+         * Shows or hides the "+ Add list" row to match whatever's typed
+         */
+        function refreshAddRow() {
+            var typed = search.value.trim();
+            var offer = Boolean(typed) && !alreadyExists(typed);
+
+            addButton.hidden = !offer;
+            if (offer) {
+                addName.textContent = typed;
+            }
+        }
+
+        /**
+         * Turns whatever's typed into a new, already-checked row, the
+         * same shape as the ones rendered from the real list of lists
+         */
+        function commitAdd() {
+            var typed = search.value.trim();
+            if (!typed || alreadyExists(typed)) {
+                return;
+            }
+
+            var row = document.createElement("label");
+            row.className = "dropdown-row";
+            row.setAttribute("data-label", typed);
+
+            var box = document.createElement("input");
+            box.type = "checkbox";
+            box.name = fieldName;
+            box.value = typed;
+            box.checked = true;
+
+            var text = document.createElement("span");
+            text.textContent = typed;
+
+            row.appendChild(box);
+            row.appendChild(text);
+            rows.insertBefore(row, rows.firstChild);
+
+            if (empty) {
+                empty.hidden = true;
+            }
+
+            updateSummary(picker);
+
+            search.value = "";
+            /* Re-runs the generic [data-dropdown-search] filtering above
+               (an empty search un-hides every row) and this picker's own
+               refreshAddRow, both wired to the same "input" event */
+            search.dispatchEvent(new Event("input", { bubbles: true }));
+            search.focus();
+        }
+
+        search.addEventListener("input", refreshAddRow);
+
+        /* Without this, Enter here falls through to the <form> this
+           control sits inside and submits the whole page mid-type. With
+           a new name on offer, Enter adds it instead, the same as
+           tapping the row -- otherwise it's swallowed, same as the
+           generic wiring above already does for Space. */
+        search.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                commitAdd();
+            }
+        });
+
+        addButton.addEventListener("click", commitAdd);
+
+        picker.addEventListener("change", function (event) {
+            if (event.target.matches('input[type="checkbox"]')) {
+                updateSummary(picker);
+            }
+        });
+
+        /* A freshly opened panel is ready to type into immediately, the
+           same way .combo-select's own panel focuses its search */
+        picker.addEventListener("toggle", function () {
+            if (picker.open) {
+                search.focus();
+            }
+        });
+    });
+}());
 
 
 /* ========================================================================

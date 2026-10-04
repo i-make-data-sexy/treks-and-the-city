@@ -1884,6 +1884,12 @@ pre.log {
     font-size: 14px;
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
+    /* A saved note's line breaks are real content (see .note.clamp-text's
+       own comment on this), so this read-only copy on the tagging screen
+       has to respect them too, not just the card/listing ones. Without
+       this, every paragraph break you typed collapses onto one line the
+       moment the note is saved and re-rendered. */
+    white-space: pre-line;
 }
 
 .tag-subject .exclude-form {
@@ -4098,6 +4104,10 @@ body.has-modal { overflow: hidden; }
     background: rgba(233, 162, 59, 0.09);
     font-size: 15px;
     line-height: 1.55;
+    /* A saved note's line breaks are real content (see .note.clamp-text's
+       own comment on this), and the review queue is where a note is most
+       likely to be judged on its own, so it has to respect them too. */
+    white-space: pre-line;
 }
 
 .note-label {

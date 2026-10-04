@@ -404,6 +404,20 @@ a {
 
 .sort-field select:disabled { opacity: .5; }
 
+/* The Sort+Near me nudge. Same left edge as .sort-fields above it (14px),
+   so it reads as sitting under the By field rather than the row as a
+   whole. Gold rather than brick: nothing is wrong, this is a heads-up,
+   the same reasoning behind .add-notice further down this file. */
+.sort-near-notice {
+    margin: 0 0 10px 14px;
+    padding-left: 12px;
+    border-left: 3px solid var(--color-gold);
+    font-size: 13px;
+    color: var(--color-gold-shade-40);
+}
+
+.sort-near-notice[hidden] { display: none; }
+
 /* Navy rather than the shared violet for every switch in the menu,
    including the ones in the filter dropdown's Preferences, with the same
    lit-and-raised treatment as the violet. The selector outranks

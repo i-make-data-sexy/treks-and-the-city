@@ -176,7 +176,15 @@ def fetch_preview(maps_url, api_key, session=None):
         "resolved_url": resolved_url,
     }
 
-    if parsed["place_id"] is None and parsed["cid"] is None and parsed["lat"] is None:
+    # A name alone is still enough to carry on: the text-search fallback
+    # a few lines down (resolver.lookup) runs on parsed["name"] with no
+    # need for a place id, cid, or coordinates. Requiring one of those
+    # here used to stop that fallback from ever being tried, so a link
+    # trimmed down to just /maps/place/Some+Name/ (common from a mobile
+    # share sheet or a pasted chat message) came back "no_link" without
+    # Google ever being asked, even though the name was right there.
+    if (parsed["place_id"] is None and parsed["cid"] is None
+            and parsed["lat"] is None and not parsed["name"]):
         return preview
 
     if not api_key:
@@ -807,7 +815,16 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
 
     parsed, resolved_url = resolver.resolve_maps_url(row["maps_url"])
 
-    if parsed["place_id"] is None and parsed["cid"] is None and parsed["lat"] is None:
+    # A name alone (parsed fresh here, or already cached on the row from
+    # the paste-time preview) is enough to write the place. The
+    # enrich_added_place() call below looks the name up directly when
+    # there is no place id, the same fallback fetch_preview() already
+    # leans on, so a link trimmed down to just /maps/place/Some+Name/
+    # still resolves on the spot instead of being turned away here
+    # before that lookup ever runs.
+    resolved_name = parsed["name"] or row["resolved_name"]
+    if (parsed["place_id"] is None and parsed["cid"] is None
+            and parsed["lat"] is None and not resolved_name):
         return {
             "status": "error",
             "detail": "Could not find a place, a coordinate, or an id in that link",
@@ -816,7 +833,7 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     final_note = (note or row["note"] or "").strip() or ""
 
     record = importers.build_record(
-        name=parsed["name"] or row["resolved_name"] or "Untitled place",
+        name=resolved_name or "Untitled place",
         note=final_note,
         maps_url=resolved_url,
         lat=parsed["lat"],

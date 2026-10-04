@@ -13,9 +13,12 @@ one and anything doubtful is stored as needs_review instead of being
 silently accepted.
 """
 
+import logging
 import re
 import sqlite3
 import time
+
+logger = logging.getLogger(__name__)
 
 # Some saved places are named with raw coordinates rather than a place
 # name, e.g. 40°44'21.8"N 74°00'30.0"W. Those parse locally, so they cost
@@ -1749,7 +1752,14 @@ def resolve_maps_url(url, timeout=8):
                 resolved_url = response.url
                 parsed = parse_maps_url(resolved_url)
             except Exception:
-                pass
+                # A timeout, DNS failure, or Google rejecting a bare
+                # requests.get() leaves the short link unexpanded, which
+                # reads at the call site as "nothing in that link" even
+                # though the link was fine. Logged rather than swallowed
+                # so a run of these has a trace somewhere instead of
+                # vanishing silently.
+                logger.warning("Could not expand short Maps link %s", url,
+                                exc_info=True)
 
     return parsed, resolved_url
 

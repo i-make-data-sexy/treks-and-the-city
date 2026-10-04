@@ -98,7 +98,7 @@ AUTHORITATIVE = {
     ),
     'mercer-labs': (
         'Mercer Labs',
-        'https://www.instagram.com/reel/C7428OuvqZv/ \n\nWelcome to Mercer Labs - NYC’s first Museum of Art and Technology, currently in previews.\n\nThe inaugural exhibition, “LIMITLESS” invites you to explore a realm where technology and art collide. Led by artist and founder Roy Nachum, the experimental institution stands at a massive 45,000 square ft (!) and intertwines art with technology in unprecedented ways, all redefining your perception of art.\n\nThe pieces are not just to be seen, but experienced – challenging your senses, and inviting interaction and introspection. Experiences include immersive digital projection rooms, mirrored spaces, robot installations, ball pits, life-size game sets, and heavy fog. It is unlike anything you seen, and beyond words.',
+        'Reel [here](https://www.instagram.com/reel/C7428OuvqZv/).\n\nWelcome to Mercer Labs - NYC’s first Museum of Art and Technology, currently in previews.\n\nThe inaugural exhibition, “LIMITLESS” invites you to explore a realm where technology and art collide. Led by artist and founder Roy Nachum, the experimental institution stands at a massive 45,000 square ft (!) and intertwines art with technology in unprecedented ways, all redefining your perception of art.\n\nThe pieces are not just to be seen, but experienced – challenging your senses, and inviting interaction and introspection. Experiences include immersive digital projection rooms, mirrored spaces, robot installations, ball pits, life-size game sets, and heavy fog. It is unlike anything you seen, and beyond words.',
     ),
     'high-line-north-entrance': (
         'High Line north entrance 🚶🏽\u200d♂️',

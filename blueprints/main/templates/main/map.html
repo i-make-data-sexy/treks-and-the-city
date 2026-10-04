@@ -185,16 +185,15 @@
 
                     {# Near me already narrows the map to what is close by;
                        a custom sort on top of that only reorders whichever
-                       handful survived that cut, not the full list. Shown
-                       only once both are actually on (sort_by is never set
-                       while the Sort switch is off, and near_value is only
-                       set once a location fix has landed), so the nudge
-                       only appears when it is true. Both switches already
-                       reload the page (data-sort-enable and
-                       data-near-me-toggle in app.js), so this reads
-                       straight off the two server-side values rather than
-                       needing JS of its own to stay in sync. #}
-                    <p class="sort-near-notice" {{ '' if (sort_by and near_value) else 'hidden' }}>
+                       handful survived that cut, not the full list. The
+                       starting state reads straight off sort_by/near_value
+                       (sort_by is never set while the Sort switch is off,
+                       and near_value is only set once a location fix has
+                       landed), and the "The Sort + Near me notice" section
+                       of app.js then hides it the moment either switch is
+                       flicked off, rather than waiting on the reload both
+                       of them already queue up behind their own debounce. #}
+                    <p class="sort-near-notice" data-sort-near-notice {{ '' if (sort_by and near_value) else 'hidden' }}>
                         💡: Toggle off the 'Use my location' filter to view all listings.
                     </p>
 

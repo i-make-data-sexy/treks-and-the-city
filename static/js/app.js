@@ -4724,6 +4724,43 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
+     The Sort + Near me notice
+   ======================================================================== */
+
+/* .sort-near-notice (see map.html) only makes sense while Sort and Near
+   me are both on. Its starting state is rendered server-side from
+   sort_by/near_value, but flipping either switch off goes through its
+   own short debounce before the reload that would re-render it lands
+   (see clearNearMe() above and the Sort switch's own handler above),
+   so left alone the notice would sit there, stale, for a beat after
+   the switch under it has already turned off. Hiding it here the
+   moment either switch's checked state goes false closes that gap;
+   nothing re-shows it early, since turning a switch back on still
+   needs the reload to confirm Near me actually landed a fix. */
+
+(function () {
+    "use strict";
+
+    var sortEnable = document.querySelector("[data-sort-enable]");
+    var nearToggle = document.querySelector("[data-near-me-toggle]");
+    var notice = document.querySelector("[data-sort-near-notice]");
+
+    if (!sortEnable || !nearToggle || !notice) {
+        return;
+    }
+
+    function hideIfEitherIsOff() {
+        if (!sortEnable.checked || !nearToggle.checked) {
+            notice.hidden = true;
+        }
+    }
+
+    sortEnable.addEventListener("change", hideIfEitherIsOff);
+    nearToggle.addEventListener("change", hideIfEitherIsOff);
+}());
+
+
+/* ========================================================================
      Applying a filter
    ======================================================================== */
 

@@ -1346,6 +1346,13 @@
    Include free together), which counts as on once a price bound or
    Include free is set.
 
+   Near me is the one exception to "a ticked row floats up". Its real
+   switch lives in the options menu, not in either panel, so each
+   panel's Active area gets a stand-in "Near me" checkbox row, at the
+   very top, while it is on. It shows on the tabs Preferences does. The
+   stand-in has no name, so it never submits or applies on its own;
+   unticking it flips the real switch, which does the work.
+
    Moving a control out of the DOM and back in drops keyboard focus, so
    whatever had focus gets it back afterward, without scrolling the list
    up to where it landed. A Cost block never moves mid-drag either. It
@@ -1363,6 +1370,7 @@
 
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
+    var nearToggle = document.querySelector("[data-near-me-toggle]");
     var PANES = ["lists", "tags", "other"];
     var dragging = false;
 
@@ -1384,6 +1392,55 @@
     }
 
     /**
+     * Says whether Near me is on, read from its real switch in the
+     * options menu
+     *
+     * Returns:
+     *     bool: True when the switch is on
+     */
+    function nearIsOn() {
+        return Boolean(nearToggle && nearToggle.checked);
+    }
+
+    /**
+     * Builds one panel's "Near me" stand-in, a checkbox row like every
+     * other active filter
+     *
+     * No name on the checkbox, so neither the apply code nor the URL
+     * ever sees it. Flipping it hands the change to the real switch,
+     * whose own change handler turns Near me off (or back on).
+     *
+     * Returns:
+     *     Element|null: The switch's label, or null when the page has
+     *     no Near me switch
+     */
+    function buildNearMirror() {
+        if (!nearToggle) {
+            return null;
+        }
+
+        var row = document.createElement("label");
+        var source = nearToggle.closest(".toggle-switch");
+
+        row.className = "dropdown-row";
+        row.setAttribute("data-label", "Near me");
+        row.setAttribute("data-near-me-mirror", "");
+
+        if (source && source.hasAttribute("data-tip")) {
+            row.setAttribute("data-tip", source.getAttribute("data-tip"));
+        }
+
+        row.innerHTML = '<input type="checkbox" checked><span>Near me</span>';
+
+        row.querySelector("input").addEventListener("change", function (event) {
+            nearToggle.checked = event.target.checked;
+            nearToggle.dispatchEvent(new Event("change", {bubbles: true}));
+        });
+
+        return row;
+    }
+
+    /**
      * Wires one filter panel's Active area and tab counts.
      *
      * Args:
@@ -1396,6 +1453,7 @@
     function setupPanel(panel) {
         var area = panel.querySelector("[data-active-area]");
         var units = [];
+        var nearMirror = buildNearMirror();
 
         /* Every movable control, in markup order, each with a marker
            left where it started */
@@ -1500,8 +1558,10 @@
             Array.prototype.forEach.call(
                 area.querySelectorAll("[data-active-group]"),
                 function (group) {
-                    var show = (name === "all"
-                                || name === group.getAttribute("data-active-group"))
+                    /* The Near me group answers to Preferences' tab */
+                    var owner = group.getAttribute("data-active-tab")
+                        || group.getAttribute("data-active-group");
+                    var show = (name === "all" || name === owner)
                         && group.children.length > 0;
 
                     group.hidden = !show;
@@ -1535,6 +1595,12 @@
             /* The price range is one filter however it is set, and it
                lives in Preferences on whichever panel shows a slider */
             if (priceIsSet() && panel.querySelector("[data-cost-unit]")) {
+                tally.other += 1;
+            }
+
+            /* Near me is one more Preferences filter, shown by its
+               stand-in in the Active area */
+            if (nearIsOn()) {
                 tally.other += 1;
             }
 
@@ -1620,8 +1686,49 @@
                 });
             }
 
+            placeNearMirror(flash);
             markEmptied();
             showForTab();
+        }
+
+        /**
+         * Puts the Near me stand-in in its own group at the top of the
+         * Active area while Near me is on, and takes it out when it is
+         * off
+         *
+         * Taken out rather than hidden, since showForTab() reads an
+         * empty group as one with nothing on.
+         *
+         * Args:
+         *     flash (bool): Highlight it when it arrives
+         */
+        function placeNearMirror(flash) {
+            if (!nearMirror) {
+                return;
+            }
+
+            var group = area.querySelector('[data-active-group="near"]');
+            var on = nearIsOn();
+            var box = nearMirror.querySelector("input");
+
+            box.checked = on;
+
+            if (!on) {
+                if (nearMirror.parentNode) {
+                    nearMirror.parentNode.removeChild(nearMirror);
+                }
+                return;
+            }
+
+            if (!group.contains(nearMirror)) {
+                group.appendChild(nearMirror);
+
+                if (flash) {
+                    nearMirror.classList.remove("is-arriving");
+                    void nearMirror.offsetWidth;
+                    nearMirror.classList.add("is-arriving");
+                }
+            }
         }
 
         panel.addEventListener("animationend", function (event) {
@@ -4327,15 +4434,28 @@ document.addEventListener("click", function (event) {
     });
 
     /* Advanced: off by default, and the three switches only show under
-       it. Turning it on is remembered on this device; it also comes up
-       on by itself (see map.html) whenever a switch is already on. */
+       it. Turning it on holds for the rest of this visit, so a filter
+       tick's reload doesn't fold it away, and every fresh visit starts
+       off again. It also comes up on by itself (see map.html) whenever a
+       switch is already on. sessionStorage, not localStorage: the first
+       version remembered "on" in localStorage, where it never expired,
+       so one tap left it on for every later visit (Annie, 2026-10-03),
+       the same trap Use my location fell into. */
     var advanced = menu.querySelector("[data-advanced-toggle]");
     var advancedModes = menu.querySelector("[data-advanced-modes]");
     var ADVANCED_KEY = "treks:advanced-search";
 
+    /* Clears the never-expiring copy the first version left behind, so
+       any browser holding one starts off again */
+    try {
+        window.localStorage.removeItem(ADVANCED_KEY);
+    } catch (_) {
+        /* Nothing to clear when storage is blocked */
+    }
+
     if (advanced && advancedModes) {
         try {
-            if (window.localStorage.getItem(ADVANCED_KEY) === "on") {
+            if (window.sessionStorage.getItem(ADVANCED_KEY) === "on") {
                 advanced.checked = true;
                 advancedModes.hidden = false;
             }
@@ -4348,9 +4468,9 @@ document.addEventListener("click", function (event) {
 
             try {
                 if (advanced.checked) {
-                    window.localStorage.setItem(ADVANCED_KEY, "on");
+                    window.sessionStorage.setItem(ADVANCED_KEY, "on");
                 } else {
-                    window.localStorage.removeItem(ADVANCED_KEY);
+                    window.sessionStorage.removeItem(ADVANCED_KEY);
                 }
             } catch (_) {
                 /* Not remembering is a smaller problem than not working */
@@ -4606,6 +4726,11 @@ function setupWheelZoom(map) {
      * bound). When nothing survives, the result is empty and apply()
      * lands on a bare "/".
      *
+     * A control mirrored on both sides (Include free has a copy in each
+     * dropdown's Cost block) would otherwise land in the URL twice, so
+     * a name and value pair already added is skipped. The server reads
+     * every one of these as a set, so a repeat never meant anything.
+     *
      * Returns:
      *     URLSearchParams: The cleaned-up query string to navigate to
      */
@@ -4620,7 +4745,8 @@ function setupWheelZoom(map) {
         for (var entry of new FormData(form).entries()) {
             var value = entry[1];
 
-            if (typeof value === "string" && value !== "") {
+            if (typeof value === "string" && value !== ""
+                    && params.getAll(entry[0]).indexOf(value) === -1) {
                 params.append(entry[0], value);
             }
         }
@@ -4987,6 +5113,11 @@ function setupWheelZoom(map) {
        one first and the excluded one after. */
     var CHIP_ORDER = ["list", "tag", "source", "other"];
 
+    /* Near me is the one chip that jumps the kind order and always
+       leads the row (Annie's call, 2026-10-03), the same way it leads
+       each filter panel's Active area */
+    var LEADING_FIELD = "near";
+
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
     var counts = Array.prototype.slice.call(
@@ -5002,6 +5133,13 @@ function setupWheelZoom(map) {
     function collect() {
         var picked = [];
 
+        /* name|value|side of every checkbox already given a chip. Include
+           free has a ticked copy in each dropdown's Cost block, and both
+           mean the one filter, so the second copy earns no chip of its
+           own. An excluded list stays separate from an included one,
+           since side is part of the key. */
+        var seen = {};
+
         Array.prototype.forEach.call(
             form.querySelectorAll("[data-chip-label]"),
             function (input) {
@@ -5011,16 +5149,39 @@ function setupWheelZoom(map) {
                     return;
                 }
 
+                var key = input.name + "|" + input.value + "|"
+                    + (input.getAttribute("data-chip-side") || "in");
+
+                if (input.type === "checkbox" && input.name) {
+                    if (seen[key]) {
+                        return;
+                    }
+                    seen[key] = true;
+                }
+
                 picked.push({
                     label: input.getAttribute("data-chip-label"),
                     kind: input.getAttribute("data-chip-kind") || "list",
+                    leads: input.name === LEADING_FIELD,
                     /* Which side of the filter this is on. Only the
                        Exclude pane's rows set this to "out"; anything
                        without one (every Include control) is "in". */
                     side: input.getAttribute("data-chip-side") || "in",
                     clear: function () {
                         if (input.type === "checkbox") {
-                            input.checked = false;
+                            /* Every copy of this one filter, so the
+                               second Include free doesn't keep it on */
+                            Array.prototype.forEach.call(
+                                form.querySelectorAll('input[type="checkbox"]'),
+                                function (box) {
+                                    var boxKey = box.name + "|" + box.value + "|"
+                                        + (box.getAttribute("data-chip-side") || "in");
+
+                                    if (box === input || (input.name && boxKey === key)) {
+                                        box.checked = false;
+                                    }
+                                }
+                            );
                         } else {
                             input.parentNode.removeChild(input);
 
@@ -5049,8 +5210,12 @@ function setupWheelZoom(map) {
             picked.push({label: price, kind: "other", side: "in", clear: clearPrice});
         }
 
-        // A stable sort by kind: within a kind the markup order stands
+        // A stable sort by kind, Near me first: within a kind the
+        // markup order stands
         return picked.sort(function (a, b) {
+            if (Boolean(a.leads) !== Boolean(b.leads)) {
+                return a.leads ? -1 : 1;
+            }
             return CHIP_ORDER.indexOf(a.kind) - CHIP_ORDER.indexOf(b.kind);
         });
     }

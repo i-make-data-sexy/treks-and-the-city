@@ -292,6 +292,11 @@
                                             <span class="toggle-switch-label">Includes media link</span>
                                         </label>
 
+                                        {# Visited, Never visited, and Missing Google info
+                                           are for the signed-in accounts only (Annie's
+                                           call, 2026-10-03). render_map() ignores the
+                                           three for everyone else, too. #}
+                                        {% if session.get('role') %}
                                         <label class="toggle-switch filter-toggle-row"
                                                data-tip="Only places you've marked visited, whether tagged visited or logged with Mark visited -- the ones you actually made it to.">
                                             <input type="checkbox" name="visited" value="1"
@@ -318,6 +323,7 @@
                                             <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                             <span class="toggle-switch-label">Missing Google info</span>
                                         </label>
+                                        {% endif %}
                                     </div>
                                 </div>
 

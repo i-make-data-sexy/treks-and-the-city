@@ -20,8 +20,12 @@
    (see networkFirst below), so bump again here to push that out to
    phones already running v6: "network-first" only means something if
    the fetch it makes actually reaches the network, and one call site
-   wasn't (see that function's own comment for the bug this closes). */
-const CACHE_NAME = "treks-v7";
+   wasn't (see that function's own comment for the bug this closes).
+
+   v8 fixes networkFirst dropping the Referer header on every page
+   navigation (see that function's comment) — bump again so phones
+   already running v7 pick up the fix. */
+const CACHE_NAME = "treks-v8";
 
 /* A service worker has no document to read the app-prefix meta tag from,
    so it derives the same prefix from its own registration scope instead
@@ -143,9 +147,18 @@ function cacheFirst(request) {
  * (or reading from) that HTTP cache, so every page and API call this app
  * makes is provably live, and the explicit catch below remains the only
  * path back to the offline shell.
+ *
+ * Passing a second argument to fetch() when the first argument is a
+ * Request object builds a brand-new Request rather than reusing the
+ * original one, and that new Request's referrer defaults to "client"
+ * unless init.referrer says otherwise. Without forwarding it explicitly,
+ * every navigation this service worker intercepts (filtered search page
+ * -> a listing page included) reached the server with no usable Referer,
+ * which is what made "Back to search results" on a listing page quietly
+ * fall back to "Back to home" instead.
  */
 function networkFirst(request) {
-    return fetch(request, { cache: "no-store" })
+    return fetch(request, { cache: "no-store", referrer: request.referrer })
         .then((response) => {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));

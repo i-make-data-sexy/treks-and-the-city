@@ -40,7 +40,6 @@
                     <col class="sweep-col-place">
                     <col class="sweep-col-text">
                     <col class="sweep-col-text">
-                    <col class="sweep-col-links">
                 </colgroup>
                 <thead>
                     <tr>
@@ -48,7 +47,6 @@
                         <th>Place</th>
                         <th>Before</th>
                         <th>After</th>
-                        <th>Link</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -59,16 +57,14 @@
                                 <input type="checkbox" name="place_id" value="{{ c.id }}" checked>
                             </label>
                         </td>
+                        {# Already the page in the app -- the edit screen for
+                           this place -- so there's no separate "Link"
+                           column pointing anywhere else. #}
                         <td class="sweep-place">
                             <a href="{{ url_for('tagging.tag_place', slug=c.slug) }}" target="_blank" rel="noopener">{{ c.name }}</a>
                         </td>
                         <td class="sweep-text">{{ c.before|linkify }}</td>
                         <td class="sweep-text">{{ c.after|linkify }}</td>
-                        <td class="sweep-links">
-                            {% for url in c.urls %}
-                            <a href="{{ url }}" target="_blank" rel="noopener" class="sweep-link">{{ url }}</a>
-                            {% endfor %}
-                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

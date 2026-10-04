@@ -70,9 +70,18 @@ LABEL_PATTERN = re.compile(r"(?:^|[\s(])([A-Za-z][\w /&'-]{0,39}):[ \t]*$")
 # Timeout speakeasies notes for why a wrong label is worse than none.
 REEL_DOMAINS = ("instagram.com", "facebook.com", "fb.com", "tiktok.com")
 
-# A markdown link ending the text with nothing after it but whitespace,
-# and no sentence-ending punctuation already there
-TRAILING_LINK_NO_PUNCTUATION = re.compile(r"\]\([^()]+\)(?=\s*$)")
+# A markdown link with nothing after it but whitespace before either
+# the end of the whole text OR a paragraph break (a blank line) --
+# "Reel [here](url)\n\nWelcome to..." ends a sentence just as surely as
+# "Reel [here](url)" at the very end of the note does, since every note
+# in this app uses a blank line to separate complete sentences. Only
+# the lookahead's boundary looks past the link; any horizontal
+# whitespace right after the closing paren is captured (group 1 is
+# everything up to but not including it) so the substitution below can
+# drop it rather than leave a stray space before the period.
+TRAILING_LINK_NO_PUNCTUATION = re.compile(
+    r"(\]\([^()]+\))[ \t]*(?=\r?\n\r?\n|\s*$)"
+)
 
 # A detected label that already ends in the word "here" ("Instructions
 # here:", "Register here:") -- written before the Ctrl-K shortcut
@@ -237,10 +246,10 @@ def propose_link_sweep(text):
     where it stood, since guessing a label for a listicle or a venue's
     own website is worse than leaving it bare for review. An address
     already written as [label](url), or an @handle, is left exactly as
-    it is -- this only ever touches a bare one. If the very last thing
-    in the result is a link with nothing (or only whitespace) after it,
-    a period is added, since a sentence that ends on a bare link reads
-    as unfinished.
+    it is -- this only ever touches a bare one. If a link is followed
+    by nothing but whitespace before the end of the whole note or a
+    paragraph break, a period is added, since a sentence that ends on
+    a bare link reads as unfinished.
 
     This is the proposal only; nothing is written to the database here.
     See services/link_sweep.py for the admin screen that reviews these
@@ -315,12 +324,16 @@ def propose_link_sweep(text):
     after = _merge_reel_runs(after)
 
     # A sentence that ends on the link itself, with nothing after it but
-    # whitespace, needs a period -- "Reel here" reads as cut off where
-    # "Reel here." reads as finished. Runs even on a note with no bare
-    # addresses of its own, since an already-written [label](url) link
-    # (left untouched above) can be missing its period too -- which is
-    # also why `changed` below compares the text itself rather than
-    # just checking whether any bare address was found.
-    after = TRAILING_LINK_NO_PUNCTUATION.sub(lambda m: m.group(0) + ".", after, count=1)
+    # whitespace before the note ends or a paragraph breaks, needs a
+    # period -- "Reel here" reads as cut off where "Reel here." reads as
+    # finished, whether that's the very end of the note or just the end
+    # of that paragraph. No count limit, since a note can have more than
+    # one such link (one per paragraph) that each need their own period.
+    # Runs even on a note with no bare addresses of its own, since an
+    # already-written [label](url) link (left untouched above) can be
+    # missing its period too -- which is also why `changed` below
+    # compares the text itself rather than just checking whether any
+    # bare address was found.
+    after = TRAILING_LINK_NO_PUNCTUATION.sub(lambda m: m.group(1) + ".", after)
 
     return after, after != text, urls

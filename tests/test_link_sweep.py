@@ -199,7 +199,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertTrue(changed)
         self.assertEqual(
             after,
-            "Mango sticky rice [here](https://a.example.com/x)"
+            "Mango sticky rice [here](https://a.example.com/x)."
             "\n\n[here](https://b.example.com/y).",
         )
         self.assertEqual(urls, ["https://a.example.com/x", "https://b.example.com/y"])
@@ -309,6 +309,56 @@ class ProposeLinkSweepTest(unittest.TestCase):
             after, changed, urls = propose_link_sweep(value)
             self.assertFalse(changed)
             self.assertEqual(urls, [])
+
+    def test_a_reel_link_before_a_blank_line_gets_a_period_too(self):
+        """
+        A link isn't only "trailing" at the very end of the whole note
+
+        The Mercer Labs note that surfaced this: a bare reel address on
+        its own line, followed by a blank line and then an unrelated
+        paragraph. The link ends its own sentence just as surely as one
+        sitting at the very end of the note does, so it needs the same
+        period -- and the stray space the original note had between
+        the address and the blank line should be dropped, not kept.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, urls = propose_link_sweep(
+            "https://www.instagram.com/reel/C7428OuvqZv/ \n\n"
+            "Welcome to Mercer Labs."
+        )
+        self.assertTrue(changed)
+        self.assertEqual(
+            after,
+            "Reel [here](https://www.instagram.com/reel/C7428OuvqZv/)."
+            "\n\nWelcome to Mercer Labs.",
+        )
+        self.assertEqual(urls, ["https://www.instagram.com/reel/C7428OuvqZv/"])
+
+    def test_a_link_mid_sentence_does_not_get_a_period(self):
+        """
+        A link with more text right after it on the same line is untouched
+
+        Only a link followed by nothing but whitespace before a blank
+        line or the end of the note reads as "the end of a sentence."
+        One with more words on the same line doesn't.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        text = "Reel: https://www.instagram.com/reel/abc/ Press R in the elevator."
+        after, changed, _ = propose_link_sweep(text)
+        self.assertEqual(
+            after,
+            "Reel [here](https://www.instagram.com/reel/abc/) Press R in the elevator.",
+        )
 
 
 class SweepDatabaseTest(unittest.TestCase):

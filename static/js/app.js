@@ -5310,7 +5310,12 @@ function setupWheelZoom(map) {
             clearAll.href = clearUrl;
             clearAll.setAttribute("data-tip", "Clear all filters");
             clearAll.setAttribute("aria-label", "Clear all filters");
-            clearAll.textContent = "×";
+            /* Same drawn x as the search field's clear button
+               (main/_clear_icon.html), so the two read as one control */
+            clearAll.innerHTML =
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                'stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+                '<path d="M6 6l12 12M18 6L6 18"/></svg>';
             row.appendChild(clearAll);
         }
 

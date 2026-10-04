@@ -648,8 +648,10 @@ a {
 .filter-well[hidden] { display: none; }
 
 /* The clear-everything control at the well's right edge (margin-left:
-   auto pushes it past the chips). Chip-height circle so the row reads
-   level; brick on hover since it takes the whole row with it. */
+   auto pushes it past the chips). The same bare gray x as the search
+   field's clear button, no circle behind it, turning gold on hover and
+   focus. The box stays chip height so the row reads level and the tap
+   target stays easy to hit. */
 .chip-well-clear {
     display: inline-flex;
     align-items: center;
@@ -658,20 +660,19 @@ a {
     margin-left: auto;
     width: 30px;
     height: 30px;
-    border: 1px solid var(--color-border);
-    border-radius: 50%;
-    background: var(--color-surface);
-    color: var(--color-text-muted);
-    font-size: 17px;
-    line-height: 1;
+    color: var(--color-text-faint);
     text-decoration: none;
-    transition: color .15s ease, border-color .15s ease;
+    transition: color 0.2s ease;
+}
+
+.chip-well-clear svg {
+    width: 15px;
+    height: 15px;
 }
 
 .chip-well-clear:hover,
 .chip-well-clear:focus-visible {
-    color: var(--color-brick);
-    border-color: var(--color-brick);
+    color: var(--color-gold);
 }
 
 /* The mark at the head of every chip: which side of the filter it is on.

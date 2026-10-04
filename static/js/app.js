@@ -4657,6 +4657,33 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
+     The sort toggle
+   ======================================================================== */
+
+/* Sort by date added re-runs the moment it is flicked, the same as the
+   search-mode switches above, except it always re-runs (there is no
+   "only means something with text in the box" guard here, and dropping
+   Near me would be wrong too, since distance still wins over whatever
+   sort order is picked). See the "Applying a filter" section below for
+   where options:rerun lands. */
+
+(function () {
+    "use strict";
+
+    var form = document.querySelector("[data-search-form]");
+    var toggle = form && form.querySelector("[data-sort-toggle]");
+
+    if (!toggle) {
+        return;
+    }
+
+    toggle.addEventListener("change", function () {
+        form.dispatchEvent(new CustomEvent("options:rerun", {bubbles: true}));
+    });
+}());
+
+
+/* ========================================================================
      Applying a filter
    ======================================================================== */
 
@@ -4920,6 +4947,15 @@ function setupWheelZoom(map) {
     form.addEventListener("search:rerun", function () {
         window.clearTimeout(pending);
         dropNearMeForSearch();
+        apply("opts");
+    });
+
+    /* The sort toggle flicked in the options menu (see "The sort
+       toggle"). Same as above, minus dropping Near me: distance still
+       wins over whichever sort order is picked, same as it already
+       wins over the default A-to-Z order. */
+    form.addEventListener("options:rerun", function () {
+        window.clearTimeout(pending);
         apply("opts");
     });
 

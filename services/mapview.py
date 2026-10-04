@@ -740,7 +740,7 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                     visited_only=False, min_lists=1, price_level_min=None,
                     price_level_max=None, include_free=False,
                     source_kinds=None, only_ids=None, missing_google_info=False,
-                    limit=5000):
+                    sort=None, limit=5000):
     """
     Returns places for the map, with everything a card needs
 
@@ -764,6 +764,7 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         source_kinds (list): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
         only_ids (list): Restrict to these place ids, or None for no restriction. This is how the natural-language search reaches the map, since search.search_places answers "what did that sentence mean" with a set of ids and everything else here is the ordinary filtering applied on top of them. An empty list is a real answer (nothing matched) and is honoured as such
         missing_google_info (bool): Only places Google Place Details has never been fetched for (details_fetched_at IS NULL), meaning no rating, hours, phone, website, or amenity facts yet, whether or not a place_id has been matched. The same gate resolver.backfill_place_details() uses, so this filter shows exactly what a backfill run would still pick up
+        sort (str): "date" for newest added first (by created_at, the closest thing to a save date this data actually has), or None for the default A-to-Z by name. Near me and Update (see render_map()) still sort by distance on top of either, same as they already override the plain alphabetical default
         limit (int): Safety cap on rows, set well past the library size so it is never reached in practice
 
     Returns:
@@ -855,6 +856,18 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         )
         params.extend([lo, hi])
 
+    # Newest first by created_at, when this row entered the database,
+    # the closest stand-in this data has for "date added" (there is no
+    # saved_at from Takeout to lean on instead; see services/db.py). The
+    # one big bulk import shares a single created_at across hundreds of
+    # rows, so p.id DESC breaks that tie in the same direction, newest
+    # (highest id) first, rather than leaving several hundred rows in
+    # whatever order SQLite happens to hand ties back in.
+    order_clause = (
+        "p.excluded, p.created_at DESC, p.id DESC" if sort == "date"
+        else "p.excluded, p.name COLLATE NOCASE"
+    )
+
     sql = f"""
         SELECT p.*,
                (SELECT GROUP_CONCAT(l.name, ' | ')
@@ -874,7 +887,7 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                  WHERE pt2.place_id = p.id ORDER BY t.sort_order) AS tag_pairs
           FROM places p
          WHERE {' AND '.join(clauses)}
-         ORDER BY p.excluded, p.name COLLATE NOCASE
+         ORDER BY {order_clause}
          LIMIT ?
     """
     params.append(limit)

@@ -125,6 +125,33 @@
                         </label>
                     </div>
 
+                    <p class="options-heading">Sort</p>
+
+                    {# A real, named field, since it changes the order
+                       the server hands results back in, not just how
+                       this panel displays its own rows (see
+                       sort_controls() in _filter_panes.html for that
+                       other kind). Off by default: A to Z. Checked
+                       reorders to newest first by created_at, when the
+                       database row was added, which is the closest
+                       thing to "date added" the data actually has (see
+                       services/db.py). data-sort-toggle fires its own
+                       reload the moment it is flicked, same as the
+                       search-mode switches above, rather than waiting
+                       on an Apply button neither of them has.
+                       data-chip-label/data-chip-kind give it a well chip
+                       like any other applied toggle (has_media,
+                       include_free, below), so it reads as "on" the
+                       same way they do, with no separate dot needed. #}
+                    <label class="toggle-switch options-row"
+                           data-tip="Newest additions first, instead of A to Z.">
+                        <input type="checkbox" name="sort" value="date" data-sort-toggle
+                               data-chip-label="sorted by date added" data-chip-kind="other"
+                               {{ 'checked' if sort_value == 'date' else '' }}>
+                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                        <span class="toggle-switch-label">Sort by date added</span>
+                    </label>
+
                     <p class="options-heading">Filters</p>
 
                     {# Near me, as a switch. No name, so it never submits

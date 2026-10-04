@@ -144,6 +144,99 @@ REVIEWED_NOTES = {
         "was included in a Time Out list of best bookstore cafés in the city "
         "[here](https://bit.ly/3ZXoQEQ)."
     ),
+
+    # --- Batch 2, 2026-10-04 -------------------------------------------
+    # The seven other places carrying the exact same generic "Time Out
+    # list of best bookstore cafés" note (same wording, same URL) as
+    # better-read-than-dead-books above -- confirmed in the next round
+    # of review, so the same "(here)" -> "here" fix applies to each
+    "book-club-bar": (
+        "It was included in a Time Out list of best bookstore cafés in "
+        "the city [here](https://bit.ly/3ZXoQEQ)."
+    ),
+    "cafe-con-libros": (
+        "It was included in a Time Out list of best bookstore cafés in "
+        "the city [here](https://bit.ly/3ZXoQEQ)."
+    ),
+    "yu-me-books": (
+        "It was included in a Time Out list of best bookstore cafés in "
+        "the city [here](https://bit.ly/3ZXoQEQ)."
+    ),
+    "the-lit-bar": (
+        "It was included in a Time Out list of best bookstore cafés in "
+        "the city [here](https://bit.ly/3ZXoQEQ)."
+    ),
+    "dear-friend-books": (
+        "It was included in a Time Out list of best bookstore cafés in "
+        "the city [here](https://bit.ly/3ZXoQEQ)."
+    ),
+    "topos-bookstore-cafe": (
+        "It was included in a Time Out list of best bookstore cafés in "
+        "the city [here](https://bit.ly/3ZXoQEQ)."
+    ),
+    "the-center-for-fiction": (
+        "It was included in a Time Out list of best bookstore cafés in "
+        "the city [here](https://bit.ly/3ZXoQEQ)."
+    ),
+    "bowtie-bar": (
+        "Reel [here](https://www.instagram.com/reel/C9C6WjLtvj7/?igsh=MWh6aG9tZjhndjFwdw==)."
+    ),
+    "brennan-carr": (
+        "Video of them making the roast beef sandwiches "
+        "[here](https://www.facebook.com/share/r/1EtV3WynNs/). \U0001f924"
+    ),
+    # This sentence wasn't in the saved note at all -- Annie was
+    # describing it from an earlier Ctrl-K test in the editor that never
+    # got saved. Appended it fresh with the address from that test.
+    "brooklyn-bridge": (
+        "You can walk across it! Amazing views of the city! Destinee "
+        "likes to go to Cafe Patoro and get PDQ bites and walk across "
+        "the Brooklyn Bridge. Ian NYC has great tips on where to take "
+        "the best pics on the bridge "
+        "[here](https://www.facebook.com/watch/?v=1080149871045419)."
+    ),
+    "bryant-park": (
+        "Free yoga every Wed at 6pm. Register "
+        "[here](https://www.eventbrite.com/e/bryant-park-yoga-wednesday-evening-classes-2024-tickets-890586045837?aff=oddtdtcreator).\n\n"
+        "Also, 40+ free games "
+        "[here](https://www.instagram.com/p/C8RymhYOiKv/) (across from "
+        "FedEx on 40th closer to 6th Ave)."
+    ),
+    "bubble-planet-an-immersive-experience-american-dream-mall": (
+        "Reel [here](https://www.instagram.com/reel/C70CvjjPDlm/)."
+    ),
+    "camp-a-family-experience-store": (
+        "A \"family experience store\" on Fifth Avenue with rotating "
+        "immersive play worlds (like a Bluey experience) behind a magic "
+        "door.\n\n"
+        "Bluey‘s house is behind a magic door. \n\n"
+        "Reel [here](https://www.facebook.com/share/r/1CmQUJU6d5/)."
+    ),
+    "astoria-park-hill": (
+        "This hill was identified as Instagrammer "
+        "@littlekidbigcity_newyork as good for sledding. "
+        "Reel [here](https://www.instagram.com/p/C3RJ3ebrI-8/)."
+    ),
+    "charles-pan-fried-chicken": (
+        "YouTube short about it "
+        "[here](https://youtube.com/shorts/U058TnO4sA4?si=cnvPHIJDR6dhbXTB)."
+    ),
+    "complete-playground": (
+        "NYC's largest indoor playground at 45,000 square feet across "
+        "three levels, a neuro-inclusive nonprofit welcoming kids ages "
+        "10 months to 12 years, with a multi-level play maze, "
+        "trampolines, and a sensory room.\n\n"
+        "$50 for a parent / child\n\n"
+        "Reel [here](https://www.instagram.com/reel/C5mYcxiPuJX/)."
+    ),
+    "crif-dogs": (
+        "Free hot dog in July 2024 on Mon and Wed \n\n"
+        "Reel [here](https://www.instagram.com/p/C817ooKzs1e/)."
+    ),
+    "danny-coops-cheesesteaks": (
+        "Looks like an amazing Philly cheesesteak! \n\n"
+        "Reel [here](https://www.facebook.com/share/r/1FsgYnp7Qf/?mibextid=wwXIfr)."
+    ),
 }
 
 

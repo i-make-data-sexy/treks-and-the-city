@@ -237,6 +237,111 @@ REVIEWED_NOTES = {
         "Looks like an amazing Philly cheesesteak! \n\n"
         "Reel [here](https://www.facebook.com/share/r/1FsgYnp7Qf/?mibextid=wwXIfr)."
     ),
+
+    # --- Batch 3, 2026-10-04 ---------------------------------------------
+    # "Back to back" bare addresses with no label at all (not even a
+    # "Reels:" lead-in) -- the general "Reel here and here." rule applied
+    # where both addresses are plausibly video/post content; where one
+    # isn't (a plain website, or a listicle like the Timeout one below),
+    # the label is swapped to match what it actually is instead of
+    # forcing "Reel" onto something that isn't one
+    "untermyer-gardens-conservancy": (
+        "Reel [here](https://www.instagram.com/p/C8IMwhJOzrH/) and "
+        "[here](https://www.youtube.com/watch?v=X2XZ9I7Ccqg)."
+    ),
+    "gansevoort-peninsula": (
+        "Reel [here](https://www.instagram.com/reel/C7chLLCPJOe/) and "
+        "website [here](https://hudsonriverpark.org/locations/gansevoort-peninsula/)."
+    ),
+    "the-back-room": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc) "
+        "and reel [here](https://www.facebook.com/share/r/164jzfW5UE/?mibextid=wwXIfr)."
+    ),
+    # Deletes the leading bare address and the blank line after it, and
+    # adds a trailing "Reel here." using that same address. Built by
+    # splicing the stored text in Python rather than retyped by hand, so
+    # its curly apostrophes and emoji match the original exactly.
+    "economy-candy": (
+        "Economy Candy is a NYC institution. Since 1937, the Cohen "
+        "family has been serving up sweets and nostalgia from this "
+        "Lower East Side shop. Visit to stock up on your favorite sweet "
+        "treats from 2,000+ items in stock, including Halloween "
+        "favorites like spiders, snakes, gummy brains, teeth and so "
+        "much more - it’s the ultimate place for parents to shop "
+        "for trick-or-treats and Halloween candy galore!\n\n"
+        "Had too much sugar? There’s also a selection of magic & "
+        "joke sets, tins, toys, and vintage trading card packs. It is "
+        "SO FUN to explore! A must visit for all ages.\n\n"
+        "Reel [here](https://www.instagram.com/p/Cyj2DcKLLzg/)."
+    ),
+    # Drops the broken bit.ly link entirely (Annie confirmed it's dead)
+    # rather than linking it, fixes "croissant-doughnut" to
+    # "croissant-donut", and moves the second address into its own
+    # trailing "Reel here." sentence
+    "dominique-ansel-bakery": (
+        "Inventor of the famed cronut, which is a croissant-donut "
+        "pastry. Blooming hot chocolate is also thick and rich...and "
+        "very hot.\n\n"
+        "The famed Dominique Ansel Bakery in Soho has a special "
+        "chocolatey treat - a hot chocolate that actually blooms for "
+        "you right at your seat.\n\n"
+        "Reel [here](https://www.instagram.com/p/C2xHSXUrBx6/)."
+    ),
+    # A bare address with no surrounding prose at all -- "Reel here."
+    "terina": (
+        "Reel [here](https://www.facebook.com/share/v/1AtWYjDp9U/)."
+    ),
+    # The trailing address had no label at all (a blank line, then just
+    # the bare address) -- "Reel here." for the same reason as terina.
+    # Same splice-not-retype approach as economy-candy above.
+    "ford-foundation-center-for-social-justice": (
+        "Is the warm weather giving you Spring fever? Here’s your "
+        "reminder that It’s summer all year around at this lush "
+        "green atrium, and it’s FREE!\n\n"
+        "The Ford Foundation Garden boasts a 160-foot tall atrium that "
+        "holds nearly 40 species of trees, vines, and vegetation. There "
+        "is also a reflecting pool and a sensory garden with plant life "
+        "you are encouraged to touch and smell.\n\n"
+        "A calm and relaxing oasis in Midtown Manhattan! Free and open "
+        "to the public.\n\n"
+        "WHERE: \U0001f4cd320 East 43rd Street in New York City\n\n"
+        "WHEN: ⏰Open Monday – Friday, 11am – 6pm. Saturday "
+        "11am - 6pm when there is an exhibition on view.\n\n"
+        "TICKETS: \U0001f39fFree! No tickets needed.\n\n"
+        "FUN FACT: \U0001f4d5The Ford Foundation was completed in 1967 "
+        "and designated a national landmark in 1997.\n\n"
+        "Reel [here](https://www.instagram.com/p/C36VDNFLps6/)."
+    ),
+    # Six more places sharing the identical bare Timeout speakeasies
+    # listicle address that attaboy and bathtub-gin already got fixed
+    # (same URL, same generic treatment -- it's a listicle, not a reel,
+    # so it keeps the "Timeout listicle..." wording rather than "Reel
+    # here" per the blanket bare-link rule)
+    "the-garret": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
+    ),
+    "nothing-really-matters": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
+    ),
+    "the-little-shop": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
+    ),
+    "saint-tuesday": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
+    ),
+    "little-branch": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
+    ),
+    "please-dont-tell": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
+    ),
 }
 
 

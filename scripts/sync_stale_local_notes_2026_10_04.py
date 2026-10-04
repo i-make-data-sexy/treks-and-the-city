@@ -11,20 +11,20 @@ the place-level library sync only fills in places local is missing
 entirely, never content on a place both sides already have. Local
 was simply never caught up.
 
-Deliberately excludes three places where local isn't simply stale:
+Three places needed Annie's own call rather than an automated
+overwrite, since local wasn't simply stale for these -- resolved
+2026-10-04, now included in AUTHORITATIVE below like everything else:
 
-- high-line-north-entrance and high-line-south-entrance-2: local has
-  a long essay-style note on the south entrance, the server has what
-  looks like the same essay misfiled onto the north entrance
-  instead, with the south entrance left blank. A real content
-  question, not a case where the server is simply more complete.
-- mercer-labs: local's note has a closing "10% off coupon" line the
-  server's doesn't. Here local is the one with more content, so
-  pulling the server's version in would be the data loss this
-  script exists to avoid.
-
-All three need Annie's call on which version (or a merge of both)
-is right, not an automated overwrite either direction.
+- mercer-labs: local's note had a closing "10% off coupon" line the
+  server's didn't. "It's old" -- dropped, matching the server.
+- high-line-north-entrance and high-line-south-entrance-2: local had
+  a long essay-style note on the south entrance only; the server had
+  the same essay on the north entrance only, with the other side
+  blank. "Both!" -- same essay text on both entrances now, each
+  keeping its own entrance's emoji in the name (the north entrance
+  takes the server's "walking man" emoji, the south entrance keeps
+  local's "walking woman" one, rather than the apparent swap between
+  the two sides).
 
 Four of the remaining eleven notes (prospect-park-hill,
 national-museum-of-mathematics, rockaway-beach, golden-diner) still had
@@ -95,7 +95,19 @@ AUTHORITATIVE = {
     'partea-nyc-union-square': (
         'PARTEA NYC - Union Square',
         'There’s a new game stop in Manhattan! Inspired by Taiwanese night markets, Partea is a sleek new destination filled with arcade games and Taiwanese street food.\r\n\r\nEnjoy menu favorites such as bubble tea and fried chicken while trying your luck winning some fun plush toys from the claw machines that take tokens.\r\n\r\nVisit today, August 18th, to celebrate its Grand Opening, and to grab your free raffle ticket. Tickets will be given to every customer through the whole day, and prizes include free Partea meals for a year, $100 in tokens, $100 meal voucher, and more.\r\n\r\nWHERE: 📍220 East 14th Street\r\n\r\nWHEN: ⏰Open daily! Friday 11am - 10pm, Sat 11am- 12am, Sun - Thurs 11am - 11pm\r\n\r\nReel [here](https://www.instagram.com/p/CwF1uD_stsj/).',
+    ),    'mercer-labs': (
+        'Mercer Labs',
+        'https://www.instagram.com/reel/C7428OuvqZv/ \n\nWelcome to Mercer Labs - NYC’s first Museum of Art and Technology, currently in previews.\n\nThe inaugural exhibition, “LIMITLESS” invites you to explore a realm where technology and art collide. Led by artist and founder Roy Nachum, the experimental institution stands at a massive 45,000 square ft (!) and intertwines art with technology in unprecedented ways, all redefining your perception of art.\n\nThe pieces are not just to be seen, but experienced – challenging your senses, and inviting interaction and introspection. Experiences include immersive digital projection rooms, mirrored spaces, robot installations, ball pits, life-size game sets, and heavy fog. It is unlike anything you seen, and beyond words.',
     ),
+    'high-line-north-entrance': (
+        'High Line north entrance 🚶🏽\u200d♂️',
+        "Walking the High Line is my fave thing to do in the city. It's a totally different experience at night. I asked Claude (my fave AI tool atm) to write a summary, and it understood the assignment:\r\n\r\nWalk the High Line at noon and you're weaving through drifts of native grasses and perennials, planted in the wild, unruly style that made this park famous. It takes a team of professional horticulturists and hundreds of volunteers—who show up every March for the Spring Cutback alone—to pull this off. \r\n\r\nCome back after dark and the whole thing transforms. Low bollard lighting keeps the plantings glowing without washing out the skyline views, and the crowds thin out into something closer to a quiet, elevated stroll above the city. Same 1.45 miles, two completely different parks.\r\n\r\nThe High Line Plinth—located on the High Line at West 30th Street and 10th Ave—is a dedicated space that showcases a rotating series of monumental contemporary art commissions.\r\n\r\nI walked this for years during the day. Then I went later in the day, and the sun set early into my walk. Wow, what a transformation.\r\n\r\nThe story behind the High Line is very cool. Here is a documentary about it that's close to an hour long: https://www.youtube.com/watch?v=7CgTlg_L_Sw&t=5s. It's a fascinating story.\r\n\r\nNote: Dogs are not allowed on the High Line.",
+    ),
+    'high-line-south-entrance-2': (
+        'High Line south entrance 🚶\u200d♀️',
+        "Walking the High Line is my fave thing to do in the city. It's a totally different experience at night. I asked Claude (my fave AI tool atm) to write a summary, and it understood the assignment:\r\n\r\nWalk the High Line at noon and you're weaving through drifts of native grasses and perennials, planted in the wild, unruly style that made this park famous. It takes a team of professional horticulturists and hundreds of volunteers—who show up every March for the Spring Cutback alone—to pull this off. \r\n\r\nCome back after dark and the whole thing transforms. Low bollard lighting keeps the plantings glowing without washing out the skyline views, and the crowds thin out into something closer to a quiet, elevated stroll above the city. Same 1.45 miles, two completely different parks.\r\n\r\nThe High Line Plinth—located on the High Line at West 30th Street and 10th Ave—is a dedicated space that showcases a rotating series of monumental contemporary art commissions.\r\n\r\nI walked this for years during the day. Then I went later in the day, and the sun set early into my walk. Wow, what a transformation.\r\n\r\nThe story behind the High Line is very cool. Here is a documentary about it that's close to an hour long: https://www.youtube.com/watch?v=7CgTlg_L_Sw&t=5s. It's a fascinating story.\r\n\r\nNote: Dogs are not allowed on the High Line.",
+    ),
+
 }
 
 

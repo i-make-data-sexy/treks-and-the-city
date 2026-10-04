@@ -133,3 +133,66 @@
     font-variant-numeric: tabular-nums;
     text-align: center;
 }
+
+
+/* ========================================================================
+     Link popover
+   ======================================================================== */
+
+/* Opened by Ctrl-K / Command-K in a note box (see link-shortcut.js) and
+   slotted in right under the box it writes into. Lives here rather than
+   in app.css since it's shared across the note editor, Quick Add, and
+   the chat screen's note-merge editor. */
+.link-popover {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 10px 12px;
+    margin-top: 8px;
+    padding: 14px 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.link-popover[hidden] { display: none; }
+
+.link-popover-field {
+    display: grid;
+    gap: 5px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: var(--font-weight-bolder);
+    letter-spacing: .04em;
+    color: var(--color-text-muted);
+}
+
+/* Plain bordered fields, not .search-input: that class reserves right
+   padding for the search box's clear x, which these fields don't have */
+.link-popover-field input {
+    font-family: inherit;
+    font-size: 16px; /* stops iOS Safari zooming on focus */
+    padding: 10px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+}
+
+.link-popover-field input:focus {
+    outline: none;
+    border-color: var(--color-navy);
+    box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15);
+}
+
+.link-popover-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+@media (max-width: 600px) {
+    .link-popover {
+        grid-template-columns: 1fr;
+    }
+}

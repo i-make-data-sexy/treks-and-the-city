@@ -36,6 +36,8 @@
             </div>
         </div>
         <textarea name="note" rows="3" class="quick-add-note" data-autogrow
+                  data-link-shortcut
+                  data-tip="Select text and press Ctrl-K / Command-K to link it."
                   placeholder="note (optional) -- what made you save this?"></textarea>
         <div>
             <button class="action primary" type="submit">Log it</button>
@@ -172,6 +174,8 @@
                 <label class="field-label" for="quick-save-note-{{ row.id }}">Note</label>
                 <textarea id="quick-save-note-{{ row.id }}" name="note" rows="3"
                           placeholder="What made you save this?" data-autogrow
+                          data-link-shortcut
+                          data-tip="Select text and press Ctrl-K / Command-K to link it."
                           autocomplete="off">{{ row.note or '' }}</textarea>
             </div>
             {% if row.tag_groups %}

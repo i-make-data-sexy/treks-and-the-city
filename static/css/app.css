@@ -179,24 +179,35 @@ a {
     box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15);
 }
 
-/* The x sits at the field's right edge as a bare, thin muted glyph with no
-   disc behind it. Hover and focus turn it gold so it still reads as live. */
+/* The x sits at the field's right edge as a small, thin, faint gray
+   glyph with no disc behind it, so it stays out of the way until it's
+   needed. Hover and focus turn it gold so it still reads as live. The
+   button is larger than the icon so the tap target stays easy to hit. */
 .search-clear {
     position: absolute;
     top: 50%;
-    right: 5px;
+    right: 6px;
     transform: translateY(-50%);
-    width: 20px;
-    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
     padding: 0;
     border: none;
     background: none;
-    color: var(--color-text-muted);
-    font-size: 24px;
-    font-weight: 100;
-    line-height: 1;
+    color: var(--color-text-faint);
     cursor: pointer;
     transition: color 0.2s ease;
+}
+
+.search-clear[hidden] {
+    display: none;
+}
+
+.search-clear svg {
+    width: 12px;
+    height: 12px;
 }
 
 .search-clear:hover,

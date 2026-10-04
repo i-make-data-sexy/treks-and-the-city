@@ -56,7 +56,7 @@
                        placeholder="Search Treks & the City" enterkeyhint="search"
                        data-clearable-input>
                 <button class="search-clear" type="button" aria-label="Clear search"
-                        data-clearable-clear {{ '' if query else 'hidden' }}>&times;</button>
+                        data-clearable-clear {{ '' if query else 'hidden' }}>{% include "main/_clear_icon.html" %}</button>
             </div>
             {# Square, icon-only buttons. aria-label keeps the accessible
                name; data-tip explains the icon on a device that can

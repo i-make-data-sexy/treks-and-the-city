@@ -94,7 +94,15 @@ LABEL_ENDING_IN_HERE = re.compile(r"\bhere$", re.IGNORECASE)
 # by one or more Reel segments.
 _REEL_SEGMENT = r"Reel \[here\]\(([^()]+)\)\.?"
 REEL_RUN_PATTERN = re.compile(
-    r"(?P<label>(?:^|\n)[A-Za-z][\w /&'-]{0,39}:[ \t]*\n+)?"
+    # Lookbehind, not a consuming (?:^|\n): the label match has to start
+    # AT the label's first letter rather than swallowing the newline
+    # before it, or replacing the whole match discards the paragraph
+    # break that separated the label from whatever prose came before it.
+    # \r? before each \n: a note pasted from somewhere Windows-flavored
+    # carries \r\n line endings, and a bare \n+ would silently fail to
+    # recognize the label line on one of those (\r is neither [ \t] nor
+    # \n, so the match stops dead on it).
+    r"(?P<label>(?:(?<=^)|(?<=\n))[A-Za-z][\w /&'-]{0,39}:[ \t]*\r?\n+)?"
     rf"(?P<segments>(?:{_REEL_SEGMENT}\s+)*{_REEL_SEGMENT})"
 )
 

@@ -238,6 +238,33 @@ class ProposeLinkSweepTest(unittest.TestCase):
             "Reel:\nhttps://www.instagram.com/reel/aaa/")
         self.assertEqual(after, "Reel [here](https://www.instagram.com/reel/aaa/).")
 
+    def test_a_reel_run_on_windows_line_endings_merges_and_keeps_the_paragraph_break(self):
+        """
+        A note with \\r\\n line endings merges its "Reels:" run and keeps its lead-in sentence
+
+        A note pasted from somewhere Windows-flavored carries \\r\\n
+        rather than bare \\n. The label-absorption regex has to
+        recognize "Reels: \\r\\n" as a label line, and the paragraph
+        break before it ("...a DJ. \\r\\n\\r\\n") has to survive --
+        replacing the whole match used to swallow it
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep(
+            "Fun spot with games and a DJ on Thursdays. \r\n\r\n"
+            "Reels: \r\nhttps://www.facebook.com/reel/aaa\r\n"
+            "https://www.facebook.com/reel/bbb")
+        self.assertEqual(
+            after,
+            "Fun spot with games and a DJ on Thursdays. \r\n\r\n"
+            "Reel [here](https://www.facebook.com/reel/aaa) and "
+            "[here](https://www.facebook.com/reel/bbb).",
+        )
+
     def test_an_already_written_link_is_left_exactly_as_it_is(self):
         """
         A [label](url) link the Ctrl-K editor already wrote doesn't get touched

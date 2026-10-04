@@ -195,6 +195,20 @@
                         </div>
                     </div>
 
+                    {# Near me already narrows the map to what is close by;
+                       a custom sort on top of that only reorders whichever
+                       handful survived that cut, not the full list. The
+                       starting state reads straight off sort_by/near_value
+                       (sort_by is never set while the Sort switch is off,
+                       and near_value is only set once a location fix has
+                       landed), and the "The Sort + Near me notice" section
+                       of app.js then hides it the moment either switch is
+                       flicked off, rather than waiting on the reload both
+                       of them already queue up behind their own debounce. #}
+                    <p class="sort-near-notice" data-sort-near-notice {{ '' if (sort_by and near_value) else 'hidden' }}>
+                        💡 Toggle off the 'Use my location' filter to view all listings.
+                    </p>
+
                     <p class="options-heading">Filters</p>
 
                     {# Near me, as a switch. No name, so it never submits

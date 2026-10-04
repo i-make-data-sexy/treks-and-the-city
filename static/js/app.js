@@ -4739,6 +4739,43 @@ function setupWheelZoom(map) {
 
 
 /* ========================================================================
+     The Sort + Near me notice
+   ======================================================================== */
+
+/* .sort-near-notice (see map.html) only makes sense while Sort and Near
+   me are both on. Its starting state is rendered server-side from
+   sort_by/near_value, but flipping either switch off goes through its
+   own short debounce before the reload that would re-render it lands
+   (see clearNearMe() above and the Sort switch's own handler above),
+   so left alone the notice would sit there, stale, for a beat after
+   the switch under it has already turned off. Hiding it here the
+   moment either switch's checked state goes false closes that gap;
+   nothing re-shows it early, since turning a switch back on still
+   needs the reload to confirm Near me actually landed a fix. */
+
+(function () {
+    "use strict";
+
+    var sortEnable = document.querySelector("[data-sort-enable]");
+    var nearToggle = document.querySelector("[data-near-me-toggle]");
+    var notice = document.querySelector("[data-sort-near-notice]");
+
+    if (!sortEnable || !nearToggle || !notice) {
+        return;
+    }
+
+    function hideIfEitherIsOff() {
+        if (!sortEnable.checked || !nearToggle.checked) {
+            notice.hidden = true;
+        }
+    }
+
+    sortEnable.addEventListener("change", hideIfEitherIsOff);
+    nearToggle.addEventListener("change", hideIfEitherIsOff);
+}());
+
+
+/* ========================================================================
      Applying a filter
    ======================================================================== */
 
@@ -5014,12 +5051,22 @@ function setupWheelZoom(map) {
         apply("opts");
     });
 
-    /* Removing a chip from the well. Nothing to reopen. You were
-       looking at the well, not at a panel. */
+    /* Shared by several very different triggers: Near me (flicked from
+       inside the options menu's Filters section), the map's own Search
+       this area control, and removing a chip from the well. The first
+       is inside the panel; the other two are not. Rather than special-
+       casing each dispatch site, this just asks the menu itself: still
+       open right now means reopen it after the reload, same as a tick
+       in a dropdown already does, so toggling Near me does not jolt the
+       panel shut out from under you. Not open (the well's own case,
+       the comment this replaced called out) means nothing to reopen. */
     form.addEventListener("filters:apply", function () {
+        var menu = document.querySelector("[data-options-menu]");
+        var reopen = menu && menu.open ? "opts" : null;
+
         window.clearTimeout(pending);
         pending = window.setTimeout(function () {
-            apply(null);
+            apply(reopen);
         }, TICK_DELAY);
     });
 

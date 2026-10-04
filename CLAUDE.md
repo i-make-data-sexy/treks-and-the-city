@@ -4,6 +4,29 @@
 If you are asked to create a new feature, push changes to local. 
 If you are only refactoring, redesigning, or otherwise modifying an existing feature, push straight to staging.
 
+## Branching: every branch spins off main -- never off another branch
+
+Start every branch from up-to-date `main`:
+`git checkout main && git pull && git checkout -b <type>/<name>`.
+**Never branch off another feature branch, and never merge one feature
+branch into another** -- not even as a shortcut to get two approved
+branches onto staging at the same time, since staging only runs one
+branch per deploy.
+
+This happened on 2026-10-04: two independent, already-approved
+branches (each correctly spun off main on its own) both needed to be
+live on staging at once. Merging one branch into the other instead of
+into main tangled their history together and caused a real regression
+-- a fix that lived on one branch silently vanished from staging the
+moment the *other* branch was deployed on its own, because the two had
+never actually been combined through main.
+
+**The fix:** merge each approved branch into `main` on its own, then
+deploy `main` to staging (or prod). If two branches genuinely need a
+combined preview before either is approved, that is not a default
+move -- ask first, since the answer is almost always "merge the
+approved one to main and keep testing the other on its own branch."
+
 ## The database: staging and production share ONE file
 
 As of 2026-09-05, staging and production point at the SAME database

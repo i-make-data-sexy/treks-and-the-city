@@ -212,6 +212,13 @@ REVIEWED_NOTES = {
         "Bluey‘s house is behind a magic door. \n\n"
         "Reel [here](https://www.facebook.com/share/r/1CmQUJU6d5/)."
     ),
+    # 2026-10-04: this was a locally-diverged duplicate of the shared
+    # database's "astoria-park" (same Google place, different name and
+    # note -- a leftover from before staging and production shared one
+    # file). Annie chose to keep "astoria-park" and remove this one;
+    # it's gone from every environment now, so this entry always
+    # reports "not found" going forward. Left here, not deleted, since
+    # the list is a record of what was reviewed, not just what's live.
     "astoria-park-hill": (
         "This hill was identified as Instagrammer "
         "@littlekidbigcity_newyork as good for sledding. "
@@ -484,6 +491,34 @@ REVIEWED_NOTES = {
         "[here](https://www.yelp.com/biz/wah-fung-no-1-fast-food-new-york-3). "
         "Also in BI's video of top 31 places in NYC "
         "[here](https://youtu.be/YvPqrwGDgnM?t=210)."
+    ),
+
+    # --- Batch 7, 2026-10-04 ---------------------------------------------
+    # Two separately-labeled addresses joined by "//" in the original --
+    # Annie wants "and" instead, keeping each address's own label
+    "lucali": (
+        "NYT review [here](https://nyti.ms/2SsDW3W) and "
+        "menu [here](https://www.lucalibrooklyn.com/brooklyn-menu/)."
+    ),
+    "282-knickerbocker-ave": (
+        "The Mexican ice cream consists of 3 ingredients: fresh fruit, "
+        "water, and sugar. They hand churn it for two hours. Fruit "
+        "depends on the season.\n\n"
+        "Reel [here](https://www.facebook.com/reel/1891714854879418)."
+    ),
+
+    # Not one Annie called out directly -- found while resolving the
+    # astoria-park-hill / astoria-park split above. The surviving
+    # "astoria-park" record's address was missing "https://"
+    # ("www.instagram.com/..."), so it was never a clickable link at
+    # all (the sweep's own URL pattern requires a scheme, so this
+    # never even showed up as a candidate). Same "Post:" label, now
+    # linked and with the scheme restored.
+    "astoria-park": (
+        "The South Hill between Shore Blvd and 19th St, closer to the "
+        "bridge, was identified as a good sledding spot by "
+        "@littlekidbigcity_newyork. "
+        "Post [here](https://www.instagram.com/p/C3RJ3ebrI-8/)."
     ),
 }
 

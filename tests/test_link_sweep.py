@@ -204,6 +204,40 @@ class ProposeLinkSweepTest(unittest.TestCase):
         )
         self.assertEqual(urls, ["https://a.example.com/x", "https://b.example.com/y"])
 
+    def test_a_reels_label_with_two_stacked_addresses_merges_into_one_sentence(self):
+        """
+        "Reels:" plus two stacked addresses becomes "Reel here and here.", not two
+        independently-labeled "Reel here." sentences
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep(
+            "Reels:\nhttps://www.instagram.com/reel/aaa/"
+            "\n\nhttps://www.instagram.com/reel/bbb/")
+        self.assertEqual(
+            after,
+            "Reel [here](https://www.instagram.com/reel/aaa/) and "
+            "[here](https://www.instagram.com/reel/bbb/).",
+        )
+
+    def test_a_redundant_single_address_label_is_dropped(self):
+        """
+        "Reel:" above a single now-"Reel here."-labeled address is dropped, not doubled
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep(
+            "Reel:\nhttps://www.instagram.com/reel/aaa/")
+        self.assertEqual(after, "Reel [here](https://www.instagram.com/reel/aaa/).")
+
     def test_an_already_written_link_is_left_exactly_as_it_is(self):
         """
         A [label](url) link the Ctrl-K editor already wrote doesn't get touched

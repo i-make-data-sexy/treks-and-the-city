@@ -82,6 +82,50 @@ TRAILING_LINK_NO_PUNCTUATION = re.compile(r"\]\([^()]+\)(?=\s*$)")
 # becomes the link instead of bolting on a second one.
 LABEL_ENDING_IN_HERE = re.compile(r"\bhere$", re.IGNORECASE)
 
+# One "Reel [here](url)" segment, the shape the reel-domain default
+# above produces for each unlabeled address in turn. A run of two or
+# more of these (a "Reels:" or "Cool videos:" label with several
+# addresses stacked under it, each independently defaulted to "Reel")
+# reads as "Reel here. Reel here." -- repetitive where "Reel here and
+# here." says the same thing once. A single one with its own redundant
+# label line above it ("Reel:\nReel here.") has the same problem in
+# miniature. REEL_RUN below catches both: an optional standalone
+# "Label:" line, immediately followed (nothing but whitespace between)
+# by one or more Reel segments.
+_REEL_SEGMENT = r"Reel \[here\]\(([^()]+)\)\.?"
+REEL_RUN_PATTERN = re.compile(
+    r"(?P<label>(?:^|\n)[A-Za-z][\w /&'-]{0,39}:[ \t]*\n+)?"
+    rf"(?P<segments>(?:{_REEL_SEGMENT}\s+)*{_REEL_SEGMENT})"
+)
+
+
+def _merge_reel_runs(text):
+    """
+    Collapses a run of independently-"Reel"-labeled addresses into one
+
+    "Reel [here](a)\n\nReel [here](b)." becomes "Reel [here](a) and
+    [here](b)."; a redundant standalone label line immediately above a
+    run ("Reel:\nReel [here](a)." or "Reels:\nReel [here](a)\nReel
+    [here](b).") is dropped, since the segments already carry their own
+    "Reel" framing. A single segment with no label above it is left
+    exactly as it is -- there's nothing to merge or drop.
+
+    Args:
+        text (str): Text already rewritten by the main loop below,
+            where every unlabeled reel-domain address has become its
+            own "Reel [here](url)" segment
+
+    Returns:
+        str: The text with any such run collapsed
+    """
+    def replace(match):
+        urls = re.findall(r"Reel \[here\]\(([^()]+)\)", match.group("segments"))
+        if len(urls) < 2 and not match.group("label"):
+            return match.group(0)
+        return "Reel " + " and ".join("[here](%s)" % u for u in urls) + "."
+
+    return REEL_RUN_PATTERN.sub(replace, text)
+
 
 def _is_reel_domain(url):
     """
@@ -256,6 +300,11 @@ def propose_link_sweep(text):
 
     out.append(text[cursor:])
     after = "".join(out)
+
+    # Collapse a run of independently-defaulted "Reel [here](url)"
+    # segments (and any now-redundant "Reels:" / "Cool videos:" label
+    # above them) into one "Reel here and here." -- see _merge_reel_runs
+    after = _merge_reel_runs(after)
 
     # A sentence that ends on the link itself, with nothing after it but
     # whitespace, needs a period -- "Reel here" reads as cut off where

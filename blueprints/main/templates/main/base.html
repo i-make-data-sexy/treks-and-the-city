@@ -472,6 +472,10 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="{{ static_url('js/app.js') }}"></script>
+{# Ctrl-K / Command-K in any textarea marked data-link-shortcut. Loaded
+   everywhere, like app.js, since the note editor, Quick Add, and the
+   chat note-merge editor are three different templates. #}
+<script src="{{ static_url('js/link-shortcut.js') }}"></script>
 {# Empty on every page except chat/ask.html. The chatbot's SSE handling
    and result-card rendering are sizeable enough to warrant their own
    file rather than growing app.js further, but they only ever run on

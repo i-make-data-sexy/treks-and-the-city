@@ -1884,6 +1884,12 @@ pre.log {
     font-size: 14px;
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
+    /* A saved note's line breaks are real content (see .note.clamp-text's
+       own comment on this), so this read-only copy on the tagging screen
+       has to respect them too, not just the card/listing ones. Without
+       this, every paragraph break you typed collapses onto one line the
+       moment the note is saved and re-rendered. */
+    white-space: pre-line;
 }
 
 .tag-subject .exclude-form {
@@ -4098,6 +4104,10 @@ body.has-modal { overflow: hidden; }
     background: rgba(233, 162, 59, 0.09);
     font-size: 15px;
     line-height: 1.55;
+    /* A saved note's line breaks are real content (see .note.clamp-text's
+       own comment on this), and the review queue is where a note is most
+       likely to be judged on its own, so it has to respect them too. */
+    white-space: pre-line;
 }
 
 .note-label {
@@ -5753,3 +5763,75 @@ body.page-not-found .app-footer {
 
     .off-trail-title { font-size: 38px; }
 }
+
+
+/* ========================================================================
+     Link sweep
+   ======================================================================== */
+
+/* The one-time admin screen that proposes turning every note's bare
+   address into a [label](url) link (see services/link_sweep.py and
+   tagging.link_sweep_view). A before/after review table, not a card
+   list, since the whole point is comparing two versions of the same
+   text side by side. */
+
+.sweep-select-actions {
+    display: flex;
+    gap: 14px;
+}
+
+.sweep-table-wrap {
+    /* A note's address can be long, so this is the one place in the
+       app that scrolls sideways rather than wrapping everything down
+       to an unreadable column */
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.sweep-table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: collapse;
+    font-size: 14px;
+    table-layout: fixed;
+}
+
+.sweep-col-check { width: 40px; }
+.sweep-col-place { width: 18%; }
+.sweep-col-text { width: 41%; }
+
+.sweep-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: left;
+    padding: 10px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.sweep-table td {
+    padding: 10px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.sweep-table tr:last-child td { border-bottom: none; }
+
+.sweep-place a {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-navy);
+}
+
+/* A note's line breaks are real content here too (see .note.clamp-text's
+   own comment on this), and a long address has nowhere to break on its
+   own, so this is what keeps one from forcing the whole column wide */
+.sweep-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.sweep-apply-bar { margin-top: 16px; }
+.sweep-unhide-form { display: inline; }
+.sweep-unhide-form[hidden] { display: none; }

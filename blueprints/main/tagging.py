@@ -12,8 +12,8 @@ from urllib.parse import quote, urlparse
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
-from services import (ai_lookup, closures, lists, mapview, membership,
-                      notes, resolver, search, seo, suggest, tags)
+from services import (ai_lookup, closures, link_sweep, lists, mapview,
+                      membership, notes, resolver, search, seo, suggest, tags)
 from services.auth import is_logged_in, require_admin
 from services.db import get_db
 
@@ -933,6 +933,88 @@ def no_pin_view():
         no_pin = [p for p in no_pin if p["id"] not in healed]
 
     return render_template("main/no_pin.html", places=no_pin)
+
+
+@tagging_bp.route("/admin/link-sweep/")
+def link_sweep_view():
+    """
+    Reviews every note whose bare address can become a [label](url) link
+
+    A one-time cleanup screen: every note still carrying a plain,
+    unlinked http(s) address gets a proposed before/after side by side,
+    so the rewrite (see services/link_sweep.py) can be checked for
+    anything that reads wrong before it's actually saved. Nothing here
+    writes to the database -- that's apply_link_sweep below, and only
+    for whichever rows get checked and submitted.
+
+    Args:
+        None
+
+    Returns:
+        str: Rendered HTML for the link-sweep review screen
+    """
+    conn = get_db()
+    candidates = link_sweep.find_sweep_candidates(conn)
+    applied = link_sweep.find_applied_for_qa(conn)
+    return render_template(
+        "main/link_sweep.html",
+        candidates=candidates,
+        applied=applied,
+        verified_count=link_sweep.count_verified(conn),
+        updated=request.args.get("updated", type=int),
+        unhidden=request.args.get("unhidden", type=int),
+    )
+
+
+@tagging_bp.route("/admin/link-sweep/apply", methods=["POST"])
+def link_sweep_apply():
+    """
+    Writes the reviewed rewrite for every place checked on the sweep screen
+
+    Args:
+        None
+
+    Returns:
+        Response: Redirect back to the sweep screen, reporting how many
+            notes were rewritten
+    """
+    place_ids = [int(v) for v in request.form.getlist("place_id") if v.isdigit()]
+    updated = link_sweep.apply_link_sweep(get_db(), place_ids)
+    return redirect(url_for("tagging.link_sweep_view", updated=updated))
+
+
+@tagging_bp.route("/admin/link-sweep/qa/<int:place_id>", methods=["POST"])
+def link_sweep_qa(place_id):
+    """
+    Marks one swept note as verified, hiding it from the sweep screen
+
+    Called by the QA checkbox, which hides its row in place without a
+    page reload. Verified only hides the row; the note itself is
+    untouched, and Unhide all brings it back.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: JSON {"ok": bool}
+    """
+    ok = link_sweep.mark_verified(get_db(), place_id)
+    return jsonify({"ok": ok}), (200 if ok else 404)
+
+
+@tagging_bp.route("/admin/link-sweep/unhide", methods=["POST"])
+def link_sweep_unhide():
+    """
+    Clears every verified mark so all hidden rows show again
+
+    Args:
+        None
+
+    Returns:
+        Response: Redirect back to the sweep screen
+    """
+    unhidden = link_sweep.unhide_all(get_db())
+    return redirect(url_for("tagging.link_sweep_view", unhidden=unhidden))
 
 
 @tagging_bp.route("/map/list/<list_path>/")

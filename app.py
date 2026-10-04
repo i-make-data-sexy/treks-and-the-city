@@ -388,90 +388,18 @@ def register_text_filters(app):
     """
     Registers the template filter that turns URLs in your notes into links
 
+    linkify() itself lives in services/link_text.py now, alongside
+    propose_link_sweep() (the admin link-sweep screen's rewrite logic),
+    so the two parse off the exact same patterns and never drift apart.
+
     Args:
         app (Flask): The application instance
 
     Returns:
         None
     """
-    import re
-
-    from markupsafe import Markup, escape
-
-    # Stop before trailing punctuation, since a note usually reads
-    # "Reel: https://example.com/x. Press R in the elevator." and the full
-    # stop belongs to the sentence rather than to the link
-    url_pattern = r"https?://[^\s<>\"']+"
-
-    # A credited Instagrammer's handle ("Instagrammer @handle"), linked to
-    # their profile. Instagram usernames are letters, digits, periods, and
-    # underscores, so an @ followed by that alone is unambiguous, since
-    # nothing else in ordinary note text takes that shape.
-    mention_pattern = r"@[A-Za-z0-9_.]{1,30}"
-
-    combined_pattern = re.compile(f"({url_pattern})|({mention_pattern})")
-
-    @app.template_filter("linkify")
-    def linkify(value):
-        """
-        Escapes text and turns any URL or @handle in it into a clickable link
-
-        A URL links to itself, and an @handle links to its Instagram
-        profile.
-
-        Splitting on the matches and escaping each part separately avoids
-        double-escaping the href, which is what breaks a link carrying a
-        query string.
-
-        Args:
-            value (str): The raw note text
-
-        Returns:
-            Markup: Safe HTML with links in place
-        """
-        if not value:
-            return Markup("")
-
-        out = []
-        cursor = 0
-
-        for match in combined_pattern.finditer(value):
-            out.append(str(escape(value[cursor:match.start()])))
-
-            if match.group(1):
-                # Stop before trailing punctuation, same reason as the note
-                # above ("Reel: https://example.com/x. Press R...")
-                url = match.group(1).rstrip(".,;:!?)")
-
-                # Show a readable stub rather than a 90 character URL. A
-                # short link keeps its whole path; a long one shows just
-                # its domain, since a label chopped mid-path with an
-                # ellipsis reads as a rendering bug rather than a choice.
-                # The href always carries the full URL either way.
-                label = url.split("://", 1)[-1]
-                if len(label) > 42:
-                    label = label.split("/", 1)[0].removeprefix("www.")
-
-                out.append(
-                    '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
-                    % (escape(url), escape(label))
-                )
-                cursor = match.start() + len(url)
-            else:
-                # A trailing period after a mention is ordinarily sentence
-                # punctuation, not part of the handle ("...for sledding.
-                # @handle." reads as one credit at the end of a sentence).
-                handle = match.group(2).rstrip(".,;:!?")
-                profile_url = "https://www.instagram.com/%s/" % handle[1:]
-
-                out.append(
-                    '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
-                    % (escape(profile_url), escape(handle))
-                )
-                cursor = match.start() + len(handle)
-
-        out.append(str(escape(value[cursor:])))
-        return Markup("".join(out))
+    from services.link_text import linkify
+    app.template_filter("linkify")(linkify)
 
     from services.media_labels import media_label
     app.template_filter("media_label")(media_label)

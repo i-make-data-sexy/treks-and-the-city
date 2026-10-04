@@ -530,12 +530,13 @@
            after Apply, and its x unticks the box it came from. Reads in
            a fixed order (list, tag, source, other, exclusion) however the
            panes happen to be laid out. data-clear-url is the same
-           destination as the dropdowns' own Clear all
-           links; app.js appends a clear-everything button at the well's
-           right edge pointing at it. #}
+           destination as the dropdowns' own Clear all links; app.js
+           appends a clear-everything button at the well's right edge
+           pointing at it, with its x copied from #clear-icon-template. #}
         <div class="filter-well" data-filter-chips hidden
              data-clear-url="{{ url_for('main.index',
                 show_removed='1' if show_excluded else none) }}"></div>
+        <template id="clear-icon-template">{% include "main/_clear_icon.html" %}</template>
     </div>
 </form>
 

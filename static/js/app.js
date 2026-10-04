@@ -3122,9 +3122,7 @@ document.addEventListener("click", function (event) {
         /* Two curved arrows chasing each other, the standard
            refresh/update glyph */
         var UPDATE_ICON =
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-            + 'aria-hidden="true">'
+            '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">'
             + '<path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>'
             + '<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36'
             + 'A9 9 0 0 0 20.49 15"/></svg>';
@@ -3670,9 +3668,8 @@ document.addEventListener("click", function (event) {
            simpler to keep crisp at 15px, and reads clearly as "draw a
            shape" either way */
         var LASSO_ICON =
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-            + 'aria-hidden="true"><path d="M12 3 21 9 18 20 6 20 3 9Z"/></svg>';
+            '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">'
+            + '<path d="M12 3 21 9 18 20 6 20 3 9Z"/></svg>';
 
         var DrawControl = L.Control.extend({
             options: { position: "topright" },
@@ -5310,12 +5307,16 @@ function setupWheelZoom(map) {
             clearAll.href = clearUrl;
             clearAll.setAttribute("data-tip", "Clear all filters");
             clearAll.setAttribute("aria-label", "Clear all filters");
-            /* Same drawn x as the search field's clear button
-               (main/_clear_icon.html), so the two read as one control */
-            clearAll.innerHTML =
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-                'stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
-                '<path d="M6 6l12 12M18 6L6 18"/></svg>';
+            /* The x is copied from main/_clear_icon.html (rendered once
+               into #clear-icon-template), so it stays the same icon as
+               the search field's clear button with only one copy to edit */
+            var clearIcon = document.getElementById("clear-icon-template");
+
+            if (clearIcon) {
+                clearAll.appendChild(clearIcon.content.cloneNode(true));
+            } else {
+                clearAll.textContent = "×";
+            }
             row.appendChild(clearAll);
         }
 

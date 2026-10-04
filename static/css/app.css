@@ -70,6 +70,24 @@ a {
     text-decoration: none;
 }
 
+/* The shared drawing rules for every line icon (the main/_*_icon.html
+   and chat/_*_icon.html partials, plus the map controls app.js builds).
+   Each icon's own rule sets only its size; color comes from currentColor,
+   so a hover that changes the button's color recolors the icon too. */
+.line-icon {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The options button's slider knobs, filled with the button's own
+   background so each rail reads as passing behind its knob */
+.line-icon-knob {
+    fill: var(--options-knob-fill, var(--color-surface));
+}
+
 
 /* ========================================================================
      Layout

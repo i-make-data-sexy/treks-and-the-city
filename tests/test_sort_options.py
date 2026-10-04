@@ -1,0 +1,408 @@
+"""
+Tests for the options menu's Sort switch: Count/Alphabetical/Date added
+paired with Asc/Desc.
+
+2026-10-04: the map screen had exactly one order, A to Z, with no way
+to see what you just saved, or your most-saved places, without hunting
+for them. This adds sort_by ("count", "name", or "date") and sort_dir
+("asc" or "desc") query params, exposed as a collapsible By/Order pair
+behind a Sort switch that defaults off. Off means the plain A-to-Z
+default unchanged; sort_by with no matching sort_dir (or vice versa)
+falls back to that same default rather than guessing. "Count" is how
+many lists a place is saved to -- there is no other per-place count to
+sort by -- and "date" orders by created_at, the closest thing to a
+save date this data actually has (see services/db.py; there is no
+saved_at from Google Takeout to lean on instead).
+
+The three test places are built so every sort key produces a genuinely
+different order from every other one (name order, date order, and
+list-count order are three different permutations), so a test that
+passes could only be exercising the mechanism it claims to.
+"""
+
+import os
+import re
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from app import create_app
+from config import Config
+from services import db, mapview
+
+
+class TestingConfig(Config):
+    """Config for an isolated, throwaway database per test run."""
+
+    TESTING = True
+    DATABASE_PATH = None  # Set per-test, before create_app() runs
+
+
+class SortOptionsTest(unittest.TestCase):
+    """
+    Seeds three places -- Apple, Banana, Cherry -- where name order,
+    created_at order, and list-count order all disagree with each
+    other, then checks every sort_by/sort_dir combination, the default,
+    and the markup state of the Sort switch and its two selects.
+    """
+
+    def setUp(self):
+        """
+        Builds a test app on a throwaway database with three lists and
+        three places carrying deliberately mismatched name, created_at,
+        and list-count orderings
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+        self.app.config["TESTING"] = True
+        self.client = self.app.test_client()
+
+        with self.app.app_context():
+            conn = db.connect_standalone(path)
+
+            list_ids = [
+                conn.execute(
+                    "INSERT INTO lists (name, kind) VALUES (?, 'saved_list')",
+                    (name,),
+                ).lastrowid
+                for name in ("List 1", "List 2", "List 3")
+            ]
+
+            # name asc:  Apple, Banana, Cherry
+            # date desc: Apple, Cherry, Banana  (Apple newest)
+            # count desc: Banana, Apple, Cherry (Banana on all 3 lists)
+            seeds = {
+                "Apple": {
+                    "slug": "apple", "created_at": "2026-09-01 00:00:00",
+                    "lists": list_ids[:2],
+                },
+                "Banana": {
+                    "slug": "banana", "created_at": "2026-01-01 00:00:00",
+                    "lists": list_ids[:3],
+                },
+                "Cherry": {
+                    "slug": "cherry", "created_at": "2026-06-01 00:00:00",
+                    "lists": list_ids[:1],
+                },
+            }
+
+            for name, seed in seeds.items():
+                place_id = conn.execute(
+                    """
+                    INSERT INTO places
+                        (name, lat, lng, excluded, review_status, slug, created_at)
+                    VALUES (?, 40.73, -73.99, 0, 'accepted', ?, ?)
+                    """,
+                    (name, seed["slug"], seed["created_at"]),
+                ).lastrowid
+
+                for list_id in seed["lists"]:
+                    conn.execute(
+                        "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                        (place_id, list_id),
+                    )
+
+            conn.commit()
+            conn.close()
+
+    def tearDown(self):
+        """
+        Deletes the throwaway database file
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def _card_order(self, query_string=""):
+        """
+        Reads the place names back off the rendered map screen, in the
+        order their cards appear
+
+        Args:
+            query_string (str): Appended to "/", e.g. "?sort_by=date&sort_dir=desc"
+
+        Returns:
+            list: Place names in card order
+        """
+        response = self.client.get("/" + query_string)
+        html = response.get_data(as_text=True)
+        return re.findall(r'data-place-name="([^"]*)"', html)
+
+    # -- Route-level ordering, every key x direction --------------------
+
+    def test_default_order_is_alphabetical(self):
+        """
+        Checks that a plain visit, with no sort params at all, is A to Z
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(self._card_order(), ["Apple", "Banana", "Cherry"])
+
+    def test_sort_name_asc(self):
+        """
+        Checks By=Alphabetical, Order=Asc, same order as the default
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(
+            self._card_order("?sort_by=name&sort_dir=asc"),
+            ["Apple", "Banana", "Cherry"],
+        )
+
+    def test_sort_name_desc(self):
+        """
+        Checks By=Alphabetical, Order=Desc flips the default to Z to A
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(
+            self._card_order("?sort_by=name&sort_dir=desc"),
+            ["Cherry", "Banana", "Apple"],
+        )
+
+    def test_sort_date_desc_is_newest_first(self):
+        """
+        Checks By=Date added, Order=Desc puts the newest created_at first
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(
+            self._card_order("?sort_by=date&sort_dir=desc"),
+            ["Apple", "Cherry", "Banana"],
+        )
+
+    def test_sort_date_asc_is_oldest_first(self):
+        """
+        Checks By=Date added, Order=Asc puts the oldest created_at first
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(
+            self._card_order("?sort_by=date&sort_dir=asc"),
+            ["Banana", "Cherry", "Apple"],
+        )
+
+    def test_sort_count_desc_is_most_lists_first(self):
+        """
+        Checks By=Count, Order=Desc puts the place on the most lists first
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(
+            self._card_order("?sort_by=count&sort_dir=desc"),
+            ["Banana", "Apple", "Cherry"],
+        )
+
+    def test_sort_count_asc_is_fewest_lists_first(self):
+        """
+        Checks By=Count, Order=Asc puts the place on the fewest lists first
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(
+            self._card_order("?sort_by=count&sort_dir=asc"),
+            ["Cherry", "Apple", "Banana"],
+        )
+
+    # -- Falling back to the default -------------------------------------
+
+    def test_sort_by_without_sort_dir_falls_back_to_default(self):
+        """
+        Checks that a lone sort_by, with no matching sort_dir, is
+        treated as sort being off rather than guessing a direction
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(self._card_order("?sort_by=date"), ["Apple", "Banana", "Cherry"])
+
+    def test_sort_dir_without_sort_by_falls_back_to_default(self):
+        """
+        Checks the same, the other way around
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(self._card_order("?sort_dir=desc"), ["Apple", "Banana", "Cherry"])
+
+    def test_unrecognized_sort_by_falls_back_to_default(self):
+        """
+        Checks that a hand-edited, nonsense sort_by is treated as no
+        sort at all rather than erroring
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self.assertEqual(
+            self._card_order("?sort_by=bogus&sort_dir=desc"),
+            ["Apple", "Banana", "Cherry"],
+        )
+
+    # -- The switch and its two selects, as rendered ---------------------
+
+    def test_switch_and_selects_reflect_the_url(self):
+        """
+        Checks that the Sort switch is checked, the fields are shown
+        and enabled, and the right <option> is selected on each select,
+        whenever sort_by/sort_dir are present and valid
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self.client.get("/?sort_by=date&sort_dir=asc").get_data(as_text=True)
+
+        enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+        fields = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
+        by_select = re.search(
+            r'<select id="sort-by-select".*?</select>', html, re.DOTALL
+        ).group(0)
+        dir_select = re.search(
+            r'<select id="sort-dir-select".*?</select>', html, re.DOTALL
+        ).group(0)
+
+        self.assertIn("checked", enable)
+        self.assertNotIn("hidden", fields)
+        self.assertNotIn("disabled", by_select)
+        self.assertNotIn("disabled", dir_select)
+        self.assertIn('value="date" selected', by_select)
+        self.assertIn('value="asc" selected', dir_select)
+
+    def test_switch_and_selects_default_state_when_off(self):
+        """
+        Checks that a plain visit leaves the switch unchecked, the
+        fields hidden, and both selects disabled, with Count/Desc
+        still the pre-selected (but inert) options
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self.client.get("/").get_data(as_text=True)
+
+        enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+        fields = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
+        by_select = re.search(
+            r'<select id="sort-by-select".*?</select>', html, re.DOTALL
+        ).group(0)
+        dir_select = re.search(
+            r'<select id="sort-dir-select".*?</select>', html, re.DOTALL
+        ).group(0)
+
+        self.assertNotIn("checked", enable)
+        self.assertIn("hidden", fields)
+        self.assertIn("disabled", by_select)
+        self.assertIn("disabled", dir_select)
+        self.assertIn('value="count" selected', by_select)
+        self.assertIn('value="desc" selected', dir_select)
+
+    def test_sort_switch_is_exempt_from_the_filter_count(self):
+        """
+        Checks that the Sort switch carries data-chip-no-count, the
+        attribute app.js reads to leave it out of the Include/Exclude
+        filter-count badges -- Sort reorders, it doesn't narrow, so it
+        isn't a filter the way a tag tick or Near me is
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        html = self.client.get("/?sort_by=count&sort_dir=desc").get_data(as_text=True)
+        enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+
+        self.assertIn("data-chip-no-count", enable)
+
+    # -- mapview.filtered_places() directly -------------------------------
+
+    def test_filtered_places_sort_arguments_directly(self):
+        """
+        Exercises mapview.filtered_places() itself, independent of the
+        route, so the ordering logic has a test that doesn't also
+        depend on the template rendering correctly
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        with self.app.app_context():
+            conn = db.connect_standalone(self.db_path)
+
+            def order(**kwargs):
+                return [p["name"] for p in mapview.filtered_places(conn, **kwargs)]
+
+            default = order()
+            by_count_desc = order(sort_by="count", sort_dir="desc")
+            by_date_asc = order(sort_by="date", sort_dir="asc")
+
+            conn.close()
+
+        self.assertEqual(default, ["Apple", "Banana", "Cherry"])
+        self.assertEqual(by_count_desc, ["Banana", "Apple", "Cherry"])
+        self.assertEqual(by_date_asc, ["Banana", "Cherry", "Apple"])
+
+
+if __name__ == "__main__":
+    unittest.main()

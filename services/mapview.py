@@ -735,12 +735,68 @@ def near_me_matches(places, lat, lng):
     return fallback
 
 
+# The options menu's Sort toggle only ever sends one of these three
+# sort_by values paired with one of these two sort_dir values (see
+# render_map(), which validates against these same sets before calling
+# filtered_places() at all), so interpolating them straight into the
+# ORDER BY clause below is safe -- neither dict's values ever come from
+# the raw, unvalidated query string.
+SORT_BY_SQL = {
+    "count": "(SELECT COUNT(*) FROM place_lists plc WHERE plc.place_id = p.id)",
+    "name": "p.name COLLATE NOCASE",
+    "date": "p.created_at",
+}
+SORT_DIR_SQL = {"asc": "ASC", "desc": "DESC"}
+
+
+def _place_order_clause(sort_by, sort_dir):
+    """
+    Builds the ORDER BY clause filtered_places() runs with
+
+    Count, Alphabetical, and Date added are the three choices the
+    options menu's Sort toggle offers (see map.html). Anything else,
+    sort_by and sort_dir both missing included, falls back to the plain
+    A-to-Z default the app has always opened on -- a sort_by with no
+    recognized sort_dir is treated the same as neither being set at
+    all, rather than guessing a direction.
+
+    Count and Date added both need a tiebreaker of their own, since
+    neither is unique by itself: several hundred places tie at zero
+    lists, and the one big bulk import shares a single created_at
+    second across hundreds of rows. Date's tiebreak runs the same
+    direction as its primary key, so newest wins the tie the same way
+    it wins the primary sort; count's tiebreak is always A-to-Z, since
+    a secondary alphabetical reads better than a secondary
+    count-of-lists tiebreak would.
+
+    Args:
+        sort_by (str): "count", "name", "date", or anything else/None
+        sort_dir (str): "asc", "desc", or anything else/None
+
+    Returns:
+        str: A SQL ORDER BY clause
+    """
+    column = SORT_BY_SQL.get(sort_by)
+    direction = SORT_DIR_SQL.get(sort_dir)
+
+    if not column or not direction:
+        return "p.excluded, p.name COLLATE NOCASE"
+
+    if sort_by == "date":
+        return f"p.excluded, {column} {direction}, p.id {direction}"
+
+    if sort_by == "count":
+        return f"p.excluded, {column} {direction}, p.name COLLATE NOCASE"
+
+    return f"p.excluded, {column} {direction}"
+
+
 def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                     show_excluded=True, has_media=False, unvisited_only=False,
                     visited_only=False, min_lists=1, price_level_min=None,
                     price_level_max=None, include_free=False,
                     source_kinds=None, only_ids=None, missing_google_info=False,
-                    sort=None, limit=5000):
+                    sort_by=None, sort_dir=None, limit=5000):
     """
     Returns places for the map, with everything a card needs
 
@@ -764,7 +820,8 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         source_kinds (list): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
         only_ids (list): Restrict to these place ids, or None for no restriction. This is how the natural-language search reaches the map, since search.search_places answers "what did that sentence mean" with a set of ids and everything else here is the ordinary filtering applied on top of them. An empty list is a real answer (nothing matched) and is honoured as such
         missing_google_info (bool): Only places Google Place Details has never been fetched for (details_fetched_at IS NULL), meaning no rating, hours, phone, website, or amenity facts yet, whether or not a place_id has been matched. The same gate resolver.backfill_place_details() uses, so this filter shows exactly what a backfill run would still pick up
-        sort (str): "date" for newest added first (by created_at, the closest thing to a save date this data actually has), or None for the default A-to-Z by name. Near me and Update (see render_map()) still sort by distance on top of either, same as they already override the plain alphabetical default
+        sort_by (str): "count" (how many lists a place is saved to), "name", or "date" (by created_at, the closest thing to a save date this data actually has, since there is no saved_at from Takeout to lean on; see services/db.py). None, or any other value, falls back to the plain A-to-Z default, same as leaving sort_dir unset does
+        sort_dir (str): "asc" or "desc". Only takes effect paired with a recognized sort_by; a sort_by with no matching sort_dir falls back to the plain A-to-Z default too, same as render_map() already only ever sends the two together. Near me and Update (see render_map()) still sort by distance on top of whichever order this resolves to, same as they already override the plain alphabetical default
         limit (int): Safety cap on rows, set well past the library size so it is never reached in practice
 
     Returns:
@@ -856,17 +913,7 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         )
         params.extend([lo, hi])
 
-    # Newest first by created_at, when this row entered the database,
-    # the closest stand-in this data has for "date added" (there is no
-    # saved_at from Takeout to lean on instead; see services/db.py). The
-    # one big bulk import shares a single created_at across hundreds of
-    # rows, so p.id DESC breaks that tie in the same direction, newest
-    # (highest id) first, rather than leaving several hundred rows in
-    # whatever order SQLite happens to hand ties back in.
-    order_clause = (
-        "p.excluded, p.created_at DESC, p.id DESC" if sort == "date"
-        else "p.excluded, p.name COLLATE NOCASE"
-    )
+    order_clause = _place_order_clause(sort_by, sort_dir)
 
     sql = f"""
         SELECT p.*,

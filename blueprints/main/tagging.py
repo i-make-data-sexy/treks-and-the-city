@@ -602,11 +602,18 @@ def render_map():
 
     query = (request.args.get("q") or "").strip() or None
 
-    # "date" is the only value this toggle writes (see map.html's Sort
-    # section); anything else, including no param at all, is the
-    # default A-to-Z, so a hand-edited URL can't reach some other
-    # ordering by typo.
-    sort_value = "date" if request.args.get("sort") == "date" else None
+    # The Sort toggle (see map.html) only ever sends these two together,
+    # and only from its own fixed <select> options, so a sort_by that
+    # isn't one of mapview's own keys, or that's missing its matching
+    # sort_dir, is treated as sort being off altogether -- the plain
+    # A-to-Z default -- rather than a hand-edited URL reaching some
+    # half-applied ordering by typo.
+    sort_by = request.args.get("sort_by")
+    sort_dir = request.args.get("sort_dir")
+
+    if sort_by not in mapview.SORT_BY_SQL or sort_dir not in mapview.SORT_DIR_SQL:
+        sort_by = None
+        sort_dir = None
 
     # Default to hiding what you removed. Seeing your own rejections on
     # every pass is the wrong default; wanting to look back at them is the
@@ -729,7 +736,8 @@ def render_map():
         source_kinds=source_slugs or None,
         only_ids=only_ids,
         missing_google_info=missing_google_info,
-        sort=sort_value,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
     )
     # Location narrows like every other Include filter, so it runs before
     # `before` is captured, since the hit_cap check further down (see
@@ -853,7 +861,8 @@ def render_map():
         exclusions=mapview.EXCLUSIONS,
         locations=mapview.LOCATIONS,
         selected_locations=location_slugs,
-        sort_value=sort_value,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
         near_value=near_value,
         near_point=list(near) if near else None,
         viewport_value=viewport_value,

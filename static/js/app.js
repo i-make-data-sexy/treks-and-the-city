@@ -4660,26 +4660,66 @@ function setupWheelZoom(map) {
      The sort toggle
    ======================================================================== */
 
-/* Sort by date added re-runs the moment it is flicked, the same as the
-   search-mode switches above, except it always re-runs (there is no
-   "only means something with text in the box" guard here, and dropping
-   Near me would be wrong too, since distance still wins over whatever
-   sort order is picked). See the "Applying a filter" section below for
+/* The Sort switch enables/disables the By and Order selects beneath it
+   (hidden AND disabled while off, so an unchanged-but-hidden select
+   can't still ride along in the form, the same reasoning Advanced's
+   three switches never needed since an unchecked checkbox already
+   drops out of FormData on its own). Every change here, the switch
+   itself or either select, re-runs the moment it happens, the same as
+   the search-mode switches above, except there's no "only means
+   something with text in the box" guard: Sort always means something,
+   and dropping Near me for it would be wrong too, since distance still
+   wins over whatever order is picked, same as it already wins over the
+   plain A-to-Z default. See the "Applying a filter" section below for
    where options:rerun lands. */
 
 (function () {
     "use strict";
 
     var form = document.querySelector("[data-search-form]");
-    var toggle = form && form.querySelector("[data-sort-toggle]");
+    var enable = form && form.querySelector("[data-sort-enable]");
+    var fields = form && form.querySelector("[data-sort-fields]");
+    var bySelect = form && form.querySelector("[data-sort-by]");
+    var dirSelect = form && form.querySelector("[data-sort-dir]");
 
-    if (!toggle) {
+    if (!enable || !fields || !bySelect || !dirSelect) {
         return;
     }
 
-    toggle.addEventListener("change", function () {
+    /* Order's own sensible default for whichever By is picked:
+       Alphabetical reads best ascending, Count and Date added both
+       read best biggest/newest first. Applied every time By changes,
+       not just the first time Sort is switched on, so picking a
+       different By always starts at its own natural order instead of
+       carrying over whatever Order was set for the last one. */
+    var DEFAULT_DIR = {count: "desc", name: "asc", date: "desc"};
+
+    function rerun() {
         form.dispatchEvent(new CustomEvent("options:rerun", {bubbles: true}));
+    }
+
+    enable.addEventListener("change", function () {
+        fields.hidden = !enable.checked;
+        bySelect.disabled = !enable.checked;
+        dirSelect.disabled = !enable.checked;
+
+        /* Switching Sort back on always starts at Count/Desc, the same
+           default the panel itself opens on, rather than remembering
+           whatever was picked the last time it was on this session. */
+        if (enable.checked) {
+            bySelect.value = "count";
+            dirSelect.value = "desc";
+        }
+
+        rerun();
     });
+
+    bySelect.addEventListener("change", function () {
+        dirSelect.value = DEFAULT_DIR[bySelect.value] || "desc";
+        rerun();
+    });
+
+    dirSelect.addEventListener("change", rerun);
 }());
 
 
@@ -4950,10 +4990,10 @@ function setupWheelZoom(map) {
         apply("opts");
     });
 
-    /* The sort toggle flicked in the options menu (see "The sort
-       toggle"). Same as above, minus dropping Near me: distance still
-       wins over whichever sort order is picked, same as it already
-       wins over the default A-to-Z order. */
+    /* Sort flicked in the options menu (see "The sort toggle"). Same
+       as above, minus dropping Near me: distance still wins over
+       whichever sort order is picked, same as it already wins over
+       the default A-to-Z order. */
     form.addEventListener("options:rerun", function () {
         window.clearTimeout(pending);
         apply("opts");
@@ -5196,6 +5236,13 @@ function setupWheelZoom(map) {
                        Exclude pane's rows set this to "out"; anything
                        without one (every Include control) is "in". */
                     side: input.getAttribute("data-chip-side") || "in",
+                    /* Sort still earns its chip (see the Sort toggle in
+                       map.html) so it reads as "on" the same way any
+                       other applied toggle does, but it reorders rather
+                       than narrows, so it's left out of the Include/
+                       Exclude badge counts below -- those report how
+                       many filters are applied, and Sort isn't one. */
+                    countExempt: input.hasAttribute("data-chip-no-count"),
                     clear: function () {
                         if (input.type === "checkbox") {
                             /* Every copy of this one filter, so the
@@ -5357,11 +5404,14 @@ function setupWheelZoom(map) {
         }
 
         /* "in" counts everything the Include side produced, "out" the
-           exclusions, so each summary reports only its own pane */
+           exclusions, so each summary reports only its own pane. Sort
+           (countExempt) is skipped either way, since it reorders
+           rather than narrows. */
         counts.forEach(function (badge) {
             var wanted = badge.getAttribute("data-chip-count");
             var total = picked.filter(function (item) {
-                return (item.side === "out") === (wanted === "out");
+                return !item.countExempt
+                    && (item.side === "out") === (wanted === "out");
             }).length;
 
             badge.textContent = total.toLocaleString("en-US");

@@ -520,6 +520,43 @@ REVIEWED_NOTES = {
         "@littlekidbigcity_newyork. "
         "Post [here](https://www.instagram.com/p/C3RJ3ebrI-8/)."
     ),
+
+    # --- Batch 8, 2026-10-04 ---------------------------------------------
+    # A pure wording fix, no address involved -- "kids and teens" ->
+    # "visitors" (SPYGAMES' own listed age range starts at 6, younger
+    # than "kids and teens" suggested)
+    "spyscape-spygames": (
+        "A spy museum that turns visitors into secret agents through "
+        "code-breaking, lie-detection, and a laser-tunnel challenge "
+        "(SPYSCAPE from age 8, the active SPYGAMES from age 6)."
+    ),
+    # Three single-newline-separated lines become three paragraphs
+    "230-fifth-rooftop-bar": (
+        "Happy Hour: M-F 2-7\n\n"
+        "View of Empire State Building AND Chrysler Building\n\n"
+        "Cool map of buildings [here](https://bit.ly/4eOZzD9)."
+    ),
+    # Two fixes to this one note, sent as separate messages: a period
+    # on the first line, and the two-line summer/winter hours merged
+    # into one sentence with an em dash (Annie's own, written by her,
+    # not something the writing rules bar -- that rule is about what
+    # gets generated, not about editing her own punctuation choices).
+    # The rest of the note, including its own still-bare trailing
+    # address, is untouched -- that wasn't part of either fix.
+    "elevated-acre": (
+        "This rooftop park is hidden between the office buildings in "
+        "FiDi. \U0001f333\n\n"
+        "Take two flights of escalators to Elevated Acre Park: You’ll "
+        "find a large green field, flowers and greenery, great views "
+        "and plenty of seating\n\n"
+        "This rooftop park is free and open to the public 7AM to 10PM "
+        "daily during the summer—and 8AM-8PM Oct - Apr.\n\n"
+        "This spot is also accessible to persons with disabilities "
+        "(enter through building lobby).\n\n"
+        "It’s such a relaxing spot and would be great to grab a "
+        "lunch with friends, bring a book, have a picnic or more.\n\n"
+        "https://www.instagram.com/p/C8zS2xZuDw8/"
+    ),
 }
 
 

@@ -286,6 +286,50 @@ class AddAndDiscardTest(QuickAddTestBase):
         with self.app.app_context():
             self.assertEqual(quick_saves.pending_count(get_db()), 1)
 
+    def test_adding_a_name_only_link_still_creates_the_place(self) -> None:
+        """
+        Creates the place from just its name when the link carries no id, cid, or coordinate
+
+        A link trimmed down to /maps/place/Some+Name/ with no @lat,lng
+        and no data= blob -- the shape a mobile share sheet or a pasted
+        chat message often leaves -- used to be turned away here with
+        "Could not find a place, a coordinate, or an id in that link"
+        even though the name was right there in the URL's own text.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._login()
+        with self.app.app_context():
+            name_only_save_id = quick_saves.log_save(
+                get_db(), "https://www.google.com/maps/place/Name+Only+Diner/",
+            )
+
+        resp = self.client.post(
+            f"/manage/quick-add/{name_only_save_id}/add/",
+            data={"list_name": "Weekend Plans", "note": ""},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertNotIn("add_error", resp.headers.get("Location", ""))
+
+        with self.app.app_context():
+            conn = get_db()
+            place = conn.execute(
+                "SELECT * FROM places WHERE name = 'Name Only Diner'"
+            ).fetchone()
+            self.assertIsNotNone(place)
+            self.assertIsNone(place["lat"])
+
+            row = conn.execute(
+                "SELECT status, added_place_id FROM quick_saves WHERE id = ?",
+                (name_only_save_id,),
+            ).fetchone()
+            self.assertEqual(row["status"], "added")
+            self.assertEqual(row["added_place_id"], place["id"])
+
     def test_discard_removes_the_pending_row_without_creating_a_place(self) -> None:
         """
         Removes the pending row without creating a place when a save is discarded

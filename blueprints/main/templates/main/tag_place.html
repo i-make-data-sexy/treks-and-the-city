@@ -216,14 +216,11 @@
     </div>
 
     {# Tags apply live as each chip is tapped (see data-tagger in app.js),
-       so there is nothing to save here, only somewhere to go next.
-       Finishing one place hands you straight to the next one still
-       needing a pass, rather than dropping you back on the dashboard to
-       pick the next row yourself. next_url (tagging.
-       tag_place()) already resolves to the dashboard itself once the
-       queue is empty, so this never points at a dead end either way. #}
+       so there is nothing left for this button to actually save, only
+       somewhere to go when you're done. next_url (tagging.tag_place())
+       always points at the homescreen search. #}
     <div class="tag-nav">
-        <a class="action primary" href="{{ next_url }}">Commit &amp; next</a>
+        <a class="action primary" href="{{ next_url }}">Save</a>
     </div>
 </main>
 {% endblock %}

@@ -208,16 +208,11 @@ def tag_place(slug):
         )
     ]
 
-    # Where the Commit button at the bottom sends you, the next place
-    # still needing a keyword-tag pass, in the exact order the /tags/
-    # queue itself uses, computed once at render time the same way the
-    # back link above already is. Nothing left in the queue lands you
-    # back on the dashboard instead of a dead link.
-    next_place = tags.next_needing_tag(conn, after_name=place["name"], after_id=place_id)
-    next_url = (
-        url_for("tagging.tag_place", slug=next_place["slug"]) if next_place
-        else url_for("tagging.dashboard")
-    )
+    # Where the Save button at the bottom sends you. This used to chain
+    # straight into the next place still needing a keyword-tag pass, but
+    # that queue-hopping made "Save" feel like a multi-step commit instead
+    # of a save. It now always returns to the homescreen search.
+    next_url = url_for("main.index")
 
     return render_template(
         "main/tag_place.html",

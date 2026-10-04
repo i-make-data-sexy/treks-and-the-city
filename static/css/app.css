@@ -179,22 +179,21 @@ a {
     box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15);
 }
 
-/* The x sits at the field's right edge as a bare gold glyph, no disc
-   behind it (Annie's call, 2026-10-03, replacing the gold disc with a
-   navy x). Hover and focus turn it navy so it still reads as live. */
+/* The x sits at the field's right edge as a bare, thin muted glyph with no
+   disc behind it. Hover and focus turn it gold so it still reads as live. */
 .search-clear {
     position: absolute;
     top: 50%;
-    right: 10px;
+    right: 5px;
     transform: translateY(-50%);
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     padding: 0;
     border: none;
     background: none;
-    color: var(--color-gold);
+    color: var(--color-text-muted);
     font-size: 24px;
-    font-weight: 700;
+    font-weight: 100;
     line-height: 1;
     cursor: pointer;
     transition: color 0.2s ease;
@@ -202,19 +201,18 @@ a {
 
 .search-clear:hover,
 .search-clear:focus-visible {
-    color: var(--color-navy);
+    color: var(--color-gold);
 }
 
-/* Square, icon-only (Annie's call, 2026-09-02: the text labels were
-   crowding the search field on a phone, and a matched icon pair reads
-   cleanly at any width without needing a label at all. The aria-label
-   carries the accessible name, data-tip explains the glyph on hover
-   for whoever can actually hover one). 44x44 is the same touch-target
-   size min-height already used, just applied to both dimensions so
-   the button is a true square rather than a wide pill around one
-   glyph. Sharing this exact size with .options-button is what makes
-   the two match width, so no separate min-width rule needed once
-   neither one is sized around a label any more. */
+/* Square, icon-only. Text labels crowd the search field on a phone,
+   and a matched icon pair reads cleanly at any width without needing a
+   label at all. The aria-label carries the accessible name, data-tip
+   explains the glyph on hover for whoever can actually hover one.
+   44x44 is the same touch-target size min-height already used, just
+   applied to both dimensions so the button is a true square rather
+   than a wide pill around one glyph. Sharing this exact size with
+   .options-button is what makes the two match width, so no separate
+   min-width rule is needed since neither one is sized around a label. */
 .search-button {
     display: inline-flex;
     align-items: center;
@@ -246,9 +244,9 @@ a {
      Options menu
    ================================================ */
 
-/* Every search and filter option behind one button right of Go (Annie's
-   call, 2026-10-03). The row anchors the panel, so it opens under the
-   whole row at its right edge rather than under the 44px button. */
+/* Every search and filter option sits behind one button right of Go.
+   The row anchors the panel, so it opens under the whole row at its
+   right edge rather than under the 44px button. */
 .search-row { position: relative; }
 
 .options-menu { flex-shrink: 0; }
@@ -352,10 +350,10 @@ a {
 .advanced-modes[hidden] { display: none; }
 
 /* Navy rather than the shared violet for every switch in the menu,
-   including the ones in the filter dropdown's Preferences (Annie's
-   call, 2026-10-03), same lit-and-raised treatment as the violet. The
-   selector outranks .toggle-switch input:checked + .toggle-track, which
-   sits later in this file. */
+   including the ones in the filter dropdown's Preferences, with the same
+   lit-and-raised treatment as the violet. The selector outranks
+   .toggle-switch input:checked + .toggle-track, which sits later in
+   this file. */
 .options-panel .toggle-switch input:checked + .toggle-track {
     background: var(--color-navy);
     box-shadow: inset 0 0 0 rgba(0, 0, 0, 0),
@@ -898,7 +896,7 @@ mark {
    ================================================ */
 
 /* A reusable on/off control for a single setting (like "Include
-   free"), used instead of a plain checkbox per Annie. Not meant for a
+   free"), used in place of a plain checkbox. Not meant for a
    multi-select list of many items (the tag/list bulk-apply checkboxes
    elsewhere stay plain checkboxes, since a row of 29 toggle switches would
    be a heavier, less scannable version of the same choice). */
@@ -2756,10 +2754,9 @@ kbd {
    just "whatever's in this corner") as one row hard against the
    corner. Leaflet stacks a corner's controls vertically by default;
    row-reverse plus DOM order is what lines them up this way, with
-   Leaflet's own 10px control margins providing the gap. A Reset view
-   button used to share this same row, to Update's left; removed
-   (Annie's call, 2026-09-01). Scoped to the collection map so the
-   listing page's little pin map keeps Leaflet's defaults. wrap is a
+   Leaflet's own 10px control margins providing the gap. Scoped to the
+   collection map so the listing page's little pin map keeps Leaflet's
+   defaults. wrap is a
    defensive fallback for a narrow phone where the controls plus their
    labels don't fit one line. The row-reverse main-start (right)
    still anchors correctly, it just grows a second line downward
@@ -3088,7 +3085,7 @@ kbd {
        skew at the source instead of eyeballing a transform to fake a
        centered box around lopsided ink. */
     font-variant-numeric: lining-nums tabular-nums;
-    /* The size is Annie's eye, not a formula. It has grown as the
+    /* The size is a visual judgment, not a formula. It has grown as the
        plaque has (26.5px, then 49px, now 54px), so treat the number as
        a decision rather than something derived. Ask before deriving a
        new one from it.
@@ -3610,9 +3607,8 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 /* The Active area at the top of each filter panel's scroll list. A
    faint navy wash marks it off from the panes below without a heavier
    border. Every ticked box in it stays the same navy as the rest of the
-   panel, whatever tab it came from (Annie's call, 2026-10-03: one
-   colour across every filter tab, not brick for lists and violet for
-   tags). */
+   panel, whatever tab it came from, so one colour runs across every
+   filter tab rather than brick for lists and violet for tags. */
 .dropdown-active {
     margin: 0 0 12px;
     padding: 6px 4px 4px;
@@ -3632,10 +3628,10 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
 .dropdown-active .cost-unit > .dropdown-group { margin: 6px 8px 4px; }
 
 /* Inside the Active area every filter reads as a checkbox, switches
-   included (Annie's call, 2026-10-03: a switch beside a column of ticks
-   looked odd). The switch's own input is already a real checkbox,
-   hidden behind .toggle-track, so this just swaps which one shows. The
-   row turns back into a switch the moment it drops back to its pane. */
+   included, since a switch beside a column of ticks looks odd. The
+   switch's own input is already a real checkbox, hidden behind
+   .toggle-track, so this just swaps which one shows. The row turns back
+   into a switch the moment it drops back to its pane. */
 .dropdown-active .toggle-switch {
     display: flex;
     gap: 9px;
@@ -3858,10 +3854,10 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
      Card gallery
    ======================================================================== */
 
-/* Renders open on every load, right under the map, with no click-to-reveal
-   gate any more (Annie's call, 2026-09-02; see the matching comment in
-   map.html). A pin still opens its own card as a modal, so this is just
-   the browse-everything view. */
+/* Renders open on every load, right under the map, with no
+   click-to-reveal gate (see the matching comment in map.html). A pin
+   still opens its own card as a modal, so this is just the
+   browse-everything view. */
 
 /* Two-up gallery on anything wider than a phone. minmax(0, 1fr) lets a
    long unbroken name shrink its column instead of blowing the grid
@@ -4505,12 +4501,12 @@ main.wrap { padding-top: 18px; }
 }
 
 /* The note-worthy flag next to the rating (see _place_facts.html), the
-   bare glyph, no circle or fill (Annie's call, 2026-09-02: the
-   circle read as one more chip competing with the real fact badges
-   around it). Gold rather than the muted-gray the rest of this row's
-   icons use, so it still draws the eye through color alone; sized up
-   well past a typical inline icon since it now carries that job on
-   its own, with nothing else marking it out. */
+   bare glyph, no circle or fill, since a circle reads as one more chip
+   competing with the real fact badges around it. Gold rather than the
+   muted-gray the rest of this row's icons use, so it still draws the
+   eye through color alone; sized up well past a typical inline icon
+   since it carries that job on its own, with nothing else marking it
+   out. */
 .note-badge {
     display: inline-flex;
     align-items: center;
@@ -5120,12 +5116,11 @@ body { padding-bottom: 48px; }
 
 /* The routes that maintain the library, behind one item, so Search and
    Map stay first. Its badge sums the children's, so work waiting inside
-   is visible without opening it. Three groups (Listings / Metadata / Chat,
-   2026-09-03; renamed and reordered 2026-10-03) since a flat list of seven links had
-   started to run together. Each is a .manage-group-trigger row in
-   .manage-panel that opens its own .manage-submenu flyout, rather than
-   an always-visible header, per Annie's preference for real submenus
-   over an in-panel accordion.
+   is visible without opening it. Three groups (Listings / Metadata /
+   Chat), since a flat list of seven links runs together. Each is a
+   .manage-group-trigger row in .manage-panel that opens its own
+   .manage-submenu flyout, giving real submenus rather than an in-panel
+   accordion with always-visible headers.
 
    .topnav scrolls horizontally on narrow screens (overflow-x: auto), which
    also computes its overflow-y to auto and clips anything that pokes out

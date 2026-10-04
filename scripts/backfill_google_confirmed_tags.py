@@ -3,9 +3,9 @@ Applies every tag Google has already confirmed for a place, wherever
 that confirmation is sitting on the row unapplied.
 
 resolver.save_place_details() now calls suggest.apply_google_confirmed_
-tags() itself the moment Google detail data is written (Annie's call on
-2026-09-04, because a confirmed Google fact is never a suggestion and
-so should never wait to be shown as a chip on the tagging screen). That
+tags() itself the moment Google detail data is written, because a
+confirmed Google fact is never a suggestion and so should never wait to
+be shown as a chip on the tagging screen. That
 fix only runs going forward, on the NEXT Place Details fetch. A place
 whose details were already saved before it existed (from an earlier
 run of resolver.backfill_place_details(), which used to skip the

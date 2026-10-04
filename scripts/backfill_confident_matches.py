@@ -11,9 +11,9 @@ at, and that one stays flagged on purpose. The bucket this script targets
 never went through name-guessing at all: it has a real place_id AND real
 coordinates, meaning the identity came from an unambiguous source (a
 live Google Place Details lookup by id, or a Maps link that already
-carried one) with nothing to score in the first place. Annie's call,
-2026-09-03: a place like that is exactly as confirmed as one where she
-clicked Accept on the review screen by hand, so it should read that way.
+carried one) with nothing to score in the first place. A place like
+that is exactly as confirmed as one where someone clicked Accept on the
+review screen by hand, so it should read that way.
 
 blueprints/chat/routes.py's api_add() now calls resolver.accept() on
 every new chat-added place for the same reason, going forward. This is
@@ -23,7 +23,7 @@ hours before the fix shipped) is the case that surfaced it.
 
 Writes via resolver.accept(), the same function the Review screen's own
 Accept button calls, so a place backfilled here is indistinguishable
-from one Annie reviewed by hand.
+from one reviewed by hand.
 
 Safe to re-run. The WHERE clause only ever matches a row that still has
 both review_status and match_score unset, so a place accept() already

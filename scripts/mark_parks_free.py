@@ -9,8 +9,8 @@ same function a manual chip click goes through, tagged source="bulk"
 so it is never confused with something you clicked yourself.
 
 What counts as a park lives in services/place_kinds.py, shared with the
-other two bulk scripts. An amusement park is excluded per Annie's own
-rule: primary_type_label == "Amusement Park" (Google's own type, trusted
+other two bulk scripts. An amusement park is excluded when its
+primary_type_label == "Amusement Park" (Google's own type, trusted
 first), or, for a park Google has not typed yet, a name that literally
 contains the phrase "amusement park" (see place_kinds.is_amusement_park).
 A public park (or a state/city park) is free to enter; an amusement park

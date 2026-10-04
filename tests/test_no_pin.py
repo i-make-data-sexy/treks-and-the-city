@@ -4,7 +4,7 @@ Regression guard for the No Pin screen's "confirmed location" rule.
 2026-09-04: a place with no numbered street address at all (a
 trailhead, an overlook, a spot only ever described by its cross streets)
 can never get a Google name match or coordinates, so the No Pin
-screen kept nagging about it forever even after Annie told the app
+screen kept nagging about it forever even after the app was told
 exactly where it is. Saving any non-blank address there now marks the
 place review_status accepted, the same way resolver.mark_okay already
 does for the Review screen, and no_pin_view()/no_pin_count() honor that

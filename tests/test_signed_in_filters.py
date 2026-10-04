@@ -2,7 +2,7 @@
 Tests for the filters only signed-in accounts see.
 
 2026-10-03: Visited, Never visited, and Missing Google info are for the
-signed-in accounts (Annie as admin, Destinee as chat) only. A signed-out
+signed-in accounts (the admin and chat roles) only. A signed-out
 visitor gets no switch for any of the three, and render_map() ignores
 the three query parameters for them, so a shared link can't narrow
 their map by a filter they can't see or turn off.

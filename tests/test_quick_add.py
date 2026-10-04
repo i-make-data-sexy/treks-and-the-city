@@ -1586,7 +1586,7 @@ class NavMenuDepthTest(QuickAddTestBase):
     Checks that Add a listing lives inside the "Listings" flyout, first,
     alongside the other listing-maintenance rows, reached by Manage ->
     Listings -> Add a listing (a brief top-level promotion on 2026-09-08 was
-    reverted the same day, Annie's call, back to this nesting).
+    reverted the same day, back to this nesting).
     """
 
     def test_add_a_listing_is_inside_the_manage_listings_flyout(self) -> None:

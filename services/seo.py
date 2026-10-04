@@ -31,7 +31,7 @@ DEFAULT_DESCRIPTION = (
 # The home screen's own <title> on a cold, unfiltered visit. See
 # search_page_seo() below. Every other page's title keeps the "·"
 # separator the rest of the app uses (e.g. "Log in · Treks and the
-# City"); Annie's call to use a plain hyphen here instead (2026-09-17).
+# City"); this one uses a plain hyphen instead.
 HOME_TITLE = "Treks and the City - The hottest spots to visit in NYC"
 
 

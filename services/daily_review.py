@@ -8,7 +8,7 @@ keyword-tag pass, weak/duplicate/unresolved matches, closed places, and
 unconfirmed locations. Every bucket here already has its own screen and
 its own count elsewhere in the app, and this only aggregates them into one
 place, so a quiet queue on a screen you have not opened in a week does
-not go unnoticed (Annie's call, 2026-09-03).
+not go unnoticed.
 
 should_show_today() is deliberately cheap (one primary-key read), since
 it runs on every page load via the context processor in app.py.
@@ -31,7 +31,7 @@ def _today():
 
     UTC rather than a local timezone, matching every other timestamp in
     this app (datetime('now') in SQLite is UTC). The boundary can land
-    an hour or two off from Annie's own midnight, which is an acceptable
+    an hour or two off from local midnight, which is an acceptable
     trade for staying consistent with the rest of the schema rather than
     threading a timezone through a single-user, single-modal check
 

@@ -638,8 +638,8 @@ def viewport_matches(places, bounds):
 MILES_PER_LAT_DEGREE = math.pi * EARTH_RADIUS_MI / 180
 
 # near_me_matches() below starts a search this wide around the device
-# (Annie's pick, 2026-09-01: a "what's around the corner" distance, not
-# "what's in the borough"), doubling out from there (0.75, 1.5, 3, 6,
+# (a "what's around the corner" distance, not "what's in the
+# borough"), doubling out from there (0.75, 1.5, 3, 6,
 # 12) until something turns up or this ceiling is hit. Past 12 miles
 # "near me" has stopped meaning anything close to what the phrase
 # promises, so the search gives up on a box entirely rather than
@@ -983,8 +983,8 @@ def map_stats(conn, places):
     }
 
 
-# Cards per page in the gallery. The map itself is never paginated
-# (Annie's call, 2026-09-04): every pin that matches the current filters
+# Cards per page in the gallery. The map itself is never paginated.
+# Every pin that matches the current filters
 # stays on the map no matter which page of cards is showing, since
 # judging a place by its pin shouldn't depend on which page it happens
 # to land on. Only the card list beneath the map narrows.

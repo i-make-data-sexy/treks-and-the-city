@@ -3,8 +3,8 @@ Applies the "eat" tag to every place on the food lists.
 
 Same mechanism as mark_parks_exercise.py: writes to place_tags through
 tags.apply_tag() (the same function a manual chip click goes through),
-tagged source="bulk". The lists are Annie's pick (2026-10-03): anywhere
-she saved for food or drink is somewhere you go to eat.
+tagged source="bulk". The lists are the food and drink lists, since
+anywhere saved for food or drink is somewhere you go to eat.
 
 List names are matched without regard to accents or case, since
 "NYC Bookstores with Cafés" is stored with a decomposed accent (an e

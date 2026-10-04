@@ -67,7 +67,7 @@ def _payment_sentence(raw):
     Collapses Google's payment flags into one plain sentence
 
     An example is "Accepts credit cards and contactless". Credit and debit
-    are not worth distinguishing (per Annie), so either reads as "credit cards".
+    are not worth distinguishing, so either reads as "credit cards".
 
     Args:
         raw (str): The payment_options column's JSON text, or None
@@ -214,7 +214,7 @@ def display_fields(place):
 
     # Only the closed states earn a Status row. Operational is the
     # expected default for nearly every place, so showing it added a
-    # whole section that said nothing (per Annie, removed 2026-08-30).
+    # whole section that said nothing.
     status_is_closed = (place.get("business_status") or "").startswith("CLOSED")
     status_label = (BUSINESS_STATUS_LABELS.get(place.get("business_status"))
                     if status_is_closed else None)
@@ -246,9 +246,9 @@ def display_fields(place):
             website_label = website_label[:37] + "..."
 
     # Restroom keeps its own always-shown heading. Unlike the rest of
-    # AMENITY_FIELDS, this one is important enough on its own (per
-    # Annie) to call out rather than fold into the general list, and it's
-    # the one fact both the Haiku research step and Annie herself (via
+    # AMENITY_FIELDS, this one is important enough on its own to call
+    # out rather than fold into the general list, and it's the one fact
+    # both the Haiku research step and the admin (via
     # tagging.edit_restroom) are allowed to answer when Google doesn't.
     # Gated on details_fetched_at OR a restroom answer already being on
     # file, so a place never asked about at all doesn't show a lone
@@ -264,8 +264,8 @@ def display_fields(place):
 
     # Every other plain boolean, same gate as restroom. Only the answers
     # Google actually gave (yes or no) make the list. A run of ten
-    # "Unknown" rows was noise that drowned the one real fact (per
-    # Annie, unknowns filtered out 2026-08-30). Alphabetical by label,
+    # "Unknown" rows was noise that drowned the one real fact, so
+    # unknowns are filtered out. Alphabetical by label,
     # a scannable list rather than a row of chips to hunt through.
     amenities = []
     if place.get("details_fetched_at"):
@@ -277,7 +277,7 @@ def display_fields(place):
     # Restroom joins them rather than standing apart as its own chip in
     # the facts strip. It is one amenity among several, it reads as one
     # in the list, and it is reachable from the search box like anything
-    # else (per Annie, 2026-08-30). It keeps its own gate, so a restroom
+    # else. It keeps its own gate, so a restroom
     # you confirmed by hand before Google was ever asked still shows,
     # and it carries is_guess so an AI answer can still say so.
     if restroom_state and restroom_state != "unknown":

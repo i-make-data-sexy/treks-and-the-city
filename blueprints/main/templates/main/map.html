@@ -41,9 +41,9 @@
       action="{{ url_for('main.index') }}"
       data-search-form>
     <div class="wrap">
-        {# Which filter dropdown the options menu shows (Annie's call,
-           2026-10-03: one dropdown, switched between Include and Exclude,
-           rather than both side by side). A tick reloads with ?open=out
+        {# Which filter dropdown the options menu shows (one dropdown,
+           switched between Include and Exclude, rather than both side
+           by side). A tick reloads with ?open=out
            when it was made on the Exclude side, so that side is the one
            that comes back; otherwise Include, the default. #}
         {% set reopen = request.args.get('open') %}
@@ -68,7 +68,7 @@
             </button>
 
             {# Every search and filter option, collapsed behind one
-               button (Annie's call, 2026-10-03). What is applied never
+               button. What is applied never
                hides in here: filters keep their chips in the well below,
                and a search switch that is on puts a gold dot on the
                button, since it has no chip of its own. A tick reloads
@@ -85,7 +85,7 @@
                 <div class="options-panel">
                     <p class="options-heading">Search</p>
 
-                    {# Off by default (Annie's call, 2026-10-03): the box is a
+                    {# Off by default: the box is a
                        plain keyword search, and these three are for when you
                        want more. Comes up on whenever one of them is already
                        on, so a switch that is applied is never tucked away.
@@ -293,9 +293,9 @@
                                         </label>
 
                                         {# Visited, Never visited, and Missing Google info
-                                           are for the signed-in accounts only (Annie's
-                                           call, 2026-10-03). render_map() ignores the
-                                           three for everyone else, too. #}
+                                           are for the signed-in accounts only.
+                                           render_map() ignores the three for
+                                           everyone else, too. #}
                                         {% if session.get('role') %}
                                         <label class="toggle-switch filter-toggle-row"
                                                data-tip="Only places you've marked visited, whether tagged visited or logged with Mark visited -- the ones you actually made it to.">
@@ -539,9 +539,9 @@
     </div>
 </form>
 
-{# The map is always up now, even on zero results (Annie's call,
-   2026-09-02: a user should never land on a full page of "nothing
-   matches" text; see the {% else %} branch further down). render_map()
+{# The map is always up, even on zero results, so a user never lands
+   on a full page of "nothing matches" text (see the {% else %} branch
+   further down). render_map()
    guarantees map_view is populated whenever there's nothing TRUSTED to
    fit bounds to (an empty `places`, or a `places` that matched
    something but nothing confirmed enough to place a pin for). On
@@ -669,8 +669,7 @@
 
     {% if page_places %}
     {# The gallery renders open on every load, with no click-to-reveal gate
-       any more (Annie's call, 2026-09-02: the folded-behind-a-button
-       version from 2026-09-01 got retired the same day it shipped). A
+       any more (an earlier folded-behind-a-button version was retired). A
        pin still opens its own card as a modal (see openCardModal() in
        app.js), but browsing the full set no longer needs a click first.
        See git history (0399309, 9a4cbc4, 1de7e20) for the prior
@@ -682,8 +681,8 @@
        page_places is just this page's slice of `places`. render_map()
        still hands the map's #map-data script (below) the FULL,
        unpaginated `places` list, so every pin stays on the map no
-       matter which page of cards this loop is showing (Annie's call,
-       2026-09-04; see mapview.paginate_places()). #}
+       matter which page of cards this loop is showing (see
+       mapview.paginate_places()). #}
     <div class="card-gallery">
     {% for place in page_places %}
     <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
@@ -694,8 +693,7 @@
 
         <div class="place-head">
             {# No "you saved it as ..." line here. It is useful provenance on
-               the review screen but noise on a browse card (dropped at
-               Annie's call, 2026-08-31) #}
+               the review screen but noise on a browse card #}
             <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
             <div class="icon-actions">
                 <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
@@ -788,8 +786,8 @@
     </div>
 
     {# The card gallery's own pager. It shows card_page_size (mapview.CARD_PAGE_SIZE)
-       cards at a time, no matter how many places matched (Annie's call,
-       2026-09-04). Only the cards page; the map above stays fitted to
+       cards at a time, no matter how many places matched. Only the
+       cards page; the map above stays fitted to
        every matching pin regardless (see the page_places comment
        further up, and mapview.paginate_places()'s own docstring).
        mp carries the rest of the current filter state (see its own
@@ -876,8 +874,8 @@
        stays up above either way (empty of pins, on map_view's fallback
        camera, see show_map at the top of this file and DEFAULT_MAP_VIEW
        in services/mapview.py) rather than getting replaced with a full
-       page of text (Annie's call, 2026-09-02: a user should never land
-       on a dead end with no map to work from). This modal is just what
+       page of text, so a user never lands on a dead end with no map to
+       work from. This modal is just what
        says why, then gets out of the way. The notice-modal shell
        (components.css) carries the same icon/heading voice as .empty
        elsewhere in the app rather than the confirm modal's plain,

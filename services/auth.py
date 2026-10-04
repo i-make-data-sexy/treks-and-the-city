@@ -8,7 +8,7 @@ allowlists in config.py. admin reaches everything reachable from the
 header's Manage menu (lists, tags, review, closures, no pin) plus
 Import, gated on its own route rather than being in the menu, plus Chat.
 chat reaches Chat and Quick Add (pasting a Google Maps link and filing
-it with a list and a note, with Annie applying the tags afterward), nothing
+it with a list and a note, with the admin applying the tags afterward), nothing
 else under Manage. Anyone whose Google account is on neither list never
 gets a session at all, no matter what they sign in with.
 

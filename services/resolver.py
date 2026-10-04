@@ -865,7 +865,7 @@ def save_place_details(conn, place_id, result):
     know is a real answer, not a reason to ask again, so it is left null
     rather than retried forever.
 
-    2026-09-04: Annie's call. Anything Google itself confirms (outdoor
+    Anything Google itself confirms (outdoor
     seating, wheelchair access, and the rest of suggest.
     google_tag_overrides()) is never a suggestion, it is a fact, so it
     gets applied the moment it lands here rather than waiting to be
@@ -1846,7 +1846,7 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
     When another listing already holds the Google id, the details are
     still fetched and saved, and the id itself is just left where it is.
     This is the curated-sub-spot case, not a mistake: "Riverside Park
-    hill" is Annie's own sledding spot inside Riverside Park, and the
+    hill" is a curated sledding spot inside Riverside Park, and the
     only link that exists for it names the park's Google listing, which
     the Riverside Park row rightly owns (the column is UNIQUE, and the
     dedupe in importers.find_existing_place should keep pointing new

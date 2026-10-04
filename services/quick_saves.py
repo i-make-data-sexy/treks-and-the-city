@@ -17,7 +17,7 @@ freshly pasted link sat under an "Untitled" placeholder that told you to
 open the link to see what it was (a short share link carries no name in
 its own text) until you came
 back, filled in a second form, and only THEN found out what you'd
-actually saved. Annie's call: pull the real name, rating, review count,
+actually saved. The fix is to pull the real name, rating, review count,
 and address the moment the link lands (see fetch_preview()), cached on
 the row so the page never re-spends the lookup on every reload. It is
 still a two-request round trip under the hood (paste, then Add to my
@@ -581,9 +581,9 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     read "no confirmed location yet" and went into the No Pin queue for
     an approval pass on something that was never uncertain. The
     chatbot's own add flow already avoided both by fetching details and
-    calling resolver.accept() on the spot (Annie's call, 2026-09-03:
-    adding a place should add its pin, not a follow-up chore); this is
-    the same treatment for a pasted link.
+    calling resolver.accept() on the spot, since adding a place should
+    add its pin, not a follow-up chore; this is the same treatment for
+    a pasted link.
 
     Two steps, and the first is free. Adopting the pin costs nothing,
     since a link you pasted IS the answer to where the place is, which is what

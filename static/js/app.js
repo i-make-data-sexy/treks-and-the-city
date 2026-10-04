@@ -5036,12 +5036,22 @@ function setupWheelZoom(map) {
         apply("opts");
     });
 
-    /* Removing a chip from the well. Nothing to reopen. You were
-       looking at the well, not at a panel. */
+    /* Shared by several very different triggers: Near me (flicked from
+       inside the options menu's Filters section), the map's own Search
+       this area control, and removing a chip from the well. The first
+       is inside the panel; the other two are not. Rather than special-
+       casing each dispatch site, this just asks the menu itself: still
+       open right now means reopen it after the reload, same as a tick
+       in a dropdown already does, so toggling Near me does not jolt the
+       panel shut out from under you. Not open (the well's own case,
+       the comment this replaced called out) means nothing to reopen. */
     form.addEventListener("filters:apply", function () {
+        var menu = document.querySelector("[data-options-menu]");
+        var reopen = menu && menu.open ? "opts" : null;
+
         window.clearTimeout(pending);
         pending = window.setTimeout(function () {
-            apply(null);
+            apply(reopen);
         }, TICK_DELAY);
     });
 

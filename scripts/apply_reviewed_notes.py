@@ -1,0 +1,221 @@
+"""
+Applies Annie's hand-reviewed corrections from the Link Sweep dashboard.
+
+These aren't the Link Sweep's own mechanical [label](url) proposals --
+they're specific notes she read on the review screen, rewrote by hand
+(sometimes dropping a sentence, moving a URL, swapping in an updated
+one, or writing the Markdown link herself), and handed back verbatim.
+This is a one-off record of exactly what she approved and where, run
+once and kept in git as the audit trail for that batch.
+
+Usage:
+    python3 scripts/apply_reviewed_notes.py [--db PATH] [--dry-run]
+
+Defaults to DATABASE_PATH from the environment/config, same as the app
+itself, so running it with no arguments on the server applies it to
+whichever database that environment actually points at.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from config import get_config
+from services import notes
+from services.db import get_db
+
+
+# slug -> the exact note text Annie approved. Keep this list append-only
+# and dated in the commit message, not edited after the fact, so it
+# stays a true record of what was reviewed and when.
+
+REVIEWED_NOTES = {
+    "6bc-botanical-garden": (
+        "A beautiful botanical garden with a treehouse (website / reel).\n\n"
+        "Website [here](https://www.6bcgarden.org/) and reel "
+        "[here](https://www.instagram.com/p/C8ziXJwujOk/)."
+    ),
+    # Website/reel matched by what each address actually is (the park's
+    # own nycgovparks.org page vs. the Instagram post), not by the order
+    # they originally appeared in -- flagged for Annie to double-check.
+    "alley-pond-adventure-course": (
+        "Calling all thrillseekers: Did you know Queens has its own ropes course? "
+        "Climb, jump, and zip through Alley Pond Park at 40 feet up, led by our "
+        "expert facilitators! Join us for free public programs on Sundays "
+        "(June 2 through October 27), or with a group during the week for a fee. \n\n"
+        "Free programs are available for individuals aged 8 and older on a "
+        "first-come, first-served basis on Sundays at 9:30 a.m. and 1:00 p.m., "
+        "June 2, 2024 through October 27, 2024 (weather permitting). Morning "
+        "program registration takes place from 9:30 a.m to 10:00 a.m and "
+        "afternoon program registration takes place from 1:00 p.m to 1:30 p.m. "
+        "Anyone arriving late may be turned away. \n\n"
+        "Website [here](https://www.nycgovparks.org/programs/rangers/adventure-course) "
+        "and reel [here](https://www.instagram.com/p/C7M9jZhPIu7/)."
+    ),
+    # Drops the old YouTube-video reference entirely and points "Flavors"
+    # at the flavors page Annie says she updated the URL for
+    "ample-hills-creamery-chelsea": (
+        "Voted best ice cream in Manhattan. Best flavors are supposed to be the "
+        "Ooey Gooey and Snap Mallow Pop. "
+        "[Flavors here](https://amplehills.com/pages/flavor)."
+    ),
+    # The one real match for the "Reels:" + two stacked bare addresses
+    # shape Annie described ("apply this to any note that follows this
+    # structure") -- no second place in the database matches that shape
+    "balloon-museum-nyc-daydream": (
+        "Reels [here](https://www.facebook.com/share/v/1D19wPC3WZ/) and "
+        "[here](https://www.facebook.com/share/v/19GZ3dUKSf/)."
+    ),
+    # Annie's own draft wrote "(<em>Note: </em> It's an ad...)", but the
+    # note renderer (linkify) treats everything outside a link as plain
+    # text and escapes it, so a literal <em> tag would show up on the
+    # page as the words "<em>Note:</em>" rather than rendering italic.
+    # Flagged for her -- dropped the tags here rather than ship visible
+    # escaped HTML; worth adding real inline-HTML support if this comes
+    # up again.
+    "arte-museum-new-york": (
+        "It's a a massive 51,000-square-foot immersive digital art experience "
+        "located at 61 Chelsea Piers. It uses state-of-the-art projection "
+        "mapping, multi-channel soundscapes, and custom fragrances to blend "
+        "nature's eternal beauty with cutting-edge technology.\n\n"
+        "Video [here](https://www.facebook.com/elleryisalwayshere/videos/2008460603378540/). "
+        "(Note: It's an ad but a good, quick tour.)"
+    ),
+    # attaboy and bathtub-gin share the identical note (same Timeout
+    # speakeasies listicle), so the same rewrite applies to both
+    "attaboy": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
+    ),
+    "bathtub-gin": (
+        "Timeout listicle of best speakeasies "
+        "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
+    ),
+    "ayada": (
+        "Reel [here](https://www.instagram.com/reel/DaQKieguL8r/) and "
+        "[here](https://www.facebook.com/share/r/1EbWTXpvw6/)."
+    ),
+    # Folds the trailing bare Twitter address into the lead sentence as
+    # "on Twitter" and drops the now-redundant line at the end
+    "ayza-wine-chocolate-bar": (
+        "NYer Amy Vernon gave this place a glowing review "
+        "[on Twitter](https://twitter.com/AmyVernon/status/1445049879798194180): "
+        "\"yessss @AyzaWineBarNYC is one of my all-time faves. Service is, hands "
+        "down, the best, and prices are incredibly reasonable (particularly for "
+        "the neighborhood) for fantastic food. Also: Chocolate martini; need I "
+        "say more?\" \n\n"
+        "No, you need not, Amy! This should do it. \U0001f481‍♀️"
+    ),
+    # Moves the address from the very start of the note to a new "Reel
+    # here" sentence at the end, and fixes "3 course" to "three-course"
+    # in the opening paragraph only -- the PRICE paragraph's "three
+    # course meal" is left exactly as Annie wrote it
+    "beetle-house": (
+        "Everyday is Halloween at this NYC Restaurant \U0001f383\n\n"
+        "Welcome to one of the most strange and unusual dining experiences in "
+        "the city! At Beetle House you can enjoy a three-course dinner, while "
+        "being wowed at your table by the ever-changing dining room "
+        "entertainment.\n\n"
+        "Entertainment includes singers, sword swallowers, magicians, "
+        "psychics, metalists, sideshow acts, contortionists, impersonators, "
+        "and many more!  Many of the costumed characters will be straight "
+        "from Halloween movies (with a strong emphasis on Tim Burton "
+        "classics) such as Beetlejuice, Edward Scissorhands and more. All "
+        "ages welcome!\n\n"
+        "WHERE: \U0001f4cd308 East 6th Street New York, NY\n\n"
+        "WHEN: ⏰ Not just for Halloween! The restaurant is open all year "
+        "around and is permanent.\n\n"
+        "RESERVATIONS: \U0001f4d5Reservations STRONGLY recommended (especially "
+        "during spooky season!).\n\n"
+        "PRICE: \U0001f39fAll ages! Guests 12 years and older are $55 and "
+        "include a full three course meal and dining room entertainment. "
+        "Ages 12 and under have a children’s menu for $20.\n\n"
+        "Reel [here](https://www.instagram.com/p/Cxx0MByr2E2/)."
+    ),
+    "benfaremo-the-lemon-ice-king-of-corona": (
+        "Listed in BI video [here](https://youtu.be/YvPqrwGDgnM?t=277) and "
+        "reviewed [here](http://bit.ly/2ZqTHKd)."
+    ),
+    "better-read-than-dead-books": (
+        "I can't confirm if it actually has a café from the reviews, but it "
+        "was included in a Time Out list of best bookstore cafés in the city "
+        "[here](https://bit.ly/3ZXoQEQ)."
+    ),
+}
+
+
+def apply_reviewed_notes(conn, dry_run=False):
+    """
+    Writes every reviewed note, reporting what changed and what didn't
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        dry_run (bool): Report what would change without writing it
+
+    Returns:
+        tuple[int, list[str]]: How many notes were written, and the
+            slugs that couldn't be found (so a typo doesn't silently
+            do nothing)
+    """
+    changed = 0
+    missing = []
+
+    for slug, text in REVIEWED_NOTES.items():
+        row = conn.execute(
+            "SELECT id, note FROM places WHERE slug = ?", (slug,)
+        ).fetchone()
+
+        if not row:
+            missing.append(slug)
+            continue
+
+        if row["note"] == text:
+            print(f"  unchanged  {slug}")
+            continue
+
+        print(f"  {'would write' if dry_run else 'writing'}  {slug}")
+        changed += 1
+        if not dry_run:
+            notes.save(conn, row["id"], text)
+
+    return changed, missing
+
+
+def main():
+    """
+    Parses arguments and runs the batch against the chosen database
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--db", help="Database path (defaults to the app's own config)")
+    parser.add_argument("--dry-run", action="store_true", help="Report changes without writing them")
+    args = parser.parse_args()
+
+    from app import create_app
+
+    config_class = get_config()
+    if args.db:
+        config_class = type("C", (config_class,), {"DATABASE_PATH": args.db})
+
+    app = create_app(config_class)
+    with app.app_context():
+        conn = get_db()
+        changed, missing = apply_reviewed_notes(conn, dry_run=args.dry_run)
+
+    print(f"\n{'Would write' if args.dry_run else 'Wrote'} {changed} of {len(REVIEWED_NOTES)} notes.")
+    if missing:
+        print("No place found for these slugs (check for a rename or typo):")
+        for slug in missing:
+            print(f"  - {slug}")
+
+
+if __name__ == "__main__":
+    main()

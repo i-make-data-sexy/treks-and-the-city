@@ -4434,15 +4434,28 @@ document.addEventListener("click", function (event) {
     });
 
     /* Advanced: off by default, and the three switches only show under
-       it. Turning it on is remembered on this device; it also comes up
-       on by itself (see map.html) whenever a switch is already on. */
+       it. Turning it on holds for the rest of this visit, so a filter
+       tick's reload doesn't fold it away, and every fresh visit starts
+       off again. It also comes up on by itself (see map.html) whenever a
+       switch is already on. sessionStorage, not localStorage: the first
+       version remembered "on" in localStorage, where it never expired,
+       so one tap left it on for every later visit (Annie, 2026-10-03),
+       the same trap Use my location fell into. */
     var advanced = menu.querySelector("[data-advanced-toggle]");
     var advancedModes = menu.querySelector("[data-advanced-modes]");
     var ADVANCED_KEY = "treks:advanced-search";
 
+    /* Clears the never-expiring copy the first version left behind, so
+       any browser holding one starts off again */
+    try {
+        window.localStorage.removeItem(ADVANCED_KEY);
+    } catch (_) {
+        /* Nothing to clear when storage is blocked */
+    }
+
     if (advanced && advancedModes) {
         try {
-            if (window.localStorage.getItem(ADVANCED_KEY) === "on") {
+            if (window.sessionStorage.getItem(ADVANCED_KEY) === "on") {
                 advanced.checked = true;
                 advancedModes.hidden = false;
             }
@@ -4455,9 +4468,9 @@ document.addEventListener("click", function (event) {
 
             try {
                 if (advanced.checked) {
-                    window.localStorage.setItem(ADVANCED_KEY, "on");
+                    window.sessionStorage.setItem(ADVANCED_KEY, "on");
                 } else {
-                    window.localStorage.removeItem(ADVANCED_KEY);
+                    window.sessionStorage.removeItem(ADVANCED_KEY);
                 }
             } catch (_) {
                 /* Not remembering is a smaller problem than not working */

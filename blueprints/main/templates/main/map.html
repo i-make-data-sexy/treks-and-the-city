@@ -83,7 +83,19 @@
                 </summary>
 
                 <div class="options-panel">
-                    <p class="options-heading">Search</p>
+                    {# Clicking outside the panel already closes it, and so
+                       does clicking the orange button again, but neither is
+                       obvious on sight. This x says so plainly, right where
+                       the eye lands first. A <details> has no declarative
+                       way to close itself, so data-options-close in app.js
+                       sets .open = false on the menu directly. #}
+                    <div class="options-panel-header">
+                        <p class="options-heading">Search</p>
+                        <button type="button" class="options-close" data-options-close
+                                aria-label="Close search options">
+                            {% include "main/_clear_icon.html" %}
+                        </button>
+                    </div>
 
                     {# Off by default: the box is a
                        plain keyword search, and these three are for when you

@@ -359,10 +359,58 @@ a {
     color: var(--color-navy);
 }
 
-/* One rule between Search and Filters, the app's one hairline */
-.options-heading + .options-row ~ .options-heading {
+/* One rule between Search and Filters, the app's one hairline.
+   .options-panel-header stands in for .options-heading here since the
+   Search heading now shares a row with the close button below rather
+   than sitting bare -- without it, Sort's own top rule would silently
+   stop drawing the moment Search stopped being a plain sibling. */
+:is(.options-heading, .options-panel-header) + .options-row ~ .options-heading {
     padding-top: 12px;
     border-top: var(--rule);
+}
+
+/* The Search heading and its close button, side by side. Only Search
+   gets a close button (see data-options-close in app.js), so only it
+   needs this row; Sort and Filters stay plain .options-heading. */
+.options-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* Clicking outside the panel, or the orange button itself, already
+   closes the menu, but neither is obvious on sight. A small, muted x
+   right where the eye lands first says so plainly. Reuses the same
+   .line-icon x as the search field's own clear button, rather than a
+   second glyph for the same idea. */
+.options-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--color-surface-sunken);
+    color: var(--color-text-faint);
+    cursor: pointer;
+    transition: color .2s ease, background-color .2s ease;
+}
+
+.options-close svg { width: 12px; height: 12px; }
+
+.options-close:hover,
+.options-close:focus-visible {
+    background: var(--color-border);
+    color: var(--color-text);
+}
+
+.options-close:focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
 }
 
 /* Doubled class so it outranks .toggle-switch's own inline-flex, which

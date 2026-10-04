@@ -4389,6 +4389,21 @@ document.addEventListener("click", function (event) {
         }
     });
 
+    /* The panel's own close button (see .options-close in map.html). A
+       <details> has no declarative way to close itself, so this is the
+       one place that sets .open = false directly rather than relying on
+       the outside-click/Escape handlers above. Same focus return as
+       Escape, since this is just another way of asking for the same
+       thing. */
+    var closeButton = menu.querySelector("[data-options-close]");
+
+    if (closeButton) {
+        closeButton.addEventListener("click", function () {
+            menu.open = false;
+            menu.querySelector("summary").focus();
+        });
+    }
+
     /* Keeps the dot honest while the box is empty, when flicking a
        switch saves it for the next search rather than reloading */
     var summary = menu.querySelector("summary");

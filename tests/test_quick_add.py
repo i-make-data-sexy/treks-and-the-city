@@ -2218,8 +2218,9 @@ class SeveralListsTest(QuickAddTestBase):
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
-        self.assertIn("data-add-list-field", html)
-        self.assertIn("data-list-fields", html)
+        self.assertIn("data-list-picker", html)
+        self.assertIn("data-list-picker-add", html)
+        self.assertIn('name="list_name"', html)
 
     def test_the_finishing_button_says_what_it_does(self) -> None:
         """
@@ -2544,9 +2545,9 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
 
     URL = "https://www.google.com/maps/place/Astoria+Park/@40.7794,-73.9229,16z"
 
-    def test_the_capture_bar_offers_more_than_one_list_box(self) -> None:
+    def test_the_capture_bar_offers_a_dropdown_to_name_several_lists(self) -> None:
         """
-        Offers more than one list box on the capture bar
+        Offers a dropdown on the capture bar that can tick off more than one list
 
         Args:
             None
@@ -2558,9 +2559,9 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
         self.assertIn('name="list_hint"', html)
-        # The same repeating control the card's own list field uses
-        self.assertEqual(html.count("data-add-list-field"), 1)  # No cards yet
-        self.assertIn("data-list-fields", html)
+        # The same control the card's own list field uses
+        self.assertIn("data-list-picker", html)
+        self.assertIn("data-list-picker-add", html)
 
     def test_every_list_typed_at_capture_is_kept(self) -> None:
         """
@@ -2586,9 +2587,9 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
             ["NYC Sledding", "NYC for Kids"],
         )
 
-    def test_each_one_prefills_its_own_box_on_the_card(self) -> None:
+    def test_each_one_prefills_checked_on_the_card(self) -> None:
         """
-        Prefills each captured list into its own box on the card
+        Prefills each captured list as a checked row on the card
 
         Args:
             None
@@ -2604,9 +2605,8 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
-        self.assertIn('value="NYC Sledding"', html)
-        self.assertIn('value="NYC for Kids"', html)
-        self.assertEqual(html.count('name="list_name"'), 2)
+        self.assertIn('name="list_name" value="NYC Sledding" checked', html)
+        self.assertIn('name="list_name" value="NYC for Kids" checked', html)
 
     def test_they_all_get_the_place_when_it_is_added(self) -> None:
         """

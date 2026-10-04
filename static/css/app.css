@@ -1425,13 +1425,19 @@ a.badge.is-on {
     flex-wrap: wrap;
     gap: 8px;
 
-    /* Not stretch: the list column grows as boxes are added, and the
-       link beside it should keep its own height rather than becoming a
-       tall box with its text floating in the middle */
+    /* Not stretch: the url input and the list picker's own closed
+       button are each a fixed height already, and stretch would pull
+       whichever is shorter down to match the other for no reason */
     align-items: flex-start;
 }
 
-.quick-add-form input,
+/* :not([type="checkbox"]) is load-bearing, not defensive, the same
+   reason .quick-save-add-form guards its own input rule below: the
+   list picker's checkboxes are <input> descendants of this form too,
+   and without the exclusion this rule's padding and border landed on
+   each 18px checkbox, ballooning it into a bordered box many times its
+   own size. */
+.quick-add-form input:not([type="checkbox"]),
 .quick-add-form textarea {
     font-family: inherit;
     font-size: 16px; /* 16px stops iOS Safari zooming on focus */
@@ -1444,26 +1450,7 @@ a.badge.is-on {
    container, where a flex-basis would set the note textarea's height
    rather than its width and stretch it to 200px tall. */
 .quick-add-row > input,
-.quick-add-row > .quick-add-list-cell { flex: 1 1 200px; }
-
-/* The list boxes and their "+ Another list" link travel together, so
-   the link sits under the column it extends rather than under the row */
-.quick-add-list-cell {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-/* The list boxes stack inside their half of the row, the same way the
-   card's own do */
-.quick-add-lists {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-}
-
-.quick-add-lists input { width: 100%; box-sizing: border-box; }
+.quick-add-row > .list-picker { flex: 1 1 200px; min-width: 0; }
 
 /* A note is prose, so it gets the full width and grows by hand from
    there. Line height matches the note editor elsewhere in the app. */
@@ -1603,19 +1590,12 @@ a.badge.is-on {
     resize: vertical;
 }
 
-/* One list box per line, so several read as a stack rather than as one
-   field that happens to have wrapped */
-.quick-save-lists {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-/* "+ Another list" is a secondary move next to the field it extends, so
-   it reads as a link rather than competing with the card's real button */
+/* A quiet, link-styled button for a secondary move (Select all, Unhide
+   all, and the like), so it reads as a link rather than competing with
+   a screen's real button */
 .link-button {
-    /* Kept to its own width, so it reads as a link even when it is a
-       direct child of a stretching flex column (the capture bar) */
+    /* Kept to its own width rather than stretching full width, for any
+       caller that places it inside a flex column */
     align-self: flex-start;
     margin-top: 6px;
     padding: 4px 0;
@@ -3792,6 +3772,53 @@ button[data-tip], a[data-tip], label[data-tip] { cursor: pointer; }
     color: var(--color-navy);
     font-weight: var(--font-weight-bold);
 }
+
+
+/* ========================================================================
+     List picker, on Quick Add
+   ======================================================================== */
+
+/* The multi-select built on top of .filter-dropdown/.dropdown-panel
+   above (see _list_picker.html and "List picker, on Quick Add" in
+   app.js). .filter-dropdown's own default width is a compact, roughly
+   190px button meant to sit beside three or four siblings of its own
+   kind; here it sits beside a url input or a note textarea, so it
+   takes the full width of whatever spot in the form it's given. */
+.list-picker { min-width: 0; }
+
+.list-picker summary {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* The one row in the panel that isn't a tick: a real <button>, since
+   choosing it writes a brand-new list into the form rather than
+   toggling something already on offer. The dashed rule above it keeps
+   it reading as its own kind of row rather than one more name in the
+   list. Hidden until something typed doesn't match a row already here
+   (see app.js); the [hidden] rule exists because author styles always
+   beat the browser's own hidden-attribute default, the same gotcha
+   .filter-tab .tab-count[hidden] guards against above. */
+.list-picker-add {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    margin-top: 4px;
+    padding: 10px 8px 5px;
+    border: none;
+    border-top: 1px dashed var(--color-border);
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-navy);
+    text-align: left;
+}
+
+.list-picker-add:hover { color: var(--color-gold); }
+
+.list-picker-add[hidden] { display: none; }
 
 
 /* ========================================================================

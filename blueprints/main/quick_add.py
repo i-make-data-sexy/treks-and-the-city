@@ -7,11 +7,11 @@ capture()'s immediate share-sheet write.
 
 Gated behind a login, but open to BOTH roles, unlike tagging_bp.
 Pasting a Google Maps link and filing it with a list and a note is
-exactly the kind of contribution the chat role exists for (Annie's
-call, 2026-09-04), so Destinee's account reaches this screen the same
-way it reaches Chat. The rest of Manage stays admin-only, and so does
-the tag-suggestion step within this screen itself (see quick_add()'s
-show_tag_suggestions below).
+exactly the kind of contribution the chat role exists for, so a
+chat-role account reaches this screen the same way it reaches Chat.
+The rest of Manage stays admin-only, and so does the tag-suggestion
+step within this screen itself (see quick_add()'s show_tag_suggestions
+below).
 """
 
 from flask import (Blueprint, current_app, redirect, render_template, request,
@@ -137,10 +137,10 @@ def quick_add():
     # template, both conditioned on tag_groups being non-empty, so
     # leaving it [] below is enough to hide the whole tagging step
     # for the chat role, no template change needed). This
-    # role logs a place; Annie tags it afterward through her own Manage
+    # role logs a place; the admin tags it afterward through the Manage
     # > Manage tags queue, the same place any place with no keyword tag
     # yet already surfaces (see tags.needs_tag_review_count). Nothing
-    # here is skipped, just moved to where Annie already looks.
+    # here is skipped, just moved to where the admin already looks.
     show_tag_suggestions = is_admin()
 
     # Split into two queues, not one. A plain paste still needs the

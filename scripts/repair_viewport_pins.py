@@ -178,9 +178,9 @@ def find_wrong_identities(conn):
 
     Reported, never rewritten. A cid is what find_existing_place() matches
     on, so changing one decides which rows count as the same place, and
-    that is Annie's call rather than a repair script's. The two known
-    cases are a park filed under a hill inside it and a hotel filed under
-    its street address.
+    that is a judgment call for a person rather than a repair script.
+    The two known cases are a park filed under a hill inside it and a
+    hotel filed under its street address.
 
     Args:
         conn (sqlite3.Connection): Open database connection

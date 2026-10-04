@@ -9,8 +9,8 @@ loaded. The first fix kept the map up for that one case only, on
 Update's own exact camera, and left every other empty result (a plain
 filter or search mismatch) on the old full-page "wall of text" state.
 
-2026-09-02 (later the same day): Annie's call was that a user should never
-land on that full-page dead end at all. The map now stays up on EVERY
+A later fix the same day settled that a user should never land on
+that full-page dead end at all. The map now stays up on EVERY
 empty result, pins-less, with a notice modal over it explaining why
 (render_map() always hands the template a map_view to open on: Update's
 own camera when that's why results are empty, services/mapview.py's

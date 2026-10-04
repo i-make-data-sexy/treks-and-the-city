@@ -26,10 +26,10 @@ tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
 # No list is preselected and nothing is excluded, so a cold open starts on
 # every list.
 #
-# 2026-10-03: Outside NYC used to be excluded by default. Use my location
-# already narrows a cold open to what is near you, so the exclusion was
-# doing the same job twice (Annie's call). It is still in the Exclude
-# dropdown for anyone who wants it.
+# Outside NYC used to be excluded by default. Use my location already
+# narrows a cold open to what is near you, so the exclusion was doing
+# the same job twice. It is still in the Exclude dropdown for anyone
+# who wants it.
 DEFAULT_LISTS = []
 DEFAULT_EXCLUSIONS = []
 
@@ -78,15 +78,15 @@ def dashboard():
     Shows tagging progress and the queue of places still waiting on a keyword-tag pass
 
     The "tag a whole list at once" bulk UI this page used to lead with
-    is gone (Annie's call, 2026-09-03: it was only ever needed once, to
-    bootstrap the taxonomy). The queue itself, one tap per place
+    is gone, since it was only ever needed once, to bootstrap the
+    taxonomy. The queue itself, one tap per place
     straight into tag_place(), is the page's whole job now. That also
     means this route no longer needs to build a suggestion set for
     every list (suggest.suggest_for_list() per list) just to throw it
     away unrendered.
 
-    The list-count scope-callout and its progress bar are gone too
-    (Annie's call, 2026-09-04). Both "how many lists are in the app" and
+    The list-count scope-callout and its progress bar are gone too.
+    Both "how many lists are in the app" and
     the same tagged/untagged percentage the meta line below already
     states as a fraction were chrome the page didn't need to do its
     job, and "Choose lists, or hide several at once" already has its
@@ -628,7 +628,7 @@ def render_map():
     include_free = request.args.get("include_free") == "1"
 
     # Visited, Never visited, and Missing Google info are for the
-    # signed-in accounts only (Annie's call, 2026-10-03), so map.html
+    # signed-in accounts only, so map.html
     # hides their switches from everyone else. Ignored here too, so a
     # link carrying one never narrows a signed-out visitor's map by a
     # filter they can't see or turn off.

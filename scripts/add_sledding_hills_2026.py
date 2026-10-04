@@ -28,8 +28,8 @@ Google pin of their own; Grassy Hill's coordinates are interpolated
 along the line between the two neighboring hills Google does know
 (Outlook Hill and Slide Hill Playground), using the Governors Island
 visitor map to confirm the west-to-east order (Outlook, Discovery,
-Grassy, Slide). Discovery Hill's coordinates were given directly by
-Annie rather than interpolated, superseding an earlier estimate.
+Grassy, Slide). Discovery Hill's coordinates were supplied directly
+rather than interpolated, superseding an earlier estimate.
 
 All three Governors Island hills (Grassy Hill, Discovery Hill, Slide
 Hill Playground) get a second paragraph appended to their note, once,
@@ -242,7 +242,7 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "nyc"],
     },
     {
-        # No Google pin of its own. Coordinates given directly by Annie
+        # No Google pin of its own. Coordinates supplied directly
         # (superseding an earlier interpolated estimate).
         "name": "Governors Island Discovery Hill",
         "address": None,

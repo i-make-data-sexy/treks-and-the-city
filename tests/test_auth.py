@@ -269,9 +269,8 @@ class AuthGateTest(unittest.TestCase):
 
     def test_quick_add_reaches_both_roles(self):
         # Quick Add is the one Manage-side screen the chat role reaches
-        # (pasting a Google Maps link with a list, a note, and tags), which was
-        # Annie's call on 2026-09-04. Both roles get a 200, unlike the
-        # rest of Manage.
+        # (pasting a Google Maps link with a list, a note, and tags).
+        # Both roles get a 200, unlike the rest of Manage.
         """
         Checks that the Quick Add screen loads for both the admin and chat roles
 
@@ -343,10 +342,11 @@ class AuthGateTest(unittest.TestCase):
         self.assertIn("Log out", html)
 
     def test_home_page_shows_scoped_manage_nav_for_chat_only(self):
-        # Destinee's role: Chat and her own Manage menu are offered, but
+        # The chat role: Chat and its own Manage menu are offered, but
         # that Manage menu only holds Add a listing (Quick Add) and Log
         # out, with none of admin's metadata/listings/chat submenus and no
-        # badge (that count is Annie's queue to work, not hers)
+        # badge (that count is the admin's queue to work, not the chat
+        # role's)
         """
         Checks that a chat-only session sees a Manage menu limited to Add a listing and Log out, with no badge
 
@@ -684,7 +684,7 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
         # Explicitly blank rather than relying on Config's own default.
         # Config.GOOGLE_CLIENT_ID reads os.environ once at import time
         # (see config.py's load_dotenv), so on a machine whose real
-        # .env has real credentials (like Annie's own), the bare Config
+        # .env has real credentials (like the admin's own), the bare Config
         # class is NOT actually unconfigured. This subclass is.
         config = type("UnconfiguredConfigInstance", (Config,), {
             "TESTING": True, "DATABASE_PATH": path,

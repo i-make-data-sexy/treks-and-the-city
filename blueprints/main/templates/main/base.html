@@ -141,9 +141,9 @@
            header with just the wordmark; nothing here hints that Chat
            or an edit surface exists at all. Manage itself is admin-only
            within that (see the role check around it below), so a
-           chat-only session (Destinee's account) sees Chat, an Add a
-           listing pill (Quick Add, the one Manage-side screen her role
-           reaches), and its own Log out control. #}
+           chat-only session sees Chat, an Add a listing pill (Quick
+           Add, the one Manage-side screen the chat role reaches), and
+           its own Log out control. #}
         {% if session.get('role') %}
         <nav class="topnav">
             {# Chat sits beside Manage rather than inside it. It's a
@@ -297,15 +297,15 @@
             {# The chat role's own Manage menu, with the same details/summary
                shape as admin's, just holding the one screen this role
                actually reaches (Quick Add) plus Log out, instead of
-               admin's three submenus. Annie's call, 2026-09-04: a flat
-               "Add a listing" pill sitting loose beside Chat read as its
-               own separate feature rather than the one Manage-side thing
-               this role does, and it carried the pending-save badge and
-               the tag-suggestion checkboxes on the Quick Add screen
-               itself, both of which are Annie's own queue to work, not
-               something to push at Destinee. Neither renders for this
-               role any more (see quick_add.py for the tag-suggestion
-               gate); she logs a place, Annie tags it. #}
+               admin's three submenus. A flat "Add a listing" pill
+               sitting loose beside Chat read as its own separate feature
+               rather than the one Manage-side thing this role does, and
+               it carried the pending-save badge and the tag-suggestion
+               checkboxes on the Quick Add screen itself, both of which
+               are the admin's queue to work, not the chat role's.
+               Neither renders for this role (see quick_add.py for the
+               tag-suggestion gate); the chat role logs a place, the
+               admin tags it. #}
             {% set manage_here_chat = request.endpoint == 'quick_add.quick_add' %}
             <details class="nav-manage {{ 'is-active' if manage_here_chat else '' }}"
                      data-nav-manage>
@@ -415,8 +415,7 @@
    does the job, so this and that never both appear at once. #}
 {% if session.get('role') and request.endpoint == 'main.index' %}
 <a class="chat-fab" href="{{ url_for('chat.index') }}" aria-label="Chat">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 12a8 8 0 1 1 3 6.2L4 20l1.6-3.4A7.96 7.96 0 0 1 4 12Z"/>
     </svg>
 </a>

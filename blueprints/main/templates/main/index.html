@@ -26,7 +26,7 @@
                        enterkeyhint="search"
                        data-clearable-input>
                 <button class="search-clear" type="button" aria-label="Clear filter"
-                        data-clearable-clear {{ '' if query else 'hidden' }}>&times;</button>
+                        data-clearable-clear {{ '' if query else 'hidden' }}>{% include "main/_clear_icon.html" %}</button>
             </div>
             <button class="search-button" type="submit">Go</button>
         </div>

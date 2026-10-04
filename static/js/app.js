@@ -65,23 +65,23 @@
    well like any other filter, turns it back off; data-chip-label below
    is what earns it a chip.
 
-   It used to be a pin button beside Go. Since 2026-10-03 it is the
-   "Use my location" switch in the options menu (Annie's call). It
-   defaults to on: turning it off holds for the rest of this visit (see
-   LOCATION_PREF_KEY), so the plain address it lands on does not start
-   it straight back up, and the next fresh visit starts on again.
+   It used to be a pin button beside Go and is now the "Use my
+   location" switch in the options menu. It defaults to on: turning it
+   off holds for the rest of this visit (see LOCATION_PREF_KEY), so the
+   plain address it lands on does not start it straight back up, and
+   the next fresh visit starts on again.
 
    The narrowing and the map's zoom to fit the result both happen
    server-side (see mapview.near_me_matches() and render_map(). This
    file's only job is getting the coordinates and handing them off. The
    one piece that IS client-side is the "You are here" marker, in the
    map-init section further down. There used to be a fixed page of 10
-   with Closer/Farther paging through the rest; that paging is gone
-   (Annie's call, 2026-09-02), and so is the fixed-headcount cap that
-   replaced it for a while after. Near me now searches an actual
-   radius around the device, widening on its own until something's
-   inside it, the same "narrow to a box, uncapped" engine Update's
-   viewport already uses (see near_me_matches()'s own docstring).
+   with Closer/Farther paging through the rest; that paging is gone,
+   and so is the fixed-headcount cap that replaced it for a while
+   after. Near me now searches an actual radius around the device,
+   widening on its own until something's inside it, the same "narrow
+   to a box, uncapped" engine Update's viewport already uses (see
+   near_me_matches()'s own docstring).
 
    A plain click handler, not a form "submit" listener: Go and Apply
    don't fire a native submit at all any more (see "Submitting the
@@ -96,8 +96,8 @@
 
    A cold landing (a bare "/", no filters at all, the exact case
    render_map() itself treats as the default) starts Near me
-   automatically rather than waiting for a tap, on every device now
-   (Annie's call, 2026-09-02). See the bottom of this file for that. */
+   automatically rather than waiting for a tap, on every device. See
+   the bottom of this file for that. */
 
 (function () {
     "use strict";
@@ -116,15 +116,15 @@
     /* "off" when you turned Use my location off during this visit.
        Absent means the default, on. sessionStorage, not localStorage:
        the switch defaults to on, so turning it off must not outlive the
-       visit (Annie, 2026-10-03, after a remembered "off" kept a later
-       visit from starting on). */
+       visit. A remembered "off" would keep every later visit from
+       starting on. */
     var LOCATION_PREF_KEY = "treks:use-location";
 
     /* Set just before landing on a bare "/" on purpose, from Clear all
        or from unticking the last filter, so that one landing reads as
        "show me everything" rather than as a cold open that starts Use my
        location. It replaces the ?all=1 marker that used to ride in the
-       URL for the same job (Annie, 2026-10-03). Read and removed on the
+       URL for the same job. Read and removed on the
        very next page load, whatever that page is, so a later reload or a
        fresh visit to "/" starts Use my location as usual. The apply
        code in "Submitting the filter form ourselves" writes the same
@@ -299,11 +299,11 @@
        as "CoreLocation framework reported a kCLErrorLocationUnknown
        failure" and hands the page a bare POSITION_UNAVAILABLE; Safari
        on the same Mac instead sits and thinks for a very long time
-       before coming back with nothing (Annie, 2026-09-05, both in an
-       ordinary window). Asking for the cheapest answer that settles
-       the question is what avoids both. The generous maximumAge is
-       part of the same idea: a fix the browser is already holding
-       beats any fresh acquisition, however it would have been made.
+       before coming back with nothing (both in an ordinary window).
+       Asking for the cheapest answer that settles the question is what
+       avoids both. The generous maximumAge is part of the same idea: a
+       fix the browser is already holding beats any fresh acquisition,
+       however it would have been made.
 
        The precise pass is kept as a SECOND attempt rather than dropped,
        since a device whose coarse provider has nothing to offer can
@@ -429,7 +429,7 @@
      * kCLErrorLocationUnknown, which Apple documents as "cannot answer
      * RIGHT NOW, keep waiting", and Chrome proves the point by
      * refusing both passes in under half a second on a machine that
-     * had answered fine minutes earlier (Annie's console, 2026-09-05,
+     * had answered fine minutes earlier (with
      * permission granted throughout). getCurrentPosition() hangs up
      * after each refusal; watchPosition() is the API shape that
      * matches Apple's advice, since the request stays open and Core
@@ -572,26 +572,24 @@
         requestNearMe(false);
     });
 
-    /* The default described in this section's header comment, every
-       device now, not just a narrow one (Annie's call, 2026-09-02).
-       window.location.search is the client-side read of the exact
-       condition render_map() itself checks server-side ("if not
-       request.args") for its own cold-open defaults, so this only ever
-       fires alongside that, never on top of an existing search or
-       filter.
+    /* The default described in this section's header comment, on every
+       device, not just a narrow one. window.location.search is the
+       client-side read of the exact condition render_map() itself
+       checks server-side ("if not request.args") for its own cold-open
+       defaults, so this only ever fires alongside that, never on top of
+       an existing search or filter.
 
        Fires on every bare "/" landing, not just the first one per
        browser session. A once-per-session sessionStorage guard used
        to live here, but it meant the FIRST load in a tab was the only
        one that ever asked; every reload after that (or a second visit
        in the same tab) silently did nothing, which read as "it just
-       doesn't default any more" (Annie caught this on desktop,
-       2026-09-01). That guard was solving a problem the browser
-       already solves better: once you answer the permission prompt
-       (Allow or Block), the browser remembers that choice itself and
-       won't ask again on its own. Calling this every time only
-       re-prompts for someone who hasn't answered yet, which is the one
-       case where asking again is correct, not a nuisance. */
+       doesn't default any more" on desktop. That guard was solving a
+       problem the browser already solves better: once you answer the
+       permission prompt (Allow or Block), the browser remembers that
+       choice itself and won't ask again on its own. Calling this every
+       time only re-prompts for someone who hasn't answered yet, which
+       is the one case where asking again is correct, not a nuisance. */
     if (!window.location.search) {
         /* Turned off on this device, so no request, and nothing to wait
            for behind the spinner either */
@@ -1864,7 +1862,7 @@
        top of this file (Service worker registration) only covers that
        one closure. Missing it is what silently threw "APP_PREFIX is
        not defined" on staging/prod, since this fetch below runs the
-       moment the button is clicked (Annie's report, 2026-09-04). */
+       moment the button is clicked. */
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
 
     document.addEventListener("click", function (event) {
@@ -2440,7 +2438,7 @@ document.addEventListener("click", function (event) {
     var GOLD = "#E9A23B";       // --color-gold
 
     /* Gold darkened a step, so the selected pin's ring reads as an edge
-       instead of melting into its own fill (Annie's pick, 2026-08-31) */
+       instead of melting into its own fill */
     var GOLD_STROKE = "#D29235"; // --color-gold, darkened
 
     var drawing = false;
@@ -2470,7 +2468,7 @@ document.addEventListener("click", function (event) {
     /* The selected pin (its modal is open, or Show on map just walked
        here) is the same pin as every other, just gold and 3px larger,
        so it stands out against the sea of navy without reading as a
-       different kind of mark (Annie's call, 2026-08-31) */
+       different kind of mark */
     function styleFor(excluded, focused) {
         return {
             radius: focused ? 10 : 7,
@@ -2522,24 +2520,23 @@ document.addEventListener("click", function (event) {
                    cluster that would have fit closer at, say, 10.75.
                    0.25 lets it land on that in-between value instead,
                    which is most of what was behind the default view
-                   still reading as loose after the padding pass below
-                   (Annie's call, 2026-09-02, comparing it against how
-                   tight a hand-zoom got). zoomDelta is left at its
-                   default (1) on purpose. The +/- buttons should
-                   still feel like a normal single zoom step; only the
-                   fit and the wheel/pinch below move in the finer
-                   increment. */
+                   still reading as loose after the padding pass below,
+                   next to how tight a hand-zoom gets. zoomDelta is
+                   left at its default (1) on purpose. The +/- buttons
+                   should still feel like a normal single zoom step;
+                   only the fit and the wheel/pinch below move in the
+                   finer increment. */
                 zoomSnap: 0.25,
                 /* Slows Ctrl/Cmd-scroll and trackpad-pinch zoom (see
                    setupWheelZoom() below) so one gesture doesn't blow
                    past the level you meant to land on. The default
                    (60) reads as too twitchy on a trackpad to land on a
-                   specific zoom (Annie's call, 2026-09-02) */
+                   specific zoom */
                 wheelPxPerZoomLevel: 120
             });
 
             /* Drops Leaflet's own "Leaflet | (flag)" mark from the front
-               of the attribution. This is Annie's call, not Leaflet's default;
+               of the attribution, which Leaflet adds by default;
                the tile provider's own required credit (set in
                addBaseTiles()) still shows in full. The attributionControl
                map option only takes a Boolean (whether to add the control
@@ -2606,11 +2603,10 @@ document.addEventListener("click", function (event) {
                viewport box: fitBounds() pads the box out by 20px and
                picks whatever zoom level fits that padded box, which is
                reliably a little looser than the zoom the box came from
-               in the first place, which is the "zooms out a bit" Annie saw
-               (2026-09-02). mapView can also arrive alongside Near me
-               now (2026-09-03): a search that matched something too
-               unreviewed to trust its geocode leaves zero trusted
-               markers, so render_map() falls back to
+               in the first place, so the map visibly zooms out a bit.
+               mapView can also arrive alongside Near me: a search that
+               matched something too unreviewed to trust its geocode
+               leaves zero trusted markers, so render_map() falls back to
                mapview.DEFAULT_MAP_VIEW so the map has somewhere to
                point at all. See the trusted-marker note on
                resolved_map_view there. That fallback is the standing
@@ -2623,8 +2619,8 @@ document.addEventListener("click", function (event) {
             } else {
                 /* 20px, not Leaflet's cushier default. Pins should
                    sit close to the frame's edge, not float in a wide
-                   margin of empty ocean/sky (Annie's call, 2026-09-02:
-                   the default-view zoom read as much too loose) */
+                   margin of empty ocean/sky. Leaflet's default padding
+                   leaves the default-view zoom much too loose. */
                 map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
             }
             setupWheelZoom(map);
@@ -2990,9 +2986,9 @@ document.addEventListener("click", function (event) {
 
        A Reset view button used to live here too, sharing this exact
        signal (hidden/shown together, since there was nothing for
-       either to do until the view had moved). It was removed (Annie's
-       call, 2026-09-01), but the signal itself is still what drives
-       Update on its own, so it stays. */
+       either to do until the view had moved). It was removed, but the
+       signal itself is still what drives Update on its own, so it
+       stays. */
 
     /* Bare declarations on purpose: the map-init block above runs
        before this line does, and addSearchAreaControl() (called from
@@ -3036,9 +3032,9 @@ document.addEventListener("click", function (event) {
        fetch until the view has actually moved (see
        updateSearchAreaVisibility()). A Reset view button used to
        share that exact signal, hidden and shown alongside Update;
-       removed (Annie's call, 2026-09-01), leaving Update to track
-       it alone. See addSearchAreaControl()'s own moveend wiring
-       below for what used to be Reset view's job to set up.
+       it was removed, leaving Update to track it alone. See
+       addSearchAreaControl()'s own moveend wiring below for what used
+       to be Reset view's job to set up.
 
        Unlike Near me this reads no device location at all. It
        narrows to everything inside the map's own current bounds,
@@ -3126,9 +3122,7 @@ document.addEventListener("click", function (event) {
         /* Two curved arrows chasing each other, the standard
            refresh/update glyph */
         var UPDATE_ICON =
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-            + 'aria-hidden="true">'
+            '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">'
             + '<path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>'
             + '<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36'
             + 'A9 9 0 0 0 20.49 15"/></svg>';
@@ -3674,9 +3668,8 @@ document.addEventListener("click", function (event) {
            simpler to keep crisp at 15px, and reads clearly as "draw a
            shape" either way */
         var LASSO_ICON =
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
-            + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
-            + 'aria-hidden="true"><path d="M12 3 21 9 18 20 6 20 3 9Z"/></svg>';
+            '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">'
+            + '<path d="M12 3 21 9 18 20 6 20 3 9Z"/></svg>';
 
         var DrawControl = L.Control.extend({
             options: { position: "topright" },
@@ -3908,7 +3901,7 @@ document.addEventListener("click", function (event) {
        it selectively back on, matching the collection map's behavior.
        wheelPxPerZoomLevel matches the collection map's own slower value
        too, so a Ctrl/Cmd-scroll or trackpad pinch feels the same on
-       both maps (Annie's call, 2026-09-02). */
+       both maps. */
     var map = L.map(host, {
         scrollWheelZoom: false,
         wheelPxPerZoomLevel: 120
@@ -3982,8 +3975,8 @@ document.addEventListener("click", function (event) {
         /* Clamp to the card or panel the trigger sits in, intersected with
            the viewport, rather than to whatever narrow strip contains it.
            The options menu's panel comes first: it floats over the page,
-           so a bubble from inside it has to stay inside it (Annie's call,
-           2026-10-03), all four sides, not just left and right. */
+           so a bubble from inside it has to stay inside it on all four
+           sides, not just left and right. */
         var box = target.closest(".options-panel, .card, .picker-bucket, .wrap");
         var rect = box ? box.getBoundingClientRect() : null;
         var inPanel = Boolean(box && box.classList.contains("options-panel"));
@@ -4324,9 +4317,9 @@ document.addEventListener("click", function (event) {
    ======================================================================== */
 
 /* Every search and filter option sits behind the sliders button beside
-   Go (Annie's call, 2026-10-03): the three search switches, Use my
-   location, and one filter dropdown that works on whichever side the
-   Include/Exclude switch is set to. Both dropdowns stay in the form,
+   Go: the three search switches, Use my location, and one filter
+   dropdown that works on whichever side the Include/Exclude switch is
+   set to. Both dropdowns stay in the form,
    only one shows, so a tick made on the hidden side still submits and
    keeps its chip.
 
@@ -4439,8 +4432,8 @@ document.addEventListener("click", function (event) {
        off again. It also comes up on by itself (see map.html) whenever a
        switch is already on. sessionStorage, not localStorage: the first
        version remembered "on" in localStorage, where it never expired,
-       so one tap left it on for every later visit (Annie, 2026-10-03),
-       the same trap Use my location fell into. */
+       so one tap left it on for every later visit, the same trap Use
+       my location fell into. */
     var advanced = menu.querySelector("[data-advanced-toggle]");
     var advancedModes = menu.querySelector("[data-advanced-modes]");
     var ADVANCED_KEY = "treks:advanced-search";
@@ -4845,10 +4838,10 @@ function setupWheelZoom(map) {
      * near wherever the device is standing right now"), and leaving
      * Near me on top of a text search silently ANDs the two together.
      * That combination can narrow a real, on-topic match down to
-     * something confusing or empty with no clue why (2026-09-03: Annie
-     * searched a saved place by name with Near me still on from the
-     * cold-open default and got back one card that looked unrelated to
-     * what she typed). A search is its own answer to "where do I want
+     * something confusing or empty with no clue why (e.g., searching a
+     * saved place by name with Near me still on from the cold-open
+     * default can return one card that looks unrelated to what the
+     * user typed). A search is its own answer to "where do I want
      * to look"; Near me's device-location narrowing shouldn't silently
      * ride along on top of it.
      */
@@ -5114,8 +5107,8 @@ function setupWheelZoom(map) {
     var CHIP_ORDER = ["list", "tag", "source", "other"];
 
     /* Near me is the one chip that jumps the kind order and always
-       leads the row (Annie's call, 2026-10-03), the same way it leads
-       each filter panel's Active area */
+       leads the row, the same way it leads each filter panel's Active
+       area */
     var LEADING_FIELD = "near";
 
     var minInput = form.querySelector("[data-price-min-input]");
@@ -5314,7 +5307,16 @@ function setupWheelZoom(map) {
             clearAll.href = clearUrl;
             clearAll.setAttribute("data-tip", "Clear all filters");
             clearAll.setAttribute("aria-label", "Clear all filters");
-            clearAll.textContent = "×";
+            /* The x is copied from main/_clear_icon.html (rendered once
+               into #clear-icon-template), so it stays the same icon as
+               the search field's clear button with only one copy to edit */
+            var clearIcon = document.getElementById("clear-icon-template");
+
+            if (clearIcon) {
+                clearAll.appendChild(clearIcon.content.cloneNode(true));
+            } else {
+                clearAll.textContent = "×";
+            }
             row.appendChild(clearAll);
         }
 
@@ -5859,7 +5861,7 @@ function setupWheelZoom(map) {
     /* See the restroom-search section (top of file) for why this has
        to be read again in every closure that needs it. Missing it
        here specifically is what made Confirm all throw "APP_PREFIX is
-       not defined" instead of saving anything (Annie's report, 2026-09-04). */
+       not defined" instead of saving anything. */
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
 
     var tagger = document.querySelector("[data-tagger]");

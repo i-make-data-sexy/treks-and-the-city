@@ -5,7 +5,7 @@ mapview.paginate_places() only ever narrows the CARD list. The map's
 own marker set is built from the full, unpaginated `places` list in
 render_map() (blueprints/main/tagging.py), so every pin that matches
 the current filters stays on the map no matter which page of cards is
-showing (Annie's call, 2026-09-04). This file only pins down the
+showing. This file only pins down the
 pagination itself; the "the map never pages" half of that promise is a
 template/route wiring concern, not something a pure function over a
 plain list can assert. Pure function over a plain list, so no app

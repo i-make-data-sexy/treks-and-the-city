@@ -17,8 +17,8 @@
 {# Owner controls, beside the title: the pencil opens the tagging
    screen (the per-fact editing hub), the trash is a permanent delete
    now (see exclude_place() in tagging.py), behind the branded confirm
-   modal. Only Annie sees these in practice; gating them behind auth is
-   a later problem, on her call. #}
+   modal. Only the admin sees these in practice; gating them behind
+   auth is still open. #}
 {% block heading_actions %}
 <div class="icon-actions">
     <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"

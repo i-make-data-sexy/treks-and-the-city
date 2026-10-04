@@ -534,9 +534,9 @@ def next_needing_tag(conn, after_name=None, after_id=0):
     """
     Finds the next place still needing a keyword-tag pass, in the /tags/ dashboard's alphabetical order
 
-    Powers the tagging screen's Commit button (Annie's call, 2026-09-04:
-    finishing one place should hand you straight to the next one, no
-    detour back through the dashboard). Ties on name are broken by id
+    Powers the tagging screen's Commit button, so finishing one place
+    hands you straight to the next one, with no detour back through the
+    dashboard. Ties on name are broken by id
     so two places sharing a name (a chain's two locations, say) are
     still ordered consistently rather than one silently shadowing the
     other.

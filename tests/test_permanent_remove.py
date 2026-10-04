@@ -3,8 +3,8 @@ Guards against regressions in the "remove a listing" flow.
 
 2026-08-31: removing a place used to only soft-exclude it (excluded=1
 on the same row, reversible from the map's "Review removed" pane).
-Annie asked for a deliberate remove/delete click to delete the row for
-good instead, covering the tagging screen's "Remove listing" button,
+A deliberate remove/delete click now deletes the row for good
+instead, covering the tagging screen's "Remove listing" button,
 a listing/detail card's trash icon, and both the single and bulk
 "Remove" actions on the /closures/ screen, while the map's bulk
 "Exclude all shown" / polygon-select tool stays reversible, since it's
@@ -13,7 +13,7 @@ a working-selection tool rather than a "remove this listing" action.
 The map's (and No Pin's) own single-card trash icon was first built as
 a client-side fetch against its own JSON endpoint, but that let a
 "successful" removal (the card visibly disappearing) not actually
-persist, and Annie caught it reappearing on a refresh. It's a real
+persist, and it reappeared on a refresh. It's a real
 <form> now, submitting to the same tagging.exclude_place route as the
 listing/detail cards, so it goes through the exact POST + redirect
 that /closures/ already proved reliable. This pins the whole split

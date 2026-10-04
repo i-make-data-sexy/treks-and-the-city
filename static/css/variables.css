@@ -81,6 +81,10 @@
        tinted panels; this clears it on every ground the app paints. */
     --color-text-muted: #5F5F5F;
     --color-border: #DEDEDE;
+
+    /* Quiet gray for low-priority glyphs, like the search field's clear
+       x, that should sit back until hovered */
+    --color-text-faint: #666;
     --color-surface: #ffffff;
 
     /* The page ground, and the fill for sunken controls (search field,

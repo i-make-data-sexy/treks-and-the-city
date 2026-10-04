@@ -744,8 +744,8 @@ def api_add():
             # Leaving review_status/match_score unset here would send it
             # straight into the no-pin and review queues for a second,
             # redundant approval pass on a place that was never actually
-            # uncertain (Annie's call, 2026-09-03: adding a place should
-            # add its pin, not a follow-up chore).
+            # uncertain. Adding a place should add its pin, not a
+            # follow-up chore.
             resolver.accept(conn, new_local_id)
 
             # write_records only fills a BLANK note, so a place that

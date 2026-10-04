@@ -4713,6 +4713,11 @@ function setupWheelZoom(map) {
      * bound). When nothing survives, the result is empty and apply()
      * lands on a bare "/".
      *
+     * A control mirrored on both sides (Include free has a copy in each
+     * dropdown's Cost block) would otherwise land in the URL twice, so
+     * a name and value pair already added is skipped. The server reads
+     * every one of these as a set, so a repeat never meant anything.
+     *
      * Returns:
      *     URLSearchParams: The cleaned-up query string to navigate to
      */
@@ -4727,7 +4732,8 @@ function setupWheelZoom(map) {
         for (var entry of new FormData(form).entries()) {
             var value = entry[1];
 
-            if (typeof value === "string" && value !== "") {
+            if (typeof value === "string" && value !== ""
+                    && params.getAll(entry[0]).indexOf(value) === -1) {
                 params.append(entry[0], value);
             }
         }
@@ -5114,6 +5120,13 @@ function setupWheelZoom(map) {
     function collect() {
         var picked = [];
 
+        /* name|value|side of every checkbox already given a chip. Include
+           free has a ticked copy in each dropdown's Cost block, and both
+           mean the one filter, so the second copy earns no chip of its
+           own. An excluded list stays separate from an included one,
+           since side is part of the key. */
+        var seen = {};
+
         Array.prototype.forEach.call(
             form.querySelectorAll("[data-chip-label]"),
             function (input) {
@@ -5121,6 +5134,16 @@ function setupWheelZoom(map) {
                    on, so it always counts; a checkbox has to be ticked */
                 if (input.type === "checkbox" && !input.checked) {
                     return;
+                }
+
+                var key = input.name + "|" + input.value + "|"
+                    + (input.getAttribute("data-chip-side") || "in");
+
+                if (input.type === "checkbox" && input.name) {
+                    if (seen[key]) {
+                        return;
+                    }
+                    seen[key] = true;
                 }
 
                 picked.push({
@@ -5133,7 +5156,19 @@ function setupWheelZoom(map) {
                     side: input.getAttribute("data-chip-side") || "in",
                     clear: function () {
                         if (input.type === "checkbox") {
-                            input.checked = false;
+                            /* Every copy of this one filter, so the
+                               second Include free doesn't keep it on */
+                            Array.prototype.forEach.call(
+                                form.querySelectorAll('input[type="checkbox"]'),
+                                function (box) {
+                                    var boxKey = box.name + "|" + box.value + "|"
+                                        + (box.getAttribute("data-chip-side") || "in");
+
+                                    if (box === input || (input.name && boxKey === key)) {
+                                        box.checked = false;
+                                    }
+                                }
+                            );
                         } else {
                             input.parentNode.removeChild(input);
 

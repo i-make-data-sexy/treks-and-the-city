@@ -342,6 +342,41 @@ REVIEWED_NOTES = {
         "Timeout listicle of best speakeasies "
         "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
     ),
+
+    # --- Batch 4, 2026-10-04 ---------------------------------------------
+    "hou-yi-hot-pot": (
+        "YouTuber highly recommended it "
+        "[here](https://youtu.be/3zbrbNCdn_U?t=926). One of the best hot "
+        "pot places in NYC. Spicy and they give you a bunch of small "
+        "drinks? (Didn't understand that part.)"
+    ),
+    # "The only place in NYC..." sentence is new -- not in the original
+    # note at all, Annie's own addition explaining the teaser line
+    "hudson-table-brooklyn": (
+        "If Chopt were a restaurant. The only place in NYC where chefs "
+        "face-off in a multi-course culinary battle. \n\n"
+        "Reel [here](https://www.facebook.com/share/r/16FCiTzVmb/?mibextid=wwXIfr)."
+    ),
+    "ichiran-ramen-ny-times-square": (
+        "Featured in this Reel "
+        "[here](https://www.facebook.com/reel/3252789268383944?mibextid=0NULKw&fs=e&s=TIeQ9V)."
+    ),
+    "intrepid-museum": (
+        "Free movies one Friday a month in summer. More info "
+        "[here](https://www.instagram.com/reel/C7NYHBbvLQW/)."
+    ),
+    "japan-village": (
+        "Looks amazing. \n\n"
+        "Reel [here](https://www.facebook.com/share/r/15tMkhxKP2/?mibextid=wwXIfr)."
+    ),
+    "jefferson-market-library": (
+        "This library looks like a castle.\n\n"
+        "Reel [here](https://www.facebook.com/share/r/1Eeq1GERwH/?mibextid=wwXIfr)."
+    ),
+    "jhoanes-bakery-coffee": (
+        "The pastries are wild!\n\n"
+        "Reel [here](https://www.facebook.com/share/r/1NEmFXviaq/)."
+    ),
 }
 
 

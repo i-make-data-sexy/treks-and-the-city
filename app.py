@@ -388,116 +388,18 @@ def register_text_filters(app):
     """
     Registers the template filter that turns URLs in your notes into links
 
+    linkify() itself lives in services/link_text.py now, alongside
+    propose_link_sweep() (the admin link-sweep screen's rewrite logic),
+    so the two parse off the exact same patterns and never drift apart.
+
     Args:
         app (Flask): The application instance
 
     Returns:
         None
     """
-    import re
-
-    from markupsafe import Markup, escape
-
-    # Stop before trailing punctuation, since a note usually reads
-    # "Reel: https://example.com/x. Press R in the elevator." and the full
-    # stop belongs to the sentence rather than to the link
-    url_pattern = r"https?://[^\s<>\"']+"
-
-    # A credited Instagrammer's handle ("Instagrammer @handle"), linked to
-    # their profile. Instagram usernames are letters, digits, periods, and
-    # underscores, so an @ followed by that alone is unambiguous, since
-    # nothing else in ordinary note text takes that shape.
-    mention_pattern = r"@[A-Za-z0-9_.]{1,30}"
-
-    # Markdown-style [label](url), the one the note editor's Ctrl/Cmd-K
-    # shortcut writes (see the "Link shortcut" section of app.js). Checked
-    # first in the alternation below so the URL inside the parens is
-    # consumed as part of the link rather than separately matched by
-    # url_pattern a moment later. The label stops at the first ']' and the
-    # url at the first ')', which is the same boundary every other
-    # Markdown renderer draws; a label or url that itself needs a literal
-    # bracket or paren isn't supported.
-    markdown_link_pattern = r"\[([^\[\]]{1,300})\]\((https?://[^\s()<>\"']+)\)"
-
-    combined_pattern = re.compile(
-        f"{markdown_link_pattern}|({url_pattern})|({mention_pattern})"
-    )
-
-    @app.template_filter("linkify")
-    def linkify(value):
-        """
-        Escapes text and turns any URL, [label](url), or @handle into a link
-
-        A bare URL links to itself, a Ctrl/Cmd-K-written [label](url) links
-        its chosen label, and an @handle links to its Instagram profile.
-
-        Splitting on the matches and escaping each part separately avoids
-        double-escaping the href, which is what breaks a link carrying a
-        query string.
-
-        Args:
-            value (str): The raw note text
-
-        Returns:
-            Markup: Safe HTML with links in place
-        """
-        if not value:
-            return Markup("")
-
-        out = []
-        cursor = 0
-
-        for match in combined_pattern.finditer(value):
-            out.append(str(escape(value[cursor:match.start()])))
-
-            if match.group(1) is not None:
-                # [label](url): the label is exactly what was typed or
-                # selected when the link was made, so unlike a bare URL
-                # there's no stub-label truncation to apply here. The url
-                # is already bounded by the closing paren, so there's no
-                # trailing sentence punctuation to strip off it either.
-                label = match.group(1)
-                url = match.group(2)
-
-                out.append(
-                    '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
-                    % (escape(url), escape(label))
-                )
-                cursor = match.end()
-            elif match.group(3):
-                # Stop before trailing punctuation, same reason as the note
-                # above ("Reel: https://example.com/x. Press R...")
-                url = match.group(3).rstrip(".,;:!?)")
-
-                # Show a readable stub rather than a 90 character URL. A
-                # short link keeps its whole path; a long one shows just
-                # its domain, since a label chopped mid-path with an
-                # ellipsis reads as a rendering bug rather than a choice.
-                # The href always carries the full URL either way.
-                label = url.split("://", 1)[-1]
-                if len(label) > 42:
-                    label = label.split("/", 1)[0].removeprefix("www.")
-
-                out.append(
-                    '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
-                    % (escape(url), escape(label))
-                )
-                cursor = match.start() + len(url)
-            else:
-                # A trailing period after a mention is ordinarily sentence
-                # punctuation, not part of the handle ("...for sledding.
-                # @handle." reads as one credit at the end of a sentence).
-                handle = match.group(4).rstrip(".,;:!?")
-                profile_url = "https://www.instagram.com/%s/" % handle[1:]
-
-                out.append(
-                    '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
-                    % (escape(profile_url), escape(handle))
-                )
-                cursor = match.start() + len(handle)
-
-        out.append(str(escape(value[cursor:])))
-        return Markup("".join(out))
+    from services.link_text import linkify
+    app.template_filter("linkify")(linkify)
 
     from services.media_labels import media_label
     app.template_filter("media_label")(media_label)

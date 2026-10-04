@@ -1,0 +1,426 @@
+"""
+Tests the link-sweep admin screen: proposing, reviewing, and applying
+the rewrite of a note's bare address into a [label](url) link.
+"""
+
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from app import create_app
+from config import Config
+from services.db import get_db
+from services.link_sweep import apply_link_sweep, find_sweep_candidates
+from services.link_text import propose_link_sweep
+
+
+class TestingConfig(Config):
+    TESTING = True
+    DATABASE_PATH = None
+
+
+class ProposeLinkSweepTest(unittest.TestCase):
+    """propose_link_sweep() is a pure function, so these need no database."""
+
+    def test_a_labeled_address_keeps_the_label_and_drops_the_colon(self):
+        """
+        "Reel: https://..." becomes "Reel [here](https://...)"
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, urls = propose_link_sweep("Reel: https://example.com/x")
+        self.assertTrue(changed)
+        self.assertEqual(after, "Reel [here](https://example.com/x)")
+        self.assertEqual(urls, ["https://example.com/x"])
+
+    def test_a_label_inside_parens_keeps_the_parens(self):
+        """
+        "(pic: https://...)" becomes "(pic [here](https://...))"
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep(
+            "Great spot (pic: https://example.com/x).")
+        self.assertTrue(changed)
+        self.assertEqual(after, "Great spot (pic [here](https://example.com/x)).")
+
+    def test_an_unlabeled_address_is_wrapped_in_place(self):
+        """
+        A bare address with no "Label: " lead-in just gets wrapped where it stood
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep("https://example.com/x")
+        self.assertTrue(changed)
+        self.assertEqual(after, "[here](https://example.com/x)")
+
+    def test_a_long_run_of_prose_before_a_colon_is_not_treated_as_a_label(self):
+        """
+        A sentence that happens to end in a colon doesn't get swallowed as the label
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep(
+            "Friend highly recommended this cafe by Bryant Park"
+            " (pic: https://example.com/x).")
+        self.assertTrue(changed)
+        self.assertEqual(
+            after,
+            "Friend highly recommended this cafe by Bryant Park"
+            " (pic [here](https://example.com/x)).",
+        )
+
+    def test_trailing_sentence_punctuation_stays_outside_the_link(self):
+        """
+        The period ending the sentence is not swept into the address
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, urls = propose_link_sweep("Video: https://example.com/x.")
+        self.assertEqual(after, "Video [here](https://example.com/x).")
+        self.assertEqual(urls, ["https://example.com/x"])
+
+    def test_multiple_addresses_in_one_note_are_each_rewritten(self):
+        """
+        A note with two bare addresses gets both of them linked
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, urls = propose_link_sweep(
+            "Mango sticky rice: https://a.example.com/x\n\nhttps://b.example.com/y")
+        self.assertTrue(changed)
+        self.assertEqual(
+            after,
+            "Mango sticky rice [here](https://a.example.com/x)"
+            "\n\n[here](https://b.example.com/y)",
+        )
+        self.assertEqual(urls, ["https://a.example.com/x", "https://b.example.com/y"])
+
+    def test_an_already_written_link_is_left_exactly_as_it_is(self):
+        """
+        A [label](url) link the Ctrl-K editor already wrote doesn't get touched
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        text = "Adapted from [King Arthur](https://example.com/x)."
+        after, changed, urls = propose_link_sweep(text)
+        self.assertFalse(changed)
+        self.assertEqual(after, text)
+        self.assertEqual(urls, [])
+
+    def test_a_mention_is_left_alone(self):
+        """
+        An @handle isn't mistaken for something to rewrite
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        after, changed, _ = propose_link_sweep("Credit @some.handle for the spot.")
+        self.assertFalse(changed)
+        self.assertEqual(after, "Credit @some.handle for the spot.")
+
+    def test_empty_notes_propose_nothing(self):
+        """
+        A blank or missing note has nothing to sweep
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        for value in (None, ""):
+            after, changed, urls = propose_link_sweep(value)
+            self.assertFalse(changed)
+            self.assertEqual(urls, [])
+
+
+class SweepDatabaseTest(unittest.TestCase):
+
+    def setUp(self):
+        """
+        Creates a temporary database with a few places before each test
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, note) VALUES "
+                "('Bare Link Spot', 'bare-link-spot', 'Reel: https://example.com/x'),"
+                "('Already Linked Spot', 'already-linked-spot',"
+                " '[Video](https://example.com/y)'),"
+                "('No Note Spot', 'no-note-spot', NULL)")
+            conn.commit()
+            self.bare_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'bare-link-spot'").fetchone()["id"]
+            self.linked_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'already-linked-spot'").fetchone()["id"]
+
+    def tearDown(self):
+        """
+        Removes the temporary database file after each test
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def test_find_sweep_candidates_only_returns_places_with_a_bare_address(self):
+        """
+        A place whose note already has a written link or no note doesn't show up
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        with self.app.app_context():
+            candidates = find_sweep_candidates(get_db())
+            slugs = [c["slug"] for c in candidates]
+            self.assertIn("bare-link-spot", slugs)
+            self.assertNotIn("already-linked-spot", slugs)
+            self.assertNotIn("no-note-spot", slugs)
+
+    def test_apply_link_sweep_writes_the_rewritten_note(self):
+        """
+        Checking a row and applying it saves the proposed text, not the original
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        with self.app.app_context():
+            conn = get_db()
+            updated = apply_link_sweep(conn, [self.bare_id])
+            self.assertEqual(updated, 1)
+
+            row = conn.execute(
+                "SELECT note FROM places WHERE id = ?", (self.bare_id,)).fetchone()
+            self.assertEqual(row["note"], "Reel [here](https://example.com/x)")
+
+    def test_apply_link_sweep_skips_a_place_with_nothing_to_rewrite(self):
+        """
+        Checking an already-linked note's place (however it got checked) changes nothing
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        with self.app.app_context():
+            conn = get_db()
+            before = conn.execute(
+                "SELECT note FROM places WHERE id = ?", (self.linked_id,)).fetchone()["note"]
+
+            updated = apply_link_sweep(conn, [self.linked_id])
+            self.assertEqual(updated, 0)
+
+            after = conn.execute(
+                "SELECT note FROM places WHERE id = ?", (self.linked_id,)).fetchone()["note"]
+            self.assertEqual(after, before)
+
+    def test_applying_a_rewritten_note_drops_it_from_the_next_sweep(self):
+        """
+        A note the sweep just rewrote no longer shows up as a candidate
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        with self.app.app_context():
+            conn = get_db()
+            apply_link_sweep(conn, [self.bare_id])
+            candidates = find_sweep_candidates(conn)
+            self.assertNotIn("bare-link-spot", [c["slug"] for c in candidates])
+
+
+class LinkSweepRouteTest(unittest.TestCase):
+
+    def setUp(self):
+        """
+        Builds a temporary database, an admin-signed-in client, and one
+        place with a bare address before each test
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+        self.client = self.app.test_client()
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, note) VALUES "
+                "('Bare Link Spot', 'bare-link-spot', 'Reel: https://example.com/x')")
+            conn.commit()
+            self.place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'bare-link-spot'").fetchone()["id"]
+
+    def tearDown(self):
+        """
+        Removes the temporary database file after each test
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def _login(self):
+        """
+        Puts an admin role into the test client's session
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        with self.client.session_transaction() as sess:
+            sess["role"] = "admin"
+
+    def test_the_review_screen_redirects_when_logged_out(self):
+        """
+        The sweep screen is behind the admin role like every other management route
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        resp = self.client.get("/admin/link-sweep/")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp.headers["Location"])
+
+    def test_the_review_screen_shows_the_proposed_rewrite(self):
+        """
+        Once signed in, the screen lists the place and its before/after text
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._login()
+        resp = self.client.get("/admin/link-sweep/")
+        html = resp.get_data(as_text=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("Bare Link Spot", html)
+        self.assertIn("Reel", html)
+        self.assertIn("https://example.com/x", html)
+
+    def test_submitting_the_form_rewrites_the_checked_note(self):
+        """
+        Posting the place id actually saves the rewritten note
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._login()
+        resp = self.client.post(
+            "/admin/link-sweep/apply",
+            data={"place_id": [str(self.place_id)]},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("updated=1", resp.headers["Location"])
+
+        with self.app.app_context():
+            conn = get_db()
+            row = conn.execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
+            self.assertEqual(row["note"], "Reel [here](https://example.com/x)")
+
+    def test_submitting_with_nothing_checked_changes_nothing(self):
+        """
+        An empty submission is a no-op, not an error
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._login()
+        resp = self.client.post("/admin/link-sweep/apply", data={})
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("updated=0", resp.headers["Location"])
+
+
+if __name__ == "__main__":
+    unittest.main()

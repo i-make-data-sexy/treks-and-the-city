@@ -1,0 +1,126 @@
+{% extends "main/base.html" %}
+
+{% block title %}Link Sweep · Treks and the City{% endblock %}
+{% block page_kind %}link-sweep{% endblock %}
+{% block heading %}Link Sweep{% endblock %}
+{% block tagline %}Notes with a bare address, proposed as a [label](url) link{% endblock %}
+
+{% block content %}
+<main class="wrap">
+
+    {% if updated %}
+    <p class="note added-note">Rewrote {{ updated|commas }}
+       {{ 'note' if updated == 1 else 'notes' }}. They've dropped off this list.</p>
+    {% endif %}
+
+    {% if candidates %}
+    <div class="map-bar">
+        <p class="map-counts">
+            <span>{{ candidates|length|commas }}</span>
+            {{ 'note' if candidates|length == 1 else 'notes' }} with a bare address
+        </p>
+        <div class="sweep-select-actions">
+            <button type="button" class="link-button" data-sweep-select-all>Select all</button>
+            <button type="button" class="link-button" data-sweep-select-none>Select none</button>
+        </div>
+    </div>
+
+    {# Nothing here writes to the database until this form is actually
+       submitted -- the whole point of the screen is reviewing the
+       before/after side by side first. Recomputed fresh from each
+       place's current note at submit time (see apply_link_sweep), so
+       this form only ever carries which places were checked, never the
+       rewritten text itself. #}
+    <form method="post" action="{{ url_for('tagging.link_sweep_apply') }}"
+          data-sweep-form>
+        <div class="sweep-table-wrap">
+            <table class="sweep-table">
+                <colgroup>
+                    <col class="sweep-col-check">
+                    <col class="sweep-col-place">
+                    <col class="sweep-col-text">
+                    <col class="sweep-col-text">
+                    <col class="sweep-col-links">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Place</th>
+                        <th>Before</th>
+                        <th>After</th>
+                        <th>Link</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in candidates %}
+                    <tr>
+                        <td>
+                            <label class="bulk-checkbox" aria-label="Rewrite {{ c.name }}'s note">
+                                <input type="checkbox" name="place_id" value="{{ c.id }}" checked>
+                            </label>
+                        </td>
+                        <td class="sweep-place">
+                            <a href="{{ url_for('tagging.tag_place', slug=c.slug) }}" target="_blank" rel="noopener">{{ c.name }}</a>
+                        </td>
+                        <td class="sweep-text">{{ c.before|linkify }}</td>
+                        <td class="sweep-text">{{ c.after|linkify }}</td>
+                        <td class="sweep-links">
+                            {% for url in c.urls %}
+                            <a href="{{ url }}" target="_blank" rel="noopener" class="sweep-link">{{ url }}</a>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-actions sweep-apply-bar">
+            <button class="action primary" type="submit">Apply checked rewrites</button>
+        </div>
+    </form>
+    {% else %}
+    <div class="empty">
+        <div class="big">&#128279;</div>
+        <h2>Nothing left to link</h2>
+        <p>Every note's addresses are already written as links.</p>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    /* Select all / select none for the sweep table. Every checkbox is
+       ticked by default (see the template above), since the rewrite
+       heuristic gets the large majority right; this is for quickly
+       clearing them to hand-pick the few that don't, or restoring them
+       after. Local to this one page rather than app.js, since nothing
+       else in the app has a bulk-select list this shape. */
+    (function () {
+        "use strict";
+
+        var form = document.querySelector("[data-sweep-form]");
+        if (!form) {
+            return;
+        }
+
+        function setAll(checked) {
+            var boxes = form.querySelectorAll('input[name="place_id"]');
+            Array.prototype.forEach.call(boxes, function (box) {
+                box.checked = checked;
+            });
+        }
+
+        var selectAll = document.querySelector("[data-sweep-select-all]");
+        var selectNone = document.querySelector("[data-sweep-select-none]");
+
+        if (selectAll) {
+            selectAll.addEventListener("click", function () { setAll(true); });
+        }
+        if (selectNone) {
+            selectNone.addEventListener("click", function () { setAll(false); });
+        }
+    }());
+</script>
+{% endblock %}

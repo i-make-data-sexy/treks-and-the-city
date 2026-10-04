@@ -12,8 +12,8 @@ from urllib.parse import quote, urlparse
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
-from services import (ai_lookup, closures, lists, mapview, membership,
-                      notes, resolver, search, seo, suggest, tags)
+from services import (ai_lookup, closures, link_sweep, lists, mapview,
+                      membership, notes, resolver, search, seo, suggest, tags)
 from services.auth import is_logged_in, require_admin
 from services.db import get_db
 
@@ -933,6 +933,50 @@ def no_pin_view():
         no_pin = [p for p in no_pin if p["id"] not in healed]
 
     return render_template("main/no_pin.html", places=no_pin)
+
+
+@tagging_bp.route("/admin/link-sweep/")
+def link_sweep_view():
+    """
+    Reviews every note whose bare address can become a [label](url) link
+
+    A one-time cleanup screen: every note still carrying a plain,
+    unlinked http(s) address gets a proposed before/after side by side,
+    so the rewrite (see services/link_sweep.py) can be checked for
+    anything that reads wrong before it's actually saved. Nothing here
+    writes to the database -- that's apply_link_sweep below, and only
+    for whichever rows get checked and submitted.
+
+    Args:
+        None
+
+    Returns:
+        str: Rendered HTML for the link-sweep review screen
+    """
+    conn = get_db()
+    candidates = link_sweep.find_sweep_candidates(conn)
+    return render_template(
+        "main/link_sweep.html",
+        candidates=candidates,
+        updated=request.args.get("updated", type=int),
+    )
+
+
+@tagging_bp.route("/admin/link-sweep/apply", methods=["POST"])
+def link_sweep_apply():
+    """
+    Writes the reviewed rewrite for every place checked on the sweep screen
+
+    Args:
+        None
+
+    Returns:
+        Response: Redirect back to the sweep screen, reporting how many
+            notes were rewritten
+    """
+    place_ids = [int(v) for v in request.form.getlist("place_id") if v.isdigit()]
+    updated = link_sweep.apply_link_sweep(get_db(), place_ids)
+    return redirect(url_for("tagging.link_sweep_view", updated=updated))
 
 
 @tagging_bp.route("/map/list/<list_path>/")

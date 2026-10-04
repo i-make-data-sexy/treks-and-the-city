@@ -5833,3 +5833,5 @@ body.page-not-found .app-footer {
 }
 
 .sweep-apply-bar { margin-top: 16px; }
+.sweep-unhide-form { display: inline; }
+.sweep-unhide-form[hidden] { display: none; }

@@ -632,6 +632,14 @@ EXPECTED_COLUMNS = {
         "allows_dogs": "INTEGER",
         "parking_options": "TEXT",
         "payment_options": "TEXT",
+        # The note as it read before the link sweep rewrote it, so the
+        # sweep screen can still show a before/after once it's applied
+        # (see services/link_sweep.py)
+        "link_sweep_before": "TEXT",
+        # When the swept note was checked off as verified on the sweep
+        # screen. Set means hidden from that screen, not removed; clearing
+        # it brings the row back.
+        "link_qa_at": "TEXT",
     },
     "enrichment": {
         "summary": "TEXT",

@@ -611,6 +611,81 @@ class LinkSweepRouteTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertIn("updated=0", resp.headers["Location"])
 
+    def test_qa_box_hides_an_applied_note_and_unhide_all_brings_it_back(self):
+        """
+        Ticking QA hides the row without touching the note; Unhide all restores it
+
+        Applies the sweep first, so the screen has a before/after to QA,
+        then walks the full verify-and-unhide cycle through the routes.
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._login()
+        self.client.post("/admin/link-sweep/apply",
+                         data={"place_id": [str(self.place_id)]})
+
+        html = self.client.get("/admin/link-sweep/").get_data(as_text=True)
+        self.assertIn("Bare Link Spot", html)
+        self.assertIn("data-sweep-qa", html)
+
+        resp = self.client.post("/admin/link-sweep/qa/%d" % self.place_id)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json(), {"ok": True})
+
+        html = self.client.get("/admin/link-sweep/").get_data(as_text=True)
+        self.assertNotIn("Bare Link Spot", html)
+        self.assertIn("1</span> verified and hidden", html)
+
+        with self.app.app_context():
+            note = get_db().execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()["note"]
+            self.assertEqual(note, "Reel [here](https://example.com/x).")
+
+        resp = self.client.post("/admin/link-sweep/unhide")
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("unhidden=1", resp.headers["Location"])
+
+        html = self.client.get("/admin/link-sweep/").get_data(as_text=True)
+        self.assertIn("Bare Link Spot", html)
+
+    def test_qa_on_a_missing_place_reports_not_found(self):
+        """
+        A QA post for a place id that doesn't exist answers 404, not a crash
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._login()
+        resp = self.client.post("/admin/link-sweep/qa/999999")
+        self.assertEqual(resp.status_code, 404)
+        self.assertEqual(resp.get_json(), {"ok": False})
+
+    def test_applied_rows_show_the_pre_sweep_text_as_before(self):
+        """
+        Once applied, the row's Before column is the note as it read pre-sweep
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._login()
+        self.client.post("/admin/link-sweep/apply",
+                         data={"place_id": [str(self.place_id)]})
+        with self.app.app_context():
+            row = get_db().execute(
+                "SELECT link_sweep_before FROM places WHERE id = ?",
+                (self.place_id,)).fetchone()
+            self.assertEqual(row["link_sweep_before"], "Reel: https://example.com/x")
+
 
 if __name__ == "__main__":
     unittest.main()

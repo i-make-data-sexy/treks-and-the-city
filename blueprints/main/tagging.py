@@ -955,10 +955,14 @@ def link_sweep_view():
     """
     conn = get_db()
     candidates = link_sweep.find_sweep_candidates(conn)
+    applied = link_sweep.find_applied_for_qa(conn)
     return render_template(
         "main/link_sweep.html",
         candidates=candidates,
+        applied=applied,
+        verified_count=link_sweep.count_verified(conn),
         updated=request.args.get("updated", type=int),
+        unhidden=request.args.get("unhidden", type=int),
     )
 
 
@@ -977,6 +981,40 @@ def link_sweep_apply():
     place_ids = [int(v) for v in request.form.getlist("place_id") if v.isdigit()]
     updated = link_sweep.apply_link_sweep(get_db(), place_ids)
     return redirect(url_for("tagging.link_sweep_view", updated=updated))
+
+
+@tagging_bp.route("/admin/link-sweep/qa/<int:place_id>", methods=["POST"])
+def link_sweep_qa(place_id):
+    """
+    Marks one swept note as verified, hiding it from the sweep screen
+
+    Called by the QA checkbox, which hides its row in place without a
+    page reload. Verified only hides the row; the note itself is
+    untouched, and Unhide all brings it back.
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: JSON {"ok": bool}
+    """
+    ok = link_sweep.mark_verified(get_db(), place_id)
+    return jsonify({"ok": ok}), (200 if ok else 404)
+
+
+@tagging_bp.route("/admin/link-sweep/unhide", methods=["POST"])
+def link_sweep_unhide():
+    """
+    Clears every verified mark so all hidden rows show again
+
+    Args:
+        None
+
+    Returns:
+        Response: Redirect back to the sweep screen
+    """
+    unhidden = link_sweep.unhide_all(get_db())
+    return redirect(url_for("tagging.link_sweep_view", unhidden=unhidden))
 
 
 @tagging_bp.route("/map/list/<list_path>/")

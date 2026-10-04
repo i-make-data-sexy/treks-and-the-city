@@ -33,6 +33,7 @@ def find_sweep_candidates(conn):
     rows = conn.execute(
         "SELECT id, slug, name, note FROM places"
         " WHERE note IS NOT NULL AND note LIKE '%http%'"
+        " AND link_qa_at IS NULL"
         " ORDER BY name COLLATE NOCASE"
     ).fetchall()
 
@@ -82,7 +83,97 @@ def apply_link_sweep(conn, place_ids):
 
         after, changed, _ = propose_link_sweep(row["note"])
         if changed:
+            # Keeps the pre-sweep text so the screen can still show a
+            # before/after for QA once this note stops being a pending
+            # rewrite. Only the first sweep's original is kept, so a note
+            # touched twice still shows what it said before any of it.
+            conn.execute(
+                "UPDATE places SET link_sweep_before = ?"
+                " WHERE id = ? AND link_sweep_before IS NULL",
+                (row["note"], place_id),
+            )
             notes.save(conn, place_id, after)
             updated += 1
 
     return updated
+
+
+def find_applied_for_qa(conn):
+    """
+    Finds every note the sweep already rewrote that isn't verified yet
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list[dict]: One row per place, each holding id, slug, name,
+            before (the note before the sweep), and after (the note as
+            it reads now), ordered by name
+    """
+    rows = conn.execute(
+        "SELECT id, slug, name, note, link_sweep_before FROM places"
+        " WHERE link_sweep_before IS NOT NULL AND link_qa_at IS NULL"
+        " ORDER BY name COLLATE NOCASE"
+    ).fetchall()
+
+    return [
+        {
+            "id": r["id"],
+            "slug": r["slug"],
+            "name": r["name"],
+            "before": r["link_sweep_before"],
+            "after": r["note"] or "",
+        }
+        for r in rows
+    ]
+
+
+def count_verified(conn):
+    """
+    Counts the notes checked off as verified, and so hidden from the screen
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many places have been marked verified
+    """
+    return conn.execute(
+        "SELECT COUNT(*) FROM places WHERE link_qa_at IS NOT NULL"
+    ).fetchone()[0]
+
+
+def mark_verified(conn, place_id):
+    """
+    Marks one place's swept note as verified, which hides it from the screen
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row id
+
+    Returns:
+        bool: Whether a place was found to mark
+    """
+    cur = conn.execute(
+        "UPDATE places SET link_qa_at = datetime('now') WHERE id = ?",
+        (place_id,),
+    )
+    conn.commit()
+    return cur.rowcount > 0
+
+
+def unhide_all(conn):
+    """
+    Clears every verified mark, bringing all hidden rows back on the screen
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many places were unhidden
+    """
+    cur = conn.execute(
+        "UPDATE places SET link_qa_at = NULL WHERE link_qa_at IS NOT NULL"
+    )
+    conn.commit()
+    return cur.rowcount

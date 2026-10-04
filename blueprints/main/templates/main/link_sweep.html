@@ -10,40 +10,61 @@
 
     {% if updated %}
     <p class="note added-note">Rewrote {{ updated|commas }}
-       {{ 'note' if updated == 1 else 'notes' }}. They've dropped off this list.</p>
+       {{ 'note' if updated == 1 else 'notes' }}. They're below for QA.</p>
+    {% endif %}
+    {% if unhidden %}
+    <p class="note added-note">Unhid {{ unhidden|commas }}
+       {{ 'note' if unhidden == 1 else 'notes' }}.</p>
     {% endif %}
 
-    {% if candidates %}
+    {% set total = candidates|length + applied|length %}
+
     <div class="map-bar">
         <p class="map-counts">
-            <span>{{ candidates|length|commas }}</span>
-            {{ 'note' if candidates|length == 1 else 'notes' }} with a bare address
+            <span data-sweep-count>{{ total|commas }}</span>
+            {{ 'note' if total == 1 else 'notes' }} to review
+            <span data-sweep-verified-wrap {% if not verified_count %}hidden{% endif %}>
+                &middot; <span data-sweep-verified>{{ verified_count }}</span> verified and hidden
+            </span>
         </p>
         <div class="sweep-select-actions">
+            {% if candidates %}
             <button type="button" class="link-button" data-sweep-select-all>Select all</button>
             <button type="button" class="link-button" data-sweep-select-none>Select none</button>
+            {% endif %}
+            {# Its own form, outside the apply form below, since forms
+               can't nest. Shown whenever anything is hidden, including
+               after the last QA box empties the table. #}
+            <form method="post" action="{{ url_for('tagging.link_sweep_unhide') }}"
+                  class="sweep-unhide-form" data-sweep-unhide
+                  {% if not verified_count %}hidden{% endif %}>
+                <button type="submit" class="link-button">Unhide all</button>
+            </form>
         </div>
     </div>
 
-    {# Nothing here writes to the database until this form is actually
-       submitted -- the whole point of the screen is reviewing the
-       before/after side by side first. Recomputed fresh from each
-       place's current note at submit time (see apply_link_sweep), so
-       this form only ever carries which places were checked, never the
-       rewritten text itself. #}
+    {% if total %}
+    {# The Apply checkboxes only ever cover pending rewrites, and nothing is
+       written until this form is submitted. Recomputed fresh from each
+       place's current note at submit time (see apply_link_sweep), so the
+       form only carries which places were checked, never the rewritten
+       text. The QA checkboxes aren't part of this form: each one saves
+       on its own the moment it's ticked (see the script below). #}
     <form method="post" action="{{ url_for('tagging.link_sweep_apply') }}"
           data-sweep-form>
         <div class="sweep-table-wrap">
             <table class="sweep-table">
                 <colgroup>
                     <col class="sweep-col-check">
+                    {% if candidates %}<col class="sweep-col-check">{% endif %}
                     <col class="sweep-col-place">
                     <col class="sweep-col-text">
                     <col class="sweep-col-text">
                 </colgroup>
                 <thead>
                     <tr>
-                        <th></th>
+                        <th>QA</th>
+                        {% if candidates %}<th>Apply</th>{% endif %}
                         <th>Place</th>
                         <th>Before</th>
                         <th>After</th>
@@ -51,15 +72,34 @@
                 </thead>
                 <tbody>
                     {% for c in candidates %}
-                    <tr>
+                    <tr data-sweep-row>
+                        <td>
+                            <label class="bulk-checkbox" aria-label="Mark {{ c.name }} verified and hide it">
+                                <input type="checkbox" data-sweep-qa
+                                       data-qa-url="{{ url_for('tagging.link_sweep_qa', place_id=c.id) }}">
+                            </label>
+                        </td>
                         <td>
                             <label class="bulk-checkbox" aria-label="Rewrite {{ c.name }}'s note">
                                 <input type="checkbox" name="place_id" value="{{ c.id }}" checked>
                             </label>
                         </td>
-                        {# Already the page in the app -- the edit screen for
-                           this place -- so there's no separate "Link"
-                           column pointing anywhere else. #}
+                        <td class="sweep-place">
+                            <a href="{{ url_for('tagging.tag_place', slug=c.slug) }}" target="_blank" rel="noopener">{{ c.name }}</a>
+                        </td>
+                        <td class="sweep-text">{{ c.before|linkify }}</td>
+                        <td class="sweep-text">{{ c.after|linkify }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% for c in applied %}
+                    <tr data-sweep-row>
+                        <td>
+                            <label class="bulk-checkbox" aria-label="Mark {{ c.name }} verified and hide it">
+                                <input type="checkbox" data-sweep-qa
+                                       data-qa-url="{{ url_for('tagging.link_sweep_qa', place_id=c.id) }}">
+                            </label>
+                        </td>
+                        {% if candidates %}<td></td>{% endif %}
                         <td class="sweep-place">
                             <a href="{{ url_for('tagging.tag_place', slug=c.slug) }}" target="_blank" rel="noopener">{{ c.name }}</a>
                         </td>
@@ -71,37 +111,37 @@
             </table>
         </div>
 
+        {% if candidates %}
         <div class="card-actions sweep-apply-bar">
             <button class="action primary" type="submit">Apply checked rewrites</button>
         </div>
+        {% endif %}
     </form>
-    {% else %}
-    <div class="empty">
-        <div class="big">&#128279;</div>
-        <h2>Nothing left to link</h2>
-        <p>Every note's addresses are already written as links.</p>
-    </div>
     {% endif %}
+
+    <div class="empty" data-sweep-empty {% if total %}hidden{% endif %}>
+        <div class="big">&#128279;</div>
+        <h2>Nothing left to review</h2>
+        <p>Every swept note is verified.</p>
+    </div>
 </main>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    /* Select all / select none for the sweep table. Every checkbox is
-       ticked by default (see the template above), since the rewrite
-       heuristic gets the large majority right; this is for quickly
-       clearing them to hand-pick the few that don't, or restoring them
-       after. Local to this one page rather than app.js, since nothing
-       else in the app has a bulk-select list this shape. */
+    /* Select all / select none for the Apply column, and the QA column,
+       which marks a note verified and hides its row the moment it's
+       ticked. Local to this one page rather than app.js, since nothing
+       else in the app has a review table this shape. */
     (function () {
         "use strict";
 
         var form = document.querySelector("[data-sweep-form]");
-        if (!form) {
-            return;
-        }
 
         function setAll(checked) {
+            if (!form) {
+                return;
+            }
             var boxes = form.querySelectorAll('input[name="place_id"]');
             Array.prototype.forEach.call(boxes, function (box) {
                 box.checked = checked;
@@ -117,6 +157,59 @@
         if (selectNone) {
             selectNone.addEventListener("click", function () { setAll(false); });
         }
+
+        var countEl = document.querySelector("[data-sweep-count]");
+        var unhideForm = document.querySelector("[data-sweep-unhide]");
+        var emptyEl = document.querySelector("[data-sweep-empty]");
+
+        function bump(el, delta) {
+            if (el) {
+                el.textContent = String(parseInt(el.textContent.replace(/,/g, ""), 10) + delta);
+            }
+        }
+
+        /* Hides the row only once the server has saved it, so a failed
+           save leaves the row (and the unticked box) in place rather than
+           vanishing something that didn't actually get verified. */
+        document.addEventListener("change", function (event) {
+            var box = event.target;
+            if (!box.matches || !box.matches("[data-sweep-qa]") || !box.checked) {
+                return;
+            }
+            box.disabled = true;
+
+            fetch(box.getAttribute("data-qa-url"), { method: "POST" })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error("save failed");
+                    }
+                    var row = box.closest("[data-sweep-row]");
+                    if (row) {
+                        row.parentNode.removeChild(row);
+                    }
+                    bump(countEl, -1);
+
+                    bump(document.querySelector("[data-sweep-verified]"), 1);
+                    var verifiedWrap = document.querySelector("[data-sweep-verified-wrap]");
+                    if (verifiedWrap) {
+                        verifiedWrap.hidden = false;
+                    }
+                    if (unhideForm) {
+                        unhideForm.hidden = false;
+                    }
+                    if (!document.querySelector("[data-sweep-row]") && emptyEl) {
+                        if (form) {
+                            form.hidden = true;
+                        }
+                        emptyEl.hidden = false;
+                    }
+                })
+                .catch(function () {
+                    box.checked = false;
+                    box.disabled = false;
+                    alert("That didn't save. Try again.");
+                });
+        });
     }());
 </script>
 {% endblock %}

@@ -64,7 +64,7 @@ The script reported 11 findings. Each was checked against the code and both serv
 | `services/resolver.py` is 2,334 lines | MEDIUM | Confirmed. One concern (matching a place to Google), with long helper chains. Decision 17. |
 | `blueprints/main/tagging.py` is 1,893 lines | MEDIUM | Confirmed. Routes only, for the admin tag and list screens. Decision 17. |
 | `services/mapview.py` is 1,464 lines | MEDIUM | Confirmed. One concern (building the map's data). Decision 17. |
-| `static/js/chat.js` is 1,089 lines | MEDIUM | Confirmed, just over the 1,000-line line step 7B draws. Step 7B. |
+| `static/js/chat.js` is 1,089 lines | MEDIUM | Confirmed, 89 lines above the 1,000-line limit step 7B sets. Step 7B. |
 | No Content Security Policy | LOW | Confirmed, as a header and as a meta tag. Step 10. |
 | 26 test modules present | LOW | Confirmed, and more than the script saw: 559 tests, 1 failing, no isolation from the live database. Step 1. |
 

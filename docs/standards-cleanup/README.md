@@ -126,76 +126,76 @@ Checked and fine: no tracked `.env` or database file, no public debug route, eve
 
 ## Decisions
 
-Answer these before running the steps. Record each answer here because the step prompts read them from this section and stop if one they need is blank.
+Annie took every recommendation on 2026-10-20. The step prompts read these answers and stop if one they need is blank.
 
 1. `data/places.db` in Dropbox (step 0). Your local library is a live SQLite file that Dropbox syncs between your Macs. a) Leave it synced since you run the app on one Mac at a time and `scripts/sync_library.py` reconciles it with the server (recommended). b) Set `com.dropbox.ignored` on `data/` too, and rebuild the library on another Mac with `scripts/sync_library.py`.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 2. The bug the revert-and-fail proof uses (step 1). a) Deleted listings coming back after a sync (the `keep-deleted-listings-deleted` and tombstone fixes), the bug that silently undid your own edits (recommended). b) The back link falling back to the home page (b4a3c8e, the latest fix). c) Claude picks.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 3. The browser test and the screenshot harness (step 1). a) An opt-in Playwright test (`-m browser`) and a screenshot harness copied from AI Timeline's, seeded from a small fixture database, which every later step uses for its proof (recommended). b) Neither, with every later step proved by before-and-after captures by hand.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 4. `/capture/` (step 2). a) Require a signed-in session and a CSRF check, keeping the phone's share target working while you are signed in (recommended). b) Keep it public, and add a CSRF check and a per-address rate limit. c) Leave it.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 5. CSRF protection (step 2). a) Flask-WTF's `CSRFProtect` on every form and `fetch` POST, with the Google callback exempt (recommended). b) A lighter `Origin` header check on every POST in a `before_request` hook. c) Leave it to `SameSite=Lax`.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 6. A missing or default `SECRET_KEY` (step 2). a) Refuse to boot in production, so a misconfigured server fails on staging (recommended). b) Log a warning and carry on.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 7. The default environment (step 2). a) Default to production, with your local `.env` setting `FLASK_ENV=development` (recommended). b) Leave the development default.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 8. `X-Frame-Options` (step 2, and `frame-ancestors` in step 10). a) `SAMEORIGIN` (recommended, unless the app is shown in an iframe somewhere). b) `DENY`. c) Omit it.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 9. The allowlist defaults in `config.py` (step 2). a) Leave them since they keep the list closed when a variable is missing (recommended). b) Move them to the `.env` files and refuse to boot without them.
-   Decision:
+   Decision: a (recorded 2026-10-20)
 10. Exception text behind login (step 2). a) Leave it since only you and one other signed-in account see it and it names the cause (recommended). b) A generic message everywhere, with the detail logged server-side.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 11. `CLAUDE.md`'s conflicts with the house rules (step 0). a) In step 0's docs branch, change "push straight to staging" to the branch, staging, and go-ahead flow, make pushing after a merge to `main` follow your go-ahead, and replace its TL;DR template with a pointer to the global format (recommended). b) Leave `CLAUDE.md` as it is.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 12. How a formatting step reaches production (steps F1 to F7). a) Like every other step, each ships only on your word, with its own ship prompt (recommended). b) Claude ships each F step itself once every proof passes, and stops on any failure or unexplained difference.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 13. A gate that keeps the formatting from drifting back (step F1). a) A pre-commit hook under `scripts/git-hooks/` running `~/.claude/formatting-tools/check_format.py` on the staged files of each finished language, per `format-gate.md`, with step 8 adding its raw-value check (recommended). b) The per-step "done when" check only.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 14. The CSS main column (step F1). a) Cap it at 17 characters (`background-color:`), as Model Safety does, in `scripts/git-hooks/format-css-cap` (recommended). b) The default of 20, as the apps swept before 2026-10-17 use.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 15. The tracked `data/list_selections.json` (step F5). a) Untrack it since each machine keeps its own beside its database, and save production's uncommitted edit to the scratchpad before resetting that copy (recommended). b) Keep it tracked and formatted, and reset production's copy before the deploy.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 16. The second app `wsgi.py` builds (step F7). a) Reuse the app `app.py` builds, so each worker boots once (recommended). b) Leave it.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 17. The large Python modules (step F7). a) Keep `services/resolver.py`, `blueprints/main/tagging.py`, and `services/mapview.py` whole since each holds one concern, and give them `filters.py`'s layout (recommended). b) Split `resolver.py` and `mapview.py` into packages by stage, and `tagging.py` into tag and list route files.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 18. The large test modules (step F7). a) Keep `tests/test_chat.py` and `tests/test_quick_add.py` whole, laid out with a section per feature (recommended). b) Split each into files by feature.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 19. Package versions (step 3). a) Bump only what `pip-audit` names: Flask to 3.1.3, python-dotenv to 1.2.2, and requests to 2.33.0 (recommended). b) Bump every package to its latest release.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 20. The 28 unpinned second-level packages (step 3). a) A `constraints.txt` pinned to what production runs, installed with `-c` everywhere, as AI Timeline's step 3B did (recommended). b) Leave them unpinned.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 21. The runtime-written `taxonomy.json` (step 4). a) Keep the tracked file as the seed in `data/`, and have the admin screens read and write a live copy beside the database (the shared folder on the servers), the way the list selections already work (recommended). b) Move it to `data/` and keep writing the tracked file. c) Leave it at the root.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 22. Server clutter and logs (step 4). a) Keep the newest 5 pre-deploy copies in each checkout and have `scripts/deploy.py` prune older ones, delete the 20 shared copies older than the nightly backups, the link-sweep `.bak`, `manual_backups/`, and the stale `-shm` and `-wal`, and add a logrotate rule keeping 365 rotations (recommended). b) The same, but copy everything to your Mac first. c) Leave all of it.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 23. The documents at the root (step 4). a) Keep `README.md`, `CLAUDE.md`, and `DEPLOY.md` at the root, allowlisted in the guard test, rewrite `DEPLOY.md` for this app, and delete `kickoff-google-enrichment.md` (it stays in git history) (recommended). b) The same, but move the kickoff to `docs/`. c) Move `DEPLOY.md` to `docs/` too.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 24. Splitting the scripts (step 7B). a) Split `app.js` (and `chat.js` if it still runs to more than 1,000 lines) along its existing section banners into plain script files, with no build step (recommended). b) Convert to ES modules with `import`. c) Leave them whole and mark step 7B skipped.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 25. Token consolidation (step 8). a) Pixel-identical tokens and the gate only (recommended). b) Also add a step 8B that merges near-duplicate colors and snaps the half font sizes (12.5px, 13.5px, 14.5px) onto a scale, a visual change you review.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 26. The hand-kept palette copies (step 8). a) Read the pin colors from the CSS variables at runtime, and keep a drift test for the manifest and the `theme-color` tag (recommended). b) Keep every copy, each with a drift test.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 27. Google Fonts (step 10). a) Serve Mulish and Playfair Display from the app, per `self-host-google-fonts.md` (recommended, and needed before the policy is enforced). b) Keep the Google link and allow `'unsafe-inline'` styles, which weakens the policy.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 28. Turning the policy on (step 10). a) Enforce it once the walk logs zero violations, as AI Strategy did (recommended). b) Send it Report-Only for a week first.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 29. The layout (step 11). a) Restructure to one wrapper holding the header, a `<main class="page-body">`, and the footer, with the sticky footer's end state, keeping the Treks header design and looking identical (recommended). b) Only add a `<main>` landmark and check the mobile menu. c) Mark the step not applicable.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 30. The sweep underline (step 12). a) Apply it to in-content links, hovering to `--color-brick`, excluding buttons, chips, and the map controls (recommended). b) Hover to `--color-violet`. c) Skip it.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 31. The footer icon discs (step 12). a) Mark them not applicable since the footer is a single Log in button (recommended). b) Restyle the Log in button as a disc that expands to its label.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 32. Canonicals and robots (step 13). a) Keep every page's own canonical, drop `og:url` from the 404 and error pages, and mark signed-in and admin pages `noindex` (recommended). b) Drop only the 404's `og:url`.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 33. The dead nginx headers (step 13). a) Remove `X-Script-Name` and `X-Forwarded-Prefix` from every Treks location in both configs, with a PCI row each (recommended). b) Leave them.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 34. The review banner's five COUNT queries on every page (no step). a) Leave them since they are cheap on SQLite and keep the counts live (recommended). b) Cache the counts for a minute in step F7.
-    Decision:
+    Decision: a (recorded 2026-10-20)
 
 ## The steps
 
@@ -311,7 +311,7 @@ Each step file ends with two prompts, both ready to paste with no edits:
 1. Build and stage. Claude builds the step, proves it, deploys it to staging, and stops. Its report offers the second prompt as a lettered to-do.
 2. Ship to production. It merges to `main`, does that step's production-only work, deploys, switches staging back to `main`, marks the step done here, and names the next step.
 
-Ship every step before starting the next since each build prompt begins by confirming the previous step is live. The order is 0, 1, 2, F1 to F7, 3, 4, 6, 7, 7B, 8 (and 8B if decision 25 adds it), and 9 to 13. Step 0 has no ship prompt because it only touches your Mac and one docs line.
+Ship every step before starting the next since each build prompt begins by confirming the previous step is live. The order is 0, 1, 2, F1 to F7, 3, 4, 6, 7, 7B, 8, and 9 to 13. Step 0 has no ship prompt because it only touches your Mac and one docs line.
 
 ## Links to test
 

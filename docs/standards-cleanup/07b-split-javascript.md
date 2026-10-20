@@ -56,9 +56,8 @@ Revert the merge commit.
 ```
 Run step 7B (split the JavaScript) of the Treks and the City standards
 cleanup, following docs/standards-cleanup/07b-split-javascript.md
-exactly. Read docs/standards-cleanup/README.md first. Decision 24
-applies; stop if it is blank, and if it is c, mark the step skipped and
-stop.
+exactly. Read docs/standards-cleanup/README.md first. Decision 24a
+applies.
 
 Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the City
 

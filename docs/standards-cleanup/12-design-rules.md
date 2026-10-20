@@ -23,9 +23,9 @@ Step 11 may change the wrapper the tooltip clamps to (`.wrap`), so recheck the c
 ## The changes
 
 1. Tooltips: Add `text-align: left` to `.tip`. Move the 5 `title=` tooltips in `quick_add.html` to `data-tip`. Confirm the clamp's container list still matches the layout after step 11. Add tests that fail on a template `title=` used as a tooltip (one that is not on an `<abbr>`, `<iframe>`, or link with visible text) and on any `content: attr(data-tooltip)` in a stylesheet.
-2. Sweep underline: Per decision 30, apply the rule to in-content links, with the hover color from this app's tokens, excluding `.action`, the chips and pills, `.link-button`, the header navigation if the decision says so, and the map's own controls.
+2. Sweep underline: Per decision 30a, apply the rule to in-content links, hovering to `var(--color-brick)`, excluding `.action`, the chips and pills, `.link-button`, and the map's own controls. The header navigation sweeps too, per the rule.
 3. Button underline: Add the rule's multi-state guard to `.action` (`.action`, `:hover`, `:focus`, `:active`, `:visited` all `text-decoration: none`).
-4. Footer discs: Per decision 31.
+4. Footer discs: Per decision 31a, they do not apply, since the footer is a single Log in button. Note that in the report, and change nothing.
 5. Add a 500 handler that renders the app's own error template (extending the base template, with no canonical and `noindex`), logs the exception, and shows no exception text. Test it with a route that raises under the test client.
 6. Re-run the 404 check and each rule's verifying checklist in a browser.
 
@@ -65,17 +65,21 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
 4. Sample-file review gate (HTML): move the title= tooltips in
    templates/main/quick_add.html to data-tip. Give me a clickable link, a
    short summary, and the git diff command, then STOP until I approve.
-5. Sample-file review gate (Python): add the tooltip guard tests. Give me
+5. If the tooltip's container list in the map script needs a change
+   after step 11, that script is the JavaScript sample: give me a
+   clickable link, a short summary, and the git diff command, and STOP
+   until I approve.
+6. Sample-file review gate (Python): add the tooltip guard tests. Give me
    a clickable link, a short summary, and the git diff command, then STOP
    until I approve.
-6. Run every rule's verifying checklist locally with Playwright, the
+7. Run every rule's verifying checklist locally with Playwright, the
    screenshot diff, the browser test, the full suite, and check_format.py
    and check_style.py on every changed file, each gated on its exit code.
-7. Push, and deploy the branch to staging with
+8. Push, and deploy the branch to staging with
    venv/bin/python3 scripts/deploy.py staging --branch standards-design-rules
    (never by hand). Run the staging health check from the README against
    127.0.0.1:8027.
-8. Report what you verified and how, and STOP. Do not merge to main or
+9. Report what you verified and how, and STOP. Do not merge to main or
    touch production until I say so.
 
 When you stop, offer the ship-to-production prompt at the bottom of

@@ -27,7 +27,7 @@ The model is AI Strategy's `static/css/base.css` and `static/css/components.css`
 
 ## The changes
 
-1. Per decision 13a, add the pre-commit hook from `~/.claude/rules/formatting/format-gate.md`. `scripts/git-hooks/pre-commit` runs `python3 -I ~/.claude/formatting-tools/check_format.py --staged` on the staged files of each language listed in `scripts/git-hooks/format-languages`. The list starts empty, and each F step adds its language in its last commit. Per decision 14, write `scripts/git-hooks/format-css-cap`. Set `git config core.hooksPath scripts/git-hooks` on this clone.
+1. Per decision 13a, add the pre-commit hook from `~/.claude/rules/formatting/format-gate.md`. `scripts/git-hooks/pre-commit` runs `python3 -I ~/.claude/formatting-tools/check_format.py --staged` on the staged files of each language listed in `scripts/git-hooks/format-languages`. The list starts empty, and each F step adds its language in its last commit. Per decision 14a, write `scripts/git-hooks/format-css-cap` holding 17. Set `git config core.hooksPath scripts/git-hooks` on this clone.
 2. Expand every one-line rule with `expand_css_one_liners.py` first, so its values join the file's columns. Then work in the order the rule gives, one commit per pass, applying all four passes to the sample file first.
    - Alignment and spacing: Run `format_css.py`. Values start in the file's main column, a rule holding a longer name moves all its values to the second column, and media queries share both. It also sets the banner spacing, one blank line between rules, and none before a closing brace.
    - Dead code and history: Run `strip_dead_comments.py` and delete commented-out rules, NEW and OLD markers, dates, and step numbers. Print every comment removed.
@@ -71,9 +71,12 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    off an up-to-date main as standards-format-css. Never work on main.
 2. Run venv/bin/python3 -m pytest and confirm it passes before any change.
    Record the count, and capture the screenshot-diff baseline.
-3. Add the pre-commit hook, an empty scripts/git-hooks/format-languages,
-   and scripts/git-hooks/format-css-cap per decisions 13 and 14, and
-   set core.hooksPath on this clone. One commit.
+3. Sample-file review gate (shell): add the pre-commit hook, an empty
+   scripts/git-hooks/format-languages, and scripts/git-hooks/format-css-cap
+   holding 17, per decisions 13a and 14a, and set core.hooksPath on this
+   clone. Give me a clickable link to scripts/git-hooks/pre-commit, a short
+   summary, and the git diff command, then STOP until I approve. Then
+   commit it.
 4. Sample-file review gate (CSS): expand the one-line rules, then run all
    four passes on static/css/app.css (alignment and spacing, dead code and
    history, About This File, one-line comments). Prove it with
@@ -92,8 +95,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    (never by hand). Read the service log for a clean boot and run the
    staging health check from the README against 127.0.0.1:8027.
 8. Report what you verified and how, and STOP. Do not merge to main or
-   touch production until I say so. The one exception is decision 12b:
-   then run the ship prompt below yourself once every check passes.
+   touch production until I say so.
 
 When you stop, offer the ship-to-production prompt at the bottom of
 docs/standards-cleanup/f1-css.md as a lettered to-do, rather than

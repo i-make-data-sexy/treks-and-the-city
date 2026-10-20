@@ -45,8 +45,7 @@ docs/standards-cleanup/README.md first.
 
 Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the City
 
-1. Confirm step 8 (or 8B, if decision 25 chose it) is merged and
-   live (marked done in the README). Branch off an up-to-date main as
+1. Confirm step 8 is merged and live (marked done in the README). Branch off an up-to-date main as
    standards-inline-code. Never work on main.
 2. Run venv/bin/python3 -m pytest and venv/bin/python3 -m pytest -m browser
    and confirm both pass before any change. Capture the screenshot-diff

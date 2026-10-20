@@ -27,10 +27,10 @@ The baseline keeps only `app.py`, `wsgi.py`, the requirements files, `pytest.ini
 
 1. Move `config.py` to `services/config.py` and update every import (app, wsgi, tests, scripts).
 2. Move the templates to `templates/main/`, `templates/auth/`, and `templates/chat/` at the root, keeping every template name the code passes to `render_template` the same, and point the app's template folder there.
-3. Per decision 21, move the taxonomy.
-4. Per decision 23, handle the documents at the root, and rewrite `DEPLOY.md` to match this app (SQLite, Authlib, the shared database, `scripts/deploy.py`, ports 8027 and 8028 in use).
+3. Per decision 21a, keep the tracked `taxonomy.json` as the seed, moved to `data/taxonomy.json`, and have the admin tag screens read and write a live copy beside the database (the shared folder on the servers, `data/` locally), seeded from the tracked file when the live copy is missing, the way `services/lists.py` already handles the list selections. On first boot on each server, the live copy starts from the seed, so confirm the tag shelves match before and after.
+4. Per decision 23a, keep `README.md`, `CLAUDE.md`, and `DEPLOY.md` at the root, allowlisted in the guard test, delete `kickoff-google-enrichment.md` (it stays in git history), and rewrite `DEPLOY.md` to match this app (SQLite, Authlib, the shared database, `scripts/deploy.py`, ports 8027 and 8028 in use).
 5. Add the root guard test (fails on any root file outside the allowlist) and the layout test (fails on a `.py` file under `templates/` or `static/`, or a template inside a Python package).
-6. Per decision 22, tidy the servers and add log rotation. A logrotate rule gets a row in the PCI change log.
+6. Per decision 22a, have `scripts/deploy.py` keep only the newest 5 pre-deploy copies in each checkout's `data/backups/`, delete the shared copies older than the nightly backups, `places.db.bak-before-link-sweep-20261004-131958`, production's `data/manual_backups/`, and its stale `data/places.db-shm` and `-wal`, and add `/etc/logrotate.d/treks-and-the-city` rotating both checkouts' `logs/*.log` and keeping 365 rotations. The logrotate rule gets a row in the PCI change log.
 7. Re-run step 0's Dropbox ignore commands since the moves create new `__pycache__` folders.
 
 The samples are `app.py` for Python (where the config import and the template folder change) and `templates/main/base.html` for the templates (the first file moved, to show the render name is unchanged).
@@ -49,7 +49,7 @@ Revert the merge commit. Server tidying under 22 deletes only copies the nightly
 Run step 4 (root files and folder layout) of the Treks and the City
 standards cleanup, following docs/standards-cleanup/04-root-files.md
 exactly. Read docs/standards-cleanup/README.md and CLAUDE.md first.
-Decisions 21, 22, and 23 apply; stop if any is blank.
+Decisions 21a, 22a, and 23a apply.
 
 Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the City
 
@@ -66,8 +66,12 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    and prove its render is unchanged. Give me a clickable link, a short
    summary, and the git diff command, then STOP until I approve. Then move
    the rest.
-5. Apply decisions 21 and 23, rewrite DEPLOY.md, and add the
-   root guard and layout tests, a commit each.
+5. Apply decision 21a and add the root guard and layout tests, a
+   commit each. Sample-file review gate (Markdown): per decision 23a,
+   rewrite DEPLOY.md for this app and delete kickoff-google-enrichment.md.
+   Give me a clickable link to DEPLOY.md, a short summary, and the git
+   diff command, then STOP until I approve. The pre-deploy pruning in
+   scripts/deploy.py is Python, so it follows the app.py sample.
 6. Re-render every page and compare against step 2, and run the full
    suite, the browser test, and check_format.py and check_style.py on every
    changed file, each gated on its exit code. Re-run step 0's Dropbox
@@ -76,9 +80,9 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    venv/bin/python3 scripts/deploy.py staging --branch standards-root-files
    (never by hand). Run the staging health check from the README against
    127.0.0.1:8027.
-8. Per decision 22, list exactly what you will delete on the
+8. Per decision 22a, list exactly what you will delete on the
    staging server and its size, and STOP until I approve. Then delete it,
-   add the logrotate rule if the decision includes it, run
+   add the logrotate rule, run
    sudo logrotate -d /etc/logrotate.d/treks-and-the-city, and write the PCI
    change-log row into the Google Sheet, reading it back.
 9. Report what you verified and how, and STOP. Do not merge to main or
@@ -107,7 +111,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
 3. Deploy with venv/bin/python3 scripts/deploy.py production and run the
    production health check from the README against 127.0.0.1:8028.
    Confirm the tag shelves still show every tag.
-4. Per decision 22, list exactly what you will delete on
+4. Per decision 22a, list exactly what you will delete on
    production and in the shared folder and its size, and wait for my
    go-ahead. Then delete it, and write the PCI change-log row for any
    logrotate change into the Google Sheet, reading it back.

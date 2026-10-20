@@ -17,7 +17,7 @@ As of 2026-10-20:
 
 No conflicted copies exist anywhere in the repo, `venv/` included. There is no `node_modules`, `.venv`, `.mypy_cache`, or `.ruff_cache`. The repo has a GitHub remote and `main` is pushed, so ignoring `.git` is safe: GitHub is the backup of its history.
 
-`data/places.db` stays synced, as it is today since decision 1 covers it.
+`data/places.db` stays synced, as it is today, per decision 1a.
 
 ## Decisions this step reads
 
@@ -75,7 +75,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    before changing anything. Stop if there are any in venv/ or data/.
 2. Set com.dropbox.ignored on .git, venv, .pytest_cache, and every
    __pycache__ folder outside venv/ and .git/, with the commands in the
-   step file. Apply decision 1 to data/places.db.
+   step file. Leave data/places.db synced, per decision 1a.
 3. Run both "done when" commands from the step file and paste their output.
 4. This step has no server work. On a branch named
    standards-dropbox-ignore off an up-to-date main, apply decision

@@ -6,7 +6,7 @@ The last formatting step, which absorbs the baseline's old step 5. Read "Formatt
 
 ## Decisions this step reads
 
-Decisions 12 and 13, decision 16 (the second app `wsgi.py` builds), and decision 17 (the large Python modules), and decision 18 (the large test modules), from `docs/standards-cleanup/README.md`. Stop if any is blank.
+Decisions 12 and 13, decision 16 (the second app `wsgi.py` builds), decision 17 (the large Python modules), and decision 18 (the large test modules), from `docs/standards-cleanup/README.md`. Stop if any is blank.
 
 ## Background
 
@@ -40,9 +40,9 @@ The model for the layout is AI Strategy's `services/filters.py` for a module and
    - The context helpers (SEO, membership, maps, filter URL, static versioning, review banner, login helper, daily review) move to `services/context.py`, with one `register_context(app)`. The SEO helpers may join the existing `services/seo.py` instead if it reads better, and the report says which.
    - The error pages, the PWA routes, and the no-cache pages stay registered from `app.py`, or move to their own module where they hold routes.
    - `app.py` keeps the imports, `create_app()`, and `app = create_app()` under a "Create the App" banner. Moving code never changes the hook order, a URL rule, an endpoint name, a filter name, or a context processor.
-2. Per decision 16, make `wsgi.py` reuse the app `app.py` already built (`from app import app`, with `application = app`), so each worker builds one app. This is the one intended behavior change in the step, and the snapshot diff below must still be empty.
+2. Per decision 16a, make `wsgi.py` reuse the app `app.py` already built (`from app import app`, with `application = app`), so each worker builds one app. This is the one intended behavior change in the step, and the snapshot diff below must still be empty.
 3. Finish `filters.py`'s layout everywhere else. No loose code: every statement sits in a named function apart from imports, global variables, and the one call that builds a module's object. A script ends with a `main()` under the entry-point guard. A long function becomes one helper per part, never banners inside one body. A wrapped signature puts one parameter per line with names and types aligned. Run `format_py.py`, then show a sample only once `check_format.py` reports nothing on it.
-4. Per decision 17, split or keep `services/resolver.py` (2,334 lines), `blueprints/main/tagging.py` (1,893), and `services/mapview.py` (1,464). Per decision 18, do the same for `tests/test_chat.py` (3,305) and `tests/test_quick_add.py` (2,990).
+4. Per decision 17a, keep `services/resolver.py` (2,334 lines), `blueprints/main/tagging.py` (1,893), and `services/mapview.py` (1,464) whole, each with `filters.py`'s layout. Per decision 18a, keep `tests/test_chat.py` (3,305) and `tests/test_quick_add.py` (2,990) whole, with a section per feature.
 5. Add a hint to every parameter and every return, per the comment-style skill's Annotations rules, using the real type the code uses and keeping each docstring's types in step. Python 3.11 runs locally and on both servers, so the `X | None` form is safe.
 
 One commit per area (root and `services/`, `blueprints/`, `scripts/`, `tests/`), with the layout and the hints as separate commits in each.
@@ -104,7 +104,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    commit it.
 4. Sample-file review gate (Python, the layout and hints): give
    services/resolver.py the filters.py layout and its hints first, and
-   apply decision 17 to it. Give me a clickable link to it, a short
+   keep it whole per decision 17a. Give me a clickable link to it, a short
    summary of what changed, and the git diff command for it, then STOP
    until I approve. Carry any correction I ask for into the rest.
 5. After I approve, do every other file, a commit per area (root and
@@ -121,8 +121,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    worker logged one startup rather than two, and run the staging health
    check from the README against 127.0.0.1:8027.
 8. Report what you verified and how, and STOP. Do not merge to main or
-   touch production until I say so. The one exception is decision 12b:
-   then run the ship prompt below yourself once every check passes.
+   touch production until I say so.
 
 When you stop, offer the ship-to-production prompt at the bottom of
 docs/standards-cleanup/f7-python-structure.md as a lettered to-do,

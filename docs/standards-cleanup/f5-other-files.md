@@ -23,9 +23,7 @@ Counted on 2026-10-20. The other tracked files the rule covers are:
 
 ## The changes
 
-1. JSON: Small config files align their values after the colon, per section O3 of `~/.claude/formatting-examples/06-other-formats.md`. Format `taxonomy.json` and `static/manifest.webmanifest`. Per decision 15:
-   - a: Untrack `data/list_selections.json` (`git rm --cached`, add it to `.gitignore`) since it is per-machine state. Leave your local copy in place. On production, copy the 4-line edit to your Mac in the session scratchpad, then `git checkout -- data/list_selections.json` there before the deploy, so the pull goes through.
-   - b: Format it like the other JSON, and reset production's copy before the deploy.
+1. JSON: Small config files align their values after the colon, per section O3 of `~/.claude/formatting-examples/06-other-formats.md`. Format `taxonomy.json` and `static/manifest.webmanifest`. Per decision 15a, untrack `data/list_selections.json` (`git rm --cached`, and add it to `.gitignore`), since each machine keeps its own beside its database. Leave your local copy in place. On production, save the uncommitted 4-line edit to its tracked copy in the session scratchpad, then reset that copy with `git checkout -- data/list_selections.json` before the deploy, so the pull goes through.
 2. `requirements.txt`: Align the version specifiers into one column, and cut each prose comment to a one-line label. The package list and pins do not change here (step 3 owns them).
 3. Add `.vscode/settings.json` with soft wrap off for every language, exactly as the "Editor settings" section of the formatting rule shows.
 
@@ -43,7 +41,7 @@ Each file matches the rule's "Other files" section, its equivalence check passes
 
 ## Rollback
 
-Revert the merge commit. Under decision 15a, also `git add -f data/list_selections.json` to track it again.
+Revert the merge commit. Also `git add -f data/list_selections.json` to track it again.
 
 ## Paste-ready prompt: build and stage
 
@@ -64,8 +62,10 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    Record the count.
 3. Sample-file review gate (JSON): format taxonomy.json and prove it with
    json.loads. Give me a clickable link to it, a short summary, and the git
-   diff command, then STOP until I approve. Then do the manifest and
-   data/list_selections.json per decision 15.
+   diff command, then STOP until I approve. Then do the manifest and untrack
+   data/list_selections.json per decision 15a, adding it to .gitignore,
+   which you show me as its own sample with the git diff command before
+   committing.
 4. Sample-file review gate (requirements): align requirements.txt and cut
    its comments to one line each, without changing a pin. Give me a
    clickable link, a short summary, and the git diff command, then STOP
@@ -75,7 +75,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    approve.
 6. Prove it: json.loads equality, pip install --dry-run, and the full suite
    (same count), each gated on its exit code.
-7. Under decision 15a, copy production's uncommitted edit to
+7. Copy production's uncommitted edit to
    data/list_selections.json into the session scratchpad and show it to me
    before anything resets it. Push, and deploy the branch to staging with
    venv/bin/python3 scripts/deploy.py staging --branch standards-format-other

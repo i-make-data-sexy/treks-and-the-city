@@ -28,7 +28,7 @@ The browser walk will find anything the code reading missed, such as Google plac
 1. Per decision 27a, self-host the fonts exactly as the rule's "The fix" describes: fetch the CSS with a Chrome user agent, download each woff2 with `curl` into `static/fonts/<family>/`, write `static/css/fonts.css` with relative URLs, and swap the link and both preconnects for one `fonts.css` link at the same position. Add the rule's two tests. Add the new font files to the service worker's precache list only if the shell needs them offline, and bump its cache name if the list changes.
 2. Build `scripts/csp-walk/`, modeled on AI Strategy's and Cloud Kingdom's, a Playwright walk of every page signed out, signed in, and signed in as admin, that collects every policy violation.
 3. Add the policy to `services/security.py` beside the step 2 headers: `default-src 'self'`, `script-src 'self' https://cdnjs.cloudflare.com`, `style-src 'self' https://cdnjs.cloudflare.com`, `img-src 'self' data: https://server.arcgisonline.com` plus any image host the walk finds, `font-src 'self'`, `connect-src 'self'`, `worker-src 'self'`, `manifest-src 'self'`, `form-action 'self'`, `base-uri 'self'`, `object-src 'none'`, and `frame-ancestors` to match decision 8.
-4. Per decision 28, enforce it, or send it as `Content-Security-Policy-Report-Only` first.
+4. Per decision 28a, enforce it (`Content-Security-Policy`, not Report-Only) once the walk logs zero violations.
 5. Add a test that the header is present, enforced, and carries no `'unsafe-inline'` or `'unsafe-eval'`.
 
 The samples are `services/security.py` for Python, `static/css/fonts.css` for CSS, and `templates/main/base.html` for the templates (the font link swap).
@@ -73,6 +73,9 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    its test. Run the walk again (zero violations). Give me a clickable
    link, a short summary, the walk result, and the git diff command, then
    STOP until I approve.
+   If the font files join the service worker's precache list, static/js/sw.js
+   is its own JavaScript sample: give me a clickable link and the git diff
+   command, and STOP until I approve.
 7. Run the full suite, the browser test, the walk, the screenshot diff,
    and check_format.py and check_style.py on every changed file, each
    gated on its exit code.

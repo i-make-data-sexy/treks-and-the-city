@@ -14,7 +14,7 @@ The app is mounted at `/tools/treks-and-the-city/` on both servers. Checked on 2
 
 1. Gunicorn's `SCRIPT_NAME`. Both systemd units set `Environment="SCRIPT_NAME=/tools/treks-and-the-city"`, so gunicorn strips the prefix before Flask sees the path, routes are registered bare, and `url_for` and `request.script_root` put it back. This is the one mechanism doing the work. A request to the bare port root answers 500 by design, and those `ConfigurationProblem` lines make up most of production's 157 error-log entries.
 2. nginx sends `X-Forwarded-Prefix /tools/treks-and-the-city` and `X-Script-Name /tools/treks-and-the-city` in the main location of both `/etc/nginx/sites-available/annielytics.conf` (lines 458 to 479) and `/etc/nginx/sites-available/staging.annielytics.conf` (lines 274 to 318, plus the `manifest.webmanifest` block). Nothing reads either one since the app wires in no `ProxyFix`. The x-script-name-sweep skill covers removing `X-Script-Name`.
-3. `config.py` defines `APPLICATION_ROOT` from the environment with a default of `/`, and neither server `.env` sets it, so it does nothing.
+3. `config.py` (`services/config.py` after step 4) defines `APPLICATION_ROOT` from the environment with a default of `/`, and neither server `.env` sets it, so it does nothing.
 4. The literal prefix appears in no code that builds a URL. It is in comments (`app.py`, `services/auth.py`, `static/js/app.js`, `map.html`), the Google OAuth callback notes in `.env.example`, and the smoke test in `scripts/deploy.py`, which has to name it.
 5. The page scripts read the prefix from `<meta name="app-prefix" content="{{ request.script_root }}">`, and the service worker derives it from its registration scope. Both follow `SCRIPT_NAME`, so they need no change.
 
@@ -31,9 +31,9 @@ There is no tool that captures the app's URL behavior for a before-and-after com
 ## The changes
 
 1. Build `scripts/url-list/`. From `/sitemap.xml` plus every route the step 1 suite knows, and their variants (no trailing slash, a filtered search with `?list=` and `?tag=`, a place permalink, the 404, the login page, a signed-in page), record each URL's status code, `Location` header, canonical, `og:url`, and robots meta. It runs against a local server and against gunicorn on the servers over SSH with the production Host header. Capture production and `main` before any change.
-2. Per decision 33, remove `proxy_set_header X-Script-Name` and `proxy_set_header X-Forwarded-Prefix` from every Treks location in both nginx files, following the x-script-name-sweep skill's per-app proof first. Back up each config, run `sudo nginx -t`, reload, and write the PCI change-log row into the Google Sheet.
-3. Remove the unused `APPLICATION_ROOT` setting from `config.py` and `.env.example`, or document it as unused, whichever the step 1 tests show is safe.
-4. Per decision 32, drop `og:url` from the 404 and the step 12 error page (through a block in the base template that those templates empty), give every signed-in and admin page `noindex`, and keep every other page's canonical as it is.
+2. Per decision 33a, remove `proxy_set_header X-Script-Name` and `proxy_set_header X-Forwarded-Prefix` from every Treks location in both nginx files, following the x-script-name-sweep skill's per-app proof first. Back up each config, run `sudo nginx -t`, reload, and write the PCI change-log row into the Google Sheet.
+3. Remove the unused `APPLICATION_ROOT` setting from `services/config.py` and `.env.example`, or document it as unused, whichever the step 1 tests show is safe.
+4. Per decision 32a, drop `og:url` from the 404 and the step 12 error page (through a block in the base template that those templates empty), give every signed-in and admin page `noindex`, and keep every other page's canonical as it is.
 5. Add tests that the 404 and error pages render no canonical and no `og:url`, that every signed-in and admin page is `noindex`, that every other public page's canonical is absolute and starts with the production prefix under the production Host, and that no non-comment line outside `scripts/deploy.py` contains the literal prefix.
 
 ## Done when
@@ -69,8 +69,10 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    command, then STOP until I approve. Then the error template and the
    signed-in pages.
 5. Sample-file review gate (Python): remove the unused APPLICATION_ROOT
-   from config.py and add the tests. Give me a clickable link, a short
-   summary, and the git diff command, then STOP until I approve.
+   from services/config.py and add the tests. Give me a clickable link, a
+   short summary, and the git diff command, then STOP until I approve.
+   .env.example is a single file of its kind, so show its change the same
+   way and STOP until I approve.
 6. Run the full suite, the browser test, the URL list against main, and
    check_format.py and check_style.py on every changed file, each gated on
    its exit code.

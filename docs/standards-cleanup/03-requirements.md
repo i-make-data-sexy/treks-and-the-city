@@ -28,9 +28,9 @@ Measured on 2026-10-20.
 
 ## The changes
 
-1. Per decision 19, raise the flagged pins, run the suite and the browser test, and read Flask's 3.1 changelog for anything this app uses.
+1. Per decision 19a, raise Flask to 3.1.3, python-dotenv to 1.2.2, and requests to 2.33.0, and nothing else, run the suite and the browser test, and read Flask's 3.1 changelog for anything this app uses.
 2. Add `requirements-dev.txt` with `-r requirements.txt`, `pytest`, `playwright`, and `pip-audit`, each pinned.
-3. Per decision 20, add `constraints.txt` pinned to the versions production runs (bumped where step 1 bumped them), and install with `-c constraints.txt` locally and on both servers, as AI Timeline's step 3B did.
+3. Per decision 20a, add `constraints.txt` pinned to the versions production runs (bumped where step 1 bumped them), and install with `-c constraints.txt` locally and on both servers, as AI Timeline's step 3B did.
 4. Rebuild the local venv from the pinned files on the python.org 3.11 interpreter, per `~/.claude/rules/coding/dropbox-sync-hygiene.md`'s recovery section, and set `com.dropbox.ignored` on the new `venv` right after creating it. This fixes the dead "Google Map Recommender" paths.
 5. Add a test that every line in `requirements.txt` and `requirements-dev.txt` is pinned with `==`, and a `pip-audit` command in the README's common commands.
 6. On both servers, `scripts/deploy.py` does not install packages, so after the deploy run `venv/bin/python3 -m pip install -r requirements.txt -c constraints.txt` in each checkout and restart through `scripts/deploy.py` again. A server package change gets a row in the PCI change log.

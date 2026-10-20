@@ -27,13 +27,13 @@ Checked on 2026-10-20 in the code and against gunicorn on both servers:
 
 ## The changes
 
-- 2a, `/capture/`, per decision 4. Under a, require a signed-in session (either role) and a CSRF check, and keep the share target working for a signed-in phone. A refused share lands on the login page with the shared text kept in the `next` URL, so it is not lost.
-- 2b, CSRF, per decision 5. Under a, add Flask-WTF's `CSRFProtect`, a hidden token in every form, and the `X-CSRFToken` header on every `fetch` POST in the scripts, with the Google callback exempt (Authlib's `state` covers it). Pin Flask-WTF in `requirements.txt`.
-- 2c, the secret key, per decision 6. Under a, `ProdConfig` refuses to boot when `SECRET_KEY` is unset or equals the development default, with a clear error. `.env.example` names the variable with no value.
-- 2d, the default environment, per decision 7. Under a, `get_config()` defaults to production, and your local `.env` sets `FLASK_ENV=development` (give Annie the line to add).
-- 2e, security headers, in a new `services/security.py` with `register_security(app)`, using `setdefault` so a route that sets its own header keeps it: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options` per decision 8. The Content Security Policy waits for step 10. Writing it here as its own module means step F7 has no security code to move.
-- 2f, the allowlist, per decision 9.
-- 2g, exception text, per decision 10.
+- 2a, `/capture/`, per decision 4a. Require a signed-in session (either role) and a CSRF check, and keep the share target working for a signed-in phone. A refused share lands on the login page with the shared text kept in the `next` URL, so it is not lost.
+- 2b, CSRF, per decision 5a. Add Flask-WTF's `CSRFProtect`, a hidden token in every form, and the `X-CSRFToken` header on every `fetch` POST in the scripts, with the Google callback exempt (Authlib's `state` covers it). Pin Flask-WTF in `requirements.txt`.
+- 2c, the secret key, per decision 6a. `ProdConfig` refuses to boot when `SECRET_KEY` is unset or equals the development default, with a clear error. `.env.example` names the variable with no value.
+- 2d, the default environment, per decision 7a. `get_config()` defaults to production, and your local `.env` sets `FLASK_ENV=development` (give Annie the line to add).
+- 2e, security headers, in a new `services/security.py` with `register_security(app)`, using `setdefault` so a route that sets its own header keeps it: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: SAMEORIGIN` per decision 8a. The Content Security Policy waits for step 10. Writing it here as its own module means step F7 has no security code to move.
+- 2f, the allowlist. Per decision 9a the defaults in `config.py` stay. Add a test that a missing allowlist variable still leaves the list closed.
+- 2g, exception text. Per decision 10a the five messages behind login stay as they are, so this step changes nothing there.
 - 2h, the stale keys. Give Annie the two lines to delete from each server `.env` by hand. Claude never edits a `.env` with a command.
 
 Tests for each: `/capture/` refuses an anonymous POST without saving, a POST without a token is refused with 400, a production config with no key raises, the headers appear on a public page, a signed-in page, and the 404.
@@ -66,16 +66,20 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
 3. Sample-file review gate (Python): write services/security.py (fix 2e)
    and wire register_security(app) into create_app(). Give me a clickable
    link, a short summary, and the git diff command, then STOP until I
-   approve. Then do fixes 2a, 2c, 2d, 2f, and 2g, one commit each, with
-   their tests.
+   approve. Then do fixes 2a, 2c, 2d, and 2f, one commit each, with their
+   tests.
 4. For fix 2b, sample-file review gate (HTML): add the CSRF token to the
    template with the most forms. Give me a clickable link, a short summary,
    and the git diff command, then STOP until I approve. Then the rest.
    Sample-file review gate (JavaScript): add the header to the script with
    the most fetch POSTs, give me the same, and STOP until I approve. Then
    the rest.
-5. Give me the exact .env lines for fix 2d (local) and fix 2h (both
-   servers). Do not edit any .env yourself.
+5. Sample-file review gate (other files): show me the Flask-WTF pin in
+   requirements.txt and the SECRET_KEY line in .env.example, each a single
+   file of its kind, with a clickable link to each and the git diff
+   command, then STOP until I approve. Then give me the exact .env lines
+   for fix 2d (local) and fix 2h (both servers). Do not edit any .env
+   yourself.
 6. Run the full suite, the browser test, and check_style.py on every
    changed file, each gated on its exit code.
 7. Push, and deploy the branch to staging with

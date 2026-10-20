@@ -84,8 +84,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    (never by hand). Read the service log for a clean boot and run the
    staging health check from the README against 127.0.0.1:8027.
 7. Report what you verified and how, and STOP. Do not merge to main or
-   touch production until I say so. The one exception is decision 12b:
-   then run the ship prompt below yourself once every check passes.
+   touch production until I say so.
 
 When you stop, offer the ship-to-production prompt at the bottom of
 docs/standards-cleanup/f2-javascript.md as a lettered to-do, rather than

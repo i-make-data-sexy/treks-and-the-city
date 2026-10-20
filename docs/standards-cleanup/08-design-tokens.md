@@ -29,8 +29,8 @@ There is no pre-commit gate for raw values. Step F1 installed `scripts/git-hooks
 
 1. Run `python3 ~/.claude/skills/design-tokens/scripts/audit_tokens.py .` for the cluster report, and recount with `check_raw_values.py` per check.
 2. Pass A, extraction. Every literal becomes a token holding its exact value, named for its role, in `static/css/variables.css`. Font sizes follow the skill's type-scale guidance, extracting the exact values first. Every `rgba()` that is a brand role at an opacity becomes a token named for that role and its use.
-3. Per decision 25, consolidation (merging near-duplicate colors, snapping the half sizes onto a scale) either runs as step 8B after this step ships, or not at all.
-4. Per decision 26, either read the pin colors from the CSS variables at runtime (`getComputedStyle(document.documentElement)`) so the copy in the script goes away, or keep the copy with a test that fails when it drifts from `variables.css`. The two pin colors outside the palette (`#9aa3ac` and `#D29235`) become tokens first, or map to the nearest palette role if Annie approves the visual change. The manifest and the `theme-color` meta tag cannot read CSS, so they get the drift test either way. The Google logo fills stay as they are.
+3. No consolidation. Per decision 25a, merging near-duplicate colors and snapping the half sizes onto a scale is out of scope, so every token holds the exact value it replaced.
+4. Per decision 26a, read the pin colors from the CSS variables at runtime (`getComputedStyle(document.documentElement)`), so the copy in the script goes away. The two pin colors outside the palette (`#9aa3ac` and `#D29235`) become tokens first, holding their exact values. The manifest and the `theme-color` meta tag cannot read CSS, so each gets a test that fails when it drifts from `variables.css`. The Google logo fills stay as they are.
 5. Append the raw-value gate to `scripts/git-hooks/pre-commit` (`check_raw_values.py --staged --checks color,rgb,font-size,line-height`), and add a test that runs the same check on every tracked CSS file, so the suite fails even where the hook is not installed.
 
 The samples are the stylesheet with the most raw values after step 7's split (name it in the report, with `variables.css`) for CSS, the map script that paints the pins for JavaScript, and the new raw-value test for Python.
@@ -76,8 +76,10 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    git diff command, then STOP until I approve.
 7. Sample-file review gate (Python): add the raw-value test and the
    palette drift test. Give me a clickable link, a short summary, and the
-   git diff command, then STOP until I approve. Append the gate to
-   scripts/git-hooks/pre-commit.
+   git diff command, then STOP until I approve. Then sample-file review
+   gate (shell): append the raw-value gate to scripts/git-hooks/pre-commit,
+   give me a clickable link and the git diff command, and STOP until I
+   approve.
 8. Prove it: the check_raw_values.py command in the step file (zero), the
    screenshot diff (no changed pixels), the browser test, the full suite,
    and check_format.py and check_style.py on every changed file, each
@@ -118,7 +120,5 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    and the merge commit, commit, and push to main.
 7. Give me https://www.annielytics.com/tools/treks-and-the-city/ to
    spot-check. Then tell me the next step is step 9, whose prompt is at
-   the bottom of docs/standards-cleanup/09-inline-code.md, unless decision
-   25 chose a step 8B, in which case it is
-   docs/standards-cleanup/08b-token-consolidation.md.
+   the bottom of docs/standards-cleanup/09-inline-code.md.
 ```

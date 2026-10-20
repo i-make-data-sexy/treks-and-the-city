@@ -26,7 +26,7 @@ Measured on 2026-10-20:
 3. Find why the "Commit" test fails. If the template lost the button, that is a bug, so tell Annie before changing anything. If the label changed on purpose, update the test.
 4. Route coverage. List every URL rule no test requests, and add a test for each: public pages return 200, signed-in pages redirect an anonymous visitor to the login, and every admin endpoint refuses both an anonymous visitor and the non-admin role. Lock in today's behavior of `/capture/` (public, writes to the Inbox list), which step 2 changes, so that change shows up as a deliberate test edit.
 5. Per decision 3a, an opt-in Playwright test (`-m browser`) that loads the map signed in and signed out, opens a card, applies a filter, and fails on any console error, and `scripts/screenshot-diff/run.sh <base> <branch>`, copied from AI Timeline's harness for a database app (`~/Dropbox/Annielytics/Code/Python/AI Timeline/scripts/screenshot-diff/`). It seeds SQLite from the fixture, captures every page signed in and signed out at 375, 768, 1024, and 1440 wide, and diffs the two refs. Every later step uses it.
-6. The revert-and-fail proof, per decision 2: revert the fix on a scratch branch, show the new test failing, and restore it.
+6. The revert-and-fail proof, per decision 2a, uses deleted listings coming back after a sync (the keep-deleted-listings and tombstone fixes). Add a test that a deleted listing stays deleted through a sync, then revert the fix on a scratch branch, show the new test failing, and restore it.
 
 The samples are `tests/conftest.py` for Python (the isolation every other test depends on) and `scripts/screenshot-diff/run.sh` for the shell script.
 
@@ -55,7 +55,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    data/places.db and data/backups/. Do not run the suite until the
    conftest isolation exists since importing app writes to the live
    database.
-3. Sample-file review gate (Python): write pytest.ini and
+3. Sample-file review gate (Python and pytest.ini): write pytest.ini and
    tests/conftest.py per the step file, then run the suite and prove
    data/places.db and data/backups/ did not change. Give me a clickable
    link to tests/conftest.py, a short summary, the pass and fail counts,
@@ -65,11 +65,12 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
 5. Add the route coverage tests and the /capture/ lock-in, a commit per
    area.
 6. Sample-file review gate (shell): build scripts/screenshot-diff/run.sh
-   from AI Timeline's harness per decision 3, and show that main
+   from AI Timeline's harness per decision 3a, and show that main
    against main comes back identical. Give me a clickable link, a short
    summary, and the git diff command, then STOP until I approve. Then add
    the browser test.
-7. Do the revert-and-fail proof per decision 2 and paste both runs.
+7. Do the revert-and-fail proof per decision 2a (a deleted listing
+   coming back after a sync) and paste both runs.
 8. Run the full suite and the browser test, and check_style.py on every
    new file, each gated on its exit code.
 9. Push, and deploy the branch to staging with

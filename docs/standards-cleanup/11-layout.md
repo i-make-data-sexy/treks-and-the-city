@@ -23,9 +23,7 @@ Under decision 29a (structure only, no visual change):
 3. Keep the 404 page's footer looking exactly as it does.
 4. Check the mobile header against the header rule's principles that apply to any app: no `position: absolute` on the menu, a single `change` listener on the checkbox toggle if the app uses one, and no click handler with `preventDefault()` on a label.
 
-Under 29b, only item 4 runs, plus a `<main>` landmark around the content blocks.
 
-Under 29c, mark the step not applicable in the README with this background as the evidence.
 
 The samples are `templates/main/base.html` for the templates and the stylesheet holding the layout rules after step 7's split (name it in the report) for CSS.
 
@@ -52,9 +50,7 @@ following docs/standards-cleanup/11-layout.md exactly. Read
 docs/standards-cleanup/README.md,
 ~/.claude/rules/design/sticky-footer.md, and
 ~/.claude/rules/design/replicate-model-picker-mobile-header.md first.
-Decision 29 applies; stop if it is blank, and if it is c, mark the
-step not applicable in the README on a docs-only branch, merge it, and
-stop.
+Decision 29a applies.
 
 Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the City
 
@@ -64,7 +60,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
    and confirm both pass before any change. Capture the screenshot-diff
    baseline, and measure the gap and the tall-window footer on main.
 3. Sample-file review gate (HTML): restructure templates/main/base.html
-   per decision 29. Give me a clickable link, a short summary, and
+   per decision 29a. Give me a clickable link, a short summary, and
    the git diff command, then STOP until I approve. Then change any other
    template the restructure touches (the 404 page among them).
 4. Sample-file review gate (CSS): change the layout rules in the

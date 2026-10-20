@@ -23,7 +23,7 @@ Counted on 2026-10-20. The other tracked files the rule covers are:
 
 ## The changes
 
-1. JSON: Small config files align their values after the colon, per section O3 of `~/.claude/formatting-examples/06-other-formats.md`. Format `taxonomy.json` and `static/manifest.webmanifest`. Per decision 15a, untrack `data/list_selections.json` (`git rm --cached`, and add it to `.gitignore`), since each machine keeps its own beside its database. Leave your local copy in place. On production, save the uncommitted 4-line edit to its tracked copy in the session scratchpad, then reset that copy with `git checkout -- data/list_selections.json` before the deploy, so the pull goes through.
+1. JSON: Small config files align their values after the colon, per section O3 of `~/.claude/formatting-examples/06-other-formats.md`. Format `taxonomy.json` and `static/manifest.webmanifest`. Per decision 15a, untrack `data/list_selections.json` (`git rm --cached`, and add it to `.gitignore`) because each machine keeps its own beside its database. Leave your local copy in place. On production, save the uncommitted 4-line edit to its tracked copy in the session scratchpad, then reset that copy with `git checkout -- data/list_selections.json` before the deploy, so the pull goes through.
 2. `requirements.txt`: Align the version specifiers into one column, and cut each prose comment to a one-line label. The package list and pins do not change here (step 3 owns them).
 3. Add `.vscode/settings.json` with soft wrap off for every language, exactly as the "Editor settings" section of the formatting rule shows.
 

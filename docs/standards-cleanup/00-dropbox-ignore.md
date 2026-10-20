@@ -61,7 +61,7 @@ find . \( -name __pycache__ -o -name .pytest_cache \) -type d -not -path './venv
 
 ## Paste-ready prompt: build
 
-No file of any filetype changes, so the sample-file review gate does not apply.
+`CLAUDE.md` is the one file this step changes, so it is its own sample and the prompt stops on it.
 
 ```
 Run step 0 (Dropbox ignore) of the Treks and the City standards cleanup,

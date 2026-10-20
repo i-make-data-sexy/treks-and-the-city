@@ -201,7 +201,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 
 | Step | File | What it fixes | Size | Status |
 |---|---|---|---|---|
-| 0 | [00-dropbox-ignore.md](00-dropbox-ignore.md) | `.git` and the cache folders sync through Dropbox. `CLAUDE.md`'s conflicts, per decision 11. | Tiny | Not started |
+| 0 | [00-dropbox-ignore.md](00-dropbox-ignore.md) | `.git` and the cache folders sync through Dropbox. `CLAUDE.md`'s conflicts, per decision 11. | Tiny | Done 2026-10-20 |
 | 1 | [01-tests.md](01-tests.md) | A suite that writes to the live database, 1 failing test, no browser test or screenshot harness. | Medium | Not started |
 | 2 | [02-security.md](02-security.md) | A public write route, no CSRF, a default secret key, a debug default, no headers. | Medium | Not started |
 | F1 | [f1-css.md](f1-css.md) | 4 CSS files to AI Strategy's format, and the formatting pre-commit hook. | Large | Not started |

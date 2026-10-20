@@ -1,8 +1,11 @@
 # Treks and the City — Instructions for Claude
 
 ## Push instructions
-If you are asked to create a new feature, push changes to local. 
-If you are only refactoring, redesigning, or otherwise modifying an existing feature, push straight to staging.
+
+Every change -- a new feature, a refactor, or a redesign -- goes on its
+own branch off main and deploys to staging through `scripts/deploy.py`
+(see "Deploying" below). Wait for Annie's go-ahead before merging to
+main or deploying to production.
 
 ## Branching: every branch spins off main -- never off another branch
 
@@ -66,26 +69,19 @@ for that one deploy -- it is never a default you choose.
 
 ## End every response with a TL;DR
 
-Keep it as short as possible — skip any section that has nothing to report.
+Follow the global TL;DR and to-do format in `~/.claude/CLAUDE.md` -- two
+`##` headings, never a bold-label template inside a code block.
 
-```
-## TL;DR
-**What changed:** <one line, or a short list if more than one thing>
-**How to test:** <the page(s) to open, as links>
-**To do:** <anything I need to approve or change>
-```
+## Git: always push after committing, but merging to main needs her word
 
-- Omit "How to test" entirely when there's nothing to test.
-- Omit "To do" entirely when there's nothing to approve or change.
-- "What changed" is the only section that's always present.
+Whenever you commit on a branch, push it immediately afterward (`git
+push origin <branch>`) -- don't leave local commits sitting unpushed and
+don't wait to be asked separately. That push is part of finishing the
+commit, not a distinct step that needs its own go-ahead.
 
-## Git: always push after committing or merging
-
-Whenever you commit, and whenever you merge a branch into `main`, push
-immediately afterward (`git push origin <branch>`) — don't leave local
-commits sitting unpushed and don't wait to be asked separately. Pushing
-is part of finishing the commit/merge, not a distinct step that needs its
-own go-ahead.
+Merging a branch into `main` is different: it only happens on Annie's
+explicit go-ahead, every time. Once she gives it and the merge lands,
+push `main` immediately -- that push itself needs no separate ask.
 
 ## Brand colors only
 

@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The chat screen. Covers a fresh thread or an existing one, the search
+   scope and location controls, the message log, and the composer. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}{{ chat_session.title if chat_session else 'Chat' }} · Treks and the City{% endblock %}
@@ -59,6 +72,7 @@
         <summary>Rename</summary>
         <form class="rename-form" method="post"
               action="{{ url_for('chat.rename', token=chat_session.token) }}">
+            {% include "main/_csrf_field.html" %}
             <input class="search-input" type="text" name="title"
                    value="{{ chat_session.title }}" maxlength="120" autocomplete="off">
             <button class="action primary" type="submit">Save name</button>

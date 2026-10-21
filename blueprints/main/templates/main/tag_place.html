@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# One place's own tagging screen. Every fact gets its own editable row,
+   and the tag chips below apply live as you tap them. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Tag {{ place.name }} · Treks and the City{% endblock %}
@@ -45,6 +58,7 @@
             <summary>Rename</summary>
             <form class="rename-form" method="post"
                   action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
+                {% include "main/_csrf_field.html" %}
                 <input class="search-input" type="text" name="name" required
                        value="{{ place.name }}" maxlength="120" autocomplete="off">
                 <button class="action primary" type="submit">Save name</button>
@@ -56,6 +70,7 @@
             <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
             <form method="post" class="adopt-name-form"
                   action="{{ url_for('tagging.adopt_resolved_name', place_id=place.id) }}">
+                {% include "main/_csrf_field.html" %}
                 <button class="action" type="submit">Use this name</button>
             </form>
             {% endif %}
@@ -97,6 +112,7 @@
             <summary>Edit address</summary>
             <form class="rename-form" method="post"
                   action="{{ url_for('tagging.edit_address', place_id=place.id) }}">
+                {% include "main/_csrf_field.html" %}
                 <input class="search-input" type="text" name="address"
                        value="{{ place.address or '' }}" maxlength="300"
                        placeholder="Street, city, state" autocomplete="off">
@@ -164,6 +180,7 @@
               data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
               data-confirm-ok-label="Remove"
               {% endif %}>
+            {% include "main/_csrf_field.html" %}
             <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
             <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
                 {{ 'Put this place back' if place.excluded else 'Remove listing' }}

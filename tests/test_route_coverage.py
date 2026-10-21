@@ -46,6 +46,8 @@ class TestingConfig(Config):
     ADMIN_EMAILS = {"admin@example.com"}
     CHAT_EMAILS = {"chat@example.com"}
 
+    WTF_CSRF_ENABLED = False
+
 
 class RouteCoverageTestBase(unittest.TestCase):
     """

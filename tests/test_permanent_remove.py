@@ -43,6 +43,8 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None  # Set per-test, before create_app() runs
 
+    WTF_CSRF_ENABLED = False
+
 
 def _seed_place(conn, name, list_id, excluded=False, business_status=None):
     """

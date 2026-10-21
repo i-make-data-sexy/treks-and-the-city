@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Paste a Google Maps link, pick a list, jot a note, and tag it in one
+   pass. Each saved row then waits here until you Add it or discard it. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 {% import "main/_list_picker.html" as picker %}
 
@@ -18,6 +31,7 @@
        paragraphs are the point, and notes carry their line breaks
        through to the place screen (see .note.clamp-text). #}
     <form method="post" class="quick-add-form">
+        {% include "main/_csrf_field.html" %}
         <div class="quick-add-row">
             <input type="url" name="maps_url" placeholder="Paste a Google Maps link"
                    required autocomplete="off">
@@ -69,6 +83,7 @@
                 <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}"
                       data-confirm-remove="Discard this save? There is no undo."
                       data-confirm-ok-label="Discard">
+                    {% include "main/_csrf_field.html" %}
                     <button type="submit" class="icon-btn icon-remove"
                             data-tip="Discard this save." aria-label="Discard this save">
                         {% include "main/_trash_icon.html" %}
@@ -134,6 +149,7 @@
            same rule as the capture bar above, a textarea with no maxlength. #}
         <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}"
               class="quick-save-add-form">
+            {% include "main/_csrf_field.html" %}
             {# A place often belongs on more than one list (a sledding
                hill is both "NYC Sledding" and "NYC for Kids"), and
                filing it twice by hand meant adding it, then going back
@@ -281,6 +297,7 @@
            a tag stays on the tagging screen, which is built for it. #}
         <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}"
               class="quick-save-tags-form">
+            {% include "main/_csrf_field.html" %}
             {# Folded away by default, the same as a Waiting card's (see
                the longer note there). The summary counts what is
                already on this place as well as what is only suggested,
@@ -345,6 +362,7 @@
         <div class="quick-save-resave-actions">
             <a class="action primary" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
             <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}">
+                {% include "main/_csrf_field.html" %}
                 <button type="submit" class="action">Mark saved on Maps</button>
             </form>
         </div>

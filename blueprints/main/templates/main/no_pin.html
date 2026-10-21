@@ -1,3 +1,17 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Every place with no confirmed location. Carries a bulk and a per-card
+   remove, and the address editor to confirm one and graduate it off
+   this screen. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}No Pin · Treks and the City{% endblock %}
@@ -31,6 +45,7 @@
           action="{{ url_for('tagging.remove_selected') }}"
           data-bulk-remove-form
           data-confirm-ok-label="Remove">
+        {% include "main/_csrf_field.html" %}
         <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
     </form>
 
@@ -74,6 +89,7 @@
                       data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
                       data-confirm-ok-label="Remove"
                       {% endif %}>
+                    {% include "main/_csrf_field.html" %}
                     <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
                     {# script_root prefix: see the matching comment in
                        map.html for why this can't be bare request.full_path #}

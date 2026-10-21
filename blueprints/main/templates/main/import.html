@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Runs the import over whatever Takeout CSVs, saved place JSON, or My
+   Maps KML files are sitting in import_dir. Reports what it found. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Import · Treks and the City{% endblock %}
@@ -43,6 +56,7 @@
     {% endif %}
 
     <form method="post">
+        {% include "main/_csrf_field.html" %}
         <button class="action primary" type="submit">Run import</button>
     </form>
 

@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The search and filter screen. Holds the map, the filter panes, and
+   the result cards for whatever lists and tags are selected. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 {% import "main/_filter_panes.html" as panes %}
 
@@ -801,6 +814,7 @@
                       data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
                       data-confirm-ok-label="Remove"
                       {% endif %}>
+                    {% include "main/_csrf_field.html" %}
                     <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
                     {# request.full_path is path-plus-query with no
                        SCRIPT_NAME, which is correct locally, but on staging/prod

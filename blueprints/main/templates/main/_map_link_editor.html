@@ -1,14 +1,22 @@
-{# Overrides the automatic Open in Maps link for one place. The automatic
-   link (place id, then the saved link, then bare coordinates, see
-   app.py's maps_link()) is right for most places, but the wrong branch
-   ever now and then opens a bare dropped pin instead of the real listing.
-   Pasting the correct Google Maps link here always wins; clearing it
-   goes back to the automatic link. #}
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Overrides the automatic Open in Maps link for one place. Pasting a
+   link here always wins; clearing it goes back to the automatic one. #}
+
+
+
+{# ========================================================================
+     Map Link Editor
+   ======================================================================== #}
+
 <details class="rename-box map-link-editor">
     <summary>{{ 'Edit map link' if place.maps_url_override else 'Change map link' }}</summary>
 
     <form class="rename-form" method="post"
           action="{{ url_for('tagging.edit_map_link', place_id=place.id) }}">
+        {% include "main/_csrf_field.html" %}
         <input class="search-input" type="url" name="maps_url_override"
                placeholder="Paste the correct Google Maps link"
                value="{{ place.maps_url_override or '' }}" maxlength="2000"

@@ -23,6 +23,8 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
 
+    WTF_CSRF_ENABLED = False
+
 
 class ProposeLinkSweepTest(unittest.TestCase):
     """propose_link_sweep() is a pure function, so these need no database."""

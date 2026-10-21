@@ -36,6 +36,8 @@ class TestingConfig(Config):
     ANTHROPIC_API_KEY = "sk-test-not-a-real-key"
     GOOGLE_MAPS_API_KEY = "test-not-a-real-key"
 
+    WTF_CSRF_ENABLED = False
+
 
 class ChatTestBase(unittest.TestCase):
     """

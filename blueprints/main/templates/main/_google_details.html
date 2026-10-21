@@ -1,11 +1,19 @@
-{# The Option B card body: the story (descriptions and your note, each
-   clamped with a Show more chevron) followed by one consolidated
-   detail-foot panel holding the long tail (hours, amenities, parking,
-   payment, company info) in two columns, replacing the old ladder of
-   separate labeled sections. The short facts (rating, type, price,
-   restroom) live in _place_facts.html up in the card header. Shared by
-   the search-result card and the tag page so they cannot drift apart;
-   see services/google_details.py for the `google` dict. #}
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The Option B card body: the story (descriptions and your note, clamped
+   with Show more) and one consolidated detail-foot panel (hours,
+   amenities, parking, payment, company info). Shared by the search-result
+   card and the tag page; see services/google_details.py for the `google`
+   dict. #}
+
+
+
+{# ========================================================================
+     Google Details
+   ======================================================================== #}
+
 {% set google = place|google_details %}
 
 {# Whether text gets a clamp + Show more is decided HERE, by length,
@@ -78,6 +86,7 @@
           action="{{ url_for('tagging.delete_ai_guess', place_id=place.id) }}"
           data-confirm-remove="Delete the AI's guessed description? There is no undo, though a future enrichment pass may write a new one."
           data-confirm-ok-label="Delete">
+        {% include "main/_csrf_field.html" %}
         <button type="submit" class="icon-btn icon-remove"
                 data-tip="Delete this AI guess." aria-label="Delete this AI guess">
             {% include "main/_trash_icon.html" %}

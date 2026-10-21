@@ -16,6 +16,7 @@ from services import importers, search, seo, tags
 from services.auth import admin_required, is_logged_in
 from services.db import get_db
 from services.google_details import display_fields
+from services.security import csrf
 
 main_bp = Blueprint("main", __name__, template_folder="templates")
 
@@ -305,6 +306,7 @@ def log_visit(place_id):
 
 
 @main_bp.route("/capture/", methods=["GET", "POST"])
+@csrf.exempt
 def capture():
     """
     Receives a link shared into the app from a phone share sheet
@@ -320,8 +322,13 @@ def capture():
     next= URL's own query string (capture() reads them back off
     request.args on the GET that follows a successful login), so
     signing in finishes the very share that triggered it instead of
-    losing it. See services/security.py for why this route carries no
-    CSRF token of its own.
+    losing it.
+
+    Exempt from CSRF: the share sheet or the iOS Shortcut posts
+    straight to this URL with only the three fields the manifest
+    declares (static/manifest.webmanifest), so there is no form of this
+    app's own to carry a hidden token on in the first place. The login
+    gate above is what keeps this route from being an open write.
 
     Args:
         None

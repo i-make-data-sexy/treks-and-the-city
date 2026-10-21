@@ -1,3 +1,17 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The layout every page extends. It holds the head (SEO, Open Graph,
+   and social tags, plus stylesheets), the app header and nav, the page
+   heading, and the footer nav. Child pages fill its blocks. #}
+
+
+
+{# ========================================================================
+     Page Layout
+   ======================================================================== #}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,6 +22,8 @@
        service worker registration reach this app instead of the domain
        root, which url_for()-built links already do automatically. #}
     <meta name="app-prefix" content="{{ request.script_root }}">
+
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     {# Viewport-fit=cover lets the app paint under the notch, which the
        safe-area CSS variables then account for #}
@@ -230,6 +246,7 @@
                        above it (see .manage-panel a, .manage-panel
                        button in app.css). #}
                     <form method="post" action="{{ url_for('auth.logout') }}">
+                        {% include "main/_csrf_field.html" %}
                         <button type="submit">
                             <span class="manage-text">Log out
                                 {% if session.get('email') %}
@@ -322,6 +339,7 @@
                        admin's own Log out row is a form rather than a
                        link #}
                     <form method="post" action="{{ url_for('auth.logout') }}">
+                        {% include "main/_csrf_field.html" %}
                         <button type="submit">
                             <span class="manage-text">Log out
                                 {% if session.get('email') %}

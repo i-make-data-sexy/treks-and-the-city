@@ -33,6 +33,8 @@ class TestingConfig(Config):
     """
 
     TESTING = True
+
+    WTF_CSRF_ENABLED = False
     DATABASE_PATH = None  # Set per-test, before create_app() runs
 
 

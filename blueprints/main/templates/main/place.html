@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# One place's own standalone page. Shows its facts, Google details,
+   note, and lists, plus the owner's edit and remove controls. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}{{ place.name }} · Treks and the City{% endblock %}
@@ -28,6 +41,7 @@
     <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
           data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
           data-confirm-ok-label="Remove">
+        {% include "main/_csrf_field.html" %}
         <input type="hidden" name="excluded" value="1">
         <input type="hidden" name="next" value="{{ url_for('main.index') }}">
         <button type="submit" class="icon-btn icon-remove"

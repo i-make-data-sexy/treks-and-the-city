@@ -1,8 +1,17 @@
-{# Hand-sets whether a place has a restroom, overriding Google's answer or
-   the AI guess with something you actually know. `google` is set by the
-   includer (place|google_details) and already carries the current
-   three-state answer, so the select just mirrors whatever the badge
-   above is showing. #}
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Hand-sets whether a place has a restroom, overriding Google's answer
+   or the AI guess. `google` is set by the includer (place|google_details)
+   and already carries the current three-state answer. #}
+
+
+
+{# ========================================================================
+     Restroom Editor
+   ======================================================================== #}
+
 <details class="rename-box restroom-editor">
     <summary>{{ 'Edit restroom setting' if google.restroom_is_guess or google.restroom_state else 'Set restroom availability' }}</summary>
 
@@ -12,6 +21,7 @@
        and Save share one row without the select joining them there. #}
     <form class="rename-form" method="post" id="restroom-form-{{ place.id }}"
           action="{{ url_for('tagging.edit_restroom', place_id=place.id) }}">
+        {% include "main/_csrf_field.html" %}
         <select class="search-input" name="restroom">
             <option value="unknown" {{ 'selected' if not google.restroom_state or google.restroom_state == 'unknown' }}>Unknown</option>
             <option value="yes" {{ 'selected' if google.restroom_state == 'yes' }}>Yes, has a restroom</option>

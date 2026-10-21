@@ -8,8 +8,26 @@ happens to put app-level setup, so a later reorganization of app.py
 code of its own to go hunt down and move.
 """
 
+from flask_wtf import CSRFProtect
+
+csrf = CSRFProtect()
+
 
 def register_security(app):
+    """
+    Turns on CSRF protection and adds the baseline security response headers
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+    csrf.init_app(app)
+    _register_headers(app)
+
+
+def _register_headers(app):
     """
     Adds the baseline security response headers to every page
 

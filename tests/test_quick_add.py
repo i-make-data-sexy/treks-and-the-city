@@ -24,6 +24,8 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
 
+    WTF_CSRF_ENABLED = False
+
     # Empty on purpose. Config reads this from the environment, so a real
     # key in the developer's own .env would otherwise reach the add flow
     # and make live Google Places calls (and spend real quota) on every

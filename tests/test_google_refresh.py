@@ -47,6 +47,8 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
 
+    WTF_CSRF_ENABLED = False
+
     # Blank so no test can spend real Google quota; tests that exercise
     # the fetch stub resolver.fetch_place_details instead
     GOOGLE_MAPS_API_KEY = ""

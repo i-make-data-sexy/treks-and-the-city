@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The tagging queue and the tag vocabulary by group. Ends with the form
+   to add a new tag. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Tags · Treks and the City{% endblock %}
@@ -51,6 +64,7 @@
     {% endif %}
 
     <form class="card new-tag" method="post" action="{{ url_for('tagging.new_tag') }}">
+        {% include "main/_csrf_field.html" %}
         <h3>Add a tag</h3>
         <div class="new-tag-row">
             <input class="search-input" type="text" name="name" required

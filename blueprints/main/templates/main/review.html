@@ -1,3 +1,17 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Flags everything the resolver was not confident about: a weak name
+   match, a likely duplicate, or a place it could not find at all.
+   One action per card, and the page empties out as you work through it. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Review · Treks and the City{% endblock %}
@@ -99,16 +113,19 @@
 
         <div class="card-actions">
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='accept') }}">
+                {% include "main/_csrf_field.html" %}
                 <button class="action primary" type="submit">Right place, keep my name</button>
             </form>
             {# Nothing to accept when Google handed back the name you
                already saved, so the button offered a no-op choice #}
             {% if not place.name_matches %}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='rename') }}">
+                {% include "main/_csrf_field.html" %}
                 <button class="action" type="submit">Accept Google's name</button>
             </form>
             {% endif %}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='reject') }}">
+                {% include "main/_csrf_field.html" %}
                 <button class="action" type="submit">Wrong, unmap it</button>
             </form>
             {% set found = maps_link(place) %}
@@ -129,6 +146,7 @@
             <summary>Call it something else</summary>
             <form class="rename-form" method="post"
                   action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
+                {% include "main/_csrf_field.html" %}
                 <input class="search-input" type="text" name="name" required
                        value="{{ place.name }}" maxlength="120" autocomplete="off">
                 <button class="action primary" type="submit">Save name</button>
@@ -201,9 +219,11 @@
                is not actually the same place as the rest #}
             <div class="dup-item-actions">
                 <form method="post" action="{{ url_for('tagging.review_action', place_id=item.id, action='accept') }}">
+                    {% include "main/_csrf_field.html" %}
                     <button class="action-link" type="submit">Keep it separate</button>
                 </form>
                 <form method="post" action="{{ url_for('tagging.review_action', place_id=item.id, action='reject') }}">
+                    {% include "main/_csrf_field.html" %}
                     <button class="action-link" type="submit">Unmap it</button>
                 </form>
             </div>
@@ -232,6 +252,7 @@
                 <summary>{{ consolidate_label }}</summary>
                 <form class="rename-form" method="post"
                       action="{{ url_for('tagging.consolidate_group') }}">
+                    {% include "main/_csrf_field.html" %}
                     <input type="hidden" name="ids" value="{{ group.ids }}">
                     {% if show_name_picker %}
                     <div class="name-field">
@@ -250,6 +271,7 @@
             </details>
             {% else %}
             <form class="rename-form" method="post" action="{{ url_for('tagging.consolidate_group') }}">
+                {% include "main/_csrf_field.html" %}
                 <input type="hidden" name="ids" value="{{ group.ids }}">
                 {% if show_name_picker %}
                 <div class="name-field">
@@ -317,6 +339,7 @@
                name. #}
             <form class="address-form" method="post"
                   action="{{ url_for('tagging.review_action', place_id=place.id, action='mark_okay') }}">
+                {% include "main/_csrf_field.html" %}
                 <input class="search-input" type="text" name="name"
                        placeholder="Label this place"
                        value="{{ place.name or '' }}" maxlength="200" required>
@@ -330,6 +353,7 @@
                quiet by default and confirmed before it runs #}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='remove') }}"
                   data-confirm-remove="Remove &quot;{{ place.name }}&quot; for good? This deletes its note, tags, list membership, and visit history. There is no undo.">
+                {% include "main/_csrf_field.html" %}
                 <button class="action is-quiet" type="submit">Remove this place</button>
             </form>
         </div>

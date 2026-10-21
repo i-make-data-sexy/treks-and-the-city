@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Ticks which lists are in the app, by bucket. Keeps a running count of
+   lists and places selected. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Choose lists · Treks and the City{% endblock %}
@@ -6,6 +19,7 @@
 
 {% block content %}
 <form class="wrap" method="post" data-list-picker>
+    {% include "main/_csrf_field.html" %}
 
     {% if request.args.get('renamed') %}
     <p class="note added-note">Renamed to <strong>{{ request.args.get('renamed') }}</strong>.</p>

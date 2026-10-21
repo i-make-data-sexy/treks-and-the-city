@@ -47,6 +47,8 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None  # Set per-test, before create_app() runs
 
+    WTF_CSRF_ENABLED = False
+
     GOOGLE_CLIENT_ID = "test-client-id"
     GOOGLE_CLIENT_SECRET = "test-client-secret"
     ADMIN_EMAILS = {"admin@example.com"}

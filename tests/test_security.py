@@ -338,5 +338,190 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
         self.assertIn("annie@annielytics.com", resolved)
 
 
+class CSRFEnabledConfig(Config):
+    """
+    A throwaway database per test, with CSRF left on (the app default)
+    rather than the flag every other suite's TestingConfig sets, since
+    this class's whole point is to exercise that check.
+    """
+
+    TESTING = True
+    DATABASE_PATH = None
+    ADMIN_EMAILS = {"admin@example.com"}
+
+
+class CSRFProtectionTest(unittest.TestCase):
+    """
+    Checks that a POST with no CSRF token is refused, and the same
+    request with a real token goes through, per decision 5a (fix 2b).
+    """
+
+    def setUp(self):
+        """
+        Boots the app with CSRF enabled and a token-generating test route
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("TestConfigInstance", (CSRFEnabledConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+        self.app.config["TESTING"] = True
+
+        from flask_wtf.csrf import generate_csrf
+        self.app.add_url_rule("/__test_csrf_token__", view_func=generate_csrf)
+
+        self.client = self.app.test_client()
+        with self.client.session_transaction() as sess:
+            sess["role"] = "admin"
+            sess["email"] = "admin@example.com"
+
+    def tearDown(self):
+        """
+        Removes the temporary database file after each test
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def test_a_post_with_no_token_is_refused_with_400(self):
+        """
+        Checks that a signed-in POST with no CSRF token is refused with 400
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        resp = self.client.post("/tags/new/", data={"name": "rooftop", "group_slug": "vibe"})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_a_post_with_a_real_token_goes_through(self):
+        """
+        Checks that the same POST succeeds once a valid CSRF token rides along
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        token = self.client.get("/__test_csrf_token__").get_data(as_text=True)
+
+        resp = self.client.post("/tags/new/", data={
+            "name": "rooftop", "group_slug": "vibe", "csrf_token": token,
+        })
+        self.assertNotEqual(resp.status_code, 400)
+
+
+class SecurityHeadersTest(unittest.TestCase):
+    """
+    Checks that the three baseline headers (fix 2e) land on a public
+    page, a signed-in page, and the 404.
+    """
+
+    _HEADERS = ("X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy")
+
+    def setUp(self):
+        """
+        Creates a fresh temporary database and boots the app against it
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app = create_app(config)
+        self.app.config["TESTING"] = True
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        """
+        Removes the temporary database file after each test
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def _assert_headers_present(self, path):
+        """
+        Fetches a path and asserts all three security headers are set
+
+        Args:
+            path (str): The path to request
+
+        Returns:
+            None
+        """
+        resp = self.client.get(path)
+        for name in self._HEADERS:
+            with self.subTest(path=path, header=name):
+                self.assertIsNotNone(resp.headers.get(name))
+
+    def test_headers_on_a_public_page(self):
+        """
+        Checks that the home page carries all three headers
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._assert_headers_present("/")
+
+    def test_headers_on_a_signed_in_page(self):
+        """
+        Checks that a Manage page carries all three headers once signed in
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        with self.client.session_transaction() as sess:
+            sess["role"] = "admin"
+            sess["email"] = "admin@example.com"
+        self._assert_headers_present("/tags/")
+
+    def test_headers_on_the_404(self):
+        """
+        Checks that the not-found page carries all three headers
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._assert_headers_present("/no-such-page/")
+
+
 if __name__ == "__main__":
     unittest.main()

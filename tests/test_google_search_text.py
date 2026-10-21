@@ -602,8 +602,7 @@ class MigratePlacesFtsTest(unittest.TestCase):
 
 class SearchRouteFindsGoogleContentTest(unittest.TestCase):
     """
-    The real, user-facing path: an HTTP request to the search box's own
-    route (main.index), not just the underlying service functions.
+    The search box's own route finds Google-sourced content
     """
 
     def setUp(self):
@@ -682,9 +681,7 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
 
 class GoogleFactPreviewTest(unittest.TestCase):
     """
-    Tests mapview.match_preview()'s fallback for a match sourced from an
-    amenity, hours, parking, or payment label rather than a paragraph.
-    These are pure functions, so no database is needed.
+    match_preview() falls back to an amenity, hours, parking, or payment label
     """
 
     def test_a_wheelchair_match_previews_the_amenity_label(self):
@@ -792,16 +789,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
 
 class HyphenatedTermFallbackTest(unittest.TestCase):
     """
-    Covers the gap around a hyphenated query term like "cash-only". It
-    stays one unsplit term in search_terms() (so a real compound word
-    highlights as one excerpt, not two unrelated fragments), but FTS5 and search.py's own query
-    splitting both treat the hyphen as a word boundary. That gap meant a
-    place matched correctly by the search (because its text said "Cash
-    only", a space) could still come back with no preview at all,
-    because the excerpt code was still looking for the literal,
-    unsplit "cash-only" substring. Confirmed live: Cheong Fun Cart
-    matches "cash-only" only through its payment label ("Cash only"),
-    2026-09-18.
+    A hyphenated term like cash-only still gets a preview
     """
 
     def test_a_hyphenated_term_matches_text_with_a_space_instead(self):

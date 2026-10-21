@@ -116,9 +116,6 @@ def cities_for(value):
     """
     Returns the city names a location requires an address to carry
 
-    Only Manhattan uses this. See MANHATTAN_CITIES for why a box and a
-    state between them still cannot tell it from Brooklyn.
-
     Args:
         value (str): A location value
 
@@ -189,10 +186,6 @@ def address_allowed(value, address):
     """
     Reports whether an address passes a location's state and city rules
 
-    Anything the address does not say passes. It cannot be shown to
-    break a rule, and dropping a place for a fact nobody has established
-    is the wrong side to err on. The box has already done what it can.
-
     Args:
         value (str): A location value
         address (str): The place's formatted address, or None
@@ -223,9 +216,6 @@ def contains(box, lat, lng):
     """
     Reports whether a point sits inside a box
 
-    A place with no coordinates cannot be placed, so it is not inside
-    anything.
-
     Args:
         box (tuple): (south, west, north, east)
         lat (float): Latitude, or None
@@ -250,10 +240,6 @@ def contains(box, lat, lng):
 def google_restriction(value):
     """
     Builds the locationRestriction body a Places text search should carry
-
-    A restriction rather than a bias: "Manhattan only" is an instruction,
-    not a preference, and a bias would happily hand back Hoboken when
-    Manhattan ran thin.
 
     Args:
         value (str): A location value

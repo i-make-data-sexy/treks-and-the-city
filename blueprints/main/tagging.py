@@ -36,10 +36,6 @@ def _require_login_for_management():
     """
     Locks every management route on this blueprint behind the admin role
 
-    A chat-only session (Destinee's account) never reaches any of this.
-    Manage is admin-only. require_admin() covers the JSON-vs-redirect
-    split and the logged-out-vs-wrong-role split; see its own docstring.
-
     Args:
         None
 
@@ -61,21 +57,6 @@ def _require_login_for_management():
 def dashboard():
     """
     Shows tagging progress and the queue of places still waiting on a keyword-tag pass
-
-    The "tag a whole list at once" bulk UI this page used to lead with
-    is gone, since it was only ever needed once, to bootstrap the
-    taxonomy. The queue itself, one tap per place
-    straight into tag_place(), is the page's whole job now. That also
-    means this route no longer needs to build a suggestion set for
-    every list (suggest.suggest_for_list() per list) just to throw it
-    away unrendered.
-
-    The list-count scope-callout and its progress bar are gone too.
-    Both "how many lists are in the app" and
-    the same tagged/untagged percentage the meta line below already
-    states as a fraction were chrome the page didn't need to do its
-    job, and "Choose lists, or hide several at once" already has its
-    own real home under Manage.
 
     Args:
         None
@@ -115,9 +96,6 @@ def _is_search_path(path):
     """
     Reports whether a path is one of the card-listing or search routes
 
-    The plain search screen is main.index ("/"), and its filtered forms
-    live under /list/... and /tag/... (see main.index's extra routes).
-
     Args:
         path (str): The path portion of a URL
 
@@ -132,11 +110,6 @@ def _is_search_path(path):
 def _tagging_back_link(slug):
     """
     Builds where the small "back" link under the tagging screen's H1 points
-
-    Returns you to the search / card listing you came from, filters and
-    all, when that is the referrer. Otherwise it drops back to this
-    place's own listing page, which is always a valid parent for the
-    tagging screen.
 
     Args:
         slug (str): The slug of the place being tagged
@@ -156,16 +129,6 @@ def _tagging_back_link(slug):
 def tag_place(slug):
     """
     Renders the edit screen for one place
-
-    Per-fact editors, with suggestions surfaced first. The user-facing
-    name is "Edit Listing"; internally this is still the tagging screen
-    (tags.py, tag_place.html) since that's what most of the work on it
-    actually is.
-
-    Addressed by its keyword slug rather than a numeric id, so the URL
-    itself names the place, and /listing/<slug>/edit sits right next to its
-    listing page at /listing/<slug>/. See services/slugs.py for how the
-    slug is assigned.
 
     Args:
         slug (str): The place's keyword slug
@@ -210,23 +173,6 @@ def tag_place(slug):
 def api_daily_review():
     """
     Builds today's undone-tasks checklist, and marks today as shown
-
-    Fired by the daily review modal shell in base.html, only when the
-    show_daily_review context-processor flag said today has not shown it
-    yet on any device, so this route, and daily_review.undone_tasks(),
-    only actually run about once a day, not once per page load.
-
-    Marking shown happens here, at the point a response is actually
-    about to go out, rather than earlier when the flag was merely
-    checked, so a page that renders the (still-hidden) shell but never
-    runs this fetch, say with JS disabled, leaves today still eligible
-    to try again on the next page load instead of silently never showing.
-
-    Re-checks should_show_today() itself rather than trusting the caller,
-    since two tabs open at once can both render the shell before either
-    one's fetch has had a chance to mark today shown. The second
-    request in returns an empty list instead of running the whole
-    checklist a second time for a day already answered.
 
     Args:
         None
@@ -343,10 +289,6 @@ def list_picker():
     """
     Shows the screen for choosing which lists the app pays attention to
 
-    Excluding a list never deletes anything. It drops the list from the
-    filter chips, keeps its places out of the tagging queue, and hides
-    them from search, all of which is reversible from this same screen.
-
     Args:
         None
 
@@ -402,10 +344,6 @@ def list_detail(slug):
 def _old_list_detail(list_id):
     """
     Shows one list on a map, with its places underneath
-
-    Places that have not been resolved to coordinates yet are listed
-    separately rather than silently left off the map, so the map never
-    quietly under-reports what is on the list.
 
     Args:
         list_id (int): The list row id
@@ -484,10 +422,6 @@ def map_view():
     """
     Redirects the old map URL to the home screen it became
 
-    The map used to be a second screen you switched to from a list of
-    cards. It is the whole app now and lives at "/", so a bookmark or an
-    old link to /map/ lands there with its filters intact.
-
     Args:
         None
 
@@ -500,14 +434,6 @@ def map_view():
 def render_map():
     """
     Builds the home screen, a filtered map with a card per place
-
-    Called by main.index, which owns the "/" route. Judging whether a
-    place belongs is far easier as a pin than as a row of text, which is
-    the whole reason this screen exists.
-
-    Every filter, list and tag included, is a query parameter
-    (?list=a&list=b&tag=c). Only a place's own listing page is a
-    permalink.
 
     Args:
         None
@@ -724,27 +650,6 @@ def no_pin_view():
     """
     Lists every place still waiting on a confirmed location, as plain cards
 
-    The map view's own "no pin" count is scoped to whatever list, tag,
-    and filter selections happen to be active there, so it never shows
-    the whole picture in one place. This pulls every included place,
-    unfiltered, and keeps only the ones still needing your attention.
-
-    "Confirmed" here is broader than "has a pin to draw" (mapview's
-    trusted flag): a place with no numbered address at all (a
-    trailhead, an overlook, a spot only ever described by its cross
-    streets) will never get a Google match or coordinates, so
-    requiring a literal pin left it nagging you forever even after you
-    told the app exactly where it is. review_status == accepted (set
-    by resolver.mark_okay on the Review screen, or by saving any
-    non-blank address here, per edit_address) counts as confirmed
-    too, pin or no pin, and drops a place off this screen for good.
-
-    Before rendering, any remaining place carrying a hand-pasted map
-    link gets that link's coordinates adopted as its pin (see
-    resolver.adopt_pin_from_maps_url). Links pasted before that
-    mechanism existed would otherwise leave their places stranded here
-    despite you having already told the app exactly where they are.
-
     Args:
         None
 
@@ -773,13 +678,6 @@ def no_pin_view():
 def link_sweep_view():
     """
     Reviews every note whose bare address can become a [label](url) link
-
-    A one-time cleanup screen: every note still carrying a plain,
-    unlinked http(s) address gets a proposed before/after side by side,
-    so the rewrite (see services/link_sweep.py) can be checked for
-    anything that reads wrong before it's actually saved. Nothing here
-    writes to the database -- that's apply_link_sweep below, and only
-    for whichever rows get checked and submitted.
 
     Args:
         None
@@ -822,10 +720,6 @@ def link_sweep_qa(place_id):
     """
     Marks one swept note as verified, hiding it from the sweep screen
 
-    Called by the QA checkbox, which hides its row in place without a
-    page reload. Verified only hides the row; the note itself is
-    untouched, and Unhide all brings it back.
-
     Args:
         place_id (int): The place row id
 
@@ -857,9 +751,6 @@ def link_sweep_unhide():
 def legacy_map_filter_paths(list_path=None, tag_path=None):
     """
     Redirects the retired path-segment map URLs to their query form
-
-    Same reversal as the search screen's legacy_filter_paths: filters
-    are query parameters now, and only listing pages are permalinks.
 
     Args:
         list_path (str): Comma-joined list slugs, or None
@@ -911,23 +802,6 @@ def api_exclude():
 def api_restore_filtered():
     """
     Puts back every place matching the current list, tag, and source filters and exclusion chips
-
-    Applies whether or not a place currently has a pin.
-
-    "Undo selection" on the map needs this precisely because a removed
-    place has no pin by default (see render_map()). The client's own
-    markers dict, which every other bulk action reads from, was never
-    told those places exist, so it can never restore them. This answers
-    the same question against the database instead: "everything the
-    filters at the top of the page currently match", independent of
-    what any one page load happened to render.
-
-    Deliberately narrower than render_map()'s own filtering: it reads
-    list/tag/source and the exclusion chips, the same structural filters
-    the URL always carries, but not the free-text search box or the
-    media/unvisited/price toggles. Undo selection is meant to answer
-    "put back what I excluded while working this list/tag/area", not to
-    re-run a natural-language search server round trip on every click.
 
     Args:
         None
@@ -1023,11 +897,6 @@ def remove_closed():
     """
     Removes closed places for good, either one or a whole group
 
-    Google already reports these as gone, so there's nothing to keep a
-    soft-excluded row around for the way there is for a place you're
-    only unsure about. This deletes the row outright (see
-    resolver.delete_place), with no undo.
-
     Args:
         None
 
@@ -1063,9 +932,6 @@ def edit_note(place_id):
     """
     Saves an edited note
 
-    The writing itself is notes.save()'s, which every note-writer in the
-    app goes through. See it for the search-index and empty-note rules.
-
     Args:
         place_id (int): The place row id
 
@@ -1080,11 +946,6 @@ def edit_note(place_id):
 def delete_ai_guess(place_id):
     """
     Deletes the AI's guessed description for one place
-
-    The guess exists to fill a hole Google left, but a wrong or useless
-    one is worse than the hole. The WHERE guard means this can only
-    ever delete an ai_inferred description, since a real Google description
-    shares the same column and must be untouchable from here.
 
     Args:
         place_id (int): The place row id
@@ -1117,22 +978,6 @@ def delete_ai_guess(place_id):
 def edit_address(place_id):
     """
     Saves a hand-corrected address
-
-    The lookup writes most addresses, but when it matched the wrong
-    listing or found nothing, the address you know is better than the
-    one Google guessed. An emptied field clears the address rather than
-    storing an empty string.
-
-    A place with no numbered street address at all (a trailhead, a
-    scenic overlook, a spot only ever described by its cross streets)
-    will never get a Google match or a pin, so it was stuck on the No
-    Pin screen forever even after you told the app exactly where it is.
-    Saving ANY non-blank address here, cross streets included, marks
-    review_status accepted the same way resolver.mark_okay does for the
-    Review screen, so a hand-confirmed location is what graduates a
-    place off No Pin, not a literal lat/lng pin. Clearing the address
-    back to blank leaves review_status alone rather than un-confirming
-    it, since there is nothing to un-confirm from an empty field.
 
     Args:
         place_id (int): The place row id
@@ -1209,12 +1054,6 @@ def edit_map_link(place_id):
     """
     Saves, or clears, a hand-typed override for this place's Open in Maps link
 
-    The automatic link (place id, then the saved link, then bare
-    coordinates, per app.py's maps_link()) is right for most places, but
-    the wrong branch of a chain or a place id that resolved to the wrong
-    location needs an escape hatch. A URL pasted in here always wins.
-    Clearing it goes back to whatever the automatic link would build.
-
     Args:
         place_id (int): The place row id
 
@@ -1246,13 +1085,6 @@ def edit_restroom(place_id):
     """
     Hand-sets whether a place has a restroom, overriding Google or the AI guess
 
-    Google leaves this blank far more often than not, and the AI research
-    step is only ever a guess, but you often just know, from having been
-    there. Picking Yes or No here becomes the fact the app shows from now
-    on; picking Unknown clears it back to unconfirmed. Either way it is
-    recorded as user_confirmed, so a real answer never looks like an
-    unconfirmed AI guess again.
-
     Args:
         place_id (int): The place row id
 
@@ -1282,16 +1114,6 @@ def edit_restroom(place_id):
 def search_restroom_ai(place_id):
     """
     Asks Claude to search the web for whether this place has a restroom
-
-    The same way you'd search it by hand. See ai_lookup.lookup_restroom.
-
-    Only an affirmative answer gets saved automatically, as
-    restroom_source='ai_inferred' (see resolver.save_ai_inference, which
-    only ever fills a field that is still genuinely empty). A no or an
-    inconclusive answer is reported back but left for you to confirm
-    through the Yes/No/Unknown picker above, since "no" is still a real
-    claim worth a second look rather than something to write on Claude's
-    say-so alone.
 
     Args:
         place_id (int): The place row id
@@ -1338,9 +1160,6 @@ def rename_place(place_id):
     """
     Renames a place to whatever you actually call it
 
-    Neither the name you saved nor the one Google returned has to win. The
-    original is kept either way, so the place stays recognisable.
-
     Args:
         place_id (int): The place row id
 
@@ -1374,21 +1193,6 @@ def rename_place(place_id):
 def exclude_place(place_id):
     """
     Removes one place for good, or restores a place some earlier action left soft-excluded
-
-    Works from the tagging screen, a listing card, or a detail page.
-
-    Removing now deletes the row outright (see resolver.delete_place)
-    rather than the old reversible exclusion, so there is no undo and no
-    "removed" pile to put it back from. Restoring (excluded=0) is only
-    ever reachable for a place still marked excluded from before this
-    changed, or from the map's bulk "Exclude all shown" / polygon-select
-    tool, which is deliberately left working the old, reversible way
-    (see api_exclude below), and restoring still just un-excludes it
-    rather than deleting anything.
-
-    Removing (not restoring) advances straight to the next untagged
-    place, so a removal keeps a tagging pass moving instead of stranding
-    you on the just-removed place's screen.
 
     Args:
         place_id (int): The place row id
@@ -1436,14 +1240,6 @@ def remove_selected():
     """
     Removes a hand-picked batch of places for good, in one action
 
-    The bulk counterpart to exclude_place's single removal. It uses the same
-    resolver.delete_place underneath (a real hard delete, cascades,
-    tombstoned for the other environments' next sync, no undo), just
-    looped over however many checkboxes a "Select all" pass ticked.
-    Anything not actually checked is left untouched; a request with no
-    place_id at all is a no-op, not an error, since submitting with
-    nothing selected is a plain click, not a mistake worth surfacing.
-
     Args:
         None
 
@@ -1475,10 +1271,6 @@ def remove_selected():
 def adopt_resolved_name(place_id):
     """
     Adopts the name Google Maps has on file, from the tagging screen
-
-    The same rename the review queue offers for a weak match, made
-    available here too, since a place can drift out of date (renamed or
-    taken over) long after you already accepted it.
 
     Args:
         place_id (int): The place row id
@@ -1558,10 +1350,6 @@ def consolidate_group():
     """
     Folds every duplicate of one place into it in a single submit
 
-    A place saved three times over shows up as three separate cards, and
-    this is what lets one click clear all three rather than sending you
-    back to the review screen after each one.
-
     Args:
         None
 
@@ -1591,11 +1379,6 @@ def consolidate_group():
 def archive():
     """
     Hides a list, or brings it back
-
-    An archived list keeps all its places and tags. It simply stops
-    appearing as a filter chip and stops feeding the tagging queue, which
-    is what you want for lists like Medical or Former Addresses that are
-    not outings.
 
     Args:
         None

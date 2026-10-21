@@ -53,13 +53,6 @@ def _merge_reel_runs(text):
     """
     Collapses a run of independently-"Reel"-labeled addresses into one
 
-    "Reel [here](a)\n\nReel [here](b)." becomes "Reel [here](a) and
-    [here](b)."; a redundant standalone label line immediately above a
-    run ("Reel:\nReel [here](a)." or "Reels:\nReel [here](a)\nReel
-    [here](b).") is dropped, since the segments already carry their own
-    "Reel" framing. A single segment with no label above it is left
-    exactly as it is -- there's nothing to merge or drop.
-
     Args:
         text (str): Text already rewritten by the main loop below,
             where every unlabeled reel-domain address has become its
@@ -94,13 +87,6 @@ def _is_reel_domain(url):
 def linkify(value):
     """
     Escapes text and turns any URL, [label](url), or @handle into a link
-
-    A bare URL links to itself, a Ctrl/Cmd-K-written [label](url) links
-    its chosen label, and an @handle links to its Instagram profile.
-
-    Splitting on the matches and escaping each part separately avoids
-    double-escaping the href, which is what breaks a link carrying a
-    query string.
 
     Args:
         value (str): The raw note text
@@ -155,23 +141,6 @@ def linkify(value):
 def propose_link_sweep(text):
     """
     Rewrites a note's bare addresses into [label](url) links, in place
-
-    Tries to find a short "Label: " lead-in immediately before each bare
-    address ("Reel: https://..." becomes "Reel [here](https://...)").
-    Without one, an address on a platform that's clearly reels
-    (Instagram, Facebook, TikTok -- see REEL_DOMAINS) is labeled "Reel";
-    any other unlabeled address is simply replaced with "[here](address)"
-    where it stood, since guessing a label for a listicle or a venue's
-    own website is worse than leaving it bare for review. An address
-    already written as [label](url), or an @handle, is left exactly as
-    it is -- this only ever touches a bare one. If a link is followed
-    by nothing but whitespace before the end of the whole note or a
-    paragraph break, a period is added, since a sentence that ends on
-    a bare link reads as unfinished.
-
-    This is the proposal only; nothing is written to the database here.
-    See services/link_sweep.py for the admin screen that reviews these
-    before they're saved.
 
     Args:
         text (str | None): A note's current, stored text

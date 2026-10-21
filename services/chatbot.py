@@ -39,10 +39,6 @@ def check_rate_limit(conn, limit_per_hour):
     """
     Reports whether another chatbot turn is allowed to start this hour
 
-    Counts every chat_usage row in the last hour, including rows still
-    mid-turn or that ended in an error. See the module docstring above
-    for why every attempt has to count, not just the billed ones.
-
     Args:
         conn (sqlite3.Connection): Open connection to the chat usage
             ledger (services/chat_db.get_chat_db())
@@ -95,11 +91,6 @@ def check_budget(conn, monthly_budget_cents):
 def reserve_usage_row(conn, model, scope, user_message, source_env=None):
     """
     Logs that a turn is starting, before the Anthropic call happens
-
-    Call this only after check_rate_limit() and check_budget() both pass,
-    since it counts as an attempt from the moment it commits, so calling it
-    unconditionally would let a blocked request still eat into the next
-    caller's rate-limit window.
 
     Args:
         conn (sqlite3.Connection): Open connection to the chat usage
@@ -304,18 +295,6 @@ to its own page or to Google Maps."""
 def stream_ready_results(snapshot, already_seen):
     """
     Picks out the results the model has finished writing
-
-    present_results arrives as one tool call, but the SDK hands back a
-    running parse of it as the JSON streams in (the `snapshot` on each
-    input_json event). So the results can be shown one at a time, as they
-    are written, instead of all landing together at the end, which on a
-    ten-result answer is the difference between watching a list build and
-    staring at a spinner.
-
-    Only results the model has moved PAST are returned: the last entry in
-    the snapshot is usually still half-written (a name cut mid-word, an
-    address not started), and the `done` event carries the complete set
-    anyway, so the tail is left for it.
 
     Args:
         snapshot (object): The SDK's running parse of the tool input

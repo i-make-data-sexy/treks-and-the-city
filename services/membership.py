@@ -35,9 +35,6 @@ def addable_lists(conn, place_id):
     """
     Returns the lists a place is not already on
 
-    Only lists you kept are offered. Filing something onto a list you have
-    hidden would put it somewhere you cannot see.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -80,9 +77,6 @@ def add_to_list(conn, place_id, list_id):
 def remove_from_list(conn, place_id, list_id):
     """
     Takes a place off a list
-
-    Refuses to remove the last list a place sits on, since a place on no
-    list at all becomes unreachable from every screen in the app.
 
     Args:
         conn (sqlite3.Connection): Open database connection

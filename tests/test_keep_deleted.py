@@ -154,10 +154,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
 
 class CustomPinDeletionTest(TombstoneTestBase):
     """
-    Covers the Governors Island hills case, a hand-placed pin with no Google
-    identity anywhere (no place id, no cid, no Maps link). Its
-    deletion is keyed by name and coordinates together, and must
-    finally travel instead of the pin resurrecting on every sync.
+    A hand-placed pin's deletion travels, keyed by name and coordinates
     """
 
     def _seed_pin(self, app, name, lat, lng, created_at=None):

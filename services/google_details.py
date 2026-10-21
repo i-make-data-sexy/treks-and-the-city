@@ -52,9 +52,6 @@ def _payment_sentence(raw):
     """
     Collapses Google's payment flags into one plain sentence
 
-    An example is "Accepts credit cards and contactless". Credit and debit
-    are not worth distinguishing, so either reads as "credit cards".
-
     Args:
         raw (str): The payment_options column's JSON text, or None
 
@@ -90,8 +87,6 @@ def _json_chips(raw, labels):
     """
     Turns a stored JSON blob into chip labels for whichever fields Google confirmed true
 
-    Used for the parking_options and payment_options columns.
-
     Args:
         raw (str): The column's JSON text, or None
         labels (tuple): (json key, chip label) pairs, in display order
@@ -113,9 +108,6 @@ def _json_chips(raw, labels):
 def _hours_lines(lines):
     """
     Turns Google's weekday description lines into an abbreviated day plus its time range
-
-    The template can then line the times up in a fixed-width day column
-    instead of running the day name and hours together.
 
     Args:
         lines (list): Strings like "Monday: 7:00 AM - 5:00 PM"
@@ -151,11 +143,6 @@ def _state(value):
 def rating_summary(rating, rating_count):
     """
     Turns a raw Google rating into the star-fill percent and caption
-
-    Shared by the full details block below and the map screen's cards,
-    which want the stars without paying for hours, amenities, and the
-    rest of display_fields() on every card. The count comma-groups past
-    999, matching how the listing-count plaque formats numbers.
 
     Args:
         rating (float): Google's 0-5 rating, or None when unrated
@@ -282,22 +269,6 @@ def google_search_text(place):
     """
     Flattens every Google-sourced fact the detail page renders into one plain-text blob for the search index
 
-    An AI's best guess counts too, since it's the description shown when
-    Google gave nothing. See services/db.py's places_fts.google_text.
-
-    Built on display_fields() rather than re-deriving the same JSON
-    parsing and yes/no logic a second time, so the two can never drift:
-    whatever a place's own detail page shows is exactly what becomes
-    searchable here.
-
-    Deliberately leaves out rating_caption and price_display. Those
-    are numbers, not the kind of content someone remembers and searches
-    for by word, and both already have their own real filters elsewhere
-    (price_max, sort_by=rating). Amenities and parking only contribute
-    the labels Google confirmed TRUE; a place explicitly marked "No
-    delivery" turning up when you search "delivery" would be the
-    opposite of what you're looking for.
-
     Args:
         place (dict): A place row carrying every Google detail column
 
@@ -333,26 +304,6 @@ def google_search_text(place):
 def sync_place_search_text(conn, place_id):
     """
     Rebuilds one place's row in places_fts from the current source data
-
-    The canonical way to keep the search index in step with a place.
-    Every write path that can change what a place shows (a fresh
-    Google Place Details fetch, an AI-researched answer, a hand-confirmed
-    restroom, a deleted AI guess, a detected closure, a rename, a merge)
-    calls this afterward rather than hand-rolling its own
-    DELETE/INSERT into places_fts. Several of those hand-rolled versions
-    (found while wiring this up) reset the LLM enrichment summary to ''
-    on every note edit or rename, quietly dropping it from search until
-    the next full enrichment pass. That was a real, if narrow, symptom of the
-    same root problem, which was that nothing was recomputing places_fts from the
-    tables that actually own this data. This always does, so the
-    summary and the Google-sourced text can no longer drift or get
-    silently blanked by an unrelated edit.
-
-    A missing place is a silent no-op, since some callers (a hard delete)
-    run this right after there's nothing left to index.
-
-    Does not commit, since callers already wrap this in their own
-    transaction, same as every other places_fts write in this app.
 
     Args:
         conn (sqlite3.Connection): Open database connection

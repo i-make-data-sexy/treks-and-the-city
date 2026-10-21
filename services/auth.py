@@ -73,11 +73,6 @@ def resolve_role_for_email(email):
     """
     Looks up which role, if any, a Google account may hold
 
-    The admin role is checked first so an address that somehow landed on both
-    lists gets the wider role rather than the narrower one. In
-    practice the two lists in config.py don't overlap, but the check
-    costs nothing and removes any ambiguity if they ever do.
-
     Args:
         email (str): The Google account's own email address, exactly as
             the ID token returned it (see blueprints/auth/routes.py)
@@ -101,10 +96,6 @@ def start_session(email, role):
     """
     Starts a fresh session for a Google account that passed the allowlist check
 
-    A fresh session on every login, rather than reusing whatever an
-    earlier, logged-out visit left behind, same reasoning the old
-    password login followed here.
-
     Args:
         email (str): The signed-in account's email address
         role (str): ROLE_ADMIN or ROLE_CHAT, from resolve_role_for_email
@@ -121,32 +112,6 @@ def start_session(email, role):
 def next_url_for_login():
     """
     Builds the ?next= value that sends login back where a visit was headed
-
-    A GET is safe to point straight back at (request.path/full_path,
-    prefixed, see below). A POST is not: after login, the browser
-    follows the redirect with a GET (redirects always downgrade to GET),
-    so pointing next at a POST-only action route (log_visit, exclude,
-    a tag toggle) lands on a 405 instead of ever running the action.
-    A logged-out click on Mark visited (or the trash icon on a public
-    card) would log in successfully and then hit that 405, which reads
-    as "logging in did nothing", which is exactly what surfaced this. For a
-    POST, send login back to wherever the form that submitted it lived
-    instead, so the visitor lands on a normal page, logged in, and can
-    just repeat the click that failed the first time. same_origin_path()
-    is the same referrer check _place_detail_back_link() already applies
-    in routes.py for the "back to search results" link.
-
-    request.path/full_path are relative to the WSGI application (Werkzeug
-    strips SCRIPT_NAME before either is set), which is correct while this
-    app runs at "/" locally but wrong on staging/prod, where it's mounted
-    under an app prefix. A bare path handed to the login screen and then
-    redirected to as-is would land one level too shallow there, e.g.
-    "/places/9/visit/" instead of "/tools/treks-and-the-city/places/9/visit/",
-    which 404s on a domain serving other apps at other prefixes.
-    request.script_root is that missing prefix ("" locally, the app's own
-    prefix on staging/prod; see the matching comment on the "next" hidden
-    field in _place_card.html), so prepending it is what keeps the
-    redirect inside this app everywhere it runs.
 
     Args:
         None
@@ -169,9 +134,6 @@ def next_url_for_login():
 def login_required(view):
     """
     Wraps a view so it redirects to the login screen when logged out
-
-    Use this for a route any signed-in account (admin or chat) may
-    reach. For a Manage-only route, use admin_required below instead.
 
     Args:
         view (callable): The view function to protect
@@ -202,13 +164,6 @@ def login_required(view):
 def admin_required(view):
     """
     Wraps a view so only the admin role can reach it
-
-    A chat-only session that hits an admin-only route directly (a
-    typed URL, an old bookmark, a stale Manage link) is sent to Chat
-    rather than back to the login screen: it is already signed in, so
-    showing login again would just be a dead end (that Google account
-    will never satisfy the check). Logged-out visits still go to
-    /login/, same as login_required.
 
     Args:
         view (callable): The view function to protect
@@ -241,12 +196,6 @@ def admin_required(view):
 def require_admin(json_error="login required"):
     """
     Gates a whole Manage blueprint behind the admin role, as the shared before_request body
-
-    Every Manage blueprint (tagging, quick_add) uses this to gate itself in
-    one place, rather than decorating each view. Mirrors admin_required's
-    redirect and response choices; the JSON branch exists because these
-    blueprints' /api/ routes are called by fetch(), which expects JSON back
-    rather than a redirect to an HTML page.
 
     Args:
         json_error (str): The message returned when reporting an unmet

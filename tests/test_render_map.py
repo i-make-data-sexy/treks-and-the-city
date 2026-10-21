@@ -28,9 +28,6 @@ from services import db
 class TestingConfig(Config):
     """
     Configures an isolated, throwaway database per test run.
-
-    A fresh temp file rather than the real data/places.db, since this suite
-    must never touch the app's actual library.
     """
 
     TESTING = True

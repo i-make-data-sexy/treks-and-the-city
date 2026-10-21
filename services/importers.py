@@ -68,9 +68,6 @@ def extract_media_from_note(note):
     """
     Pulls the first link out of a note and classifies it
 
-    This is what makes the "saved from a reel" filter work, since Google
-    keeps those links in the free text note and nowhere else.
-
     Args:
         note (str): The note text saved alongside a place
 
@@ -91,11 +88,6 @@ def extract_media_from_note(note):
 def all_media_from_note(note):
     """
     Finds every distinct source link in a note, not just the first
-
-    A note commonly carries the site's own link plus the reel or post you
-    actually found it from, and each deserves its own source badge. Only
-    media_url/media_kind (the first link) is stored on the place row, so
-    this re-scans the note live rather than reading a second column.
 
     Args:
         note (str): The note text saved alongside a place
@@ -128,15 +120,6 @@ def place_id_from_ftid(pair):
     """
     Builds a Google place id out of a data blob's hex ftid pair
 
-    A /maps/place/ URL copied from the address bar never carries a ChIJ
-    place id in its text, only this hex pair, but the two encode the
-    same identity. A place id is the two halves of the ftid, each as
-    eight little-endian bytes with a 0x11 between them, behind the
-    three-byte protobuf header every id shares (which is what spells the
-    leading "ChIJ"). Verified by round-tripping known ids in both
-    directions, and this is what lets a pasted desktop link name its
-    exact Google entity instead of leaving the app to guess by name.
-
     Args:
         pair (str): The hex pair, e.g. "0x89c259b206a020f3:0x1bc010494a484f2f"
 
@@ -156,18 +139,6 @@ def place_id_from_ftid(pair):
 def cid_from_place_id(google_place_id):
     """
     Reads the legacy numeric cid back out of a Google place id
-
-    The app matches on cid as well as place id (see
-    find_existing_place), so anything that moves a place onto a new
-    Google id has to move both, or the row would still dedupe against
-    the entity it just left.
-
-    Only the ChIJ shape decodes, being the two-fixed64 protobuf whose header
-    spells that prefix, verified by the 0x11 separator sitting between
-    the halves. Other real shapes exist (an address geocode's id starts
-    "Ej" and is base64 of the address text itself), and reading the
-    last eight bytes of one of those produced a garbage cid that then
-    got stored, matched, and tombstoned as if it meant something.
 
     Args:
         google_place_id (str): A Google place id
@@ -192,15 +163,6 @@ def last_in_data_blob(pattern, url):
     """
     Reads a data-blob field from the LAST entity a maps link describes
 
-    A /data= blob can name more than one thing, and the one you picked is
-    always the last: Google lists the context first (the search you ran,
-    the neighbourhood, the street address the pin sits on) and the place
-    itself after it. Reading the first match instead gave two places in
-    the library the wrong identity outright. Astoria Park was filed
-    under the cid of "South Hill", a hill inside it, and a Fairfield
-    hotel under the cid of "325 W 33rd St", the address it stands on.
-    Both were confirmed against Google's own Place Details.
-
     Args:
         pattern (re.Pattern): A compiled data-blob pattern, e.g. HEX_FTID_RE
         url (str): The Google Maps URL
@@ -218,10 +180,6 @@ def last_in_data_blob(pattern, url):
 def parse_maps_url(url):
     """
     Extracts whatever identifiers a Google Maps URL happens to carry
-
-    Takeout gives several URL shapes depending on how old the save is,
-    so this pulls out any place id, legacy cid, and coordinates it finds
-    rather than assuming a single format.
 
     Args:
         url (str): A Google Maps URL from a Takeout export
@@ -297,14 +255,6 @@ def google_maps_search_url(name, place_id):
     """
     Builds the Google Maps link that opens a Google place id as its real listing
 
-    The listing carries its name, hours, photos, and reviews, rather
-    than a bare dropped pin. The inverse of parse_maps_url(): that
-    one reads a place id out of a URL, this one builds a URL from one.
-
-    Shared by app.py's maps_link() (an already-saved place) and the
-    chatbot's "send to Quick Add" action (a place found but not saved
-    yet), so both point at the exact same link format.
-
     Args:
         name (str): The place's name, for the URL's query text
         place_id (str): The Google place id
@@ -323,10 +273,6 @@ def google_maps_search_url(name, place_id):
 def read_takeout_csv(path):
     """
     Reads a Takeout saved list CSV into normalized place records
-
-    Google exports one CSV per saved list with Title, Note, and URL
-    columns. Header casing has changed across Takeout versions, so
-    matching is case insensitive and tolerant of extra columns.
 
     Args:
         path (Path): Path to the CSV file
@@ -423,9 +369,6 @@ def read_takeout_geojson(path):
 def read_kml(path):
     """
     Reads a My Maps KML or KMZ export into normalized place records
-
-    My Maps exports carry real coordinates, which saves a geocoding pass
-    that the saved list exports usually need.
 
     Args:
         path (Path): Path to the .kml or .kmz file
@@ -529,10 +472,6 @@ def list_description_from_preamble(path):
     """
     Reads the list's own blurb from the top of an export, if present
 
-    This is the description you wrote on the list in Google Maps, not its
-    name. "NYC Treats" carries the blurb "Treat yoseff", so treating it as
-    the name would lose the NYC in the filename that the list picker reads.
-
     Args:
         path (Path): Path to the CSV file
 
@@ -610,19 +549,6 @@ def upsert_list(conn, name, kind, source_file, description=None):
 def find_existing_place(conn, record):
     """
     Looks for a place we already have, so re-importing does not duplicate
-
-    Matching goes by Google place id first, then the legacy cid. A record
-    can carry both (they are two spellings of one identity, see
-    place_id_from_ftid), and a library row saved from an older link often
-    holds only the cid, so a missed place-id match falls through to the
-    cid rather than stopping. Both are authoritative: when a record
-    carries either and neither matches, the place is genuinely new and
-    matching stops there.
-
-    Name matching only runs for records carrying no identifier at all. It
-    cannot be trusted otherwise: six Barnes & Noble branches share a name
-    and are six different places, so falling through to a name match would
-    silently merge them and lose five.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -788,13 +714,6 @@ def looks_skippable(path):
     """
     Says whether a file is Takeout bookkeeping rather than place data
 
-    "Labeled places" / "Labelled places" is deliberately NOT in this set,
-    even though it sits in the same part of the export tree as reviews and
-    profile data. It is a genuine saved-list export (every place you have
-    applied a custom label to in Google Maps), in the same GeoJSON shape
-    read_takeout_geojson already handles, so skipping it silently dropped
-    every custom-labeled place on import.
-
     Args:
         path (Path): Path to a candidate file
 
@@ -812,9 +731,6 @@ def looks_skippable(path):
 def import_directory(conn, directory, dry_run=False):
     """
     Imports every supported export file in a directory tree
-
-    Searching is recursive, so you can point this straight at an unzipped
-    Takeout folder rather than pulling the CSVs out by hand.
 
     Args:
         conn (sqlite3.Connection): Open database connection

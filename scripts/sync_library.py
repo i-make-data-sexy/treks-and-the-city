@@ -144,8 +144,6 @@ def main() -> int:
     """
     Reconciles every environment against every other one
 
-    Reads --dry-run and --skip from the command line
-
     Args:
         None
 

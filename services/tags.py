@@ -48,9 +48,6 @@ def seed_tags(conn, taxonomy_path, prune=False):
     """
     Writes the vocabulary into the tags table, leaving assignments intact
 
-    Re-running is safe. Existing tags are updated in place so a place keeps
-    its tags even when a group or color changes in the JSON.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         taxonomy_path (Path): Path to taxonomy.json
@@ -102,10 +99,6 @@ def seed_tags(conn, taxonomy_path, prune=False):
 def add_tag(conn, name, group_slug, taxonomy_path, implies=None):
     """
     Adds a tag from the app, and writes it back into taxonomy.json
-
-    The JSON file stays the source of truth, so a tag added here survives
-    a reseed and can still be edited or regrouped by hand later. Adding it
-    only to the database would quietly lose it on the next boot.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -162,10 +155,6 @@ def add_tag(conn, name, group_slug, taxonomy_path, implies=None):
 def rename_tag(conn, old_slug, new_name, taxonomy_path):
     """
     Renames a tag without disturbing anything already tagged with it
-
-    The tag row keeps its id, so every place carrying it carries the new
-    name automatically. The JSON file is updated too, since that is what
-    the vocabulary reseeds from on boot.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -304,9 +293,6 @@ def grouped_tags(conn, place_id=None):
     """
     Returns the vocabulary arranged into its groups, ready to render
 
-    When a place id is given, each tag carries whether that place has it,
-    so the tagging screen can render toggle state in one pass.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): Place to mark applied tags for, or None
@@ -338,11 +324,6 @@ def group_tag_list(conn, tag_dicts):
     """
     Arranges an arbitrary subset of tags into the same group and color shape grouped_tags() uses
 
-    A smaller surface (currently Quick Add's suggested chips) can then
-    render with the identical grouped, colored look the tagging screen's
-    own shelves use, instead of a second visual language for "here are
-    some tags to pick from."
-
     Args:
         conn (sqlite3.Connection): Open database connection
         tag_dicts (list): Dicts carrying at least a "slug", in any order.
@@ -372,14 +353,6 @@ def group_tag_list(conn, tag_dicts):
 def grouped_tags_marked(conn, suggestions=None, place_id=None):
     """
     Returns the whole vocabulary in its groups, with the guessed tags flagged
-
-    Quick Add used to render only the handful of tags a keyword guess
-    turned up, which meant the tags it did not guess were simply not
-    offerable, so you had to add the place first and then go find it in
-    the tagging queue to reach the rest. This returns every tag instead,
-    in the same grouped, colored shelves the tagging screen uses, with
-    "suggested" and "reason" set on whichever ones the guess did find so
-    they can still be marked and checked as a group.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -435,10 +408,6 @@ def tags_for_place(conn, place_id):
 def list_tag_state(conn, list_id):
     """
     Reports what is actually tagged on a list, as opposed to suggested
-
-    The bulk screen shows proposals as ticked checkboxes, which reads as
-    applied state unless the card says otherwise. This gives the template
-    the real numbers so it can tell the two apart.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -497,10 +466,6 @@ def needs_tag_review_count(conn):
     """
     Counts places still waiting on a keyword-tag pass
 
-    The badge/modal and the dashboard's own queue must agree, so both
-    read NEEDS_TAG_REVIEW_SCOPE rather than each writing their own copy
-    of the same condition.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -516,13 +481,6 @@ def needs_tag_review_count(conn):
 def next_needing_tag(conn, after_name=None, after_id=0):
     """
     Finds the next place still needing a keyword-tag pass, in the /tags/ dashboard's alphabetical order
-
-    Powers the tagging screen's Commit button, so finishing one place
-    hands you straight to the next one, with no detour back through the
-    dashboard. Ties on name are broken by id
-    so two places sharing a name (a chain's two locations, say) are
-    still ordered consistently rather than one silently shadowing the
-    other.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -657,9 +615,6 @@ def remove_tag(conn, place_id, tag_slug):
     """
     Removes a tag from a place
 
-    Implied parents are deliberately left alone, since another child tag
-    may still justify them and guessing wrong loses your work.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -707,10 +662,6 @@ def toggle_tag(conn, place_id, tag_slug):
 def bulk_apply(conn, list_id, tag_slugs):
     """
     Applies tags to every place on a list in one action
-
-    This is the single biggest time saver in the tagging pass. Everything
-    on a list called "Weird Museums" is weird and is art, and saying so
-    once beats saying it thirty times.
 
     Args:
         conn (sqlite3.Connection): Open database connection

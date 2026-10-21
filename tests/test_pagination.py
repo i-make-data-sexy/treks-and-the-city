@@ -112,8 +112,6 @@ class PaginatePlacesTest(unittest.TestCase):
         """
         Checks that a page number past the end clamps to the last page
 
-        This keeps a stale page parameter from stranding the user on a blank page after a filter narrows the results
-
         Args:
             None
 
@@ -159,8 +157,6 @@ class PaginatePlacesTest(unittest.TestCase):
     def test_an_empty_set_is_still_a_single_empty_page(self):
         """
         Checks that an empty set still yields one empty page
-
-        Total pages floors at one so the function needs no caller to dodge zero
 
         Args:
             None

@@ -26,11 +26,6 @@ def _safe_next(candidate):
     """
     Redirects back only to a path inside this app
 
-    An unchecked next value is an open-redirect hole. A link posted
-    with next=https://evil.example could send a just-logged-in session
-    wherever it wants. A bare path with no scheme or host is the only
-    shape allowed through.
-
     Args:
         candidate (str): The raw next value from the query string
 
@@ -51,10 +46,6 @@ def _safe_next(candidate):
 def login():
     """
     Shows the "Sign in with Google" screen
-
-    Already-logged-in visits (a bookmark, a link from an old session
-    that never got cleaned up) skip straight past it, same as the old
-    password form did.
 
     Args:
         None
@@ -80,13 +71,6 @@ def google_login():
     """
     Starts the Google OAuth handshake
 
-    The next value travels in the session rather than as a query
-    parameter appended to the redirect URI, since Google's console only
-    accepts an exact, pre-registered redirect URI for a given OAuth
-    client, so nothing can be tacked onto that URL per-request. The state
-    CSRF protection and the OpenID nonce are both handled by Authlib
-    on its own.
-
     Args:
         None
 
@@ -107,13 +91,6 @@ def google_login():
 def google_callback():
     """
     Finishes the handshake Google sends the browser back from
-
-    Verifies the token, reads the account's own email out of it, and
-    checks that email against the allowlists in config.py. An account
-    that passes gets a session with the matching role. One that doesn't,
-    literally any Google account other than the three this app
-    knows about, is sent back to /auth/login/ with nothing set, no
-    matter how valid its Google sign-in was.
 
     Args:
         None

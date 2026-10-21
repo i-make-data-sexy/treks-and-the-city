@@ -61,8 +61,6 @@ class MergeTest(unittest.TestCase):
         """
         Checks that a second note is appended rather than dropped
 
-        The old rule filled a blank and discarded anything else, so a note typed while re-adding a place went nowhere
-
         Args:
             None
 
@@ -76,8 +74,6 @@ class MergeTest(unittest.TestCase):
     def test_the_same_note_twice_is_not_appended_twice(self):
         """
         Checks that the same note is not appended twice
-
-        Re-adding a place with the same note is a repeat, and a sync replaying an old bundle is not a new note
 
         Args:
             None
@@ -196,8 +192,6 @@ class SaveTest(unittest.TestCase):
         """
         Checks that the search index follows the saved note text
 
-        Notes are searchable, so every writer goes through save() rather than running its own UPDATE
-
         Args:
             None
 
@@ -226,8 +220,6 @@ class SaveTest(unittest.TestCase):
     def test_an_emptied_note_clears_rather_than_storing_an_empty_string(self):
         """
         Checks that an emptied note is cleared rather than stored as an empty string
-
-        This keeps asking whether a place has a note meaningful
 
         Args:
             None

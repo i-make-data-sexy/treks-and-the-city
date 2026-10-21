@@ -82,8 +82,7 @@ class SignedInFiltersTest(unittest.TestCase):
 
     def test_signed_out_visitors_get_none_of_the_three_switches(self):
         """
-        Checks that a signed-out page has no Visited, Never visited, or
-        Missing Google info switch
+        A signed-out page has none of the three signed-in switches
 
         Args:
             None
@@ -99,8 +98,7 @@ class SignedInFiltersTest(unittest.TestCase):
 
     def _filter_flags(self, query_string):
         """
-        Fetches the search screen and captures the three flags render_map
-        hands to mapview.filtered_places
+        Captures the three flags render_map hands to filtered_places
 
         Args:
             query_string (str): Everything after the "?"

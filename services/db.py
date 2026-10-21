@@ -325,15 +325,6 @@ def apply_pragmas(conn):
     """
     Applies the connection settings every caller needs
 
-    Write-ahead logging is the important one. Without it, a background
-    script holding a write lock blocks the web app entirely, so running
-    the resolver takes the app down. WAL lets one writer and many readers
-    work at once, and the busy timeout makes a competing write wait its
-    turn rather than failing instantly. Public (no leading underscore)
-    because services/chat_db.py's own connection helper, a second
-    SQLite file that can sit on a different disk than this one (see its
-    module docstring), reuses this rather than duplicating it.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -398,10 +389,6 @@ def _data_fingerprint(path, immutable=False):
     """
     Builds a cheap summary of what a database actually holds
 
-    Row counts plus the newest tag timestamp, enough to tell a database
-    somebody has worked in from one nothing has happened to, without
-    hashing two and a half megabytes on every boot.
-
     Args:
         path (Path): Path to a database file
         immutable (bool): True for a snapshot, which nothing can be writing to. Without it SQLite creates a -shm beside any WAL database it opens, even read-only, and leaves a lock file sitting next to every backup
@@ -432,19 +419,6 @@ def _data_fingerprint(path, immutable=False):
 def backup_database(database_path, keep=20):
     """
     Snapshots the database, before anything gets a chance to change it
-
-    Runs on boot. Hours of tagging live in this one file and there is no
-    other copy of it, so a bad bulk operation, a bad migration, or a bad
-    afternoon has nothing to fall back on. The snapshots are that
-    fallback, and restoring is a file copy.
-    Uses sqlite's own backup API rather than copying the file, because a
-    plain copy taken while the app is mid-write produces a torn database
-    that looks fine until the moment you need it.
-    Skips the write when the newest snapshot already holds the same data.
-    Compared on content rather than on the file's timestamp, because boot
-    itself writes to the database (the taxonomy sync), so every restart
-    looks newer than its own snapshot and the reloader restarting twice a
-    keystroke would bury a week of real history under identical copies.
 
     Args:
         database_path (str): Path to the live database
@@ -512,9 +486,6 @@ def connect_standalone(database_path):
 def init_schema(conn):
     """
     Creates every table and index if they do not already exist
-
-    Then migrates an older database up to the current shape and backfills
-    slugs and chat tokens.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -632,10 +603,6 @@ def migrate_schema(conn):
     """
     Adds any column the code expects that an older database is missing
 
-    This is what makes the database durable across code changes. Every
-    column added here is nullable or carries a default, so an existing row
-    stays valid and nothing already in the database is disturbed.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -669,30 +636,6 @@ def migrate_schema(conn):
 def migrate_places_fts(conn):
     """
     Rebuilds places_fts with its google_text column when an older database still has the three-column shape (name, note, summary)
-
-    Unlike every ordinary table above, this can't be done with a plain
-    ALTER TABLE ADD COLUMN. places_fts is an FTS5 virtual table, and this
-    app's SQLite builds (confirmed locally and via the sqlite3 CLI, both
-    3.4x) refuse that outright with
-    "OperationalError: virtual tables may not be altered" rather than
-    silently doing nothing, so there is no risk of this quietly no-op'ing.
-    The only way to add a column here is to drop the index and rebuild
-    it, which is safe, since places_fts is a derived index, never the source
-    of truth for anything, so dropping and repopulating it touches no
-    real data and just makes search briefly unavailable mid-rebuild.
-    BEGIN IMMEDIATE takes the write lock before the "already migrated"
-    check, not after. Gunicorn boots several worker processes, each
-    running create_app() (and this) independently at import time, so
-    without an up-front lock two workers can each pass the check and
-    then race their own DROP and rebuild against each other. That is
-    exactly what happened the first time this shipped, a live
-    IntegrityError on the shared staging and production database while two
-    workers' INSERT loops interleaved against what each believed was
-    its own freshly emptied table (2026-09-18). With the lock, only one
-    worker ever gets past the check into the rebuild, and every other
-    worker blocks here (up to the 15s busy_timeout apply_pragmas sets)
-    until the first commits, then re-checks and finds nothing left to
-    do.
 
     Args:
         conn (sqlite3.Connection): Open database connection

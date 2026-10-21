@@ -53,13 +53,6 @@ def apply_link_sweep(conn, place_ids):
     """
     Writes the proposed rewrite for each selected place's note
 
-    Recomputes the rewrite from each place's CURRENT note rather than
-    trusting text round-tripped through the review form, so a note
-    edited between loading the dashboard and submitting it is rewritten
-    from what it actually says now, not from a stale copy. Goes through
-    notes.save() so the search index stays in step, the same as every
-    other note-writer in the app.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_ids (list[int]): The place ids that were checked on the

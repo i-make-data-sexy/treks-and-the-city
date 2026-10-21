@@ -223,8 +223,6 @@ def build_maps_url(name, place_id):
     """
     Builds a working Google Maps link from a place id
 
-    Matches the format the app's own maps_link() template helper generates.
-
     Args:
         name (str): The place's display name
         place_id (str): A Google place id
@@ -300,10 +298,6 @@ def ensure_gi_video_note(conn, place_id, dry_run):
     """
     Appends GI_VIDEO_NOTE to a place's note as its own paragraph, once
 
-    Safe to call on every run: if the video note is already in there
-    (whether this script added it or someone typed it by hand), nothing
-    happens.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -350,8 +344,6 @@ def apply_tags(conn, place_id, tag_slugs, dry_run):
 def main():
     """
     Adds every location in NEW_PLACES and EXISTING_PLACE_IDS to the NYC Sledding list
-
-    Creates new place rows only where one does not already exist.
 
     Args:
         None

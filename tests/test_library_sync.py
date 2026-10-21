@@ -78,10 +78,6 @@ class PlanTest(unittest.TestCase):
         """
         Leaves a place with no Google identifier out of the cross-database comparison
 
-        Six branches of one shop share a name, so a place carrying no
-        identifier cannot be matched across databases with any
-        confidence, and counting it would report a false difference.
-
         Args:
             None
 
@@ -99,11 +95,6 @@ class PlanTest(unittest.TestCase):
         """
         Treats two place ids that share a cid as one place in the comparison
 
-        A listing re-pointed at the right Google entity in one library
-        keeps its old place id in another until the next merge. The cid
-        rides inside both spellings, so comparing on it stops the pair
-        reading as a place each library is missing forever.
-
         Args:
             None
 
@@ -118,13 +109,7 @@ class PlanTest(unittest.TestCase):
 
 class DetailGapTest(unittest.TestCase):
     """
-    Checks whether a place both environments hold has had Google's own details
-    filled in on each side, which plan_transfers cannot see, since
-    "holds the identity" and "has a rating on file" are different
-    questions. See plan_detail_gaps' own docstring for the incident this
-    covers: a same-day backfill on one environment never reached
-    another, because once both held the same place identities, nothing
-    here ever asked whether their CONTENT still differed.
+    Spots a place whose Google details are filled in on one side only
     """
 
     def test_a_fetched_place_is_not_flagged_where_it_was_fetched(self):
@@ -192,11 +177,6 @@ class DetailGapTest(unittest.TestCase):
         """
         Checks that a detail gap never flags a place the environment does not hold at all
 
-        A fetched place local does not even hold is a missing-place
-        problem (plan_transfers' job), not a detail gap, and flagging it
-        here too would double-count the same work under two different
-        reports.
-
         Args:
             None
 
@@ -235,8 +215,7 @@ class TestingConfig(Config):
 
 class RoundTripTest(unittest.TestCase):
     """
-    A bundle out of one library and into another, using the real export
-    and import, so the two halves cannot drift apart.
+    A bundle exported from one library imports cleanly into another
     """
 
     def setUp(self):
@@ -372,12 +351,6 @@ class RoundTripTest(unittest.TestCase):
         """
         Checks that a fetched rating in one library fills the blank in the other after an export and import
 
-        On 2026-09-07 a backfill run on one environment was stranded
-        there, since the bundle never carried the rating in the first
-        place and the other environment's blank stayed blank no matter
-        how many times a sync ran. Same place (same Google id) in both
-        libraries, with only one fetched.
-
         Args:
             None
 
@@ -410,11 +383,6 @@ class RoundTripTest(unittest.TestCase):
     def test_google_details_never_overwrite_what_is_already_on_file(self):
         """
         Checks that an import never replaces details the receiving library already holds
-
-        Two independently fetched copies of the same place is a
-        conflict this merge does not try to resolve. It only fills a
-        blank, the same rule review_status already follows, so neither
-        side's own answer is silently replaced by the other's.
 
         Args:
             None

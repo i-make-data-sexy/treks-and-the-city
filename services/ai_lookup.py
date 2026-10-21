@@ -19,8 +19,6 @@ def _street_name(address):
     """
     Pulls just the street name out of a formatted address, the way you'd say it out loud
 
-    For example, "279 9th Ave, New York, NY 10001, USA" becomes "9th Ave", dropping the house number and everything past the street
-
     Args:
         address (str): A formatted address, or None
 
@@ -37,8 +35,6 @@ def _street_name(address):
 def lookup_restroom(name, address, api_key, model):
     """
     Asks Claude to search the web and answer whether a place has a restroom
-
-    The search query is the same shape as searching this by hand, "Does <name> on <street> have a restroom?", with the street pulled from the saved address, or just "Does <name> have a restroom?" when there is no address to read a street from. That alone reliably surfaces the right result, and the model still knows to disambiguate using whatever else the search turns up.
 
     Args:
         name (str): The place's name

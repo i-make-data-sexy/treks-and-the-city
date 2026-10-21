@@ -102,16 +102,6 @@ def google_tag_overrides(place):
     """
     Reads Google's own structured signals for the tags it can speak to directly
 
-    A confirmed answer replaces a keyword guess instead of
-    competing with it.
-
-    A field Google reports as true suggests its tag with a Google-sourced
-    reason. A field Google reports as false rules the tag out entirely,
-    even where the keyword guesser would have matched on the name or
-    note, since a confirmed no overrides a maybe. A field Google never
-    reported at all (None) is left alone here, so the keyword guesser
-    still gets its normal turn on that tag.
-
     Args:
         place (dict): A place row carrying the Google detail columns
 
@@ -183,20 +173,6 @@ def apply_google_confirmed_tags(conn, place_id, google_data):
     """
     Applies every tag Google has directly confirmed
 
-    This skips the tagging screen's suggested-chip step entirely for these.
-
-    Deliberately narrower than the tagging screen's own suggestions: only
-    google_tag_overrides()'s high-confidence answers land here, never a
-    keyword guess off the name or note. Those still wait for a real
-    click, same as ever. The chatbot's add flow is the current caller,
-    since that's the one place a place gets written with fresh Google
-    detail data and no human in the loop to confirm a chip.
-
-    Applied with source="google" rather than the "manual" default, so a
-    place carrying only these can still be told apart from one that has
-    actually had a keyword tag confirmed (see tags.needs_tag_review's
-    WHERE clause, which is exactly this distinction).
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place to tag
@@ -247,10 +223,6 @@ def matches_keyword(text, word):
     """
     Tests for a keyword on word boundaries rather than as a bare substring
 
-    Substring matching quietly ruins this. "bar" sits inside "Barnes", and
-    "pub" sits inside "Public Restrooms", so a naive search tags a
-    bookstore as a place to drink.
-
     Args:
         text (str): The lowercased text to search
         word (str): The keyword to look for
@@ -299,11 +271,6 @@ def in_manhattan_shape(lng, lat):
     """
     Tests a coordinate against Manhattan island and Governors Island
 
-    Two separate outlines rather than one merged shape, since Governors
-    Island does not touch the island of Manhattan on the map, so unioning
-    them into a single polygon would draw a land bridge across the water
-    between them that does not exist.
-
     Args:
         lng (float): Longitude of the point
         lat (float): Latitude of the point
@@ -351,14 +318,6 @@ def location_tags_for(place):
     """
     Works out the location tags for a place, address first
 
-    The coordinate outline is coarse (a straight line between a handful
-    of points standing in for the actual coastline), and it nicks real
-    Manhattan territory at the edges where the shoreline bulges out
-    between those points, most visibly the East Village's reach toward
-    the East River. Google's own address does not have that problem, so
-    it wins whenever the place has one. Coordinates are the fallback,
-    for a place saved with no address at all.
-
     Args:
         place (dict): A place row carrying address, lat, and lng
 
@@ -392,8 +351,6 @@ def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
     """
     Checks whether "shop" is only matching because of "coffee shop"
 
-    A coffee shop is not a retail shop, unless it also reads as a museum, bookstore, or similar combo venue that genuinely sells things alongside the coffee
-
     Args:
         tag_name (str): The tag being tested
         hit (str): The keyword that matched
@@ -413,11 +370,6 @@ def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
 def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
     """
     Matches lowercased text against the tag vocabulary and KEYWORD_TAGS
-
-    This is the keyword half of suggest_for_place(), shared with
-    suggest_from_text() below so a pending Quick Add save (no place row,
-    no Google data, no coordinates yet) reads the exact same signal a
-    saved place would, including the coffee-shop and library exceptions.
 
     Args:
         known (dict): slug -> tag name, every tag in the vocabulary
@@ -533,16 +485,6 @@ def suggest_from_text(conn, name=None, note=None, list_hint=None):
     """
     Suggests tags like a lighter suggest_for_place() for text that has no place row yet
 
-    Quick Add's pending queue, where a save is only a pasted link, a
-    resolved name guess, a note, and a list hint typed by hand.
-
-    No place row means no google_tag_overrides() (there is no Google
-    detail data until the place is actually resolved) and no
-    location_tags_for() (a pending save carries no coordinates; see
-    the quick_saves schema), so this only ever runs the keyword half of
-    suggest_for_place(). It also can't drop anything "already applied",
-    since there's nothing to apply to yet.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The place's resolved (or guessed) name, if any
@@ -573,9 +515,6 @@ def suggest_from_text(conn, name=None, note=None, list_hint=None):
 def suggest_for_list(conn, list_id):
     """
     Finds tags worth bulk applying to a whole list
-
-    A tag is proposed when it would be suggested for most places on the
-    list, which is the signal that it describes the list itself.
 
     Args:
         conn (sqlite3.Connection): Open database connection

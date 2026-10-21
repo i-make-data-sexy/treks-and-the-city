@@ -62,8 +62,7 @@ def fold(name):
 
 def main():
     """
-    Applies the eat tag to every place on the food lists and reports
-    what changed
+    Tags every place on the food lists eat and reports the changes
 
     Args:
         None

@@ -117,10 +117,6 @@ def picker_buckets(conn):
     """
     Returns every list sorted into its bucket, ready for the picker
 
-    A list that has already been decided keeps that decision. Only lists
-    you have never sorted fall back to the bucket default, so revisiting
-    the picker never quietly undoes your choices.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -203,9 +199,6 @@ def write_selections(conn):
 def restore_selections(conn):
     """
     Reapplies saved choices to any list that has not been decided yet
-
-    Runs on boot. It only fills in undecided lists, so a choice you have
-    made in this database always beats the file.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -298,14 +291,6 @@ def inclusion_stats(conn):
 def rename_list(conn, list_id, new_name, description=None):
     """
     Renames a list, and carries its saved include or exclude choice across
-
-    Renaming matters because a list shared with you cannot be renamed in
-    Google Maps at all, so the name you are stuck with there is the name
-    you are stuck with everywhere until now.
-
-    The selections backup is keyed by name, so a rename would orphan the
-    choice you made about this list. That is moved here rather than left
-    to be silently lost on the next boot.
 
     Args:
         conn (sqlite3.Connection): Open database connection

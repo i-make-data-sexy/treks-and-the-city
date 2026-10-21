@@ -34,12 +34,6 @@ def pack_list_hints(hints):
     """
     Normalizes one or several typed list names into a single column
 
-    A save can name more than one list at capture time (a sledding hill
-    is both "NYC Sledding" and "NYC for Kids"), so quick_saves.list_hint
-    holds them one per line. A newline is the safe separator: these come
-    from single-line inputs, so a name can never contain one, where a
-    comma genuinely could.
-
     Args:
         hints (str|list): One name, several names, or None
 
@@ -128,27 +122,6 @@ def fetch_preview(maps_url, api_key, session=None):
     """
     Looks up a pasted link's real name, rating, review count, and business facts at paste time
 
-    Runs the moment the link is pasted rather than deferred to Add time.
-
-    Two steps, mirroring enrich_added_place()'s own shape:
-
-      1. Free. resolve_maps_url() follows a short share link's redirect
-         (a plain web request, not a paid lookup) and reads whatever a
-         desktop /maps/place/ link's own text carries, often the real
-         name already, for a link copied from the address bar.
-      2. One real Places lookup, when a key is configured. A link
-         carrying Google's own place id is asked about directly
-         (fetch_richest_details, the same richness-upgrading call
-         enrich_added_place trusts, so an empty-shell geocode still
-         upgrades to the real listing here too); a link with only a
-         name falls back to a text search.
-
-    This is a preview, not a write, so nothing lands on a places row here
-    (there isn't one yet). The authoritative save still runs through
-    enrich_added_place() at Add time, which is what a place's own page
-    ultimately shows; this only has to be good enough to look at before
-    deciding to add it.
-
     Args:
         maps_url (str): The pasted Google Maps URL
         api_key (str): Google Maps API key, or falsy to stop after the
@@ -224,12 +197,6 @@ def parse_preview(row):
     """
     Reads a quick_saves row's cached preview_json back into a place-like dict
 
-    The dict is one the app's existing |google_details template filter already
-    knows how to render (see services/google_details.display_fields),
-    the same rating stars, type chip, price chip, hours, and phone/
-    website block a real listing page shows, reused rather than
-    reinvented for a place that doesn't have a places row yet.
-
     Args:
         row (dict): A quick_saves row
 
@@ -261,13 +228,6 @@ def preview_from_place(place_row):
     """
     Hands a real places row back as-is for the still-needs-saving-on-Google-Maps cards
 
-    These already have a real place (the
-    chatbot's own Add flow wrote it, Google details and all), so there
-    is nothing to look up and nothing to cache. A places row already
-    carries every field |google_details reads, so parse_preview()'s
-    reshaping has nothing to do here; this only decides whether there
-    is anything worth showing at all.
-
     Args:
         place_row (dict): A places row
 
@@ -283,17 +243,6 @@ def preview_from_place(place_row):
 def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, note=None):
     """
     Queues a reminder for a place already in the library that still needs saving on Google Maps
-
-    Saving it on Google Maps is the one manual step nothing here can do.
-
-    A row from here still carries status 'pending'. It belongs in the
-    same "Waiting" list as an ordinary paste, it just doesn't need the
-    Add flow (this place already has a list and a place row). The
-    template tells the two apart by added_place_id being set, and shows
-    "Open in Google Maps" + "Mark saved on Maps" instead of the picker.
-    Dismissing it reuses discard() unchanged, since it only ever deletes the
-    row, and that's exactly right here whether "done" means "I added it"
-    or "I saved it on Maps."
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -441,11 +390,6 @@ def _inside_outline(lat, lng, outline):
     """
     Reports whether a coordinate falls inside a polygon, by ray casting
 
-    Counts how often a ray running west from the point crosses an edge.
-    An odd number of crossings means the point is inside. Small enough
-    to carry here rather than take on a geometry dependency for one
-    hint on one screen.
-
     Args:
         lat (float): Latitude of the point
         lng (float): Longitude of the point
@@ -475,13 +419,6 @@ def pending_location(maps_url):
     """
     Finds the free coordinate a not-yet-added Quick Add link carries, if any
 
-    A "Waiting" row has no place row yet, and looking one up through
-    Google costs a real API call, exactly what this queue is built to
-    avoid spending on a link you might still discard (see log_save's own
-    docstring). This only ever follows a short link's redirect (a plain
-    web request, not a paid lookup) and reads whatever coordinates the
-    link (resolved or not) happens to carry in its own text.
-
     Args:
         maps_url (str): The pasted Google Maps link
 
@@ -498,14 +435,6 @@ def pending_location(maps_url):
 def location_hint(lat, lng):
     """
     Builds a small, free stand-in for a street address on the Quick Add screen
-
-    Just enough to tell Manhattan from everywhere else by a
-    coordinate, without ever paying for a Google lookup on a place that
-    might not even get added. Tested against the borough's own outlines
-    (MANHATTAN_PARTS above), so a Queens or Bronx pin a block across the
-    river answers correctly rather than landing in a wide box, and a
-    save on Roosevelt or Wards Island answers Manhattan, which is the
-    borough it is actually in.
 
     Args:
         lat (float): Latitude, or None when nothing is known yet
@@ -529,25 +458,6 @@ def location_hint(lat, lng):
 def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     """
     Fills in everything Google knows about a place the moment it is added
-
-    Quick Add used to write the name, the link, and whatever coordinates
-    the link's own text carried, then stop, leaving the address,
-    rating, hours, type, and every amenity blank until some later
-    backfill run caught up. Worse, the place was never marked as having
-    a confirmed pin, so a listing added from a link you pasted yourself
-    read "no confirmed location yet" and went into the No Pin queue for
-    an approval pass on something that was never uncertain. The
-    chatbot's own add flow already avoided both by fetching details and
-    calling resolver.accept() on the spot, since adding a place should
-    add its pin, not a follow-up chore; this is the same treatment for
-    a pasted link.
-
-    Two steps, and the first is free. Adopting the pin costs nothing,
-    since a link you pasted IS the answer to where the place is, which is what
-    adopt_pin_from_maps_url() exists for. Only the details fetch spends
-    a call, and only for a place that has just been committed to the
-    library rather than one still sitting in the queue, which is the
-    spend log_save() and pending_location() are careful to avoid.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -680,16 +590,6 @@ def discard(conn, save_id):
 def add(conn, save_id, list_ids, note=None, api_key=None):
     """
     Resolves a pending save and writes it into the library
-
-    Follows a short share link first if the pasted URL needs it (see
-    resolver.resolve_maps_url), then runs the resolved link through the
-    exact same build_record/upsert_list/write_records pipeline every
-    other place in this app goes through. A Takeout import, a captured
-    share-sheet link, or a chatbot add all write a place the same way,
-    and this is no different. New-place enrichment (rating, hours,
-    address details) is left for the ordinary backfill pass, the same
-    as it is for those other paths, rather than spending a Places API
-    call here.
 
     Args:
         conn (sqlite3.Connection): Open database connection

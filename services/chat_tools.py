@@ -260,8 +260,6 @@ def _compact_saved_row(row):
     """
     Trims one search_places() row to what the model needs to reason about and cite
 
-    The full row carries GROUP_CONCAT strings, every enrichment column, and internal bookkeeping fields the tool result has no use for.
-
     Args:
         row (dict): One row from search.search_places()
 
@@ -328,9 +326,6 @@ def run_search_new_places(session, key, tool_input, location=None):
 def drop_already_saved(conn, result):
     """
     Removes candidates the library already holds from a discovery result
-
-    This is what gives the "New only" scope its meaning. Google will happily return the coffee shop that has been on the map for two years, and in a mode whose whole promise is "places you don't have yet", that is noise. Matching is by Google place id, the same identifier importers.write_records dedups on, so a place saved under a different name still counts as already-saved.
-    A candidate with no place id of its own cannot be matched against anything and is kept, since dropping it would silently lose a real result to a missing field.
 
     Args:
         conn (sqlite3.Connection): Open connection to the main app database

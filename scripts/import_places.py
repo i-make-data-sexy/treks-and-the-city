@@ -113,8 +113,6 @@ def merge(conn, places):
     """
     Writes the bundle into the target database
 
-    Places are grouped by list and written in batches, places tombstoned here are skipped, and a merged place picks up the confirmation it already earned in its source library without overturning any verdict the target already holds.
-
     Args:
         conn (sqlite3.Connection): Open connection to the target database
         places (list): The bundle's places

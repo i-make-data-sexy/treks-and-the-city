@@ -50,10 +50,6 @@ def google_display_name(session, key, google_place_id, timeout=20):
     """
     Asks Google what it calls a place
 
-    Its own small call because fetch_place_details() does not carry a name
-    It tops up a place already matched, where the name is settled
-    Re-pointing is the case where it is not, and the listing's "Google calls this" line should say the new place's name rather than the old one's or nothing at all
-
     Args:
         session (requests.Session): Reused connection
         key (str): Google Maps API key
@@ -113,8 +109,6 @@ def show(label, row) -> None:
 def main() -> int:
     """
     Re-points a local place at a different Google place id, previewing unless --apply is given
-
-    Parses its own command-line arguments and can hand the work to run_remote() for the shared server database
 
     Args:
         None

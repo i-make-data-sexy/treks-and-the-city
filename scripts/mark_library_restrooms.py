@@ -64,8 +64,6 @@ def main() -> int:
     """
     Sets restroom to yes on every library and reports what changed
 
-    Reads --dry-run from the command line to preview without writing
-
     Args:
         None
 

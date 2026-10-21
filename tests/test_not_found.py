@@ -252,8 +252,7 @@ class NotFoundPageTest(unittest.TestCase):
 
 class DidYouMeanTest(unittest.TestCase):
     """
-    Asserts the 404 page offers the place a stale listing link most likely
-    meant, and stays quiet whenever it would only be guessing
+    The 404 page suggests a likely listing only when it is not guessing
     """
 
     PLACES = (

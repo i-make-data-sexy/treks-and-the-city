@@ -29,10 +29,6 @@ def _require_login():
     """
     Locks every route on this blueprint behind a login
 
-    Either role gets in, the same as chat_bp.before_request rather than
-    tagging_bp's admin gate. See the module docstring for why the chat
-    role belongs here
-
     Args:
         None
 
@@ -48,10 +44,6 @@ def _require_login():
 def _added_notice(conn, place_id):
     """
     Builds the "here's what got added" confirmation for a plain add
-
-    This covers the nothing-went-wrong case. It shows the name, rating,
-    review count, and type Google confirmed, so the click that just
-    happened has something to show for it instead of a quiet redirect.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -242,10 +234,6 @@ def add(save_id):
 def apply_tags(save_id):
     """
     Applies whichever suggested tags got checked on an already-added row
-
-    An already-added row has added_place_id set. This is the resave
-    section's own equivalent of add()'s tag handling, split into its own route since those rows have
-    no Add form of their own to ride along with
 
     Args:
         save_id (int): Id of the pending quick save

@@ -137,11 +137,7 @@ class InNycTest(unittest.TestCase):
 
 class InManhattanTest(unittest.TestCase):
     """
-    Manhattan keeps the stricter rule on purpose. Google writes every
-    Manhattan address as "New York, NY", so an address naming another
-    borough is a real No rather than a gap in a list, and deferring to
-    the outline there would let a couple of waterfront pins in Brooklyn
-    and the Bronx read as Manhattan.
+    Manhattan keeps the stricter address rule
     """
 
     def test_manhattan_reads_as_new_york(self):

@@ -54,10 +54,6 @@ def _require_login():
     """
     Locks every route on this blueprint behind a login, for either role
 
-    Chat is chat-role territory (as is Quick Add, see quick_add_bp),
-    so unlike tagging_bp this checks is_logged_in() rather than admin,
-    and lets both roles through.
-
     Args:
         None
 
@@ -82,11 +78,6 @@ def index():
     """
     Renders a fresh conversation
 
-    Nothing is written for a visit that never asks anything. The
-    session row is created by the first question (see api_chat), so
-    opening this screen and walking away leaves no empty thread in the
-    history.
-
     Args:
         None
 
@@ -100,9 +91,6 @@ def index():
 def thread(token):
     """
     Reopens a saved conversation, ready to carry on
-
-    Addressed by its random token rather than its row number, see
-    chat_sessions.new_token for why.
 
     Args:
         token (str): The conversation's URL-facing id
@@ -125,9 +113,6 @@ def thread(token):
 def thread_by_id(session_id):
     """
     Sends a conversation's old numeric URL to its token one
-
-    Threads were addressed by row number until 2026-09-04. Nothing links
-    here any more, but a browser history entry or an open tab might.
 
     Args:
         session_id (int): The row number from the old URL
@@ -228,11 +213,6 @@ def _is_search_path(path):
     """
     Says whether a path is one of the map or card-listing routes
 
-    A third local copy of the same check main/routes.py and tagging.py
-    each keep, for the reason their own copies give. The blueprints
-    otherwise have no cause to know about each other, and a shared
-    helper would be the only thing tying them together.
-
     Args:
         path (str): The path portion of a URL
 
@@ -247,15 +227,6 @@ def _is_search_path(path):
 def _map_back_link():
     """
     Works out where the small "back" link under the Chat heading points
-
-    Returns you to the map you came from, filters and all, the same way
-    the listing page's back link returns you to the search you came from.
-    That is the common case, since Chat is usually opened from the floating
-    button while looking at a filtered map, and dropping those filters on
-    the way back would undo the work that prompted the question.
-    The label is "map" either way, since the map is the home screen, so
-    it stays true whether the referrer carried filters or there was no
-    referrer at all.
 
     Args:
         None
@@ -275,10 +246,6 @@ def _has_any_session(conn):
     """
     Says whether any conversation has ever been saved
 
-    Drives whether the History control is worth showing at all. An
-    empty history behind a button is a dead end, so the button waits
-    until there is something behind it.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -292,12 +259,6 @@ def _has_any_session(conn):
 def usage():
     """
     Shows what the chatbot has cost, day by day, against the configured monthly budget
-
-    Reads the shared chat usage ledger (services/chat_db.py), not the
-    main app database. Staging and production each keep their own
-    places.db, but this table can be pointed at the same file on both
-    (CHAT_DB_PATH), so this page is one combined total rather than each
-    environment only ever seeing its own half.
 
     Args:
         None
@@ -364,12 +325,6 @@ def usage():
 def api_chat():
     """
     Runs one chatbot turn and streams the answer back as SSE
-
-    The conversation is read from and written to the database rather than
-    carried by the client. That is what makes a thread resumable, and it
-    also means the window the model is billed for is decided here (see
-    chat_sessions.history_for_model) instead of by whatever the browser
-    happened to post.
 
     Args:
         None
@@ -454,12 +409,6 @@ def api_chat():
         """
         Announces the thread, then streams the turn itself
 
-        The session event goes first so the browser can put the
-        conversation's id and title in the address bar immediately. A
-        turn that dies halfway is then still a thread you can reopen,
-        rather than one whose id only ever arrived with a successful
-        answer.
-
         Args:
             None
 
@@ -527,10 +476,6 @@ def api_note():
     """
     Saves a note edited in the merge modal
 
-    The modal opens holding two notes joined end to end, which is a
-    rescue rather than a finished note. This is where the version a
-    person has actually read comes back.
-
     Args:
         None
 
@@ -554,25 +499,6 @@ def api_note():
 def api_add():
     """
     Adds selected chat results to a list, either an existing one already saved or a brand new one named on the spot
-
-    A "saved" item just links an existing place to the list. A "new" item
-    re-fetches full details by its Google place id (rather than trusting
-    the chat-time snapshot, which may be a few minutes stale) and writes
-    it through the same import pipeline every Takeout and capture record goes
-    through, so it dedups and slugs exactly the same way. A brand-new
-    place is also marked reviewed right away (resolver.accept), since the
-    Google place id lookup that just resolved it is the confirmation, so
-    it gets a pin immediately instead of waiting behind a second,
-    redundant look on the review or no-pin screens.
-    Tags, when given, apply to every place in the batch the same way the
-    note does. This is a quick first pass, not a replacement for the
-    tagging screen's per-place editor. Every place in the batch also
-    picks up whatever tags Google itself has already confirmed (see
-    suggest.apply_google_confirmed_tags, called for the "new" branch as
-    a side effect of resolver.save_place_details, and directly here for
-    "saved"). Those are real answers, not a keyword guess, so they
-    skip the usual "click to confirm" step. A keyword-guessed tag is the
-    only kind still left for the tagging screen to offer as a suggestion.
 
     Args:
         None

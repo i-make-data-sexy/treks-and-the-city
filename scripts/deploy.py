@@ -85,8 +85,6 @@ def smoke_test(env):
     """
     Asks the running app for a page, through its own prefix
 
-    Curling the bare "/" of the gunicorn port returns a 500, because SCRIPT_NAME is set to the app's URL prefix and gunicorn refuses a path that does not start with it. That is configuration working, not the app being broken, and this is here so nobody has to rediscover it.
-
     Args:
         env (str): "staging" or "production"
 

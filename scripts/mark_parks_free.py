@@ -42,8 +42,6 @@ def main():
     """
     Applies the "free" tag to every non-amusement park and reports what changed
 
-    Supports a --dry-run flag that reports without writing.
-
     Args:
         None
 

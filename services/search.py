@@ -71,12 +71,6 @@ def split_ref_pairs(raw):
     """
     Splits a GROUP_CONCAT of slug-and-name pairs into dicts
 
-    The badge chips need both halves of each list and tag: the name to
-    show and the slug to filter by. Concatenating them as one paired
-    column (slug, unit separator, name, rows joined on the record
-    separator) keeps the two in lockstep, where two parallel
-    GROUP_CONCAT columns could disagree on row order.
-
     Args:
         raw (str): The concatenated column value, or None
 
@@ -97,11 +91,6 @@ def split_ref_pairs(raw):
 def matches_source(row, source_kinds):
     """
     Says whether a place was saved from any of the given platforms
-
-    Reads every link in the note rather than the stored media_kind
-    column, since that column only remembers the FIRST link. A note
-    carrying a website link and then an Instagram reel still counts as
-    saved from Instagram.
 
     Args:
         row (dict): A place row carrying a note
@@ -479,12 +468,6 @@ def build_provenance(row, filters):
 def place_by_slug(conn, slug):
     """
     Loads one place for its own standalone listing page, enriched the same
-
-    way a search result is.
-
-    A direct slug lookup rather than routing through search_places(),
-    since this is reached by a keyword URL, not a query, so there is no
-    text or filters to apply, just one place to show.
 
     Args:
         conn (sqlite3.Connection): Open database connection

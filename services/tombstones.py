@@ -87,10 +87,6 @@ def _location_matches(conn, name, lat, lng):
     """
     Finds every name-and-location tombstone matching a custom pin
 
-    Only stones carrying NO Google identity are location-keyed. A
-    stone with an id matches by that id alone, so a same-named place
-    near a deleted one can never be caught by accident.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The place's name
@@ -118,11 +114,6 @@ def _matches(conn, place_id, cid):
     """
     Every tombstone matching either identifier
 
-    The either-key comparison at the heart of the module: a stone
-    matches when any key it holds equals any key asked about. The
-    parameter guards (? IS NOT NULL) keep a NULL from matching a NULL,
-    since "no id" and "no id" are not the same place.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (str): The Google place id, or None
@@ -146,12 +137,6 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
            derive_cid=True, lat=None, lng=None):
     """
     Notes that a place has been removed for good
-
-    Both identifiers land on the one tombstone row, and any older stone
-    matching either of them is folded into it, so one deletion never
-    splits into two half-keyed stones that each miss what the other
-    would have caught. A place with no Google identity at all is keyed
-    by its name and coordinates instead (see the module docstring).
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -277,15 +262,6 @@ def reconcile(conn):
     """
     Drops any tombstone the library itself has since overruled
 
-    A place saved again here, after it was deleted here, means the
-    deletion is over, however that re-save happened, whether through
-    Chat, an import, or a sync. Without this the stale tombstone keeps
-    being exported, and keeps telling every other library to delete
-    something this one deliberately has.
-
-    The join is by either identifier, the same either-key rule every
-    other check in this module uses.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -335,14 +311,6 @@ def heal(conn):
     """
     Brings older, single-key tombstones up to the both-keys rule
 
-    Tombstones written before 2026-09-06 hold exactly one identifier.
-    This decodes the missing cid out of each decodable place id and, via
-    record()'s own folding, merges any pair of stones that turn out to
-    be two spellings of one deletion. Run before every export (next to
-    reconcile()), so every library repairs its own record the first
-    time it syncs after the fix ships. Idempotent: a stone already
-    carrying both keys is left alone.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -373,13 +341,6 @@ def _identity_of(place):
     """
     Collects every identifier an incoming place carries, parsing its own Google
 
-    Maps link when the columns are blank.
-
-    The link fallback is what lets a place that was saved before ids
-    were stored still be matched against a tombstone. The URL's hex
-    ftid pair carries the same identity the columns would have (see
-    importers.parse_maps_url).
-
     Args:
         place (dict): An incoming place from a bundle or an import
 
@@ -408,13 +369,6 @@ def _identity_of(place):
 def blocks(conn, place):
     """
     Decides whether a tombstone should stop this place being written
-
-    The mirror of the rule in apply(): there, a place already here is
-    kept when it was saved after the incoming deletion. Here, a place
-    ARRIVING is kept when it was saved after the deletion this library
-    already holds, which is how a re-save in one environment reaches
-    the others rather than being blocked at every door by the tombstone
-    it has already overruled at home.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -445,14 +399,6 @@ def blocks(conn, place):
 def apply(conn, incoming):
     """
     Takes on another library's deletions and acts on them
-
-    A tombstone is filed here too, not just acted on, so it keeps
-    travelling. Otherwise the deletion would have to reach every
-    environment from its origin directly, and would be undone by the
-    first environment that had not heard about it. One already filed
-    still absorbs any key the incoming copy carries that the local one
-    lacks, so every library's record of one deletion converges on the
-    same full set of identifiers.
 
     Args:
         conn (sqlite3.Connection): Open database connection

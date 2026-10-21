@@ -135,10 +135,6 @@ def last_street_word(name):
     """
     Returns the street type at the end of an address, if there is one
 
-    Only the last one counts. "St John's Cres" opens with St meaning
-    Saint and ends with Cres meaning Crescent, and reading the first one
-    as the street type makes it look like a match for St John's Ave.
-
     Args:
         name (str): An address or address fragment
 
@@ -176,12 +172,6 @@ def text_overlap(a, b):
 def score_match(saved_name, returned_name, returned_address=None):
     """
     Judges how well a search result matches what we asked for
-
-    Scores against the returned address as well as the returned name, and
-    keeps whichever is better. A saved name of "210 14th St" scores zero
-    against "CVS" but matches its address exactly, which is the right
-    answer. A saved name of "401 W Harrison St" matches neither "222
-    Westchester Ave" nor its address, which is also the right answer.
 
     Args:
         saved_name (str): The name from your saved list
@@ -226,10 +216,6 @@ def _bool_or_none(value):
     """
     Passes a boolean through as 1/0 for SQLite
 
-    The result is None when Google never reported the field at all. A field
-    Google omits is not the same as Google reporting false, and
-    that distinction has to survive the trip into an INTEGER column.
-
     Args:
         value: Whatever the JSON payload had at that key, or None if absent
 
@@ -242,12 +228,6 @@ def _bool_or_none(value):
 def parse_place_fields(payload):
     """
     Reads every Enterprise + Atmosphere field out of one Place resource
-
-    Shared by lookup() and fetch_place_details(), since a text search
-    result and a Place Details response carry the same Place resource
-    shape. A field Google's response omits entirely comes back None here,
-    never a guessed default, so the caller can tell "unknown" apart from
-    "confirmed no".
 
     Args:
         payload (dict): One place object, from either endpoint
@@ -387,13 +367,6 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
     """
     Runs one text search and returns several candidates
 
-    That is several candidates, not just the best one. lookup() above answers
-    "find the exact place I already saved" and
-    only ever trusts the first result. This answers a different question
-    "find real places matching this description that I have not saved
-    yet", for the chatbot's discovery mode, so it returns several
-    parsed candidates for a person (or the model) to choose from.
-
     Args:
         session (requests.Session): Reused connection
         key (str): Google Maps API key
@@ -470,15 +443,6 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
     """
     Fetches everything Google's Place Details knows for a resolved place
 
-    That means the "About" summary, rating, hours, website, phone,
-    accessibility, and every amenity flag in ENTERPRISE_ATMOSPHERE_FIELDS.
-
-    A Place Details call by id rather than another text search, since the
-    place is already matched and a fresh search risks landing on a
-    different result than the one already trusted. Same Enterprise +
-    Atmosphere SKU asking lookup() for editorialSummary already pays, so
-    every field here rides along at no extra cost per call.
-
     Args:
         session (requests.Session): Reused connection
         key (str): Google Maps API key
@@ -553,13 +517,6 @@ def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
     """
     Decides whether a search result may replace a bare-geocode entity
 
-    The guards that keep a wrong swap out: the candidate is a different
-    entity with real substance, its name (or address) clears the
-    deliberately-high RICHER_MATCH_MIN_SCORE bar, and it sits within
-    RICHER_MATCH_MAX_MILES of the link's own pin, so a same-named place
-    across the city (or a hotel trading on the name) can never
-    hijack a listing.
-
     Args:
         candidate (dict): One search result carrying place_id, name,
             lat, lng, and the parse_place_fields() fields
@@ -596,13 +553,6 @@ def search_nearby_candidates(session, key, lat, lng,
                              timeout=20):
     """
     Returns the prominent places around a point, regardless of type or name
-
-    The retrieval behind the empty-shell upgrade's second attempt. A
-    text search for a name Google reads as geographic ("Sunset Park")
-    collapses to the geographic entity alone and returns nothing else,
-    no matter the page size, but the real listing is standing right
-    at the link's own pin, so asking "what is AT this spot" finds it
-    where asking "what is CALLED this" cannot.
 
     Args:
         session (requests.Session): Reused connection
@@ -675,31 +625,6 @@ def fetch_richest_details(session, key, google_place_id, name=None,
     """
     Fetches an entity's details, upgrading an empty shell to the real listing
 
-    The upgrade only happens when the entity turns out to be an empty
-    shell. A Google Maps URL often names a bare geographic entity rather than
-    the listing a person was actually looking at: "Sunset Park,
-    Brooklyn, NY" is the neighborhood (no rating, no hours, nothing),
-    while the park with its 4.6 stars is a separate entity standing at
-    the same spot. Fetching the URL's entity faithfully and stopping
-    there is how a listing ends up showing none of what Google Maps
-    shows.
-
-    So when the direct answer has no substance (see is_bare_geocode),
-    the real listing is hunted in two attempts:
-
-      1. A text search on the name, the way Google Maps resolves a
-         search box entry.
-      2. When that collapses back to the same geographic entity (which
-         it does for a name Google reads as a place name, "Sunset
-         Park" returns the neighborhood and nothing else), the
-         prominent places standing AT the link's own pin, name-matched
-         here (see search_nearby_candidates).
-
-    Either way a candidate only ever replaces the shell under
-    _upgrade_candidate_ok's guards: real substance of its own, a name
-    match clearing the deliberately-high RICHER_MATCH_MIN_SCORE bar,
-    and standing within RICHER_MATCH_MAX_MILES of the link's own pin.
-
     Args:
         session (requests.Session): Reused connection
         key (str): Google Maps API key
@@ -759,31 +684,6 @@ def save_place_details(conn, place_id, result):
     """
     Writes a fetch_place_details() (or lookup()) result onto a place
 
-    It also applies whatever the result directly confirms as a real tag.
-    Every field in PLACE_DETAIL_FIELDS is COALESCEd, so a value already on
-    file (from an earlier, narrower backfill, or typed in by hand) is
-    never overwritten by a blank response. business_status is the one
-    deliberate exception: it always takes Google's latest answer, since a
-    place resolved months ago as OPERATIONAL and closed since then needs
-    the newer answer to win, not the stale one COALESCE would keep.
-    status_checked_at moves with it, same as a normal status check.
-    details_fetched_at is stamped unconditionally, since it marks that the
-    call was made, not what came back. A field Google genuinely does not
-    know is a real answer, not a reason to ask again, so it is left null
-    rather than retried forever.
-
-    Anything Google itself confirms (outdoor
-    seating, wheelchair access, and the rest of suggest.
-    google_tag_overrides()) is never a suggestion, it is a fact, so it
-    gets applied the moment it lands here rather than waiting to be
-    shown as a chip on the tagging screen. This is the one place every
-    caller of this function funnels through (the chatbot's immediate
-    add, and resolver.backfill_place_details()'s bulk catch-up alike),
-    so putting the auto-apply here rather than in each caller is what
-    guarantees it can never be missed by a caller that forgot to ask
-    for it, see scripts/backfill_google_confirmed_tags.py for the
-    one-time catch-up on data saved before this existed here.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local place row id
@@ -822,20 +722,6 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
                            only_tagged=False):
     """
     Fetches Google's full Place Details for older resolved places
-
-    These are places resolved before lookup() covered more than
-    editorialSummary. The fetch is gated on details_fetched_at rather than on any
-    one field being empty,
-    since a field Google genuinely does not know about a place would
-    otherwise be re-asked forever at the same Enterprise + Atmosphere
-    price. Once this has run for a place, it is marked done regardless of
-    how many of the new fields came back blank.
-
-    Excludes places you have already removed (excluded = 1). A removed
-    place isn't shown anywhere, so there is no reason to spend an
-    Enterprise + Atmosphere call finding out its rating, and if it is
-    ever restored, it is still missing details at that point and picks
-    this up normally on the next run.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -908,13 +794,6 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
 def save_ai_inference(conn, place_id, description=None, restroom=None):
     """
     Records a Haiku-researched answer, labeled so it never looks like a
-
-    Google-confirmed fact.
-
-    Only writes a field that is still genuinely empty. This never
-    overwrites a real Google answer, or an earlier AI answer, with a new
-    guess. description_source / restroom_source are what the tag page
-    reads to render an AI answer with its own lower-confidence treatment.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1001,9 +880,6 @@ def distance_from_nyc(lat, lng):
 def pending_places(conn, only_list_id=None, limit=None):
     """
     Returns the places still missing coordinates
-
-    Re-running is safe and picks up where the last run stopped, since a
-    place with coordinates is never queried again.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1224,10 +1100,6 @@ def needs_review(conn):
     """
     Returns everything the resolver was not confident about
 
-    Three cases end up here. A weak name match, which usually means a
-    chain returned the wrong branch. A duplicate, where two saved rows
-    resolved to one real place. And anything still unresolved after a run.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -1412,10 +1284,6 @@ def rename_to_match(conn, place_id):
     """
     Adopts the name the lookup returned, keeping the one you saved
 
-    Places get renamed in the real world, and a stale name makes a place
-    hard to find later. The name you originally saved is preserved rather
-    than overwritten, since that is often how you still think of it.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -1460,9 +1328,6 @@ def reject(conn, place_id):
     """
     Throws away a wrong match, leaving the place unmapped rather than wrong
 
-    A wrong pin is worse than a missing one, since it sends you to the
-    wrong address. The saved name and note are untouched.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -1486,24 +1351,6 @@ def reject(conn, place_id):
 def mark_okay(conn, place_id, name=None, address=None):
     """
     Confirms an unresolved place is real and stops flagging it
-
-    It also gives the place a real label. Nothing came back for the name, which
-    usually means Google's search
-    just could not match it, not that the place is gone. Once you have
-    checked and it is a real, active listing, this clears it from
-    review without pretending a lookup ever succeeded. It still has no
-    coordinates, so it will not appear on the map, but an address you
-    found and typed in here at least makes it findable by search.
-
-    2026-09-07: a label is now REQUIRED, not optional. This used to
-    leave whatever weak name the place was saved under untouched.
-    Once a place with no Google identity, no pin, and no confirmed
-    label left the review queue, the only way back to it was full-text
-    search on the note, which is how a place literally named "Unlisted"
-    stayed unlisted until it was found by accident and fixed by hand.
-    Refusing to confirm without a label is what makes the review screen
-    the one place this gets asked, instead of it becoming a standing
-    "go find and rename the mystery places" chore later.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1553,12 +1400,6 @@ def resolve_maps_url(url, timeout=8):
     """
     Parses whatever identifiers a Google Maps link carries
 
-    A short share link is expanded first when the URL itself carries
-    nothing. Short share links (maps.app.goo.gl and friends) encode no identifiers
-    in the URL text itself, since everything is on the other side of the
-    redirect, so this follows one before falling back to
-    parse_maps_url()'s plain regex parse.
-
     Args:
         url (str): A Google Maps URL, or None
         timeout (int): Seconds to wait when expanding a short link
@@ -1599,12 +1440,6 @@ def resolve_maps_url(url, timeout=8):
 def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     """
     Adopts a hand-pasted Google Maps link as this place's confirmed pin
-
-    A link you pasted yourself IS the answer to where the place is, so
-    any coordinates it carries become the place's coordinates, its
-    Google place id is kept, and the match is marked accepted. That is
-    what graduates a place off the no-pin list the moment a real link
-    is attached, instead of it sitting there flagged pinless forever.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1659,28 +1494,6 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
                            session=None, result=None):
     """
     Points a listing at a Google entity and re-fetches everything about it
-
-    That covers the rating, hours, type, amenities, the lot. The fetch happens
-    FIRST, and nothing on the row changes unless it
-    succeeds, so a flaky call can never strip a listing of the details it
-    already had. On success the old entity's own fields are cleared (see
-    ENTITY_FIELDS) before save_place_details() writes the new answers,
-    because that writer COALESCEs and a stale rating or a stale
-    details_fetched_at stamp would otherwise win over the fresh fetch.
-
-    When another listing already holds the Google id, the details are
-    still fetched and saved, and the id itself is just left where it is.
-    This is the curated-sub-spot case, not a mistake: "Riverside Park
-    hill" is a curated sledding spot inside Riverside Park, and the
-    only link that exists for it names the park's Google listing, which
-    the Riverside Park row rightly owns (the column is UNIQUE, and the
-    dedupe in importers.find_existing_place should keep pointing new
-    pastes of that link at the park). Refusing the whole refresh over
-    that (the first version of this function did) meant a sub-spot
-    could never show ANY Google details, which read as the app flat out
-    refusing the update. Quick Add's enrich pass already behaved this
-    way (save the details, leave the clashing id alone); this makes the
-    update path match.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1749,23 +1562,6 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
     """
     Makes a listing match the Google Maps link just attached to it
 
-    The link's coordinates become the pin, the link's entity becomes the
-    Google identity, and that entity's details (rating, hours, type,
-    amenities) are fetched fresh.
-
-    This is the whole answer to "I pasted the right link and the listing
-    still shows nothing from Google". Before this existed, saving a map
-    link only adopted the pin (adopt_pin_from_maps_url). It never
-    re-read WHICH Google entity the link named, so a listing filed under
-    the wrong entity (Great Hill the rating-less geographic feature,
-    rather than Great Hill the park) kept the wrong one forever, and its
-    stamped details_fetched_at kept every backfill from asking again.
-
-    A pasted link is an explicit "this listing IS this Google listing",
-    so the identity and details always follow it, even when the stored
-    id already matches, the re-fetch runs, picking up whatever Google
-    has learned since the last ask.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local places row id
@@ -1824,20 +1620,6 @@ def delete_place(conn, place_id, tombstone=True):
     """
     Removes a place from the library for good
 
-    For the place that actually closed, or was never right to begin
-    with, unmapping it is not enough since the row itself stays and
-    keeps turning up in search. This takes the row, its lists, tags,
-    visits, and saved dishes with it, and there is no undo.
-
-    It also leaves a tombstone (services/tombstones.py), so the removal
-    reaches the other environments on the next sync. Without one the
-    sync is a union and only ever adds, and the place would come back
-    from whichever library had not heard about the deletion. The cid is
-    passed along too, since that is what lets a place with no Google
-    place id (including anything Reject has un-mapped, which clears
-    place_id on purpose) still be tombstoned rather than silently
-    reappearing on the next sync.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -1880,26 +1662,6 @@ def delete_place(conn, place_id, tombstone=True):
 def consolidate(conn, place_id, note=None, name=None):
     """
     Folds a flagged duplicate into the place it duplicates
-
-    Every list and tag the duplicate carried moves onto the row it
-    duplicates, so nothing you picked is lost, and a visit or a saved
-    dish moves with it the same way. Whichever of maps_url, media_url,
-    and media_kind the surviving row is missing gets filled in from the
-    duplicate. The note is the one field that never gets guessed: pass
-    the text to keep when both rows wrote one, since two different notes
-    need a person to choose between them. With nothing passed, whichever
-    row actually has a note wins, and if only one does, that one keeps
-    it.
-
-    The surviving row otherwise keeps whichever name it already had,
-    which is only an accident of which row happened to claim the place
-    id first. Pass name to pick a different one, yours or Google's,
-    instead. The original you saved is kept the same way a plain rename
-    keeps it, so switching to Google's name here is never a one-way
-    trip.
-
-    The duplicate row is then gone, so it stops sitting in results next
-    to the entry it always was.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -2020,15 +1782,6 @@ def consolidate_many(conn, duplicate_ids, note=None, name=None):
     """
     Consolidates every duplicate of one place in a single submit
 
-    A place saved three times produces three separate duplicate rows,
-    all pointing at the same original, and clicking Consolidate should
-    fold in all three rather than sending you back for a second and
-    third click. Each id runs through consolidate() in turn; the id
-    itself is what identifies the duplicate, so order does not matter.
-    An explicit note or name is handed to every call so the one you
-    picked lands on the surviving row no matter which duplicate happens
-    to merge first.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         duplicate_ids (list): The duplicate row ids to fold in
@@ -2049,10 +1802,6 @@ def consolidate_many(conn, duplicate_ids, note=None, name=None):
 def review_count(conn):
     """
     Counts everything the review screen would show
-
-    The badge and the page must agree, so both read this. A badge that
-    over-counts sends you looking for things that are not there, which is
-    exactly what a separately written count query did.
 
     Args:
         conn (sqlite3.Connection): Open database connection

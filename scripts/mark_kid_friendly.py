@@ -37,8 +37,6 @@ def main() -> int:
     """
     Sets good_for_children to yes on every library, park, and pool and reports what changed
 
-    Reads --dry-run from the command line to preview without writing
-
     Args:
         None
 

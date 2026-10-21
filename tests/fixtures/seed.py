@@ -92,9 +92,6 @@ def build_fixture_database(path: str) -> None:
     """
     Writes the fixture's schema, tags, lists, and places to a fresh file
 
-    Overwrites whatever is already at path, so every caller starts from
-    the same known state rather than whatever a previous run left there.
-
     Args:
         path (str): Where to write the fixture database
 

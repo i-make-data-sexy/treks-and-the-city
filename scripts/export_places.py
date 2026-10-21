@@ -47,10 +47,6 @@ def fetch_places(conn, since=None, list_name=None):
     """
     Reads the places to export, with everything needed to rebuild them
 
-    A place is exported with its list memberships and tags by NAME and
-    SLUG rather than by id, since ids are per-database and mean nothing
-    in the target.
-
     Args:
         conn (sqlite3.Connection): Open connection to the source database
         since (str): Only places created on or after this date, or None

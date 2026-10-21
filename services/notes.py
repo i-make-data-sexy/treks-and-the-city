@@ -58,18 +58,6 @@ def save(conn, place_id, text):
     """
     Writes a note and keeps the search index in step with it
 
-    Notes are searchable, so the text has to move in two places at once.
-    Forgetting the second is the kind of thing that goes unnoticed for
-    months, which is why every writer goes through here rather than
-    running its own UPDATE. Rebuilds the whole index row (via
-    google_details.sync_place_search_text) rather than patching just the
-    note, so the LLM enrichment summary and any Google/AI text already
-    on the place survive an edit instead of getting reset to blank, which is what a
-    plain DELETE + re-INSERT here used to do.
-
-    An emptied note clears rather than storing an empty string, so
-    "has a note" stays a meaningful thing to ask about.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id

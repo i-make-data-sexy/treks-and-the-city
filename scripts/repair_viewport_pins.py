@@ -55,9 +55,6 @@ def metres_between(lat_a, lng_a, lat_b, lng_b):
     """
     Computes the approximate ground distance between two coordinates
 
-    Equirectangular rather than haversine. Everything here is within one
-    city, where the two agree to well under a metre.
-
     Args:
         lat_a (float): First latitude
         lng_a (float): First longitude
@@ -76,17 +73,6 @@ def metres_between(lat_a, lng_a, lat_b, lng_b):
 def links_for(conn, place_id, maps_url, maps_url_override):
     """
     Gathers every Google Maps link this place has been written from
-
-    The place's own two URL columns, plus any Quick Add paste that
-    resolved to it. The pasted link is often the only one carrying
-    coordinates at all, since write_records() keeps whichever maps_url
-    the place already had.
-    A hand-pasted override comes first, because it is the one that was
-    chosen deliberately and the app already treats it as winning for the
-    link. Some rows carry two links naming two different things. "2nd
-    STREET Chelsea" was imported as Angel Street Thrift Shop and later
-    corrected by an override, and it is the correction that says where
-    the pin belongs.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -164,12 +150,6 @@ def find_repairs(conn):
 def find_wrong_identities(conn):
     """
     Collects every place filed under a cid its own link disagrees with
-
-    Reported, never rewritten. A cid is what find_existing_place() matches
-    on, so changing one decides which rows count as the same place, and
-    that is a judgment call for a person rather than a repair script.
-    The two known cases are a park filed under a hill inside it and a
-    hotel filed under its street address.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -334,13 +314,6 @@ def main():
 def run_remote(dry_run):
     """
     Runs the same pass against the shared server database over ssh
-
-    Staging and production are one file (see services/library_sync.py),
-    so this is one run, not two.
-    It runs the copy deployed on staging rather than piping this file
-    over, both because the pass imports the app's own URL parsing (the
-    same reading of a link the fix corrected) and because that keeps the
-    repair and the running code in step, so deploy the branch first.
 
     Args:
         dry_run (bool): Report without changing anything

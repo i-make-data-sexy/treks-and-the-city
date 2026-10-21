@@ -67,10 +67,6 @@ def pending_checks(conn, limit=None, stale_days=90):
     """
     Returns places worth asking about
 
-    Only places with a Google place id can be checked, and one checked
-    recently is skipped, so re-running costs nothing for what is already
-    known.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         limit (int): Maximum rows, or None

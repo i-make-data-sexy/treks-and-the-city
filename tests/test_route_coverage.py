@@ -9,9 +9,12 @@ the login screen, an admin-only page refuses an anonymous visitor (sent
 to login) and the chat role (sent to Chat, since that session is
 already signed in and a second login screen would be a dead end for
 it), and the two JSON admin endpoints answer 401/403 instead of
-redirecting. /capture/ gets its own test locking down its current
-public, no-CSRF behavior, since the security step changes it on
-purpose (docs/standards-cleanup/02-security.md, decision 4a).
+redirecting. /capture/ gets its own test locking down the contract the
+security step put in place (docs/standards-cleanup/02-security.md,
+decision 4a): a signed-out visit is sent to login and saves nothing.
+tests/test_security.py covers that same route in more depth (the
+shared fields riding along on the next= URL, a signed-in share still
+saving).
 """
 
 import os
@@ -226,17 +229,16 @@ class PublicRouteTest(RouteCoverageTestBase):
 
 class CaptureLockInTest(RouteCoverageTestBase):
     """
-    Locks down /capture/'s current public, no-CSRF behavior.
+    Locks down /capture/'s signed-out contract after the security step.
 
-    docs/standards-cleanup/02-security.md (decision 4a) gates this
-    behind a signed-in session and a CSRF check next, so these pin
-    today's contract down first and that step's edit to them is the
-    deliberate record of the change.
+    Pins the behavior docs/standards-cleanup/02-security.md (decision
+    4a) put in place: a signed-out visit, POST or GET, with a link
+    shared or not, is sent to login and never writes to the library.
     """
 
-    def test_signed_out_post_with_a_link_files_it_on_the_inbox_list(self) -> None:
+    def test_signed_out_post_with_a_link_is_sent_to_login_and_files_nothing(self) -> None:
         """
-        Files a signed-out share straight onto the Inbox list
+        Sends a signed-out share to login instead of filing it on the Inbox list
 
         Args:
             None
@@ -249,25 +251,19 @@ class CaptureLockInTest(RouteCoverageTestBase):
             "text": "Check out this place",
             "title": "Cool Spot",
         })
-        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp.headers["Location"])
 
         with self.app.app_context():
             conn = get_db()
             place = conn.execute(
-                "SELECT media_url, media_kind FROM places WHERE name = 'Cool Spot'"
+                "SELECT 1 FROM places WHERE name = 'Cool Spot'"
             ).fetchone()
-            self.assertIsNotNone(place)
-            self.assertEqual(place["media_url"], "https://example.com/some-spot")
+            self.assertIsNone(place)
 
-            on_inbox = conn.execute(
-                "SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
-                " WHERE l.name = 'Inbox'"
-            ).fetchone()
-            self.assertIsNotNone(on_inbox)
-
-    def test_a_link_inside_the_shared_text_is_still_found(self) -> None:
+    def test_a_link_inside_the_shared_text_still_reaches_login_unfiled(self) -> None:
         """
-        Finds and files a link carried inside the text field, not the url field
+        Sends a signed-out share with the link in the text field to login, unfiled
 
         Args:
             None
@@ -278,18 +274,19 @@ class CaptureLockInTest(RouteCoverageTestBase):
         resp = self.client.post("/capture/", data={
             "text": "Check this out https://example.com/from-text",
         })
-        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp.headers["Location"])
 
         with self.app.app_context():
             conn = get_db()
             place = conn.execute(
                 "SELECT 1 FROM places WHERE media_url = 'https://example.com/from-text'"
             ).fetchone()
-            self.assertIsNotNone(place)
+            self.assertIsNone(place)
 
-    def test_a_bare_visit_with_no_link_files_nothing(self) -> None:
+    def test_a_bare_signed_out_visit_with_no_link_is_also_sent_to_login(self) -> None:
         """
-        Leaves the library untouched when nothing shared carries a link
+        Sends a signed-out, payload-free visit to login and leaves the library untouched
 
         Args:
             None
@@ -298,7 +295,8 @@ class CaptureLockInTest(RouteCoverageTestBase):
             None
         """
         resp = self.client.get("/capture/")
-        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("/login/", resp.headers["Location"])
 
         with self.app.app_context():
             conn = get_db()

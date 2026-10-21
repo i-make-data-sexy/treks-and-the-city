@@ -13,7 +13,7 @@ from flask import (Blueprint, abort, current_app, jsonify, redirect,
                    render_template, request, url_for)
 
 from services import importers, search, seo, tags
-from services.auth import admin_required
+from services.auth import admin_required, is_logged_in
 from services.db import get_db
 from services.google_details import display_fields
 
@@ -314,14 +314,21 @@ def capture():
     target API, so an iOS Shortcut posts the same fields to this route.
     Either way the link lands in an Inbox list for you to name later.
 
+    A signed-out visit, whether a stranger who finds this URL or a
+    share arriving on a device that isn't signed in yet, is sent to
+    login rather than saved. The three shared fields ride along on the
+    next= URL's own query string (capture() reads them back off
+    request.args on the GET that follows a successful login), so
+    signing in finishes the very share that triggered it instead of
+    losing it. See services/security.py for why this route carries no
+    CSRF token of its own.
+
     Args:
         None
 
     Returns:
-        str: Rendered confirmation screen
+        str: Rendered confirmation screen, or a redirect to login
     """
-    conn = get_db()
-
     payload = request.form if request.method == "POST" else request.args
     shared_url = (payload.get("url") or "").strip()
     shared_text = (payload.get("text") or "").strip()
@@ -332,6 +339,14 @@ def capture():
         found = importers.URL_RE.search(shared_text)
         if found:
             shared_url = found.group(0)
+
+    if not is_logged_in():
+        next_target = url_for(
+            "main.capture", title=shared_title, text=shared_text, url=shared_url
+        )
+        return redirect(url_for("auth.login", next=next_target))
+
+    conn = get_db()
 
     saved = None
     if shared_url:

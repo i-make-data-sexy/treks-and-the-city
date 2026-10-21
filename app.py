@@ -13,6 +13,7 @@ from flask import Flask, request, send_from_directory
 
 from config import get_config
 from services import chat_db, db, google_oauth, slugs
+from services.security import register_security
 
 
 def create_app(config_class=None):
@@ -31,6 +32,7 @@ def create_app(config_class=None):
     db.init_app(app)
     chat_db.init_app(app)
     google_oauth.init_app(app)
+    register_security(app)
 
     # Create the schema on boot so a fresh clone just runs
     with app.app_context():

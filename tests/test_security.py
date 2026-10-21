@@ -85,8 +85,6 @@ class CaptureLoginGateTest(unittest.TestCase):
         return count
 
     def test_anonymous_post_keeps_the_shared_fields_in_next(self):
-        # So a successful login can finish the very share that triggered
-        # it, rather than losing what was shared
         """
         Checks that the refused share's fields ride along on the next= URL
 
@@ -108,8 +106,6 @@ class CaptureLoginGateTest(unittest.TestCase):
         self.assertIn("url", location)
 
     def test_signed_in_post_still_saves_the_share(self):
-        # The one thing decision 4a is explicit must keep working: the
-        # installed app's share target, for a signed-in phone
         """
         Checks that a signed-in POST still saves the shared link
 
@@ -189,8 +185,6 @@ class SecretKeyGuardTest(unittest.TestCase):
             get_config()
 
     def test_production_with_the_development_default_raises(self):
-        # Set, but to the exact checked-in placeholder, which is just as
-        # unsafe as leaving it unset, so it has to fail the same way
         """
         Checks that SECRET_KEY left at the dev-only default also raises in production
 
@@ -279,9 +273,6 @@ class DefaultEnvironmentTest(unittest.TestCase):
         self.assertIs(get_config(), ProdConfig)
 
     def test_flask_env_development_still_resolves_to_development(self):
-        # docs/standards-cleanup/README.md notes local's .env already
-        # carries this line, so a local clone is unaffected by the
-        # new default above
         """
         Checks that an explicit FLASK_ENV=development still resolves to development
 
@@ -331,10 +322,6 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
         self.assertEqual(chat, {"destineeryan118@gmail.com"})
 
     def test_a_missing_admin_emails_env_var_still_excludes_a_stranger(self):
-        # The exact fallback config.py itself runs: os.environ.get() with
-        # the hardcoded default as its second argument, so this is
-        # genuinely what "the variable isn't set" resolves to, not a
-        # hand-picked stand-in for it
         """
         Checks that os.environ.get's own fallback for a missing allowlist variable still excludes a stranger's email
 

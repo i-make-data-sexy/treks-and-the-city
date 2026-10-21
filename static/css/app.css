@@ -23,7 +23,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
     html {
-        scroll-behavior:      auto;
+        scroll-behavior:  auto;
     }
 }
 
@@ -143,7 +143,7 @@ a {
 
 @media (min-width: 501px) {
     .search-input {
-        font-size:            14px;
+        font-size:        14px;
     }
 }
 
@@ -721,14 +721,14 @@ a {
 
 @media (max-width: 560px) {
     .filter-bar > .filter-dropdown {
-        flex:                 1 1 0;
-        min-width:            0;
+        flex:             1 1 0;
+        min-width:        0;
     }
 
     .filter-bar > .filter-dropdown summary {
-        min-width:            0;
-        width:                100%;
-        padding:              8px 14px;
+        min-width:        0;
+        width:            100%;
+        padding:          8px 14px;
     }
 }
 
@@ -980,7 +980,7 @@ mark {
 @media (prefers-reduced-motion: reduce) {
     .toggle-track,
     .toggle-thumb {
-        transition-duration:  0.01ms;
+        transition-duration:   0.01ms;
     }
 }
 
@@ -1446,7 +1446,7 @@ a.badge.is-on {
 @media (min-width: 501px) {
     .quick-save-add-form input:not([type="checkbox"]),
     .quick-save-add-form textarea {
-        font-size:            14px;
+        font-size:        14px;
     }
 }
 
@@ -1618,15 +1618,15 @@ pre.log {
 
 @media (min-width: 700px) {
     body {
-        padding-bottom:       0;
+        padding-bottom:   0;
     }
 
     .tabbar {
-        position:             static;
-        border-top:           none;
-        border-bottom:        1px solid var(--color-border);
-        max-width:            var(--page-max);
-        margin:               0 auto;
+        position:         static;
+        border-top:       none;
+        border-bottom:    1px solid var(--color-border);
+        max-width:        var(--page-max);
+        margin:           0 auto;
     }
 }
 
@@ -1755,13 +1755,13 @@ pre.log {
 
 @media (max-width: 500px) {
     .tag-row {
-        flex-direction:       column;
-        align-items:          stretch;
+        flex-direction:   column;
+        align-items:      stretch;
     }
 
     .tag-chip {
-        width:                100%;
-        box-sizing:           border-box;
+        width:            100%;
+        box-sizing:       border-box;
     }
 }
 
@@ -2117,7 +2117,7 @@ kbd {
 
 @media (min-width: 700px) {
     .sticky-save {
-        bottom:               0;
+        bottom:           0;
     }
 }
 
@@ -2414,7 +2414,7 @@ kbd {
 
 @media (min-width: 700px) {
     .list-map {
-        height:               460px;
+        height:           460px;
     }
 }
 
@@ -2465,13 +2465,13 @@ kbd {
 
 @keyframes near-me-spin {
     to {
-        transform:            rotate(360deg);
+        transform:        rotate(360deg);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .near-me-loading-spinner {
-        animation:            none;
+        animation:        none;
     }
 }
 
@@ -2487,7 +2487,7 @@ kbd {
 
 @media (min-width: 700px) {
     .listing-map {
-        height:               320px;
+        height:           320px;
     }
 }
 
@@ -3090,7 +3090,7 @@ label[data-tip] {
 
 @media (max-width: 500px) {
     .filter-name .info-icon {
-        display:              none;
+        display:          none;
     }
 }
 
@@ -3351,11 +3351,11 @@ label[data-tip] {
 
 @keyframes active-arrive {
     from {
-        background-color:     var(--color-gold-tint-50);
+        background-color: var(--color-gold-tint-50);
     }
 
     to {
-        background-color:     transparent;
+        background-color: transparent;
     }
 }
 
@@ -3365,7 +3365,7 @@ label[data-tip] {
 
 @media (prefers-reduced-motion: reduce) {
     .is-arriving {
-        animation:            none;
+        animation:        none;
     }
 }
 
@@ -3545,7 +3545,7 @@ label[data-tip] {
 
 @media (min-width: 700px) {
     [data-mapview] .list-map {
-        height:               520px;
+        height:           520px;
     }
 }
 
@@ -3582,7 +3582,7 @@ label[data-tip] {
 
 @media (min-width: 700px) {
     .card-gallery {
-        grid-template-columns:     repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -3808,7 +3808,7 @@ body.has-modal {
 
 @media (min-width: 560px) {
     .detail-foot {
-        grid-template-columns:     repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -4569,51 +4569,51 @@ body {
 
 @media (max-width: 700px) {
     .header-inner {
-        gap:                  0;
-        flex-wrap:            wrap;
+        gap:              0;
+        flex-wrap:        wrap;
     }
 
     .brand {
-        padding-bottom:       8px;
+        padding-bottom:   8px;
     }
 
     .brand-logo {
-        max-height:           64px;
+        max-height:       64px;
     }
 
     .brand-sub {
-        display:              none;
+        display:          none;
     }
 
     .topnav {
-        margin-left:          0;
-        width:                100%;
-        justify-content:      flex-end;
-        padding-bottom:       var(--safe-bottom);
+        margin-left:      0;
+        width:            100%;
+        justify-content:  flex-end;
+        padding-bottom:   var(--safe-bottom);
     }
 
     .topnav a {
-        padding:              8px 13px;
-        font-size:            14px;
+        padding:          8px 13px;
+        font-size:        14px;
     }
 
     .page-heading {
-        padding-top:          20px;
-        padding-bottom:       2px;
+        padding-top:      20px;
+        padding-bottom:   2px;
     }
 }
 
 @media (max-width: 500px) {
     .brand {
-        width:                100%;
+        width:            100%;
     }
 
     .brand-logo {
-        width:                100%;
-        max-width:            none;
-        height:               auto;
-        max-height:           none;
-        min-width:            0;
+        width:            100%;
+        max-width:        none;
+        height:           auto;
+        max-height:       none;
+        min-width:        0;
     }
 }
 
@@ -5013,7 +5013,7 @@ body.page-not-found .app-footer {
 
 @media (min-width: 501px) {
     .off-trail-field input {
-        font-size:            15px;
+        font-size:        15px;
     }
 }
 
@@ -5160,33 +5160,33 @@ body.page-not-found .app-footer {
 
 @media (max-width: 400px) {
     .off-trail-field {
-        gap:                  8px;
-        padding:              0 12px;
+        gap:              8px;
+        padding:          0 12px;
     }
 
     .off-trail-go {
-        padding:              0 16px;
+        padding:          0 16px;
     }
 }
 
 @media (min-width: 720px) {
     .off-trail {
-        grid-template-columns:     minmax(0, 1fr) minmax(0, 320px);
-        column-gap:                32px;
-        align-items:               stretch;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+        column-gap:            32px;
+        align-items:           stretch;
     }
 
     .off-trail-eyebrow {
-        grid-column:          1 / -1;
+        grid-column:      1 / -1;
     }
 
     .off-trail-map {
-        margin-top:           6px;
-        aspect-ratio:         auto;
+        margin-top:       6px;
+        aspect-ratio:     auto;
     }
 
     .off-trail-title {
-        font-size:            38px;
+        font-size:        38px;
     }
 }
 

@@ -417,6 +417,35 @@ class CSRFProtectionTest(unittest.TestCase):
         })
         self.assertNotEqual(resp.status_code, 400)
 
+    def test_a_script_post_without_the_header_is_refused(self):
+        """
+        Checks that a JSON POST with no X-CSRFToken header is refused with 400
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        resp = self.client.post("/api/tags/toggle/", json={"place_id": 1, "slug": "rooftop"})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_a_script_post_with_the_header_goes_through(self):
+        """
+        Checks that the same JSON POST passes the CSRF check once the header rides along
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        token = self.client.get("/__test_csrf_token__").get_data(as_text=True)
+
+        resp = self.client.post("/api/tags/toggle/", json={"place_id": 1, "slug": "rooftop"},
+                                headers={"X-CSRFToken": token})
+        self.assertNotEqual(resp.status_code, 400)
+
 
 class SecurityHeadersTest(unittest.TestCase):
     """

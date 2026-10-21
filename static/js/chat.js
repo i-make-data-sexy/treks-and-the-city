@@ -1,11 +1,21 @@
 /* ========================================================================
-     Chat (the chatbot screen)
+     About This File
+   ======================================================================== */
+
+/* The chatbot screen. Streams each answer, draws the result cards, and
+   saves places, lists, and notes from them. */
+
+
+
+/* ========================================================================
+     Chat Screen
    ======================================================================== */
 
 (function () {
     "use strict";
 
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
+    var CSRF_TOKEN = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
     var pageEl = document.querySelector(".chat-page");
     var messagesEl = document.getElementById("chat-messages");
@@ -168,7 +178,7 @@
     function postChat(message, onEvent) {
         return fetch(APP_PREFIX + "/api/chat/", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
             body: JSON.stringify({
                 message: message,
                 scope: getScope(),
@@ -708,7 +718,7 @@
 
         fetch(APP_PREFIX + "/api/chat/add/", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
             body: JSON.stringify({
                 items: items,
                 list_id: options.listId || null,
@@ -857,7 +867,7 @@
         Promise.all(changed.map(function (input) {
             return fetch(APP_PREFIX + "/api/chat/note/", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
                 body: JSON.stringify({
                     place_id: parseInt(input.dataset.placeId, 10),
                     note: input.value,

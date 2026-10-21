@@ -139,6 +139,7 @@
         "use strict";
 
         var form = document.querySelector("[data-sweep-form]");
+        var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
         function setAll(checked) {
             if (!form) {
@@ -177,7 +178,7 @@
             }
             box.disabled = true;
 
-            fetch(box.getAttribute("data-qa-url"), { method: "POST" })
+            fetch(box.getAttribute("data-qa-url"), { method: "POST", headers: { "X-CSRFToken": csrfToken } })
                 .then(function (response) {
                     if (!response.ok) {
                         throw new Error("save failed");

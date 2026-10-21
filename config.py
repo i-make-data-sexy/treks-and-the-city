@@ -30,11 +30,6 @@ load_dotenv(BASE_DIR / ".env")
 _DEFAULT_ADMIN_EMAILS = "annie.cushing@gmail.com,annie@annielytics.com"
 _DEFAULT_CHAT_EMAILS = "destineeryan118@gmail.com"
 
-# The checked-in placeholder SECRET_KEY falls back to below. Fine for a
-# local clone, since anyone reading this file already knows it; never
-# safe on a server other people can reach, since it would sign every
-# session with a secret that's public. get_config() refuses to resolve
-# ProdConfig while SECRET_KEY is still unset or still equals this.
 _DEV_SECRET_KEY = "dev-only-change-me"
 
 

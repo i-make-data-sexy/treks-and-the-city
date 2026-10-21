@@ -30,6 +30,13 @@ load_dotenv(BASE_DIR / ".env")
 _DEFAULT_ADMIN_EMAILS = "annie.cushing@gmail.com,annie@annielytics.com"
 _DEFAULT_CHAT_EMAILS = "destineeryan118@gmail.com"
 
+# The checked-in placeholder SECRET_KEY falls back to below. Fine for a
+# local clone, since anyone reading this file already knows it; never
+# safe on a server other people can reach, since it would sign every
+# session with a secret that's public. get_config() refuses to resolve
+# ProdConfig while SECRET_KEY is still unset or still equals this.
+_DEV_SECRET_KEY = "dev-only-change-me"
+
 
 def _parse_email_list(raw):
     """
@@ -51,7 +58,7 @@ class Config:
     Base configuration shared by every environment.
     """
 
-    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
+    SECRET_KEY = os.environ.get("SECRET_KEY", _DEV_SECRET_KEY)
 
     # SQLite lives beside the app so the whole thing is portable
     DATABASE_PATH = os.environ.get(
@@ -152,6 +159,31 @@ class ProdConfig(Config):
     SESSION_COOKIE_SECURE = True
 
 
+def _require_real_secret_key():
+    """
+    Refuses to resolve ProdConfig while SECRET_KEY isn't set to a real value
+
+    A server that lost its SECRET_KEY line, or never had one, would
+    otherwise boot fine and sign every session with the checked-in
+    development placeholder, a secret anyone who has read this file
+    also knows. Raising here instead means that server fails to start
+    at all, rather than running with a forgeable session cookie.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    key = os.environ.get("SECRET_KEY", "")
+    if not key or key == _DEV_SECRET_KEY:
+        raise RuntimeError(
+            "SECRET_KEY must be set to a real value when FLASK_ENV is "
+            "production. Generate one with: "
+            'python3 -c "import secrets; print(secrets.token_hex(32))"'
+        )
+
+
 def get_config():
     """
     Selects the config class from the FLASK_ENV environment variable
@@ -161,6 +193,15 @@ def get_config():
 
     Returns:
         type: The configuration class to hand to Flask
+
+    Raises:
+        RuntimeError: When FLASK_ENV resolves to production and
+            SECRET_KEY is unset or still the development placeholder
     """
     env = os.environ.get("FLASK_ENV", "development").lower()
-    return ProdConfig if env.startswith("prod") else DevConfig
+
+    if env.startswith("prod"):
+        _require_real_secret_key()
+        return ProdConfig
+
+    return DevConfig

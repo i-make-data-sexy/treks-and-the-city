@@ -135,5 +135,96 @@ class CaptureLoginGateTest(unittest.TestCase):
         self.assertEqual(self._place_count(), before + 1)
 
 
+class SecretKeyGuardTest(unittest.TestCase):
+    """
+    Checks that a production config with no real secret key refuses to
+    resolve at all, per decision 6a.
+    """
+
+    def setUp(self):
+        """
+        Remembers the ambient FLASK_ENV/SECRET_KEY before each test changes them
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._saved_env = os.environ.get("FLASK_ENV")
+        self._saved_key = os.environ.get("SECRET_KEY")
+
+    def tearDown(self):
+        """
+        Restores whatever FLASK_ENV/SECRET_KEY the rest of the suite expects
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        for name, value in (("FLASK_ENV", self._saved_env), ("SECRET_KEY", self._saved_key)):
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+
+    def test_production_with_no_secret_key_raises(self):
+        """
+        Checks that an unset SECRET_KEY under FLASK_ENV=production raises
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        from config import get_config
+
+        os.environ["FLASK_ENV"] = "production"
+        os.environ.pop("SECRET_KEY", None)
+
+        with self.assertRaises(RuntimeError):
+            get_config()
+
+    def test_production_with_the_development_default_raises(self):
+        # Set, but to the exact checked-in placeholder, which is just as
+        # unsafe as leaving it unset, so it has to fail the same way
+        """
+        Checks that SECRET_KEY left at the dev-only default also raises in production
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        from config import get_config
+
+        os.environ["FLASK_ENV"] = "production"
+        os.environ["SECRET_KEY"] = "dev-only-change-me"
+
+        with self.assertRaises(RuntimeError):
+            get_config()
+
+    def test_production_with_a_real_secret_key_does_not_raise(self):
+        """
+        Checks that a real, non-default SECRET_KEY boots fine in production
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        from config import ProdConfig, get_config
+
+        os.environ["FLASK_ENV"] = "production"
+        os.environ["SECRET_KEY"] = "a-real-generated-value"
+
+        self.assertIs(get_config(), ProdConfig)
+
+
 if __name__ == "__main__":
     unittest.main()

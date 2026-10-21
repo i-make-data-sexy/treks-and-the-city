@@ -1,16 +1,9 @@
 {% extends "main/base.html" %}
 
 {% block title %}Card View · Treks and the City{% endblock %}
-{# The base template's default H1 is the brand name, which printed
-   "Treks and the City" twice in a row here, once in the header
-   and again as the page title directly beneath it. The page names itself
-   to match its nav item instead. #}
 {% block heading %}Card View{% endblock %}
 
 {% block content %}
-{# A GET form drops its action's own query string on submit, so the
-   action stays bare and every filter, list/tag checkboxes included,
-   rides as a form field instead #}
 <form class="search-form" method="get"
       action="{{ url_for('main.index') }}"
       data-search-form>
@@ -35,20 +28,10 @@
         <input type="hidden" name="lng" value="{{ request.args.get('lng', '') }}">
         <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
         <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
-        {# Source has no pane in the dropdown (it is set by tapping a
-           source chip on a card), so hidden inputs carry the selection
-           through an ordinary search submit #}
         {% for src in selected_sources %}
         <input type="hidden" name="source" value="{{ src }}">
         {% endfor %}
 
-        {# The full vocabulary lives in one dropdown with three tabs
-           (Lists, Tags, and Other, the on/off filters plus cost), and
-           only the ACTIVE filters stay out here as removable chips, the
-           same model the map screen uses. fp is the full current
-           query-string state (list/tag/source are plain query params);
-           each removal chip rebuilds the URL from it minus itself, so
-           clearing one filter never disturbs the rest. #}
         {% set price_active = price_min or price_max or include_free %}
         {% set active_count = selected_tags|length + selected_lists|length
              + selected_sources|length

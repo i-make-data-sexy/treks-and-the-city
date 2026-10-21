@@ -27,12 +27,11 @@ from services import db, mapview
 class TestingConfig(Config):
     """
     Provides config for an isolated, throwaway database per test run.
-
-    A fresh temp file rather than the real data/places.db, since this suite
-    must never touch the app's actual library.
     """
 
     TESTING = True
+
+    WTF_CSRF_ENABLED = False
     DATABASE_PATH = None  # Set per-test, before create_app() runs
 
 
@@ -44,8 +43,6 @@ class NoPinTest(unittest.TestCase):
     def setUp(self) -> None:
         """
         Creates a fresh temp database, a logged-in test client, and a test list for each test
-
-        A fresh temp file per test, since create_app() runs the schema and default seeding against it on boot, same as a real clone
 
         Args:
             None
@@ -63,9 +60,6 @@ class NoPinTest(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
-        # Every route this suite exercises sits behind the one account
-        # (see services/auth.py). Setting the session key directly is
-        # the standard Flask-testing shortcut for "already logged in".
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
@@ -300,11 +294,6 @@ class NoPinTest(unittest.TestCase):
         """
         Drops a place off No Pin when the Review screen's mark okay confirms it
 
-        resolver.mark_okay is the Review screen's version of the same
-        promise, so this checks it reaches No Pin too, not just the address
-        editor. A label is required (2026-09-07), so this provides one, same as
-        the real form does.
-
         Args:
             None
 
@@ -327,12 +316,6 @@ class NoPinTest(unittest.TestCase):
     def test_mark_okay_without_a_label_does_not_confirm_the_place(self) -> None:
         """
         Refuses to confirm a place on mark okay when no label is given
-
-        2026-09-07: a blank label used to leave whatever weak name the
-        place was saved under untouched, findable afterward only by
-        searching its note, which is the complaint this closes. Refusing
-        to confirm without one is what makes the review screen the
-        place this gets asked, not a rename hunted down later.
 
         Args:
             None
@@ -358,9 +341,6 @@ class NoPinTest(unittest.TestCase):
     def test_mark_okay_applies_the_new_label_and_keeps_search_working(self) -> None:
         """
         Replaces the weak name with the new label on mark okay and moves the search index with it
-
-        The place is then findable by its own name afterward instead of by a
-        keyword in its note.
 
         Args:
             None

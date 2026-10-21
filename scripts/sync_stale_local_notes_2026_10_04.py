@@ -48,9 +48,6 @@ from config import get_config
 from services.db import get_db
 
 
-# slug -> (name, note) as they stand on the shared staging/production
-# database (two entries hand-corrected -- see the module docstring).
-# Local gets overwritten to match exactly.
 AUTHORITATIVE = {
     'brooklyn-flea': (
         'Brooklyn Flea Market',
@@ -147,8 +144,6 @@ def sync_stale_local_notes(conn, dry_run=False):
                 (name, note, row["id"]),
             )
 
-            # Keeps the full-text search index in step with the note,
-            # the same reason services/notes.py's save() does this
             from services.google_details import sync_place_search_text
             sync_place_search_text(conn, row["id"])
 

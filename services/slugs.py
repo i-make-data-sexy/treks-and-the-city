@@ -16,9 +16,6 @@ def base_slug(name):
     """
     Reduces a name to the URL-safe form a slug starts from
 
-    An apostrophe is dropped rather than turned into a hyphen, so "Liz's
-    Book Bar" reads as lizs-book-bar rather than the uglier liz-s-book-bar.
-
     Args:
         name (str): A place name
 
@@ -34,11 +31,6 @@ def base_slug(name):
 def unique_slug(conn, name, place_id=None):
     """
     Builds a slug for a place, guaranteed not to collide with another one
-
-    The plain slug wins unless another place already has it, in which case
-    a numeric suffix is added until one is free. place_id excludes the
-    place's own current row from that check, so re-deriving a slug for a
-    place that already holds it does not treat itself as a collision.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -69,9 +61,6 @@ def ensure_slug(conn, place_id, name):
     """
     Assigns a slug to one place immediately
 
-    The place gets a keyword URL from the moment it exists rather than
-    waiting for the next backfill pass.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
@@ -88,11 +77,6 @@ def ensure_slug(conn, place_id, name):
 def backfill_slugs(conn):
     """
     Assigns a slug to every place that does not have one yet
-
-    Idempotent and cheap, so it runs on every app boot rather than needing
-    a one-off migration script. A place renamed later keeps whatever slug
-    it already has. This only fills a gap and never re-derives one that
-    is already set, so a bookmarked or shared link never breaks under you.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -117,24 +101,14 @@ def backfill_slugs(conn):
 #   Did you mean
 # ========================================================================
 
-# How alike a stale slug and a real one must be before the 404 page offers
-# it. Measured against the library's own slugs: typos and a dropped or
-# added word clear it, and unrelated words rarely do
 SUGGEST_CUTOFF = 0.72
 
-# How far the best match must lead the runner-up. A stale slug like
-# street-library fits a dozen numbered libraries about equally, and picking
-# one of them would be a guess dressed up as help, so a near tie offers
-# nothing
 SUGGEST_MARGIN = 0.03
 
 
 def _slug_tokens(slug):
     """
     Splits a slug into its words, without the numeric suffix
-
-    The suffix is what keeps two places with the same name apart, so it says
-    nothing about which name was meant.
 
     Args:
         slug (str): A place slug
@@ -148,11 +122,6 @@ def _slug_tokens(slug):
 def slug_similarity(stale, candidate):
     """
     Scores how alike two slugs are, from 0 (nothing in common) to 1 (same)
-
-    Takes the better of two views. Character similarity catches a typo or
-    a dropped letter. Shared words catch a place whose name gained or lost
-    a word since the link was made, which changes most of the characters
-    while leaving the name recognisable.
 
     Args:
         stale (str): The slug from the URL that matched nothing
@@ -170,11 +139,6 @@ def slug_similarity(stale, candidate):
 def suggest_place(conn, stale_slug, cutoff=SUGGEST_CUTOFF, margin=SUGGEST_MARGIN):
     """
     Finds the saved place a stale or mistyped listing slug most likely meant
-
-    Only places a listing page would show are considered (not removed
-    ones), so a suggestion never points at another 404. The closest one
-    wins when it clears the cutoff and clearly leads the runner-up, and
-    nothing is offered otherwise, since a wrong guess is worse than none.
 
     Args:
         conn (sqlite3.Connection): Open database connection

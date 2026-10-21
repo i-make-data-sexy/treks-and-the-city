@@ -45,8 +45,6 @@ def main() -> int:
     """
     Applies every unapplied Google-confirmed tag across the library and reports what changed
 
-    Reads --dry-run from the command line to preview without writing
-
     Args:
         None
 

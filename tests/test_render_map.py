@@ -28,9 +28,6 @@ from services import db
 class TestingConfig(Config):
     """
     Configures an isolated, throwaway database per test run.
-
-    A fresh temp file rather than the real data/places.db, since this suite
-    must never touch the app's actual library.
     """
 
     TESTING = True
@@ -54,9 +51,6 @@ def _seed_place(conn, name, lat, lng, excluded, list_id):
     Returns:
         int: The new place's id
     """
-    # The card template builds a detail-page link from place.slug, so a
-    # place with none crashes render_map() entirely rather than just
-    # missing from the marker set, so give every seeded place one
     slug = name.lower().replace(" ", "-")
     cur = conn.execute(
         """
@@ -131,8 +125,6 @@ class RenderMapMarkersTest(unittest.TestCase):
             os.remove(self.db_path)
 
     def _markers(self):
-        # ?all=1 skips the cold-start default-list/default-exclusion
-        # behavior, so the response reflects only what was seeded above
         """
         Fetches the home page with every filter off and returns its HTML
 

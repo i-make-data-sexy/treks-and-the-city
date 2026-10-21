@@ -1,37 +1,3 @@
-{# The Lists and Tags panes, rendered identically for both dropdowns.
-
-   mode is "in" or "out". Include ticks a plain ?list= / ?tag= filter;
-   Exclude ticks ?exclude=list.<slug> / ?exclude=tag.<slug>, namespaced
-   so a list named Seasonal can never collide with the built-in Seasonal
-   exclusion (see mapview.apply_exclusions).
-
-   data-chip-kind stays "list"/"tag" on both sides, so an excluded list
-   reads the same colour as an included one in the chip well; only
-   data-chip-side (set to "out" here, and absent, meaning "in", on the
-   Include side) tells app.js which tick-vs-barred-circle icon to draw.
-
-   Rows carry data-count and nothing here is sorted: the sort controls at
-   the foot of each panel own the order, and app.js applies the default
-   (count, descending) on load. One implementation of the sort rather
-   than one here and another there.
-
-   Neither pane sits behind a "hidden" here any more. The panel's All
-   tab is the default, so both start visible and the Lists/Tags/Preferences
-   tabs narrow down from there (see the filter-tabs wiring in app.js).
-   The dropdown-section-title paragraph at the top of each pane only
-   shows on the All tab, where more than one section is on screen at
-   once and needs a label to say which is which.
-
-   The "where" group is deliberately left out of this Tags pane. Its
-   four tags (nyc/manhattan/outside-manhattan/nj) still exist (the
-   tagging screen can still apply them by hand), but the Location
-   section inside Preferences (see map.html) now filters on computed
-   geography instead of these tags, so this pane never renders the
-   group as a filter. #}
-
-{# One tag's checkbox row. Pulled out so every place that renders a tag
-   checkbox (right now just option_panes' Tags loop) uses one definition
-   rather than keeping copies of the same markup in sync by hand. #}
 {% macro _tag_row(mode, tag, count, selected_tags, selected_exclusions) %}
 {% set out = mode == 'out' %}
 <label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
@@ -52,16 +18,6 @@
                       selected_lists, selected_tags, selected_exclusions) %}
 {% set out = mode == 'out' %}
 <div class="dropdown-scroll">
-    {# Every ticked filter floats up here, out of its pane, so what is on
-       sits at the top of the stack instead of scattered through a long
-       list. Empty and hidden in the markup: app.js moves the ticked rows
-       in on load and as you tick, and puts them back where they came
-       from as you untick. One group per pane, so a single picked tab
-       shows only its own active filters and the All tab shows them all,
-       in pane order. Near me sits above them all: its real switch is in
-       the options menu, so app.js drops a stand-in row into its own
-       group here while it is on, shown on the tabs Preferences covers
-       (data-active-tab). #}
     <div class="dropdown-active" data-active-area hidden>
         <p class="dropdown-active-title">Active</p>
         <div data-active-group="near" data-active-tab="other"></div>
@@ -71,9 +27,6 @@
     </div>
 
     <div data-filter-pane="lists">
-        {# Only shown on the All tab. app.js hides it the moment a
-           single pane is picked, since the active tab already says
-           "Lists" at that point. #}
         <p class="dropdown-section-title" data-section-title>Lists</p>
         {% set shown_lists = [] %}
         {% for lst in all_lists %}
@@ -106,9 +59,6 @@
         {% endif %}
     </div>
 
-    {# No "hidden" here. The All tab is the default view, so every
-       pane starts visible and app.js narrows down from there rather
-       than widening out. #}
     <div data-filter-pane="tags">
         <p class="dropdown-section-title" data-section-title>Tags</p>
         {% set used_tags = [] %}
@@ -131,9 +81,6 @@
         {% set _ = shown.append(tag) %}{% endif %}
         {% endfor %}
         {% if shown %}
-        {# The data-group attribute marks where one sortable block ends and the next
-           begins, so sorting reorders within a group rather than
-           scattering a group's tags through the others #}
         <p class="dropdown-group" data-group>{{ group.name }}</p>
         {% for tag in shown %}
         {{ _tag_row(mode, tag, available.tags.get(tag.slug, 0), selected_tags, selected_exclusions) }}
@@ -144,10 +91,6 @@
 {% endmacro %}
 
 
-{# The Sort by / direction controls that sit under every pane. Purely a
-   display preference, so app.js reorders the rows in place rather than
-   round-tripping to the server. Count descending is the default: the
-   filters worth reaching for are almost always the big ones. #}
 {% macro sort_controls() %}
 <div class="dropdown-sort">
     <span class="sort-label">Sort by</span>
@@ -160,11 +103,6 @@
         <button type="button" class="sort-btn" data-sort-dir="asc">asc</button>
     </div>
 
-    {# Folds the list down to what is already ticked, so a long pane
-       becomes a review of your own choices. Off by default: the pane is
-       for choosing, and a filter you have not made yet is the common
-       case. Not a form field, since it changes what the panel shows, not
-       what it filters, so it never rides along in the URL. #}
     <label class="toggle-switch sort-only-active" data-only-active>
         <input type="checkbox">
         <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>

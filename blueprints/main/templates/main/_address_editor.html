@@ -1,18 +1,24 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
 {# Confirms a place's location by hand when Google's own name lookup
-   never matched it (see resolver.py's docstring on how a pin is
-   actually found, by name through Places API, not by parsing an
-   address). Saving ANY non-blank address here (a full street
-   address, or a cross-street description like "5th Ave & Main St" for
-   a spot with no numbered address at all) marks review_status
-   accepted (see tagging.edit_address), which is what graduates a
-   place off the No Pin screen even with no lat/lng to draw. Same
-   promise resolver.mark_okay makes on the Review screen, just
-   reachable straight from the card that is actually nagging you. #}
+   never matched it. Saving any non-blank address marks review_status
+   accepted (see tagging.edit_address), graduating the place off the
+   No Pin screen even with no lat/lng to draw. #}
+
+
+
+{# ========================================================================
+     Address Editor
+   ======================================================================== #}
+
 <details class="rename-box address-editor">
     <summary>{{ 'Edit address' if place.address else 'Add an address' }}</summary>
 
     <form class="rename-form" method="post"
           action="{{ url_for('tagging.edit_address', place_id=place.id) }}">
+        {% include "main/_csrf_field.html" %}
         <input class="search-input" type="text" name="address"
                value="{{ place.address or '' }}" maxlength="300"
                placeholder="Street, city, state -- or a cross street, e.g. '5th Ave & Main St'"

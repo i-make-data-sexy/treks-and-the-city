@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Places Google reports as closed, permanently or for now. Each
+   section gets its own bulk remove. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Closed · Treks and the City{% endblock %}
@@ -33,6 +46,7 @@
     <form method="post" action="{{ url_for('tagging.remove_closed') }}"
           data-confirm-remove="Remove all {{ permanent|length|commas }} places for good? There is no undo."
           data-confirm-ok-label="Remove all">
+        {% include "main/_csrf_field.html" %}
         <input type="hidden" name="scope" value="permanent">
         <button class="action primary" type="submit">
             Remove all {{ permanent|length|commas }}
@@ -53,6 +67,7 @@
     <form method="post" action="{{ url_for('tagging.remove_closed') }}"
           data-confirm-remove="Remove all {{ temporary|length|commas }} places for good? There is no undo."
           data-confirm-ok-label="Remove all">
+        {% include "main/_csrf_field.html" %}
         <input type="hidden" name="scope" value="temporary">
         <button class="action" type="submit">
             Remove all {{ temporary|length|commas }}

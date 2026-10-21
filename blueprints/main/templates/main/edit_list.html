@@ -1,3 +1,15 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Renames one list. Links on to its place on the map. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Edit {{ list_row.name }} · Treks and the City{% endblock %}
@@ -12,6 +24,7 @@
     {% endif %}
 
     <form class="card" method="post">
+        {% include "main/_csrf_field.html" %}
         <h3>{{ list_row.name }}
             <span class="count">{{ place_count|commas }}
                 {{ 'place' if place_count == 1 else 'places' }}</span>

@@ -27,9 +27,6 @@ from config import Config
 from services import importers, resolver
 from services.db import get_db
 
-# Great Hill's real identifiers, the case that surfaced the bug. The URL
-# is the shape a desktop copy of the address bar has: name, viewport,
-# and the hex ftid pair, with no ChIJ id anywhere in the text.
 GREAT_HILL_URL = (
     "https://www.google.com/maps/place/Great+Hill/@40.7968924,-73.9615178,874m/"
     "data=!3m2!1e3!4b1!4m6!3m5!1s0x89c2f62206f96295:0x21ca26f79aadac77"
@@ -38,8 +35,6 @@ GREAT_HILL_URL = (
 GREAT_HILL_PLACE_ID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
 GREAT_HILL_CID = "2434801393441025143"
 
-# The entity the row was wrongly filed under, a geographic feature
-# with no rating, which is why the listing page showed nothing
 WRONG_PLACE_ID = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
 
 
@@ -47,8 +42,8 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
 
-    # Blank so no test can spend real Google quota; tests that exercise
-    # the fetch stub resolver.fetch_place_details instead
+    WTF_CSRF_ENABLED = False
+
     GOOGLE_MAPS_API_KEY = ""
 
 
@@ -206,9 +201,6 @@ class RefreshTestBase(unittest.TestCase):
         """
         Inserts a row in the wrong-entity state the bug produced
 
-        The row carries a stale place id, a stamped details_fetched_at, and
-        none of Google's facts.
-
         Args:
             conn (sqlite3.Connection): Open database connection
             **columns (dict): Column values that replace the defaults
@@ -300,8 +292,6 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
                 "SELECT place_id, resolved_name, details_fetched_at"
                 "  FROM places WHERE id = ?", (pid,)
             ).fetchone()
-            # Nothing cleared, nothing re-pointed, since a flaky call can
-            # never strip a listing of what it already had
             self.assertEqual(row["place_id"], WRONG_PLACE_ID)
             self.assertEqual(row["resolved_name"], "Great Hill")
             self.assertEqual(row["details_fetched_at"], "2026-08-30 04:44:39")
@@ -378,9 +368,6 @@ def bare_geocode(**overrides):
     """
     Builds a details answer with no listing substance
 
-    This is the shape a neighborhood or address entity gives back, an
-    address and nothing else.
-
     Args:
         **overrides (dict): Fields that replace the defaults in the result
 
@@ -420,8 +407,7 @@ PARK_RESULT = {
 
 class RichestDetailsTest(unittest.TestCase):
     """
-    The empty-shell upgrade: a link naming a neighborhood or address
-    geocode gets the real listing found beside it, under tight guards.
+    A neighborhood or address link upgrades to the listing beside it
     """
 
     SHELL_PID = "ChIJfWVm5LNawokRMvYNqC6zPgg"
@@ -557,8 +543,6 @@ class RichestDetailsTest(unittest.TestCase):
                 name="Sunset Park, Brooklyn, NY",
                 lat=40.6526345, lng=-74.0091872,
             )
-        # The park (score 0.90) beats the hotel trading on the name
-        # (0.75, under the bar), and the answer reads as a good fetch
         self.assertEqual(final_id, PARK_PID)
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["rating"], 4.7)
@@ -585,9 +569,7 @@ class RichestDetailsTest(unittest.TestCase):
 
 class QuickAddRefreshTest(RefreshTestBase):
     """
-    The Sunset Park case end to end: re-pasting a link for a listing
-    already in the library refreshes that listing instead of silently
-    skipping Google.
+    Re-pasting a known listing's link refreshes it from Google
     """
 
     SHELL_PID = "ChIJfWVm5LNawokRMvYNqC6zPgg"
@@ -615,8 +597,6 @@ class QuickAddRefreshTest(RefreshTestBase):
 
         with self.app.app_context():
             conn = get_db()
-            # The listing as the bug left it: filed under the
-            # neighborhood shell, details stamped fetched, nothing shown
             pid = self._seed_great_hill(
                 conn, name="Sunset Park", slug="sunset-park",
                 place_id=self.SHELL_PID, cid=self.SHELL_CID,
@@ -644,8 +624,6 @@ class QuickAddRefreshTest(RefreshTestBase):
             self.assertEqual(row["rating"], 4.7)
             self.assertEqual(row["primary_type_label"], "Park")
             self.assertEqual(row["resolved_name"], "Sunset Park")
-            # The cid stays the link's own, so re-pasting this same
-            # link keeps matching this listing instead of duplicating it
             self.assertEqual(row["cid"], self.SHELL_CID)
 
             # No second copy appeared

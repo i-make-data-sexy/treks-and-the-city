@@ -1,37 +1,21 @@
 /* ========================================================================
-     Chat (the chatbot screen)
+     About This File
    ======================================================================== */
 
-/* Posts each question to /api/chat/ and reads the response as
-   server-sent events (a manual fetch + stream reader rather than the
-   native EventSource, which can neither send a POST body nor carry the
-   login cookie context the rest of this app already relies on, see
-   blueprints/chat/routes.py:api_chat).
+/* The chatbot screen. Streams each answer, draws the result cards, and
+   saves places, lists, and notes from them. */
 
-   Conversations ARE saved now, which reverses what this file used to do.
-   The old version deliberately kept nothing: no thread id, and a reload
-   started over. That kept the first version simple, at the cost of the
-   thing being least useful exactly when it had just been most useful.
-   The server owns the thread today (see services/chat_sessions.py),
-   so this file sends a session id and renders whatever comes back, rather
-   than carrying the conversation itself.
 
-   Both halves of an answer arrive progressively: the text as it is
-   written, and the result cards one at a time as the model finishes each
-   (the `result` event, see services/chatbot.py:stream_ready_results).
-   The `done` event carries the complete set, and rendering picks up from
-   whatever already landed, so nothing is drawn twice and nothing is
-   missed if a card never streamed.
 
-   One rendering path, used twice: a saved thread arrives in the
-   #chat-seed JSON block and is drawn by the same functions that draw a
-   live answer, so a reopened conversation and a fresh one can never
-   drift apart. */
+/* ========================================================================
+     Chat Screen
+   ======================================================================== */
 
 (function () {
     "use strict";
 
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
+    var CSRF_TOKEN = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
     var pageEl = document.querySelector(".chat-page");
     var messagesEl = document.getElementById("chat-messages");
@@ -45,23 +29,14 @@
 
     if (!messagesEl || !formEl || !inputEl) return;
 
-    /* Which saved conversation this page is, as its URL-facing token
-       and never the row number. Empty until the first question creates one,
-       at which point the server sends the token in its first event and
-       the address bar is updated to match. */
     var sessionToken = (pageEl && pageEl.dataset.chatSession) || "";
 
-    /* Every rendered result card, keyed by a made-up id so an add bar can
-       look up what a checked box actually refers to */
     var resultsByKey = {};
     var nextResultKey = 1;
 
     /* ================================================
          Keeping the conversation clear of the dock
        ================================================ */
-
-    /* The dock is fixed to the bottom of the viewport, so the page
-       needs padding underneath the conversation to match its height */
 
     function syncDockSpace() {
         if (!dockEl || !pageEl) return;
@@ -79,8 +54,6 @@
          Drawing a saved conversation
        ================================================ */
 
-    /* Runs once on load. A fresh chat seeds nothing and falls straight
-       through to the empty state the template already rendered. */
     (function renderSeed() {
         var seedEl = document.getElementById("chat-seed");
         if (!seedEl) return;
@@ -117,9 +90,6 @@
         ask(inputEl.value);
     });
 
-    /* The suggested prompts on an empty conversation. They send straight
-       away rather than only filling the box: a starter you still have to
-       press send on is a starter that made you do two things. */
     Array.prototype.forEach.call(
         document.querySelectorAll("[data-prompt]"),
         function (button) {
@@ -177,9 +147,6 @@
         } else if (evt.type === "tool_status") {
             assistant.setToolStatus(evt.tool, evt.status);
         } else if (evt.type === "result") {
-            /* The index matters: the server counts results the model
-               closed but that had nothing worth drawing, so its numbering
-               and a running client-side tally are not the same thing */
             assistant.appendResult(evt.result, evt.index);
         } else if (evt.type === "done") {
             assistant.finish(evt.summary, evt.results || [], evt.tools_used || []);
@@ -188,10 +155,6 @@
         }
     }
 
-    /* The first question turned this page into a real, saved thread.
-       Swapping the URL in place (rather than navigating) means a reload
-       or a back-button return lands on the conversation instead of a
-       blank one, without interrupting the answer still streaming in. */
     function adoptSession(evt) {
         if (!evt.token) return;
 
@@ -215,7 +178,7 @@
     function postChat(message, onEvent) {
         return fetch(APP_PREFIX + "/api/chat/", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
             body: JSON.stringify({
                 message: message,
                 scope: getScope(),
@@ -266,19 +229,6 @@
          Rendering messages
        ================================================ */
 
-    /* Follows the newest content down the page.
-
-       scrollIntoView({block: "end"}) lines an element up with the bottom
-       of the VIEWPORT, which is the one place it cannot be seen: the
-       dock is fixed over that. So the spinner appeared under the input
-       bar and each streamed card slid in behind it, which read as
-       nothing happening at all until the answer was finished and you
-       scrolled down to it.
-
-       Scrolls down only, and instantly. Down only, because dragging the
-       view back to the bottom while someone is reading further up is
-       rude. Instantly, because this runs once per streamed card, and
-       smooth scrolls stack up into a fight when they arrive that fast. */
     function scrollToLatest(element) {
         var clearance = (dockEl ? dockEl.offsetHeight : 0) + 16;
         var limit = window.innerHeight - clearance;
@@ -300,19 +250,10 @@
         scrollToLatest(wrap);
     }
 
-    /* Returns a small controller object the streaming handler drives as
-       events arrive, rather than re-querying the DOM on every event */
     function appendAssistantMessage() {
         var wrap = document.createElement("div");
         wrap.className = "chat-message is-assistant";
 
-        /* Shown from the moment the question is sent, not just once a
-           tool call starts. There's real network + model latency
-           before the first token or tool call ever reaches the client,
-           and leaving that gap blank is what "nothing, then boom" was
-           about. The first bit of real content (a streamed chunk of
-           text, or a tool starting) replaces "Thinking…" with whatever
-           is actually happening. */
         var status = document.createElement("p");
         status.className = "chat-tool-status";
         status.appendChild(buildSpinner());
@@ -320,17 +261,9 @@
         statusText.textContent = "Thinking…";
         status.appendChild(statusText);
 
-        /* No bubble around an answer: it reads as the app talking back
-           in its own voice rather than as the other half of a text
-           message thread. The question above it keeps its bubble, which
-           is what makes the two easy to tell apart at a glance. */
         var bubble = document.createElement("p");
         bubble.className = "chat-message-text";
 
-        /* What actually got searched, spelled out rather than left for
-           the result badges to imply. The two menus are a promise
-           about where the answer comes from, so this is the one place to
-           confirm that promise was kept for this specific question */
         var searchedNote = document.createElement("p");
         searchedNote.className = "chat-searched-note";
         searchedNote.hidden = true;
@@ -363,8 +296,6 @@
 
         return {
             appendText: function (chunk) {
-                /* Real answer text is now arriving, so "Thinking…" (or
-                   whatever tool status was showing) has done its job */
                 status.hidden = true;
                 text += chunk;
                 bubble.textContent = text;
@@ -396,10 +327,6 @@
                     searchedNote.hidden = false;
                 }
 
-                /* Whatever already streamed in stays put; this draws
-                   the tail the `result` events did not cover, and takes
-                   back anything that streamed but did not make the
-                   final answer */
                 results.reconcile(allResults);
                 scrollToLatest(wrap);
             },
@@ -424,13 +351,6 @@
          Result cards
        ================================================ */
 
-    /* Each answer owns its own block: its own Select all, its own
-       checked set, and its own add bar sitting directly beneath its
-       cards. Selection used to be one pool spanning the whole
-       conversation, with the add controls parked in the dock, but
-       the place you decide to save something is right under the list
-       you just read, which is where these now are. */
-
     function buildResultsBlock() {
         var element = document.createElement("div");
         element.className = "chat-results";
@@ -440,9 +360,6 @@
         selectAllLabel.className = "chat-select-all";
         selectAllLabel.hidden = true;
 
-        /* A switch rather than a checkbox: the individual results carry
-           checkboxes, and a control that turns all of them on at once is
-           doing something different enough to look different */
         var selectAllBox = document.createElement("input");
         selectAllBox.type = "checkbox";
         selectAllBox.className = "chat-toggle-input";
@@ -469,9 +386,6 @@
         element.appendChild(list);
 
         var selectedKeys = {};
-        /* Cards by the index the server gave them, so a card that
-           streamed and one that only arrives with the final answer can
-           never be drawn twice for the same result */
         var cardsByIndex = {};
         var addBar = null;
 
@@ -481,9 +395,6 @@
                 .filter(function (cb) { return !cb.disabled; });
         }
 
-        /* Keeps the Select all switch honest against its own checkboxes:
-           on once every selectable box is, hidden entirely once nothing
-           is left to select (everything here has been added already) */
         function syncSelectAll() {
             var boxes = selectableCheckboxes();
             var checked = boxes.filter(function (cb) { return cb.checked; }).length;
@@ -510,22 +421,12 @@
             }
         }
 
-        /* Once places are filed they stop being selectable, so the bar
-           and the Select all switch both need a fresh look at what is
-           left */
         function onAdded() {
             syncSelectAll();
             syncAddBar();
         }
 
         selectAllBox.addEventListener("change", function () {
-            /* Read the intent once, up front. Each result's own change
-               handler calls syncSelectAll, which writes back to THIS
-               box, so after the first card is ticked, and the batch is
-               only part-selected, this box flips itself back off.
-               Re-reading it inside the loop then compares every
-               remaining card against the wrong answer and quietly stops
-               after one. */
             var shouldCheck = selectAllBox.checked;
 
             selectableCheckboxes().forEach(function (cb) {
@@ -559,9 +460,6 @@
             card.dataset.resultIndex = index;
             cardsByIndex[index] = { card: card, key: key };
 
-            /* Keep the cards in the model's own order even if one
-               arrives out of turn, by slotting it before the first card
-               with a higher index rather than always appending */
             var after = null;
             Object.keys(cardsByIndex).forEach(function (other) {
                 if (Number(other) > Number(index)
@@ -573,13 +471,9 @@
 
             syncSelectAll();
 
-            /* The add bar belongs under the cards, so a card arriving
-               after it was opened goes above it */
             if (addBar) element.appendChild(addBar);
         }
 
-        /* Takes a card back off the screen. Only used when the final
-           answer turns out to be shorter than what streamed. */
         function removeAt(index) {
             var entry = cardsByIndex[index];
             if (!entry) return;
@@ -593,14 +487,6 @@
         return {
             element: element,
             append: append,
-            /* Squares what is on screen with the answer that actually
-               landed. Usually that just means drawing the last card or
-               two, which never streamed. But an answer can also come
-               back SHORTER than what streamed (the model runs out of
-               room mid-list, or the server truncates at MAX_RESULTS)
-               and the extra cards have to go, or the screen would show
-               places the saved thread does not have and offer to file
-               them. */
             reconcile: function (allResults) {
                 var results = allResults || [];
 
@@ -617,12 +503,6 @@
         };
     }
 
-    /* Where a result's name should link to. A saved place gets its own
-       listing page, matching every other card in the app. A new one has
-       no page yet, so it opens the same Google Maps deep link
-       app.py's maps_link() builds server-side for a resolved place id,
-       which is name plus query_place_id, which opens the real listing rather than
-       a bare dropped pin. */
     function resultLink(result) {
         if (result.source === "saved" && result.slug) {
             return APP_PREFIX + "/listing/" + encodeURIComponent(result.slug) + "/";
@@ -636,10 +516,6 @@
     }
 
     function buildResultCard(key, result, onToggle) {
-        /* A plain div, not a label wrapping everything. The name below
-           is a real link (to the place's own page, or to Google Maps
-           when it has none yet), and nesting a link inside a label would
-           make clicking it also toggle the checkbox */
         var card = document.createElement("div");
         card.className = "chat-result-card";
 
@@ -662,9 +538,6 @@
             nameEl = document.createElement("a");
             nameEl.className = "chat-result-link";
             nameEl.href = link;
-            /* A saved place's own page, or Google Maps for a new one.
-               Either way this opens beside the chat rather than
-               navigating away from a conversation in progress */
             nameEl.target = "_blank";
             nameEl.rel = "noopener";
         } else {
@@ -697,9 +570,6 @@
         card.appendChild(checkbox);
         card.appendChild(body);
 
-        /* A place filed since this answer was written comes back already
-           marked (see chat_sessions._mark_already_saved), so reopening a
-           thread never invites saving the same place a second time */
         if (result.added) {
             markCardAdded(checkbox);
         }
@@ -715,9 +585,6 @@
         var bar = document.createElement("div");
         bar.className = "chat-add-bar";
 
-        /* The list picker and the button share one row. A count of what
-           is selected used to lead the bar; the checked cards say that
-           already, so the row spends its width on the controls instead. */
         var row = document.createElement("div");
         row.className = "chat-add-row";
 
@@ -763,10 +630,6 @@
         more.appendChild(note);
         more.appendChild(buildTagShelves());
 
-        /* The button in the row above is a long way from here once the
-           tag shelves are open, since you name a list, write a note, pick
-           tags, and then have to go back up to the top to apply any of
-           it. So the panel ends with the same action it needs. */
         var submitBelow = document.createElement("button");
         submitBelow.type = "button";
         submitBelow.className = "chat-add-submit is-block";
@@ -795,11 +658,6 @@
         return bar;
     }
 
-    /* Reuses the exact shelf markup and .tag-chip/.is-on classes the
-       tagging screen itself uses (see tag_place.html), cloned from the
-       template chat.html renders once server-side. Clicking a chip
-       here only toggles its own look, and nothing is applied until Add to
-       list runs */
     function buildTagShelves() {
         var holder = document.createElement("div");
         holder.className = "chat-add-tags";
@@ -860,7 +718,7 @@
 
         fetch(APP_PREFIX + "/api/chat/add/", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
             body: JSON.stringify({
                 items: items,
                 list_id: options.listId || null,
@@ -870,12 +728,6 @@
                 session_token: sessionToken || null,
             }),
         }).then(function (response) {
-            /* A refused add still answers with JSON (400 "Pick a list
-               first", 401 when the session has expired), so the status
-               has to be checked before the body is trusted, since reading
-               errors off a rejection body finds none, and marking every
-               card "added" on the strength of that would claim work
-               that never happened */
             return response.json().catch(function () { return {}; }).then(function (body) {
                 if (!response.ok) {
                     throw new Error(body.error || "Request failed (" + response.status + ")");
@@ -894,9 +746,6 @@
                 console.warn("chat add errors:", body.errors);
             }
 
-            /* Anything whose note was appended to one already there
-               comes back for a read-through. Already saved either way.
-               See the note-merge section at the foot of this file. */
             openNoteMerge(body.merged || []);
         }).catch(function (error) {
             setButtons(false, "Add to list");
@@ -906,11 +755,6 @@
         });
     }
 
-    /* Matches each key back to whether the server reported it as an
-       error. Errors don't carry the original key, only the item, so
-       this compares on place_id/google_place_id instead, the only
-       reliable link back since a brand new place has no id of its own
-       until it's actually written */
     function _failedKeys(keys, errors) {
         var failed = {};
         errors.forEach(function (err) {
@@ -927,8 +771,6 @@
         return failed;
     }
 
-    /* Takes one result out of circulation: its box stops being
-       selectable, and the card says why */
     function markCardAdded(checkbox) {
         checkbox.checked = false;
         checkbox.disabled = true;
@@ -938,9 +780,6 @@
 
         var heading = card.querySelector(".chat-result-body h4");
 
-        /* "not saved" stops being true the moment it is saved, so the
-           new badge replaces it rather than sitting next to it
-           contradicting it */
         var stale = heading.querySelector(".chat-result-badge.is-new");
         if (stale) stale.remove();
 
@@ -950,8 +789,6 @@
         heading.appendChild(mark);
     }
 
-    /* Disables each key's checkbox and, for whichever ones didn't fail,
-       marks the card as added */
     function markAdded(keys, errors) {
         var failedKeys = _failedKeys(keys, errors);
 
@@ -973,17 +810,6 @@
          Note merge modal
        ======================================================================== */
 
-    /* An add that carried a note onto a place which already had one
-       appends rather than overwriting (services/notes.py), and says so
-       by naming those places in the response's "merged" list. Two notes
-       joined end to end rarely read as one, so this hands the joined
-       text straight back.
-
-       Nothing here is a save-or-lose-it prompt: the append is already
-       written. Dismissing keeps it exactly as the app joined it, and
-       Save replaces it with the version actually read through. That is
-       why closing on Esc or the backdrop is safe and needs no confirm. */
-
     var noteMergeOverlay = document.getElementById("note-merge-overlay");
     var noteMergeList = noteMergeOverlay
         && noteMergeOverlay.querySelector("[data-note-merge-list]");
@@ -1002,8 +828,6 @@
             var input = row.querySelector("[data-note-merge-input]");
             input.value = item.note || "";
             input.dataset.placeId = item.place_id;
-            /* What was written, to compare against on save, since an
-               untouched note is not worth a request */
             input.dataset.original = item.note || "";
 
             noteMergeList.appendChild(row);
@@ -1014,8 +838,6 @@
         var first = noteMergeList.querySelector("[data-note-merge-input]");
         if (first) {
             first.focus();
-            /* Caret at the end, on the half just appended, rather than
-               in front of text already read and settled */
             first.setSelectionRange(first.value.length, first.value.length);
         }
     }
@@ -1045,7 +867,7 @@
         Promise.all(changed.map(function (input) {
             return fetch(APP_PREFIX + "/api/chat/note/", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
                 body: JSON.stringify({
                     place_id: parseInt(input.dataset.placeId, 10),
                     note: input.value,
@@ -1057,8 +879,6 @@
         })).then(function () {
             closeNoteMerge();
         }).catch(function (error) {
-            /* The joined note is still on the place, so nothing typed
-               before this point is at risk, only this edit is */
             window.alert(
                 (error && error.message) || "Could not save these notes. Try again."
             );

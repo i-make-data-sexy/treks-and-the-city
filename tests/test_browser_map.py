@@ -21,11 +21,6 @@ from pathlib import Path
 
 import pytest
 
-# A machine with no browser test infrastructure installed still has to
-# collect this file for a plain pytest run, so the optional dependency
-# is loaded through importorskip rather than a top-level import. Every
-# playwright type hint below goes through this handle instead of a
-# bare name, or the same problem resurfaces on the annotations.
 sync_api = pytest.importorskip("playwright.sync_api")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -84,10 +79,6 @@ class MapBrowserTest(unittest.TestCase):
         env = {
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "PYTHONDONTWRITEBYTECODE": "1",
-            # serve.py's own directory, not the repo root, is what a bare
-            # "python3 scripts/screenshot-diff/serve.py" would otherwise
-            # put at sys.path[0], and "from app import create_app" needs
-            # the repo root there instead
             "PYTHONPATH": str(REPO_ROOT),
             "FLASK_ENV": "testing",
             "SECRET_KEY": "browser-test-throwaway-secret",
@@ -108,6 +99,7 @@ class MapBrowserTest(unittest.TestCase):
         from app import create_app
 
         cls.app = create_app()
+        cls.app.secret_key = env["SECRET_KEY"]
         with cls.app.test_request_context():
             from flask import session
 
@@ -157,19 +149,13 @@ class MapBrowserTest(unittest.TestCase):
                 errors.append(message.text)
 
         page.on("console", _on_console)
-        # / is the map now (tagging.render_map(), called by main.index);
-        # /map/ is kept only as a redirect for an old bookmark
         page.goto(f"http://127.0.0.1:{PORT}/", wait_until="networkidle", timeout=30000)
 
         pin_button = page.locator("article.place-card button[data-focus-pin]").first
         pin_button.wait_for(state="visible", timeout=10000)
         pin_button.click()
-        # focusPin() smooth-scrolls the card into view; let it settle
-        # before anything else asks Playwright to scroll or click
         page.wait_for_timeout(1000)
 
-        # The Include/Exclude filter dropdown lives inside this Search
-        # options <details>, closed by default
         page.locator('details[data-options-menu] > summary').click()
         dropdown = page.locator('details[data-filter-dropdown][data-side="in"]')
         dropdown.locator("summary").click()
@@ -215,10 +201,51 @@ class MapBrowserTest(unittest.TestCase):
                 ctx = browser.new_context()
                 ctx.add_cookies([{"name": "session", "value": self.admin_cookie,
                                   "domain": "127.0.0.1", "path": "/"}])
-                errors = self._walk_the_map(ctx.new_page())
+                page = ctx.new_page()
+                errors = self._walk_the_map(page)
+                tags_status = page.goto(f"http://127.0.0.1:{PORT}/tags/").status
             finally:
                 browser.close()
         self.assertEqual(errors, [])
+        self.assertEqual(tags_status, 200)
+
+    def test_signed_in_saves_pass_the_csrf_check(self) -> None:
+        """
+        Toggles a tag chip and saves a note in a real browser with CSRF on
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        url = f"http://127.0.0.1:{PORT}/listing/fixture-brooklyn-roastery/edit"
+
+        with sync_api.sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            try:
+                ctx = browser.new_context()
+                ctx.add_cookies([{"name": "session", "value": self.admin_cookie,
+                                  "domain": "127.0.0.1", "path": "/"}])
+                page = ctx.new_page()
+                page.goto(url, wait_until="networkidle", timeout=30000)
+
+                chip = page.locator("[data-tagger] .tag-row .tag-chip").first
+                with page.expect_response(lambda r: "/api/tags/toggle/" in r.url) as toggle:
+                    chip.click()
+                toggle_status = toggle.value.status
+
+                page.locator('[data-edit-toggle="note-editor"]').first.click()
+                page.locator("form.note-form textarea").first.fill("Saved through the browser")
+                with page.expect_response(lambda r: "/note" in r.url and r.request.method == "POST") as note:
+                    page.locator("form.note-form button[type=submit]").first.click()
+                note_status = note.value.status
+            finally:
+                browser.close()
+
+        self.assertEqual(toggle_status, 200)
+        self.assertNotEqual(note_status, 400)
+        self.assertLess(note_status, 400)
 
 
 if __name__ == "__main__":

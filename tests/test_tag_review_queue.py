@@ -34,9 +34,7 @@ class TestingConfig(Config):
 
 class TagReviewQueueTestBase(unittest.TestCase):
     """
-    Provides shared setup only, with no test_* methods here, so the two other test
-    classes below that build on this one don't also re-run every test
-    in TagReviewQueueTest a second time under their own name.
+    Shared setup only, with no tests of its own
     """
 
     def setUp(self) -> None:
@@ -296,8 +294,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
 
 class NextNeedingTagTest(TagReviewQueueTestBase):
     """
-    Exercises tags.next_needing_tag(), which walks the exact same queue
-    order the dashboard itself lists in.
+    next_needing_tag() follows the dashboard's queue order
     """
 
     def test_with_no_after_name_returns_the_first_in_the_queue(self) -> None:
@@ -403,15 +400,6 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
 class TagPlaceSaveButtonTest(TagReviewQueueTestBase):
     """
     Covers the Save button on the per-place tag editor.
-
-    This used to chain into the next place still needing a keyword-tag
-    pass (the "Commit & next" button next_needing_tag() above still
-    serves). tagging.tag_place() dropped that in favor of always
-    returning to the homescreen search (see its own comment on
-    next_url), since queue-hopping made Save feel like a multi-step
-    commit rather than a save. Both tests here pin down that the
-    button's target genuinely does not depend on the queue, not just
-    that it happens to equal one particular queue state's old target.
     """
 
     def test_save_button_points_home_with_other_places_still_needing_tags(self) -> None:

@@ -1,5 +1,16 @@
-{# File a place onto a different list, or take it off one. Shared by the
-   review card and the per-place screen so they cannot drift apart. #}
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Files a place onto a different list, or takes it off one. Shared by
+   the review card and the per-place screen so they cannot drift apart. #}
+
+
+
+{# ========================================================================
+     List Editor
+   ======================================================================== #}
+
 <details class="rename-box list-editor">
     <summary>Edit lists</summary>
 
@@ -10,16 +21,13 @@
             {% for lst in current %}
             {% if current|length > 1 %}
             <form method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+                {% include "main/_csrf_field.html" %}
                 <input type="hidden" name="action" value="remove">
                 <input type="hidden" name="list_id" value="{{ lst.id }}">
                 <button class="chip {{ 'is-hidden-list' if lst.archived else 'is-active' }}"
                         type="submit">{{ lst.name }} &times;</button>
             </form>
             {% else %}
-            {# A place has to stay on at least one list, so its only
-               remaining chip loses the remove button rather than being
-               left off entirely. Add it to a second list first and
-               both chips get an x again. #}
             <span class="chip is-locked {{ 'is-hidden-list' if lst.archived else 'is-active' }}">{{ lst.name }}</span>
             {% endif %}
             {% endfor %}
@@ -30,6 +38,7 @@
         {% if options %}
         <form class="rename-form" method="post"
               action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+            {% include "main/_csrf_field.html" %}
             <input type="hidden" name="action" value="add">
             <select class="search-input" name="list_id">
                 {% for lst in options %}
@@ -42,6 +51,7 @@
 
         <form class="rename-form" method="post"
               action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+            {% include "main/_csrf_field.html" %}
             <input type="hidden" name="action" value="create">
             <input class="search-input" type="text" name="new_list" required
                    placeholder="or a brand new list" maxlength="80" autocomplete="off">

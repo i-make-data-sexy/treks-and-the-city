@@ -45,11 +45,6 @@ def ensure_list_slug(conn, list_id, name):
     """
     Assigns a slug to one list if it does not already have one
 
-    Safe to call every time a list row is touched, not just at creation.
-    An importer's INSERT OR IGNORE can just as easily land on a list that
-    already has a slug as on a brand new one, and re-deriving it there
-    would break a link someone already has open.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         list_id (int): The list row id
@@ -73,9 +68,6 @@ def ensure_list_slug(conn, list_id, name):
 def backfill_list_slugs(conn):
     """
     Assigns a slug to every list that does not have one yet
-
-    Idempotent and cheap, so it runs on every app boot rather than
-    needing a one-off migration script.
 
     Args:
         conn (sqlite3.Connection): Open database connection

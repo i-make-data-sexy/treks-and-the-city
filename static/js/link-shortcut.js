@@ -2,22 +2,6 @@
      Link Shortcut
    ======================================================================== */
 
-/* Ctrl-K / Command-K inside a text box marked data-link-shortcut opens a
-   small popover that asks for a web address, then writes the selection
-   as [words](address). The linkify filter in app.py turns that into an
-   anchor that opens in a new tab wherever the note is shown. The box
-   itself still holds plain text, so it saves and searches exactly as it
-   did before. Ported from the same feature in Recipe Roundup.
-
-   Desktop only, per Annie's request: a Ctrl/Cmd-K combo needs a physical
-   keyboard, which a touch device doesn't have, so the guard below just
-   makes that explicit rather than leaning on it by accident.
-
-   The shortcut is delegated on document rather than bound to each box
-   found at load time, so a box that appears after the page loads -- the
-   chat screen's note-merge editor is cloned from a <template> once a
-   merge happens -- is covered with no extra wiring. */
-
 (function () {
     "use strict";
 
@@ -25,10 +9,6 @@
             && window.matchMedia("(hover: none), (pointer: coarse)").matches) {
         return;
     }
-
-    // ================================================
-    //   The Popover
-    // ================================================
 
     var popover = document.createElement("div");
     popover.className = "link-popover";
@@ -57,8 +37,6 @@
         return /^(https?:\/\/|www\.)\S+$/i.test(value.trim());
     }
 
-    /* Adds https:// when it was left off, and encodes parentheses so a
-       Wikipedia-style address can't close the (address) part early */
     function cleanUrl(value) {
         var url = value.trim();
         if (!url) return "";
@@ -81,9 +59,6 @@
             urlInput.value = "";
         }
 
-        /* The popover sits right under its box. A box wrapped in its own
-           label gets the popover after the label, since the popover's
-           own fields can't sit inside another label. */
         (box.closest("label") || box).insertAdjacentElement("afterend", popover);
         popover.hidden = false;
         (textInput.value ? urlInput : textInput).focus();
@@ -114,10 +89,6 @@
         box.focus();
         box.setSelectionRange(start, end);
 
-        /* execCommand keeps the change on the box's undo stack, so
-           Ctrl-Z takes the link back out. Where it isn't supported,
-           setRangeText writes it and an input event still marks the
-           form (and any data-autogrow box) as having changed. */
         if (!document.execCommand || !document.execCommand("insertText", false, link)) {
             box.setRangeText(link, start, end, "end");
             box.dispatchEvent(new Event("input", { bubbles: true }));
@@ -150,10 +121,6 @@
             target = null;
         }
     });
-
-    // ================================================
-    //   The Shortcut
-    // ================================================
 
     document.addEventListener("keydown", function (event) {
         var box = event.target.closest

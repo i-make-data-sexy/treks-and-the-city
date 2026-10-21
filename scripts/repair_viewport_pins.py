@@ -46,24 +46,14 @@ from services.importers import (AT_COORDS_RE, BANG_COORDS_RE, HEX_FTID_RE,
 
 REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
 
-# How close the stored pin has to sit to a link's @ pair before we call
-# it a viewport reading rather than a coincidence. Coordinates are
-# copied straight out of the URL, so a real match is exact; this is only
-# slack for float round-tripping.
 SAME_POINT_M = 1.0
 
-# How far the two pairs have to disagree before moving the pin is worth
-# it. A zoomed-in link centres the viewport within a few metres of the
-# place, and nudging those adds churn without fixing anything.
 WORTH_MOVING_M = 50.0
 
 
 def metres_between(lat_a, lng_a, lat_b, lng_b):
     """
     Computes the approximate ground distance between two coordinates
-
-    Equirectangular rather than haversine. Everything here is within one
-    city, where the two agree to well under a metre.
 
     Args:
         lat_a (float): First latitude
@@ -83,17 +73,6 @@ def metres_between(lat_a, lng_a, lat_b, lng_b):
 def links_for(conn, place_id, maps_url, maps_url_override):
     """
     Gathers every Google Maps link this place has been written from
-
-    The place's own two URL columns, plus any Quick Add paste that
-    resolved to it. The pasted link is often the only one carrying
-    coordinates at all, since write_records() keeps whichever maps_url
-    the place already had.
-    A hand-pasted override comes first, because it is the one that was
-    chosen deliberately and the app already treats it as winning for the
-    link. Some rows carry two links naming two different things. "2nd
-    STREET Chelsea" was imported as Angel Street Thrift Shop and later
-    corrected by an override, and it is the correction that says where
-    the pin belongs.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -137,10 +116,6 @@ def find_repairs(conn):
     for row in rows:
         urls = links_for(conn, row["id"], row["maps_url"], row["maps_url_override"])
 
-        # Where the place really is, per any link that says so, and every
-        # viewport centre those same links were copied at. Read from the
-        # LAST entity in each blob, since that is the one that was picked
-        # (Astoria Park's link names a hill inside the park first).
         exact = next(
             (m for m in (last_in_data_blob(BANG_COORDS_RE, u) for u in urls) if m),
             None,
@@ -176,12 +151,6 @@ def find_wrong_identities(conn):
     """
     Collects every place filed under a cid its own link disagrees with
 
-    Reported, never rewritten. A cid is what find_existing_place() matches
-    on, so changing one decides which rows count as the same place, and
-    that is a judgment call for a person rather than a repair script.
-    The two known cases are a park filed under a hill inside it and a
-    hotel filed under its street address.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -194,11 +163,6 @@ def find_wrong_identities(conn):
         "SELECT id, name, cid, maps_url, maps_url_override FROM places"
         " WHERE cid IS NOT NULL"
     ):
-        # Every link, not just the first that parses. One of a place's
-        # links agreeing with the stored cid does not clear the others:
-        # the Fairfield hotel's short maps_url and its pasted override
-        # name two different things, and only the override says which of
-        # them was actually picked.
         per_link = set()
         for url in links_for(conn, row["id"], row["maps_url"], row["maps_url_override"]):
             match = last_in_data_blob(HEX_FTID_RE, url)
@@ -260,9 +224,6 @@ def apply_repairs(conn, repairs, stale):
         from services.google_details import sync_place_search_text
 
         for row in stale:
-            # A full rebuild from source, not a name-only patch, which carries
-            # the LLM enrichment summary and any Google/AI text forward
-            # rather than losing them the way a plain reindex would
             sync_place_search_text(conn, row["id"])
 
     conn.commit()
@@ -288,12 +249,6 @@ def report(repairs, stale, wrong):
             repair["to"][0], repair["to"][1],
         ))
 
-    # Two different things land here. A row indexed as "Untitled place"
-    # is the damage this script exists for; a row indexed as a name the
-    # place used to have is just a rename that never reached the index.
-    # Reindexing is right either way, but the second costs you the old
-    # name as a search term, so --pins-only leaves them for a person to
-    # look at first.
     print("\nSearch rows no longer matching their place: %d" % len(stale))
     for row in stale:
         print("  %-34s indexed as %r" % (row["name"][:34], row["indexed_as"]))
@@ -360,13 +315,6 @@ def run_remote(dry_run):
     """
     Runs the same pass against the shared server database over ssh
 
-    Staging and production are one file (see services/library_sync.py),
-    so this is one run, not two.
-    It runs the copy deployed on staging rather than piping this file
-    over, both because the pass imports the app's own URL parsing (the
-    same reading of a link the fix corrected) and because that keeps the
-    repair and the running code in step, so deploy the branch first.
-
     Args:
         dry_run (bool): Report without changing anything
 
@@ -385,9 +333,6 @@ def run_remote(dry_run):
         # Reads only, so the app can stay up
         command = run
     else:
-        # Both services are stopped first, since they share this one file
-        # and nothing should be writing underneath a repair. Started
-        # again whatever the outcome.
         command = (
             "sudo systemctl stop treks-and-the-city treks-and-the-city-staging;"
             " %s; status=$?;"

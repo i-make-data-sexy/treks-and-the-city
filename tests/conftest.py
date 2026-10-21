@@ -50,8 +50,6 @@ os.environ["CHAT_DB_PATH"] = ""
 os.environ["SECRET_KEY"] = "test-secret-key-not-for-production"
 os.environ["FLASK_ENV"] = "testing"
 
-# Empty, not the real .env values, so a forgotten per-test override still
-# cannot reach Google or Anthropic
 os.environ["GOOGLE_CLIENT_ID"] = ""
 os.environ["GOOGLE_CLIENT_SECRET"] = ""
 os.environ["ANTHROPIC_API_KEY"] = "sk-test-not-a-real-key"

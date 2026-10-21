@@ -23,10 +23,6 @@ from turning notes into a pile:
     enough for a person to.
 """
 
-# Notes render through .note.clamp-text, which sets white-space:
-# pre-line, so a blank line between the two halves is a real paragraph
-# break on the page, not a run-on that only looks separated in the box
-# you typed it in.
 SEPARATOR = "\n\n"
 
 
@@ -52,9 +48,6 @@ def merge(existing, incoming):
     if not existing:
         return incoming, False
 
-    # Already said. Comparing on the stripped text catches the ordinary
-    # case (the same add run twice); it will not catch a rewording, and
-    # is not meant to, because a reworded note is a new thought.
     if incoming in existing:
         return existing, False
 
@@ -64,18 +57,6 @@ def merge(existing, incoming):
 def save(conn, place_id, text):
     """
     Writes a note and keeps the search index in step with it
-
-    Notes are searchable, so the text has to move in two places at once.
-    Forgetting the second is the kind of thing that goes unnoticed for
-    months, which is why every writer goes through here rather than
-    running its own UPDATE. Rebuilds the whole index row (via
-    google_details.sync_place_search_text) rather than patching just the
-    note, so the LLM enrichment summary and any Google/AI text already
-    on the place survive an edit instead of getting reset to blank, which is what a
-    plain DELETE + re-INSERT here used to do.
-
-    An emptied note clears rather than storing an empty string, so
-    "has a note" stays a meaningful thing to ask about.
 
     Args:
         conn (sqlite3.Connection): Open database connection

@@ -19,21 +19,12 @@ should_show_today() said yes.
 
 from datetime import datetime, timezone
 
-# The one app_state row this module owns. A real key rather than a
-# dedicated table, since a second standalone flag later (if one ever
-# shows up) can share the same tiny table without its own migration.
 SHOWN_KEY = "daily_review_shown_on"
 
 
 def _today():
     """
     Returns today's date, as the app_state row stores it
-
-    UTC rather than a local timezone, matching every other timestamp in
-    this app (datetime('now') in SQLite is UTC). The boundary can land
-    an hour or two off from local midnight, which is an acceptable
-    trade for staying consistent with the rest of the schema rather than
-    threading a timezone through a single-user, single-modal check
 
     Args:
         None
@@ -65,13 +56,6 @@ def mark_shown_today(conn):
     """
     Records that today's modal has been served
 
-    That way no other device fetches it again before tomorrow. Called from inside
-    the /api/daily-review/ route itself, at the point
-    it actually builds a response, not from should_show_today() above,
-    so a page that merely renders the shell (but where the fetch never
-    fires, say with JS disabled) leaves today still eligible to try
-    again on the next page load.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -89,11 +73,6 @@ def mark_shown_today(conn):
 def undone_tasks(conn):
     """
     Builds the daily modal's checklist
-
-    Every count is read from the same function that already drives that
-    bucket's own badge, banner, or page elsewhere in the app, so this
-    cannot drift out of sync with what you would see by visiting each
-    screen yourself.
 
     Args:
         conn (sqlite3.Connection): Open database connection

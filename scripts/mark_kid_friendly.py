@@ -37,8 +37,6 @@ def main() -> int:
     """
     Sets good_for_children to yes on every library, park, and pool and reports what changed
 
-    Reads --dry-run from the command line to preview without writing
-
     Args:
         None
 
@@ -51,9 +49,6 @@ def main() -> int:
     conn = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
-    # One place could in principle match more than one finder (it can't,
-    # in practice, since a place has one primary_type_label), but dedupe
-    # by id anyway rather than lean on that
     seen = {}
     for row in find_libraries(conn) + find_parks(conn) + find_pools(conn):
         seen.setdefault(row["id"], row)
@@ -81,8 +76,6 @@ def main() -> int:
             [(row["id"],) for row in to_change],
         )
 
-        # good_for_children is one of the amenities the search index
-        # carries (see google_details.google_search_text())
         from services.google_details import sync_place_search_text
         for row in to_change:
             sync_place_search_text(conn, row["id"])

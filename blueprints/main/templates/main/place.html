@@ -1,12 +1,19 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# One place's own standalone page. Shows its facts, Google details,
+   note, and lists, plus the owner's edit and remove controls. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}{{ place.name }} · Treks and the City{% endblock %}
-{# seo_description comes from services.seo.place_meta_description (see
-   place_detail() in routes.py), the most specific real text this
-   place has on file, clipped to snippet length. canonical_href is left
-   at base.html's default: this page's own path carries no query string
-   worth stripping, so the current-request URL is already the right
-   canonical address. #}
 {% block meta_description %}{{ seo_description }}{% endblock %}
 {% block structured_data %}
 <script type="application/ld+json">{{ place_json_ld|tojson }}</script>
@@ -14,11 +21,6 @@
 {% block page_kind %}place{% endblock %}
 {% block heading %}{{ place.name }}{% endblock %}
 
-{# Owner controls, beside the title: the pencil opens the tagging
-   screen (the per-fact editing hub), the trash is a permanent delete
-   now (see exclude_place() in tagging.py), behind the branded confirm
-   modal. Only the admin sees these in practice; gating them behind
-   auth is still open. #}
 {% block heading_actions %}
 <div class="icon-actions">
     <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
@@ -28,6 +30,7 @@
     <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
           data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
           data-confirm-ok-label="Remove">
+        {% include "main/_csrf_field.html" %}
         <input type="hidden" name="excluded" value="1">
         <input type="hidden" name="next" value="{{ url_for('main.index') }}">
         <button type="submit" class="icon-btn icon-remove"
@@ -38,10 +41,6 @@
 </div>
 {% endblock %}
 
-{# The same small "back" link the tagging screen uses, directly under the
-   H1. A listing page has no back nav of its own otherwise, since you're one
-   tap in from a search result with no way back except the browser's own
-   back button. See _place_detail_back_link() in routes.py. #}
 {% block back_link %}
 <div class="wrap back-row">
     <a class="back-link" href="{{ back.url }}">
@@ -52,13 +51,6 @@
 
 {% block content %}
 <main class="wrap">
-    {# Option A: no card box on this page (the .page-place CSS unboxes
-       it) and the H1 is the name. Actions sit at the bottom, with Open in
-       Maps and Mark visited left and Add tags pushed right.
-
-       The note itself now renders inside _place_card.html, just below
-       the map (see its own comment there for why and for skip_note's
-       job). #}
     {% set show_title = false %}
     {% set skip_note = true %}
     {% include "main/_place_card.html" %}

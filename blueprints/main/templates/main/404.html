@@ -1,18 +1,10 @@
 {% extends "main/base.html" %}
 
-{# A real 404 (not a redirect) for any unmatched URL, place_detail's
-   stale-slug case included (see register_error_pages() in app.py for
-   why that distinction matters for search engines) #}
-
 {% block title %}Page not found · Treks and the City{% endblock %}
 {% block page_kind %}not-found{% endblock %}
 
-{# The headline lives inside the hero below, so the shared heading band
-   is emptied here #}
 {% block page_heading %}{% endblock %}
 
-{# Never worth indexing, since there is nothing here but a way back to
-   real content, and no address worth naming as canonical either #}
 {% block robots_meta %}noindex, follow{% endblock %}
 {% block canonical_link %}{% endblock %}
 
@@ -25,8 +17,6 @@
             <h1 class="off-trail-title">You've wandered off the trail.</h1>
             <p class="off-trail-sub">That link doesn't point at anything here anymore.</p>
 
-            {# Only for a stale place link that clearly matches one saved place
-               (see suggest_place() in services/slugs.py), so it never guesses #}
             {% if suggestion %}
             <a class="off-trail-suggest" href="{{ url_for('main.place_detail', slug=suggestion.slug) }}">
                 <span class="off-trail-suggest-icon">{% include "main/_pin_icon.html" %}</span>
@@ -34,9 +24,6 @@
             </a>
             {% endif %}
 
-            {# A plain GET to the home screen, the same thing its own
-               search field does, so a lost visitor can search straight
-               from here #}
             <form class="off-trail-search" method="get"
                   action="{{ url_for('main.index') }}" role="search">
                 <label class="visually-hidden" for="off-trail-q">Search your places</label>
@@ -51,8 +38,6 @@
 
             <div class="off-trail-actions">
                 <a class="action primary" href="{{ url_for('main.index') }}">
-                    {# Decorative, so the empty alt keeps a screen reader on the
-                       label alone #}
                     <img src="{{ static_url('img/hiker.svg') }}" alt="" width="22" height="22">
                     <span>Back to the trailhead</span>
                 </a>

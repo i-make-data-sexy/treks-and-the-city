@@ -95,8 +95,6 @@ class ParseViewportTest(unittest.TestCase):
         """
         Confirms a viewport whose south edge sits above its north edge parses to None
 
-        Such a box can only come from a hand-edited URL, so it is treated as absent
-
         Args:
             None
 
@@ -108,8 +106,7 @@ class ParseViewportTest(unittest.TestCase):
 
 class ParseMapViewTest(unittest.TestCase):
     """
-    Exercises parse_map_view() reading the "view" query value, the exact
-    camera Update was tapped from, distinct from parse_viewport()'s box.
+    parse_map_view() reads the view query value
     """
 
     def test_parses_a_real_camera(self) -> None:
@@ -208,8 +205,7 @@ class ParseMapViewTest(unittest.TestCase):
 
 class NearMeMatchesTest(unittest.TestCase):
     """
-    Exercises near_me_matches() searching an actual radius around a point instead
-    of just taking the closest handful of however far away they are.
+    near_me_matches() searches a real radius around a point
     """
 
     CENTER = (40.751, -73.981)
@@ -261,10 +257,6 @@ class NearMeMatchesTest(unittest.TestCase):
         """
         close = self._place("Close", lat_offset_mi=0.3)
         far = self._place("Far", lat_offset_mi=8)
-        # Far sits outside the 0.75mi starting radius, but well inside where the search would stop
-        # widening once Close is already found at the first radius.
-        # This confirms it doesn't fall back to "everything, sorted" once
-        # a real box has a match
         result = mapview.near_me_matches([close, far], *self.CENTER)
 
         self.assertEqual([p["name"] for p in result["places"]], ["Close"])

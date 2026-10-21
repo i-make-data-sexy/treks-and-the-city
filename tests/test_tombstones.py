@@ -162,8 +162,6 @@ class DeletionPropagatesTest(TombstoneTestBase):
         """
         Checks that a deleted place is not handed back by a library that still held it
 
-        The deletion in A used to be undone by the next sync from B, which could not tell a deletion from a place it had never sent
-
         Args:
             None
 
@@ -187,8 +185,6 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_a_place_saved_again_after_the_deletion_wins(self):
         """
         Checks that saving a place again after its deletion overrules the tombstone
-
-        Re-saving is the later, more deliberate act, and without this the two libraries would fight on every sync
 
         Args:
             None
@@ -214,8 +210,6 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_saving_it_again_reaches_a_library_that_already_deleted_it(self):
         """
         Checks that saving a place again overrules the tombstone in a library that already deleted it
-
-        Once a deletion has travelled every library holds a tombstone, so a re-save has to overrule the tombstone at each door it arrives at
 
         Args:
             None
@@ -247,8 +241,6 @@ class DeletionPropagatesTest(TombstoneTestBase):
     def test_a_library_drops_a_tombstone_it_has_overruled_itself(self):
         """
         Checks that a library drops its own tombstone once it saves the place again
-
-        A tombstone left standing over a deliberately held place would keep being handed to other libraries as a deletion
 
         Args:
             None
@@ -300,8 +292,6 @@ class DeleteCascadeTest(TombstoneTestBase):
         """
         Checks that a place added through chat or quick add can be deleted
 
-        The quick_saves row has no ON DELETE CASCADE, so it is cleared by hand and goes with the place
-
         Args:
             None
 
@@ -324,20 +314,13 @@ class DeleteCascadeTest(TombstoneTestBase):
             self.assertEqual(
                 conn.execute("SELECT COUNT(*) FROM places WHERE id = ?",
                              (place_id,)).fetchone()[0], 0)
-            # ...and its now-pointless reminder went with it, rather than
-            # being left behind pointing at nothing
             self.assertEqual(
                 conn.execute("SELECT COUNT(*) FROM quick_saves").fetchone()[0], 0)
 
 
 class CidFallbackTest(TombstoneTestBase):
     """
-    Tests the 2026-09-05 fix for a place with no Google place id, including
-    anything Reject had un-mapped (which clears place_id on purpose). Such a
-    place could never be tombstoned at all, so deleting it never stuck
-    across a sync. These are the same shapes DeletionPropagatesTest already
-    proves for a place_id, run again for a place that only ever carried
-    the legacy cid instead.
+    A place with only a cid still gets tombstoned
     """
 
     def test_a_deletion_with_no_place_id_but_a_cid_still_propagates(self):
@@ -443,8 +426,6 @@ class CidFallbackTest(TombstoneTestBase):
         self.assertIn("Rejected Match", self.names(self.apps[1]))
 
     def test_a_place_id_deletion_still_works_unchanged(self):
-        # Regression guard: the place_id path is untouched by the cid
-        # fallback being added alongside it
         """
         Checks that deletion by place id still works now that the cid fallback exists
 
@@ -471,8 +452,6 @@ class TombstoneSafetyTest(TombstoneTestBase):
     def test_a_place_with_no_google_id_is_not_tombstoned(self):
         """
         Checks that a place with neither a place id nor a cid gets no tombstone
-
-        Such a place could only be matched by name elsewhere, and deleting the wrong place is far worse than failing to carry one deletion
 
         Args:
             None
@@ -507,8 +486,6 @@ class TombstoneSafetyTest(TombstoneTestBase):
     def test_the_sync_deleting_does_not_write_a_second_tombstone(self):
         """
         Checks that a deletion applied by the sync does not write a second tombstone
-
-        Recording another would restamp it with a later time and outrank a legitimate re-save elsewhere
 
         Args:
             None

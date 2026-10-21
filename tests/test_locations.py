@@ -42,8 +42,6 @@ class InNycTest(unittest.TestCase):
         }))
 
     def test_new_jersey_is_out_on_the_address_alone(self):
-        # The whole reason the address is read first. These coordinates
-        # are inside a naive NYC bounding box; the address is not.
         """
         Checks that a New Jersey address is outside the city even when its coordinates fall in a naive bounding box
 
@@ -59,8 +57,6 @@ class InNycTest(unittest.TestCase):
         }))
 
     def test_a_queens_neighbourhood_the_list_never_heard_of_is_still_nyc(self):
-        # Forest Park, and the bug this test exists for: Woodhaven is
-        # Queens, but it is not one of the names in NYC_LOCALITIES
         """
         Checks that a Queens neighbourhood missing from the locality list still counts as New York City
 
@@ -96,8 +92,6 @@ class InNycTest(unittest.TestCase):
                 ))
 
     def test_new_york_state_outside_the_city_is_still_out(self):
-        # The fall-through consults the outline, which answers this one
-        # correctly without needing a list of everywhere that is not NYC
         """
         Checks that a New York State address outside the city is not in New York City
 
@@ -143,11 +137,7 @@ class InNycTest(unittest.TestCase):
 
 class InManhattanTest(unittest.TestCase):
     """
-    Manhattan keeps the stricter rule on purpose. Google writes every
-    Manhattan address as "New York, NY", so an address naming another
-    borough is a real No rather than a gap in a list, and deferring to
-    the outline there would let a couple of waterfront pins in Brooklyn
-    and the Bronx read as Manhattan.
+    Manhattan keeps the stricter address rule
     """
 
     def test_manhattan_reads_as_new_york(self):

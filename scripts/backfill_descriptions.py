@@ -25,9 +25,6 @@ from config import get_config
 from services import resolver
 from services.db import connect_standalone, init_schema
 
-# What each column actually holds, for the per-field population report.
-# Purely cosmetic, this keeps the printed report readable without
-# exposing the raw column name as the only label.
 FIELD_LABELS = {
     "address": "address",
     "primary_type_label": "type / cuisine",
@@ -143,9 +140,6 @@ def main():
     if stats["errors"]:
         print(f"  {stats['errors']} errored")
 
-    # Per-field population, so it is clear what Google is actually handing
-    # over versus what comes back empty for most places. The whole
-    # reason this report exists is to inform the go/no-go on a full pass
     if stats["calls"] - stats["errors"] > 0:
         answered = stats["calls"] - stats["errors"]
         print(f"\n  Field population across {answered} places answered:")

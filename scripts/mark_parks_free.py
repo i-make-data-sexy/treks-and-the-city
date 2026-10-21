@@ -35,18 +35,12 @@ from services import tags
 from services.db import connect_standalone, init_schema
 from services.place_kinds import find_parks, is_amusement_park
 
-# A park already carrying one of these is a genuine contradiction.
-# Something (a manual tag, a past import) already says this one charges.
-# Never silently applied over; just called out in the report so a real
-# conflict gets a person's eyes rather than a second, contradictory tag.
 PAID_TAG_SLUGS = ("price-1", "price-2", "price-3", "price-4")
 
 
 def main():
     """
     Applies the "free" tag to every non-amusement park and reports what changed
-
-    Supports a --dry-run flag that reports without writing.
 
     Args:
         None

@@ -24,17 +24,6 @@ from services import geo, search
 
 PLACE_TYPES = ["museum", "restaurant", "bar", "cafe", "park", "shop", "theater"]
 
-# How many results each search can hand back.
-#
-# Both were 10, which was a number picked to keep a turn cheap rather than
-# one either source imposed, and it quietly truncated real answers: ask
-# for every pedestrian bridge in the city and you got ten of them with no
-# sign there were more.
-#
-# The saved library is the person's own data and costs nothing but tokens
-# to read, so it is generous. Discovery stops at 20 because that is one
-# page of Google results; going past it means paging, which is a second
-# billed call per page.
 SAVED_SEARCH_MAX = 50
 SAVED_SEARCH_DEFAULT = 25
 NEW_SEARCH_MAX = 20
@@ -271,8 +260,6 @@ def _compact_saved_row(row):
     """
     Trims one search_places() row to what the model needs to reason about and cite
 
-    The full row carries GROUP_CONCAT strings, every enrichment column, and internal bookkeeping fields the tool result has no use for.
-
     Args:
         row (dict): One row from search.search_places()
 
@@ -319,9 +306,6 @@ def run_search_new_places(session, key, tool_input, location=None):
 
     result = resolver.text_search_candidates(
         session, key, query, limit=limit,
-        # A restriction and the standing NYC bias would fight; and when
-        # the ask is explicitly "outside NY" (the one option with no
-        # restriction), biasing to New York is exactly backwards
         bias_to_nyc=location is None,
         restriction=restriction,
     )
@@ -331,9 +315,6 @@ def run_search_new_places(session, key, tool_input, location=None):
 
     candidates = [_compact_new_candidate(c) for c in result["candidates"]]
 
-    # The box Google was given is coarse (it has to be, since a rectangle is
-    # the only shape it takes), so the state rule trims what comes back
-    # to what was actually asked for
     if location:
         candidates = [
             c for c in candidates if geo.address_allowed(location, c.get("address"))
@@ -345,9 +326,6 @@ def run_search_new_places(session, key, tool_input, location=None):
 def drop_already_saved(conn, result):
     """
     Removes candidates the library already holds from a discovery result
-
-    This is what gives the "New only" scope its meaning. Google will happily return the coffee shop that has been on the map for two years, and in a mode whose whole promise is "places you don't have yet", that is noise. Matching is by Google place id, the same identifier importers.write_records dedups on, so a place saved under a different name still counts as already-saved.
-    A candidate with no place id of its own cannot be matched against anything and is kept, since dropping it would silently lose a real result to a missing field.
 
     Args:
         conn (sqlite3.Connection): Open connection to the main app database
@@ -374,9 +352,6 @@ def drop_already_saved(conn, result):
 
     kept = [c for c in candidates if c.get("google_place_id") not in saved]
 
-    # Say so rather than handing back a quietly shortened list. An
-    # empty result reads very differently depending on whether nothing
-    # matched or everything that matched was already on file
     trimmed = dict(result)
     trimmed["results"] = kept
     if len(kept) < len(candidates):

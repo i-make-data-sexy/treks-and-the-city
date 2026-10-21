@@ -39,9 +39,6 @@ import json
 import subprocess
 from pathlib import Path
 
-# Where each environment lives. Local is a path on this machine; the two
-# server environments are reached over SSH, using the same key and host
-# DEPLOY.md documents.
 SSH_HOST = "anniecushing@208.109.215.51"
 SSH_KEY = "~/.ssh/id_ed25519_imds"
 
@@ -178,13 +175,6 @@ def tombstone_ids(bundle_path):
     """
     Lists the deletions a bundle is carrying, as comparable tokens
 
-    One token per identifier a tombstone holds, prefixed so a place id
-    and a cid can never collide. Reading only the place ids, as the
-    original version of this did, made a cid-keyed deletion invisible to
-    plan_deletions, so it counted as "heard everywhere" and never
-    travelled, and the place it deleted lived on in every other
-    library.
-
     Args:
         bundle_path (Path): The bundle file
 
@@ -203,9 +193,6 @@ def tombstone_ids(bundle_path):
                 and stone.get("name")
                 and stone.get("lat") is not None
                 and stone.get("lng") is not None):
-            # A custom pin's name-and-location stone. Rounded to four
-            # decimals (about 11 meters) so the same pin spells the
-            # same token in every library despite float formatting.
             tokens.add("loc:%s@%.4f,%.4f" % (
                 stone["name"].strip().casefold(),
                 stone["lat"], stone["lng"],
@@ -216,12 +203,6 @@ def tombstone_ids(bundle_path):
 def plan_deletions(known):
     """
     Works out which deletions each environment has not heard about
-
-    The missing-PLACES calculation cannot see these. A deletion means
-    another library holds something it should remove, and removing is
-    the one thing "what am I missing" never asks about, so an
-    environment that is not missing a single place can still be a whole
-    deletion behind.
 
     Args:
         known (dict): {environment: set of tombstoned place ids}
@@ -275,20 +256,6 @@ def plan_detail_gaps(holdings, detailed):
     """
     Works out which already-held places are still missing Google
 
-    details that another environment has already paid to fetch.
-
-    This is a real gap in what plan_transfers can see. Once every
-    environment holds the same place identities, missing[env] is empty
-    everywhere, but "holds the identity" and "has Google's rating,
-    hours, and the rest of it filled in" are different questions.
-    Without this, a backfill run on one environment never registers as
-    unfinished business anywhere else, and the reconciliation reports
-    "nothing to do" while a place enriched on one environment sits
-    blank on the others. On 2026-09-07 a same-day backfill on one
-    environment never reached another, and a place already fetched
-    there got fetched AGAIN, and billed again, on this one, because
-    nothing here could see it had already been asked.
-
     Args:
         holdings (dict): {environment: set of identity tokens it holds}
         detailed (dict): {environment: set of identity tokens with
@@ -311,20 +278,6 @@ def plan_detail_gaps(holdings, detailed):
 def place_ids(places):
     """
     Builds the identifiers a merge dedups on, one canonical token per place
-
-    The cid is preferred over the place id because it is the stabler
-    spelling of the identity: one real place can sit in two libraries
-    under two different place ids (a listing re-pointed at the right
-    Google entity in one library keeps its old id in another until the
-    next merge), and comparing raw place ids made such a pair read as
-    two places each library was "missing" forever, even though the
-    merge itself correctly recognised them as one. The cid rides inside
-    both spellings, so it is the same on both sides.
-
-    A place with no identifier at all cannot be matched across
-    databases with any confidence (six branches of one shop share a
-    name), so it is left out of the comparison entirely rather than
-    risk merging two different places into one.
 
     Args:
         places (list): Places from a bundle

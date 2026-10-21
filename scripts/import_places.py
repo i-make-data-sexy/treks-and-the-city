@@ -47,9 +47,6 @@ from services import importers, tags, tombstones
 from services.db import connect_standalone, init_schema
 from services.resolver import PLACE_DETAIL_FIELDS
 
-# "address" already travels as its own top-level bundle field (used to
-# find/create the place at all), so it is left out here to avoid
-# selecting, and filling, the same column twice
 DETAIL_FIELDS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address")
 
 
@@ -107,15 +104,6 @@ def _record_for(place):
         saved_at=place.get("saved_at"),
     )
 
-    # The exported row's own identifiers WIN over whatever build_record
-    # parsed out of the maps_url. The URL is the link the place was
-    # originally saved from and never changes, but the columns move: a
-    # listing re-pointed at the right Google entity (see
-    # resolver.refresh_from_maps_url) carries the corrected id in its
-    # columns while its old link still embeds the stale one. Preferring
-    # the URL parse (the original order here) re-created the stale
-    # identity in every other library on the next sync, resurrecting
-    # exactly the wrong-entity rows that had just been cleaned up.
     record["place_id"] = place.get("place_id") or record["place_id"]
     record["cid"] = place.get("cid") or record["cid"]
     return record
@@ -124,8 +112,6 @@ def _record_for(place):
 def merge(conn, places):
     """
     Writes the bundle into the target database
-
-    Places are grouped by list and written in batches, places tombstoned here are skipped, and a merged place picks up the confirmation it already earned in its source library without overturning any verdict the target already holds.
 
     Args:
         conn (sqlite3.Connection): Open connection to the target database
@@ -137,8 +123,6 @@ def merge(conn, places):
     counts = {"created": 0, "updated": 0, "linked": 0, "tagged": 0,
               "lists_made": 0, "vouched": 0, "details_filled": 0}
 
-    # Group by list so each list is upserted once and written in a batch,
-    # the same shape import_file() hands the writer
     by_list = {}
     for place in places:
         for name in place.get("lists") or ["Chat finds"]:
@@ -149,10 +133,6 @@ def merge(conn, places):
     }
 
     for list_name, members in sorted(by_list.items()):
-        # A place this library has deliberately deleted does not come
-        # back just because another one still holds it. The tombstone is
-        # the record of that decision; re-saving it there is what would
-        # overturn it (see tombstones.apply).
         members = [p for p in members if not tombstones.blocks(conn, p)]
         if not members:
             continue
@@ -168,14 +148,6 @@ def merge(conn, places):
         counts["updated"] += stats["updated"]
         counts["linked"] += stats["linked"]
 
-    # The map hides a place until its match is vouched for, so a merged
-    # place needs the confirmation it already earned in the library it
-    # came from. Otherwise it lands off the map and in the review
-    # queue, asking to be confirmed a second time.
-    #
-    # Only ever fills a blank. A place the target already had keeps its
-    # own verdict, including a deliberate rejection, which is not ours to
-    # overturn from another database.
     for place in places:
         row_id = importers.find_existing_place(conn, _record_for(place))
         if not row_id or not place.get("review_status"):
@@ -194,15 +166,6 @@ def merge(conn, places):
         )
         counts["vouched"] += 1
 
-    # Google's own answers (rating, hours, description, every amenity
-    # flag) are filled the same blanks-only way as review_status above.
-    # Gated on the incoming place actually carrying details_fetched_at:
-    # a place no environment has enriched yet has nothing to offer here,
-    # and this must never be the thing that marks it "asked" without an
-    # API call ever having been made. details_fetched_at itself is
-    # COALESCEd to the INCOMING value (not datetime('now')), so the
-    # stamp still reads as when Google was actually asked, not when this
-    # merge happened to run.
     for place in places:
         if not place.get("details_fetched_at"):
             continue
@@ -211,12 +174,6 @@ def merge(conn, places):
         if not row_id:
             continue
 
-        # Read first so the count below reflects a genuine blank filled,
-        # not every already-detailed place the loop happens to pass
-        # over. The COALESCE write below is a safe no-op on a place
-        # that already has its own details_fetched_at, but counting
-        # every one of those as "filled" buried the real number under
-        # hundreds of re-affirmations of places that already matched
         already_had = conn.execute(
             "SELECT details_fetched_at FROM places WHERE id = ?", (row_id,)
         ).fetchone()["details_fetched_at"]
@@ -250,8 +207,6 @@ def merge(conn, places):
             continue
 
         for slug in slugs:
-            # apply_tag no-ops on a slug this database doesn't know, so a
-            # vocabulary difference costs the tag, never the place
             tags.apply_tag(conn, place_row_id, slug)
             counts["tagged"] += 1
 
@@ -291,10 +246,6 @@ def main():
     print(f"Bundle : {args.bundle} ({len(places)} places, exported {data.get('exported_at')})")
     print(f"Target : {path}\n")
 
-    # Deletions go first, so a place another library removed cannot be
-    # re-added by this same run, since the merge below skips anything
-    # tombstoned here, and the tombstone has to be in place for that to
-    # bite
     if stones and not args.dry_run:
         applied = tombstones.apply(conn, stones)
         print(f"  deletions: {applied['filed']} new here,"

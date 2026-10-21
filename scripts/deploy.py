@@ -55,13 +55,6 @@ def deploy(env, branch):
         f" && git pull --quiet origin {branch}"
     )
 
-    # A backup before the restart, because a restart is what runs any
-    # pending schema migration. Reads DATABASE_PATH out of .env rather
-    # than assuming data/places.db, since staging and production share one
-    # file since 2026-09-05 (see library_sync.py's module docstring),
-    # which lives outside either app's own data/ directory, and backing
-    # up the same shared file from both environments during a "both"
-    # deploy is harmless (later timestamp just wins).
     sync.ssh(
         f"cd {app_dir} && db_path=$(grep '^DATABASE_PATH=' .env | cut -d= -f2-);"
         f" db_path=${{db_path:-data/places.db}};"
@@ -72,8 +65,6 @@ def deploy(env, branch):
     print("  restarting")
     sync.ssh(f"sudo systemctl restart {service}", capture=False)
 
-    # The service takes a few seconds to come up, and asking too early
-    # reports "activating" as though something were wrong
     state = sync.ssh(
         f"for i in 1 2 3 4 5 6 7 8; do"
         f"  s=$(systemctl is-active {service});"
@@ -93,8 +84,6 @@ def deploy(env, branch):
 def smoke_test(env):
     """
     Asks the running app for a page, through its own prefix
-
-    Curling the bare "/" of the gunicorn port returns a 500, because SCRIPT_NAME is set to the app's URL prefix and gunicorn refuses a path that does not start with it. That is configuration working, not the app being broken, and this is here so nobody has to rediscover it.
 
     Args:
         env (str): "staging" or "production"

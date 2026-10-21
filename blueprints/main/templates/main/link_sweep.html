@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Notes with a bare address, each proposed as a [label](url) link.
+   Apply or skip each one, then QA hides a verified rewrite. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Link Sweep · Treks and the City{% endblock %}
@@ -32,26 +45,19 @@
             <button type="button" class="link-button" data-sweep-select-all>Select all</button>
             <button type="button" class="link-button" data-sweep-select-none>Select none</button>
             {% endif %}
-            {# Its own form, outside the apply form below, since forms
-               can't nest. Shown whenever anything is hidden, including
-               after the last QA box empties the table. #}
             <form method="post" action="{{ url_for('tagging.link_sweep_unhide') }}"
                   class="sweep-unhide-form" data-sweep-unhide
                   {% if not verified_count %}hidden{% endif %}>
+                {% include "main/_csrf_field.html" %}
                 <button type="submit" class="link-button">Unhide all</button>
             </form>
         </div>
     </div>
 
     {% if total %}
-    {# The Apply checkboxes only ever cover pending rewrites, and nothing is
-       written until this form is submitted. Recomputed fresh from each
-       place's current note at submit time (see apply_link_sweep), so the
-       form only carries which places were checked, never the rewritten
-       text. The QA checkboxes aren't part of this form: each one saves
-       on its own the moment it's ticked (see the script below). #}
     <form method="post" action="{{ url_for('tagging.link_sweep_apply') }}"
           data-sweep-form>
+        {% include "main/_csrf_field.html" %}
         <div class="sweep-table-wrap">
             <table class="sweep-table">
                 <colgroup>
@@ -129,14 +135,11 @@
 
 {% block scripts %}
 <script>
-    /* Select all / select none for the Apply column, and the QA column,
-       which marks a note verified and hides its row the moment it's
-       ticked. Local to this one page rather than app.js, since nothing
-       else in the app has a review table this shape. */
     (function () {
         "use strict";
 
         var form = document.querySelector("[data-sweep-form]");
+        var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
         function setAll(checked) {
             if (!form) {
@@ -168,9 +171,6 @@
             }
         }
 
-        /* Hides the row only once the server has saved it, so a failed
-           save leaves the row (and the unticked box) in place rather than
-           vanishing something that didn't actually get verified. */
         document.addEventListener("change", function (event) {
             var box = event.target;
             if (!box.matches || !box.matches("[data-sweep-qa]") || !box.checked) {
@@ -178,7 +178,7 @@
             }
             box.disabled = true;
 
-            fetch(box.getAttribute("data-qa-url"), { method: "POST" })
+            fetch(box.getAttribute("data-qa-url"), { method: "POST", headers: { "X-CSRFToken": csrfToken } })
                 .then(function (response) {
                     if (!response.ok) {
                         throw new Error("save failed");

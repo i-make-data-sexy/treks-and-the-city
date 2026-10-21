@@ -1,63 +1,43 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The layout every page extends. It holds the head (SEO, Open Graph,
+   and social tags, plus stylesheets), the app header and nav, the page
+   heading, and the footer nav. Child pages fill its blocks. #}
+
+
+
+{# ========================================================================
+     Page Layout
+   ======================================================================== #}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
 
-    {# request.script_root is empty locally and the /tools/... prefix on
-       staging/prod. app.js reads this so its own fetch() calls and the
-       service worker registration reach this app instead of the domain
-       root, which url_for()-built links already do automatically. #}
     <meta name="app-prefix" content="{{ request.script_root }}">
 
-    {# Viewport-fit=cover lets the app paint under the notch, which the
-       safe-area CSS variables then account for #}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
     <title>{% block title %}Treks and the City{% endblock %}</title>
 
-    {# One generic, site-wide pitch by default (see
-       services.seo.DEFAULT_DESCRIPTION). Both map.html and place.html
-       override this with something specific to what's actually on the
-       page, since a filtered search or one particular place has real,
-       more useful text to offer than this generic default ever could. #}
     <meta name="description"
           content="{% block meta_description %}{{ default_meta_description }}{% endblock %}">
 
-    {# The default is index, follow unless a page opts out (the login screen and this
-       app's own not-found page do, per their own {% block
-       robots_meta %}). Nothing else here needs to: every other
-       login-gated screen answers a logged-out request with a redirect,
-       never a 200 page with a body a crawler could read a meta tag
-       from in the first place. #}
     <meta name="robots" content="{% block robots_meta %}index, follow{% endblock %}">
 
-    {# canonical_url() (see app.py's register_seo_helpers) defaults to
-       the current path with no query string at all, which is right for
-       a standalone permalink and harmless for a login-gated screen.
-       map.html overrides this with its own list/tag-aware version.
-       See the comment on canonical_url() itself for why. #}
     {% block canonical_link %}<link rel="canonical" href="{% block canonical_href %}{{ canonical_url() }}{% endblock %}">{% endblock %}
 
-    {# Open Graph + Twitter Card: what a link pasted into iMessage,
-       Slack, or any social app actually renders as a preview. self.*()
-       re-runs the blocks above rather than repeating their logic, so a
-       page that overrides its title or description only has to do it
-       once. og:image is the one thing every page shares. See
-       og_image_url()'s own docstring for why there is no per-place
-       photo to use instead. #}
     <meta property="og:site_name" content="{{ site_name }}">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:title" content="{{ self.title() }}">
     <meta property="og:description" content="{{ self.meta_description() }}">
     <meta property="og:url" content="{{ self.canonical_href() }}">
     <meta property="og:image" content="{{ og_image_url() }}">
-    {# Width/height/type let a platform lay out the preview card without
-       fetching the image first to inspect it, which gives a faster, more
-       reliably-rendered unfurl. summary_large_image (rather than the
-       small square "summary" card) is what actually renders this as
-       the big banner-style preview; it needs a real image at roughly
-       this 1.91:1 ratio to look right, which og_image_url() now
-       points at. #}
     <meta property="og:image:width" content="{{ og_image_width }}">
     <meta property="og:image:height" content="{{ og_image_height }}">
     <meta property="og:image:type" content="{{ og_image_type }}">
@@ -66,19 +46,9 @@
     <meta name="twitter:description" content="{{ self.meta_description() }}">
     <meta name="twitter:image" content="{{ og_image_url() }}">
 
-    {# schema.org JSON-LD. Empty on every page except map.html (a
-       WebSite + SearchAction block) and place.html (a Place block).
-       See services/seo.py for what each carries and why. #}
     {% block structured_data %}{% endblock %}
 
-    {# The tags that make this install as a standalone app. The
-       apple-prefixed capable tag is what Safari's own docs still name,
-       but Chrome now flags it deprecated in favor of the unprefixed
-       standard one, so both stay here rather than picking one and
-       losing standalone mode on the other browser. #}
     <link rel="manifest" href="{{ url_for('manifest') }}">
-    {# Matches the light header so the browser chrome and the app read
-       as one surface instead of a coloured bar over a white page #}
     <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -86,18 +56,10 @@
     <meta name="apple-mobile-web-app-title" content="Treks">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
 
-    {# Without an explicit favicon link the browser requests /favicon.ico
-       on every page and 404s, which reads as an error in the console.
-       logo.ico carries the several small sizes a tab icon needs; the PNG
-       stays alongside it for browsers that skip .ico. #}
     <link rel="icon" href="{{ static_url('img/logo.ico') }}" sizes="any">
     <link rel="icon" type="image/png"
           href="{{ static_url('img/logo-v5.png') }}">
 
-    {# Playfair Display for headings, Mulish for body. Both are variable
-       fonts, so each is one file across its whole weight range, and
-       display=swap paints in the fallback stack rather than holding the
-       text invisible while they load. #}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,200..1000;1,200..1000&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap">
@@ -107,74 +69,35 @@
     <link rel="stylesheet" href="{{ static_url('css/components.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/chat.css') }}">
 
-    {# Leaflet draws the list map. OpenStreetMap tiles need no key, which
-       keeps the Google key server side where it belongs. #}
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 
-    {# mark.js underlines the matched words in a card's preview text. The
-       plain build rather than the jQuery one the other Annielytics apps
-       load, since nothing here uses jQuery. #}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js"
             defer></script>
 </head>
-{# Whether the logged-out Log in strip shows at the bottom (see the footer
-   below for why it exists). It also decides whether the body lays itself out
-   as a column that holds that strip at the bottom of the window, so a page
-   with nothing beneath it, and every signed-in page, keeps the plain layout
-   it has always had. #}
 {% set show_login_footer = not session.get('role') and request.endpoint != 'auth.login' %}
 <body class="page-{% block page_kind %}default{% endblock %}{{ ' has-footer' if show_login_footer else '' }}">
 
 <header class="app-header">
     <div class="wrap header-inner">
-        {# The logo carries the wordmark, so it stands in for the name
-           rather than sitting beside it. Intrinsic width/height are on
-           the tag so the browser reserves the right box before the image
-           loads and the nav below never jumps. #}
         <a class="brand" href="{{ url_for('main.index') }}">
             <img class="brand-logo" src="{{ static_url('img/logo-v5.png') }}"
                  width="620" height="131" alt="Treks and the City">
         </a>
 
-        {# The whole nav is behind a login. A logged-out visitor gets a
-           header with just the wordmark; nothing here hints that Chat
-           or an edit surface exists at all. Manage itself is admin-only
-           within that (see the role check around it below), so a
-           chat-only session sees Chat, an Add a listing pill (Quick
-           Add, the one Manage-side screen the chat role reaches), and
-           its own Log out control. #}
         {% if session.get('role') %}
         <nav class="topnav">
-            {# Chat sits beside Manage rather than inside it. It's a
-               screen you use, the way search is, not one that maintains
-               the library.
-
-               Two screens drop it. On the map, the floating button at the
-               bottom of this file is the way in, and one entry point per
-               screen beats two. On the Chat screens themselves it would
-               only ever point at where you already are; those carry a
-               "Back to map" link instead, which is the move actually
-               worth offering there. #}
             {% if request.endpoint not in ('main.index', 'chat.index', 'chat.thread', 'chat.history') %}
             <a class="nav-chat" href="{{ url_for('chat.index') }}">Chat</a>
             {% endif %}
 
             {% if session.get('role') == 'admin' %}
-            {# No view switcher any more: the map IS the app, and the
-               wordmark to the left is the way back to it. What is left
-               here is everything that maintains the library rather than
-               uses it, behind one item. #}
             {% set manage_here = request.endpoint in (
                 'tagging.list_picker', 'tagging.edit_list', 'tagging.dashboard',
                 'tagging.tag_place', 'tagging.review', 'tagging.closures_view',
                 'tagging.no_pin_view',
                 'main.import_screen', 'chat.usage', 'quick_add.quick_add') %}
 
-            {# One sum across every badge below, not just review/closed.
-               It grew to match once Tags and No Pin got their own badges
-               (2026-09-03), so this reads as "everything waiting on you
-               across Manage" rather than two buckets out of five. #}
             {% set manage_badge_total = review_count + closed_count + quick_save_count
                                        + tag_review_count + no_pin_count %}
             <details class="nav-manage {{ 'is-active' if manage_here else '' }}"
@@ -189,13 +112,6 @@
                 {% set metadata_badge = tag_review_count %}
                 {% set listings_badge = review_count + closed_count + no_pin_count + quick_save_count %}
                 <div class="manage-panel">
-                    {# Each group is a trigger row plus its own fixed-
-                       position flyout (.manage-submenu, positioned by
-                       app.js beside the panel, or over it when there's
-                       no room, per the Manage submenu section there).
-                       The badge on a trigger sums its own submenu's
-                       badges, same relationship manage_badge_total has
-                       to these three. #}
                     <button type="button" class="manage-group-trigger"
                             data-manage-submenu-trigger aria-haspopup="true"
                             aria-expanded="false" aria-controls="manage-submenu-listings">
@@ -217,19 +133,8 @@
                         <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
                     </button>
 
-                    {# Import (main.import_screen) is deliberately not
-                       listed here. It was reorganized 2026-09-03 into named
-                       groups (then into submenus), and Import didn't fit
-                       one. Still reachable at /import/ by direct URL, and
-                       manage_here above still covers it so "Manage" reads
-                       as active there. #}
-
-                    {# POST-only so a stray link or a browser prefetch can
-                       never end the session on its own. Otherwise this
-                       row is styled and laid out exactly like the links
-                       above it (see .manage-panel a, .manage-panel
-                       button in app.css). #}
                     <form method="post" action="{{ url_for('auth.logout') }}">
+                        {% include "main/_csrf_field.html" %}
                         <button type="submit">
                             <span class="manage-text">Log out
                                 {% if session.get('email') %}
@@ -294,18 +199,6 @@
                 </div>
             </details>
             {% else %}
-            {# The chat role's own Manage menu, with the same details/summary
-               shape as admin's, just holding the one screen this role
-               actually reaches (Quick Add) plus Log out, instead of
-               admin's three submenus. A flat "Add a listing" pill
-               sitting loose beside Chat read as its own separate feature
-               rather than the one Manage-side thing this role does, and
-               it carried the pending-save badge and the tag-suggestion
-               checkboxes on the Quick Add screen itself, both of which
-               are the admin's queue to work, not the chat role's.
-               Neither renders for this role (see quick_add.py for the
-               tag-suggestion gate); the chat role logs a place, the
-               admin tags it. #}
             {% set manage_here_chat = request.endpoint == 'quick_add.quick_add' %}
             <details class="nav-manage {{ 'is-active' if manage_here_chat else '' }}"
                      data-nav-manage>
@@ -317,11 +210,8 @@
                             <small>Paste a Google Maps link, see it, add it</small></span>
                     </a>
 
-                    {# POST-only so a stray link or a browser prefetch can
-                       never end the session on its own, for the same reason
-                       admin's own Log out row is a form rather than a
-                       link #}
                     <form method="post" action="{{ url_for('auth.logout') }}">
+                        {% include "main/_csrf_field.html" %}
                         <button type="submit">
                             <span class="manage-text">Log out
                                 {% if session.get('email') %}
@@ -337,12 +227,6 @@
     </div>
 </header>
 
-{# heading_actions lets a page park icon buttons beside its H1. The
-   listing page's edit and remove live there. Empty everywhere else,
-   and the flex layout with one child renders identically to before. #}
-{# The whole heading band is a block so a page that carries its own
-   headline inside its content (the not-found page) can empty it, rather
-   than leaving a second, hidden H1 behind #}
 {% block page_heading %}
 <div class="wrap page-heading">
     <h1>{% block heading %}Treks and the City{% endblock %}</h1>
@@ -350,15 +234,8 @@
 </div>
 {% endblock %}
 
-{# Sits directly beneath the H1. Only a page that needs a "back" link
-   fills this (the tagging screen does); everywhere else it renders as
-   nothing. #}
 {% block back_link %}{% endblock %}
 
-{# Both banners link into admin-only Manage pages, so they stay behind
-   the same admin check Manage itself is behind, so neither a logged-out
-   visitor nor a chat-only session sees any trace of the review queue or
-   the closures list #}
 {% if session.get('role') == 'admin' and review_count and request.endpoint != 'tagging.review' %}
 <div class="wrap">
     <a class="review-banner" href="{{ url_for('tagging.review') }}"
@@ -390,29 +267,13 @@
 
 {% block content %}{% endblock %}
 
-{# The one way back into a logged-out session. Every other login entry
-   point (the Manage menu, the Chat nav pill, the floating Chat button
-   below) is itself gated behind session.get('role'), so a logged-out
-   visit has nothing to click through to /login/. That is invisible on
-   desktop, where typing the URL is always an option, but the installed
-   PWA (manifest.webmanifest sets display: standalone) has no address
-   bar at all. With nothing on the page to click, a logged-out PWA
-   session was locked out for good. Hidden on the login screen itself,
-   where the Google Sign-In button right above it already does the job. #}
 {% if show_login_footer %}
-{# Soaks up whatever height the page leaves empty, so the strip below it
-   sits at the bottom of a tall window and not right under a short page #}
 <div class="footer-fill" aria-hidden="true"></div>
 <footer class="app-footer">
     <a class="action primary footer-login" href="{{ login_url() }}">Log in</a>
 </footer>
 {% endif %}
 
-{# The floating Chat button, on the map screen only. The map is the one
-   screen where a question tends to arrive while you are already looking
-   at something ("what's good around here?"), and leaving the map to ask
-   it is the friction worth removing. Everywhere else the nav pill above
-   does the job, so this and that never both appear at once. #}
 {% if session.get('role') and request.endpoint == 'main.index' %}
 <a class="chat-fab" href="{{ url_for('chat.index') }}" aria-label="Chat">
     <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -421,18 +282,6 @@
 </a>
 {% endif %}
 
-{# The daily "Undone tasks" modal. See services/daily_review.py and
-   the "Daily review" section of app.js. Gated on session.get('role') ==
-   'admin' the same way the two banners above are: the underlying
-   context processor (app.py's register_daily_review()) does not check
-   login on its own, so this if is what keeps a logged-out visitor, or a
-   chat-only session, from seeing any trace that Manage data exists,
-   same principle as the nav menu itself. Markup always present (hidden)
-   once logged in as admin, so the shell exists before the JS decides
-   whether to open it; data-show-daily-review is the cheap, every-request
-   flag saying only whether today has shown yet. The actual task list,
-   and marking today shown, come from one fetch to /api/daily-review/
-   that only fires when this is "1". #}
 {% if session.get('role') == 'admin' %}
 <div class="notice-overlay" id="daily-review-overlay" hidden
      data-show-daily-review="{{ '1' if show_daily_review else '' }}">
@@ -441,9 +290,6 @@
         <div class="notice-modal-icon" aria-hidden="true">&#128203;</div>
         <h2 id="daily-review-heading">Today's undone tasks</h2>
         <ul class="daily-review-list" data-daily-review-list></ul>
-        {# Shown instead of the list on a genuinely empty day. The
-           modal already announced itself by opening, so staying silent
-           here would read as though nothing happened. #}
         <p class="notice-modal-message" data-daily-review-empty hidden>
             Nothing waiting on you today.
         </p>
@@ -454,11 +300,6 @@
 </div>
 {% endif %}
 
-{# One shared, branded stand-in for window.confirm(), used by any form
-   marked data-confirm-remove. See the "Confirm modal" section of app.js
-   and app.css. Lives once here rather than per-page, since a raw
-   browser confirm() dialog is unstyled and looks like a warning from
-   the browser itself rather than from the app. #}
 <div class="confirm-overlay" id="confirm-overlay" hidden>
     <div class="confirm-modal" role="alertdialog" aria-modal="true"
          aria-labelledby="confirm-modal-message">
@@ -472,14 +313,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="{{ static_url('js/app.js') }}"></script>
-{# Ctrl-K / Command-K in any textarea marked data-link-shortcut. Loaded
-   everywhere, like app.js, since the note editor, Quick Add, and the
-   chat note-merge editor are three different templates. #}
 <script src="{{ static_url('js/link-shortcut.js') }}"></script>
-{# Empty on every page except chat/ask.html. The chatbot's SSE handling
-   and result-card rendering are sizeable enough to warrant their own
-   file rather than growing app.js further, but they only ever run on
-   one page, so they load only there rather than on every request. #}
 {% block scripts %}{% endblock %}
 </body>
 </html>

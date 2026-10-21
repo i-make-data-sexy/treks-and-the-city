@@ -54,11 +54,6 @@ the right deletion slip through:
 """
 
 
-# How far a place may sit from a name-and-location tombstone's pin and
-# still count as the same custom pin. Tight on purpose: a re-synced copy
-# of a pin lands at the exact same coordinates, and 0.1 miles of slack
-# only forgives float drift and a hand-nudged pin, never the same-named
-# place a neighborhood away.
 LOCATION_MATCH_MAX_MILES = 0.1
 
 
@@ -92,10 +87,6 @@ def _location_matches(conn, name, lat, lng):
     """
     Finds every name-and-location tombstone matching a custom pin
 
-    Only stones carrying NO Google identity are location-keyed. A
-    stone with an id matches by that id alone, so a same-named place
-    near a deleted one can never be caught by accident.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The place's name
@@ -123,11 +114,6 @@ def _matches(conn, place_id, cid):
     """
     Every tombstone matching either identifier
 
-    The either-key comparison at the heart of the module: a stone
-    matches when any key it holds equals any key asked about. The
-    parameter guards (? IS NOT NULL) keep a NULL from matching a NULL,
-    since "no id" and "no id" are not the same place.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (str): The Google place id, or None
@@ -151,12 +137,6 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
            derive_cid=True, lat=None, lng=None):
     """
     Notes that a place has been removed for good
-
-    Both identifiers land on the one tombstone row, and any older stone
-    matching either of them is folded into it, so one deletion never
-    splits into two half-keyed stones that each miss what the other
-    would have caught. A place with no Google identity at all is keyed
-    by its name and coordinates instead (see the module docstring).
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -184,9 +164,6 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
     if place_id and not cid and derive_cid:
         cid = cid_from_place_id(place_id)
 
-    # A custom pin's deletion, keyed on name-and-location. The pin is
-    # only stored on this kind of stone, so an id-keyed one can never
-    # accidentally match by location too.
     if not place_id and not cid:
         if not name or lat is None or lng is None:
             return False
@@ -206,9 +183,6 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
 
     existing = _matches(conn, place_id, cid)
 
-    # Fold what the older stones knew into this one, then replace them,
-    # so it is one identity and one stone, carrying every key it has ever
-    # had
     for row in existing:
         place_id = place_id or row["place_id"]
         cid = cid or row["cid"]
@@ -288,15 +262,6 @@ def reconcile(conn):
     """
     Drops any tombstone the library itself has since overruled
 
-    A place saved again here, after it was deleted here, means the
-    deletion is over, however that re-save happened, whether through
-    Chat, an import, or a sync. Without this the stale tombstone keeps
-    being exported, and keeps telling every other library to delete
-    something this one deliberately has.
-
-    The join is by either identifier, the same either-key rule every
-    other check in this module uses.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -314,9 +279,6 @@ def reconcile(conn):
     for row in stale:
         forget(conn, row["place_id"], row["cid"])
 
-    # The location-keyed stones, matched in Python since SQL cannot
-    # measure the distance. Only id-less places are candidates, since a
-    # place with a Google identity is never a location stone's subject.
     dropped = len(stale)
     stones = conn.execute(
         "SELECT rowid, name, lat, lng, deleted_at FROM deleted_places"
@@ -349,14 +311,6 @@ def heal(conn):
     """
     Brings older, single-key tombstones up to the both-keys rule
 
-    Tombstones written before 2026-09-06 hold exactly one identifier.
-    This decodes the missing cid out of each decodable place id and, via
-    record()'s own folding, merges any pair of stones that turn out to
-    be two spellings of one deletion. Run before every export (next to
-    reconcile()), so every library repairs its own record the first
-    time it syncs after the fix ships. Idempotent: a stone already
-    carrying both keys is left alone.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -387,13 +341,6 @@ def _identity_of(place):
     """
     Collects every identifier an incoming place carries, parsing its own Google
 
-    Maps link when the columns are blank.
-
-    The link fallback is what lets a place that was saved before ids
-    were stored still be matched against a tombstone. The URL's hex
-    ftid pair carries the same identity the columns would have (see
-    importers.parse_maps_url).
-
     Args:
         place (dict): An incoming place from a bundle or an import
 
@@ -413,8 +360,6 @@ def _identity_of(place):
             if place_id or cid:
                 break
 
-    # A place holding only the place id still answers to the cid inside
-    # it, and a cid-keyed tombstone has to be able to say so
     if place_id and not cid:
         cid = cid_from_place_id(place_id)
 
@@ -424,13 +369,6 @@ def _identity_of(place):
 def blocks(conn, place):
     """
     Decides whether a tombstone should stop this place being written
-
-    The mirror of the rule in apply(): there, a place already here is
-    kept when it was saved after the incoming deletion. Here, a place
-    ARRIVING is kept when it was saved after the deletion this library
-    already holds, which is how a re-save in one environment reaches
-    the others rather than being blocked at every door by the tombstone
-    it has already overruled at home.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -443,8 +381,6 @@ def blocks(conn, place):
 
     rows = _matches(conn, place_id, cid)
     if not rows and not place_id and not cid:
-        # A custom pin with no Google identity anywhere, so it is checked
-        # against the name-and-location stones instead
         rows = _location_matches(conn, place.get("name"),
                                  place.get("lat"), place.get("lng"))
     if not rows:
@@ -463,14 +399,6 @@ def blocks(conn, place):
 def apply(conn, incoming):
     """
     Takes on another library's deletions and acts on them
-
-    A tombstone is filed here too, not just acted on, so it keeps
-    travelling. Otherwise the deletion would have to reach every
-    environment from its origin directly, and would be undone by the
-    first environment that had not heard about it. One already filed
-    still absorbs any key the incoming copy carries that the local one
-    lacks, so every library's record of one deletion converges on the
-    same full set of identifiers.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -495,9 +423,6 @@ def apply(conn, incoming):
         if not deleted_at:
             continue
 
-        # A name-and-location stone, the custom pin's own deletion
-        # class, handled by its own matching since SQL cannot measure
-        # the distance
         if not place_id and not cid:
             name = stone.get("name")
             lat, lng = stone.get("lat"), stone.get("lng")
@@ -527,9 +452,6 @@ def apply(conn, incoming):
                 counts["removed"] += 1
             continue
 
-        # Every local copy matching either key. A place can sit here
-        # twice, once under each spelling of the identity, and the
-        # deletion covers them all
         rows = conn.execute(
             "SELECT id, created_at FROM places"
             " WHERE (? IS NOT NULL AND place_id = ?)"
@@ -537,12 +459,6 @@ def apply(conn, incoming):
             (place_id, place_id, cid, cid),
         ).fetchall()
 
-        # A tombstone can still name a copy whose identity is hiding,
-        # inside a decodable place id when only the cid travelled, or
-        # inside the row's own Maps link when the row stored no ids at
-        # all. SQL cannot decode either, so the comparison runs here,
-        # over only the rows whose stored keys could not have matched
-        # above, and only when nothing did.
         if not rows:
             candidates = conn.execute(
                 "SELECT id, created_at, place_id, cid, maps_url,"
@@ -556,19 +472,11 @@ def apply(conn, incoming):
                         or (cid and row_cid == cid)):
                     rows.append(candidate)
 
-        # Saved again after it was deleted, which is the later and more
-        # deliberate act, so the place stays and the tombstone goes,
-        # here and everywhere it later travels
         if rows and max(row["created_at"] or "" for row in rows) > deleted_at:
             forget(conn, place_id, cid)
             counts["outranked"] += 1
             continue
 
-        # record() both files a new stone and folds any key this copy
-        # carries into one already here, so every library's record of
-        # one deletion converges on the same full set of identifiers
-        # instead of two half-keyed stones circling each other as
-        # "unheard" forever
         if not is_deleted(conn, place_id, cid):
             counts["filed"] += 1
         record(conn, place_id, cid=cid, name=stone.get("name"),

@@ -27,10 +27,6 @@ class LinkifyTest(unittest.TestCase):
         """
         Builds a throwaway app once, just to read its linkify filter off it
 
-        The filter is a closure registered on the Flask app in
-        register_text_filters(), not a free function, so this is the
-        only way to reach it.
-
         Args:
             None
 
@@ -47,8 +43,6 @@ class LinkifyTest(unittest.TestCase):
             DATABASE_PATH = path
 
         app = create_app(TestingConfig)
-        # staticmethod, or accessing this through an instance (self.linkify)
-        # would bind it as a method and pass self as its first argument
         cls.linkify = staticmethod(app.jinja_env.filters["linkify"])
 
     @classmethod
@@ -163,8 +157,7 @@ class LinkifyTest(unittest.TestCase):
 
     def test_line_breaks_in_the_note_survive_the_filter(self):
         """
-        A paragraph break typed in the note is still there after linking, for the
-        white-space: pre-line CSS to render
+        A paragraph break in a note survives linking
 
         Args:
             None

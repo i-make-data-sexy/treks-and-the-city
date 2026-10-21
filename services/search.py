@@ -15,13 +15,6 @@ import re
 #   Place types
 # ========================================================================
 
-# What each place type Chat can filter on looks like in Google's own words. Google gives
-# a place a specific label ("Art museum", "Coffee Shop", "Wine Bar") on
-# 886 of 1110 places here, and it is right where the LLM enrichment is
-# loose: enrichment had 34 libraries filed under museum, which is how a
-# search for "museum" used to return libraries. Matched as substrings
-# against the lowercased label, so one entry covers a whole family, and
-# "restaurant" alone catches Thai, Vegan, Pizza, and the rest.
 GOOGLE_TYPE_LABELS = {
     "museum": ["museum", "gallery", "aquarium", "zoo", "planetarium"],
     "restaurant": ["restaurant", "diner", "bistro", "steak house", "deli",
@@ -32,9 +25,6 @@ GOOGLE_TYPE_LABELS = {
     "park": ["park", "garden", "hiking", "trail", "playground", "beach",
              "nature preserve", "natural feature", "island", "plaza",
              "scenic spot", "observation deck", "marina"],
-    # No bare "shop": nearly every "... Shop" Google hands back here is
-    # food (Coffee, Bagel, Ice Cream, Pastry, Juice), which belongs to
-    # cafe above. The retail ones are named individually.
     "shop": ["store", "boutique", "market", "mall", "hypermarket",
              "supermarket", "gift shop", "bicycle shop", "butcher shop"],
     "theater": ["theater", "theatre", "cinema", "movie", "concert",
@@ -81,12 +71,6 @@ def split_ref_pairs(raw):
     """
     Splits a GROUP_CONCAT of slug-and-name pairs into dicts
 
-    The badge chips need both halves of each list and tag: the name to
-    show and the slug to filter by. Concatenating them as one paired
-    column (slug, unit separator, name, rows joined on the record
-    separator) keeps the two in lockstep, where two parallel
-    GROUP_CONCAT columns could disagree on row order.
-
     Args:
         raw (str): The concatenated column value, or None
 
@@ -107,11 +91,6 @@ def split_ref_pairs(raw):
 def matches_source(row, source_kinds):
     """
     Says whether a place was saved from any of the given platforms
-
-    Reads every link in the note rather than the stored media_kind
-    column, since that column only remembers the FIRST link. A note
-    carrying a website link and then an Instagram reel still counts as
-    saved from Instagram.
 
     Args:
         row (dict): A place row carrying a note
@@ -208,8 +187,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         LEFT JOIN enrichment e ON e.place_id = p.id
     """
 
-    # Text matching runs against the FTS index, plus the dish index when
-    # the query named a specific food
     text = (filters.get("text") or "").strip()
     dish = (filters.get("dish") or "").strip()
 
@@ -217,9 +194,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     terms = [t for t in re.split(r"\W+", needle) if len(t) > 1]
 
     if terms:
-        # Every term has to appear somewhere, so "bone marrow" does not
-        # match a place that only mentions bone. FTS5 treats punctuation
-        # as syntax, so each term is quoted before it goes into the match.
         fts_expr = " AND ".join(f'"{t}"' for t in terms)
 
         per_term = []
@@ -238,15 +212,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         params.append(fts_expr)
         params.extend(term_params)
 
-    # Enrichment filters are deliberately soft. A place with no enrichment
-    # row yet passes through rather than being excluded, since "we have not
-    # looked yet" is not the same as "this does not match". Results carry an
-    # unverified flag so the difference stays visible on screen.
-    # Google's own label decides when it has one, and the LLM enrichment
-    # only gets a say about a place Google never typed. Both used to be
-    # OR'd against a NULL check, which let every unclassified place
-    # through and let a bad enrichment answer stand over a good Google
-    # one. Between them, "museum" returned more libraries than museums.
     place_type = filters.get("place_type")
 
     if place_type:
@@ -265,15 +230,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         params.extend(f"%{n}%" for n in needles)
         params.append(place_type)
 
-    # Where to look. The box is the coarse half of the filter, with the
-    # address rules below doing the precise work. See services/geo.py.
-    #
-    # A place with no coordinates passes the box rather than failing it,
-    # and is then judged on its address like everything else. Failing it
-    # here would put roughly a tenth of the library out of reach of Chat
-    # under every location setting at once, including the default, which
-    # is a steep price for a coordinate nobody has filled in, since the
-    # address usually says where it is perfectly well.
     if box:
         south, west, north, east = box
         clauses.append(
@@ -282,11 +238,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         )
         params.extend([south, north, west, east])
 
-    # The precise half of the Location filter. A box around a state also
-    # covers its neighbours (see services/geo.py), so the state written
-    # in the address is what actually decides. Matched three ways because
-    # a state code can be followed by a ZIP, a comma, or the end of the
-    # string.
     def _state_patterns(code):
         """
         Builds the three LIKE patterns that match a state code in an address
@@ -324,13 +275,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
             for pattern in _state_patterns(code):
                 matches.append("p.address LIKE ?")
                 params.append(pattern)
-        # The IS NULL arm is load-bearing, not defensive: in SQL, NOT of
-        # a NULL is NULL rather than true, so without it every place
-        # with no address on file would be quietly dropped from this
-        # side of the filter while passing the one above. The same
-        # place included by "All of NY" and excluded by "Outside NY".
-        # geo.address_allowed() takes the same view: an address that
-        # names no state breaks no rule.
         clauses.append(
             "(p.address IS NULL OR p.address = '' OR NOT ("
             + " OR ".join(matches) + "))"
@@ -340,12 +284,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         clauses.append("(e.price_amount IS NULL OR e.price_amount <= ?)")
         params.append(filters["price_max"])
 
-    # Google's own $ tier, a different axis from price_amount above (a
-    # real dollar figure the LLM enrichment fills in). Same soft-filter
-    # rule: a place Google never priced still shows, flagged unverified,
-    # rather than being excluded for a fact nobody has established. The
-    # slider only engages this at all once one of its three controls has
-    # actually moved (min, max, or the free toggle).
     price_level_min = filters.get("price_level_min")
     price_level_max = filters.get("price_level_max")
     include_free = filters.get("include_free")
@@ -362,10 +300,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
             "(p.price_level BETWEEN ? AND ?))"
         )
         params.extend([lo, hi])
-
-    # Vibe words deliberately do NOT filter. "Creative" is a judgment call,
-    # and excluding a weird little museum because nobody tagged it creative
-    # is worse than ranking it a little lower. Vibes are scored below.
 
     if list_slugs:
         placeholders = ",".join("?" for _ in list_slugs)
@@ -410,14 +344,9 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
 
     rows = [dict(row) for row in conn.execute(sql, params).fetchall()]
 
-    # min_lists is applied here rather than in SQL, since the count is a
-    # correlated subquery and HAVING would need a GROUP BY we do not want
     if min_lists > 1:
         rows = [r for r in rows if (r.get("list_count") or 0) >= min_lists]
 
-    # Source is also applied in Python, since it reads every link in the
-    # note rather than the single stored media_kind column. See
-    # matches_source() for why the column alone would miss real sources
     if source_kinds:
         wanted = {k.lower() for k in source_kinds}
         rows = [r for r in rows if matches_source(r, wanted)]
@@ -435,10 +364,6 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         row["tag_refs"] = split_ref_pairs(row.get("tag_pairs"))
         row["distance_miles"] = None
 
-        # A result is unverified when the thing you filtered on is exactly
-        # the thing we have not established for it yet. Asking for a price
-        # cap makes a place with no known price unverified, even when its
-        # type is known.
         missing_type = (filters.get("place_type")
                         and row.get("primary_type") is None)
         missing_price = (filters.get("price_max") is not None
@@ -465,14 +390,9 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         rows.sort(key=lambda r: (r["distance_miles"] is None,
                                  r["distance_miles"] or 0))
     elif sort_by == "rating":
-        # Highest rating first; a place Google never rated sorts last
-        # rather than tying with a genuine 0, which would misread as the
-        # worst-rated result instead of an unknown one
         rows.sort(key=lambda r: (r["rating"] is None, -(r["rating"] or 0),
                                  r["name"].lower()))
     elif sort_by == "price":
-        # Cheapest first; an unpriced place sorts last for the same reason
-        # an unrated one does above
         rows.sort(key=lambda r: (r["price_amount"] is None,
                                  r["price_amount"] or 0, r["name"].lower()))
     elif wanted_vibes:
@@ -549,12 +469,6 @@ def place_by_slug(conn, slug):
     """
     Loads one place for its own standalone listing page, enriched the same
 
-    way a search result is.
-
-    A direct slug lookup rather than routing through search_places(),
-    since this is reached by a keyword URL, not a query, so there is no
-    text or filters to apply, just one place to show.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         slug (str): The place's keyword slug
@@ -604,9 +518,6 @@ def place_by_slug(conn, slug):
     place["list_refs"] = split_ref_pairs(place.get("list_pairs"))
     place["tag_refs"] = split_ref_pairs(place.get("tag_pairs"))
 
-    # Same trust rule the map view applies (mapview.filtered_places):
-    # only a confirmed location earns a pin, so the listing page's own
-    # little map can never point somewhere the lookup merely guessed
     place["trusted"] = (
         place["lat"] is not None
         and (place["review_status"] == "accepted"

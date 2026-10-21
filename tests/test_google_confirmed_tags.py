@@ -103,12 +103,6 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         """
         Records the tag's source as google and not manual
 
-        This is what needs_tag_review_count() (services/tags.py) reads
-        to tell "Google already answered this" apart from "a person
-        confirmed a keyword tag". Get the source wrong and the place
-        silently drops out of the tagging queue with no keyword pass
-        ever offered for it.
-
         Args:
             None
 
@@ -149,11 +143,6 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
     def test_an_unanswered_field_applies_no_tag_either(self) -> None:
         """
         Applies no tag when Google never answered a field
-
-        None means Google never spoke to this one at all, neither a
-        confirmed yes nor a confirmed no, so there is nothing to apply and
-        nothing to suppress. The keyword guesser still gets its
-        normal turn on this tag from the tagging screen.
 
         Args:
             None

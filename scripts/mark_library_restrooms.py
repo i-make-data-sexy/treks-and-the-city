@@ -37,12 +37,6 @@ from config import get_config
 from services.db import connect_standalone, init_schema
 from services.suggest import NOT_ACTUALLY_FREE
 
-# Matches primary_type_label == 'Library' (Google's own confirmed type),
-# or a saved name that reads as one, but only while Google has not yet
-# told us it is something else. NOT_ACTUALLY_FREE's two names (a museum
-# and a gift shop, both with "library" in their own name) are excluded
-# by name as a second line of defense, in case either one is ever looked
-# up again and Google's type label goes blank for some reason.
 CANDIDATE_SQL = """
     SELECT id, name, primary_type_label, restroom, restroom_source
       FROM places
@@ -69,8 +63,6 @@ def find_libraries(conn):
 def main() -> int:
     """
     Sets restroom to yes on every library and reports what changed
-
-    Reads --dry-run from the command line to preview without writing
 
     Args:
         None
@@ -108,8 +100,6 @@ def main() -> int:
             [(row["id"],) for row in to_change],
         )
 
-        # Restroom is one of the amenities the search index carries (see
-        # google_details.google_search_text())
         from services.google_details import sync_place_search_text
         for row in to_change:
             sync_place_search_text(conn, row["id"])

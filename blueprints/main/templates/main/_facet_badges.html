@@ -1,40 +1,3 @@
-{# One place's badge row, faceted by a 3-way toggle. The toggle
-   replaces the old "LIST"/"TAG"/"SOURCE" prefixes inside each chip.
-   The selected facet already says what kind you are looking at, and
-   the colors still distinguish them at a glance wherever badges
-   appear without the toggle.
-
-   Every chip is a real link. On a filter surface (the search and map
-   screens, marked data-chip-mode="filter" on their <main>), app.js
-   intercepts the click and toggles that value in the current URL's
-   query string instead, so chips compose with whatever is already
-   selected and more than one can be active at once. Everywhere else
-   (a place's own listing page, the no-pin admin list) the link goes
-   straight to a search filtered by that one chip, since there is
-   nothing on the page itself to filter.
-
-   Expects `place` (with list_refs/tag_refs), and optionally
-   selected_lists / selected_tags / selected_sources for marking chips
-   that are already active filters.
-
-   Facet order + default: a place's own listing page (place.html sets
-   show_title false) opens on Tags, the facet a visitor to
-   one place cares about first. Everywhere else (search results, the
-   no-pin list) keeps Lists first, since those are the surfaces you
-   filter FROM and Lists is how this app has always been organized. #}
-{# Each facet's chips read alphabetically by whatever text the chip
-   itself shows, not the storage order the query happens to return
-   (list_refs has no ORDER BY at all; tag_refs comes back in
-   tags.sort_order, the shelf order from the tagging screen; sources
-   come back in the order the links first appear in the note). sort()
-   is case-insensitive by default, so "iced coffee" and "Ice cream"
-   interleave the way you'd expect rather than every capital letter
-   sorting before every lowercase one.
-
-   Sources are keyed by kind ("other") but shown by label ("website"),
-   so they're built into their own list with the label already resolved
-   before sorting. Sorting the raw kind would put "other" ahead of
-   "instagram" even though it reads as "website" on screen. #}
 {% set list_refs = place.list_refs | sort(attribute='name') %}
 {% set tag_refs = place.tag_refs | sort(attribute='name') %}
 {% set sourced = [] %}
@@ -60,8 +23,6 @@
 {% set default_facet = facets[0] %}
 {% set facet_labels = {'list': 'Lists', 'tag': 'Tags', 'source': 'Sources'} %}
 
-{# A one-option toggle is furniture, so it only renders when there is
-   genuinely more than one facet to switch between #}
 {% if facets|length > 1 %}
 <div class="facet-toggle" role="group" aria-label="Which badges to show">
     {% for f in facets %}
@@ -85,12 +46,6 @@
        href="{{ url_for('main.index', tag=ref.slug) }}">{{ ref.name }}</a>
     {% endfor %}
 
-    {# Facet chips ONLY, so no status chips (visited, no pin, on N
-       lists) ride along in this row. The map header's counts and each
-       page's own copy carry status; the chips are for filtering.
-       ("visited" itself is a real tag, not a synthetic status chip,
-       see log_visit() in routes.py), so it already comes through the
-       tag_refs loop above like any other tag.) #}
     {% for src in sourced %}
     <a class="badge media source facet-source {{ 'is-on' if src.kind in on_sources else '' }}"
        data-chip="source" data-chip-value="{{ src.kind }}"

@@ -28,19 +28,12 @@ from services import notes
 from services.db import get_db
 
 
-# slug -> the exact note text Annie approved. Keep this list append-only
-# and dated in the commit message, not edited after the fact, so it
-# stays a true record of what was reviewed and when.
-
 REVIEWED_NOTES = {
     "6bc-botanical-garden": (
         "A beautiful botanical garden with a treehouse (website / reel).\n\n"
         "Website [here](https://www.6bcgarden.org/) and reel "
         "[here](https://www.instagram.com/p/C8ziXJwujOk/)."
     ),
-    # Website/reel matched by what each address actually is (the park's
-    # own nycgovparks.org page vs. the Instagram post), not by the order
-    # they originally appeared in -- flagged for Annie to double-check.
     "alley-pond-adventure-course": (
         "Calling all thrillseekers: Did you know Queens has its own ropes course? "
         "Climb, jump, and zip through Alley Pond Park at 40 feet up, led by our "
@@ -55,27 +48,15 @@ REVIEWED_NOTES = {
         "Website [here](https://www.nycgovparks.org/programs/rangers/adventure-course) "
         "and reel [here](https://www.instagram.com/p/C7M9jZhPIu7/)."
     ),
-    # Drops the old YouTube-video reference entirely and points "Flavors"
-    # at the flavors page Annie says she updated the URL for
     "ample-hills-creamery-chelsea": (
         "Voted best ice cream in Manhattan. Best flavors are supposed to be the "
         "Ooey Gooey and Snap Mallow Pop. "
         "[Flavors here](https://amplehills.com/pages/flavor)."
     ),
-    # The one real match for the "Reels:" + two stacked bare addresses
-    # shape Annie described ("apply this to any note that follows this
-    # structure") -- no second place in the database matches that shape
     "balloon-museum-nyc-daydream": (
         "Reels [here](https://www.facebook.com/share/v/1D19wPC3WZ/) and "
         "[here](https://www.facebook.com/share/v/19GZ3dUKSf/)."
     ),
-    # Annie's own draft wrote "(<em>Note: </em> It's an ad...)", but the
-    # note renderer (linkify) treats everything outside a link as plain
-    # text and escapes it, so a literal <em> tag would show up on the
-    # page as the words "<em>Note:</em>" rather than rendering italic.
-    # Flagged for her -- dropped the tags here rather than ship visible
-    # escaped HTML; worth adding real inline-HTML support if this comes
-    # up again.
     "arte-museum-new-york": (
         "It's a a massive 51,000-square-foot immersive digital art experience "
         "located at 61 Chelsea Piers. It uses state-of-the-art projection "
@@ -84,8 +65,6 @@ REVIEWED_NOTES = {
         "Video [here](https://www.facebook.com/elleryisalwayshere/videos/2008460603378540/). "
         "(Note: It's an ad but a good, quick tour.)"
     ),
-    # attaboy and bathtub-gin share the identical note (same Timeout
-    # speakeasies listicle), so the same rewrite applies to both
     "attaboy": (
         "Timeout listicle of best speakeasies "
         "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
@@ -98,8 +77,6 @@ REVIEWED_NOTES = {
         "Reel [here](https://www.instagram.com/reel/DaQKieguL8r/) and "
         "[here](https://www.facebook.com/share/r/1EbWTXpvw6/)."
     ),
-    # Folds the trailing bare Twitter address into the lead sentence as
-    # "on Twitter" and drops the now-redundant line at the end
     "ayza-wine-chocolate-bar": (
         "NYer Amy Vernon gave this place a glowing review "
         "[on Twitter](https://twitter.com/AmyVernon/status/1445049879798194180): "
@@ -109,10 +86,6 @@ REVIEWED_NOTES = {
         "say more?\" \n\n"
         "No, you need not, Amy! This should do it. \U0001f481‍♀️"
     ),
-    # Moves the address from the very start of the note to a new "Reel
-    # here" sentence at the end, and fixes "3 course" to "three-course"
-    # in the opening paragraph only -- the PRICE paragraph's "three
-    # course meal" is left exactly as Annie wrote it
     "beetle-house": (
         "Everyday is Halloween at this NYC Restaurant \U0001f383\n\n"
         "Welcome to one of the most strange and unusual dining experiences in "
@@ -145,11 +118,6 @@ REVIEWED_NOTES = {
         "[here](https://bit.ly/3ZXoQEQ)."
     ),
 
-    # --- Batch 2, 2026-10-04 -------------------------------------------
-    # The seven other places carrying the exact same generic "Time Out
-    # list of best bookstore cafés" note (same wording, same URL) as
-    # better-read-than-dead-books above -- confirmed in the next round
-    # of review, so the same "(here)" -> "here" fix applies to each
     "book-club-bar": (
         "It was included in a Time Out list of best bookstore cafés in "
         "the city [here](https://bit.ly/3ZXoQEQ)."
@@ -185,9 +153,6 @@ REVIEWED_NOTES = {
         "Video of them making the roast beef sandwiches "
         "[here](https://www.facebook.com/share/r/1EtV3WynNs/). \U0001f924"
     ),
-    # This sentence wasn't in the saved note at all -- Annie was
-    # describing it from an earlier Ctrl-K test in the editor that never
-    # got saved. Appended it fresh with the address from that test.
     "brooklyn-bridge": (
         "You can walk across it! Amazing views of the city! Destinee "
         "likes to go to Cafe Patoro and get PDQ bites and walk across "
@@ -212,13 +177,6 @@ REVIEWED_NOTES = {
         "Bluey‘s house is behind a magic door. \n\n"
         "Reel [here](https://www.facebook.com/share/r/1CmQUJU6d5/)."
     ),
-    # 2026-10-04: this was a locally-diverged duplicate of the shared
-    # database's "astoria-park" (same Google place, different name and
-    # note -- a leftover from before staging and production shared one
-    # file). Annie chose to keep "astoria-park" and remove this one;
-    # it's gone from every environment now, so this entry always
-    # reports "not found" going forward. Left here, not deleted, since
-    # the list is a record of what was reviewed, not just what's live.
     "astoria-park-hill": (
         "This hill was identified as Instagrammer "
         "@littlekidbigcity_newyork as good for sledding. "
@@ -245,13 +203,6 @@ REVIEWED_NOTES = {
         "Reel [here](https://www.facebook.com/share/r/1FsgYnp7Qf/?mibextid=wwXIfr)."
     ),
 
-    # --- Batch 3, 2026-10-04 ---------------------------------------------
-    # "Back to back" bare addresses with no label at all (not even a
-    # "Reels:" lead-in) -- the general "Reel here and here." rule applied
-    # where both addresses are plausibly video/post content; where one
-    # isn't (a plain website, or a listicle like the Timeout one below),
-    # the label is swapped to match what it actually is instead of
-    # forcing "Reel" onto something that isn't one
     "untermyer-gardens-conservancy": (
         "Reel [here](https://www.instagram.com/p/C8IMwhJOzrH/) and "
         "[here](https://www.youtube.com/watch?v=X2XZ9I7Ccqg)."
@@ -265,10 +216,6 @@ REVIEWED_NOTES = {
         "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc) "
         "and reel [here](https://www.facebook.com/share/r/164jzfW5UE/?mibextid=wwXIfr)."
     ),
-    # Deletes the leading bare address and the blank line after it, and
-    # adds a trailing "Reel here." using that same address. Built by
-    # splicing the stored text in Python rather than retyped by hand, so
-    # its curly apostrophes and emoji match the original exactly.
     "economy-candy": (
         "Economy Candy is a NYC institution. Since 1937, the Cohen "
         "family has been serving up sweets and nostalgia from this "
@@ -282,10 +229,6 @@ REVIEWED_NOTES = {
         "SO FUN to explore! A must visit for all ages.\n\n"
         "Reel [here](https://www.instagram.com/p/Cyj2DcKLLzg/)."
     ),
-    # Drops the broken bit.ly link entirely (Annie confirmed it's dead)
-    # rather than linking it, fixes "croissant-doughnut" to
-    # "croissant-donut", and moves the second address into its own
-    # trailing "Reel here." sentence
     "dominique-ansel-bakery": (
         "Inventor of the famed cronut, which is a croissant-donut "
         "pastry. Blooming hot chocolate is also thick and rich...and "
@@ -299,9 +242,6 @@ REVIEWED_NOTES = {
     "terina": (
         "Reel [here](https://www.facebook.com/share/v/1AtWYjDp9U/)."
     ),
-    # The trailing address had no label at all (a blank line, then just
-    # the bare address) -- "Reel here." for the same reason as terina.
-    # Same splice-not-retype approach as economy-candy above.
     "ford-foundation-center-for-social-justice": (
         "Is the warm weather giving you Spring fever? Here’s your "
         "reminder that It’s summer all year around at this lush "
@@ -320,11 +260,6 @@ REVIEWED_NOTES = {
         "and designated a national landmark in 1997.\n\n"
         "Reel [here](https://www.instagram.com/p/C36VDNFLps6/)."
     ),
-    # Six more places sharing the identical bare Timeout speakeasies
-    # listicle address that attaboy and bathtub-gin already got fixed
-    # (same URL, same generic treatment -- it's a listicle, not a reel,
-    # so it keeps the "Timeout listicle..." wording rather than "Reel
-    # here" per the blanket bare-link rule)
     "the-garret": (
         "Timeout listicle of best speakeasies "
         "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
@@ -357,8 +292,6 @@ REVIEWED_NOTES = {
         "pot places in NYC. Spicy and they give you a bunch of small "
         "drinks? (Didn't understand that part.)"
     ),
-    # "The only place in NYC..." sentence is new -- not in the original
-    # note at all, Annie's own addition explaining the teaser line
     "hudson-table-brooklyn": (
         "If Chopt were a restaurant. The only place in NYC where chefs "
         "face-off in a multi-course culinary battle. \n\n"
@@ -392,11 +325,6 @@ REVIEWED_NOTES = {
         "guy had the pastrami on rye with deli mustard. It was huge. \n\n"
         "YouTube short [here](https://youtu.be/yygImdiCkYI?t=87)."
     ),
-    # The original just said "Recommended here:" -- "here" was the
-    # label itself, so the mechanical rewrite doubled it ("Recommended
-    # here here"). Annie's rewrite also adds real content (crediting
-    # Strictly Dumpling, a weekend-only note, attributing the crispier
-    # comment), not just the link fix.
     "la-bella-ferrara": (
         "Recommended by Strictly Dumpling "
         "[here](https://youtu.be/3zbrbNCdn_U?t=618). It's supposed to "
@@ -414,8 +342,6 @@ REVIEWED_NOTES = {
         "Hidden behind a hair salon. \n\n"
         "Reel [here](https://www.facebook.com/share/r/1AtfmrF9DU/?mibextid=wwXIfr)."
     ),
-    # Also fixes "It's hidden in  a laundromat" (double space) to "The
-    # speakeasy is hidden in a laundromat", per Annie's own rewrite
     "sunshine-laundromat": (
         "The speakeasy is hidden in a laundromat and has arcade games! \n\n"
         "Reel [here](https://www.facebook.com/share/r/1C4YsG9CvD/)."
@@ -424,23 +350,17 @@ REVIEWED_NOTES = {
         "Known for ribs and fried chicken and waffles. \n\n"
         "YouTube short [here](https://youtu.be/YvPqrwGDgnM?t=190)."
     ),
-    # Rewrites the all-caps schedule into a normal sentence and links
-    # the venue's own address (already in the note) as "their website"
     "the-downtown-boathouse-at-pier-26": (
         "From May to Oct at pier 26, they offer free kayaking. Calendar "
         "with dates and times can be found on "
         "[their website](https://www.downtownboathouse.org/free-kayaking)."
     ),
-    # Fixes the missing "T" typo ("he best" -> "Reportedly the best")
-    # and drops "$9" entirely, per Annie's rewrite
     "the-halal-guys": (
         "Reportedly the best Halal Guys in the city. People wait for "
         "hours. Get the chicken and rice with white sauce and red "
         "sauce.\n\n"
         "YouTube short [here](https://youtu.be/yygImdiCkYI?t=525)."
     ),
-    # Only the trailing "Hours of Operation" block changes -- the happy
-    # hour paragraph above it is untouched
     "the-ready-cantina": (
         "Crazy happy hour!\n$1 Tacos & $9 Margaritas Happy Hour\n"
         "Monday – Friday | 4pm–6pm\nSaturday – Sunday | "
@@ -449,15 +369,11 @@ REVIEWED_NOTES = {
         "– Sunday 12PM-11PM\n\n"
         "Website [here](https://moxyeastvillage.com/the-ready-rooftop-bar/)."
     ),
-    # Adds "4-cheese" (new content) and moves the address out of the
-    # inline parenthetical into its own trailing "Reel here." sentence
     "tutto-apposto-cucina-italiana": (
         "Need to try the 4-cheese lobster risotto. And it’s "
         "gluten-free.\n\n"
         "Reel [here](https://www.facebook.com/share/r/151ENvmtCw/)."
     ),
-    # Removes the mid-sentence address (it interrupted "...sandwich. "
-    # and "He gets spicy...") and relocates it to a trailing sentence
     "vanessas-dumpling-house": (
         "The YouTube reviewer highly recommended the sesame pancake "
         "sandwich. He gets spicy, hot oil wontons and sesame pancake "
@@ -478,11 +394,6 @@ REVIEWED_NOTES = {
         "gluten-free options! \n\n"
         "YouTube video [here](https://youtu.be/yygImdiCkYI?t=882)."
     ),
-    # Three addresses, each gets its own "here": the first (mid-sentence,
-    # no label) becomes "YouTube video here" -- Annie wrote "Youtube"
-    # lowercase in her message, corrected to match her own capitalization
-    # everywhere else in this same batch ("YouTube short/video here").
-    # The other two keep their existing labels and just drop the colon.
     "wah-fung-fast-food": (
         "YouTube reviewer's fave place in NYC. Great deal on Amazing and "
         "CHEAP Chinese fast food. YouTube video "
@@ -493,9 +404,6 @@ REVIEWED_NOTES = {
         "[here](https://youtu.be/YvPqrwGDgnM?t=210)."
     ),
 
-    # --- Batch 7, 2026-10-04 ---------------------------------------------
-    # Two separately-labeled addresses joined by "//" in the original --
-    # Annie wants "and" instead, keeping each address's own label
     "lucali": (
         "NYT review [here](https://nyti.ms/2SsDW3W) and "
         "menu [here](https://www.lucalibrooklyn.com/brooklyn-menu/)."
@@ -507,13 +415,6 @@ REVIEWED_NOTES = {
         "Reel [here](https://www.facebook.com/reel/1891714854879418)."
     ),
 
-    # Not one Annie called out directly -- found while resolving the
-    # astoria-park-hill / astoria-park split above. The surviving
-    # "astoria-park" record's address was missing "https://"
-    # ("www.instagram.com/..."), so it was never a clickable link at
-    # all (the sweep's own URL pattern requires a scheme, so this
-    # never even showed up as a candidate). Same "Post:" label, now
-    # linked and with the scheme restored.
     "astoria-park": (
         "The South Hill between Shore Blvd and 19th St, closer to the "
         "bridge, was identified as a good sledding spot by "
@@ -521,10 +422,6 @@ REVIEWED_NOTES = {
         "Post [here](https://www.instagram.com/p/C3RJ3ebrI-8/)."
     ),
 
-    # --- Batch 8, 2026-10-04 ---------------------------------------------
-    # A pure wording fix, no address involved -- "kids and teens" ->
-    # "visitors" (SPYGAMES' own listed age range starts at 6, younger
-    # than "kids and teens" suggested)
     "spyscape-spygames": (
         "A spy museum that turns visitors into secret agents through "
         "code-breaking, lie-detection, and a laser-tunnel challenge "
@@ -536,13 +433,6 @@ REVIEWED_NOTES = {
         "View of Empire State Building AND Chrysler Building\n\n"
         "Cool map of buildings [here](https://bit.ly/4eOZzD9)."
     ),
-    # Two fixes to this one note, sent as separate messages: a period
-    # on the first line, and the two-line summer/winter hours merged
-    # into one sentence with an em dash (Annie's own, written by her,
-    # not something the writing rules bar -- that rule is about what
-    # gets generated, not about editing her own punctuation choices).
-    # The rest of the note, including its own still-bare trailing
-    # address, is untouched -- that wasn't part of either fix.
     "elevated-acre": (
         "This rooftop park is hidden between the office buildings in "
         "FiDi. \U0001f333\n\n"

@@ -28,14 +28,8 @@ from services import geo
 
 MAX_TITLE_LENGTH = 48
 
-# How long the URL-facing id is, in bytes of randomness. Sixteen hex
-# characters, which is short enough to read out and far past guessing.
 TOKEN_BYTES = 8
 
-# How many prior turns ride along to the model on a follow-up question.
-# Matches the window blueprints/chat/routes.py already trimmed the
-# client-sent history to, so a resumed thread costs exactly what an
-# in-page one does rather than re-billing a long conversation in full.
 MODEL_HISTORY_TURNS = 10
 
 VALID_SCOPES = ("new", "saved", "all")
@@ -49,8 +43,6 @@ def derive_title(message):
     """
     Turns the first question of a thread into its title
 
-    Titles are derived rather than typed: naming a conversation before having it is a chore, and the question asked is already the best description of what the thread is about. Cut on a word boundary so the result reads as a phrase rather than a severed word.
-
     Args:
         message (str): The person's first message in the thread
 
@@ -61,9 +53,6 @@ def derive_title(message):
     if not text:
         return "New conversation"
 
-    # Drop a trailing question mark only on a title that gets truncated
-    # below. A short question keeps its punctuation, since "Any good
-    # tacos?" reads as the question it was.
     if len(text) <= MAX_TITLE_LENGTH:
         return text
 
@@ -93,8 +82,6 @@ def normalize_scope(value):
 def new_token():
     """
     Makes a conversation's URL-facing id
-
-    Random rather than the row's own number. A sequential /chat/7/ says how many conversations came before it, and invites editing the number to reach one you did not open, which is only harmless here because there is exactly one account. Random costs nothing and is the right habit either way.
 
     Args:
         None
@@ -133,8 +120,6 @@ def backfill_tokens(conn):
 def create_session(conn, first_message, scope, location=None):
     """
     Opens a new conversation, titled from its first question
-
-    Called only once a turn is actually going to run, so a visit to the Chat screen that never asks anything leaves nothing behind.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -193,8 +178,6 @@ def append_message(conn, session_id, role, content, results=None, tools=None):
 def set_filters(conn, session_id, scope, location):
     """
     Records the two menus a thread is now being asked under
-
-    Either can move mid-conversation, and the thread remembers wherever it was left, so reopening it comes back to the same settings rather than the app's defaults.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -263,8 +246,6 @@ def rename(conn, session_id, title):
     """
     Renames a conversation
 
-    A thread is titled from its first question, which is a good guess and sometimes only that. This is how a guess becomes the name you actually want. A blank name falls back to the derived one rather than leaving a row with no title at all.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation to rename
@@ -312,8 +293,6 @@ def history_for_model(conn, session_id):
     """
     Returns the last few turns of a thread in the shape the model expects
 
-    Text only, and capped, see MODEL_HISTORY_TURNS. The result cards that rode along with each answer are deliberately left out: the model already summarized them in its own text, and re-sending the whole findings payload on every follow-up is what would make a long thread expensive.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         session_id (int): The conversation to read
@@ -332,19 +311,9 @@ def history_for_model(conn, session_id):
 
     turns = [{"role": r["role"], "content": r["content"]} for r in reversed(rows)]
 
-    # This is a slice out of the middle of a thread, so it can easily
-    # begin mid-exchange, and the API rejects a conversation whose
-    # first message is an assistant turn, which would fail the whole
-    # question rather than just losing a bit of context. An answer whose
-    # question fell outside the window goes.
     while turns and turns[0]["role"] != "user":
         turns.pop(0)
 
-    # The mirror of that at the other end: a question whose answer was
-    # never saved (the tab closed mid-answer, the model errored, as in
-    # run_chat_turn's error paths, which have no answer to hand back)
-    # leaves a user turn with nothing after it. The new question is
-    # about to be appended right behind it, so it goes too.
     if turns and turns[-1]["role"] == "user":
         turns.pop()
 
@@ -354,8 +323,6 @@ def history_for_model(conn, session_id):
 def messages_for_render(conn, session_id):
     """
     Returns the whole thread, ready for the browser to draw
-
-    Each assistant turn comes back with its result cards rebuilt, and every card carries whether that place is on file NOW rather than whether it was when the answer was written. A place added since (from this thread or anywhere else) comes back marked as added, so reopening a conversation never invites filing the same place twice.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -424,8 +391,6 @@ def _mark_already_saved(conn, results):
 def recent_sessions(conn, limit=60):
     """
     Returns the conversation list behind the History screen
-
-    Each row carries a snippet of the last thing said in the thread, so the list reads as what happened rather than a column of titles and dates.
 
     Args:
         conn (sqlite3.Connection): Open database connection

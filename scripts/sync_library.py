@@ -62,11 +62,6 @@ def export_remote(env, out_path):
     app_dir = sync.ENVIRONMENTS[env]["app_dir"]
     remote_file = f"/tmp/library-{env}.json"
 
-    # Each environment runs its own checkout against its own database,
-    # rather than one nominated "toolbox" checkout driving them all.
-    # Otherwise a sync depends on some OTHER environment already having
-    # the sync code, which is exactly backwards on the deploy that first
-    # ships it.
     sync.ssh(
         f"cd {app_dir} && venv/bin/python3 scripts/export_places.py"
         f" --all -o {remote_file}"
@@ -114,12 +109,6 @@ def import_remote(env, bundle_path, dry_run):
 
     flag = " --dry-run" if dry_run else ""
     if not dry_run:
-        # A backup per environment per run, so any sync can be undone by
-        # putting one file back. Reads DATABASE_PATH out of .env rather
-        # than assuming data/places.db, since staging and production share
-        # one file since 2026-09-05 (see library_sync.py's module
-        # docstring), which lives outside either app's own data/
-        # directory.
         sync.ssh(
             f"cd {app_dir} && db_path=$(grep '^DATABASE_PATH=' .env | cut -d= -f2-);"
             f" db_path=${{db_path:-data/places.db}};"
@@ -154,8 +143,6 @@ def _summary_line(output):
 def main() -> int:
     """
     Reconciles every environment against every other one
-
-    Reads --dry-run and --skip from the command line
 
     Args:
         None
@@ -203,10 +190,6 @@ def main() -> int:
 
     missing = sync.plan_transfers(holdings)
     unheard = sync.plan_deletions({e: deletions[e] for e in holdings})
-    # Places every environment already holds, but that some environment
-    # has not yet had Google's own details filled in for (see
-    # plan_detail_gaps' own docstring for why missing/unheard alone
-    # cannot see this)
     stale = sync.plan_detail_gaps(holdings, detailed)
 
     print("\nWhat each is missing")
@@ -227,14 +210,9 @@ def main() -> int:
 
     print("\nMerging" + (" (dry run)" if args.dry_run else ""))
     for env in holdings:
-        # A deletion, or a detail gap, counts as work even when this
-        # library is not missing a single place (see
-        # library_sync.plan_deletions and plan_detail_gaps)
         if not missing[env] and not unheard[env] and not stale[env]:
             continue
 
-        # Every other environment's bundle, merged in. The importer
-        # dedups, so handing it places this one already has is free.
         for source in holdings:
             if source == env:
                 continue

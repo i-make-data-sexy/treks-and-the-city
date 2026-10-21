@@ -72,8 +72,7 @@ class DailyReviewTestBase(unittest.TestCase):
 
 class ShouldShowTodayTest(DailyReviewTestBase):
     """
-    Tests should_show_today() / mark_shown_today(), the cheap, global,
-    once-a-day check the context processor runs on every request.
+    The once-a-day check behind should_show_today() and mark_shown_today()
     """
 
     def test_shows_the_first_time(self) -> None:
@@ -108,11 +107,6 @@ class ShouldShowTodayTest(DailyReviewTestBase):
         """
         Confirms marking today shown twice updates the existing row instead of erroring
 
-        ON CONFLICT DO UPDATE, not a plain INSERT. A second mark on
-        the same day (the route's own two-tab race guard, or a retry)
-        has to update the existing row rather than violating the
-        app_state primary key.
-
         Args:
             None
 
@@ -134,11 +128,6 @@ class UndoneTasksTest(DailyReviewTestBase):
     def test_empty_library_reports_nothing(self) -> None:
         """
         Confirms an empty library produces no undone tasks
-
-        Uses test_request_context(), not just app_context(), since undone_tasks()
-        calls url_for() for each task's link, which needs an active
-        request context to resolve without SERVER_NAME configured (the
-        real caller, api_daily_review(), always has one).
 
         Args:
             None
@@ -169,8 +158,6 @@ class UndoneTasksTest(DailyReviewTestBase):
             self.assertIsNotNone(quick_add_task)
             self.assertEqual(quick_add_task["count"], 1)
             self.assertIn("/quick-add/", quick_add_task["url"])
-            # Every task carries a description a person can act on, not
-            # just a bare count
             self.assertTrue(quick_add_task["description"])
 
     def test_a_place_with_only_a_google_tag_shows_up_under_tags(self) -> None:
@@ -239,17 +226,12 @@ class UndoneTasksTest(DailyReviewTestBase):
 
             tasks = daily_review.undone_tasks(conn)
             tag_task = next((t for t in tasks if t["label"] == "Tags"), None)
-            # This place is the only one seeded, and it already has a
-            # real (non-Google) tag, so the Tags bucket should not exist
-            # at all, or if something else in an empty db produced a
-            # nonzero count that would be a real bug, so assert it's gone
             self.assertIsNone(tag_task)
 
 
 class ApiDailyReviewTest(DailyReviewTestBase):
     """
-    The /api/daily-review/ route: auth, response shape, and the mark-
-    shown-once-a-day guard.
+    The /api/daily-review/ route's auth, response, and once-a-day guard
     """
 
     def test_requires_login(self) -> None:
@@ -292,12 +274,6 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         """
         Confirms a second call the same day returns an empty task list
 
-        This is the route's own race guard (two tabs open at once could both
-        have rendered show_daily_review=True before either fetch
-        landed). Once today is marked shown, a second hit skips the
-        scan entirely rather than running it again for a day already
-        answered.
-
         Args:
             None
 
@@ -318,21 +294,12 @@ class ApiDailyReviewTest(DailyReviewTestBase):
 
 class NavBadgesTest(DailyReviewTestBase):
     """
-    Tests the Manage-menu badges in base.html, one per queue, plus a summed
-    total on the Manage dropdown itself. Follows tests/test_tag_review_
-    queue.py's seeding pattern.
+    The Manage menu's per-queue badges and their summed total
     """
 
     def _seed_untagged_place(self, name) -> None:
         """
         Seeds a trusted, listed place that has no tag at all
-
-        A place that is trusted (real coordinates, review_status
-        accepted) and on a real list, but has no tag at all. It is isolated
-        to trip only the Tags badge, not Review or No Pin too. A bare
-        INSERT with no lat/lng would make the place trip all three at
-        once (no location IS both "needs review" and "no pin"), which
-        would make a badge-count assertion here about more than just Tags.
 
         Args:
             name (str): The place name to insert
@@ -388,8 +355,6 @@ class NavBadgesTest(DailyReviewTestBase):
 
         html = self.client.get("/").get_data(as_text=True)
 
-        # Both badges render with the right count, each right after its
-        # own menu item's <small> description
         self.assertRegex(
             html, r"Your vocabulary, and what still needs tagging</small></span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
@@ -398,8 +363,6 @@ class NavBadgesTest(DailyReviewTestBase):
             html, r"Paste a Google Maps link, see it, tag it, add it</small></span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
         )
-        # The Manage summary itself sums every badge, which is exactly these
-        # two here, so the total reads 2, not 1.
         self.assertRegex(html, r"Manage\s*<span class=\"nav-badge\">2</span>")
 
 if __name__ == "__main__":

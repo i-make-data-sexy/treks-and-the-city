@@ -14,21 +14,9 @@ import re
 # Earth's mean radius in miles, for the haversine distance "Near me" uses
 EARTH_RADIUS_MI = 3958.8
 
-# [lat, lng, zoom] the map opens on when there are zero places to fit
-# bounds to and no Update camera to reopen on either, which is the ordinary
-# "your filters matched nothing" case (see render_map()'s map_view). A
-# map with nothing to frame itself against still needs somewhere to
-# point; this is a wide-enough view of the five boroughs (plus a sliver
-# of NJ and Long Island) that panning to real results from here is
-# never more than a scroll away, the same shape as EXCLUSIONS' own
-# "Outside NYC" boundary.
 DEFAULT_MAP_VIEW = [40.7128, -73.9700, 10]
 
 
-# The Exclude side of the Location section. All four read coordinates or
-# a geocoded address rather than tags, so they work on places you have
-# not tagged yet, which is most of them. Order here is the order they
-# render in (see map.html).
 EXCLUSIONS = [
     {
         "slug": "outside-manhattan",
@@ -61,11 +49,6 @@ EXCLUSIONS = [
 ]
 
 
-# The Include side of the Location section, with the same four boundaries as
-# EXCLUSIONS, phrased as what to keep rather than what to drop. Checking
-# more than one is an OR, same as ticking several lists: "Manhattan only"
-# plus "NJ only" shows Manhattan AND New Jersey, not their intersection
-# (which could only ever be empty).
 LOCATIONS = [
     {
         "slug": "manhattan",
@@ -96,18 +79,6 @@ LOCATIONS = [
 ]
 
 
-# Google hands back a formatted address with the state and the locality in
-# it, which settles the question far better than geography can. Hoboken and
-# Brooklyn sit at almost the same longitude with a river between them, so a
-# bounding box calls Hoboken New York. The address never does.
-#
-# This list says yes, never no. It cannot say no because it cannot be
-# finished: Google addresses Manhattan, Brooklyn, the Bronx and Staten
-# Island by their borough, but Queens by neighbourhood, and Queens has
-# something like a hundred of them. Woodhaven, Richmond Hill, Maspeth,
-# Little Neck and Oakland Gardens were all being read as outside the
-# city. So a name here is a shortcut to True, and anything else in New
-# York State falls through to the outline (see in_nyc()).
 NYC_LOCALITIES = ["new york", "brooklyn", "bronx", "queens", "staten island",
                   "astoria", "flushing", "long island city", "jamaica",
                   "ridgewood", "sunnyside", "woodside", "forest hills",
@@ -143,8 +114,6 @@ def locality_from_address(address):
     """
     parts = [p.strip() for p in (address or "").split(",")]
 
-    # Google's shape is street, locality, state ZIP, country, so the
-    # locality is the part just before the one holding the state
     for index, part in enumerate(parts):
         if state_from_address(", " + part + " 10000") or (
             len(part.split()) == 2 and part.split()[0].isupper()
@@ -158,13 +127,6 @@ def locality_from_address(address):
 def in_manhattan(place):
     """
     Says whether a place sits in the Borough of Manhattan
-
-    Reads the address first, since Google formats Manhattan addresses as
-    "New York, NY" and every other borough by its own name (Governors
-    Island included, despite sitting apart from the island of Manhattan
-    on the map). Falls back to the outline when there is no address,
-    which also covers Governors Island as its own small shape, see
-    in_manhattan_shape().
 
     Args:
         place (dict): A place row carrying an address, lat, and lng
@@ -205,19 +167,9 @@ def in_nyc(place):
     address = place.get("address") or ""
     state = state_from_address(address)
 
-    # Anything outside New York State is not in New York City, which is
-    # what a longitude test kept getting wrong about Hoboken. This is
-    # also what keeps the outline out of the New Jersey question
-    # entirely, since Hoboken never reaches the fall-through below.
     if state and state != "ny":
         return False
 
-    # A known name settles it; an unknown one only means the list has
-    # not heard of that neighbourhood, which is not the same as the
-    # place being outside the city. Returning False here read Forest
-    # Park, in Woodhaven, as outside New York City. Anything in New York
-    # State the list does not recognize goes to the outline, which
-    # answers Yonkers and Nassau County correctly too.
     locality = locality_from_address(address)
     if locality and state == "ny" and any(
         locality.startswith(n) for n in NYC_LOCALITIES
@@ -245,10 +197,6 @@ def in_ny_state(place):
     if state:
         return state == "ny"
 
-    # No parseable state text to read. Being confirmed inside the five
-    # boroughs by coordinates still confirms the broader state even
-    # though a coordinate check alone can never rule the state out, so
-    # that one case is worth falling back to before giving up.
     if in_nyc(place) is True:
         return True
 
@@ -272,15 +220,6 @@ def in_nj(place):
 def apply_locations(places, location_slugs):
     """
     Narrows to places matching ANY of the chosen locations
-
-    This is the Include side of the Location section (see LOCATIONS), keeping
-    only what is inside a boundary, the mirror image of apply_exclusions
-    dropping what is outside one. Checking several is an OR, same as
-    ticking several lists, so "Manhattan only" plus "NJ only" shows both,
-    since their intersection could only ever be empty.
-    A place whose location is unknown is always kept, matching how the
-    price filter and every geographic exclusion both treat missing data,
-    since not knowing is not the same as being out of range.
 
     Args:
         places (list): Output of the place query
@@ -313,21 +252,6 @@ def apply_locations(places, location_slugs):
 def apply_exclusions(places, exclude_slugs):
     """
     Drops places matching any chosen exclusion
-
-    Two kinds of exclusion share this one list. The built-in geographic
-    ones ride as bare slugs ("outside-nyc"), and any list or tag
-    can also be excluded, namespaced as "list.<slug>" or "tag.<slug>" so
-    a list or tag can never collide with a built-in slug of the same
-    name (excluding by the "seasonal" tag, for instance, rides as
-    "tag.seasonal" through the generic path below, not as a bare
-    "seasonal" special case).
-    A dot rather than a colon because a slug is [a-z0-9-] by
-    construction (see slugs.base_slug), so a dot can never appear inside
-    one, and unlike a colon a browser does not percent-encode it out of a
-    submitted form, so ?exclude=list.nyc-restaurants stays readable.
-    A place whose location is unknown is never dropped by a geographic
-    exclusion, since "we have not established where this is" is not the
-    same as "this is somewhere else".
 
     Args:
         places (list): Output of the place query
@@ -380,11 +304,6 @@ def parse_near(raw):
     """
     Reads the "near" query param into a (lat, lng) pair
 
-    The value is one comma-joined string ("40.712800,-74.006000") rather
-    than two separate params, so turning it off from the chip well (see
-    the Live filter chips section of app.js) is removing one hidden
-    input instead of keeping a pair in sync.
-
     Args:
         raw (str): The raw "near" query value, or None
 
@@ -410,12 +329,6 @@ def parse_near(raw):
 def parse_viewport(raw):
     """
     Reads the "viewport" query param into a (south, west, north, east) box
-
-    One comma-joined string built client-side from the map's own current
-    bounds when Update is tapped (see the "Search this area" section of
-    app.js), the same shape parse_near() reads "near" in. It is four numbers
-    rather than four separate params, so turning it off from the chip
-    well is removing one hidden input rather than four.
 
     Args:
         raw (str): The raw "viewport" query value, or None
@@ -448,18 +361,6 @@ def parse_viewport(raw):
 def parse_map_view(raw):
     """
     Reads the "view" query param into a (lat, lng, zoom) exact camera
-
-    A viewport is a box, not a camera. It survives being recomputed from a
-    fresh fitBounds() because it only decides which places match, not
-    where the map settles afterward. That settling is what this parses.
-    Update also stows the map's own getCenter()/getZoom() at the moment
-    it is tapped, so the next page load can put the camera back exactly
-    where the person left it with map.setView() instead of re-deriving a
-    view from viewport with fitBounds(), which pads the box out and so,
-    however slightly, never reproduces the same zoom you actually had
-    (see the map-init section of app.js for where this gets used).
-    Comma-joined like near and viewport, for the same
-    one-hidden-input-to-remove reason.
 
     Args:
         raw (str): The raw "view" query value, or None
@@ -517,13 +418,6 @@ def sort_by_distance(places, lat, lng):
     """
     Orders places by distance from a point, nearest first
 
-    Every place gets a distance_mi field, rounded to one decimal, so the
-    card can show it. A place with no confirmed location can't be
-    measured, so it keeps distance_mi as None and sorts to the end, the
-    same "not knowing isn't the same as being out of range"
-    treatment the rest of this module gives an unplaced pin, rather
-    than dropping it from the list.
-
     Args:
         places (list): Output of the place query
         lat (float): Latitude that near is measured from
@@ -551,16 +445,6 @@ def nearest_matches(places, lat, lng):
     """
     Narrows to every placeable match near a point, closest first
 
-    "Near me" is a filter here, not just a sort. Unlike
-    sort_by_distance(), a place with no confirmed location is
-    dropped rather than parked at the end, since there is no closest to rank
-    it against and the point of this view is a confident list of
-    what is actually nearby.
-    Uncapped on purpose, since viewport_matches() and near_me_matches()
-    both call this, and neither wants its own result capped by
-    this function underneath it. Whichever of the two render_map()
-    actually calls owns its own idea of how much to show.
-
     Args:
         places (list): Output of the place query, already filtered
         lat (float): Latitude that near is measured from
@@ -581,9 +465,6 @@ def nearest_matches(places, lat, lng):
 def within_bounds(places, south, west, north, east):
     """
     Keeps only places whose coordinates fall inside a map viewport
-
-    A place with no confirmed location can't be judged in or out of a
-    box, so it is dropped, the same call nearest_matches() makes for near me.
 
     Args:
         places (list): Output of the place query
@@ -606,13 +487,6 @@ def viewport_matches(places, bounds):
     """
     Narrows to every place inside a box, the ones closest to its own center first
 
-    This is the shared engine behind Update, which reads the box straight off
-    the map's own current pan and zoom (see the "Search this area" section
-    of app.js), and near_me_matches(), which builds a box of its
-    own around a point instead of reading one off the map. No cap here,
-    since zooming the map (or, for near me, how far its search radius
-    reaches) is the control.
-
     Args:
         places (list): Output of the place query, already filtered
         bounds (tuple): (south, west, north, east)
@@ -628,48 +502,17 @@ def viewport_matches(places, bounds):
     return nearest_matches(inside, center_lat, center_lng)
 
 
-# Degrees of latitude are a fixed distance apart everywhere on Earth,
-# unlike degrees of longitude (see _radius_box() below, which needs
-# that difference to build a genuinely square box). Derived from
-# EARTH_RADIUS_MI via the plain arc-length formula (radius x radians),
-# rather than hand-typing the commonly-quoted "~69 miles" and letting
-# it drift out of sync with the constant the rest of this module
-# already measures distance with.
 MILES_PER_LAT_DEGREE = math.pi * EARTH_RADIUS_MI / 180
 
-# near_me_matches() below starts a search this wide around the device
-# (a "what's around the corner" distance, not "what's in the
-# borough"), doubling out from there (0.75, 1.5, 3, 6,
-# 12) until something turns up or this ceiling is hit. Past 12 miles
-# "near me" has stopped meaning anything close to what the phrase
-# promises, so the search gives up on a box entirely rather than
-# doubling forever, and falls back to NEAR_ME_FALLBACK_COUNT below.
 NEAR_ME_START_RADIUS_MI = 0.75
 NEAR_ME_MAX_RADIUS_MI = 12
 
-# The last resort when literally nothing sits within
-# NEAR_ME_MAX_RADIUS_MI miles. Rather than hand back a genuinely
-# empty near me, fall back to the closest few regardless of distance,
-# however far that turns out to be. Deliberately small for the same
-# reason a hard cap used to apply to every near-me search: this is the
-# one path left where the result can't be bounded by a real box, so
-# the map's own fit-to-markers zoom (see the map-init section of
-# app.js) is the only thing keeping the view sane.
 NEAR_ME_FALLBACK_COUNT = 10
 
 
 def _radius_box(lat, lng, radius_mi):
     """
     Builds a (south, west, north, east) box radius_mi out from a point in every direction
-
-    The shape matches what parse_viewport() reads off a real map, so
-    near_me_matches() can hand it straight to viewport_matches() rather
-    than needing its own narrowing logic.
-    A degree of longitude covers less ground the closer you are to a
-    pole (it shrinks toward a single point at 90 degrees, where every
-    line of longitude meets), so converting radius_mi to a longitude
-    delta has to account for latitude. A degree of latitude is the
-    same distance everywhere, so that conversion does not.
 
     Args:
         lat (float): Latitude of the center point
@@ -681,9 +524,6 @@ def _radius_box(lat, lng, radius_mi):
     """
     lat_delta = radius_mi / MILES_PER_LAT_DEGREE
     miles_per_lng_degree = MILES_PER_LAT_DEGREE * math.cos(math.radians(lat))
-    # Guards the division for a center pinned exactly at a pole. That is not
-    # a real place in this app's data, but it is cheap insurance against a
-    # ZeroDivisionError over a value that's already an edge case
     lng_delta = radius_mi / max(miles_per_lng_degree, 0.0001)
 
     return (
@@ -695,22 +535,6 @@ def _radius_box(lat, lng, radius_mi):
 def near_me_matches(places, lat, lng):
     """
     Narrows to what is actually near a point, not just the closest handful of it
-
-    A fixed "closest 10" used to stand in for this. It read wrong two
-    ways at once. As a headcount rather than a distance, it could mean
-    a couple of blocks in a dense area or twenty-some miles somewhere
-    sparse and call both "near", and a genuine 11th match sitting just
-    past the cutoff, close enough to land inside the exact same map
-    frame as the ten that did make it, would vanish for no reason a
-    person looking at the map could see. This asks a geographic
-    question instead, namely what is within NEAR_ME_START_RADIUS_MI of you,
-    built into a box the same shape Update already reads off the map
-    and handed to viewport_matches(). Near me and Update end up
-    driven by the same "narrow to a box, uncapped, let the box's
-    own size be the control" engine, seeded from a point instead of
-    read off a live pan and zoom. A starting radius with nothing in it
-    doubles outward (see NEAR_ME_MAX_RADIUS_MI) rather than coming back
-    empty just because the first, smaller guess missed everything nearby.
 
     Args:
         places (list): Output of the place query, already filtered
@@ -735,12 +559,6 @@ def near_me_matches(places, lat, lng):
     return fallback
 
 
-# The options menu's Sort toggle only ever sends one of these three
-# sort_by values paired with one of these two sort_dir values (see
-# render_map(), which validates against these same sets before calling
-# filtered_places() at all), so interpolating them straight into the
-# ORDER BY clause below is safe -- neither dict's values ever come from
-# the raw, unvalidated query string.
 SORT_BY_SQL = {
     "count": "(SELECT COUNT(*) FROM place_lists plc WHERE plc.place_id = p.id)",
     "name": "p.name COLLATE NOCASE",
@@ -752,22 +570,6 @@ SORT_DIR_SQL = {"asc": "ASC", "desc": "DESC"}
 def _place_order_clause(sort_by, sort_dir):
     """
     Builds the ORDER BY clause filtered_places() runs with
-
-    Count, Alphabetical, and Date added are the three choices the
-    options menu's Sort toggle offers (see map.html). Anything else,
-    sort_by and sort_dir both missing included, falls back to the plain
-    A-to-Z default the app has always opened on -- a sort_by with no
-    recognized sort_dir is treated the same as neither being set at
-    all, rather than guessing a direction.
-
-    Count and Date added both need a tiebreaker of their own, since
-    neither is unique by itself: several hundred places tie at zero
-    lists, and the one big bulk import shares a single created_at
-    second across hundreds of rows. Date's tiebreak runs the same
-    direction as its primary key, so newest wins the tie the same way
-    it wins the primary sort; count's tiebreak is always A-to-Z, since
-    a secondary alphabetical reads better than a secondary
-    count-of-lists tiebreak would.
 
     Args:
         sort_by (str): "count", "name", "date", or anything else/None
@@ -799,10 +601,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
                     sort_by=None, sort_dir=None, limit=5000):
     """
     Returns places for the map, with everything a card needs
-
-    Carries the same filter set as the card view's search, so the two
-    screens are two renderings of one filtered collection rather than
-    two different filters.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -852,10 +650,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         )
         params.append(slug)
 
-    # only_ids and query are alternatives, not a pair: the search box's
-    # ids already carry the text match (every keyword, across every text
-    # field), and re-applying a LIKE on the raw box on top of them would
-    # demand the whole phrase appear in the name or note
     if only_ids is not None:
         if not only_ids:
             return []
@@ -873,12 +667,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
     if missing_google_info:
         clauses.append("p.details_fetched_at IS NULL")
 
-    # A place counts as visited if EITHER signal says so: a logged visit
-    # in the passport (the visits table), or the older "visited" tag
-    # applied by hand before that table existed. Some places only carry
-    # one of the two (an early one tagged visited during setup, a
-    # newer one only ever logged through "Mark visited"), so this reads
-    # both rather than picking a winner.
     visited_check = (
         "(EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)"
         " OR EXISTS (SELECT 1 FROM place_tags pt"
@@ -900,9 +688,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         )
         params.append(min_lists)
 
-    # The same soft price filter as search.py: a place Google never
-    # priced still shows rather than being excluded for a fact nobody
-    # has established
     if price_level_min is not None or price_level_max is not None or include_free:
         lo = price_level_min if price_level_min is not None else 1
         hi = price_level_max if price_level_max is not None else 4
@@ -941,8 +726,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
 
     rows = [dict(row) for row in conn.execute(sql, params)]
 
-    # Same Python-side source filter as search.py, and for the same
-    # reason: it reads every link in the note, not just the first
     if source_kinds:
         from services.search import matches_source
 
@@ -960,8 +743,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         row["list_refs"] = split_ref_pairs(row.get("list_pairs"))
         row["tag_refs"] = split_ref_pairs(row.get("tag_pairs"))
 
-        # Only a match we trust is worth drawing, since a wrong pin sends
-        # you to a wrong address
         row["trusted"] = (
             row["lat"] is not None
             and (row["review_status"] == "accepted"
@@ -974,18 +755,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
 def no_pin_count(conn):
     """
     Counts places still waiting on a confirmed location
-
-    This is the same set the No Pin screen lists (see no_pin_view() in
-    blueprints/main/tagging.py), minus its own self-heal pass there
-    (adopting a pin from a hand-pasted maps_url_override). That pass is
-    a write, and a badge or count has no business mutating the database
-    just to answer how many rows there are, so it runs the moment you
-    actually open the No Pin screen instead.
-    A place review_status has marked accepted, by resolver.mark_okay
-    on the Review screen or by hand-typing any address (cross streets
-    included, see tagging.edit_address), counts as confirmed even
-    with no pin to draw, the same carve-out no_pin_view() applies, so
-    this badge never disagrees with what the screen itself shows.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1043,23 +812,12 @@ def map_stats(conn, places):
     }
 
 
-# Cards per page in the gallery. The map itself is never paginated.
-# Every pin that matches the current filters
-# stays on the map no matter which page of cards is showing, since
-# judging a place by its pin shouldn't depend on which page it happens
-# to land on. Only the card list beneath the map narrows.
 CARD_PAGE_SIZE = 10
 
 
 def paginate_places(places, page=1):
     """
     Narrows to one page of CARD_PAGE_SIZE places for the card gallery
-
-    Only the cards paginate. render_map() builds the map's own marker
-    set from the full, unpaginated places list (see markers in
-    blueprints/main/tagging.py), so every pin that matches the current
-    filters, near or viewport narrowed or not, is always on the map,
-    whichever page of cards happens to be showing alongside it.
 
     Args:
         places (list): The full filtered (and possibly near or viewport narrowed) set, in whatever order the map already shows it
@@ -1085,10 +843,6 @@ def removed_count(conn):
     """
     Counts places you removed, regardless of the current filters
 
-    Taking this from the filtered list does not work, since the default
-    view has already dropped them, so the count would always be zero and
-    the way back to them would never appear.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -1105,13 +859,6 @@ def removed_count(conn):
     ).fetchone()[0]
 
 
-# The text every search reads, plain or switched. Name and address so you
-# can find a place by what it is called or where it is, every prose field
-# so you can find it by something you wrote or something a review said,
-# and the three side stores a search used to reach only through the
-# full-text index: Google's amenity/hours/payment labels, the enrichment
-# summary, and the dishes. Kept per field rather than joined into one
-# blob, so a regex can never match across the seam between two fields.
 LITERAL_FIELDS = ("name", "original_name", "address", "note", "description",
                   "review_summary", "generative_summary")
 
@@ -1167,8 +914,6 @@ def literal_matcher(query, match_case=False, whole_word=False, regex=False):
     pattern = query if regex else re.escape(query)
 
     if whole_word:
-        # Grouped, so the boundaries apply to the whole pattern rather
-        # than binding to whatever the last alternative happened to be
         pattern = r"\b(?:" + pattern + r")\b"
 
     return re.compile(pattern, 0 if match_case else re.IGNORECASE)
@@ -1177,9 +922,6 @@ def literal_match_ids(conn, query, match_case=False, whole_word=False,
                       regex=False):
     """
     Finds places whose text matches the query under the Aa, ab, or .* switch
-
-    With a switch on the whole box is one pattern ("bone marrow" is a
-    phrase, ^Ma.*o$ is a regex), tested against each field on its own.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1206,10 +948,6 @@ def keyword_terms(query):
     """
     Splits the search box into the keywords a plain search looks for
 
-    No switches on means a plain keyword search: split on spaces, and
-    nothing else. No word is dropped or reinterpreted, so what you typed
-    is exactly what is searched for and exactly what gets highlighted.
-
     Args:
         query (str): The raw search box text
 
@@ -1232,12 +970,6 @@ def keyword_terms(query):
 def keyword_match_ids(conn, query):
     """
     Finds places containing every keyword in the query, anywhere in their text
-
-    Case-insensitive and partial, so "tech" finds tech, techno, and
-    technical. Every keyword has to appear, though not necessarily in
-    the same field, so "bone marrow" does not match a place that only
-    mentions bone. Whole-word matching is the ab switch's job, never
-    this one's.
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -1263,26 +995,12 @@ def keyword_match_ids(conn, query):
     return matches
 
 
-# Where a match is worth showing from, best first. Your own note beats
-# anything written about the place, and a real description beats a
-# generated summary.
 PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
 
 
 def _find_term_hit(term, lowered_text):
     """
     Finds where a search term hits in already-lowercased text
-
-    A plain substring search first. When the term is hyphenated and
-    that whole-phrase search finds nothing, falls back to requiring
-    every hyphen-separated piece to appear somewhere in the text, and
-    returns where the first piece hit. keyword_terms() splits only on
-    spaces, so a real compound like "well-lit" stays one term, but a
-    search for "cash-only" should still find a place whose payment label
-    (see google_search_text()) only ever says "Cash only". Confirmed
-    against a real case (2026-09-18), Cheong Fun Cart. keyword_match_ids()
-    decides matches with this same function, so a place that matches
-    always has an excerpt to show for it.
 
     Args:
         term (str): One search term, from keyword_terms()
@@ -1307,11 +1025,6 @@ def _find_term_hit(term, lowered_text):
 def match_preview(place, terms, width=260, matcher=None):
     """
     Builds an excerpt of a place's text around the first search term that hits
-
-    The card gives a name, an address, and some chips, none of which says
-    why a search for "mango" surfaced this place. This is that answer, a
-    window of the actual sentence the term appeared in, which the card
-    keeps folded away until asked for.
 
     Args:
         place (dict): A place row
@@ -1347,8 +1060,6 @@ def match_preview(place, terms, width=260, matcher=None):
         if hit == -1:
             continue
 
-        # Centre the window on the hit, then pull each edge out to the
-        # nearest space so the excerpt never starts mid-word
         start = max(0, hit - width // 2)
         end = min(len(text), start + width)
 
@@ -1370,15 +1081,6 @@ def match_preview(place, terms, width=260, matcher=None):
 def _google_fact_preview(place, terms, matcher):
     """
     Names the short Google-sourced fact a search matched, when none of PREVIEW_FIELDS' prose contains the term
-
-    A search for "wheelchair" or "parking" matches through
-    google_details.google_search_text()'s amenity, hours, parking, and
-    payment labels (see services/db.py's places_fts.google_text), none
-    of which live in a note or a paragraph, so match_preview()'s
-    windowed-excerpt approach has nothing to center on. These facts are
-    already short (a label, a day and time, a sentence), so they need no
-    windowing. Showing the fact itself, e.g. "Wheelchair accessible
-    entrance", is the answer to "why did this match".
 
     Args:
         place (dict): A place row carrying the Google detail columns
@@ -1417,14 +1119,6 @@ def _google_fact_preview(place, terms, matcher):
 def available_filters(conn, exclude_slugs=None, query=None, only_ids=None):
     """
     Counts what each list and tag would still give you, after exclusions
-
-    Offering "NJ Restaurants" while Outside Manhattan is excluded is
-    offering a filter that can only return nothing. These counts are taken
-    over the set that survives the exclusions, so an option that has been
-    emptied can be dropped from the menu rather than left as a trap.
-    Include filters are deliberately not applied here. Lists are OR'd, so
-    narrowing the menu by the current list selection would hide every
-    other list the moment you picked one.
 
     Args:
         conn (sqlite3.Connection): Open database connection

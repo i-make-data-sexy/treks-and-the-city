@@ -8,10 +8,6 @@
 
     --font-family-main: "Mulish", Helvetica, Arial, sans-serif;
 
-    /* Headings are a serif against the sans body, which is most of what
-       gives the app its voice. Georgia is the fallback because it is the
-       serif every platform already has and it holds a similar colour on
-       the page while Playfair loads. */
     --font-family-headings: "Playfair Display", Georgia, "Times New Roman", serif;
     --font-size-p: 19px;
     --font-weight-normal: 300;
@@ -26,27 +22,12 @@
          Brand Colors
        =============================== */
 
-    /* Five roles, each with a 20% tint (the base mixed 20% toward
-       white) for hover and lift states. Nothing outside this list may
-       be introduced. Reuse a role rather than inventing a colour.
-
-       navy    primary            (was #0273BE blue)
-       gold    warm accent        (was #FFA500 orange)
-       brick   strong warm accent (was #E90555 fuscia)
-       violet  strong cool accent (was #8BB42D green)
-       cream   neutral ground     (new) */
-
     --color-navy: #1D3557;
     --color-navy-tint-20: #4A5D79;
 
     --color-gold: #E9A23B;
     --color-gold-tint-20: #EDB562;
 
-    /* A second, lighter step for gold specifically, the Near me
-       button's rest state, where full gold is reserved for "on" and
-       the 20% tint alone read too close to it to tell apart at a
-       glance. Not a general-purpose token; it exists for that one
-       state-intensity distinction. */
     --color-gold-tint-50: #F4D09D;
 
     --color-brick: #C1440E;
@@ -55,18 +36,9 @@
     --color-violet: #613D8F;
     --color-violet-tint-20: #8164A5;
 
-    /* Cream is a text and accent colour here rather than a page ground.
-       A cream page washed the whole app out; the app reads white-on-gray
-       with the roles above doing the talking. It carries the tooltip's
-       text on the navy bubble, and is available for anything that wants
-       warmth without a full role colour. */
     --color-cream: #F5EEDD;
     --color-cream-tint-20: #F7F1E4;
 
-    /* The one shade rather than tint in the set. Gold is a light hue
-       (2.2:1 on white), so it cannot carry small text the way navy,
-       brick, and violet can. This is gold darkened 40%, which clears
-       4.5:1 on the soft gold tint the source badges use. */
     --color-gold-shade-40: #8C6123;
 
     /* ===============================
@@ -75,34 +47,17 @@
 
     --color-text: #333;
 
-    /* Darkened from the old #6b6b6b when the page ground moved from a
-       near-white gray to cream. Cream and the soft colour tints layered
-       on it are darker than white, and #6b6b6b fell under 4.5:1 on the
-       tinted panels; this clears it on every ground the app paints. */
     --color-text-muted: #5F5F5F;
     --color-border: #DEDEDE;
 
-    /* Quiet gray for low-priority glyphs, like the search field's clear
-       x, that should sit back until hovered */
     --color-text-faint: #666;
     --color-surface: #ffffff;
 
-    /* The page ground, and the fill for sunken controls (search field,
-       resting neutral badges) inside white cards */
     --color-surface-sunken: #f7f7f7;
 
     /* ===============================
          Rules
        =============================== */
-
-    /* One hairline for the whole app: brand gold at half strength,
-       dotted. It draws the line where the white sheet hands off to the
-       gray page ground, and the section rules inside a card, so both
-       read as the same line rather than two different grays.
-
-       A literal rgba rather than color-mix() because this rides inside
-       a border shorthand, where an unsupported colour would take the
-       whole border down with it. */
 
     --rule: 3px dotted rgba(233, 162, 59, 0.3);
 
@@ -110,9 +65,6 @@
          Layout
        =============================== */
 
-    /* Three radii, used by role, so every surface in the app rounds the
-       same way: -sm for controls (buttons, inputs), the base for panels
-       and banners, -lg for cards and modals */
     --radius-sm: 9px;
     --radius: 12px;
     --radius-lg: 16px;
@@ -122,11 +74,6 @@
     /* ===============================
          Elevation
        =============================== */
-
-    /* One shadow scale instead of per-element one-offs. All neutral
-       black at low alpha (a shadow, not a color), layered soft the way
-       modern UI depth reads. Use xs for resting cards, sm for hovered or
-       raised ones, and lg for anything floating (dropdowns, modals). */
 
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.04);
     --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.06);

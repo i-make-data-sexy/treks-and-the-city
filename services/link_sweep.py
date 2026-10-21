@@ -26,10 +26,6 @@ def find_sweep_candidates(conn):
         list[dict]: One row per place needing a rewrite, each holding
             id, slug, name, before, after, and urls, ordered by name
     """
-    # The LIKE is a cheap pre-filter, not the real check -- most notes
-    # have no address at all, and this skips running the regex over
-    # every single one of them. propose_link_sweep() is what actually
-    # decides whether a given note changes.
     rows = conn.execute(
         "SELECT id, slug, name, note FROM places"
         " WHERE note IS NOT NULL AND note LIKE '%http%'"
@@ -57,13 +53,6 @@ def apply_link_sweep(conn, place_ids):
     """
     Writes the proposed rewrite for each selected place's note
 
-    Recomputes the rewrite from each place's CURRENT note rather than
-    trusting text round-tripped through the review form, so a note
-    edited between loading the dashboard and submitting it is rewritten
-    from what it actually says now, not from a stale copy. Goes through
-    notes.save() so the search index stays in step, the same as every
-    other note-writer in the app.
-
     Args:
         conn (sqlite3.Connection): Open database connection
         place_ids (list[int]): The place ids that were checked on the
@@ -83,10 +72,6 @@ def apply_link_sweep(conn, place_ids):
 
         after, changed, _ = propose_link_sweep(row["note"])
         if changed:
-            # Keeps the pre-sweep text so the screen can still show a
-            # before/after for QA once this note stops being a pending
-            # rewrite. Only the first sweep's original is kept, so a note
-            # touched twice still shows what it said before any of it.
             conn.execute(
                 "UPDATE places SET link_sweep_before = ?"
                 " WHERE id = ? AND link_sweep_before IS NULL",

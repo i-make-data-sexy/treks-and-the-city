@@ -1,52 +1,8 @@
-{# The Option B facts strip: rating, type, price, restroom (and a closed
-   warning when one applies) as one row of chips directly under the
-   address, replacing the old ladder of separate labeled sections. Shared
-   by the place card, the tag page, and (above the address instead of
-   below it) the listing detail page. Expects `google` to be set by the
-   includer (place|google_details).
-
-   hide_note_badge (set by _place_card.html for the detail page only)
-   drops the note flag from both spots it can appear below. The badge's
-   whole job is a shortcut to jump to a note living further down the
-   page, and its tooltip literally says "on the listing's detail page",
-   which is meaningless when you're already on that page looking at the
-   full note a few sections down. #}
 <div class="facts-strip">
-    {# Rating and the note flag share a row of their own, rating on the
-       left and the note pinned to the right edge (see .facts-strip-top
-       in app.css for how). A plain sibling in the flex-wrap flow below
-       (the way this used to work) couldn't do that: the note either
-       crowded right up against the rating's own text or, once the
-       rating claimed the rest of the row for itself (see the map-view
-       .rating-fact rule this replaced), got pushed down to start the
-       NEXT row flush left instead of landing at the right edge of this
-       one. This wrapper is its own guaranteed row instead, so the note
-       always ends up exactly where it's asked to be regardless of how
-       long the rating's own text runs.
-
-       This row only exists when there's a rating for the note to share
-       it with. A note with no rating used to still get this same
-       full-width wrapper (see [data-mapview] .facts-strip-top in
-       app.css), which stranded it alone on its own row above the type/
-       price/distance chips, an empty-looking row with nothing but the
-       glyph. Below, the no-rating case instead folds the note into the
-       ordinary chip row as a plain flex item pinned right. If a rating
-       shows up later, the note moves back up
-       here automatically since this whole block is keyed off
-       google.rating_percent. #}
     {% if google.rating_percent is not none %}
     <div class="facts-strip-top">
         {% include "main/_star_rating.html" %}
 
-        {# A note-worthy flag, the other signal on this strip you'd
-           weigh before opening a card, and unlike distance (below) it's
-           on every card, not just a "near me"/"this area" view. It used
-           to live next to the distance badge and only showed up there,
-           which meant it was invisible outside those two modes. Gold
-           rather than the neutral fact chips around it, so it actually
-           draws the eye instead of reading as one more gray pill.
-           margin-left: auto (see app.css) is what pins it to the right
-           whether or not a rating badge is sitting beside it. #}
         {% if place.note and not hide_note_badge|default(false) %}
         <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note"
            data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
@@ -68,22 +24,10 @@
     <span class="badge fact status-fact is-closed">{{ google.status_label }}</span>
     {% endif %}
 
-    {# Set only on the home/map screen when "near me" is on. See
-       sort_by_distance() in services/mapview.py. `is defined` guards
-       every other surface this partial renders on (the search screen,
-       the standalone listing page), where the key was never set at
-       all rather than set to None. #}
     {% if place.distance_mi is defined and place.distance_mi is not none %}
     <span class="badge fact">{{ place.distance_mi }} mi</span>
     {% endif %}
 
-    {# The no-rating half of the note flag (see the long comment up top).
-       Same badge, same #note link, same tip, just placed as an
-       ordinary last item in this wrapping chip row instead of alone in
-       its own .facts-strip-top row. margin-left: auto on a flex item
-       still pins it to the right edge of whichever line it lands on,
-       type/price/distance included, so it never crowds the chips
-       beside it or reads as an empty row of its own. #}
     {% if place.note and google.rating_percent is none and not hide_note_badge|default(false) %}
     <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note"
        data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">

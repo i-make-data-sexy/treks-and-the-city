@@ -23,9 +23,6 @@ from services.suggest import NOT_ACTUALLY_FREE
 PARK_TYPES = ("Park", "State Park", "City Park", "Amusement Park", "Water Park")
 POOL_TYPES = ("Swimming Pool",)
 
-# A saved name that reads as a park but is not one, such as a gym chain rather than a
-# playground or a green space. Checked casefold against the bare name,
-# same as NOT_ACTUALLY_FREE.
 NOT_ACTUALLY_A_PARK = ["fitness park"]
 
 
@@ -48,9 +45,6 @@ def find_libraries(conn):
     """
     Finds every place that counts as a library
 
-    Leaves out the two names NOT_ACTUALLY_FREE already tracks (a museum
-    and a gift shop, both with "library" in their own name).
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -72,10 +66,6 @@ def find_libraries(conn):
 def find_parks(conn):
     """
     Finds every place Google types as a park
-
-    Adds a name match for the ones Google has not typed yet, and leaves
-    out NOT_ACTUALLY_A_PARK and anything that reads as "parking" rather
-    than "park".
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -106,8 +96,6 @@ def find_pools(conn):
     """
     Finds every place Google types as a pool
 
-    Adds a name match for the ones Google has not typed yet.
-
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -133,12 +121,6 @@ def find_pools(conn):
 def is_amusement_park(row):
     """
     Says whether a park row is specifically an amusement park
-
-    Trusts Google's own primary_type_label first (a place typed
-    "Amusement Park" is one, full stop). Where Google has not typed the
-    place at all, falls back to the name itself carrying the phrase
-    "amusement park", so an unfetched amusement park is not silently
-    treated as an ordinary, free one.
 
     Args:
         row (dict): A place row, as returned by find_parks()

@@ -42,17 +42,12 @@ class TestingConfig(Config):
 
 class SortOptionsTest(unittest.TestCase):
     """
-    Seeds three places -- Apple, Banana, Cherry -- where name order,
-    created_at order, and list-count order all disagree with each
-    other, then checks every sort_by/sort_dir combination, the default,
-    and the markup state of the Sort switch and its two selects.
+    Every sort option against three places whose orders all disagree
     """
 
     def setUp(self):
         """
-        Builds a test app on a throwaway database with three lists and
-        three places carrying deliberately mismatched name, created_at,
-        and list-count orderings
+        Builds a throwaway app with three lists and three mismatched places
 
         Args:
             None
@@ -81,9 +76,6 @@ class SortOptionsTest(unittest.TestCase):
                 for name in ("List 1", "List 2", "List 3")
             ]
 
-            # name asc:  Apple, Banana, Cherry
-            # date desc: Apple, Cherry, Banana  (Apple newest)
-            # count desc: Banana, Apple, Cherry (Banana on all 3 lists)
             seeds = {
                 "Apple": {
                     "slug": "apple", "created_at": "2026-09-01 00:00:00",
@@ -133,8 +125,7 @@ class SortOptionsTest(unittest.TestCase):
 
     def _card_order(self, query_string=""):
         """
-        Reads the place names back off the rendered map screen, in the
-        order their cards appear
+        Reads the place names off the map screen in card order
 
         Args:
             query_string (str): Appended to "/", e.g. "?sort-by=date&sort-dir=desc"
@@ -254,8 +245,7 @@ class SortOptionsTest(unittest.TestCase):
 
     def test_sort_by_without_sort_dir_falls_back_to_default(self):
         """
-        Checks that a lone sort_by, with no matching sort_dir, is
-        treated as sort being off rather than guessing a direction
+        A sort_by with no sort_dir means sort is off
 
         Args:
             None
@@ -279,8 +269,7 @@ class SortOptionsTest(unittest.TestCase):
 
     def test_unrecognized_sort_by_falls_back_to_default(self):
         """
-        Checks that a hand-edited, nonsense sort_by is treated as no
-        sort at all rather than erroring
+        A nonsense sort_by means no sort, not an error
 
         Args:
             None
@@ -297,9 +286,7 @@ class SortOptionsTest(unittest.TestCase):
 
     def test_switch_and_selects_reflect_the_url(self):
         """
-        Checks that the Sort switch is checked, the fields are shown
-        and enabled, and the right <option> is selected on each select,
-        whenever sort_by/sort_dir are present and valid
+        The Sort switch and selects reflect a valid sort in the URL
 
         Args:
             None
@@ -327,9 +314,7 @@ class SortOptionsTest(unittest.TestCase):
 
     def test_switch_and_selects_default_state_when_off(self):
         """
-        Checks that a plain visit leaves the switch unchecked, the
-        fields hidden, and both selects disabled, with Count/Desc
-        still the pre-selected (but inert) options
+        A plain visit leaves the Sort switch off and its selects disabled
 
         Args:
             None
@@ -357,10 +342,7 @@ class SortOptionsTest(unittest.TestCase):
 
     def test_sort_switch_is_exempt_from_the_filter_count(self):
         """
-        Checks that the Sort switch carries data-chip-no-count, the
-        attribute app.js reads to leave it out of the Include/Exclude
-        filter-count badges -- Sort reorders, it doesn't narrow, so it
-        isn't a filter the way a tag tick or Near me is
+        The Sort switch is left out of the filter-count badges
 
         Args:
             None
@@ -375,8 +357,7 @@ class SortOptionsTest(unittest.TestCase):
 
     def test_chip_label_puts_direction_in_parentheses(self):
         """
-        Checks the well chip reads "sorted by date added (asc)", the
-        direction parenthesized rather than comma-separated
+        The sort chip puts the direction in parentheses
 
         Args:
             None
@@ -393,9 +374,7 @@ class SortOptionsTest(unittest.TestCase):
 
     def test_filtered_places_sort_arguments_directly(self):
         """
-        Exercises mapview.filtered_places() itself, independent of the
-        route, so the ordering logic has a test that doesn't also
-        depend on the template rendering correctly
+        filtered_places() sorts correctly when called directly
 
         Args:
             None

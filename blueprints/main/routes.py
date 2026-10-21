@@ -13,9 +13,10 @@ from flask import (Blueprint, abort, current_app, jsonify, redirect,
                    render_template, request, url_for)
 
 from services import importers, search, seo, tags
-from services.auth import admin_required
+from services.auth import admin_required, is_logged_in
 from services.db import get_db
 from services.google_details import display_fields
+from services.security import csrf
 
 main_bp = Blueprint("main", __name__, template_folder="templates")
 
@@ -27,11 +28,6 @@ main_bp = Blueprint("main", __name__, template_folder="templates")
 def lowercase_slug_redirect():
     """
     Redirects to the same URL with its slug params forced lowercase
-
-    Filtered views are dynamic query-string URLs, and slugs are stored
-    lowercase, so ?list=NYC-Sledding would silently match nothing. One
-    canonical lowercase form means a hand-typed or pasted URL with the
-    wrong case still lands on the right results.
 
     Args:
         None
@@ -77,21 +73,12 @@ def index():
     """
     Renders the home screen, which is the filtered map
 
-    The app used to open on a list of result cards with the map as a
-    second screen you switched to. Judging whether a place is worth the
-    trip is a question about where it is, so the map is the app now and
-    the cards sit beneath it. This route is the home URL and the
-    implementation lives with the rest of the map screen's code in
-    tagging.py (see render_map() there). /map/ redirects here.
-
     Args:
         None
 
     Returns:
         str: Rendered HTML for the map screen
     """
-    # Deferred, the same way tagging.py reaches back into this module, so
-    # the two never import each other at module load
     from blueprints.main.tagging import render_map
 
     return render_map()
@@ -103,11 +90,6 @@ def index():
 def legacy_filter_paths(list_path=None, tag_path=None):
     """
     Redirects the retired path-segment filter URLs to their query form
-
-    List and tag filters briefly lived as path segments
-    (/list/nyc-sledding/tag/free/). Only listing pages are permalinks
-    now, so any bookmarked path-form URL lands on the equivalent
-    ?list=&tag= search instead of a 404.
 
     Args:
         list_path (str): Comma-joined list slugs, or None
@@ -130,12 +112,6 @@ def _is_search_path(path):
     """
     Reports whether a path is one of the card-listing or search routes
 
-    The plain search screen is main.index ("/"), and its filtered forms
-    live under /list/... and /tag/... (see index()'s extra routes). This
-    is the same check tagging.py makes for its own back link, kept as a
-    small local copy rather than a cross-blueprint import, since the two blueprints
-    otherwise have no reason to know about each other.
-
     Args:
         path (str): The path portion of a URL
 
@@ -150,12 +126,6 @@ def _is_search_path(path):
 def _place_detail_back_link():
     """
     Builds where the small "back" link under a listing page's H1 points
-
-    Returns you to the search you came from, filters and all, when that
-    is the referrer, which is the common case, since most listing pages are
-    reached by tapping a result. Otherwise it falls back to the home
-    search screen, since a bookmarked or shared listing link has no real
-    "back" of its own to offer.
 
     Args:
         None
@@ -175,11 +145,6 @@ def _place_detail_back_link():
 def place_detail(slug):
     """
     Renders a single place's own permanent page, reached by its keyword slug
-
-    This is the real listing link, something you can bookmark or share
-    that always points at exactly one place, unlike a search filtered down
-    to one result by a query string. Lives at /listing/ to match the
-    vocabulary the app already uses: lists hold listings.
 
     Args:
         slug (str): The place's keyword slug
@@ -211,9 +176,6 @@ def legacy_place_path(slug):
     """
     Redirects the retired /place/ permalinks to their /listing/ form
 
-    These were permalinks, so anything bookmarked or shared under the
-    old segment keeps working.
-
     Args:
         slug (str): The place's keyword slug
 
@@ -228,11 +190,6 @@ def legacy_place_path(slug):
 def import_screen():
     """
     Shows the import screen and runs an import when the form is posted
-
-    The one route outside the tagging blueprint that the Manage menu
-    links to, so it carries its own @admin_required rather than relying
-    on tagging_bp's before_request gate. Admin-only, same as everything
-    else under Manage. A chat-only session never reaches it.
 
     Args:
         None
@@ -271,14 +228,6 @@ def log_visit(place_id):
     """
     Records a visit to a place, which feeds the passport and the never-visited filter
 
-    Writes data, so it's gated the same as every other edit in the app
-    (the pencil, the trash icon, everything under Manage) even though
-    this route lives on main_bp rather than the tagging blueprint, which
-    gates its own routes wholesale via before_request. Without this, the
-    map and search screens being public meant anyone with the URL could
-    POST here directly, no login needed. Admin-only, so a chat-only
-    session hitting this directly gets sent to Chat instead.
-
     Args:
         place_id (int): The place row id
 
@@ -293,35 +242,23 @@ def log_visit(place_id):
     )
     conn.commit()
 
-    # The logged visit and the manual "visited" tag are supposed to read
-    # as the same signal (see mapview.visited_check), and applying the tag
-    # here too is what makes a place logged through this button pick up
-    # a "visited" chip in the facet row immediately, the same as a place
-    # someone tagged visited by hand. Without this, the two signals only
-    # agreed for filtering, never for what the page actually shows.
     tags.apply_tag(conn, place_id, "visited")
 
     return redirect(request.referrer or url_for("main.index"))
 
 
 @main_bp.route("/capture/", methods=["GET", "POST"])
+@csrf.exempt
 def capture():
     """
     Receives a link shared into the app from a phone share sheet
-
-    On Android the installed PWA registers as a share target, so a reel
-    or video can be sent here directly. On iPhone there is no share
-    target API, so an iOS Shortcut posts the same fields to this route.
-    Either way the link lands in an Inbox list for you to name later.
 
     Args:
         None
 
     Returns:
-        str: Rendered confirmation screen
+        str: Rendered confirmation screen, or a redirect to login
     """
-    conn = get_db()
-
     payload = request.form if request.method == "POST" else request.args
     shared_url = (payload.get("url") or "").strip()
     shared_text = (payload.get("text") or "").strip()
@@ -332,6 +269,14 @@ def capture():
         found = importers.URL_RE.search(shared_text)
         if found:
             shared_url = found.group(0)
+
+    if not is_logged_in():
+        next_target = url_for(
+            "main.capture", title=shared_title, text=shared_text, url=shared_url
+        )
+        return redirect(url_for("auth.login", next=next_target))
+
+    conn = get_db()
 
     saved = None
     if shared_url:
@@ -361,17 +306,6 @@ def sitemap():
     """
     Lists every URL worth telling a search engine about
 
-    That is every place still on the map, plus a filtered view per list
-    you're still paying attention to. See services.seo.sitemap_rows for
-    exactly what counts and why.
-
-    Served at its own path rather than the site root, matching how the
-    other Annielytics tool apps under /tools/ already do this (see
-    AI Timeline's and ML Model Picker's own sitemap.xml). A sitemap
-    does not have to live at the domain root the way robots.txt does,
-    only be discoverable, which a Sitemap: line in the domain's own
-    root robots.txt handles.
-
     Args:
         None
 
@@ -395,9 +329,6 @@ def sitemap():
         urls.append({"loc": loc, "lastmod": row["lastmod"],
                      "changefreq": changefreq, "priority": priority})
 
-    # The home screen itself, highest priority, daily. The collection
-    # underneath it changes as often as anything gets saved, tagged, or
-    # removed
     urls.insert(0, {
         "loc": url_for("main.index", _external=True, _scheme=scheme),
         "lastmod": None, "changefreq": "daily", "priority": "1.0",

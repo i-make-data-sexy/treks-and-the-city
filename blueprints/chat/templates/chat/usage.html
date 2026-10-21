@@ -2,9 +2,7 @@
 
 {% block title %}Chat Usage · Treks and the City{% endblock %}
 {% block page_kind %}chat-usage{% endblock %}
-{% block heading %}Chat Usage{# The house info-icon (see .info-icon in
-    app.css). data-tip is plain text, so the two env var names below
-    can't carry the <code> styling the old standalone note used. #}<button
+{% block heading %}Chat Usage<button
     type="button" class="info-icon" data-tip="Both caps are set in .env in the variables CHAT_MONTHLY_BUDGET_CENTS and CHAT_RATE_LIMIT_PER_HOUR. Staging and production share one ledger (CHAT_DB_PATH), so both totals and caps are combined across environments." aria-label="How the usage caps work">i</button>{% endblock %}
 
 {% block content %}
@@ -13,12 +11,6 @@
         <div class="usage-tile">
             <span class="usage-tile-value">${{ "%.2f"|format(month_spend_cents / 100) }}</span>
             <span class="usage-tile-label">spent this month, of ${{ "%.2f"|format(month_budget_cents / 100) }} budget</span>
-            {# Combined across staging and production once both are pointed
-               at the same ledger file (CHAT_DB_PATH). See
-               services/chat_db.py. Only worth a line when more than one
-               environment has actually logged something this month; a
-               single-environment or local setup would just be repeating
-               the tile above. #}
             {% if env_spend|length > 1 %}
             <span class="usage-tile-breakdown">
                 {% for row in env_spend %}{{ row.source_env }}: ${{ "%.2f"|format((row.cost_cents or 0) / 100) }}{% if not loop.last %} &middot; {% endif %}{% endfor %}

@@ -8,8 +8,6 @@
 <a class="action primary chat-new-action" href="{{ url_for('chat.index') }}">New chat</a>
 {% endblock %}
 
-{# Same slot, and the same markup, every other back link in the app
-   uses. See .back-row/.back-link/.back-arrow in app.css. #}
 {% block back_link %}
 <div class="wrap back-row">
     <a class="back-link" href="{{ url_for('chat.index') }}">
@@ -34,10 +32,6 @@
                         <time datetime="{{ session.updated_at }}">{{ session.updated_at|relative_time }}</time>
                         <span class="chat-session-badge">{{ scope_labels.get(session.scope, session.scope) }}</span>
                         <span class="chat-session-badge">{{ location_label(session.location) }}</span>
-                        {# Only when a thread actually produced something,
-                           so the badge always means something rather than
-                           becoming furniture. It is the same rule as the nav
-                           badges in base.html. #}
                         {% if session.places_added %}
                         <span class="chat-session-badge is-added">{{ session.places_added|commas }} added</span>
                         {% endif %}

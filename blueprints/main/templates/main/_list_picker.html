@@ -1,22 +1,3 @@
-{# The list field, everywhere it appears on Quick Add: once on the
-   capture bar (name="list_hint") and once per pending card's own Add
-   form (name="list_name"). Both used to be a free-text input paired
-   with a native <datalist>. iOS Safari does not show datalist
-   suggestions at all, so on a phone the field read as a plain text box
-   with no way to see or pick an existing list, and the popup other
-   browsers DID render was small, unstyled, and easy to mistap.
-
-   This is the house "filter-dropdown" control (see .filter-dropdown in
-   app.css and "The Include and Exclude dropdowns" in app.js) reused as
-   a MULTI-select: every known list is a checkbox row, typing filters
-   them (free, from the generic [data-dropdown-search] wiring those
-   files already do), and a name nobody has used yet gets its own
-   "+ Add" row so a brand new list is still one tap away. See "List
-   picker, on Quick Add" in app.js for that add-a-new-name behaviour.
-
-   Several checkboxes sharing one name, read with request.form.getlist()
-   exactly as the repeated text inputs were, so the routes in
-   quick_add.py needed no changes to support this. #}
 {% macro list_picker(field_name, lists, selected=[], placeholder='Choose lists') %}
 {% set sel = selected or [] %}
 {% set sel_lower = sel|map('lower')|list %}
@@ -24,12 +5,6 @@
 {% set sel_count = sel|length %}
 <details class="filter-dropdown list-picker" data-filter-dropdown
           data-list-picker data-field-name="{{ field_name }}">
-    {# Reports what's checked without having to open the panel, the
-       same way the Filters button elsewhere reports its own count.
-       data-placeholder is what app.js falls back to once nothing is
-       checked (after an uncheck, say); the text rendered here is the
-       same thing computed once, server-side, so there's no flash of
-       the wrong label before the page's own script runs. #}
     <summary data-placeholder="{{ placeholder }}">{%- if sel_count == 0 -%}{{ placeholder -}}
         {%- elif sel_count == 1 -%}{{ sel[0] -}}
         {%- else -%}{{ sel_count }} lists{%- endif -%}</summary>
@@ -38,9 +13,6 @@
                placeholder="Search or add a list" autocomplete="off"
                maxlength="80" data-dropdown-search data-list-picker-search>
         <div class="dropdown-scroll" data-list-picker-rows>
-            {# A hint typed at capture time that doesn't match any list
-               yet (a brand new name) renders here, already checked, so
-               it's never silently dropped when this control re-renders #}
             {% for name in sel %}
             {% if name|lower not in known_lower %}
             <label class="dropdown-row" data-label="{{ name }}">
@@ -60,8 +32,6 @@
         {% if not lists and not sel %}
         <p class="dropdown-empty" data-list-picker-empty>No lists yet. Type a name above to start one.</p>
         {% endif %}
-        {# Hidden until something typed doesn't match a row already here
-           (see "List picker, on Quick Add" in app.js) #}
         <button type="button" class="dropdown-row list-picker-add" data-list-picker-add hidden>
             + Add list "<span data-list-picker-add-name></span>"
         </button>

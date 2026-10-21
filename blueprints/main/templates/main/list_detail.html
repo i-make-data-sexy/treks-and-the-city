@@ -11,8 +11,6 @@
 <main class="wrap">
 
     {% if mapped %}
-    {# Marker data as JSON rather than inline script, so no executable
-       JavaScript lives in the markup #}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
     <div id="list-map" class="list-map"></div>
     {% else %}

@@ -1,18 +1,3 @@
-{# The trail map on the not-found page. A dotted trail runs out from the
-   Trailhead and simply stops, and a gold pin sits off it marked You are
-   here. Every colour comes from a class in app.css (the Not found page
-   section) so it reads the brand variables, and the label text is sized
-   in the drawing's own units so it stays readable when the whole map
-   scales down to a phone.
-
-   The canvas is square and the card crops it to fit (slice), so the same
-   drawing serves every shape. Stacked on a phone the card is landscape and
-   shows the middle band, y 90 to 530. Beside the words it is nearly square,
-   and grows taller when a did-you-mean line makes the text column longer,
-   which crops the sides instead. Everything that has to stay visible (the
-   trail, both labels, the pin, the compass) sits inside x 97 to 536 and y 90
-   to 530, so a card up to about 440px tall still shows all of it, and only
-   the contour lines and the water run past. #}
 <svg class="trail-map" viewBox="0 0 620 620" preserveAspectRatio="xMidYMid slice"
      role="img" aria-labelledby="trail-map-title">
     <title id="trail-map-title">A topographic map. A dotted trail runs from the

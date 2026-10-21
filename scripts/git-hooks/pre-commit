@@ -1,3 +1,32 @@
 #!/bin/sh
-# One-line comment check on the staged files
+
+# ========================================================================
+#   About This File
+# ========================================================================
+
+# The pre-commit hook. Runs the one-line comment check on the staged
+# files, then the shared formatting gate on the staged files of each
+# language listed in format-languages, one per line. The formatting gate
+# skips with a printed note on a machine without it.
+
+
+
+# ========================================================================
+#   One-Line Comment Check
+# ========================================================================
+
 python3 -I "$(git rev-parse --show-toplevel)/scripts/git-hooks/check_comments.py" || exit 1
+
+
+
+# ========================================================================
+#   Formatting Gate
+# ========================================================================
+
+gate="$HOME/.claude/formatting-tools/check_format.py"
+
+if [ -f "$gate" ]; then
+    python3 -I "$gate" --staged || exit 1
+else
+    echo "Formatting gate skipped: $gate not found on this machine"
+fi

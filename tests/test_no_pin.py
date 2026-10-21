@@ -65,9 +65,6 @@ class NoPinTest(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
-        # Every route this suite exercises sits behind the one account
-        # (see services/auth.py). Setting the session key directly is
-        # the standard Flask-testing shortcut for "already logged in".
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 

@@ -17,10 +17,6 @@
 {% block heading %}Edit Listing{% endblock %}
 {% block tagline %}{{ progress.tagged|commas }} of {{ progress.total|commas }} places tagged{% endblock %}
 
-{# A small "back" link under the H1, in place of the old bottom nav
-   buttons. It returns you to the search you came from (filters and all)
-   when that is the referrer, and to this place's own listing page
-   otherwise (see _tagging_back_link() in tagging.py). #}
 {% block back_link %}
 <div class="wrap back-row">
     <a class="back-link" href="{{ back.url }}">
@@ -36,13 +32,6 @@
         <span style="width: {{ progress.percent }}%"></span>
     </div>
 
-    {# Every fact on the card carries its own pencil: tap it and the
-       matching editor unfolds right under that row. No tabs, no pile of
-       edit links at the bottom, so the thing you want to change IS the
-       control that changes it. The editors themselves are the same
-       shared <details> partials the review card uses; here their
-       summaries are hidden (see .tag-subject CSS) and the pencils open
-       them instead, via data-edit-toggle in app.js. #}
     <article class="card tag-subject">
 
         {# Name #}
@@ -76,16 +65,6 @@
             {% endif %}
         </details>
 
-        {# Lists and sources.
-
-           .badges, not the .why paragraph these used to sit in. A badge
-           is an inline span, and vertical padding on an inline box does
-           not push the line apart, so once there were enough lists to
-           wrap, the second row of chips overlapped the first. .badges is
-           the flex row every other badge row in the app already uses
-           (see _closed_card.html, list_detail.html, _facet_badges.html),
-           and its own margin is zeroed by .tag-subject .edit-row's
-           first-child rule. #}
         <div class="edit-row">
             <div class="badges">
                 {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
@@ -163,17 +142,10 @@
         </div>
         {% include "main/_note_editor.html" %}
 
-        {# The note edit-row above already shows the note, so the details
-           partial skips its own copy here. This page is also the one
-           place the AI's guessed description can be deleted. #}
         {% set skip_note = true %}
         {% set allow_ai_guess_delete = true %}
         {% include "main/_google_details.html" %}
 
-        {# Removing now deletes the row for good (see exclude_place() in
-           tagging.py), so it's confirmed first. Restoring only ever
-           shows for a place some earlier action left soft-excluded.
-           That's still reversible, so it skips the confirm. #}
         <form method="post" class="exclude-form"
               action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
               {% if not place.excluded %}
@@ -188,10 +160,6 @@
         </form>
     </article>
 
-    {# Anchor for the Taxonomy tab's "Edit tags" jump link above. The tag
-       chips themselves stay always-visible below the card, rather than
-       inside the tab pane, since they are the whole point of this page, not
-       a settings panel to tuck away. #}
     <div id="place-tags">
     {% if suggestions %}
     <section class="tag-shelf suggested">
@@ -232,10 +200,6 @@
     {% endfor %}
     </div>
 
-    {# Tags apply live as each chip is tapped (see data-tagger in app.js),
-       so there is nothing left for this button to actually save, only
-       somewhere to go when you're done. next_url (tagging.tag_place())
-       always points at the homescreen search. #}
     <div class="tag-nav">
         <a class="action primary" href="{{ next_url }}">Save</a>
     </div>

@@ -91,8 +91,6 @@ def index():
     Returns:
         str: Rendered HTML for the map screen
     """
-    # Deferred, the same way tagging.py reaches back into this module, so
-    # the two never import each other at module load
     from blueprints.main.tagging import render_map
 
     return render_map()
@@ -294,12 +292,6 @@ def log_visit(place_id):
     )
     conn.commit()
 
-    # The logged visit and the manual "visited" tag are supposed to read
-    # as the same signal (see mapview.visited_check), and applying the tag
-    # here too is what makes a place logged through this button pick up
-    # a "visited" chip in the facet row immediately, the same as a place
-    # someone tagged visited by hand. Without this, the two signals only
-    # agreed for filtering, never for what the page actually shows.
     tags.apply_tag(conn, place_id, "visited")
 
     return redirect(request.referrer or url_for("main.index"))
@@ -417,9 +409,6 @@ def sitemap():
         urls.append({"loc": loc, "lastmod": row["lastmod"],
                      "changefreq": changefreq, "priority": priority})
 
-    # The home screen itself, highest priority, daily. The collection
-    # underneath it changes as often as anything gets saved, tagged, or
-    # removed
     urls.insert(0, {
         "loc": url_for("main.index", _external=True, _scheme=scheme),
         "lastmod": None, "changefreq": "daily", "priority": "1.0",

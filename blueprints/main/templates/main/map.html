@@ -14,51 +14,25 @@
 {% extends "main/base.html" %}
 {% import "main/_filter_panes.html" as panes %}
 
-{# seo_title/seo_description come from services.seo.search_page_seo (see
-   render_map() in tagging.py): the generic site pitch on a cold visit,
-   or a specific line naming whichever lists/tags are selected.
-   "NYC Sledding · Treks and the City" reads far better in a search
-   result than the bare site name every filtered view used to share. #}
 {% block title %}{{ seo_title }}{% endblock %}
 {% block meta_description %}{{ seo_description }}{% endblock %}
 
-{# Only list/tag selections make it into the canonical URL. A page
-   number, a text search, a map viewport, or "near me" all narrow the
-   SAME underlying list/tag result, so they self-canonicalize back to
-   it rather than each minting their own indexable address. See
-   canonical_url()'s own docstring in app.py. #}
 {% block canonical_href %}{{ canonical_url(list=canonical_lists, tag=canonical_tags) }}{% endblock %}
 
 {% block structured_data %}
-{# The one page schema.org should point a search engine's own query
-   box at (see services.seo.website_structured_data). Read only on a
-   genuinely unfiltered visit; a filtered canonical URL is itself the
-   answer to a narrower query, not the site's whole search entry
-   point. #}
 {% if not canonical_lists and not canonical_tags %}
 <script type="application/ld+json">{{ website_json_ld()|tojson }}</script>
 {% endif %}
 {% endblock %}
 
 {% block page_kind %}map{% endblock %}
-{# The wordmark in the header is this screen's title. The h1 stays in the
-   document for the outline and for a screen reader, and .page-map hides
-   it from the eye (see the page-map rules in app.css). #}
 {% block heading %}Treks and the City{% endblock %}
 
 {% block content %}
-{# A GET form drops its action's own query string on submit, so the
-   action stays bare and every filter, list/tag checkboxes included,
-   rides as a form field instead #}
 <form class="search-form" method="get"
       action="{{ url_for('main.index') }}"
       data-search-form>
     <div class="wrap">
-        {# Which filter dropdown the options menu shows (one dropdown,
-           switched between Include and Exclude, rather than both side
-           by side). A tick reloads with ?open=out
-           when it was made on the Exclude side, so that side is the one
-           that comes back; otherwise Include, the default. #}
         {% set reopen = request.args.get('open') %}
         {% set filter_side = 'out' if reopen == 'out' else 'in' %}
         {% set search_mode_on = match_case or whole_word or use_regex %}
@@ -71,22 +45,11 @@
                 <button class="search-clear" type="button" aria-label="Clear search"
                         data-clearable-clear {{ '' if query else 'hidden' }}>{% include "main/_clear_icon.html" %}</button>
             </div>
-            {# Square, icon-only buttons. aria-label keeps the accessible
-               name; data-tip explains the icon on a device that can
-               actually hover one (see the tooltip section of app.js,
-               which refuses to show a bubble at all on touch). #}
             <button class="search-button" type="submit"
                     aria-label="Search" data-tip="Search">
                 {% include "main/_search_icon.html" %}
             </button>
 
-            {# Every search and filter option, collapsed behind one
-               button. What is applied never
-               hides in here: filters keep their chips in the well below,
-               and a search switch that is on puts a gold dot on the
-               button, since it has no chip of its own. A tick reloads
-               the page, so ?open= (written by app.js) brings the menu
-               back open rather than making you dig for your place. #}
             <details class="options-menu" data-options-menu
                      {{ 'open' if reopen in ('in', '1', 'out', 'opts') else '' }}>
                 <summary class="options-button" aria-label="Search options"
@@ -96,12 +59,6 @@
                 </summary>
 
                 <div class="options-panel">
-                    {# Clicking outside the panel already closes it, and so
-                       does clicking the orange button again, but neither is
-                       obvious on sight. This x says so plainly, right where
-                       the eye lands first. A <details> has no declarative
-                       way to close itself, so data-options-close in app.js
-                       sets .open = false on the menu directly. #}
                     <div class="options-panel-header">
                         <p class="options-heading">Search</p>
                         <button type="button" class="options-close" data-options-close
@@ -110,12 +67,6 @@
                         </button>
                     </div>
 
-                    {# Off by default: the box is a
-                       plain keyword search, and these three are for when you
-                       want more. Comes up on whenever one of them is already
-                       on, so a switch that is applied is never tucked away.
-                       app.js also remembers turning it on, on this device,
-                       and turning it off switches the three off with it. #}
                     <label class="toggle-switch options-row">
                         <input type="checkbox" data-advanced-toggle
                                {{ 'checked' if search_mode_on else '' }}>
@@ -125,11 +76,6 @@
 
                     <div class="advanced-modes" data-advanced-modes
                          {{ '' if search_mode_on else 'hidden' }}>
-                        {# Real checkboxes so they submit with the form and
-                           read correctly to a screen reader. app.js re-runs
-                           the search the moment one is flicked. Any of them
-                           on reads the whole box as one pattern instead of
-                           separate keywords (see render_map). #}
                         <label class="toggle-switch options-row">
                             <input type="checkbox" name="case" value="1" data-search-mode
                                    {{ 'checked' if match_case else '' }}>
@@ -155,18 +101,6 @@
                     {% set sort_by_labels = {'count': 'count', 'name': 'alphabetical', 'date': 'date added'} %}
                     {% set sort_dir_labels = {'asc': 'asc', 'desc': 'desc'} %}
 
-                    {# Off by default: the plain A-to-Z the app has
-                       always opened on. This switch carries no name of
-                       its own -- it only ever enables or disables the
-                       By/Order selects below (see data-sort-enable in
-                       app.js), the same way Advanced enables match
-                       case/whole word/regex above. A sort only reaches
-                       the server once both selects are enabled and
-                       riding in the form. data-chip-no-count keeps this
-                       out of the Include/Exclude badge counts: it
-                       reorders, it never narrows, so it isn't a filter
-                       the way a tag tick or Near me is (see the
-                       countExempt handling in app.js). #}
                     <label class="toggle-switch options-row"
                            data-tip="Reorder your results instead of the default A to Z.">
                         <input type="checkbox" data-sort-enable
@@ -177,17 +111,6 @@
                         <span class="toggle-switch-label">Sort results</span>
                     </label>
 
-                    {# disabled, not just hidden: a select always
-                       carries a value (there's no "unchecked" state the
-                       way a checkbox has), so FormData would submit it
-                       even while visually hidden unless it's also
-                       disabled. app.js flips disabled on and off in
-                       lockstep with data-sort-enable, and resets both
-                       selects to Count/Desc every time Sort is switched
-                       back on rather than remembering whatever was last
-                       picked. Changing By also resets Order to that
-                       key's own default (Alphabetical -> Asc,
-                       Count/Date added -> Desc), also in app.js. #}
                     <div class="sort-fields" data-sort-fields {{ '' if sort_by else 'hidden' }}>
                         <div class="sort-field">
                             <label for="sort-by-select" class="sort-label">By</label>
@@ -208,28 +131,12 @@
                         </div>
                     </div>
 
-                    {# Near me already narrows the map to what is close by;
-                       a custom sort on top of that only reorders whichever
-                       handful survived that cut, not the full list. The
-                       starting state reads straight off sort_by/near_value
-                       (sort_by is never set while the Sort switch is off,
-                       and near_value is only set once a location fix has
-                       landed), and the "The Sort + Near me notice" section
-                       of app.js then hides it the moment either switch is
-                       flicked off, rather than waiting on the reload both
-                       of them already queue up behind their own debounce. #}
                     <p class="sort-near-notice" data-sort-near-notice {{ '' if (sort_by and near_value) else 'hidden' }}>
                         💡 Toggle off the 'Use my location' filter to view all listings.
                     </p>
 
                     <p class="options-heading">Filters</p>
 
-                    {# Near me, as a switch. No name, so it never submits
-                       itself: it fills the hidden near field below, the
-                       same one the old pin button did (see the Near me
-                       section of app.js). On by default: turning it off
-                       holds for the rest of this visit, and the next fresh
-                       visit starts on again. #}
                     <label class="toggle-switch options-row"
                            data-tip="Narrows the map to what's near you, using your device's location.">
                         <input type="checkbox" data-near-me-toggle
@@ -238,9 +145,6 @@
                         <span class="toggle-switch-label">Use my location</span>
                     </label>
 
-                    {# Which side the one dropdown below works on. Buttons,
-                       not form fields, so the switch itself never rides
-                       in the URL; only the ticks made under it do. #}
                     <div class="side-switch" role="group" aria-label="Filter mode">
                         <button type="button" class="side-switch-option{{ ' is-active' if filter_side == 'in' else '' }}"
                                 data-filter-side="in" aria-pressed="{{ 'true' if filter_side == 'in' else 'false' }}">Include</button>
@@ -248,36 +152,10 @@
                                 data-filter-side="out" aria-pressed="{{ 'true' if filter_side == 'out' else 'false' }}">Exclude</button>
                     </div>
 
-                    {# Include and Exclude are the same control twice, but only one
-                       shows at a time, picked by the side switch above (see the
-                       options menu section of app.js). Both stay in the form, so
-                       ticks made on the hidden side still submit and still have
-                       their chips. The counts are filled in by JS, which also
-                       builds the chips, so both track what is ticked rather than
-                       what was last applied. #}
                     <div class="filter-bar">
-                        {# Ticking a filter applies it, which means a page load, so the
-                           panel you were working in reopens rather than making you
-                           find it again for the next tick. app.js sets ?open= and
-                           restores the scroll position. #}
                         <details class="filter-dropdown" data-filter-dropdown data-side="in"
                                  {{ 'hidden' if filter_side != 'in' else '' }}
                                  {{ 'open' if reopen in ('in', '1') else '' }}>
-                            {# The tip used to live on the summary itself, but a summary
-                               is already a click target (it opens the panel), so
-                               hovering it to read a tip and clicking it to open were
-                               the same gesture fighting each other. A dedicated icon
-                               separates the two: hover/focus it for the tip, tap the
-                               rest of the summary to open. See the .info-icon click
-                               guard in app.js, which stops this button's click from
-                               also toggling the <details> it sits inside.
-
-                               filter-name and the icon sit on one line with no
-                               whitespace between the tags, since two inline elements
-                               separated by a newline render with a real space between
-                               them (whitespace between inline elements collapses to
-                               one, it doesn't disappear), which is what was pushing
-                               the icon away from the word before it. #}
                             <summary>
                                 <span class="filter-name">Include<button type="button" class="info-icon" data-tip="There are lots of filters for you to choose from. Listings must match all requirements you select here so don't get crazy. &#129322;" aria-label="What Include does">i</button></span>
                                 <span class="filter-count" data-chip-count="in" hidden></span>
@@ -288,13 +166,6 @@
                                        placeholder="Filter listings" autocomplete="off"
                                        data-dropdown-search>
 
-                                {# All is the default. Lists, Tags, and Preferences all
-                                   show at once, sectioned off by the dotted rule (see
-                                   .dropdown-section-title in app.css). Picking a tab
-                                   narrows down; nothing forces you to pick one first.
-                                   Each tab's count pill reports how many filters are
-                                   on in that tab, and All's reports the total (see
-                                   the active-filters section of app.js). #}
                                 <div class="filter-tabs" role="tablist">
                                     <button type="button" class="filter-tab is-active"
                                             data-filter-tab="all">All<span class="filter-count tab-count" data-tab-count hidden></span></button>
@@ -312,23 +183,8 @@
                                     <div data-filter-pane="other">
                                         <p class="dropdown-section-title" data-section-title>Preferences</p>
 
-                                        {# Location narrows to a geographic scope,
-                                           computed from each place's address/coordinates
-                                           (see mapview.LOCATIONS), not from a tag, so it
-                                           works on places nobody has tagged. Checking
-                                           more than one is an OR: Manhattan plus NJ
-                                           shows both, not their (empty) intersection. #}
                                         <div class="dropdown-group-row">
                                             <p class="dropdown-group" data-group>Location</p>
-                                            {# A display preference, not a filter, so it has no
-                                               name, never rides in the URL, same as
-                                               "Only show active options" below. One
-                                               shared state with its Exclude-side twin
-                                               (see the tooltips:toggle wiring in
-                                               app.js): flipping either one flips both
-                                               and persists to localStorage, since
-                                               "I don't want tooltips" is a preference
-                                               about you, not about this one search. #}
                                             <label class="toggle-switch tooltip-disable-toggle" data-disable-tooltips>
                                                 <input type="checkbox">
                                                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
@@ -345,9 +201,6 @@
                                         </label>
                                         {% endfor %}
 
-                                        {# Cost's heading and its block travel together into the
-                                           panel's Active area once a price bound or Include free is
-                                           set (see the active-filters section of app.js) #}
                                         <div class="cost-unit" data-cost-unit>
                                             <p class="dropdown-group"
                                                data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
@@ -389,10 +242,6 @@
                                             <span class="toggle-switch-label">Includes media link</span>
                                         </label>
 
-                                        {# Visited, Never visited, and Missing Google info
-                                           are for the signed-in accounts only.
-                                           render_map() ignores the three for
-                                           everyone else, too. #}
                                         {% if session.get('role') %}
                                         <label class="toggle-switch filter-toggle-row"
                                                data-tip="Only places you've marked visited, whether tagged visited or logged with Mark visited -- the ones you actually made it to.">
@@ -428,28 +277,12 @@
 
                                 <div class="dropdown-actions">
                                     <button class="action primary" type="submit">Apply</button>
-                                    {# Clears everything. data-clear-all tells app.js
-                                       to mark the landing as a deliberate clear, so
-                                       the bare "/" it lands on does not start Use my
-                                       location the way a cold open does (see
-                                       CLEARED_KEY in app.js). #}
                                     <a class="action" data-clear-all href="{{ url_for('main.index',
                                        show_removed='1' if show_excluded else none) }}">Clear all</a>
                                 </div>
                             </div>
                         </details>
 
-                        {# The same control again, offering the same lists and tags:
-                           anything worth filtering to is worth filtering away, and
-                           having to reach for a different vocabulary on this side
-                           was the reason Exclude only ever had three options. Its
-                           Preferences pane opens with its own Location rows (the
-                           same four boundaries as Include's, phrased as what to drop
-                           rather than what to keep, since "outside NYC" is only ever
-                           a subtraction), then the same shared Cost slider. Every
-                           tab here reads exactly like Include's (All/Lists/Tags/
-                           Preferences, same labels) so nothing drifts between the
-                           two controls. #}
                         <details class="filter-dropdown" data-filter-dropdown data-side="out"
                                  {{ 'hidden' if filter_side != 'out' else '' }}
                                  {{ 'open' if reopen == 'out' else '' }}>
@@ -482,8 +315,6 @@
 
                                         <div class="dropdown-group-row">
                                             <p class="dropdown-group" data-group>Location</p>
-                                            {# Same shared preference as Include's copy
-                                               (see the comment there) #}
                                             <label class="toggle-switch tooltip-disable-toggle" data-disable-tooltips>
                                                 <input type="checkbox">
                                                 <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
@@ -501,21 +332,10 @@
                                         </label>
                                         {% endfor %}
 
-                                        {# Cost's heading and its block travel together into the
-                                           panel's Active area once a price bound or Include free is
-                                           set (see the active-filters section of app.js) #}
                                         <div class="cost-unit" data-cost-unit>
                                             <p class="dropdown-group"
                                                data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
 
-                                            {# Same fields, same shared state as Include's
-                                               slider. There is only ever one price range
-                                               in play, and this is just a second place to set
-                                               it. Both slider widgets stay in sync via the
-                                               price:change/price:reset events in app.js,
-                                               and the two "Include free" checkboxes (same
-                                               name, same value, two copies) mirror each
-                                               other through the change listener there too. #}
                                             <div class="price-filter">
                                                 <div class="price-slider" data-price-slider
                                                      data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
@@ -561,11 +381,6 @@
             <input type="hidden" name="near" value="{{ near_value }}"
                    {% if near_value %}data-chip-label="near me" data-chip-kind="other"{% endif %}>
 
-            {# The map's own "Update" control (top-right corner of
-               #list-map, see the "Search this area" section of app.js)
-               writes here instead of near above, with the same closest-page
-               narrowing, anchored to whatever's on screen right now
-               rather than the device's location #}
             <input type="hidden" name="viewport" value="{{ viewport_value }}"
                    {% if viewport_value %}data-chip-label="this area" data-chip-kind="other"{% endif %}>
         </div>
@@ -579,21 +394,11 @@
         <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
         {% if show_excluded %}<input type="hidden" name="show_removed" value="1">{% endif %}
 
-        {# Source has no pane in either dropdown (it is set by tapping a
-           source chip on a card), so hidden inputs carry the selection
-           through an ordinary search submit. data-chip-label puts them
-           in the chip row anyway, so a source filter is still visible
-           and still removable. #}
         {% for src in selected_sources %}
         <input type="hidden" name="source" value="{{ src }}"
                data-chip-label="{{ src|media_label }}" data-chip-kind="source">
         {% endfor %}
 
-        {# Active filters stay visible outside the dropdown, so what is
-           applied is never hidden behind a closed disclosure. mp is the
-           full current query-string state (list/tag/source are plain
-           query params); every link below rebuilds from it minus
-           itself, so removing one filter never disturbs another. #}
         {% set active_lists = all_lists | selectattr('slug', 'in', selected_lists) | list %}
         {% set active_tags = [] %}
         {% for group in tag_groups %}{% for tag in group.tags %}
@@ -622,14 +427,6 @@
                      'exclude': selected_exclusions} %}
 
 
-        {# Filled by the live-filter-chips section of app.js from whatever
-           is ticked, so a chip appears the moment you tick rather than
-           after Apply, and its x unticks the box it came from. Reads in
-           a fixed order (list, tag, source, other, exclusion) however the
-           panes happen to be laid out. data-clear-url is the same
-           destination as the dropdowns' own Clear all links; app.js
-           appends a clear-everything button at the well's right edge
-           pointing at it, with its x copied from #clear-icon-template. #}
         <div class="filter-well" data-filter-chips hidden
              data-clear-url="{{ url_for('main.index',
                 show_removed='1' if show_excluded else none) }}"></div>
@@ -637,34 +434,7 @@
     </div>
 </form>
 
-{# The map is always up, even on zero results, so a user never lands
-   on a full page of "nothing matches" text (see the {% else %} branch
-   further down). render_map()
-   guarantees map_view is populated whenever there's nothing TRUSTED to
-   fit bounds to (an empty `places`, or a `places` that matched
-   something but nothing confirmed enough to place a pin for). On
-   2026-09-03 a search that hit exactly one place, but too unreviewed to
-   trust its geocode, used to leave map_view empty here too, and app.js
-   never creates the map at all without either a marker or a map_view,
-   so there were no tiles, no modal, nothing. That way there is always a
-   camera to open on:
-   Update's own exact camera when that's why results are empty,
-   mapview.DEFAULT_MAP_VIEW otherwise. #}
 {% set show_map = True %}
-{# A cold "/" landing (no query string at all, the exact "if not
-   request.args" render_map() itself checks) is also the one case
-   app.js starts Near me on automatically (see the "Near me" section
-   there), which is its own JS-built navigation that replaces this
-   whole page a moment later with the near-me view, which makes two page
-   loads back to back. Left alone, this first one still paints below (every
-   pin, wide fitBounds) before the second lands, which read as the map
-   flashing then snapping into the near-me view. pending-near-me hides
-   everything in <main> behind the spinner further down instead (see
-   the rule in app.css), so the all-pins view never paints at all;
-   app.js strips the class the moment geolocation is denied,
-   unsupported, or times out, since there's nothing left to switch to
-   by then and the page already rendered underneath is the right one
-   to show. #}
 {% set cold_landing = not request.args %}
 <main class="wrap{{ ' pending-near-me' if cold_landing else '' }}" data-mapview data-chip-mode="filter"
       data-search-terms="{{ search_terms | join('|') }}"
@@ -675,36 +445,9 @@
 
     {% if show_map %}
     <script type="application/json" id="map-data">{{ markers | tojson }}</script>
-    {# Only present while "near me" is on. See the "You are here"
-       section of app.js, which folds this into the map's fit bounds
-       so the zoom reads as "here, and what's closest to it" rather
-       than just fitting whatever pins happen to be on the page. #}
     <script type="application/json" id="near-point">{{ near_point | tojson }}</script>
-    {# [lat, lng, zoom], or null. Present right after Update (and only
-       when it parsed cleanly) so the map-init section of app.js can
-       put the camera back exactly where Update was tapped from via
-       setView(), instead of re-deriving a view from the viewport box
-       with fitBounds(). Also present (as mapview.DEFAULT_MAP_VIEW)
-       whenever `markers` below would otherwise come back empty (see
-       map_view in render_map()), since there is otherwise no camera
-       left to draw a pin-less map at. That can now happen alongside
-       Near me too, not only an empty Update box or a plain filter
-       mismatch (see the trusted-marker note on resolved_map_view in
-       render_map()). Null only when there's a trusted place to
-       fitBounds() to instead. #}
     <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
 
-    {# Wraps #list-map so the cold-landing spinner (only pending-near-me's
-       own CSS ever shows it, and it is rendered on every load, cold landing or
-       not, so there's no second branch to keep in sync with the class
-       above) can sit exactly on top of it. app.js's map-init section
-       creates the Leaflet map here the moment this script runs, before
-       Near me has any answer at all, so #list-map itself only ever goes
-       invisible (not display:none) while pending. Leaflet reads the
-       container's real box size at that exact moment, and a zero-size
-       container leaves fitBounds() with a broken, tiny-zoomed map that
-       nothing here ever corrects afterward once revealed. See the CSS
-       for the rest. #}
     <div class="near-me-map-wrap">
         <div class="near-me-loading" role="status" aria-live="polite">
             <span class="near-me-loading-spinner" aria-hidden="true"></span>
@@ -714,23 +457,9 @@
     </div>
     {% endif %}
 
-    {# Everything actively shown, pinned or not, minus whatever's greyed
-       out as removed if you're reviewing that pile (see map_stats()
-       for how total/excluded are counted). When there's a map above,
-       is-under-map squares off the top corners so the two read as one
-       flush shape (see .list-map / .map-counts-plaque in app.css). #}
     {% set showing_count = stats.total - stats.excluded %}
     <div class="map-counts-plaque {{ 'is-under-map' if show_map else '' }}"
          role="status" aria-live="polite">
-        {# Comma-grouped past 999, matching the "5,000" in the cap notice
-           below. recount() in app.js formats the same way when it
-           updates this without a reload. data-count is the same
-           number un-formatted, which is what it seeds its own running
-           total from (see the "Include and exclude" section there for
-           why it tracks a running count rather than counting
-           .place-card elements: the gallery only ever holds one page
-           of places, and a bulk polygon selection can flip places well
-           outside the page that's actually on screen). #}
         <span class="map-counts-number" data-showing-count
               data-count="{{ showing_count }}">{{ showing_count|commas }}</span>
         <div class="map-counts-meta">
@@ -746,9 +475,6 @@
         </div>
     </div>
 
-    {# Only rendered when it has something to hold, since an empty bar still
-       painted its bottom border, which stacked a stray solid line right
-       above the card reveal's own hairline seam #}
     {% if removed_count or show_excluded %}
     <div class="map-bar">
         <div class="bucket-tools">
@@ -766,21 +492,6 @@
     {% endif %}
 
     {% if page_places %}
-    {# The gallery renders open on every load, with no click-to-reveal gate
-       any more (an earlier folded-behind-a-button version was retired). A
-       pin still opens its own card as a modal (see openCardModal() in
-       app.js), but browsing the full set no longer needs a click first.
-       See git history (0399309, 9a4cbc4, 1de7e20) for the prior
-       fold/reveal design this replaces, including the ?cards=all query
-       param and the show_all_cards/cards_open plumbing it needed.
-       None of that exists any more, so a stale bookmark with ?cards=all
-       on it just gets ignored rather than erroring.
-
-       page_places is just this page's slice of `places`. render_map()
-       still hands the map's #map-data script (below) the FULL,
-       unpaginated `places` list, so every pin stays on the map no
-       matter which page of cards this loop is showing (see
-       mapview.paginate_places()). #}
     <div class="card-gallery">
     {% for place in page_places %}
     <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
@@ -790,24 +501,12 @@
              {% if place.trusted %}data-has-pin="1"{% endif %}>
 
         <div class="place-head">
-            {# No "you saved it as ..." line here. It is useful provenance on
-               the review screen but noise on a browse card #}
             <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
             <div class="icon-actions">
                 <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
                    data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
                     {% include "main/_pencil_icon.html" %}
                 </a>
-                {# A real form, same as the listing and detail cards,
-                   not a JS-only toggle. A client-side "successful"
-                   remove that never actually reached the database was
-                   the exact bug this replaced (see applyState() in
-                   app.js for how a bulk action still keeps this form's
-                   hidden input, confirm message, and label in sync
-                   without a reload). "next" is this exact page, filters
-                   and all, so a remove or restore lands you right back
-                   here rather than on the tagging screen's own
-                   next-untagged-place flow. #}
                 <form method="post" data-toggle-place
                       action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
                       {% if not place.excluded %}
@@ -816,14 +515,6 @@
                       {% endif %}>
                     {% include "main/_csrf_field.html" %}
                     <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
-                    {# request.full_path is path-plus-query with no
-                       SCRIPT_NAME, which is correct locally, but on staging/prod
-                       (mounted under an app prefix) it lands you on
-                       "/?tag=art" instead of "/tools/treks-and-the-city/?tag=art"
-                       once exclude_place() redirects to it. Prepending
-                       request.script_root (empty locally, the app's own
-                       prefix on staging/prod) is what keeps the redirect
-                       inside the app. #}
                     <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
                     <button type="submit" class="icon-btn icon-remove"
                             aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}"
@@ -840,20 +531,9 @@
             {%- elif not place.trusted %}no confirmed location yet{% endif %}
         </p>
 
-        {# The facts strip the search cards already wear: stars with the
-           rating count, the place type, the price tier, and a closed
-           warning when one applies. It replaced the Lists / Tags /
-           Sources badge row here. What a card needs at a glance is
-           what the place IS, not which lists it sits on (those chips
-           still live on the listing page and the tagging screen). #}
         {% set google = place|google_details %}
         {% include "main/_place_facts.html" %}
 
-        {# Why this place answered the search. A card gives a name, an
-           address, and chips, none of which says why "mango" surfaced
-           it, so this is that answer: the sentence the term appeared in,
-           folded away until asked for so a screen of cards stays
-           scannable. The arrow turns down when it opens. #}
         {% if place.match_preview %}
         <details class="match-preview">
             <summary>
@@ -864,9 +544,6 @@
         </details>
         {% endif %}
 
-        {# No Tags pill: the pencil in the card head is the way in.
-           View details is always offered; the map actions only exist
-           for places with a pin to act on. #}
         <div class="card-actions">
             <a class="action" href="{{ url_for('main.place_detail', slug=place.slug) }}"
                data-tip="Opens this place's own detail card.">View details</a>
@@ -884,19 +561,6 @@
     {% endfor %}
     </div>
 
-    {# The card gallery's own pager. It shows card_page_size (mapview.CARD_PAGE_SIZE)
-       cards at a time, no matter how many places matched. Only the
-       cards page; the map above stays fitted to
-       every matching pin regardless (see the page_places comment
-       further up, and mapview.paginate_places()'s own docstring).
-       mp carries the rest of the current filter state (see its own
-       comment further up the form), so a page link changes only
-       ?page= and nothing else, the same pattern the near-me pager
-       used before Closer/Farther paging was dropped in favor of
-       zooming (see git history, cbd3d23), generalized past near me
-       and Update to every card list. Only reached inside the
-       {% if page_places %} branch above, so page and total_pages are
-       always meaningful here. #}
     {% if total_pages > 1 %}
     {% set range_start = (page - 1) * card_page_size + 1 %}
     {% set range_end = range_start + page_places|length - 1 %}
@@ -920,27 +584,6 @@
     </div>
     {% endif %}
 
-    {# Near me and Update share this one summary line, and narrow the
-       same way now too: both sort and filter to every match inside a
-       real box, uncapped, so zooming controls how many that is.
-       Update's box is whatever the map's own current bounds are,
-       near me's is a search radius around the device that widens on
-       its own until something's inside it (see viewport_matches()
-       and near_me_matches() in services/mapview.py). Only reached
-       inside the {% if page_places %} branch above, so near_total is
-       always at least 1 here. A Near me result can't come up empty on
-       its own (see near_me_matches()'s own widening search); an empty
-       Update result falls to the {% else %} branch below instead, same
-       as any other empty result. near_total is the un-paginated count
-       (near_result["total"] before paginate_places() ever runs, see
-       render_map()), so it still describes the whole near/viewport
-       match regardless of which page of it the gallery above and the
-       pager below are showing.
-       near_value decides which copy renders, not viewport_value.
-       render_map() gives near priority whenever a hand-edited URL
-       somehow carries both (see its own comment on that), so the
-       wording has to follow the same priority or it would describe a
-       search that isn't the one that actually ran. #}
     {% if near_value or viewport_value %}
     <p class="near-me-summary">
         {% if near_value %}
@@ -951,13 +594,6 @@
     </p>
     {% endif %}
 
-    {# One shared shell for the pin modal. Tapping a pin clones that
-       place's card (from the gallery above, hidden or not) into the
-       body here, so the modal card and the gallery card can never
-       drift apart, with the same forms, same actions, and one source. Wired in
-       the "Pin modal" section of app.js. Sits at a lower z-index than
-       #confirm-overlay so the trash icon's confirm still stacks on
-       top of an open place modal. #}
     <div class="place-modal-overlay" id="place-modal" hidden>
         <div class="place-modal" role="dialog" aria-modal="true"
              aria-label="Place details">
@@ -968,25 +604,6 @@
     </div>
 
     {% else %}
-    {# No results, of any kind, whether filters too narrow, a search term
-       nothing matches, or an Update box with nothing in it. The map
-       stays up above either way (empty of pins, on map_view's fallback
-       camera, see show_map at the top of this file and DEFAULT_MAP_VIEW
-       in services/mapview.py) rather than getting replaced with a full
-       page of text, so a user never lands on a dead end with no map to
-       work from. This modal is just what
-       says why, then gets out of the way. The notice-modal shell
-       (components.css) carries the same icon/heading voice as .empty
-       elsewhere in the app rather than the confirm modal's plain,
-       decision-free shell, since there's nothing to choose between here,
-       just something to read and dismiss. Auto-opens off
-       data-results-empty on <main> above; wired in the "Empty results
-       notice" section of app.js.
-       Copy varies by cause: an Update box with nothing in it
-       (viewport_empty) suggests panning or zooming since the map right
-       there is how you'd do that; any other empty result (filters,
-       tags, or a search term too narrow) suggests loosening or
-       clearing them instead, since there's no box to zoom out of. #}
     <div class="notice-overlay" id="empty-results-notice" hidden>
         <div class="notice-modal" role="alertdialog" aria-modal="true"
              aria-labelledby="empty-results-message"

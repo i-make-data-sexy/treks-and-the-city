@@ -28,10 +28,6 @@
                         type="submit">{{ lst.name }} &times;</button>
             </form>
             {% else %}
-            {# A place has to stay on at least one list, so its only
-               remaining chip loses the remove button rather than being
-               left off entirely. Add it to a second list first and
-               both chips get an x again. #}
             <span class="chip is-locked {{ 'is-hidden-list' if lst.archived else 'is-active' }}">{{ lst.name }}</span>
             {% endif %}
             {% endfor %}

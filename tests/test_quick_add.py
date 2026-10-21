@@ -26,11 +26,6 @@ class TestingConfig(Config):
 
     WTF_CSRF_ENABLED = False
 
-    # Empty on purpose. Config reads this from the environment, so a real
-    # key in the developer's own .env would otherwise reach the add flow
-    # and make live Google Places calls (and spend real quota) on every
-    # test run. Blank makes enrich_added_place() stop after its free
-    # step; the tests that exercise the paid step stub the resolver.
     GOOGLE_MAPS_API_KEY = ""
 
 
@@ -421,17 +416,11 @@ class SuggestedTagsTest(QuickAddTestBase):
             suggestions = suggest_from_text(conn, name="Blue Bottle Coffee Bar")
             groups = group_tag_list(conn, suggestions)
 
-        # Real place names collide with more than one keyword all the
-        # time (see the "coffee" + "bar" test above), so this fixture
-        # deliberately spans two groups to prove grouping, not just
-        # single-group passthrough
         group_slugs = {g["slug"] for g in groups}
         self.assertTrue(group_slugs)
         for group in groups:
             self.assertTrue(group["tags"], f"group {group['slug']} rendered with nothing in it")
             for tag in group["tags"]:
-                # The suggestion's own data (reason) rides along, merged
-                # onto the vocabulary's tag dict (name, slug, color)
                 self.assertIn("reason", tag)
 
     def test_group_tag_list_with_no_tags_returns_no_groups(self) -> None:
@@ -465,15 +454,8 @@ class SuggestedTagsTest(QuickAddTestBase):
             )
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
-        # "coffee" in the list hint is enough on its own to guess caffeine,
-        # even with no note and before the place is resolved at all
         self.assertIn('value="caffeine"', html)
-        # Grouped and colored the same way the tagging screen's own
-        # shelves are (tag_place.html), so caffeine sits in the "what you
-        # do" group, styled c-green
         self.assertIn('class="tag-shelf c-green"', html)
-        # The guessed one is marked as a guess, so it stands out from the
-        # rest of the vocabulary rendered alongside it
         self.assertIn('class="tag-chip is-checkbox is-suggested"', html)
         self.assertIn('value="caffeine" data-suggested', html)
         # Unchecked, since a guess never applies itself
@@ -656,8 +638,6 @@ class SuggestedTagsTest(QuickAddTestBase):
         """
         self._login()
         with self.app.app_context():
-            # "coffee shop" reads as both caffeine and, via the combo-venue
-            # exception, a real shop, so two suggestions come from one save
             quick_saves.log_save(
                 get_db(), "https://www.google.com/maps/place/The+Coffee+Bookshop/",
                 list_hint="Coffee Spots",
@@ -680,10 +660,6 @@ class SuggestedTagsTest(QuickAddTestBase):
         self._login()
         with self.app.app_context():
             conn = get_db()
-            # A name with no keyword collisions at all, so
-            # outdoor_seating (not yet applied, because this bypasses the
-            # chat-add flow that would have applied it automatically)
-            # is the one and only suggestion
             conn.execute(
                 "INSERT INTO places (name, slug, place_id, note, outdoor_seating) "
                 "VALUES ('Zzqx Newplace', 'zzqx-newplace', 'gplace-solo', '', 1)"
@@ -758,8 +734,6 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
         self.assertIn("Still needs saving on Google Maps", html)
         self.assertIn("Zip Line Park", html)
         self.assertIn("Mark saved on Maps", html)
-        # Not in the Waiting/add-flow section, because it has nothing to add
-        # and is already in the app
         self.assertNotIn('name="list_name"', html.split("Still needs saving")[0])
 
     def test_discard_dismisses_a_reminder_row_the_same_as_a_plain_pending_one(self) -> None:
@@ -1298,8 +1272,6 @@ class FetchPreviewTest(unittest.TestCase):
             "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z", "",
         )
         self.assertEqual(preview["status"], "no_key")
-        # The free parse still ran, giving a name from the URL's own text,
-        # even with nothing to look up further
         self.assertEqual(preview["name"], "Levain Bakery")
 
     def test_a_place_id_link_is_asked_about_directly(self) -> None:
@@ -1706,8 +1678,6 @@ class NoteFieldTest(QuickAddTestBase):
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
-        # The whole note sits inside the textarea, not truncated into a
-        # value="" attribute on a single-line input
         self.assertIn("<textarea", html)
         self.assertIn("Second paragraph, on purpose.", html)
         self.assertNotIn('name="note" placeholder="note" value=', html)
@@ -1765,8 +1735,6 @@ class WholeVocabularyTest(QuickAddTestBase):
     until after the place was added.
     """
 
-    # The coordinates matter only for the Add test below, since resolve_maps_url
-    # needs a place id or a coordinate in the link to write a place at all
     URL = "https://www.google.com/maps/place/Blue+Bottle+Coffee/@40.73,-73.99,17z"
 
     def _log_one(self, **kwargs):
@@ -1819,8 +1787,6 @@ class WholeVocabularyTest(QuickAddTestBase):
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
-        # "coffee" guesses caffeine, and nothing guesses alcohol, so one
-        # carries the marker and the other is a plain box beside it
         self.assertIn('value="caffeine" data-suggested', html)
         self.assertIn('value="alcohol">', html)
         self.assertNotIn('value="alcohol" data-suggested', html)
@@ -1879,13 +1845,8 @@ class FoldedTagsTest(QuickAddTestBase):
     sit behind a summary that says how many tags were guessed.
     """
 
-    # Coordinates so add() can actually resolve and write a place; the
-    # name is what the keyword guess reads
     URL = ("https://www.google.com/maps/place/Blue+Bottle+Coffee/"
            "@40.73,-73.99,17z")
-    # Nothing in this one hits a keyword, so it guesses no tags at all.
-    # ("Pier 17" would not do, because the guesser reads "pier" as near water,
-    # the same way it reads "park" and "coffee".)
     URL_NO_HINTS = ("https://www.google.com/maps/place/Grand+Central+Terminal/"
                     "@40.7527,-73.9772,17z")
 
@@ -1921,9 +1882,6 @@ class FoldedTagsTest(QuickAddTestBase):
         self.assertIn('<details class="quick-save-tag-box">', html)
         # No open attribute, so it arrives folded away
         self.assertNotIn('class="quick-save-tag-box" open', html)
-        # And the chips are still in the page, just inside the fold.
-        # A <details> hides its contents, it does not drop them, which is
-        # what lets a tag ticked and then folded back up still submit.
         self.assertIn('value="caffeine"', html)
 
     def test_the_summary_counts_what_was_guessed(self) -> None:
@@ -1955,8 +1913,6 @@ class FoldedTagsTest(QuickAddTestBase):
             None
         """
         self._login()
-        # A name with no keyword in it, and no list hint or note either,
-        # so the guess finds nothing to suggest
         self._log_one(url=self.URL_NO_HINTS)
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
@@ -2192,8 +2148,6 @@ class SeveralListsTest(QuickAddTestBase):
         save_id = self._pending()
         self._login()
 
-        # Same list, different capitalisation, a near-certainty when
-        # you are typing the second box from memory
         self.client.post("/manage/quick-add/%d/add/" % save_id, data={
             "list_name": ["NYC Sledding", "nyc sledding", "NYC Sledding"],
         })
@@ -2494,8 +2448,6 @@ class EnrichOnAddTest(QuickAddTestBase):
         finally:
             resolver.lookup = original
 
-        # Added, pinned from the link, just without Google's extras, which
-        # the ordinary backfill still catches up later
         self.assertEqual(place["name"], "Astoria Park")
         self.assertEqual(place["review_status"], "accepted")
         self.assertIsNone(place["address"])
@@ -2689,11 +2641,6 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         self.assertEqual(names, ["NYC Sledding", "NYC for Kids"])
 
 
-# A Google Maps place link carries two different coordinates, and reading
-# the wrong one moved a real listing 14 km. Forest Park's link, copied
-# from the address bar while the map was zoomed out to the whole city,
-# carries @40.7830637,-73.9784255 (the viewport centre, in Manhattan) and
-# !3d40.7041875!4d-73.8420625 (the park itself, in Queens).
 FOREST_PARK_URL = (
     "https://www.google.com/maps/place/Forest+Park/@40.7830637,-73.9784255,21709m"
     "/data=!3m1!1e3!4m10!1m2!2m1!1sforest+Park!3m6"
@@ -2748,8 +2695,6 @@ class DataBlobEntityTest(unittest.TestCase):
     expected answers below were confirmed against Google Place Details.
     """
 
-    # Astoria Park, with "South Hill" (a hill inside the park) listed
-    # ahead of the park itself
     ASTORIA_URL = (
         "https://www.google.com/maps/place/Astoria+Park/@40.7812964,-73.9211907,237m"
         "/data=!3m1!1e3!4m14!1m7!3m6!1s0x89c25ff374f3a189:0xe6a9b58999be87df"
@@ -2859,10 +2804,6 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
             )
             self.place_id = conn.execute(
                 "SELECT id FROM places WHERE name = 'Forest Park'").fetchone()["id"]
-            # The real source of truth for a summary. See
-            # google_details.sync_place_search_text(), which reads it
-            # from here (not from whatever places_fts already holds) on
-            # every reindex
             conn.execute(
                 "INSERT INTO enrichment (place_id, summary) VALUES (?, ?)",
                 (self.place_id, "a big park in Queens"),
@@ -2982,9 +2923,6 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
 
         self.assertEqual(row["name"], "Forest Park")
         self.assertIn(self.place_id, hits)
-        # sync_place_search_text() reads the summary from the enrichment
-        # table on every reindex, so it survives rather than getting
-        # blanked
         self.assertEqual(row["summary"], "a big park in Queens")
 
 

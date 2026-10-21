@@ -36,23 +36,15 @@ def create_app(config_class=None):
 
     # Create the schema on boot so a fresh clone just runs
     with app.app_context():
-        # Snapshot first, before anything below touches the file. Hours of
-        # tagging live in this one database and it has no other copy;
-        # data/backups keeps the last 20 states it was ever booted on.
         db.backup_database(app.config["DATABASE_PATH"])
 
         conn = db.connect_standalone(app.config["DATABASE_PATH"])
         db.init_schema(conn)
 
-        # The chat usage ledger is its own database (see
-        # services/chat_db.py for why), so it gets its own schema call
-        # rather than piggybacking on the one above
         chat_conn = chat_db.connect_standalone(chat_db.resolve_chat_db_path(app.config))
         chat_db.init_schema(chat_conn)
         chat_conn.close()
 
-        # Keep the tag vocabulary in step with taxonomy.json on every boot,
-        # so editing that file is all it takes to change the taxonomy
         from pathlib import Path
         from services import tags as tag_service
 
@@ -60,8 +52,6 @@ def create_app(config_class=None):
         if taxonomy.exists():
             tag_service.seed_tags(conn, taxonomy)
 
-        # Reapply saved list choices to anything not yet decided, so a
-        # rebuilt database comes back with your selection intact
         from services import lists as list_service
         list_service.restore_selections(conn)
 
@@ -254,10 +244,6 @@ def register_seo_helpers(app):
             """
             scheme = "http" if app.debug else "https"
 
-            # A request that matched no route has no endpoint, so there is
-            # no route to rebuild a URL from, and url_for() raises on None.
-            # That is exactly the case for an unmatched URL's 404 page, which
-            # names no address of its own, so the site root is the fallback
             if not request.endpoint:
                 return url_for("main.index", _external=True, _scheme=scheme)
             view_args = dict(request.view_args or {})
@@ -320,11 +306,6 @@ def register_seo_helpers(app):
             "og_image_url": og_image_url,
             "og_image_width": 1200,
             "og_image_height": 630,
-            # LinkedIn's own crawler docs list this alongside width/height
-            # as what it looks for to identify and cache the image
-            # correctly. A constant, not derived from the filename, for
-            # the same reason width/height are constants above: there is
-            # only the one shared fallback image, and it is always a PNG.
             "og_image_type": "image/png",
             "website_json_ld": website_json_ld,
             "site_name": "Treks and the City",
@@ -372,9 +353,6 @@ def register_error_pages(app):
         """
         from flask import render_template
 
-        # A stale or mistyped listing slug can be matched to the place it
-        # most likely meant. The lookup must never turn a 404 into a 500, so
-        # any failure just means no suggestion is offered
         suggestion = None
         if request.endpoint == "main.place_detail":
             try:
@@ -409,9 +387,6 @@ def register_text_filters(app):
     from services.importers import all_media_from_note
     app.template_filter("media_sources")(all_media_from_note)
 
-    # Lives in services/seo.py now, so the meta-description builders
-    # there can call the exact same function this filter uses (see
-    # its own docstring)
     from services.seo import short_address
     app.template_filter("short_address")(short_address)
 
@@ -511,14 +486,6 @@ def register_maps_links(app):
             if place_id:
                 return google_maps_search_url(place.get("name"), place_id)
 
-            # Every identifier we hold builds a short link, so the raw
-            # pasted URL is a last resort rather than the ordinary case.
-            # A place link copied from the address bar can run to 600
-            # characters of viewport, zoom and session junk, and the
-            # viewport in it points at wherever the map happened to be
-            # rather than at the place, while ?cid= names the listing itself
-            # in about 50. This alone moves 132 of the 153 places that
-            # were falling back to the raw paste onto a built link.
             cid = place.get("cid")
             if cid:
                 return "https://www.google.com/maps?cid=" + str(cid)
@@ -528,8 +495,6 @@ def register_maps_links(app):
                 return saved
 
             if place.get("lat") is not None:
-                # Last resort. This is the bare pin, so only when there is
-                # genuinely no identifier to use.
                 return ("https://www.google.com/maps/search/?api=1&query="
                         + str(place["lat"]) + "," + str(place["lng"]))
 
@@ -659,8 +624,6 @@ def register_review_banner(app):
         from services.db import get_db
 
         try:
-            # One function answers both the badge and the page, so they
-            # cannot drift apart the way two hand-written queries did
             from services.closures import closed_count
             from services.mapview import no_pin_count
             from services.quick_saves import pending_count
@@ -766,8 +729,6 @@ def register_daily_review(app):
         try:
             return {"show_daily_review": should_show_today(get_db())}
         except Exception:
-            # Same call as the review banner above. Deciding whether
-            # to show a modal is never worth breaking a page over
             return {"show_daily_review": False}
 
 
@@ -805,11 +766,6 @@ def register_pwa_routes(app):
         response = send_from_directory(app.static_folder, "js/sw.js")
         response.headers["Content-Type"] = "application/javascript"
 
-        # request.script_root is "" locally and the app's own path prefix
-        # (e.g. /tools/treks-and-the-city) on staging/prod, where this
-        # domain also serves other apps. Scoping the header to just this
-        # app's own prefix, rather than the whole domain, is what app.js
-        # actually registers with anyway (see APP_PREFIX there).
         response.headers["Service-Worker-Allowed"] = request.script_root + "/"
 
         # The worker itself must never be cached, or updates never land

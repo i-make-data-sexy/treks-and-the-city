@@ -16,14 +16,6 @@
 
 {% set google = place|google_details %}
 
-{# Whether text gets a clamp + Show more is decided HERE, by length,
-   not by measuring rendered heights in the browser, which proved
-   unreliable across browser states and produced Show more links over
-   nothing. Short text renders as a plain paragraph with no toggle, so
-   a phantom link is impossible by construction. 380 characters is
-   roughly four rendered lines at this column width; text just over the
-   line may clamp with little hidden, which is a harmless tradeoff for
-   a deterministic rule. #}
 {% set clamp_after = 380 %}
 
 {% macro clamped(text_length) %}
@@ -42,10 +34,6 @@
 {% endif %}
 {% endmacro %}
 
-{# Nothing to say means no section at all, since otherwise a place with no
-   Google details and no note would still paint the divider hairline.
-   skip_note is set by the tagging page, whose own note edit-row already
-   shows the note, so rendering it here too printed it twice. #}
 {% set show_note = place.note and not skip_note|default(false) %}
 {% set has_foot = google.hours or google.amenities or google.parking
        or google.payment or google.website_url or google.phone %}
@@ -75,10 +63,6 @@
 {% endif %}
 
 {% if google.ai_guess %}
-{# The tagging page (allow_ai_guess_delete) offers a trash next to the
-   label: a wrong guess is worse than the hole it papers over. The
-   route only ever deletes an ai_inferred description, so a real
-   Google description can never be lost from here. #}
 <div class="detail-label-row">
     <h2 class="detail-label">AI's best guess <span class="ai-flag">unconfirmed</span></h2>
     {% if allow_ai_guess_delete|default(false) %}
@@ -151,9 +135,6 @@
         <h2 class="detail-label">Hours</h2>
         <ul class="hours-list">
             {% for h in google.hours %}
-            {# Both halves are spans so the list can lay itself out as two
-               real columns (see .hours-list, which sizes the day column
-               to the widest label rather than to a guessed pixel width) #}
             <li><span class="hours-day">{{ h.day }}:</span><span class="hours-time">{{ h.time }}</span></li>
             {% endfor %}
         </ul>

@@ -88,8 +88,6 @@
             {%- endif %}
         </p>
 
-        {# Your own note is the best evidence for judging a match, and it
-           was the one thing this card never showed #}
         {% if place.note %}
         <blockquote class="your-note">
             <span class="note-label">Your note</span>
@@ -116,8 +114,6 @@
                 {% include "main/_csrf_field.html" %}
                 <button class="action primary" type="submit">Right place, keep my name</button>
             </form>
-            {# Nothing to accept when Google handed back the name you
-               already saved, so the button offered a no-op choice #}
             {% if not place.name_matches %}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='rename') }}">
                 {% include "main/_csrf_field.html" %}
@@ -215,8 +211,6 @@
             </div>
             {% endif %}
 
-            {# Per-row overrides, for the rare one in the group that
-               is not actually the same place as the rest #}
             <div class="dup-item-actions">
                 <form method="post" action="{{ url_for('tagging.review_action', place_id=item.id, action='accept') }}">
                     {% include "main/_csrf_field.html" %}
@@ -230,24 +224,14 @@
         </div>
         {% endfor %}
 
-        {# "All" implies a batch, which reads oddly for the single most
-           common case: exactly one duplicate to fold in. That one just
-           says "Consolidate listing", no count. #}
         {% set single = group.rows|length == 1 %}
         {% set consolidate_label = 'Consolidate listing' if single
            else 'Consolidate all ' ~ (group.rows|length|commas) ~ ' listings' %}
 
-        {# A name picker only when there is a real choice. Google's own
-           name for the place is not always what either row was saved
-           under, and the row that happens to survive is not
-           necessarily the one whose name you meant to keep. #}
         {% set show_name_picker = group.name_options|length > 1 %}
 
         <div class="card-actions">
             {% if group.note_conflict %}
-            {# More than one of these rows wrote a real, different note,
-               so the merge waits for you to pick or write one rather
-               than guessing #}
             <details class="expand-button">
                 <summary>{{ consolidate_label }}</summary>
                 <form class="rename-form" method="post"
@@ -323,20 +307,6 @@
                target="_blank" rel="noopener">Look it up</a>
             <a class="action" href="{{ url_for('tagging.tag_place', slug=place.slug) }}">Tags</a>
 
-            {# A search coming up empty does not mean the place is gone,
-               so this clears the flag without pretending a lookup
-               succeeded, right here, plain and visible, with no click to
-               reveal it first. Paste in whatever address you found (or
-               leave it blank) and save.
-
-               The label is required (see resolver.mark_okay's own
-               docstring): pre-filled with whatever name it was saved
-               under, so confirming a genuinely good name is still one
-               click, but a weak one (an address, a generic "Unlisted")
-               has to be typed over before this can save. The whole
-               point is that this is the last time this place is
-               findable only by searching its note instead of its own
-               name. #}
             <form class="address-form" method="post"
                   action="{{ url_for('tagging.review_action', place_id=place.id, action='mark_okay') }}">
                 {% include "main/_csrf_field.html" %}
@@ -349,8 +319,6 @@
                 <button class="action primary" type="submit">Save and confirm</button>
             </form>
 
-            {# The one truly destructive action on this page, so it is
-               quiet by default and confirmed before it runs #}
             <form method="post" action="{{ url_for('tagging.review_action', place_id=place.id, action='remove') }}"
                   data-confirm-remove="Remove &quot;{{ place.name }}&quot; for good? This deletes its note, tags, list membership, and visit history. There is no undo.">
                 {% include "main/_csrf_field.html" %}

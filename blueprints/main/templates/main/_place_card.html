@@ -13,20 +13,6 @@
      Place Card
    ======================================================================== #}
 
-{# clamped() is the same "Show more/less" macro _google_details.html
-   uses for every long block of text. The note callout further down
-   clamps a long note exactly the same way one buried in the story
-   section already does, not spill out unclamped just because this
-   copy of it lives somewhere else on the page.
-   "with context" is required here: an import runs the WHOLE module's
-   top-level code, not just the macro definition, and
-   _google_details.html's own top level reads `place` to build its
-   `google` dict, so without context that reference is undefined and
-   the import itself throws, before this card renders anything at
-   all. `place` is already in scope here the same way it is at
-   `{% set google = place|google_details %}` below: this file is
-   {% include %}'d, not {% import %}'d, by its callers, so it shares
-   their context automatically. #}
 {% from "main/_google_details.html" import clamped with context %}
 {% macro actions() %}
 <div class="card-actions">
@@ -35,10 +21,6 @@
     <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
     {% endif %}
 
-    {# View source and Add tags are result-card conveniences. The
-       listing page (show_title false) drops them: the note right above
-       already links the source, and every edit lives on the tagging
-       screen now. #}
     {% if place.media_url and show_title|default(true) %}
     <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
     {% endif %}
@@ -55,10 +37,6 @@
 {% endmacro %}
 <article class="card">
     {% if show_title|default(true) %}
-    {# The simplified card head every SERP surface shares: linked name
-       on the left, the pencil (tagging screen, the per-fact editing
-       hub) and trash (a permanent delete now, behind the confirm
-       modal, per exclude_place() in tagging.py) on the right #}
     <div class="place-head">
         <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
         <div class="icon-actions">
@@ -71,8 +49,6 @@
                   data-confirm-ok-label="Remove">
                 {% include "main/_csrf_field.html" %}
                 <input type="hidden" name="excluded" value="1">
-                {# script_root prefix: see the matching comment in
-                   map.html for why this can't be bare request.full_path #}
                 <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
                 <button type="submit" class="icon-btn icon-remove"
                         data-tip="Remove this listing for good." aria-label="Remove this listing">
@@ -82,26 +58,8 @@
         </div>
     </div>
     {% endif %}
-    {# `google` is set once here and _google_details.html re-derives its
-       own copy below, since the filter is cheap and both read one source #}
     {% set google = place|google_details %}
 
-    {# The listing page (show_title false) flips the usual order: the
-       facts strip renders ABOVE the address instead of below it, since
-       on a page about one place, the quick facts (rating, type, price,
-       closed-status) earn top billing over the street address. Same
-       partial as the card below, just repositioned. The hide_note_badge flag
-       drops its jump-to-note badge, which _place_facts.html's own
-       comment explains.
-
-       Gated explicitly on there being a fact to show, rather than
-       leaning on .facts-strip:empty the way the card's own copy below
-       does. A whitespace-only <div> (which is what an empty include
-       renders as; this app sets neither of Jinja's trim_blocks /
-       lstrip_blocks) doesn't reliably satisfy CSS :empty, which only
-       ignores zero-length text nodes, not whitespace ones. Skipping the
-       include outright here sidesteps that rather than trusting it on
-       a call site this new. #}
     {% if not show_title|default(true) and (google.rating_percent is not none
             or google.type_label or google.price_display or google.status_label) %}
     {% set hide_note_badge = true %}
@@ -117,45 +75,19 @@
     {% include "main/_place_facts.html" %}
     {% endif %}
 
-    {# Only lists you kept show as chips. A list you excluded is never
-       named again anywhere read-only like this badge row. The list
-       editor further down is the one place a hidden list still appears,
-       since removing a place from it is a real action. #}
     {% include "main/_facet_badges.html" %}
 
-    {# The detail page gets its own little map of the pin, right under
-       the chips, with one place, one pin, no filters. Only a trusted
-       location draws (same rule as the map view), since a map pointing
-       at a guess is worse than no map. Initialized by the listing-map
-       section of app.js. #}
     {% if not show_title|default(true) and place.trusted %}
     <div id="listing-map" class="listing-map"
          data-lat="{{ place.lat }}" data-lng="{{ place.lng }}"></div>
     {% endif %}
 
-    {# The note, just below the map. This is the whole reason the
-       note-badge on a card (see _place_facts.html) links straight
-       here, at #note, instead of just flagging the card: id="note"
-       plus that fragment is what makes the browser jump straight to
-       it on arrival, no JS required (see #note's scroll-margin-top in
-       app.css, which keeps the jump from landing flush against the
-       viewport edge). Independent of place.trusted above. An
-       unplaceable pin still gets no map, but a note written about the
-       place is no less real for that, so it always shows on its own.
-       skip_note (set by place.html when it includes this file) keeps
-       _google_details.html's own note section further down from
-       printing the same text a second time. #}
     {% if not show_title|default(true) and place.note %}
     <div class="note-callout" id="note">
         <h2 class="detail-label">Note</h2>
         {% call clamped(place.note|length) %}
         <p class="note clamp-text">{{ place.note|linkify }}</p>
         {% endcall %}
-        {# Landing here via the note-badge skips straight past the
-           name, the edit/delete icons, and the back link above.
-           This is the one-tap way back up to all of that. A bare "#"
-           href is the standard way to ask a browser to scroll to the
-           very top of the document; no id to keep in sync with. #}
         <a class="note-back-to-top" href="#">
             <span class="back-arrow" aria-hidden="true">&uarr;</span> Back to top
         </a>

@@ -103,11 +103,6 @@ class PermanentRemoveTest(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
-        # Every route this suite exercises now sits behind the one
-        # account (see services/auth.py). Setting the session key
-        # directly is the standard Flask-testing shortcut for "already
-        # logged in", since it skips the login form entirely, which keeps
-        # this suite decoupled from the actual credentials.
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
@@ -178,9 +173,6 @@ class PermanentRemoveTest(unittest.TestCase):
         """
         return self._place_row(place_id) is not None
 
-    # The tagging.exclude_place route, which the tagging screen, the
-    # listing cards, and the standalone detail page all share
-
     def test_exclude_place_deletes_the_row(self) -> None:
         """
         Confirms removing a place through the exclude route deletes its row outright
@@ -220,9 +212,6 @@ class PermanentRemoveTest(unittest.TestCase):
         row = self._place_row(place_id)
         self.assertIsNotNone(row)
         self.assertEqual(row["excluded"], 0)
-
-    # The /closures/remove/ route, both the single "Remove this one" and
-    # the bulk "Remove all N" by scope
 
     def test_closures_remove_one_deletes_the_row(self) -> None:
         """
@@ -289,9 +278,6 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertEqual(resp.headers["Location"], "/?list=nyc-restaurants")
         self.assertFalse(self._place_exists(place_id))
 
-    # The /api/places/exclude/ route, the map's bulk "Exclude all shown" /
-    # polygon-select tool, deliberately left alone
-
     def test_bulk_exclude_endpoint_stays_reversible(self) -> None:
         """
         Confirms the bulk exclude API only flags places as excluded and keeps their rows
@@ -312,9 +298,6 @@ class PermanentRemoveTest(unittest.TestCase):
         row = self._place_row(place_id)
         self.assertIsNotNone(row)
         self.assertEqual(row["excluded"], 1)
-
-    # The tagging.remove_selected route, the No Pin screen's "Select all" +
-    # "Remove selected" bulk action, added 2026-09-04
 
     def test_remove_selected_deletes_every_checked_row(self) -> None:
         """

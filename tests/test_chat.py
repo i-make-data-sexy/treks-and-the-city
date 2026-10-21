@@ -434,8 +434,6 @@ class ChatCapsTest(ChatTestBase):
         self.assertEqual(resp.status_code, 429)
 
         with self.app.app_context():
-            # Still exactly the 20 seeded rows, since a blocked attempt must
-            # not itself count toward the next window
             count = chat_db.get_chat_db().execute(
                 "SELECT COUNT(*) FROM chat_usage"
             ).fetchone()[0]
@@ -510,18 +508,9 @@ class ChatCapsTest(ChatTestBase):
 #   The shared ledger
 # ========================================================================
 
-# The whole point of splitting chat_usage into its own database
-# (services/chat_db.py) is this. Two Flask apps standing in
-# for staging and production, each with their OWN places.db but
-# pointed at the SAME chat_usage.db, must see one combined total.
-
 class SharedLedgerTest(unittest.TestCase):
 
     def setUp(self):
-        # Two separate places.db files (staging and production each keep
-        # their own real library on purpose), one shared chat_usage.db
-        # (the fix). All three are throwaway temp files, cleaned up in
-        # tearDown
         """
         Builds a staging app and a production app that share one chat usage database
 
@@ -601,9 +590,6 @@ class SharedLedgerTest(unittest.TestCase):
             conn.execute("UPDATE chat_usage SET cost_cents = 500 WHERE id = ?", (row_id,))
             conn.commit()
 
-        # "Production" is a different app instance with a different
-        # places.db, yet it reads the same spend and blocks on it, because
-        # it's the same real Anthropic key and the same real budget
         with self.prod_app.app_context():
             conn = chat_db.get_chat_db()
             self.assertFalse(chatbot.check_budget(conn, monthly_budget_cents=500))
@@ -631,8 +617,6 @@ class SharedLedgerTest(unittest.TestCase):
         with staging_client.session_transaction() as sess:
             sess["role"] = "admin"
         html = staging_client.get("/manage/chat-usage/").get_data(as_text=True)
-        # Both turns, though only one was ever sent through this app
-        # instance's own /api/chat/
         self.assertIn("2", html)
 
     def test_a_places_db_wipe_does_not_touch_the_shared_ledger(self) -> None:
@@ -1485,8 +1469,6 @@ class AddResultsTest(ChatTestBase):
             # True answers become real tags with no click required...
             self.assertIn("outdoor-seating", applied)
             self.assertIn("delivery", applied)
-            # ...and a confirmed false never gets applied, same as a
-            # field Google never answered at all
             self.assertNotIn("wheelchair-accessible", applied)
 
     def test_adding_a_new_result_marks_it_reviewed(self) -> None:
@@ -1525,10 +1507,6 @@ class AddResultsTest(ChatTestBase):
             ).fetchone()
             self.assertEqual(row["review_status"], "accepted")
             self.assertEqual(row["match_score"], 1.0)
-            # Trusted, per mapview.filtered_places(), is exactly this:
-            # a real coordinate plus review_status accepted or a
-            # confident match_score. Confirming both is what actually
-            # buys the place its pin
             self.assertIsNotNone(row["lat"])
 
     def test_adding_a_new_result_tags_google_confirmed_facts_with_google_source(self) -> None:
@@ -1583,10 +1561,6 @@ class AddResultsTest(ChatTestBase):
 
         with self.app.app_context():
             conn = get_db()
-            # Simulates a place an earlier backfill already fetched
-            # Google details for, but that never got a chat-add pass
-            # (or any tagging-screen visit) to turn the confirmed
-            # answer into a real tag
             conn.execute(
                 "UPDATE places SET outdoor_seating = 1, dine_in = 1 WHERE id = ?",
                 (self.place_id,),
@@ -1639,9 +1613,6 @@ class AddResultsTest(ChatTestBase):
         added_place_id = resp.get_json()["added"][0]
 
         with self.app.app_context():
-            # The place is already in the app, but nobody's saved it on
-            # Google Maps yet. That reminder is what makes this row
-            # different from an ordinary Quick Add paste
             rows = quick_saves.pending_saves(get_db())
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["resolved_name"], "Zip Line Adventure")
@@ -1649,8 +1620,6 @@ class AddResultsTest(ChatTestBase):
             self.assertEqual(rows[0]["list_hint"], "Adrenaline")
             self.assertIn("gplace-needs-resave", rows[0]["maps_url"])
 
-        # A "saved" result already exists on Maps by definition, so it
-        # shouldn't pick up a reminder too
         with self.app.app_context():
             conn = get_db()
             conn.execute(
@@ -1793,10 +1762,6 @@ class AddResultsTest(ChatTestBase):
 # ========================================================================
 #   Saved conversations
 # ========================================================================
-
-# The screen used to keep nothing at all: a reload started over. These
-# cover the reversal: that a thread is created, appended to, read
-# back for the model, and rendered again on the way in.
 
 class ChatSessionTest(ChatTestBase):
 
@@ -2145,11 +2110,6 @@ class ChatSessionTest(ChatTestBase):
 
         session = self._latest()
         self.assertRegex(session["token"], r"^[0-9a-f]{16}$")
-        # Not "the id does not appear in the token", since a random hex string
-        # contains any given digit most of the time, which made that
-        # assertion fail roughly nine runs in ten for the right reason and
-        # pass for the wrong one. What matters is that the URL carries
-        # something other than the row number.
         self.assertNotEqual(session["token"], str(session["id"]))
 
         html = self.client.get("/chat/history/").get_data(as_text=True)
@@ -2331,11 +2291,6 @@ class ChatSessionTest(ChatTestBase):
             conn = get_db()
             session_id = chat_sessions.create_session(conn, "first question", "saved")
 
-            # More exchanges than the window holds, so it has to slice,
-            # plus one unanswered question on the end. That odd count
-            # is what lands the slice on an answer rather than a
-            # question. An even thread happens to slice cleanly, so a
-            # test built on one would pass with the bug still in place.
             for n in range(chat_sessions.MODEL_HISTORY_TURNS):
                 chat_sessions.append_message(conn, session_id, "user", f"question {n}")
                 chat_sessions.append_message(conn, session_id, "assistant", f"answer {n}")
@@ -2393,10 +2348,6 @@ class ChatSessionTest(ChatTestBase):
 # ========================================================================
 #   New only
 # ========================================================================
-
-# The scope's whole promise is "places you do not have yet", so what
-# enforces it is which tools exist and what gets filtered before the
-# model ever sees it, not a line in the prompt
 
 class NewOnlyScopeTest(ChatTestBase):
 
@@ -2614,16 +2565,8 @@ class NewOnlyScopeTest(ChatTestBase):
 #   Location
 # ========================================================================
 
-# Every option is a real box on the map rather than a string matched
-# against an address, so both halves of a search (Google's and the
-# library's) answer to the same definition of "in Manhattan"
-
 class LocationTest(ChatTestBase):
 
-    # Times Square, Brooklyn Botanic Garden, a Catskills trailhead, and a
-    # Jersey City spot just across the water. The last one is the
-    # case a box alone gets wrong, since every rectangle drawn around New
-    # York also covers northern New Jersey
     MANHATTAN = (40.7580, -73.9855, "1 Times Sq, New York, NY 10036, USA")
     BROOKLYN = (40.6680, -73.9630, "990 Washington Ave, Brooklyn, NY 11225, USA")
     CATSKILLS = (42.0300, -74.3000, "Phoenicia, NY 12464, USA")
@@ -2805,8 +2748,6 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
-        # Coordinates in Manhattan, but nothing written down about where
-        # it is, so only the boxless option can speak to it
         self._seed("Unaddressed Spot", 40.7580, -73.9855, None)
         self.assertIn("Unaddressed Spot", self._names_within("outside_ny"))
         self.assertTrue(geo.address_allowed("outside_ny", None))
@@ -2835,8 +2776,6 @@ class LocationTest(ChatTestBase):
         manhattan = self._names_within("manhattan")
         self.assertIn("Coordinateless Midtown", manhattan)
 
-        # ...and the filter still has teeth: the address rules out the
-        # one across the river even with nothing to place it by
         self.assertNotIn("Coordinateless Hoboken", manhattan)
         self.assertNotIn("Coordinateless Hoboken", self._names_within("nyc"))
         self.assertIn("Coordinateless Hoboken", self._names_within("outside_ny"))
@@ -3053,10 +2992,6 @@ class LocationTest(ChatTestBase):
 #   Streaming the results
 # ========================================================================
 
-# present_results arrives as one tool call, but the SDK hands back a
-# running parse of it, so cards can be drawn as they are written
-# instead of all landing together at the end
-
 class ResultStreamingTest(ChatTestBase):
 
     def test_a_finished_result_is_released_and_the_half_written_one_held(self) -> None:
@@ -3132,8 +3067,6 @@ class ResultStreamingTest(ChatTestBase):
             stop_reason="tool_use", usage=usage,
         )
 
-        # The snapshot growing an entry at a time, the way the SDK
-        # reports a tool call being written
         events = [
             FakeStreamEvent("input_json", snapshot={"results": [{"name": "One"}]}),
             FakeStreamEvent("input_json", snapshot={"results": [
@@ -3162,8 +3095,6 @@ class ResultStreamingTest(ChatTestBase):
         self.assertEqual([e["result"]["name"] for e in streamed], ["One", "Two"])
         self.assertEqual([e["index"] for e in streamed], [0, 1])
 
-        # The last card never streamed, so the done event has to carry
-        # the full set for the client to finish the list from
         done = [json.loads(e[6:]) for e in stream if '"type": "done"' in e][0]
         self.assertEqual([r["name"] for r in done["results"]], ["One", "Two", "Three"])
 
@@ -3171,10 +3102,6 @@ class ResultStreamingTest(ChatTestBase):
 # ========================================================================
 #   How many results come back
 # ========================================================================
-
-# Everything was capped at 10, in four separate places, which quietly
-# truncated real answers. Ask for every pedestrian bridge in the city
-# and you got ten of them with nothing saying there were more
 
 class ResultCountTest(ChatTestBase):
 

@@ -1,4 +1,15 @@
 /* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* Styles for every page of the app. Covers the header, search, filters,
+   results and cards, the maps, Quick Add, the tagging and list screens, the
+   admin tools, the login and not found pages, and the footer. The shared
+   colors, fonts, and sizes are tokens in variables.css. */
+
+
+
+/* ========================================================================
      App styles
    ======================================================================== */
 

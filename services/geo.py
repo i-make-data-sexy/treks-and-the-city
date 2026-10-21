@@ -23,25 +23,10 @@ the same definition of where.
 
 import re
 
-# Each box is (south, west, north, east) in degrees.
-#
-# Manhattan runs from the Battery up to Marble Hill; NYC is the five
-# boroughs, its western edge out at Staten Island. Both bleed across the
-# Hudson into New Jersey, which is what the state rule below then trims.
-# The New York box is coarse on purpose: it exists only to point Google
-# at the right part of the country, with the state rule doing the actual
-# filtering.
 MANHATTAN_BOX = (40.6795, -74.0479, 40.8820, -73.9067)
 NYC_BOX = (40.4774, -74.2591, 40.9176, -73.7002)
 NY_STATE_BOX = (40.4774, -79.7624, 45.0159, -71.7774)
 
-# Manhattan needs a third mechanism, because it is an island and a box is
-# a box: the rectangle above also holds Brooklyn Bridge Park, Long Island
-# City and Yankee Stadium, and the state rule cannot help, since they are all
-# as much New York as Midtown is. Google writes a Manhattan address with
-# "New York" as its city and never uses that for the other boroughs,
-# which do say Brooklyn, Bronx, Queens (or a neighbourhood in it) and
-# Staten Island. So for this one option the city decides.
 MANHATTAN_CITIES = ("New York",)
 
 # Order is the order they render in the menu, narrowest outward
@@ -156,10 +141,6 @@ def excluded_states_for(value):
     return LOCATIONS[normalize(value)].get("exclude_states")
 
 
-# Google writes US addresses as "..., City, ST 12345, USA". The ZIP is
-# what makes the first pattern safe: it distinguishes the state code
-# from a road name that happens to look like one ("4789 NY-22, Amenia,
-# NY 12501, USA" reads as NY once, not twice).
 _STATE_WITH_ZIP = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
 _STATE_AT_END = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
 

@@ -24,17 +24,6 @@ from services import geo, search
 
 PLACE_TYPES = ["museum", "restaurant", "bar", "cafe", "park", "shop", "theater"]
 
-# How many results each search can hand back.
-#
-# Both were 10, which was a number picked to keep a turn cheap rather than
-# one either source imposed, and it quietly truncated real answers: ask
-# for every pedestrian bridge in the city and you got ten of them with no
-# sign there were more.
-#
-# The saved library is the person's own data and costs nothing but tokens
-# to read, so it is generous. Discovery stops at 20 because that is one
-# page of Google results; going past it means paging, which is a second
-# billed call per page.
 SAVED_SEARCH_MAX = 50
 SAVED_SEARCH_DEFAULT = 25
 NEW_SEARCH_MAX = 20
@@ -319,9 +308,6 @@ def run_search_new_places(session, key, tool_input, location=None):
 
     result = resolver.text_search_candidates(
         session, key, query, limit=limit,
-        # A restriction and the standing NYC bias would fight; and when
-        # the ask is explicitly "outside NY" (the one option with no
-        # restriction), biasing to New York is exactly backwards
         bias_to_nyc=location is None,
         restriction=restriction,
     )
@@ -331,9 +317,6 @@ def run_search_new_places(session, key, tool_input, location=None):
 
     candidates = [_compact_new_candidate(c) for c in result["candidates"]]
 
-    # The box Google was given is coarse (it has to be, since a rectangle is
-    # the only shape it takes), so the state rule trims what comes back
-    # to what was actually asked for
     if location:
         candidates = [
             c for c in candidates if geo.address_allowed(location, c.get("address"))
@@ -374,9 +357,6 @@ def drop_already_saved(conn, result):
 
     kept = [c for c in candidates if c.get("google_place_id") not in saved]
 
-    # Say so rather than handing back a quietly shortened list. An
-    # empty result reads very differently depending on whether nothing
-    # matched or everything that matched was already on file
     trimmed = dict(result)
     trimmed["results"] = kept
     if len(kept) < len(candidates):

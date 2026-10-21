@@ -20,8 +20,6 @@ from config import get_config
 
 ENDPOINT = "https://places.googleapis.com/v1/places:searchText"
 
-# The smallest useful field set. Asking for less costs less, and these are
-# exactly the fields the resolver needs to fill in your missing coordinates.
 FIELD_MASK = "places.id,places.displayName,places.formattedAddress,places.location"
 
 

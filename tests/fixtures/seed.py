@@ -121,8 +121,6 @@ def build_fixture_database(path: str) -> None:
         ).lastrowid
 
     for place in PLACES:
-        # review_status 'accepted' is what makes mapview.py trust a pin
-        # enough to draw it, which the map page needs for its own cards
         place_id = conn.execute(
             "INSERT INTO places"
             " (name, slug, address, lat, lng, excluded, business_status, review_status)"

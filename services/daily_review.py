@@ -19,9 +19,6 @@ should_show_today() said yes.
 
 from datetime import datetime, timezone
 
-# The one app_state row this module owns. A real key rather than a
-# dedicated table, since a second standalone flag later (if one ever
-# shows up) can share the same tiny table without its own migration.
 SHOWN_KEY = "daily_review_shown_on"
 
 

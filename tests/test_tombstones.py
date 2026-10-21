@@ -324,8 +324,6 @@ class DeleteCascadeTest(TombstoneTestBase):
             self.assertEqual(
                 conn.execute("SELECT COUNT(*) FROM places WHERE id = ?",
                              (place_id,)).fetchone()[0], 0)
-            # ...and its now-pointless reminder went with it, rather than
-            # being left behind pointing at nothing
             self.assertEqual(
                 conn.execute("SELECT COUNT(*) FROM quick_saves").fetchone()[0], 0)
 
@@ -443,8 +441,6 @@ class CidFallbackTest(TombstoneTestBase):
         self.assertIn("Rejected Match", self.names(self.apps[1]))
 
     def test_a_place_id_deletion_still_works_unchanged(self):
-        # Regression guard: the place_id path is untouched by the cid
-        # fallback being added alongside it
         """
         Checks that deletion by place id still works now that the cid fallback exists
 

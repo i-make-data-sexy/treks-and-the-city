@@ -343,13 +343,8 @@ def apply_pragmas(conn):
     # Cascades are relied on throughout, and SQLite disables them by default
     conn.execute("PRAGMA foreign_keys = ON")
 
-    # Wait for a busy database rather than failing instantly. Set before
-    # anything that could contend, so the rest of this function benefits.
     conn.execute("PRAGMA busy_timeout = 15000")
 
-    # Switching journal mode needs a brief exclusive lock, so a script
-    # mid-write can block it. Once the database is already in WAL this is
-    # a no-op, and failing to set it is never worth refusing to start over.
     try:
         current = conn.execute("PRAGMA journal_mode").fetchone()[0]
         if (current or "").lower() != "wal":
@@ -485,10 +480,6 @@ def backup_database(database_path, keep=20):
         destination.close()
         source.close()
 
-    # The live database runs in WAL mode, so the snapshot is written with
-    # a -wal and a -shm beside it. Closing checkpoints them into the .db,
-    # and leaving the empty pair behind only invites someone restoring a
-    # snapshot to copy a stale sidecar along with it.
     for sidecar in (f"{target}-wal", f"{target}-shm"):
         Path(sidecar).unlink(missing_ok=True)
 
@@ -534,19 +525,10 @@ def init_schema(conn):
     conn.executescript(SCHEMA)
     conn.commit()
 
-    # Bring an older database up to the current shape rather than needing
-    # it to be deleted and rebuilt
     migrate_schema(conn)
 
-    # places_fts is a virtual table, so migrate_schema()'s ordinary ALTER
-    # TABLE approach can't add its new column the way it can for a real
-    # table (see migrate_places_fts() for why and what it does instead)
     migrate_places_fts(conn)
 
-    # The slug index and backfill both depend on the slug column existing,
-    # which migrate_schema() just guaranteed for an older database (a
-    # fresh one already has it from SCHEMA above). Doing this here, after
-    # migration, is what lets one code path serve both cases.
     conn.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_places_slug"
         " ON places(slug) WHERE slug IS NOT NULL"
@@ -567,16 +549,10 @@ def init_schema(conn):
     from services.list_slugs import backfill_list_slugs
     backfill_list_slugs(conn)
 
-    # Same shape as the two backfills above: the column arrived after the
-    # rows did, so anything written before it exists gets one now
     from services.chat_sessions import backfill_tokens
     backfill_tokens(conn)
 
 
-# Columns added to a table after a database already exists. CREATE TABLE
-# IF NOT EXISTS silently does nothing to an existing table, so a new column
-# has to be ALTERed on. Without this, adding a column means deleting the
-# database, which throws away every list choice and every tag in it.
 EXPECTED_COLUMNS = {
     "chat_sessions": {
         "location": "TEXT NOT NULL DEFAULT 'nyc'",
@@ -606,8 +582,6 @@ EXPECTED_COLUMNS = {
         "media_kind": "TEXT",
         "saved_at": "TEXT",
         "maps_url_override": "TEXT",
-        # Google Place Details enrichment (Enterprise + Atmosphere tier).
-        # See the SCHEMA comment above for what each one holds.
         "details_fetched_at": "TEXT",
         "primary_type_label": "TEXT",
         "serves_coffee": "INTEGER",
@@ -632,13 +606,7 @@ EXPECTED_COLUMNS = {
         "allows_dogs": "INTEGER",
         "parking_options": "TEXT",
         "payment_options": "TEXT",
-        # The note as it read before the link sweep rewrote it, so the
-        # sweep screen can still show a before/after once it's applied
-        # (see services/link_sweep.py)
         "link_sweep_before": "TEXT",
-        # When the swept note was checked off as verified on the sweep
-        # screen. Set means hidden from that screen, not removed; clearing
-        # it brings the row back.
         "link_qa_at": "TEXT",
     },
     "enrichment": {
@@ -655,15 +623,6 @@ EXPECTED_COLUMNS = {
         "lng": "REAL",
     },
     "quick_saves": {
-        # A one-shot business-info lookup, run the moment the link is
-        # pasted rather than deferred to Add time (see
-        # quick_saves.fetch_preview()). Stored as one JSON blob rather
-        # than a column per field: it is display-only (the authoritative
-        # write still goes through enrich_added_place() at Add time, the
-        # same as before), so it does not need to join or filter the way
-        # a real column would, and a blob keeps this table from growing
-        # a second copy of half of places' own columns for data that is
-        # never more than a preview.
         "preview_json": "TEXT",
     },
 }

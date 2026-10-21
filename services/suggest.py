@@ -12,8 +12,6 @@ next. Coordinates give the geography tags for free.
 
 import re
 
-# Words that point at a tag. Matched against the place name, your note, and
-# the names of the lists it sits on.
 KEYWORD_TAGS = {
     "caffeine":        ["coffee", "cafe", "café", "espresso", "latte", "roaster",
                         "cappuccino", "tea house"],
@@ -23,11 +21,6 @@ KEYWORD_TAGS = {
                         "installation"],
     "nature":          ["park", "garden", "trail", "beach", "forest", "botanical",
                         "greenway", "arboretum", "wildlife"],
-    # "court" and "field" are left out bare. "South Court Tower" and
-    # "Field of Light" (an art installation) both carry the standalone
-    # word with nothing to do with exercise, and a street address can
-    # carry "Field Rd" the same way. The sport-specific phrases below
-    # give the same signal without the collision.
     "exercise":        ["hike", "climb", "bike", "cycling", "run", "kayak", "swim",
                         "yoga", "paddle", "skate", "tennis", "basketball",
                         "soccer", "baseball", "volleyball", "pickleball",
@@ -55,14 +48,8 @@ KEYWORD_TAGS = {
                         "observatory"],
     "thrill":          ["roller", "thrill", "zip line", "coaster", "haunted",
                         "escape room", "climbing"],
-    # "child" alone only matches "child"/"childs", because matches_keyword's
-    # plural handling appends an optional "e?s", which does not cover the
-    # irregular plural "children", so it is listed here in its own right
     "kid friendly":    ["kid", "child", "children", "family friendly",
                         "playground", "toddler"],
-    # The $$$$ price tag. The keyword group's key doubles as the tag
-    # slug (via the replace(" ", "-") below), which is why these two
-    # price groups are keyed by slug rather than by their $ display name
     "price-4":         ["michelin", "tasting menu", "upscale", "fine dining",
                         "prix fixe", "jacket required"],
     "fast food":       ["burger", "fries", "taco", "slice", "hot dog", "deli",
@@ -81,30 +68,15 @@ KEYWORD_TAGS = {
     "has restrooms":   ["restroom", "bathroom", "toilet"],
     "price-1":         ["cheap", "budget", "under $", "affordable", "inexpensive"],
 
-    # Saved list CSVs carry no coordinates, so a list name is the only free
-    # geography signal there is until place ids get resolved
     "nyc":             ["nyc", "new york"],
     "nj":              ["nj", "new jersey"],
     "manhattan":       ["manhattan"],
 }
 
-# Places whose own name contains "library" but are not actually free: a
-# paid museum and a retail shop, both riding on the library keyword above.
-# Matched as a substring against the lowercased place name.
 NOT_ACTUALLY_FREE = ["morgan library", "library shop"]
 
-# "shop" matches inside the very common phrase "coffee shop", but a coffee
-# shop is not a retail shop on its own. It earns the shop tag only when it
-# doubles as one, riding inside a museum, bookstore, or similar place that
-# already sells things.
 COMBO_VENUE_WORDS = ["museum", "bookstore", "bookshop", "gallery", "gift shop"]
 
-# Google's own $ notation for price level, the same one Google Maps shows
-# next to a listing: 0 is free, 1 through 4 count the dollar signs up to
-# $$$$. The Cost tags mirror the tiers one-to-one ($ through $$$$ replaced
-# the old cheap/fancy pair, which had no home for a moderate $$ place), so
-# a confirmed level maps straight onto its tag and rules out the other
-# four.
 PRICE_LEVEL_LABELS = {0: "free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
 PRICE_LEVEL_TAG = {0: "free", 1: "price-1", 2: "price-2",
                    3: "price-3", 4: "price-4"}
@@ -198,9 +170,6 @@ def google_tag_overrides(place):
         confirmed_slug = PRICE_LEVEL_TAG.get(level)
         reason = _price_level_reason(level)
 
-        # A confirmed price level speaks to every cost tag at once, not
-        # just the one it points to. Knowing it's $$$ also confirms it
-        # is not free, $, $$, or $$$$
         for slug in COST_TAG_SLUGS:
             if slug == confirmed_slug:
                 overrides[slug] = reason
@@ -255,9 +224,6 @@ def apply_google_confirmed_tags(conn, place_id, google_data):
 #   Geography
 # ========================================================================
 
-# A coarse Manhattan outline, good enough to tell the island from the rest
-# of the city. Points are (lng, lat), running down the west side and back
-# up the east.
 MANHATTAN_OUTLINE = [
     (-74.021, 40.700), (-74.017, 40.729), (-74.011, 40.756),
     (-73.995, 40.780), (-73.972, 40.800), (-73.947, 40.830),
@@ -267,13 +233,6 @@ MANHATTAN_OUTLINE = [
     (-73.972, 40.732), (-73.998, 40.709), (-74.014, 40.701),
 ]
 
-# Governors Island sits in the harbor south of the outline above, so it
-# falls outside MANHATTAN_OUTLINE on coordinates alone even though it is
-# part of the Borough of Manhattan (New York County). It gets its own
-# small outline instead of an extension to the main one, since stretching
-# MANHATTAN_OUTLINE south would also reach across the narrow Buttermilk
-# Channel into real Red Hook, Brooklyn. Traced from OpenStreetMap's
-# boundary for the island, simplified to its 7 corner vertices.
 GOVERNORS_ISLAND_OUTLINE = [
     (-74.0265821, 40.6857417), (-74.0255044, 40.6842448),
     (-74.0230247, 40.6841812), (-74.0131836, 40.6881761),
@@ -281,8 +240,6 @@ GOVERNORS_ISLAND_OUTLINE = [
     (-74.0196564, 40.6931678),
 ]
 
-# Staten Island sits west of the Hudson's mouth, so a bare "west of the
-# river" test would wrongly call it New Jersey
 STATEN_ISLAND_BOX = (-74.27, 40.487, -74.049, 40.652)   # W, S, E, N
 
 
@@ -304,10 +261,6 @@ def matches_keyword(text, word):
     word = word.strip()
     pattern = r"\b" + re.escape(word)
 
-    # Only close the boundary when the keyword ends in a word character,
-    # since a trailing \b after something like "under $" never matches.
-    # An optional plural keeps "bars" and "restrooms" matching, while the
-    # opening boundary still keeps "bar" out of "Barnes".
     if word[-1].isalnum():
         pattern += r"(?:e?s)?\b"
 
@@ -428,8 +381,6 @@ def location_tags_for(place):
     if state == "nj":
         return ["nj"]
 
-    # No address, or an address the checks above could not place (a
-    # state well outside the NYC area, say), fall back to coordinates
     return geography_tags(place.get("lat"), place.get("lng"))
 
 
@@ -482,10 +433,6 @@ def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
     """
     reasons = {}
 
-    # A tag always matches its own name first. Missing this is why a list
-    # called "NYC Exercise" never suggested exercise: the keyword table
-    # listed hike and yoga but not the word itself. Reading the vocabulary
-    # here also means any tag you add to taxonomy.json works immediately.
     for slug, tag_name in known.items():
         if slug in locked:
             continue
@@ -503,9 +450,6 @@ def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
                 continue
             hit = next((w for w in words if matches_keyword(text_blob, w)), None)
             if hit:
-                # "library" is a reliable signal for free, except the two
-                # named exceptions below: a paid museum and a retail shop
-                # that both happen to carry "library" in their own name
                 if (tag_name == "free" and hit == "library"
                         and any(ex in place_name for ex in NOT_ACTUALLY_FREE)):
                     continue
@@ -552,11 +496,6 @@ def suggest_for_place(conn, place):
         )
     }
 
-    # Google's own answer, where it has one, replaces the keyword guess
-    # entirely for that tag rather than racing it. locked holds every slug
-    # Google has spoken to either way (suggested or ruled out), so
-    # _keyword_tag_reasons skips it outright instead of merely losing a
-    # tiebreak.
     google_overrides, google_suppressed = google_tag_overrides(place)
     locked = set(google_overrides) | google_suppressed
 
@@ -664,8 +603,6 @@ def suggest_for_list(conn, list_id):
             )
             entry["count"] += 1
 
-    # Half the list, but never more than the list actually holds, so a
-    # one-place list can still surface its tag
     threshold = max(1, min(len(places), len(places) // 2 or 1))
     winners = [c for c in counts.values() if c["count"] >= threshold]
     winners.sort(key=lambda c: -c["count"])

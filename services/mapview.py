@@ -14,21 +14,9 @@ import re
 # Earth's mean radius in miles, for the haversine distance "Near me" uses
 EARTH_RADIUS_MI = 3958.8
 
-# [lat, lng, zoom] the map opens on when there are zero places to fit
-# bounds to and no Update camera to reopen on either, which is the ordinary
-# "your filters matched nothing" case (see render_map()'s map_view). A
-# map with nothing to frame itself against still needs somewhere to
-# point; this is a wide-enough view of the five boroughs (plus a sliver
-# of NJ and Long Island) that panning to real results from here is
-# never more than a scroll away, the same shape as EXCLUSIONS' own
-# "Outside NYC" boundary.
 DEFAULT_MAP_VIEW = [40.7128, -73.9700, 10]
 
 
-# The Exclude side of the Location section. All four read coordinates or
-# a geocoded address rather than tags, so they work on places you have
-# not tagged yet, which is most of them. Order here is the order they
-# render in (see map.html).
 EXCLUSIONS = [
     {
         "slug": "outside-manhattan",
@@ -61,11 +49,6 @@ EXCLUSIONS = [
 ]
 
 
-# The Include side of the Location section, with the same four boundaries as
-# EXCLUSIONS, phrased as what to keep rather than what to drop. Checking
-# more than one is an OR, same as ticking several lists: "Manhattan only"
-# plus "NJ only" shows Manhattan AND New Jersey, not their intersection
-# (which could only ever be empty).
 LOCATIONS = [
     {
         "slug": "manhattan",
@@ -96,18 +79,6 @@ LOCATIONS = [
 ]
 
 
-# Google hands back a formatted address with the state and the locality in
-# it, which settles the question far better than geography can. Hoboken and
-# Brooklyn sit at almost the same longitude with a river between them, so a
-# bounding box calls Hoboken New York. The address never does.
-#
-# This list says yes, never no. It cannot say no because it cannot be
-# finished: Google addresses Manhattan, Brooklyn, the Bronx and Staten
-# Island by their borough, but Queens by neighbourhood, and Queens has
-# something like a hundred of them. Woodhaven, Richmond Hill, Maspeth,
-# Little Neck and Oakland Gardens were all being read as outside the
-# city. So a name here is a shortcut to True, and anything else in New
-# York State falls through to the outline (see in_nyc()).
 NYC_LOCALITIES = ["new york", "brooklyn", "bronx", "queens", "staten island",
                   "astoria", "flushing", "long island city", "jamaica",
                   "ridgewood", "sunnyside", "woodside", "forest hills",
@@ -143,8 +114,6 @@ def locality_from_address(address):
     """
     parts = [p.strip() for p in (address or "").split(",")]
 
-    # Google's shape is street, locality, state ZIP, country, so the
-    # locality is the part just before the one holding the state
     for index, part in enumerate(parts):
         if state_from_address(", " + part + " 10000") or (
             len(part.split()) == 2 and part.split()[0].isupper()
@@ -205,19 +174,9 @@ def in_nyc(place):
     address = place.get("address") or ""
     state = state_from_address(address)
 
-    # Anything outside New York State is not in New York City, which is
-    # what a longitude test kept getting wrong about Hoboken. This is
-    # also what keeps the outline out of the New Jersey question
-    # entirely, since Hoboken never reaches the fall-through below.
     if state and state != "ny":
         return False
 
-    # A known name settles it; an unknown one only means the list has
-    # not heard of that neighbourhood, which is not the same as the
-    # place being outside the city. Returning False here read Forest
-    # Park, in Woodhaven, as outside New York City. Anything in New York
-    # State the list does not recognize goes to the outline, which
-    # answers Yonkers and Nassau County correctly too.
     locality = locality_from_address(address)
     if locality and state == "ny" and any(
         locality.startswith(n) for n in NYC_LOCALITIES
@@ -245,10 +204,6 @@ def in_ny_state(place):
     if state:
         return state == "ny"
 
-    # No parseable state text to read. Being confirmed inside the five
-    # boroughs by coordinates still confirms the broader state even
-    # though a coordinate check alone can never rule the state out, so
-    # that one case is worth falling back to before giving up.
     if in_nyc(place) is True:
         return True
 
@@ -628,33 +583,11 @@ def viewport_matches(places, bounds):
     return nearest_matches(inside, center_lat, center_lng)
 
 
-# Degrees of latitude are a fixed distance apart everywhere on Earth,
-# unlike degrees of longitude (see _radius_box() below, which needs
-# that difference to build a genuinely square box). Derived from
-# EARTH_RADIUS_MI via the plain arc-length formula (radius x radians),
-# rather than hand-typing the commonly-quoted "~69 miles" and letting
-# it drift out of sync with the constant the rest of this module
-# already measures distance with.
 MILES_PER_LAT_DEGREE = math.pi * EARTH_RADIUS_MI / 180
 
-# near_me_matches() below starts a search this wide around the device
-# (a "what's around the corner" distance, not "what's in the
-# borough"), doubling out from there (0.75, 1.5, 3, 6,
-# 12) until something turns up or this ceiling is hit. Past 12 miles
-# "near me" has stopped meaning anything close to what the phrase
-# promises, so the search gives up on a box entirely rather than
-# doubling forever, and falls back to NEAR_ME_FALLBACK_COUNT below.
 NEAR_ME_START_RADIUS_MI = 0.75
 NEAR_ME_MAX_RADIUS_MI = 12
 
-# The last resort when literally nothing sits within
-# NEAR_ME_MAX_RADIUS_MI miles. Rather than hand back a genuinely
-# empty near me, fall back to the closest few regardless of distance,
-# however far that turns out to be. Deliberately small for the same
-# reason a hard cap used to apply to every near-me search: this is the
-# one path left where the result can't be bounded by a real box, so
-# the map's own fit-to-markers zoom (see the map-init section of
-# app.js) is the only thing keeping the view sane.
 NEAR_ME_FALLBACK_COUNT = 10
 
 
@@ -681,9 +614,6 @@ def _radius_box(lat, lng, radius_mi):
     """
     lat_delta = radius_mi / MILES_PER_LAT_DEGREE
     miles_per_lng_degree = MILES_PER_LAT_DEGREE * math.cos(math.radians(lat))
-    # Guards the division for a center pinned exactly at a pole. That is not
-    # a real place in this app's data, but it is cheap insurance against a
-    # ZeroDivisionError over a value that's already an edge case
     lng_delta = radius_mi / max(miles_per_lng_degree, 0.0001)
 
     return (
@@ -735,12 +665,6 @@ def near_me_matches(places, lat, lng):
     return fallback
 
 
-# The options menu's Sort toggle only ever sends one of these three
-# sort_by values paired with one of these two sort_dir values (see
-# render_map(), which validates against these same sets before calling
-# filtered_places() at all), so interpolating them straight into the
-# ORDER BY clause below is safe -- neither dict's values ever come from
-# the raw, unvalidated query string.
 SORT_BY_SQL = {
     "count": "(SELECT COUNT(*) FROM place_lists plc WHERE plc.place_id = p.id)",
     "name": "p.name COLLATE NOCASE",
@@ -852,10 +776,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         )
         params.append(slug)
 
-    # only_ids and query are alternatives, not a pair: the search box's
-    # ids already carry the text match (every keyword, across every text
-    # field), and re-applying a LIKE on the raw box on top of them would
-    # demand the whole phrase appear in the name or note
     if only_ids is not None:
         if not only_ids:
             return []
@@ -873,12 +793,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
     if missing_google_info:
         clauses.append("p.details_fetched_at IS NULL")
 
-    # A place counts as visited if EITHER signal says so: a logged visit
-    # in the passport (the visits table), or the older "visited" tag
-    # applied by hand before that table existed. Some places only carry
-    # one of the two (an early one tagged visited during setup, a
-    # newer one only ever logged through "Mark visited"), so this reads
-    # both rather than picking a winner.
     visited_check = (
         "(EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)"
         " OR EXISTS (SELECT 1 FROM place_tags pt"
@@ -900,9 +814,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         )
         params.append(min_lists)
 
-    # The same soft price filter as search.py: a place Google never
-    # priced still shows rather than being excluded for a fact nobody
-    # has established
     if price_level_min is not None or price_level_max is not None or include_free:
         lo = price_level_min if price_level_min is not None else 1
         hi = price_level_max if price_level_max is not None else 4
@@ -941,8 +852,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
 
     rows = [dict(row) for row in conn.execute(sql, params)]
 
-    # Same Python-side source filter as search.py, and for the same
-    # reason: it reads every link in the note, not just the first
     if source_kinds:
         from services.search import matches_source
 
@@ -960,8 +869,6 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         row["list_refs"] = split_ref_pairs(row.get("list_pairs"))
         row["tag_refs"] = split_ref_pairs(row.get("tag_pairs"))
 
-        # Only a match we trust is worth drawing, since a wrong pin sends
-        # you to a wrong address
         row["trusted"] = (
             row["lat"] is not None
             and (row["review_status"] == "accepted"
@@ -1043,11 +950,6 @@ def map_stats(conn, places):
     }
 
 
-# Cards per page in the gallery. The map itself is never paginated.
-# Every pin that matches the current filters
-# stays on the map no matter which page of cards is showing, since
-# judging a place by its pin shouldn't depend on which page it happens
-# to land on. Only the card list beneath the map narrows.
 CARD_PAGE_SIZE = 10
 
 
@@ -1105,13 +1007,6 @@ def removed_count(conn):
     ).fetchone()[0]
 
 
-# The text every search reads, plain or switched. Name and address so you
-# can find a place by what it is called or where it is, every prose field
-# so you can find it by something you wrote or something a review said,
-# and the three side stores a search used to reach only through the
-# full-text index: Google's amenity/hours/payment labels, the enrichment
-# summary, and the dishes. Kept per field rather than joined into one
-# blob, so a regex can never match across the seam between two fields.
 LITERAL_FIELDS = ("name", "original_name", "address", "note", "description",
                   "review_summary", "generative_summary")
 
@@ -1167,8 +1062,6 @@ def literal_matcher(query, match_case=False, whole_word=False, regex=False):
     pattern = query if regex else re.escape(query)
 
     if whole_word:
-        # Grouped, so the boundaries apply to the whole pattern rather
-        # than binding to whatever the last alternative happened to be
         pattern = r"\b(?:" + pattern + r")\b"
 
     return re.compile(pattern, 0 if match_case else re.IGNORECASE)
@@ -1263,9 +1156,6 @@ def keyword_match_ids(conn, query):
     return matches
 
 
-# Where a match is worth showing from, best first. Your own note beats
-# anything written about the place, and a real description beats a
-# generated summary.
 PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
 
 
@@ -1347,8 +1237,6 @@ def match_preview(place, terms, width=260, matcher=None):
         if hit == -1:
             continue
 
-        # Centre the window on the hit, then pull each edge out to the
-        # nearest space so the excerpt never starts mid-word
         start = max(0, hit - width // 2)
         end = min(len(text), start + width)
 

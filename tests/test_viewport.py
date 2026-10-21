@@ -261,10 +261,6 @@ class NearMeMatchesTest(unittest.TestCase):
         """
         close = self._place("Close", lat_offset_mi=0.3)
         far = self._place("Far", lat_offset_mi=8)
-        # Far sits outside the 0.75mi starting radius, but well inside where the search would stop
-        # widening once Close is already found at the first radius.
-        # This confirms it doesn't fall back to "everything, sorted" once
-        # a real box has a match
         result = mapview.near_me_matches([close, far], *self.CENTER)
 
         self.assertEqual([p["name"] for p in result["places"]], ["Close"])

@@ -41,10 +41,6 @@ from services import tags
 from services.db import connect_standalone, init_schema
 from services.suggest import matches_keyword
 
-# Verified 2026-08-30 against every place Google has resolved on the
-# island (Governors Island National Monument, Theodora Beach Club).
-# The box is generous enough to catch anything nearby without reaching Battery Park
-# or Red Hook on the mainland
 GOVERNORS_ISLAND_BOX = {"min_lat": 40.686, "max_lat": 40.698,
                         "min_lng": -74.022, "max_lng": -74.010}
 

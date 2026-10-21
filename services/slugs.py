@@ -117,15 +117,8 @@ def backfill_slugs(conn):
 #   Did you mean
 # ========================================================================
 
-# How alike a stale slug and a real one must be before the 404 page offers
-# it. Measured against the library's own slugs: typos and a dropped or
-# added word clear it, and unrelated words rarely do
 SUGGEST_CUTOFF = 0.72
 
-# How far the best match must lead the runner-up. A stale slug like
-# street-library fits a dozen numbered libraries about equally, and picking
-# one of them would be a guess dressed up as help, so a near tie offers
-# nothing
 SUGGEST_MARGIN = 0.03
 
 

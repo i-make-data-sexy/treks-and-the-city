@@ -65,9 +65,6 @@ def seed_tags(conn, taxonomy_path, prune=False):
 
     for group in groups:
         for tag in group.get("tags", []):
-            # A tag whose name is pure symbols (the $ price tiers) would
-            # slugify to an empty string, so those carry an explicit slug
-            # in taxonomy.json instead
             slug = tag.get("slug") or slugify(tag["name"])
             seen.append(slug)
             implies = ",".join(slugify(i) for i in tag.get("implies", []))
@@ -484,25 +481,11 @@ def list_tag_state(conn, list_id):
     }
 
 
-# A place counts as still needing a keyword-tag pass when every tag it
-# carries, if any, came only from Google (see suggest.apply_google_
-# confirmed_tags's source="google"). Google's own confirmed answers are
-# real facts, not a guess, so they never need a click to confirm, but
-# they also do not substitute for the one thing that does: a keyword tag
-# a person has actually looked at and applied.
 NEEDS_TAG_REVIEW_CLAUSE = (
     "NOT EXISTS (SELECT 1 FROM place_tags pt"
     "             WHERE pt.place_id = p.id AND pt.source != 'google')"
 )
 
-# The full "still needs a keyword-tag pass" scope: NEEDS_TAG_REVIEW_CLAUSE
-# on its own, plus never a place you removed, plus only a place that
-# actually sits on a list you kept. Shared here as one fragment (not
-# three call sites each writing their own copy) so the dashboard's
-# queue, its progress bar, the Manage-menu badge / daily review count
-# (services/daily_review.py), and next_needing_tag() below can never
-# drift out of sync with each other the way two hand-written queries
-# once did for review_count and the review screen.
 NEEDS_TAG_REVIEW_SCOPE = (
     NEEDS_TAG_REVIEW_CLAUSE + " AND p.excluded = 0"
     " AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
@@ -589,10 +572,6 @@ def tagging_progress(conn):
         dict: Total places, how many carry at least one reviewed tag,
             and the percent
     """
-    # Only count places on lists you kept, and never a place you removed
-    # (closed, wrong, whatever the reason). An excluded place is never
-    # going to get tagged, so counting it as "to go" understates how
-    # close you actually are
     in_scope = (
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"
@@ -603,11 +582,6 @@ def tagging_progress(conn):
         f"SELECT COUNT(*) FROM places p WHERE {in_scope}"
     ).fetchone()[0]
 
-    # "Tagged" means a keyword tag has actually been reviewed, not just
-    # that Google's own confirmed facts landed on the row automatically.
-    # It is the same NEEDS_TAG_REVIEW_CLAUSE the dashboard's queue reads, so a
-    # place can never show as both "done" in the percentage and "still
-    # needs a look" in the queue underneath it on the very same page
     tagged = conn.execute(
         f"SELECT COUNT(*) FROM places p WHERE {in_scope}"
         f"   AND NOT ({NEEDS_TAG_REVIEW_CLAUSE})"
@@ -657,8 +631,6 @@ def apply_tag(conn, place_id, tag_slug, source="manual"):
     )
     added.append(tag_slug)
 
-    # Picking "near water" should also record "view", so the broad filter
-    # keeps working without you having to remember to tick both
     for implied in (tag["implies"] or "").split(","):
         implied = implied.strip()
         if not implied:

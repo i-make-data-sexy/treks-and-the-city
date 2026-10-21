@@ -26,8 +26,6 @@ HEIGHT, CLOCK_MS, ADMIN_COOKIE = int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 
 WIDTHS = [375, 768, 1024, 1440]
 
-# Hosts a capture may reach: local, the two font hosts, the one CDN the
-# templates load from, and the map's tile server
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 ALLOWED_HOSTS = LOCAL_HOSTS | {
     "fonts.googleapis.com", "fonts.gstatic.com",
@@ -38,9 +36,6 @@ ALLOWED_HOSTS = LOCAL_HOSTS | {
 PLACE_SLUG = "fixture-brooklyn-roastery"
 EDIT_LIST_SLUG = "fixture-coffee-shops"
 
-# Every page as (name, path). Carried on both the signed-out and the
-# signed-in pass, since the header's nav (and, for /capture/, nothing
-# else) differs by session alone
 PUBLIC_PAGES = [
     ("home", "/"),
     ("map", "/map/"),
@@ -72,10 +67,6 @@ ADMIN_PAGES = [
 FREEZE_CSS = ("*,*::before,*::after{transition:none!important;"
               "animation:none!important;caret-color:transparent!important}")
 
-# Opens every collapsed section except the header's own Manage dropdown
-# (.nav-manage), which is transient UI chrome rather than page content,
-# and which renders its just-revealed text with a measurably different
-# anti-aliasing pass each time it is forced open this way
 OPEN_SECTIONS = ("document.querySelectorAll('details:not(.nav-manage)')"
                  ".forEach(d => d.open = true)")
 
@@ -111,9 +102,6 @@ def route_filter(route: Route) -> None:
     url = route.request.url
     host = urlparse(url).hostname or ""
     if host in LOCAL_HOSTS:
-        # Registering it fires controllerchange on a fresh context, and
-        # app.js reloads the page on that event, destroying whatever
-        # execution context a capture was mid-script against
         if urlparse(url).path == "/sw.js":
             route.abort()
             return

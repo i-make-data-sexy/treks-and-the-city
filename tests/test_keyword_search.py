@@ -30,8 +30,6 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
 
-    # No test here should ever reach the live Anthropic API with whatever
-    # real key is in this app's own .env
     ANTHROPIC_API_KEY = ""
 
 

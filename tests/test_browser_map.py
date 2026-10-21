@@ -21,11 +21,6 @@ from pathlib import Path
 
 import pytest
 
-# A machine with no browser test infrastructure installed still has to
-# collect this file for a plain pytest run, so the optional dependency
-# is loaded through importorskip rather than a top-level import. Every
-# playwright type hint below goes through this handle instead of a
-# bare name, or the same problem resurfaces on the annotations.
 sync_api = pytest.importorskip("playwright.sync_api")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -84,10 +79,6 @@ class MapBrowserTest(unittest.TestCase):
         env = {
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "PYTHONDONTWRITEBYTECODE": "1",
-            # serve.py's own directory, not the repo root, is what a bare
-            # "python3 scripts/screenshot-diff/serve.py" would otherwise
-            # put at sys.path[0], and "from app import create_app" needs
-            # the repo root there instead
             "PYTHONPATH": str(REPO_ROOT),
             "FLASK_ENV": "testing",
             "SECRET_KEY": "browser-test-throwaway-secret",
@@ -157,19 +148,13 @@ class MapBrowserTest(unittest.TestCase):
                 errors.append(message.text)
 
         page.on("console", _on_console)
-        # / is the map now (tagging.render_map(), called by main.index);
-        # /map/ is kept only as a redirect for an old bookmark
         page.goto(f"http://127.0.0.1:{PORT}/", wait_until="networkidle", timeout=30000)
 
         pin_button = page.locator("article.place-card button[data-focus-pin]").first
         pin_button.wait_for(state="visible", timeout=10000)
         pin_button.click()
-        # focusPin() smooth-scrolls the card into view; let it settle
-        # before anything else asks Playwright to scroll or click
         page.wait_for_timeout(1000)
 
-        # The Include/Exclude filter dropdown lives inside this Search
-        # options <details>, closed by default
         page.locator('details[data-options-menu] > summary').click()
         dropdown = page.locator('details[data-filter-dropdown][data-side="in"]')
         dropdown.locator("summary").click()

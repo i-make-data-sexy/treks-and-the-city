@@ -20,9 +20,6 @@ import time
 
 logger = logging.getLogger(__name__)
 
-# Some saved places are named with raw coordinates rather than a place
-# name, e.g. 40°44'21.8"N 74°00'30.0"W. Those parse locally, so they cost
-# no API call and cannot be mismatched.
 DMS_RE = re.compile(
     r"(\d+)\s*°\s*(\d+)\s*'\s*([\d.]+)\s*\"?\s*([NS])"
     r"[\s,]+(\d+)\s*°\s*(\d+)\s*'\s*([\d.]+)\s*\"?\s*([EW])",
@@ -68,68 +65,29 @@ def parse_coordinate_name(name):
 
 ENDPOINT = "https://places.googleapis.com/v1/places:searchText"
 
-# editorialSummary (the "About" blurb) bumps every call from the Pro SKU to
-# the pricier Enterprise + Atmosphere SKU. Google bills the whole call once
-# at the highest tier a requested field touches, not per field, so once
-# editorialSummary is in the mask every other Enterprise + Atmosphere field
-# below rides along at no extra cost. That is the entire reason this list
-# is long: the price was already paid the moment editorialSummary went in.
 ENTERPRISE_ATMOSPHERE_FIELDS = (
     "editorialSummary,rating,userRatingCount,regularOpeningHours,websiteUri,"
     "nationalPhoneNumber,accessibilityOptions,servesCoffee,servesBeer,"
     "servesWine,servesCocktails,goodForChildren,priceLevel,generativeSummary,"
     "reviewSummary,restroom,outdoorSeating,delivery,takeout,dineIn,"
     "reservable,allowsDogs,parkingOptions,paymentOptions,"
-    # Actually a cheaper-tier field riding in the same mask: Google's own
-    # type for the place ("Thai Restaurant", "Botanical Garden"), which
-    # for restaurants is effectively the cuisine, since the type taxonomy is
-    # cuisine-grained (thai_restaurant, sushi_restaurant, and so on)
     "primaryTypeDisplayName"
 )
 
-# The text search field mask, used when resolving a place for the first
-# time. Requesting everything here means a freshly resolved place never
-# needs the separate Details call fetch_place_details() makes for places
-# resolved before this field list existed.
 FIELD_MASK = (
     "places.id,places.displayName,places.formattedAddress,places.location,"
     "places.businessStatus,"
     + ",".join(f"places.{f}" for f in ENTERPRISE_ATMOSPHERE_FIELDS.split(","))
 )
 
-# The Place Details field mask has no "places." prefix, since it addresses
-# one place directly rather than a list of results. formattedAddress rides
-# along here too, so a place somehow still missing an address gets one
-# filled in the same call, belt and braces alongside resolve()'s own fill.
-# businessStatus rides along too. It costs nothing extra here either,
-# and asking it again is the only way an already-resolved place's closure
-# status ever gets refreshed. resolve() only asks once, at first
-# resolution, so a place that closed since then stays marked OPERATIONAL
-# forever unless something re-asks. save_place_details() below is what
-# lets this answer actually overwrite a stale one, rather than only
-# filling a blank.
-# displayName rides along (a cheap-tier field, no extra cost) so a
-# details fetch can also say what Google calls the place. This is needed when a
-# fetch is re-pointing a listing at a different entity (see
-# refresh_from_maps_url), where the old resolved_name no longer applies.
 DETAILS_FIELD_MASK = ("displayName,formattedAddress,businessStatus,"
                       + ENTERPRISE_ATMOSPHERE_FIELDS)
 
-# Most of the library is in and around New York, so a lookup for a bare
-# name like "Blue Bottle Coffee" needs somewhere to look first
 NYC_CENTER = {"latitude": 40.7580, "longitude": -73.9855}
-# The API caps a bias circle at 50km, and exceeding it fails the whole
-# request with a 400 rather than being clamped
 NYC_RADIUS_M = 50000
 
-# Below this, the result is not saved at all. Chosen from real data: a
-# genuine address match scores 0.9 or better, and the wrong ones scored
-# 0.5 and under.
 MIN_CONFIDENCE = 0.6
 
-# A place on a New York list that resolves to Sacramento matched by name
-# and nothing else. Name scoring cannot see that, so distance has to.
-# Generous enough for the Hudson Valley and the Poconos.
 LOCAL_MAX_MILES = 150
 
 
@@ -149,9 +107,6 @@ def normalize(name):
     return re.sub(r"\s+", " ", text).strip()
 
 
-# Many saved places are bare street addresses rather than business names.
-# Those legitimately resolve to a business, so "210 14th St" coming back
-# as CVS is correct and must not be scored as a mismatch.
 ADDRESS_RE = re.compile(
     r"^\s*\d+[a-z]?[\s,-]", re.I
 )
@@ -241,19 +196,12 @@ def score_match(saved_name, returned_name, returned_address=None):
     if not returned_address:
         return by_name
 
-    # Compare only the street portion, since the saved name never carries
-    # the city, state, and country the API appends
     street = returned_address.split(",")[0]
     by_address = text_overlap(saved_name, street)
 
-    # An address-shaped name should be judged on the address, since the
-    # business name it resolves to will never match by wording
     if looks_like_address(saved_name):
         score = max(by_address, by_name * 0.5)
 
-        # A different street type is a different street, however much the
-        # rest of the wording agrees. Only the LAST street word counts,
-        # since "St John's Cres" opens with St meaning Saint, not Street.
         saved_type = last_street_word(saved_name)
         street_type = last_street_word(street)
 
@@ -265,11 +213,6 @@ def score_match(saved_name, returned_name, returned_address=None):
     return max(by_name, by_address)
 
 
-# Google's own $ notation for price level: 0 is free, 1 through 4 count the
-# dollar signs Google Maps itself shows next to a listing, from $ up to
-# $$$$. A place Google has no price data for simply omits the field, which
-# parse_place_fields leaves as None so the keyword guesser still gets a
-# turn on the free/cheap/fancy tags.
 PRICE_LEVEL_TO_COUNT = {
     "PRICE_LEVEL_FREE": 0,
     "PRICE_LEVEL_INEXPENSIVE": 1,
@@ -324,12 +267,6 @@ def parse_place_fields(payload):
     parking = payload.get("parkingOptions")
     payment = payload.get("paymentOptions")
 
-    # Google reports beer, wine, and cocktails independently, and one being
-    # absent does not mean "no". A wine bar's data may simply never
-    # populate servesCocktails. Alcohol counts as confirmed present the
-    # moment any of the three is true. It only counts as confirmed absent
-    # when all three came back and all three said no; anything else (a mix
-    # that includes an absent field) is left unknown rather than guessed.
     beer = payload.get("servesBeer")
     wine = payload.get("servesWine")
     cocktails = payload.get("servesCocktails")
@@ -441,10 +378,6 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
         "lng": location.get("longitude"),
         "business_status": best.get("businessStatus"),
         "candidates": len(places),
-        # Everything else this app tracks about the place (address,
-        # description, rating, hours, amenities) comes from the same
-        # text search result, at no extra cost over asking for the address
-        # and editorialSummary alone
         **parse_place_fields(best),
     }
 
@@ -477,10 +410,6 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
             carrying the same fields parse_place_fields() returns plus
             place_id/name/lat/lng, or a status describing why not
     """
-    # Google's own maximum for one page. Asking explicitly rather than
-    # taking the default is what makes `limit` mean something above 10:
-    # the slice at the bottom of this function can only ever narrow what
-    # the response actually carried.
     body = {"textQuery": query, "pageSize": min(max(int(limit), 1), 20)}
 
     if restriction:
@@ -595,32 +524,15 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
     }
 
 
-# The signs a details answer describes a real listing rather than a bare
-# geographic entity. A neighborhood, an intersection, or an address
-# geocode answers a details call happily, with an address and nothing
-# else. Every real listing has at least one of these.
 LISTING_SUBSTANCE_FIELDS = (
     "rating", "primary_type_label", "opening_hours", "website_url",
     "phone", "description", "generative_summary",
 )
 
-# How far a richer name-matched listing may sit from the link's own pin
-# and still count as the same place. Sunset Park the neighborhood and
-# Sunset Park the park are around half a mile apart; two miles allows a
-# big park's worth of slack without reaching the next neighborhood over.
 RICHER_MATCH_MAX_MILES = 2.0
 
-# The name-match bar an upgrade candidate has to clear, deliberately
-# higher than MIN_CONFIDENCE, because an upgrade REPLACES an identity
-# rather than filling a blank one. Measured on the Sunset Park case: the
-# park itself scores 0.90 against the neighborhood's name, while the
-# nearby hotels trading on it ("Wyndham Garden Brooklyn Sunset Park")
-# score 0.75, and a bar of 0.85 keeps every one of those out.
 RICHER_MATCH_MIN_SCORE = 0.85
 
-# How far around the link's pin the nearby search looks for the real
-# listing, in meters. Tight on purpose: the entity being replaced is a
-# shell standing exactly where the real listing is.
 RICHER_NEARBY_RADIUS_M = 1500
 
 
@@ -819,8 +731,6 @@ def fetch_richest_details(session, key, google_place_id, name=None,
                                       name, lat, lng) is not None):
         return candidate, candidate["place_id"]
 
-    # Second attempt: what is standing at the link's own pin. Best
-    # match by score, with Google's own prominence order breaking ties.
     nearby = search_nearby_candidates(session, key, lat, lng,
                                       timeout=timeout)
     best, best_score = None, None
@@ -830,17 +740,11 @@ def fetch_richest_details(session, key, google_place_id, name=None,
             best, best_score = option, score
 
     if best:
-        # A candidate row carries no status of its own (unlike a
-        # lookup() answer), and the caller judges the fetch by it
         return {**best, "status": "ok"}, best["place_id"]
 
     return result, google_place_id
 
 
-# Every column a Place Details (or text search) response can fill, in the
-# order save_place_details() writes them. address is included so a place
-# somehow still missing one gets it filled the same call, the same
-# COALESCE-only-if-missing way resolve() already fills it.
 PLACE_DETAIL_FIELDS = (
     "address", "primary_type_label", "description", "rating", "rating_count", "opening_hours",
     "website_url", "phone", "wheelchair_accessible", "serves_coffee",
@@ -908,16 +812,8 @@ def save_place_details(conn, place_id, result):
         (*params, result.get("business_status"), place_id),
     )
 
-    # Reads straight from `result`, not a re-fetched row. That is correct here
-    # because this only ever runs on a place's first Place Details save
-    # (backfill_place_details() gates on details_fetched_at IS NULL, and
-    # the chatbot's add flow only reaches this for a brand-new place),
-    # so what was just written above and what `result` says agree
     apply_google_confirmed_tags(conn, place_id, result)
 
-    # Everything just written above (type, about, hours, amenities, and
-    # the rest) is what makes a place searchable by its Google content (see
-    # google_details.sync_place_search_text())
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, place_id)
 
@@ -969,8 +865,6 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
 
     stats = {
         "errors": 0, "calls": 0, "total": len(todo),
-        # How many places actually populated each field, so a report can
-        # show what's worth the cost and what Google mostly does not know
         "field_counts": {field: 0 for field in PLACE_DETAIL_FIELDS},
     }
 
@@ -1164,13 +1058,6 @@ def save_result(conn, place_id, result, confidence):
     Returns:
         int: The row already holding this place id, or None
     """
-    # Two saved rows can resolve to the same Google place, which is a real
-    # duplicate in the library. place_id is UNIQUE, so the second write
-    # would fail. Record the coordinates either way and note the duplicate
-    # rather than losing the row or crashing the run.
-    # A doubtful match never claims the place id. That keeps it out of the
-    # UNIQUE index, which is what turned wrong matches into a cascade of
-    # false duplicates on the first run.
     confident = confidence >= MIN_CONFIDENCE
 
     owner = conn.execute(
@@ -1181,11 +1068,6 @@ def save_result(conn, place_id, result, confidence):
     duplicate_of = owner["id"] if owner else None
     new_place_id = result["place_id"] if (confident and not duplicate_of) else None
 
-    # lookup()'s text search already carries address, description, rating,
-    # hours, and every amenity flag, the same PLACE_DETAIL_FIELDS list
-    # fetch_place_details() writes, so a freshly resolved place is saved
-    # with all of it in this one call and never needs the separate Details
-    # backfill later
     detail_assignments = ", ".join(
         f"{field} = COALESCE({field}, ?)" for field in PLACE_DETAIL_FIELDS
     )
@@ -1261,8 +1143,6 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
     since_commit = 0
 
     for row in todo:
-        # A place named with raw coordinates needs no lookup and cannot be
-        # mismatched, so handle it locally and skip the call entirely
         coords = parse_coordinate_name(row["name"])
 
         if coords:
@@ -1305,8 +1185,6 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
         confidence = score_match(row["name"], result["name"],
                                  result.get("address"))
 
-        # An exact name match a long way from where the list says it should
-        # be is still the wrong place, so hold it for review
         if row.get("is_local") and result.get("lat") is not None:
             miles = distance_from_nyc(result["lat"], result["lng"])
 
@@ -1325,8 +1203,6 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
 
         since_commit += 1
 
-        # Commit in batches so a crash costs a handful of lookups rather
-        # than everything done since the run started
         if since_commit >= 25:
             conn.commit()
             since_commit = 0
@@ -1422,8 +1298,6 @@ def needs_review(conn):
          LIMIT 100
     """)
 
-    # A match 2,500 miles from Manhattan is obviously wrong at a glance,
-    # so put the number on the card rather than making you open it
     for row in weak + duplicates + unresolved:
         row["miles_from_nyc"] = distance_from_nyc(row.get("lat"), row.get("lng"))
         row["tags"] = [t for t in (row.get("tag_names") or "").split(", ") if t]
@@ -1431,21 +1305,11 @@ def needs_review(conn):
             n for n in (row.get("hidden_list_names") or "").split(", ") if n
         ]
 
-    # A weak score has two different causes and they read very differently
-    # on the card. A name mismatch is "you saved X, Google returned Y" and
-    # the fix is picking a name. A distance override is "you saved X,
-    # Google also returned X, but 233 miles away" and the fix is confirming
-    # whether that's really the place, since the name told us nothing.
     for row in weak:
         saved = (row.get("name") or "").strip().casefold()
         returned = (row.get("resolved_name") or "").strip().casefold()
         row["name_matches"] = bool(saved) and saved == returned
 
-    # A place saved three times over produces three separate duplicate
-    # rows, all pointing at the same original, and consolidating them one
-    # card at a time is exactly the repeated click this is meant to save
-    # you from. Grouping by duplicate_of turns that into one card with
-    # one action that folds in every row still pending against it.
     groups_by_primary = {}
     group_order = []
 
@@ -1459,9 +1323,6 @@ def needs_review(conn):
                 "primary_note": row["other_note"],
                 "primary_resolved_name": row["other_resolved_name"],
                 "address": row.get("address"),
-                # Not "items", since dicts already have a real .items() method,
-                # and Jinja's group.items would silently resolve to that
-                # bound method instead of this list
                 "rows": [],
             }
             group_order.append(key)
@@ -1473,10 +1334,6 @@ def needs_review(conn):
     for key in group_order:
         group = groups_by_primary[key]
 
-        # Consolidating cannot silently pick a winner when more than one
-        # row wrote a genuinely different note, so every distinct one
-        # gets collected here for the card to show and the merge box to
-        # start from
         notes = []
         seen = set()
 
@@ -1496,11 +1353,6 @@ def needs_review(conn):
         group["merge_default"] = "\n\n".join(notes)
         group["ids"] = ",".join(str(dup_row["id"]) for dup_row in group["rows"])
 
-        # Whichever row happened to claim the place id first keeps its
-        # name after a plain consolidate, which is not necessarily what
-        # Google itself calls the place, and not necessarily the name
-        # you'd pick between the two you saved it under. Every distinct
-        # name on the table, yours and Google's, goes in the picker.
         names = []
         seen_names = set()
 
@@ -1582,8 +1434,6 @@ def rename_to_match(conn, place_id):
     if not row["resolved_name"]:
         return {"error": "There is no returned name to adopt"}
 
-    # Only record the original the first time, so renaming twice does not
-    # lose what you actually saved
     original = row["original_name"] or row["name"]
 
     conn.execute(
@@ -1599,9 +1449,6 @@ def rename_to_match(conn, place_id):
         (row["resolved_name"], original, place_id),
     )
 
-    # The search index carries the name (and everything else on the row,
-    # including any Google/AI text), so it has to be rebuilt, not just
-    # patched (see google_details.sync_place_search_text())
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, place_id)
     conn.commit()
@@ -1681,9 +1528,6 @@ def mark_okay(conn, place_id, name=None, address=None):
 
     clean_address = address.strip() if address else None
 
-    # Only record the original the first time, same rule rename_to_match
-    # and rename_place already follow, so confirming twice never loses
-    # what you actually saved it as
     original = row["original_name"] or row["name"]
 
     conn.execute(
@@ -1699,12 +1543,6 @@ def mark_okay(conn, place_id, name=None, address=None):
         (clean_name, original, clean_address, place_id),
     )
 
-    # The search index carries the name, so it has to move too. The
-    # whole point of requiring a label is that this is the last time
-    # this place needs to be found by searching its note instead of its
-    # own name. A full rebuild (not just the name) so any Google/AI text
-    # already on the row survives (see
-    # google_details.sync_place_search_text())
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, place_id)
     conn.commit()
@@ -1752,12 +1590,6 @@ def resolve_maps_url(url, timeout=8):
                 resolved_url = response.url
                 parsed = parse_maps_url(resolved_url)
             except Exception:
-                # A timeout, DNS failure, or Google rejecting a bare
-                # requests.get() leaves the short link unexpanded, which
-                # reads at the call site as "nothing in that link" even
-                # though the link was fine. Logged rather than swallowed
-                # so a run of these has a trace somewhere instead of
-                # vanishing silently.
                 logger.warning("Could not expand short Maps link %s", url,
                                 exc_info=True)
 
@@ -1791,11 +1623,6 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     if parsed["lat"] is None or parsed["lng"] is None:
         return False
 
-    # The pasted link's coordinates overwrite whatever was there.
-    # Correcting a wrong pin is exactly why a link gets pasted. The
-    # place id only fills a blank (the override URL already wins for
-    # the link), and never one another row holds, since the column is
-    # UNIQUE and a duplicate would abort the whole save.
     google_id = parsed["place_id"]
     if google_id and conn.execute(
         "SELECT 1 FROM places WHERE place_id = ? AND id != ?",
@@ -1820,18 +1647,6 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     return True
 
 
-# What the old Google entity said about itself, as opposed to what you
-# said. Cleared before a re-point's re-fetch, since save_place_details()
-# COALESCEs and would otherwise keep the wrong entity's answers (or its
-# blanks, such as a rating-less geographic feature stamped
-# details_fetched_at that blocked every later backfill from ever asking
-# again). The place's
-# own name, note, slug, lists, tags and visits are yours and never appear
-# here, and neither do the fields you can hand-confirm (restroom,
-# description when ai_inferred). Those are only ever COALESCE-filled,
-# so leaving them uncleared keeps your answer. Shared with
-# scripts/repoint_place.py, which does the same job from the command
-# line.
 ENTITY_FIELDS = (
     "resolved_name", "original_name", "primary_type_label", "rating",
     "rating_count", "opening_hours", "website_url", "phone",
@@ -1886,9 +1701,6 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
     if not api_key or not google_place_id:
         return {"details": "no_key" if not api_key else "no_id"}
 
-    # Another row already holding this id means the link names an entity
-    # that listing owns (see the docstring). The details still land
-    # here; only the id transfer is skipped.
     clash = conn.execute(
         "SELECT name FROM places WHERE place_id = ? AND id != ?",
         (google_place_id, place_id),
@@ -1907,11 +1719,6 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
 
     from services.importers import cid_from_place_id
 
-    # The cid only ever fills a blank. The one already on the row is
-    # what this listing's own saved link carries, and future pastes of
-    # that same link dedupe by it (importers.find_existing_place).
-    # Replacing it would turn the next paste of the very same URL into
-    # a second copy of the place.
     blanks = ", ".join("%s = NULL" % field for field in ENTITY_FIELDS)
     if clash:
         conn.execute(
@@ -1924,13 +1731,8 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
             (google_place_id, cid_from_place_id(google_place_id), place_id),
         )
 
-    # The app's own writer, so every field lands exactly as it would on
-    # any other fetch, including the tags Google's answer confirms
     save_place_details(conn, place_id, result)
 
-    # Not one of PLACE_DETAIL_FIELDS, so written here: what Google calls
-    # the entity this listing now points at. The name YOU gave the place
-    # is places.name and is never touched.
     if result.get("name"):
         conn.execute(
             "UPDATE places SET resolved_name = ? WHERE id = ?",
@@ -1993,9 +1795,6 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
         (place_id,),
     ).fetchone()
 
-    # A link with no identity in it (a bare dropped pin) can still
-    # refresh whatever entity is already on file, since the ask costs the
-    # same and the answer may have grown since
     if not google_id:
         google_id = row["place_id"] if row else None
 
@@ -2007,11 +1806,6 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
 
         session = requests.Session()
 
-    # The link's entity, upgraded to the real listing when it turns out
-    # to be an empty shell (a neighborhood or address geocode). See
-    # fetch_richest_details. Anchored on the link's own name and pin,
-    # falling back to the listing's, so the upgrade search looks for
-    # the right thing in the right spot.
     name = parsed["name"] or (row["name"] if row else None)
     lat = parsed["lat"] if parsed["lat"] is not None else (row["lat"] if row else None)
     lng = parsed["lng"] if parsed["lng"] is not None else (row["lng"] if row else None)
@@ -2063,15 +1857,6 @@ def delete_place(conn, place_id, tombstone=True):
             "       maps_url_override FROM places WHERE id = ?", (place_id,)
         ).fetchone()
         if row:
-            # A row that never stored an identifier can still carry one
-            # inside its own Google Maps link (the hex ftid pair IS the
-            # identity, per importers.place_id_from_ftid). Parsing it
-            # here is what lets the deletion travel; without an identity
-            # the tombstone cannot be written and the next sync hands
-            # the place straight back from whichever library still
-            # holds a copy. A row with no link either (a hand-placed
-            # custom pin) is keyed by its name and coordinates, the
-            # tombstone class built for exactly that shape.
             google_id, cid = row["place_id"], row["cid"]
             if not google_id and not cid:
                 for url in (row["maps_url_override"], row["maps_url"]):
@@ -2084,13 +1869,6 @@ def delete_place(conn, place_id, tombstone=True):
             tombstones.record(conn, google_id, cid=cid, name=row["name"],
                               lat=row["lat"], lng=row["lng"])
 
-    # quick_saves is the one table pointing at a place WITHOUT an
-    # ON DELETE CASCADE, so its row has to go by hand or the delete
-    # fails outright on a foreign key, which is what made a place
-    # added through Chat or Quick Add impossible to remove at all. The
-    # row is a reminder to save this place on Google Maps too, and a
-    # reminder about a place being removed for good has nothing left to
-    # remind anyone of.
     conn.execute("DELETE FROM quick_saves WHERE added_place_id = ?", (place_id,))
 
     # Cascades take place_lists, place_tags, visits, and dishes with it
@@ -2141,9 +1919,6 @@ def consolidate(conn, place_id, note=None, name=None):
 
     primary_id = dup["duplicate_of"]
 
-    # Lists and tags share a place_id + other_id primary key, so a plain
-    # move would collide with anything already on both. IGNORE keeps the
-    # primary's own row and drops the now-redundant copy silently.
     conn.execute(
         "INSERT OR IGNORE INTO place_lists (place_id, list_id)"
         " SELECT ?, list_id FROM place_lists WHERE place_id = ?",
@@ -2161,8 +1936,6 @@ def consolidate(conn, place_id, note=None, name=None):
         (primary_id, place_id),
     )
 
-    # Dishes are unique per place, so a shared one adds its mentions to
-    # the primary's count instead of being silently dropped
     conn.execute(
         """
         UPDATE dishes SET mention_count = mention_count + (
@@ -2181,10 +1954,6 @@ def consolidate(conn, place_id, note=None, name=None):
         (primary_id, place_id),
     )
 
-    # A chosen name replaces whichever one the surviving row happened to
-    # have. The original you saved is preserved the first time only,
-    # same as a plain rename, so this never loses what you originally
-    # called the place.
     if name and name.strip():
         new_name = name.strip()
         current = conn.execute(
@@ -2199,11 +1968,6 @@ def consolidate(conn, place_id, note=None, name=None):
                 (new_name, original, primary_id),
             )
 
-    # An explicit note (you picked or wrote one on the conflict form) always
-    # wins. Otherwise the primary keeps its own note if it has one, and
-    # only adopts the duplicate's when it had none. NULLIF treats an empty
-    # string as blank the same as NULL, since a note column left over from
-    # an import with nothing to say is often '' rather than NULL.
     explicit_note = (note.strip() or None) if note is not None else None
 
     conn.execute(
@@ -2220,17 +1984,6 @@ def consolidate(conn, place_id, note=None, name=None):
          dup["maps_url"], dup["media_url"], dup["media_kind"], primary_id),
     )
 
-    # The duplicate is being removed for good, so it is tombstoned like
-    # any other deletion. Without this, the copy of it another library
-    # still holds came back on the next sync, and the merge had to be
-    # done all over again (a real recurring complaint, fixed
-    # 2026-09-06). The one guard: never tombstone an identifier the
-    # SURVIVING row also answers to (its place id, its cid, or the cid
-    # its place id decodes to), since a tombstone on a shared key would
-    # mark the survivor's own copies elsewhere for deletion. When every
-    # key the duplicate had is shared, nothing safe remains and no
-    # tombstone is written. The union may hand the duplicate back
-    # once, but merging it again beats deleting the place everywhere.
     from services import tombstones
     from services.importers import cid_from_place_id
 
@@ -2245,8 +1998,6 @@ def consolidate(conn, place_id, note=None, name=None):
     if dead_id and not dead_cid:
         derived = cid_from_place_id(dead_id)
         if derived in keeper_keys:
-            # The duplicate's id decodes to the survivor's own cid.
-            # One entity, two spellings, nothing safe to tombstone
             dead_id = None
         else:
             dead_cid = derived
@@ -2255,17 +2006,9 @@ def consolidate(conn, place_id, note=None, name=None):
         tombstones.record(conn, dead_id, cid=dead_cid, name=dup["name"],
                           derive_cid=False)
 
-    # Cascades take the duplicate's own list, tag, visit, and dish rows
-    # with it now that everything useful has already moved
     conn.execute("DELETE FROM places WHERE id = ?", (place_id,))
     conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
 
-    # Rebuild the primary's own index row from its current data.
-    # enrich.py's summary lives in the enrichment table (sync_place_
-    # search_text reads it from there, not from whatever the old FTS row
-    # happened to cache), so this carries it, and everything Google or
-    # the AI already knew about the primary, forward correctly without
-    # needing to hand-thread it through the merge
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, primary_id)
 

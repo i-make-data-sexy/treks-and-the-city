@@ -21,24 +21,14 @@ from xml.etree import ElementTree
 #   URL parsing
 # ========================================================================
 
-# Any http(s) link sitting inside your note, which is how a saved reel
-# or video ends up attached to a place
 URL_RE = re.compile(r"https?://[^\s<>\"')]+")
 
 # Google place ids always start with ChI and are base64-ish after that
 PLACE_ID_RE = re.compile(r"\b(ChI[A-Za-z0-9_\-]{10,})\b")
 
-# Coordinates embedded in a maps URL. These are two different points, not
-# two spellings of one: !3d/!4d, inside the data blob, is where the PLACE
-# is, while @lat,lng,zoom is only where the map viewport happened to be
-# centred when the link was copied. A link copied while zoomed out to the
-# whole city carries an @ pair miles from the place itself, so the two are
-# read in that order (see parse_maps_url()).
 AT_COORDS_RE = re.compile(r"@(-?\d+\.\d+),(-?\d+\.\d+)")
 BANG_COORDS_RE = re.compile(r"!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)")
 
-# Older /maps/place/ URLs carry identity as a hex pair inside the data
-# parameter, where the second half converts to the legacy numeric cid
 HEX_FTID_RE = re.compile(r"!1s(0x[0-9a-f]+):(0x[0-9a-f]+)", re.I)
 
 
@@ -262,8 +252,6 @@ def parse_maps_url(url):
     if "cid" in query and query["cid"]:
         result["cid"] = query["cid"][0]
 
-    # The ftid value carries the same identity as a hex pair, second half is the cid
-    # and the whole pair converts to the real place id (place_id_from_ftid)
     if "ftid" in query and query["ftid"]:
         parts = query["ftid"][0].split(":")
         if len(parts) == 2 and parts[1].startswith("0x"):
@@ -274,13 +262,6 @@ def parse_maps_url(url):
             if not result["place_id"]:
                 result["place_id"] = place_id_from_ftid(query["ftid"][0])
 
-    # Older saves hide the same hex pair in the data path segment, where
-    # the place you picked is the last one listed (see last_in_data_blob).
-    # The pair IS the place's Google identity, so it fills the place id
-    # too. A desktop /maps/place/ link never spells a ChIJ id in its
-    # text, and without this conversion the app was left guessing the
-    # entity by name (which is how Great Hill's listing got filed under
-    # a rating-less geographic feature instead of the park).
     if not result["cid"] or not result["place_id"]:
         hex_match = last_in_data_blob(HEX_FTID_RE, url)
         if hex_match:
@@ -294,12 +275,6 @@ def parse_maps_url(url):
                     hex_match.group(1) + ":" + hex_match.group(2)
                 )
 
-    # The place's own coordinates first, the map viewport only as a
-    # fallback. A /maps/place/ link copied from the address bar carries
-    # both, and reading the viewport first put Forest Park's pin 14 km
-    # away in Manhattan, because that link was copied zoomed out far
-    # enough to show the whole city. The @ pair is still worth having
-    # when it is all there is, since a dropped-pin link carries nothing else.
     coords = (last_in_data_blob(BANG_COORDS_RE, url)
               or AT_COORDS_RE.search(url))
     if coords:
@@ -311,12 +286,6 @@ def parse_maps_url(url):
     if path_match:
         result["name"] = unquote(path_match.group(1)).replace("+", " ")
     elif "query" in query and query["query"]:
-        # /maps/search/?api=1&query=<name>&query_place_id=<id> is the shape
-        # google_maps_search_url() itself builds (the chatbot's "Send to
-        # Quick Add" link is exactly this), so a paste of one of our own
-        # links should resolve a name too. Skip it when query looks like a
-        # bare "lat,lng" pair instead of a name. Maps uses that same
-        # param for a coordinate-only search link.
         candidate = query["query"][0].strip()
         if not re.fullmatch(r"-?\d+\.\d+,-?\d+\.\d+", candidate):
             result["name"] = candidate
@@ -370,9 +339,6 @@ def read_takeout_csv(path):
     with open(path, newline="", encoding="utf-8-sig") as handle:
         lines = handle.read().splitlines(keepends=True)
 
-    # Some exports put the list's own display name on the first line, then a
-    # blank line, then the real header. Reading line one as the header finds
-    # no columns and silently drops the whole list, so find the header first.
     header_index = next(
         (i for i, line in enumerate(lines)
          if line.strip().lower().startswith("title,")),
@@ -406,8 +372,6 @@ def read_takeout_csv(path):
 
         record = build_record(name=name, note=note, maps_url=url)
 
-        # Newer exports carry a Tags column, which is your own labelling
-        # and worth keeping even before it maps onto the taxonomy
         record["source_tags"] = (
             (row.get(tags_key) or "").strip() if tags_key else ""
         ) or None
@@ -637,9 +601,6 @@ def upsert_list(conn, name, kind, source_file, description=None):
         "SELECT id FROM lists WHERE name = ? AND kind = ?", (name, kind)
     ).fetchone()
 
-    # Assigned immediately, not left for the next boot's backfill, so a
-    # list imported and opened in the same session already has a real
-    # keyword URL rather than a temporary numeric one
     from services.list_slugs import ensure_list_slug
     ensure_list_slug(conn, row["id"], name)
 
@@ -686,8 +647,6 @@ def find_existing_place(conn, record):
     if record["place_id"]:
         return None
 
-    # No identifier at all, so a name match is the only option left. Skip
-    # the placeholder, since two unnamed places are not the same place.
     if record["name"] == "Untitled place":
         return None
 
@@ -758,9 +717,6 @@ def write_records(conn, records, list_id):
             place_id = cursor.lastrowid
             stats["created"] += 1
 
-            # Assigned immediately, not left for the next boot's backfill,
-            # so a place imported and opened in the same session already
-            # has a real keyword URL rather than a temporary numeric one
             from services.slugs import ensure_slug
             ensure_slug(conn, place_id, record["name"])
 
@@ -771,16 +727,6 @@ def write_records(conn, records, list_id):
         if cursor.rowcount:
             stats["linked"] += 1
 
-        # Keep the search index in step with the places table, rebuilt
-        # from what the row actually holds, not what this record carried.
-        # The update branch above is COALESCE all the way down, so an
-        # incoming blank never reaches the table, but indexing the record
-        # regardless wrote those blanks straight into search: re-adding a
-        # place from a bare ?cid= link (whose name parses as "Untitled
-        # place") left the row named correctly and yet unfindable by that
-        # name. sync_place_search_text() reads the LLM enrichment summary
-        # and any Google/AI text straight from their own tables, so both
-        # carry forward too, the same way resolver.consolidate() does it.
         from services.google_details import sync_place_search_text
         sync_place_search_text(conn, place_id)
 
@@ -814,13 +760,6 @@ def import_file(conn, path):
     if not records:
         return {"error": "No places found in file", "file": path.name}
 
-    # A place deliberately deleted in the app stays deleted, even though
-    # a Takeout export made before the deletion still lists it. The
-    # snapshot only records what Google Maps held when it was taken, not
-    # the removal made here since. Without this, re-importing a Takeout
-    # file quietly resurrected every place it predated deleting. Wanting
-    # one of them back is a re-add through the app (Quick Add, Chat),
-    # which is the deliberate act that outranks a tombstone.
     from services import tombstones
 
     kept = [r for r in records if not tombstones.blocks(conn, r)]
@@ -837,8 +776,6 @@ def import_file(conn, path):
     return stats
 
 
-# Takeout ships its own bookkeeping alongside your data. These are not
-# place exports and reporting them as failures would bury the real results.
 SKIP_NAMES = {
     "archive_browser.html",
     "user_generated_content.json",

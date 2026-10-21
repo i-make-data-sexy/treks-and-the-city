@@ -13,25 +13,15 @@ a search snippet and a share-link preview are supposed to avoid.
 
 import re
 
-# Google's own $ notation reads oddly in a sentence ("$$" is not a word),
-# so the meta description spells the price band out instead
 _PRICE_LEVEL_WORDS = {0: "free", 1: "budget-friendly", 2: "mid-range",
                        3: "upscale", 4: "high-end"}
 
-# The line used whenever a page has no real, specific text of its own to
-# draw from (a fresh place with no enrichment yet, or a filtered search
-# with nothing distinctive to say). Matches the pitch in README.md, so the
-# one generic description in the whole app still sounds like this app.
 DEFAULT_DESCRIPTION = (
     "Search and filter your saved Google Maps places by price, vibe, and "
     "type. Treks and the City finds the museums, restaurants, and hidden "
     "spots a plain Google Maps search can't answer."
 )
 
-# The home screen's own <title> on a cold, unfiltered visit. See
-# search_page_seo() below. Every other page's title keeps the "·"
-# separator the rest of the app uses (e.g. "Log in · Treks and the
-# City"); this one uses a plain hyphen instead.
 HOME_TITLE = "Treks and the City - The hottest spots to visit in NYC"
 
 
@@ -185,9 +175,6 @@ def place_structured_data(place, details, canonical_url):
             "streetAddress": short_address(place["address"]),
         }
 
-    # Only a trusted pin, the same bar the listing page's own little
-    # map uses (see place.trusted in search.place_by_slug), since a
-    # coordinate the lookup only guessed at is worse than no geo claim
     if place.get("trusted") and place.get("lat") is not None:
         data["geo"] = {
             "@type": "GeoCoordinates",

@@ -80,8 +80,6 @@ def main():
 
     before = tag_counts(conn)
 
-    # Excluded places are ones removed on purpose; tagging them would
-    # quietly put them back into every count
     places = conn.execute("SELECT * FROM places WHERE excluded = 0").fetchall()
     skipped = Counter()
     touched = set()

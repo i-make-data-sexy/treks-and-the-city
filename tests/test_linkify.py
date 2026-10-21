@@ -47,8 +47,6 @@ class LinkifyTest(unittest.TestCase):
             DATABASE_PATH = path
 
         app = create_app(TestingConfig)
-        # staticmethod, or accessing this through an instance (self.linkify)
-        # would bind it as a method and pass self as its first argument
         cls.linkify = staticmethod(app.jinja_env.filters["linkify"])
 
     @classmethod

@@ -39,9 +39,6 @@ import json
 import subprocess
 from pathlib import Path
 
-# Where each environment lives. Local is a path on this machine; the two
-# server environments are reached over SSH, using the same key and host
-# DEPLOY.md documents.
 SSH_HOST = "anniecushing@208.109.215.51"
 SSH_KEY = "~/.ssh/id_ed25519_imds"
 
@@ -203,9 +200,6 @@ def tombstone_ids(bundle_path):
                 and stone.get("name")
                 and stone.get("lat") is not None
                 and stone.get("lng") is not None):
-            # A custom pin's name-and-location stone. Rounded to four
-            # decimals (about 11 meters) so the same pin spells the
-            # same token in every library despite float formatting.
             tokens.add("loc:%s@%.4f,%.4f" % (
                 stone["name"].strip().casefold(),
                 stone["lat"], stone["lng"],

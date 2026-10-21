@@ -123,8 +123,6 @@ class ViewportEmptyTest(unittest.TestCase):
         self.assertIn('id="list-map"', html)
         self.assertIn('id="empty-results-notice"', html)
         self.assertIn('data-results-empty="1"', html)
-        # The Update-specific wording, not the generic filter wording, which
-        # confirms viewport_empty picked the right copy branch
         self.assertIn("No listings match your search criteria.", html)
         self.assertNotIn("Nothing matches those filters", html)
 
@@ -191,8 +189,6 @@ class ViewportEmptyTest(unittest.TestCase):
 
         self.assertIn('id="list-map"', html)
         self.assertIn('id="empty-results-notice"', html)
-        # Viewport was present, so this is still viewport_empty's cause
-        # even without an exact camera, so the Update wording applies
         self.assertIn("No listings match your search criteria.", html)
 
     def test_a_real_but_untrusted_match_still_shows_a_map(self) -> None:
@@ -243,24 +239,14 @@ class ViewportEmptyTest(unittest.TestCase):
             conn.commit()
             conn.close()
 
-        # Scoped to the new list alone, so the trusted "NYC Place" from
-        # setUp() never enters the result set, so this has to be a case
-        # with one real, matched, but wholly untrusted place
         resp = self.client.get("/?list=untrusted-list")
         html = resp.get_data(as_text=True)
 
         self.assertEqual(resp.status_code, 200)
         self.assertIn("Unreviewed Spot", html)  # A real card renders
         self.assertIn('id="list-map"', html)    # The map itself is up
-        # Confirms this actually reproduces the bug's precondition: zero
-        # trusted markers even though a place matched
         self.assertIn('id="map-data">[]</script>', html)
-        # A genuine match exists. This is not the "nothing matched"
-        # state, so the empty-results notice must not fire for it.
         self.assertNotIn('data-results-empty="1"', html)
-        # The fix itself: with nothing trusted to fitBounds() to, the
-        # map still needs a camera of its own (DEFAULT_MAP_VIEW) rather
-        # than a null map_view, which is what left the map uncreated
         self.assertNotIn('id="map-view">null</script>', html)
 
 

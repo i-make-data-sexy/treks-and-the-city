@@ -42,8 +42,6 @@ class InNycTest(unittest.TestCase):
         }))
 
     def test_new_jersey_is_out_on_the_address_alone(self):
-        # The whole reason the address is read first. These coordinates
-        # are inside a naive NYC bounding box; the address is not.
         """
         Checks that a New Jersey address is outside the city even when its coordinates fall in a naive bounding box
 
@@ -59,8 +57,6 @@ class InNycTest(unittest.TestCase):
         }))
 
     def test_a_queens_neighbourhood_the_list_never_heard_of_is_still_nyc(self):
-        # Forest Park, and the bug this test exists for: Woodhaven is
-        # Queens, but it is not one of the names in NYC_LOCALITIES
         """
         Checks that a Queens neighbourhood missing from the locality list still counts as New York City
 
@@ -96,8 +92,6 @@ class InNycTest(unittest.TestCase):
                 ))
 
     def test_new_york_state_outside_the_city_is_still_out(self):
-        # The fall-through consults the outline, which answers this one
-        # correctly without needing a list of everywhere that is not NYC
         """
         Checks that a New York State address outside the city is not in New York City
 

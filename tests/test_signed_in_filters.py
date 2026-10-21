@@ -124,8 +124,6 @@ class SignedInFiltersTest(unittest.TestCase):
             Returns:
                 list: Whatever the real filtered_places returns
             """
-            # Other calls on the page (counts and the like) pass none of
-            # the three, so only the main query's call is recorded
             if "visited_only" in kwargs:
                 for key in ("visited_only", "unvisited_only", "missing_google_info"):
                     seen[key] = kwargs.get(key)

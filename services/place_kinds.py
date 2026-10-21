@@ -23,9 +23,6 @@ from services.suggest import NOT_ACTUALLY_FREE
 PARK_TYPES = ("Park", "State Park", "City Park", "Amusement Park", "Water Park")
 POOL_TYPES = ("Swimming Pool",)
 
-# A saved name that reads as a park but is not one, such as a gym chain rather than a
-# playground or a green space. Checked casefold against the bare name,
-# same as NOT_ACTUALLY_FREE.
 NOT_ACTUALLY_A_PARK = ["fitness park"]
 
 

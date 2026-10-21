@@ -109,10 +109,6 @@ class PaginatePlacesTest(unittest.TestCase):
         self.assertEqual(result["total_pages"], 3)
 
     def test_a_page_past_the_end_clamps_to_the_last_page(self):
-        # A stale ?page= left over from a longer, less-filtered result
-        # set shouldn't strand you on a blank page once a filter
-        # narrows things down, the same guard near me's own page param
-        # used to carry
         """
         Checks that a page number past the end clamps to the last page
 
@@ -161,11 +157,6 @@ class PaginatePlacesTest(unittest.TestCase):
         self.assertEqual(len(result["places"]), 7)
 
     def test_an_empty_set_is_still_a_single_empty_page(self):
-        # total_pages floors at 1 rather than 0, so "Page 1 of 1" is
-        # always a sane thing to say even with nothing to show.
-        # The map.html template never reaches that copy today (the gallery only
-        # renders inside an {% if page_places %} branch), but the
-        # function itself shouldn't need a caller to dodge zero
         """
         Checks that an empty set still yields one empty page
 

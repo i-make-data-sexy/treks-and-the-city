@@ -40,10 +40,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-# The identity conversions and the clear-before-refetch field list now
-# live with the app itself, and refresh_from_maps_url() does this same
-# re-point automatically whenever a map link is saved on a listing, so
-# this script and the app must never disagree about how it is done
 from services.importers import cid_from_place_id, place_id_from_ftid  # noqa: E402
 from services.resolver import ENTITY_FIELDS  # noqa: E402
 
@@ -184,9 +180,6 @@ def main() -> int:
                                   result.get("address")))
     show("before", before)
 
-    # Another row already holding this id means these two are the same
-    # place, which is a merge rather than a re-point (see
-    # resolver.merge_into) and not something to decide here
     clash = conn.execute(
         "SELECT id, name FROM places WHERE place_id = ? AND id != ?",
         (google_place_id, args.place_id),
@@ -208,13 +201,8 @@ def main() -> int:
     )
     conn.commit()
 
-    # The app's own writer, so every field lands exactly as it would on
-    # any other fetch, including the tags Google's answer confirms
     resolver.save_place_details(conn, args.place_id, result)
 
-    # Set apart from the fetch above because the name is not one of
-    # PLACE_DETAIL_FIELDS. original_name stays null: it records what YOU
-    # saved a place as, and the old entity's name was never that.
     if display_name:
         conn.execute("UPDATE places SET resolved_name = ? WHERE id = ?",
                      (display_name, args.place_id))
@@ -255,8 +243,6 @@ def run_remote(args) -> int:
     if not args.apply:
         command = run
     else:
-        # Both services share this one file, so neither should be writing
-        # underneath the change. Started again whatever the outcome.
         command = (
             "sudo systemctl stop treks-and-the-city treks-and-the-city-staging;"
             " %s; status=$?;"

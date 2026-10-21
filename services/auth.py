@@ -21,9 +21,6 @@ from urllib.parse import urlparse
 
 from flask import current_app, jsonify, redirect, request, session, url_for
 
-# What a session actually stores. SESSION_EMAIL_KEY is display-only (the
-# "Signed in as ..." line by the logout button). Every access check
-# below reads SESSION_ROLE_KEY, never the email itself.
 SESSION_ROLE_KEY = "role"
 SESSION_EMAIL_KEY = "email"
 
@@ -162,14 +159,7 @@ def next_url_for_login():
         parsed = urlparse(ref)
         same_origin = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
         if ref and same_origin:
-            # The referrer is the full URL the browser actually visited,
-            # which already carries the app prefix (it's a real browsing
-            # history entry, not something built from request.path).
-            # Unlike the GET branch below, script_root must NOT be added
-            # again here or the prefix ends up doubled
             return parsed.path + (("?" + parsed.query) if parsed.query else "")
-        # url_for() also resolves against the current SCRIPT_NAME on its
-        # own, so this needs no script_root prefix either
         return url_for("main.index")
 
     path = request.full_path if request.query_string else request.path
@@ -279,9 +269,6 @@ def require_admin(json_error="login required"):
             return jsonify({"error": json_error}), 401
         return redirect(url_for("auth.login", next=next_url_for_login()))
 
-    # Logged in, but as chat rather than admin. Chat is the one place
-    # this session is actually allowed, so that's where it goes instead
-    # of a login screen it would already pass
     if is_api:
         return jsonify({"error": "forbidden"}), 403
     return redirect(url_for("chat.index"))

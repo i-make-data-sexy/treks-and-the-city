@@ -46,8 +46,6 @@ def fetch_status(session, key, place_id, timeout=15):
     except Exception as error:
         return {"error": str(error)}
 
-    # A place id that no longer resolves is itself a strong signal that
-    # the place is gone
     if response.status_code == 404:
         return {"status": "CLOSED_PERMANENTLY", "gone": True}
 
@@ -147,8 +145,6 @@ def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
             (status, row["id"]),
         )
 
-        # A closed-status chip is searchable text too (see
-        # google_details.google_search_text())
         sync_place_search_text(conn, row["id"])
 
         if status == "CLOSED_PERMANENTLY":

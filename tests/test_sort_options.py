@@ -81,9 +81,6 @@ class SortOptionsTest(unittest.TestCase):
                 for name in ("List 1", "List 2", "List 3")
             ]
 
-            # name asc:  Apple, Banana, Cherry
-            # date desc: Apple, Cherry, Banana  (Apple newest)
-            # count desc: Banana, Apple, Cherry (Banana on all 3 lists)
             seeds = {
                 "Apple": {
                     "slug": "apple", "created_at": "2026-09-01 00:00:00",

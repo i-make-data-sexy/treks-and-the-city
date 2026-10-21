@@ -219,10 +219,6 @@ class SaveTest(unittest.TestCase):
             self.assertIsNotNone(hit)
             self.assertEqual(hit["rowid"], self.place_id)
 
-            # And a word only the replaced note carried is gone with it.
-            # "birria" would be the obvious thing to look for and is the
-            # wrong one, since it is in the place's NAME, which the index
-            # holds too, so it matches whatever the note says.
             self.assertIsNone(conn.execute(
                 "SELECT rowid FROM places_fts WHERE places_fts MATCH 'tacos'"
             ).fetchone())

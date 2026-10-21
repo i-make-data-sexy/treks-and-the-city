@@ -27,8 +27,6 @@ TRAVEL_TOKENS = [
     "phoenix", "ct ", "connecticut", "texas", "tx ",
 ]
 
-# Lists that are records or logistics rather than places to go
-# Outing lists whose names would otherwise trip a utility token
 OUTING_TOKENS = ["hiking", "restroom", "favorite places", "want to go",
                  "picnic", "bucket list", "vegan"]
 
@@ -65,8 +63,6 @@ def classify(name):
         return any(re.search(r"\b" + re.escape(t.strip()), lowered)
                    for t in tokens)
 
-    # An outing name beats every other signal. "Public Restrooms" is a
-    # place you go, even though "restroom" reads as logistics.
     if hit(OUTING_TOKENS):
         return "local" if hit(LOCAL_TOKENS) else "unsorted"
 
@@ -80,10 +76,6 @@ def classify(name):
     if hit(UTILITY_TOKENS):
         return "utility"
 
-    # Anything I cannot place goes to its own bucket and stays included.
-    # Guessing "exclude" here would have quietly dropped 146 vegan places
-    # and 39 hiking trails, and losing your data to my guess is the one
-    # outcome worth designing against.
     return "unsorted"
 
 
@@ -164,10 +156,6 @@ def picker_buckets(conn):
     return [buckets[b["slug"]] for b in BUCKETS]
 
 
-# Your list choices are also written here, keyed by list name rather than
-# by row id, so they survive a re-import, a schema change, or the database
-# being rebuilt from scratch. Losing this work three times is what put it
-# here, and the file is plain JSON you can read or edit yourself.
 SELECTIONS_FILE = "list_selections.json"
 
 
@@ -368,8 +356,6 @@ def rename_list(conn, list_id, new_name, description=None):
                 picks[new_name] = picks.pop(old_name)
                 path.write_text(json.dumps(picks, indent=2, sort_keys=True) + "\n")
         except (OSError, ValueError):
-            # A backup that cannot be rewritten is not worth failing the
-            # rename over, and write_selections will rebuild it anyway
             pass
 
     write_selections(conn)

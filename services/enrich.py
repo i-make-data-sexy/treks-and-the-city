@@ -11,8 +11,6 @@ pass over whatever is left.
 import json
 import re
 
-# List names and notes are the strongest free signal you already have.
-# "Weird Museums" tells us both the type and the vibe with no API call.
 TYPE_HINTS = {
     "museum": ["museum", "gallery", "exhibit", "art", "library", "archive",
                "planetarium", "aquarium", "zoo", "observatory"],

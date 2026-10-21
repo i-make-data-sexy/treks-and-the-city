@@ -169,8 +169,6 @@ class UndoneTasksTest(DailyReviewTestBase):
             self.assertIsNotNone(quick_add_task)
             self.assertEqual(quick_add_task["count"], 1)
             self.assertIn("/quick-add/", quick_add_task["url"])
-            # Every task carries a description a person can act on, not
-            # just a bare count
             self.assertTrue(quick_add_task["description"])
 
     def test_a_place_with_only_a_google_tag_shows_up_under_tags(self) -> None:
@@ -239,10 +237,6 @@ class UndoneTasksTest(DailyReviewTestBase):
 
             tasks = daily_review.undone_tasks(conn)
             tag_task = next((t for t in tasks if t["label"] == "Tags"), None)
-            # This place is the only one seeded, and it already has a
-            # real (non-Google) tag, so the Tags bucket should not exist
-            # at all, or if something else in an empty db produced a
-            # nonzero count that would be a real bug, so assert it's gone
             self.assertIsNone(tag_task)
 
 
@@ -388,8 +382,6 @@ class NavBadgesTest(DailyReviewTestBase):
 
         html = self.client.get("/").get_data(as_text=True)
 
-        # Both badges render with the right count, each right after its
-        # own menu item's <small> description
         self.assertRegex(
             html, r"Your vocabulary, and what still needs tagging</small></span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
@@ -398,8 +390,6 @@ class NavBadgesTest(DailyReviewTestBase):
             html, r"Paste a Google Maps link, see it, tag it, add it</small></span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
         )
-        # The Manage summary itself sums every badge, which is exactly these
-        # two here, so the total reads 2, not 1.
         self.assertRegex(html, r"Manage\s*<span class=\"nav-badge\">2</span>")
 
 if __name__ == "__main__":

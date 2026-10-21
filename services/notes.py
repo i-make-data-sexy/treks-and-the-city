@@ -23,10 +23,6 @@ from turning notes into a pile:
     enough for a person to.
 """
 
-# Notes render through .note.clamp-text, which sets white-space:
-# pre-line, so a blank line between the two halves is a real paragraph
-# break on the page, not a run-on that only looks separated in the box
-# you typed it in.
 SEPARATOR = "\n\n"
 
 
@@ -52,9 +48,6 @@ def merge(existing, incoming):
     if not existing:
         return incoming, False
 
-    # Already said. Comparing on the stripped text catches the ordinary
-    # case (the same add run twice); it will not catch a rewording, and
-    # is not meant to, because a reworded note is a new thought.
     if incoming in existing:
         return existing, False
 

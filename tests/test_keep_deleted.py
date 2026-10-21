@@ -29,8 +29,6 @@ from test_tombstones import TombstoneTestBase  # noqa: E402
 from services import importers, resolver, tombstones  # noqa: E402
 from services.db import get_db  # noqa: E402
 
-# A real, decodable id pair (Great Hill the park): the cid is the second
-# half of the ftid the id encodes, so the two are one identity
 PID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
 CID = importers.cid_from_place_id(PID)
 
@@ -266,9 +264,6 @@ class CustomPinDeletionTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             resolver.delete_place(conn, pin)
-            # Backdate the stone so the re-add below is unambiguously
-            # LATER. In one test both land in the same clock second,
-            # and a tie correctly goes to the deletion
             conn.execute("UPDATE deleted_places SET deleted_at ="
                          " '2020-06-01 00:00:00'")
             conn.commit()

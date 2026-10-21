@@ -38,16 +38,6 @@ from config import get_config
 from services.db import connect_standalone
 from services.resolver import PLACE_DETAIL_FIELDS
 
-# The Google Place Details columns, plus the two that travel with them
-# (when the call was made, and Google's own open/closed answer).
-# "address" is already selected separately below, so it is left out here
-# rather than selected twice. 2026-09-07: this bundle used to leave every
-# one of these behind, so a place backfilled with a rating, hours, and
-# amenities on one environment showed up on another exactly as it did
-# before the backfill ran, and the merge had nothing to fill blanks WITH,
-# no matter how well the reconciliation logic decided a merge was owed.
-# See services/resolver.save_place_details for the fields themselves and
-# scripts/import_places.py for where they get written back in.
 _DETAIL_COLUMNS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address") + (
     "details_fetched_at", "business_status",
 )
@@ -191,18 +181,8 @@ def main():
     print(f"Reading {path}")
     places = fetch_places(conn, since=args.since, list_name=args.list_name)
 
-    # Deletions ride along with the places, and are gathered BEFORE the
-    # empty check below: a library whose only change is a deletion has
-    # no places to send and everything to say. Returning early on an
-    # empty place list is what stopped a deletion ever leaving the
-    # library that made it.
     from services import tombstones
 
-    # Drop any tombstone this library has already overruled by saving the
-    # place again, so a stale one is never handed to anyone else, and
-    # bring any older single-key tombstone up to the both-keys rule
-    # first (see tombstones.heal), so what travels carries every
-    # identifier it can
     tombstones.heal(conn)
     tombstones.reconcile(conn)
     stones = tombstones.all_tombstones(conn)

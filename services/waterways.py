@@ -20,17 +20,11 @@ reach of these lines, and this module makes no claim about anywhere else.
 
 import math
 
-# One flat reference latitude for the longitude-to-meters scaling below.
-# Accurate enough across the whole NYC metro area at this distance scale
-# (tens of kilometers); using each place's own latitude instead would not
-# move the result meaningfully.
 _REF_LAT = 40.758
 
 _METERS_PER_DEGREE_LAT = 110_540
 _METERS_PER_DEGREE_LNG = 111_320 * math.cos(math.radians(_REF_LAT))
 
-# (lng, lat) waypoints, same ordering suggest.py's point_in_polygon
-# already uses for MANHATTAN_OUTLINE
 WATERWAYS = {
     "Hudson River": [
         (-73.913, 41.087), (-73.907, 40.933), (-73.953, 40.850),

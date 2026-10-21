@@ -39,8 +39,6 @@ class TestingConfig(Config):
     TESTING = True
     DATABASE_PATH = None
 
-    # No test here should ever reach the live Anthropic API with
-    # whatever real key is in this app's own .env
     ANTHROPIC_API_KEY = ""
 
 
@@ -92,8 +90,6 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertIn("cash-only", text)
 
     def test_an_ai_guess_is_included_the_same_as_about(self):
-        # About and ai_guess share the description column, split by
-        # description_source, and either way it should be searchable
         """
         Checks that an AI-inferred description is searchable the same way as an about description
 
@@ -153,8 +149,6 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertIn("Temporarily closed", text)
 
     def test_operational_status_contributes_nothing(self):
-        # display_fields() only surfaces the closed states, since operational
-        # is the expected default and would just be noise here too
         """
         Checks that an operational status adds nothing to the search text
 
@@ -203,9 +197,6 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertNotIn("Delivery", text)
 
     def test_a_hand_confirmed_restroom_is_included(self):
-        # No details_fetched_at at all, but a restroom answered by hand
-        # before Google was ever asked still counts, same rule
-        # display_fields() itself follows
         """
         Checks that a restroom confirmed by hand is searchable without Google details
 
@@ -251,9 +242,6 @@ class GoogleSearchTextTest(unittest.TestCase):
         self.assertIn("Cash only", text)
 
     def test_rating_and_price_are_deliberately_excluded(self):
-        # Numbers, not content anyone remembers and searches for by
-        # word, and both already have their own real filters
-        # (price_max, sort_by=rating) elsewhere in search.py
         """
         Checks that rating and price are left out of the search text
 
@@ -313,10 +301,6 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
             os.remove(self.db_path)
 
     def _match(self, conn, term):
-        # Quoted the same way search.py itself quotes every term before
-        # it reaches FTS5 MATCH. An unquoted hyphen (as in "cash-only")
-        # is query syntax, not a literal character, and raises rather
-        # than just failing to match
         """
         Returns the row ids in the full-text index that match a quoted term
 
@@ -350,8 +334,6 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
             self.assertEqual(self._match(conn, "cash-only"), [self.place_id])
 
     def test_a_word_only_in_the_name_still_matches(self):
-        # A real regression risk with any rewrite of this write path:
-        # losing the ordinary name search that already worked
         """
         Checks that a word found only in the place name still matches after syncing
 
@@ -386,11 +368,6 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
             conn.commit()
 
     def test_the_llm_enrichment_summary_survives_a_resync(self):
-        # The bug this closed: several call sites used to DELETE + plain
-        # re-INSERT into places_fts, which reset summary to '' unless
-        # each one carefully carried it forward by hand. sync_place_
-        # search_text() reads it from the enrichment table instead, so
-        # it can't be lost this way again.
         """
         Checks that the enrichment summary stays searchable after the search text is resynced
 
@@ -441,10 +418,6 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
                 "INSERT INTO places (name, slug) VALUES ('Ramp Cafe', 'ramp-cafe')"
             ).lastrowid
 
-            # search_places() only surfaces a place that's on a real,
-            # non-archived list (see its own WHERE EXISTS clause),
-            # so this end-to-end check needs one, unlike the raw MATCH
-            # queries in SyncPlaceSearchTextTest above
             list_id = conn.execute(
                 "INSERT INTO lists (name, slug) VALUES ('NYC Cafes', 'nyc-cafes')"
             ).lastrowid
@@ -468,8 +441,6 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
             os.remove(self.db_path)
 
     def test_a_fetched_description_is_searchable_right_after_saving(self):
-        # The real, user-facing path end to end: fetch details, then run
-        # the same search_places() the search box itself calls
         """
         Checks that a description saved from fetched details is searchable immediately
 
@@ -589,25 +560,17 @@ class MigratePlacesFtsTest(unittest.TestCase):
         """
         place_id = self._old_shape_db()
 
-        # init_schema() runs the real migration path this app boots
-        # through. CREATE VIRTUAL TABLE IF NOT EXISTS is a no-op
-        # against the old table, so migrate_places_fts() is what has to
-        # do the actual upgrade
         conn = connect_standalone(self.db_path)
         init_schema(conn)
 
         columns = {row[1] for row in conn.execute("PRAGMA table_info(places_fts)")}
         self.assertIn("google_text", columns)
 
-        # Quoted, same reason as SyncPlaceSearchTextTest._match() above.
-        # An unquoted hyphen is FTS5 query syntax, not a literal character
         hits = [r[0] for r in conn.execute(
             """SELECT rowid FROM places_fts WHERE places_fts MATCH '"cash-only"' """
         )]
         self.assertIn(place_id, hits)
 
-        # The ordinary name search a real user relies on every day has
-        # to survive the rebuild too
         hits = [r[0] for r in conn.execute(
             "SELECT rowid FROM places_fts WHERE places_fts MATCH 'Gennaro'"
         )]
@@ -670,8 +633,6 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
                 "         'google')"
             ).lastrowid
 
-            # A second, unrelated place, so a query that (bug) fell through
-            # to "show everything" would be caught by its presence too
             self.park_id = conn.execute(
                 "INSERT INTO places (name, slug) VALUES ('Random Park', 'random-park')"
             ).lastrowid
@@ -741,8 +702,6 @@ class GoogleFactPreviewTest(unittest.TestCase):
         self.assertEqual(preview, "Wheelchair accessible entrance")
 
     def test_a_false_amenity_is_never_shown_as_a_match(self):
-        # The same rule google_search_text() follows: a place explicitly
-        # marked without an amenity should never read as a match for it
         """
         Checks that an amenity marked false never previews as a match
 
@@ -786,8 +745,6 @@ class GoogleFactPreviewTest(unittest.TestCase):
         self.assertEqual(preview, "Italian Restaurant")
 
     def test_prose_still_wins_over_a_google_fact_when_both_match(self):
-        # match_preview()'s existing PREVIEW_FIELDS loop runs first, and
-        # this fallback only ever fires when nothing there matched
         """
         Checks that matching prose is previewed ahead of a Google fact
 
@@ -819,9 +776,6 @@ class GoogleFactPreviewTest(unittest.TestCase):
         self.assertEqual(mapview.match_preview({}, []), "")
 
     def test_a_name_only_match_has_no_preview_from_either_source(self):
-        # A place that matched purely on its own name (no note, no
-        # Google content at all) genuinely has nothing to preview.
-        # This stays "", it doesn't error
         """
         Checks that a match on the name alone gives an empty preview
 
@@ -899,8 +853,6 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         self.assertEqual(preview, "Cash only")
 
     def test_only_one_half_of_the_hyphenated_term_is_not_enough(self):
-        # Both pieces have to appear, since text that mentions "cash" with
-        # no "only" anywhere should not read as a cash-only match
         """
         Checks that text containing only one half of a hyphenated term does not match
 

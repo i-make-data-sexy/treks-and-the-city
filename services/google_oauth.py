@@ -15,9 +15,6 @@ only builds the client that handshake runs on.
 from authlib.integrations.flask_client import OAuth
 from flask import current_app
 
-# Module-level so every request sees the same registered client rather
-# than re-registering one per request. init_app() below is what actually
-# wires it to this process's Flask app and credentials.
 oauth = OAuth()
 
 GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configuration"

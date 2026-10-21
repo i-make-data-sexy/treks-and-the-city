@@ -28,14 +28,8 @@ from services import geo
 
 MAX_TITLE_LENGTH = 48
 
-# How long the URL-facing id is, in bytes of randomness. Sixteen hex
-# characters, which is short enough to read out and far past guessing.
 TOKEN_BYTES = 8
 
-# How many prior turns ride along to the model on a follow-up question.
-# Matches the window blueprints/chat/routes.py already trimmed the
-# client-sent history to, so a resumed thread costs exactly what an
-# in-page one does rather than re-billing a long conversation in full.
 MODEL_HISTORY_TURNS = 10
 
 VALID_SCOPES = ("new", "saved", "all")
@@ -61,9 +55,6 @@ def derive_title(message):
     if not text:
         return "New conversation"
 
-    # Drop a trailing question mark only on a title that gets truncated
-    # below. A short question keeps its punctuation, since "Any good
-    # tacos?" reads as the question it was.
     if len(text) <= MAX_TITLE_LENGTH:
         return text
 
@@ -332,19 +323,9 @@ def history_for_model(conn, session_id):
 
     turns = [{"role": r["role"], "content": r["content"]} for r in reversed(rows)]
 
-    # This is a slice out of the middle of a thread, so it can easily
-    # begin mid-exchange, and the API rejects a conversation whose
-    # first message is an assistant turn, which would fail the whole
-    # question rather than just losing a bit of context. An answer whose
-    # question fell outside the window goes.
     while turns and turns[0]["role"] != "user":
         turns.pop(0)
 
-    # The mirror of that at the other end: a question whose answer was
-    # never saved (the tab closed mid-answer, the model errored, as in
-    # run_chat_turn's error paths, which have no answer to hand back)
-    # leaves a user turn with nothing after it. The new question is
-    # about to be appended right behind it, so it goes too.
     if turns and turns[-1]["role"] == "user":
         turns.pop()
 

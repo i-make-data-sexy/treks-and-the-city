@@ -17,8 +17,6 @@ three different, visible states (yes / no / unknown), not "shown" versus
 
 import json
 
-# Google's own $ notation, the same one shown next to a listing on Google
-# Maps itself: 0 is free, 1 through 4 count the dollar signs
 PRICE_LEVEL_DISPLAY = {0: "Free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
 
 BUSINESS_STATUS_LABELS = {
@@ -27,12 +25,6 @@ BUSINESS_STATUS_LABELS = {
     "CLOSED_PERMANENTLY": "Permanently closed",
 }
 
-# Every plain boolean fact Google can answer about a place, shown as its
-# own yes/no/unknown chip rather than only appearing when true. serves_*
-# and good_for_children double as the tag-suggestion overrides in
-# suggest.py, but they are real facts in their own right and belong on
-# the page even before (or regardless of) whatever tag they end up
-# suggesting.
 AMENITY_FIELDS = (
     ("serves_coffee", "Serves coffee"),
     ("serves_alcohol", "Serves alcohol"),
@@ -46,12 +38,6 @@ AMENITY_FIELDS = (
     ("wheelchair_accessible", "Wheelchair accessible entrance"),
 )
 
-# parking_options and payment_options are a small JSON object, not a
-# plain column, and Google tends to only report the fields it actually
-# has an opinion on rather than reliably sending an explicit false for
-# every one it doesn't, so these stay "shown when true" rather than
-# three-state, unlike AMENITY_FIELDS above. Read in this fixed order (a
-# dict's own key order is not something to depend on).
 PARKING_LABELS = (
     ("freeParkingLot", "Free lot parking"),
     ("paidParkingLot", "Paid lot parking"),
@@ -94,8 +80,6 @@ def _payment_sentence(raw):
 
     return "Accepts " + " and ".join(kinds) if kinds else None
 
-# Google's weekday names, abbreviated for a compact chip row rather than a
-# multi-line list
 DAY_ABBREVIATIONS = {
     "Monday": "Mon", "Tuesday": "Tue", "Wednesday": "Wed", "Thursday": "Thu",
     "Friday": "Fri", "Saturday": "Sat", "Sunday": "Sun",
@@ -212,9 +196,6 @@ def display_fields(place):
     is_ai_description = place.get("description_source") == "ai_inferred"
     description = (place.get("description") or "").strip() or None
 
-    # Only the closed states earn a Status row. Operational is the
-    # expected default for nearly every place, so showing it added a
-    # whole section that said nothing.
     status_is_closed = (place.get("business_status") or "").startswith("CLOSED")
     status_label = (BUSINESS_STATUS_LABELS.get(place.get("business_status"))
                     if status_is_closed else None)
@@ -223,10 +204,6 @@ def display_fields(place):
         place.get("rating"), place.get("rating_count")
     )
 
-    # Price renders in every fetched place's details, like restroom. It shows a
-    # violet $ tier when Google reported one and an honest Unknown when it
-    # did not, never silently absent (which read as the feature missing
-    # rather than the data missing)
     price_level = place.get("price_level")
     price_display = PRICE_LEVEL_DISPLAY.get(price_level)
     price_fetched = bool(place.get("details_fetched_at"))
@@ -245,15 +222,6 @@ def display_fields(place):
         if len(website_label) > 40:
             website_label = website_label[:37] + "..."
 
-    # Restroom keeps its own always-shown heading. Unlike the rest of
-    # AMENITY_FIELDS, this one is important enough on its own to call
-    # out rather than fold into the general list, and it's the one fact
-    # both the Haiku research step and the admin (via
-    # tagging.edit_restroom) are allowed to answer when Google doesn't.
-    # Gated on details_fetched_at OR a restroom answer already being on
-    # file, so a place never asked about at all doesn't show a lone
-    # "Unknown" with nothing around it, but a place you hand-confirmed
-    # before Google was ever asked still gets to show it.
     restroom_state = None
     restroom_label = None
     restroom_is_guess = False
@@ -262,11 +230,6 @@ def display_fields(place):
         restroom_label = {"yes": "Yes", "no": "No", "unknown": "Unknown"}[restroom_state]
         restroom_is_guess = place.get("restroom_source") == "ai_inferred"
 
-    # Every other plain boolean, same gate as restroom. Only the answers
-    # Google actually gave (yes or no) make the list. A run of ten
-    # "Unknown" rows was noise that drowned the one real fact, so
-    # unknowns are filtered out. Alphabetical by label,
-    # a scannable list rather than a row of chips to hunt through.
     amenities = []
     if place.get("details_fetched_at"):
         for column, label in AMENITY_FIELDS:
@@ -274,12 +237,6 @@ def display_fields(place):
             if state != "unknown":
                 amenities.append({"label": label, "state": state})
 
-    # Restroom joins them rather than standing apart as its own chip in
-    # the facts strip. It is one amenity among several, it reads as one
-    # in the list, and it is reachable from the search box like anything
-    # else. It keeps its own gate, so a restroom
-    # you confirmed by hand before Google was ever asked still shows,
-    # and it carries is_guess so an AI answer can still say so.
     if restroom_state and restroom_state != "unknown":
         amenities.append({
             "label": "Restroom",

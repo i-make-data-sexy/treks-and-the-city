@@ -65,8 +65,6 @@ NOTE = (
 MEDIA_URL = "https://www.instagram.com/p/C3RJ3ebrI-8/?img_index=1"
 MEDIA_KIND = "instagram"
 
-# Appended, once, to the note of every Governors Island hill (see
-# ensure_gi_video_note() and GI_PLACE_NAMES below)
 GI_VIDEO_NOTE = (
     "This 2-minute video provides a great overview of each of the hills "
     "on Governors Island: https://www.youtube.com/watch?v=1rI2UMj_TiE."
@@ -77,19 +75,10 @@ GI_PLACE_NAMES = {
     "Slide Hill Playground",
 }
 
-# Places already in the database, matched by their existing place_id.
-# Only the list link (and the sledding-hill tag) is new for these.
 EXISTING_PLACE_IDS = {
-    # Slide Hill Playground is already saved (on NYC Attractions / NYC for
-    # Kids) with a note that already documents all three GI sledding
-    # hills and a link to the visitor map. Its note is untouched here.
     "slide-hill-playground": "ChIJWzfEUi1bwokRf5gcLn_WFU0",
 }
 
-# New rows to create. tag_slugs beyond "sledding-hill" reflect only
-# undisputed geography (nyc / outside-manhattan), not the subjective
-# amenity tags (free, kid-friendly, dog-friendly, etc.) the tagging
-# dashboard's bulk-apply is the right tool for.
 NEW_PLACES = [
     {
         # 113 St & 122 St and Morningside Ave, so the range's midpoint
@@ -120,11 +109,6 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Next to Tennis House & 9th St, where the historic Tennis House
-        # (a NYC landmark near the Picnic House / Long Meadow) sits at
-        # the park's north end by this entrance, not the newer Tennis
-        # Center down at Parkside Ave, which is why the cross street
-        # (not the "tennis" name) is what was searched
         "name": "Prospect Park hill",
         "address": "Prospect Park W & 9th St, Brooklyn, NY 11215, USA",
         "lat": 40.6646355,
@@ -166,9 +150,6 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Behind ballfield #3 at Fulton Ave, anchored on "Baseball
-        # Field 3" itself (a real, distinctly numbered Google POI), the
-        # concrete landmark the post describes the hill as being behind
         "name": "Crotona Park hill",
         "address": "Crotona Park, Bronx, NY 10457, USA",
         "lat": 40.8416957,
@@ -177,9 +158,6 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Anywhere between 220th and 230th streets along Bronx Boulevard.
-        # No single cross street was given, so this anchors on the
-        # range's midpoint (E 225th St)
         "name": "Shoelace Park hill",
         "address": "E 225th St, Bronx, NY 10466, USA",
         "lat": 40.8857173,
@@ -188,10 +166,6 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # 19 St between Shore Blvd off Ditmars Blvd, where Astoria Park's
-        # own Google listing gives its address as this exact street
-        # segment, so the park's own place_id was kept rather than a
-        # separate intersection lookup
         "name": "Astoria Park hill",
         "address": (
             "19th St bet. Astoria Park S. and Ditmars Blvd, "
@@ -217,9 +191,6 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Jamaica Avenue & Elton Street, where "Lower Highland Playground" is
-        # a real, distinctly named Google POI at exactly this
-        # intersection, so its own name and place_id are used as-is
         "name": "Lower Highland Playground",
         "address": "Jamaica Avenue &, Elton St, Brooklyn, NY 11208, USA",
         "lat": 40.68377650000001,
@@ -228,11 +199,6 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "outside-manhattan"],
     },
     {
-        # NEEDS_REVIEW: no Google pin of its own. Interpolated between
-        # Outlook Hill (40.686768, -74.0245573) and Slide Hill Playground
-        # (40.6861107, -74.0235021) at 2/3 of the way east, matching its
-        # position on the Governors Island visitor map (west to east:
-        # Outlook, Discovery, Grassy, Slide).
         "name": "Governors Island Grassy Hill",
         "address": None,
         "lat": 40.6863298,
@@ -242,8 +208,6 @@ NEW_PLACES = [
         "tags": ["sledding-hill", "nyc"],
     },
     {
-        # No Google pin of its own. Coordinates supplied directly
-        # (superseding an earlier interpolated estimate).
         "name": "Governors Island Discovery Hill",
         "address": None,
         "lat": 40.68622184786983,
@@ -405,9 +369,6 @@ def main():
 
     created, linked, tagged = 0, 0, 0
 
-    # Places that already exist get a link and a tag only. The note is left
-    # alone except for the Governors Island video paragraph below, which
-    # is additive and only ever appended once.
     for slug_hint, place_id_value in EXISTING_PLACE_IDS.items():
         row = conn.execute(
             "SELECT id, name FROM places WHERE place_id = ?", (place_id_value,)

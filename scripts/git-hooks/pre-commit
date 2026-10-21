@@ -1,0 +1,3 @@
+#!/bin/sh
+# One-line comment check on the staged files
+python3 -I "$(git rev-parse --show-toplevel)/scripts/git-hooks/check_comments.py" || exit 1

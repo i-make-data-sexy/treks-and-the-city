@@ -30,6 +30,16 @@ combined preview before either is approved, that is not a default
 move -- ask first, since the answer is almost always "merge the
 approved one to main and keep testing the other on its own branch."
 
+## Comments: one line, and as few as possible
+
+Every comment is a one-line label of a few words. Annie does not read
+comments, so never explain why, narrate history, or write a paragraph.
+The only exception is the About This File description at the top of a
+file. Docstrings and JSDoc blocks stay on every function: a one-line
+summary, then Args and Returns. `scripts/git-hooks/pre-commit` refuses
+any staged file with a longer comment; it needs
+`git config core.hooksPath scripts/git-hooks` once per clone.
+
 ## The database: staging and production share ONE file
 
 As of 2026-09-05, staging and production point at the SAME database

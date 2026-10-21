@@ -296,8 +296,8 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
 
 class NextNeedingTagTest(TagReviewQueueTestBase):
     """
-    Exercises tags.next_needing_tag(), the tagging screen's Commit button
-    target, which walks the exact same queue order the dashboard itself lists in.
+    Exercises tags.next_needing_tag(), which walks the exact same queue
+    order the dashboard itself lists in.
     """
 
     def test_with_no_after_name_returns_the_first_in_the_queue(self) -> None:
@@ -400,14 +400,23 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
         self.assertEqual(nxt["id"], second_id)
 
 
-class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
+class TagPlaceSaveButtonTest(TagReviewQueueTestBase):
     """
-    Covers the "Commit & next" button on the per-place tag editor.
+    Covers the Save button on the per-place tag editor.
+
+    This used to chain into the next place still needing a keyword-tag
+    pass (the "Commit & next" button next_needing_tag() above still
+    serves). tagging.tag_place() dropped that in favor of always
+    returning to the homescreen search (see its own comment on
+    next_url), since queue-hopping made Save feel like a multi-step
+    commit rather than a save. Both tests here pin down that the
+    button's target genuinely does not depend on the queue, not just
+    that it happens to equal one particular queue state's old target.
     """
 
-    def test_commit_button_links_to_the_next_place_in_the_queue(self) -> None:
+    def test_save_button_points_home_with_other_places_still_needing_tags(self) -> None:
         """
-        Points the Commit button at the next place in the queue
+        Points the Save button at the homescreen even while another place still needs tags
 
         Args:
             None
@@ -420,12 +429,11 @@ class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
         self._login()
 
         html = self.client.get("/listing/bare-apple-cafe/edit").get_data(as_text=True)
-        self.assertIn("Commit", html)
-        self.assertIn('href="/listing/bare-zebra-cafe/edit"', html)
+        self.assertIn('<a class="action primary" href="/">Save</a>', html)
 
-    def test_commit_button_falls_back_to_the_dashboard_when_the_queue_ends(self) -> None:
+    def test_save_button_points_home_when_this_was_the_last_place_needing_tags(self) -> None:
         """
-        Points the Commit button at the tags dashboard when the queue is empty
+        Points the Save button at the homescreen when no other place needs tags
 
         Args:
             None
@@ -437,7 +445,7 @@ class TagPlaceCommitButtonTest(TagReviewQueueTestBase):
         self._login()
 
         html = self.client.get("/listing/only-cafe/edit").get_data(as_text=True)
-        self.assertIn('href="/tags/"', html)
+        self.assertIn('<a class="action primary" href="/">Save</a>', html)
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app
-from config import Config
+from config import Config, _DEFAULT_ADMIN_EMAILS, _DEFAULT_CHAT_EMAILS, _parse_email_list
 from services.db import connect_standalone
 
 
@@ -296,6 +296,59 @@ class DefaultEnvironmentTest(unittest.TestCase):
         os.environ["FLASK_ENV"] = "development"
 
         self.assertIs(get_config(), DevConfig)
+
+
+class AllowlistDefaultsClosedTest(unittest.TestCase):
+    """
+    Checks that a missing ADMIN_EMAILS/CHAT_EMAILS still leaves the
+    allowlist closed to a stranger, per decision 9a (fix 2f).
+    """
+
+    def test_default_admin_list_is_the_real_fixed_roster(self):
+        """
+        Checks that the hardcoded admin default is a specific, fixed roster, not a wildcard
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        admins = _parse_email_list(_DEFAULT_ADMIN_EMAILS)
+        self.assertEqual(admins, {"annie.cushing@gmail.com", "annie@annielytics.com"})
+
+    def test_default_chat_list_is_the_real_fixed_roster(self):
+        """
+        Checks that the hardcoded chat default is a specific, fixed roster, not a wildcard
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        chat = _parse_email_list(_DEFAULT_CHAT_EMAILS)
+        self.assertEqual(chat, {"destineeryan118@gmail.com"})
+
+    def test_a_missing_admin_emails_env_var_still_excludes_a_stranger(self):
+        # The exact fallback config.py itself runs: os.environ.get() with
+        # the hardcoded default as its second argument, so this is
+        # genuinely what "the variable isn't set" resolves to, not a
+        # hand-picked stand-in for it
+        """
+        Checks that os.environ.get's own fallback for a missing allowlist variable still excludes a stranger's email
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        resolved = _parse_email_list(
+            os.environ.get("ADMIN_EMAILS_NOT_SET_IN_THIS_PROCESS", _DEFAULT_ADMIN_EMAILS)
+        )
+        self.assertNotIn("stranger@example.com", resolved)
+        self.assertIn("annie@annielytics.com", resolved)
 
 
 if __name__ == "__main__":

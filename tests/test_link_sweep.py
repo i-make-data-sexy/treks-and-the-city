@@ -139,10 +139,6 @@ class ProposeLinkSweepTest(unittest.TestCase):
         """
         "Instructions here: url" links the label's own "here" instead of adding another
 
-        Written before the Ctrl-K shortcut existed, a note's label
-        sometimes already ends in the word "here" -- the naive rewrite
-        would otherwise read "Instructions here here"
-
         Args:
             None
 
@@ -208,8 +204,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
 
     def test_a_reels_label_with_two_stacked_addresses_merges_into_one_sentence(self):
         """
-        "Reels:" plus two stacked addresses becomes "Reel here and here.", not two
-        independently-labeled "Reel here." sentences
+        Reels plus two stacked addresses becomes one sentence
 
         Args:
             None
@@ -243,12 +238,6 @@ class ProposeLinkSweepTest(unittest.TestCase):
     def test_a_reel_run_on_windows_line_endings_merges_and_keeps_the_paragraph_break(self):
         """
         A note with \\r\\n line endings merges its "Reels:" run and keeps its lead-in sentence
-
-        A note pasted from somewhere Windows-flavored carries \\r\\n
-        rather than bare \\n. The label-absorption regex has to
-        recognize "Reels: \\r\\n" as a label line, and the paragraph
-        break before it ("...a DJ. \\r\\n\\r\\n") has to survive --
-        replacing the whole match used to swallow it
 
         Args:
             None
@@ -316,13 +305,6 @@ class ProposeLinkSweepTest(unittest.TestCase):
         """
         A link isn't only "trailing" at the very end of the whole note
 
-        The Mercer Labs note that surfaced this: a bare reel address on
-        its own line, followed by a blank line and then an unrelated
-        paragraph. The link ends its own sentence just as surely as one
-        sitting at the very end of the note does, so it needs the same
-        period -- and the stray space the original note had between
-        the address and the blank line should be dropped, not kept.
-
         Args:
             None
 
@@ -344,10 +326,6 @@ class ProposeLinkSweepTest(unittest.TestCase):
     def test_a_link_mid_sentence_does_not_get_a_period(self):
         """
         A link with more text right after it on the same line is untouched
-
-        Only a link followed by nothing but whitespace before a blank
-        line or the end of the note reads as "the end of a sentence."
-        One with more words on the same line doesn't.
 
         Args:
             None
@@ -489,8 +467,7 @@ class LinkSweepRouteTest(unittest.TestCase):
 
     def setUp(self):
         """
-        Builds a temporary database, an admin-signed-in client, and one
-        place with a bare address before each test
+        Builds a temp database, admin client, and one place with a bare address
 
         Args:
             None
@@ -616,9 +593,6 @@ class LinkSweepRouteTest(unittest.TestCase):
     def test_qa_box_hides_an_applied_note_and_unhide_all_brings_it_back(self):
         """
         Ticking QA hides the row without touching the note; Unhide all restores it
-
-        Applies the sweep first, so the screen has a before/after to QA,
-        then walks the full verify-and-unhide cycle through the routes.
 
         Args:
             None

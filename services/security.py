@@ -43,15 +43,6 @@ def _register_headers(app):
         """
         Sets X-Content-Type-Options, X-Frame-Options, and Referrer-Policy
 
-        setdefault() leaves any header a route already set on its own
-        alone, so this can never clobber a more specific choice a view
-        makes for itself. Runs on every response, including the 404 and
-        other error pages, since those are just another response from
-        this same after_request hook.
-
-        The Content Security Policy itself waits for a later step; see
-        docs/standards-cleanup/10-csp.md.
-
         Args:
             response (Response): The response about to go out
 

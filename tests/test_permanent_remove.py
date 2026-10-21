@@ -35,9 +35,6 @@ from services import db
 class TestingConfig(Config):
     """
     Provides config for an isolated, throwaway database per test run.
-
-    A fresh temp file rather than the real data/places.db, since this suite
-    must never touch the app's actual library.
     """
 
     TESTING = True
@@ -79,8 +76,7 @@ def _seed_place(conn, name, list_id, excluded=False, business_status=None):
 
 class PermanentRemoveTest(unittest.TestCase):
     """
-    Asserts which "remove" surfaces delete the row outright, and which
-    one deliberately still doesn't.
+    Which remove actions delete the row outright and which do not
     """
 
     def setUp(self) -> None:

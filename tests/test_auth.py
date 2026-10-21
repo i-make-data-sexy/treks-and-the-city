@@ -36,12 +36,7 @@ from services.google_oauth import oauth as google_oauth_client
 
 class TestingConfig(Config):
     """
-    Configures an isolated, throwaway database per test run, with a
-    fixed, known Google allowlist so this suite never depends on the
-    real one, and fake OAuth credentials so services.google_oauth
-    actually registers a client for google_login()/google_callback() to
-    run against (its network calls are mocked per-test below; only the
-    client needs to exist).
+    Throwaway database, fixed allowlist, and fake OAuth credentials
     """
 
     TESTING = True
@@ -57,8 +52,7 @@ class TestingConfig(Config):
 
 class AuthGateTest(unittest.TestCase):
     """
-    Asserts what stays open, what gets gated to which role, and how the
-    Google sign-in and logout routes behave.
+    Which routes stay open, which roles each gate admits, and sign-in and logout
     """
 
     def setUp(self):
@@ -623,9 +617,7 @@ class AuthGateTest(unittest.TestCase):
 
 class UnconfiguredGoogleAuthTest(unittest.TestCase):
     """
-    Covers a clone with no Google credentials set at all, the state a fresh
-    checkout boots into before .env has GOOGLE_CLIENT_ID/SECRET. Nothing
-    should crash; the button just has nowhere useful to send you.
+    A clone with no Google credentials boots without crashing
     """
 
     def setUp(self):

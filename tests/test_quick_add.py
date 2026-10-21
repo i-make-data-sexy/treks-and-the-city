@@ -287,12 +287,6 @@ class AddAndDiscardTest(QuickAddTestBase):
         """
         Creates the place from just its name when the link carries no id, cid, or coordinate
 
-        A link trimmed down to /maps/place/Some+Name/ with no @lat,lng
-        and no data= blob -- the shape a mobile share sheet or a pasted
-        chat message often leaves -- used to be turned away here with
-        "Could not find a place, a coordinate, or an id in that link"
-        even though the name was right there in the URL's own text.
-
         Args:
             None
 
@@ -773,11 +767,7 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
 
 class ParseMapsUrlNameTest(unittest.TestCase):
     """
-    Covers the /maps/search/?api=1&query=... shape, which
-    importers.google_maps_search_url() itself builds. The chatbot's
-    "Send to Quick Add" writes exactly this, so a name needs to come back
-    out of it or the row shows up "Untitled" (the bug the screenshot
-    caught).
+    A name comes back out of a /maps/search/?api=1 link
     """
 
     def test_extracts_the_name_from_a_search_query_link(self) -> None:
@@ -875,9 +865,7 @@ class ResolveMapsUrlTest(unittest.TestCase):
 
 class LocationHintTest(unittest.TestCase):
     """
-    Exercises the free, coordinate-only location hint Quick Add
-    shows in place of a real address (2026-09-05). See
-    quick_saves.location_hint() and pending_location().
+    The coordinate-only location hint Quick Add shows
     """
 
     def test_no_coordinate_returns_none(self) -> None:
@@ -1063,9 +1051,7 @@ class LocationHintTest(unittest.TestCase):
 
 class QuickAddLocationDisplayTest(QuickAddTestBase):
     """
-    Confirms the Quick Add screen itself shows the right thing per row, with
-    a real address when one already exists, the free rough hint when it
-    doesn't, and nothing when neither is known yet.
+    Each Quick Add row shows its address, rough hint, or nothing
     """
 
     def test_a_waiting_row_with_embedded_coordinates_shows_the_hint(self) -> None:
@@ -1226,9 +1212,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
 
 class FetchPreviewTest(unittest.TestCase):
     """
-    Exercises fetch_preview(), which turns "paste a link" into "see the
-    real place", directly, without a database or a logged-in request,
-    the same way ResolveMapsUrlTest does for the free step it builds on.
+    fetch_preview() turns a pasted link into the real place
     """
 
     FAKE_RESULT = {
@@ -1373,10 +1357,7 @@ class FetchPreviewTest(unittest.TestCase):
 
 class PreviewOnTheScreenTest(QuickAddTestBase):
     """
-    Confirms that the paste form runs the real lookup right away (see
-    fetch_preview), instead of leaving the row "Untitled" until Add
-    time, that the Waiting card actually shows what came back, and that
-    pasting a link lands you on that exact card.
+    Pasting a link looks it up at once and lands on its card
     """
 
     FAKE_RESULT = {
@@ -1601,10 +1582,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
 
 class NavMenuDepthTest(QuickAddTestBase):
     """
-    Checks that Add a listing lives inside the "Listings" flyout, first,
-    alongside the other listing-maintenance rows, reached by Manage ->
-    Listings -> Add a listing (a brief top-level promotion on 2026-09-08 was
-    reverted the same day, back to this nesting).
+    Add a listing sits first in the Listings flyout
     """
 
     def test_add_a_listing_is_inside_the_manage_listings_flyout(self) -> None:
@@ -1627,10 +1605,7 @@ class NavMenuDepthTest(QuickAddTestBase):
 
 class NoteFieldTest(QuickAddTestBase):
     """
-    Covers notes, which are prose, often a couple of paragraphs (where
-    you heard about a place, what to order). Both note fields were
-    single-line inputs capped at 240 characters, which showed about six
-    words of one and made a saved note unreadable on the Waiting card.
+    Both note fields are multi-line and hold a full note
     """
 
     LONG_NOTE = (
@@ -1728,11 +1703,7 @@ class NoteFieldTest(QuickAddTestBase):
 
 class WholeVocabularyTest(QuickAddTestBase):
     """
-    Checks that a card offers every tag, not just the two or three a
-    keyword guess happened to turn up. Guessing from a pasted link's text
-    alone is thin (a note saying "good for sledding" never reached the
-    sledding hill tag), and anything the guess missed used to be unreachable
-    until after the place was added.
+    A card offers every tag, not only the guessed ones
     """
 
     URL = "https://www.google.com/maps/place/Blue+Bottle+Coffee/@40.73,-73.99,17z"
@@ -1840,9 +1811,7 @@ class WholeVocabularyTest(QuickAddTestBase):
 
 class FoldedTagsTest(QuickAddTestBase):
     """
-    Covers the vocabulary folding away. Forty-odd chips per card buried the list,
-    the note, and the Add button under a page of pills, so the shelves
-    sit behind a summary that says how many tags were guessed.
+    The tag shelves fold behind a summary of guessed tags
     """
 
     URL = ("https://www.google.com/maps/place/Blue+Bottle+Coffee/"
@@ -1950,8 +1919,7 @@ class FoldedTagsTest(QuickAddTestBase):
 
 class MarkedGroupsTest(unittest.TestCase):
     """
-    Exercises tags.grouped_tags_marked() itself, which returns the whole
-    vocabulary with the guessed ones flagged.
+    grouped_tags_marked() returns the vocabulary with guesses flagged
     """
 
     def setUp(self) -> None:
@@ -2057,9 +2025,7 @@ class MarkedGroupsTest(unittest.TestCase):
 
 class SeveralListsTest(QuickAddTestBase):
     """
-    Covers filing a place onto more than one list as it is added. It used
-    to take one list, so putting a sledding hill on both "NYC Sledding"
-    and "NYC for Kids" meant adding it, then going back to find it again.
+    A place can be filed onto several lists as it is added
     """
 
     URL = "https://www.google.com/maps/place/Astoria+Park/@40.7794,-73.9229,16z"
@@ -2243,11 +2209,7 @@ class SeveralListsTest(QuickAddTestBase):
 
 class EnrichOnAddTest(QuickAddTestBase):
     """
-    Covers a place added from a pasted link, which arrives with its pin
-    confirmed and Google's own facts already on it. Before, it got the name, the link,
-    and whatever coordinates the link's text carried, and nothing else, so
-    it read "no confirmed location yet" and sat in the No Pin queue
-    waiting on an approval pass for something that was never uncertain.
+    A place added from a link arrives pinned with Google's facts
     """
 
     WITH_PIN = ("https://www.google.com/maps/place/Astoria+Park/"
@@ -2457,8 +2419,7 @@ class EnrichOnAddTest(QuickAddTestBase):
 
 class ListHintPackingTest(unittest.TestCase):
     """
-    Covers several list names typed at capture, stored in one column. See
-    quick_saves.pack_list_hints().
+    Several list names typed at capture pack into one column
     """
 
     def test_one_name_is_stored_as_itself(self) -> None:
@@ -2537,8 +2498,7 @@ class ListHintPackingTest(unittest.TestCase):
 
 class CaptureWithSeveralListsTest(QuickAddTestBase):
     """
-    Covers the capture bar at the top of the screen, which takes several
-    lists too, so a save arrives already knowing every list it belongs on.
+    The capture bar accepts several lists
     """
 
     URL = "https://www.google.com/maps/place/Astoria+Park/@40.7794,-73.9229,16z"
@@ -2650,8 +2610,7 @@ FOREST_PARK_URL = (
 
 class MapsUrlCoordinatesTest(unittest.TestCase):
     """
-    Covers which of a maps link's two coordinate pairs becomes the pin. See
-    importers.parse_maps_url and the FOREST_PARK_URL note above.
+    Which of a maps link's two coordinate pairs becomes the pin
     """
 
     def test_the_places_own_coordinates_beat_the_map_viewport(self) -> None:
@@ -2689,10 +2648,7 @@ class MapsUrlCoordinatesTest(unittest.TestCase):
 
 class DataBlobEntityTest(unittest.TestCase):
     """
-    Covers which of the several things a /data= blob names is the one you
-    picked. Google lists the context first and the place last, and
-    reading the first gave two places the wrong identity outright. Both
-    expected answers below were confirmed against Google Place Details.
+    The place a /data= blob names is the last entity, not the first
     """
 
     ASTORIA_URL = (
@@ -2778,10 +2734,7 @@ class DataBlobEntityTest(unittest.TestCase):
 
 class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     """
-    Covers pasting a link for a place already in the library. It matches
-    on the cid both links carry, so nothing new is created, which used to read
-    as "the add did nothing" while quietly rewriting the place that was
-    already there (2026-09-06).
+    Pasting a link for a place already saved creates nothing new
     """
 
     def setUp(self) -> None:

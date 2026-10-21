@@ -32,11 +32,6 @@ from services.db import get_db
 class TestingConfig(Config):
     """
     Configures an isolated, throwaway database per test run.
-
-    ANTHROPIC_API_KEY and GOOGLE_MAPS_API_KEY are fixed to empty rather
-    than left to inherit from the environment, so a route that touches
-    either (the restroom AI lookup) reaches its own "not configured"
-    branch instead of a real network call.
     """
 
     TESTING = True
@@ -51,9 +46,7 @@ class TestingConfig(Config):
 
 class RouteCoverageTestBase(unittest.TestCase):
     """
-    Shared setup only, with no test_* methods here, so the test classes
-    below that build on this one don't also inherit a test that isn't
-    theirs.
+    Shared setup only, with no tests of its own
     """
 
     def setUp(self) -> None:
@@ -174,9 +167,6 @@ class PublicRouteTest(RouteCoverageTestBase):
         """
         Redirects every legacy list/tag path straight to the filtered search
 
-        The tag name in these URLs is never checked against a real tag;
-        the route just carries the path segment into a query string.
-
         Args:
             None
 
@@ -232,10 +222,6 @@ class PublicRouteTest(RouteCoverageTestBase):
 class CaptureLockInTest(RouteCoverageTestBase):
     """
     Locks down /capture/'s signed-out contract after the security step.
-
-    Pins the behavior docs/standards-cleanup/02-security.md (decision
-    4a) put in place: a signed-out visit, POST or GET, with a link
-    shared or not, is sent to login and never writes to the library.
     """
 
     def test_signed_out_post_with_a_link_is_sent_to_login_and_files_nothing(self) -> None:
@@ -308,8 +294,7 @@ class CaptureLockInTest(RouteCoverageTestBase):
 
 class AdminOnlyPageRouteTest(RouteCoverageTestBase):
     """
-    Confirms every admin-only, redirect-style route refuses an
-    anonymous visitor and the chat role.
+    Admin-only pages refuse anonymous visitors and the chat role
     """
 
     def _admin_only_page_routes(self) -> list[tuple[str, str]]:
@@ -378,9 +363,7 @@ class AdminOnlyPageRouteTest(RouteCoverageTestBase):
 
 class AdminOnlyJsonRouteTest(RouteCoverageTestBase):
     """
-    Confirms the two never-exercised /api/ admin routes answer JSON
-    errors rather than redirecting, since fetch() cannot follow a
-    redirect to an HTML login page.
+    Admin-only API routes answer with JSON errors, not redirects
     """
 
     def test_an_anonymous_visitor_gets_401(self) -> None:

@@ -30,10 +30,7 @@ class TestingConfig(Config):
 
 class CaptureLoginGateTest(unittest.TestCase):
     """
-    Covers /capture/'s login gate beyond the basic refusal
-    tests/test_route_coverage.py::CaptureLockInTest already pins: the
-    refused share's own fields surviving the round trip through login,
-    and the share target still working once signed in.
+    A refused share survives login and saves once signed in
     """
 
     def setUp(self):
@@ -133,8 +130,7 @@ class CaptureLoginGateTest(unittest.TestCase):
 
 class SecretKeyGuardTest(unittest.TestCase):
     """
-    Checks that a production config with no real secret key refuses to
-    resolve at all, per decision 6a.
+    Production refuses to start without a real secret key
     """
 
     def setUp(self):
@@ -222,8 +218,7 @@ class SecretKeyGuardTest(unittest.TestCase):
 
 class DefaultEnvironmentTest(unittest.TestCase):
     """
-    Checks that leaving FLASK_ENV unset now resolves to production
-    rather than development, per decision 7a.
+    An unset FLASK_ENV resolves to production
     """
 
     def setUp(self):
@@ -291,8 +286,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
 
 class AllowlistDefaultsClosedTest(unittest.TestCase):
     """
-    Checks that a missing ADMIN_EMAILS/CHAT_EMAILS still leaves the
-    allowlist closed to a stranger, per decision 9a (fix 2f).
+    Missing allowlist variables still keep strangers out
     """
 
     def test_default_admin_list_is_the_real_fixed_roster(self):
@@ -340,9 +334,7 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
 
 class CSRFEnabledConfig(Config):
     """
-    A throwaway database per test, with CSRF left on (the app default)
-    rather than the flag every other suite's TestingConfig sets, since
-    this class's whole point is to exercise that check.
+    Throwaway database with CSRF protection left on
     """
 
     TESTING = True
@@ -352,8 +344,7 @@ class CSRFEnabledConfig(Config):
 
 class CSRFProtectionTest(unittest.TestCase):
     """
-    Checks that a POST with no CSRF token is refused, and the same
-    request with a real token goes through, per decision 5a (fix 2b).
+    A POST without a CSRF token is refused, and one with a token goes through
     """
 
     def setUp(self):
@@ -429,8 +420,7 @@ class CSRFProtectionTest(unittest.TestCase):
 
 class SecurityHeadersTest(unittest.TestCase):
     """
-    Checks that the three baseline headers (fix 2e) land on a public
-    page, a signed-in page, and the 404.
+    The three baseline headers land on public, signed-in, and 404 pages
     """
 
     _HEADERS = ("X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy")

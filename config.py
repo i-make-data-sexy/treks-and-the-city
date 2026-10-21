@@ -25,8 +25,6 @@ def _parse_email_list(raw):
     """
     Turns a comma-separated .env value into a set of lowercased addresses
 
-    Lowercased so a comparison against a signed-in Google account's own email (also lowercased, see resolve_role_for_email) never fails over a stray capital letter.
-
     Args:
         raw (str): The raw comma-separated env value
 
@@ -107,12 +105,6 @@ def _require_real_secret_key():
     """
     Refuses to resolve ProdConfig while SECRET_KEY isn't set to a real value
 
-    A server that lost its SECRET_KEY line, or never had one, would
-    otherwise boot fine and sign every session with the checked-in
-    development placeholder, a secret anyone who has read this file
-    also knows. Raising here instead means that server fails to start
-    at all, rather than running with a forgeable session cookie.
-
     Args:
         None
 
@@ -131,12 +123,6 @@ def _require_real_secret_key():
 def get_config():
     """
     Selects the config class from the FLASK_ENV environment variable
-
-    Defaults to production rather than development, so a server whose
-    FLASK_ENV line goes missing serves safely, debug off, with the
-    secret-key guard above in force, instead of quietly turning debug
-    mode on. A local clone sets FLASK_ENV=development in its own .env
-    to opt back into DevConfig.
 
     Args:
         None

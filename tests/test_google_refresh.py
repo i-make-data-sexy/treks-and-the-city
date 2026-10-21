@@ -201,9 +201,6 @@ class RefreshTestBase(unittest.TestCase):
         """
         Inserts a row in the wrong-entity state the bug produced
 
-        The row carries a stale place id, a stamped details_fetched_at, and
-        none of Google's facts.
-
         Args:
             conn (sqlite3.Connection): Open database connection
             **columns (dict): Column values that replace the defaults
@@ -371,9 +368,6 @@ def bare_geocode(**overrides):
     """
     Builds a details answer with no listing substance
 
-    This is the shape a neighborhood or address entity gives back, an
-    address and nothing else.
-
     Args:
         **overrides (dict): Fields that replace the defaults in the result
 
@@ -413,8 +407,7 @@ PARK_RESULT = {
 
 class RichestDetailsTest(unittest.TestCase):
     """
-    The empty-shell upgrade: a link naming a neighborhood or address
-    geocode gets the real listing found beside it, under tight guards.
+    A neighborhood or address link upgrades to the listing beside it
     """
 
     SHELL_PID = "ChIJfWVm5LNawokRMvYNqC6zPgg"
@@ -576,9 +569,7 @@ class RichestDetailsTest(unittest.TestCase):
 
 class QuickAddRefreshTest(RefreshTestBase):
     """
-    The Sunset Park case end to end: re-pasting a link for a listing
-    already in the library refreshes that listing instead of silently
-    skipping Google.
+    Re-pasting a known listing's link refreshes it from Google
     """
 
     SHELL_PID = "ChIJfWVm5LNawokRMvYNqC6zPgg"

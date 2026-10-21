@@ -99,6 +99,7 @@ class MapBrowserTest(unittest.TestCase):
         from app import create_app
 
         cls.app = create_app()
+        cls.app.secret_key = env["SECRET_KEY"]
         with cls.app.test_request_context():
             from flask import session
 
@@ -200,10 +201,51 @@ class MapBrowserTest(unittest.TestCase):
                 ctx = browser.new_context()
                 ctx.add_cookies([{"name": "session", "value": self.admin_cookie,
                                   "domain": "127.0.0.1", "path": "/"}])
-                errors = self._walk_the_map(ctx.new_page())
+                page = ctx.new_page()
+                errors = self._walk_the_map(page)
+                tags_status = page.goto(f"http://127.0.0.1:{PORT}/tags/").status
             finally:
                 browser.close()
         self.assertEqual(errors, [])
+        self.assertEqual(tags_status, 200)
+
+    def test_signed_in_saves_pass_the_csrf_check(self) -> None:
+        """
+        Toggles a tag chip and saves a note in a real browser with CSRF on
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        url = f"http://127.0.0.1:{PORT}/listing/fixture-brooklyn-roastery/edit"
+
+        with sync_api.sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            try:
+                ctx = browser.new_context()
+                ctx.add_cookies([{"name": "session", "value": self.admin_cookie,
+                                  "domain": "127.0.0.1", "path": "/"}])
+                page = ctx.new_page()
+                page.goto(url, wait_until="networkidle", timeout=30000)
+
+                chip = page.locator("[data-tagger] .tag-row .tag-chip").first
+                with page.expect_response(lambda r: "/api/tags/toggle/" in r.url) as toggle:
+                    chip.click()
+                toggle_status = toggle.value.status
+
+                page.locator('[data-edit-toggle="note-editor"]').first.click()
+                page.locator("form.note-form textarea").first.fill("Saved through the browser")
+                with page.expect_response(lambda r: "/note" in r.url and r.request.method == "POST") as note:
+                    page.locator("form.note-form button[type=submit]").first.click()
+                note_status = note.value.status
+            finally:
+                browser.close()
+
+        self.assertEqual(toggle_status, 200)
+        self.assertNotEqual(note_status, 400)
+        self.assertLess(note_status, 400)
 
 
 if __name__ == "__main__":

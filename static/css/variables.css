@@ -41,6 +41,7 @@
     --color-gold:           #E9A23B;
     --color-gold-tint-20:   #EDB562;
 
+    /* Near me button at rest */
     --color-gold-tint-50:   #F4D09D;
 
     --color-brick:          #C1440E;
@@ -52,6 +53,7 @@
     --color-cream:          #F5EEDD;
     --color-cream-tint-20:  #F7F1E4;
 
+    /* Gold dark enough for small text */
     --color-gold-shade-40:  #8C6123;
 
 
@@ -93,7 +95,7 @@
     --shadow-sm:            0 2px 4px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.06);
     --shadow-lg:            0 8px 16px rgba(0, 0, 0, 0.08), 0 20px 48px rgba(0, 0, 0, 0.14);
 
-    /* Keeps content clear of the phone notch and home indicator */
+    /* Phone notch and home indicator insets */
     --safe-top:             env(safe-area-inset-top, 0px);
     --safe-bottom:          env(safe-area-inset-bottom, 0px);
 }

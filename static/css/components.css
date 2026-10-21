@@ -1,58 +1,58 @@
 /* ========================================================================
-     Components
-   ======================================================================== */
-
-
-/* ========================================================================
      Notice modal
    ======================================================================== */
 
 .notice-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 9500;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(51, 51, 51, 0.55);
+    position:             fixed;
+    inset:                0;
+    z-index:              9500;
+    display:              flex;
+    align-items:          center;
+    justify-content:      center;
+    padding:              20px;
+    background:           rgba(51, 51, 51, 0.55);
 }
 
-.notice-overlay[hidden] { display: none; }
+.notice-overlay[hidden] {
+    display:              none;
+}
 
 .notice-modal {
-    width: 100%;
-    max-width: 380px;
-    background: var(--color-surface);
-    border-radius: var(--radius-lg);
-    padding: 28px 24px 24px;
-    box-shadow: var(--shadow-lg);
-    text-align: center;
+    width:                100%;
+    max-width:            380px;
+    background:           var(--color-surface);
+    border-radius:        var(--radius-lg);
+    padding:              28px 24px 24px;
+    box-shadow:           var(--shadow-lg);
+    text-align:           center;
 }
 
 .notice-modal-icon {
-    font-size: 32px;
-    line-height: 1;
-    margin-bottom: 10px;
+    font-size:            32px;
+    line-height:          1;
+    margin-bottom:        10px;
 }
 
 .notice-modal h2 {
-    margin: 0 0 8px;
+    margin:               0 0 8px;
 }
 
 .notice-modal-message {
-    margin: 0 0 20px;
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--color-text-muted);
+    margin:               0 0 20px;
+    font-size:            15px;
+    line-height:          1.5;
+    color:                var(--color-text-muted);
 }
 
 .notice-modal-actions {
-    display: flex;
-    justify-content: center;
+    display:              flex;
+    justify-content:      center;
 }
 
-.notice-modal-actions .action.primary { margin-bottom: 0; }
+.notice-modal-actions .action.primary {
+    margin-bottom:        0;
+}
+
 
 
 /* ========================================================================
@@ -60,50 +60,51 @@
    ======================================================================== */
 
 .daily-review-modal {
-    max-width: 440px;
-    text-align: left;
+    max-width:            440px;
+    text-align:           left;
 }
 
 .daily-review-modal .notice-modal-icon,
 .daily-review-modal h2 {
-    text-align: center;
+    text-align:           center;
 }
 
 .daily-review-list {
-    list-style: none;
-    margin: 18px 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    list-style:           none;
+    margin:               18px 0;
+    padding:              0;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  8px;
 }
 
 .daily-review-list a {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 10px 12px;
-    border-radius: var(--radius);
-    background: rgba(29, 53, 87, 0.05);
-    color: var(--color-text);
-    text-decoration: none;
-    font-size: 14px;
+    display:              flex;
+    align-items:          center;
+    gap:                  14px;
+    padding:              10px 12px;
+    border-radius:        var(--radius);
+    background:           rgba(29, 53, 87, 0.05);
+    color:                var(--color-text);
+    text-decoration:      none;
+    font-size:            14px;
 }
 
 .daily-review-list a:hover,
 .daily-review-list a:focus-visible {
-    background: rgba(29, 53, 87, 0.1);
+    background:           rgba(29, 53, 87, 0.1);
 }
 
 .daily-review-count {
-    flex: 0 0 auto;
-    min-width: 22px;
-    font-size: 20px;
-    line-height: 1;
-    color: var(--color-navy);
+    flex:                 0 0 auto;
+    min-width:            22px;
+    font-size:            20px;
+    line-height:          1;
+    color:                var(--color-navy);
     font-variant-numeric: tabular-nums;
-    text-align: center;
+    text-align:           center;
 }
+
 
 
 /* ========================================================================
@@ -111,49 +112,52 @@
    ======================================================================== */
 
 .link-popover {
-    display: grid;
+    display:               grid;
     grid-template-columns: 1fr 1.5fr;
-    gap: 10px 12px;
-    margin-top: 8px;
-    padding: 14px 16px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
+    gap:                   10px 12px;
+    margin-top:            8px;
+    padding:               14px 16px;
+    background:            var(--color-surface);
+    border:                1px solid var(--color-border);
+    border-radius:         var(--radius-lg);
+    box-shadow:            var(--shadow-lg);
 }
 
-.link-popover[hidden] { display: none; }
+.link-popover[hidden] {
+    display:              none;
+}
 
 .link-popover-field {
-    display: grid;
-    gap: 5px;
-    margin: 0;
-    font-size: 13px;
-    font-weight: var(--font-weight-bolder);
-    letter-spacing: .04em;
-    color: var(--color-text-muted);
+    display:              grid;
+    gap:                  5px;
+    margin:               0;
+    font-size:            13px;
+    font-weight:          var(--font-weight-bolder);
+    letter-spacing:       .04em;
+    color:                var(--color-text-muted);
 }
 
+/* 16px stops iOS Safari zooming on focus */
 .link-popover-field input {
-    font-family: inherit;
-    font-size: 16px; /* stops iOS Safari zooming on focus */
-    padding: 10px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    color: var(--color-text);
+    font-family:          inherit;
+    font-size:            16px;
+    padding:              10px 14px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius-sm);
+    color:                var(--color-text);
 }
 
 .link-popover-field input:focus {
-    outline: none;
-    border-color: var(--color-navy);
-    box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.15);
+    outline:              none;
+    border-color:         var(--color-navy);
+    box-shadow:           0 0 0 3px rgba(29, 53, 87, 0.15);
 }
 
 .link-popover-actions {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 16px;
+    grid-column:          1 / -1;
+    display:              flex;
+    align-items:          center;
+    gap:                  16px;
 }
 
 @media (max-width: 600px) {

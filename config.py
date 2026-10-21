@@ -188,6 +188,12 @@ def get_config():
     """
     Selects the config class from the FLASK_ENV environment variable
 
+    Defaults to production rather than development, so a server whose
+    FLASK_ENV line goes missing serves safely, debug off, with the
+    secret-key guard above in force, instead of quietly turning debug
+    mode on. A local clone sets FLASK_ENV=development in its own .env
+    to opt back into DevConfig.
+
     Args:
         None
 
@@ -198,7 +204,7 @@ def get_config():
         RuntimeError: When FLASK_ENV resolves to production and
             SECRET_KEY is unset or still the development placeholder
     """
-    env = os.environ.get("FLASK_ENV", "development").lower()
+    env = os.environ.get("FLASK_ENV", "production").lower()
 
     if env.startswith("prod"):
         _require_real_secret_key()

@@ -226,5 +226,77 @@ class SecretKeyGuardTest(unittest.TestCase):
         self.assertIs(get_config(), ProdConfig)
 
 
+class DefaultEnvironmentTest(unittest.TestCase):
+    """
+    Checks that leaving FLASK_ENV unset now resolves to production
+    rather than development, per decision 7a.
+    """
+
+    def setUp(self):
+        """
+        Remembers the ambient FLASK_ENV/SECRET_KEY before each test changes them
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        self._saved_env = os.environ.get("FLASK_ENV")
+        self._saved_key = os.environ.get("SECRET_KEY")
+
+    def tearDown(self):
+        """
+        Restores whatever FLASK_ENV/SECRET_KEY the rest of the suite expects
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        for name, value in (("FLASK_ENV", self._saved_env), ("SECRET_KEY", self._saved_key)):
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+
+    def test_an_unset_flask_env_resolves_to_production(self):
+        """
+        Checks that no FLASK_ENV at all now means production, not development
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        from config import ProdConfig, get_config
+
+        os.environ.pop("FLASK_ENV", None)
+        os.environ["SECRET_KEY"] = "a-real-generated-value"
+
+        self.assertIs(get_config(), ProdConfig)
+
+    def test_flask_env_development_still_resolves_to_development(self):
+        # docs/standards-cleanup/README.md notes local's .env already
+        # carries this line, so a local clone is unaffected by the
+        # new default above
+        """
+        Checks that an explicit FLASK_ENV=development still resolves to development
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+        from config import DevConfig, get_config
+
+        os.environ["FLASK_ENV"] = "development"
+
+        self.assertIs(get_config(), DevConfig)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,7 +10,7 @@
 
 
 /* ========================================================================
-     App styles
+     Base Styles
    ======================================================================== */
 
 * {
@@ -125,13 +125,13 @@ a {
     min-width:        0;
 }
 
+/* Search box, padded right to clear the x */
 .search-input {
     width:            100%;
     font-family:      inherit;
 
     font-size:        16px;
 
-    /* Right padding clears the x */
     padding:          12px 44px 12px 16px;
     border:           1px solid transparent;
     border-radius:    var(--radius);
@@ -241,7 +241,7 @@ a {
 
 
 /* ================================================
-     Options menu
+     Options Menu
    ================================================ */
 
 .search-row {
@@ -492,9 +492,10 @@ a {
 
 
 /* ================================================
-     Filter chips
+     Filter Chips
    ================================================ */
 
+/* Scrollable chip row */
 .chips {
     display:          flex;
     gap:              8px;
@@ -502,7 +503,6 @@ a {
     overflow-x:       auto;
     scrollbar-width:  none;
 
-    /* Let chips run past the wrap padding so the row reads as scrollable */
     padding:          2px 16px 2px 0;
 }
 
@@ -548,7 +548,7 @@ a {
 
 
 /* ================================================
-     Price tier slider
+     Price Tier Slider
    ================================================ */
 
 .price-filter {
@@ -639,7 +639,7 @@ a {
 
 
 /* ================================================
-     Filter dropdown tabs (search page)
+     Filter Dropdown Tabs (Search Page)
    ================================================ */
 
 .filter-bar {
@@ -714,7 +714,7 @@ a {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231D3557' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
 }
 
-/* A barred circle: this is dropped, drawn in brick to match */
+/* Barred circle on an excluded chip */
 .chip-side-out .chip-mark {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23C1440E' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M3.8 12.2L12.2 3.8' stroke-linecap='round'/%3E%3C/svg%3E");
 }
@@ -763,7 +763,7 @@ a {
     box-shadow:       var(--shadow-xs);
 }
 
-/* One on/off filter per row inside the Other tab, big enough to tap */
+/* Toggle rows in the Other tab */
 .filter-toggle-row {
     display:          flex;
     width:            100%;
@@ -905,7 +905,7 @@ mark {
 
 
 /* ================================================
-     Toggle switch
+     Toggle Switch
    ================================================ */
 
 .toggle-switch {
@@ -976,7 +976,7 @@ mark {
                       0 3px 10px -2px rgba(29, 53, 87, 0.45);
 }
 
-/* Someone who has asked for less motion gets the state, not the slide */
+/* Reduced motion skips the slide */
 @media (prefers-reduced-motion: reduce) {
     .toggle-track,
     .toggle-thumb {
@@ -1113,7 +1113,7 @@ mark {
 
 
 /* ========================================================================
-     Facet badges
+     Facet Badges
    ======================================================================== */
 
 .facet-toggle {
@@ -1259,7 +1259,7 @@ a.badge.is-on {
 
 
 /* ========================================================================
-     Empty and utility states
+     Empty and Utility States
    ======================================================================== */
 
 .empty {
@@ -1577,7 +1577,7 @@ pre.log {
 
 
 /* ========================================================================
-     Bottom navigation
+     Bottom Navigation
    ======================================================================== */
 
 .tabbar {
@@ -1613,7 +1613,7 @@ pre.log {
 
 
 /* ========================================================================
-     Wider screens
+     Wider Screens
    ======================================================================== */
 
 @media (min-width: 700px) {
@@ -1659,7 +1659,7 @@ pre.log {
 
 
 /* ================================================
-     Inline edit rows (the tagging card)
+     Inline Edit Rows (Tagging Card)
    ================================================ */
 
 .tag-subject {
@@ -1685,7 +1685,7 @@ pre.log {
     min-width:        0;
 }
 
-/* The pencil never gets pushed off the row by long content */
+/* Pencil stays on the row */
 .tag-subject .edit-row .icon-btn {
     flex:             0 0 auto;
 }
@@ -1767,7 +1767,7 @@ pre.log {
 
 
 /* ================================================
-     The chips themselves
+     Tag Chips
    ================================================ */
 
 .tag-chip {
@@ -1825,7 +1825,7 @@ pre.log {
     border-color:     var(--color-brick);
 }
 
-/* Suggestions are dashed, so a guess never looks like a decision */
+/* Dashed suggested chips */
 .tag-chip.is-suggested {
     border-style:     dashed;
     border-color:     var(--color-brick);
@@ -1859,7 +1859,7 @@ pre.log {
 
 
 /* ================================================
-     Bulk rows and the queue
+     Bulk Rows and the Queue
    ================================================ */
 
 .bulk-row h3 {
@@ -1920,7 +1920,7 @@ pre.log {
 
 
 /* ================================================
-     Navigation and hints
+     Navigation and Hints
    ================================================ */
 
 .tag-nav {
@@ -1968,7 +1968,7 @@ kbd {
     background:                var(--color-surface);
 }
 
-/* Tag badges on result cards, distinct from list badges */
+/* Tag badges on result cards */
 .badge.tag {
     background:       var(--color-brick);
     color:            #fff;
@@ -1978,7 +1978,7 @@ kbd {
 
 
 /* ========================================================================
-     List picker
+     List Picker
    ======================================================================== */
 
 .picker-bucket {
@@ -2124,7 +2124,7 @@ kbd {
 
 
 /* ========================================================================
-     Bulk tag picker
+     Bulk Tag Picker
    ======================================================================== */
 
 .more-tags {
@@ -2143,7 +2143,7 @@ kbd {
     list-style:       none;
 }
 
-/* Replace the default triangle with a plus that flips to a minus */
+/* Plus and minus in place of the triangle */
 .more-tags summary::-webkit-details-marker {
     display:          none;
 }
@@ -2180,10 +2180,10 @@ kbd {
 
 
 /* ========================================================================
-     Hide control and its undo
+     Hide Control and Its Undo
    ======================================================================== */
 
-/* A destructive-ish action should not compete with the primary one */
+/* Quieter secondary action */
 .action.is-quiet {
     margin-left:      auto;
     color:            var(--color-text-muted);
@@ -2265,7 +2265,7 @@ kbd {
 
 
 /* ========================================================================
-     Confirm modal
+     Confirm Modal
    ======================================================================== */
 
 .confirm-overlay {
@@ -2341,7 +2341,7 @@ kbd {
 
 
 /* ========================================================================
-     Applied versus suggested on the bulk card
+     Applied Versus Suggested on the Bulk Card
    ======================================================================== */
 
 .bulk-row .count.is-done {
@@ -2358,7 +2358,7 @@ kbd {
 
 
 /* ========================================================================
-     Scope callout
+     Scope Callout
    ======================================================================== */
 
 .scope-callout {
@@ -2399,10 +2399,10 @@ kbd {
 
 
 /* ========================================================================
-     List map
+     List Map
    ======================================================================== */
 
-/* z-index 0 keeps Leaflet under the sticky search bar */
+/* Leaflet stays under the search bar */
 .list-map {
     height:           380px;
     margin:           16px 0 0;
@@ -2475,7 +2475,7 @@ kbd {
     }
 }
 
-/* z-index 0 keeps Leaflet under the sticky search bar */
+/* Leaflet stays under the search bar */
 .listing-map {
     height:           260px;
     margin:           14px 0 4px;
@@ -2538,7 +2538,7 @@ kbd {
 
 
 /* ========================================================================
-     Polygon select
+     Polygon Select
    ======================================================================== */
 
 .list-map.is-drawing {
@@ -2680,7 +2680,7 @@ kbd {
 
 
 /* ========================================================================
-     Review banner
+     Review Banner
    ======================================================================== */
 
 .review-banner {
@@ -2707,7 +2707,7 @@ kbd {
 
 
 /* ========================================================================
-     Map view
+     Map View
    ======================================================================== */
 
 .map-bar {
@@ -2874,7 +2874,7 @@ kbd {
     min-width:        0;
 }
 
-/* The decision control. Big enough to hit repeatedly on a phone. */
+/* In and out toggle, sized for a thumb */
 .toggle-inout {
     flex:             0 0 auto;
     min-width:        92px;
@@ -2903,7 +2903,7 @@ kbd {
     color:            #fff;
 }
 
-/* Out, but still readable, so bringing it back is one tap */
+/* Excluded place, still readable */
 .place-card.is-out {
     opacity:          0.62;
     background:       var(--color-surface-sunken);
@@ -2916,7 +2916,7 @@ kbd {
 
 
 /* ========================================================================
-     Add a tag
+     Add a Tag
    ======================================================================== */
 
 .new-tag h3 {
@@ -2975,7 +2975,7 @@ kbd {
     box-shadow:       0 6px 20px -6px rgba(0, 0, 0, 0.45);
 }
 
-/* Anything with a tip should look like it has one */
+/* Help cursor on anything with a tip */
 [data-tip] {
     cursor:           help;
 }
@@ -2989,7 +2989,7 @@ label[data-tip] {
 
 
 /* ========================================================================
-     Include and Exclude filter groups
+     Include and Exclude Filter Groups
    ======================================================================== */
 
 .filter-label {
@@ -3014,7 +3014,7 @@ label[data-tip] {
 
 
 /* ========================================================================
-     Include dropdown
+     Include Dropdown
    ======================================================================== */
 
 .filter-head {
@@ -3158,13 +3158,13 @@ label[data-tip] {
     border-bottom:    6px solid var(--color-navy);
 }
 
+/* Dropdown panel, never narrower than its control */
 .dropdown-panel {
     position:         absolute;
     z-index:          40;
     top:              calc(100% + 6px);
     left:             0;
 
-    /* Never narrower than the control that opened it */
     width:            min(400px, calc(100vw - 32px));
     min-width:        100%;
     background:       var(--color-surface);
@@ -3389,7 +3389,7 @@ label[data-tip] {
 
 
 /* ========================================================================
-     Searchable select
+     Searchable Select
    ======================================================================== */
 
 .combo-select {
@@ -3440,7 +3440,7 @@ label[data-tip] {
 
 
 /* ========================================================================
-     List picker, on Quick Add
+     List Picker on Quick Add
    ======================================================================== */
 
 .list-picker {
@@ -3480,7 +3480,7 @@ label[data-tip] {
 
 
 /* ========================================================================
-     Filter shelf breathing room
+     Filter Shelf Spacing
    ======================================================================== */
 
 .search-form {
@@ -3570,7 +3570,7 @@ label[data-tip] {
 
 
 /* ========================================================================
-     Card gallery
+     Card Gallery
    ======================================================================== */
 
 .card-gallery {
@@ -3622,12 +3622,12 @@ label[data-tip] {
     flex-direction:   column;
 }
 
+/* Gallery card actions, pinned to the bottom */
 .card-gallery .card-actions {
     flex-wrap:        nowrap;
     gap:              4px;
     margin-top:       auto;
 
-    /* Keeps the 12px breathing room the auto margin replaced */
     padding-top:      12px;
 }
 
@@ -3641,7 +3641,7 @@ label[data-tip] {
 
 
 /* ========================================================================
-     Pin modal
+     Pin Modal
    ======================================================================== */
 
 .place-modal-overlay {
@@ -3711,7 +3711,7 @@ label[data-tip] {
     background:       var(--color-surface-sunken);
 }
 
-/* The page holds still while a modal has the screen */
+/* No page scroll behind a modal */
 body.has-modal {
     overflow:         hidden;
 }
@@ -3724,7 +3724,7 @@ body.has-modal {
 
 
 /* ========================================================================
-     Review card detail
+     Review Card Detail
    ======================================================================== */
 
 .match-line {
@@ -3759,7 +3759,7 @@ body.has-modal {
     color:            var(--color-gold-shade-40);
 }
 
-/* A match this far away is almost certainly the wrong one */
+/* Flag on a far-off match */
 .far-flag {
     color:            var(--color-brick);
 }
@@ -3814,7 +3814,7 @@ body.has-modal {
 
 
 /* ================================================
-     Option A: the open listing page
+     Open Listing Page
    ================================================ */
 
 .page-place main.wrap {
@@ -3851,7 +3851,7 @@ body.has-modal {
     padding:          4px 0 0;
 }
 
-/* Actions close the page: Open in Maps and Mark visited */
+/* Page actions at the end of the page */
 .page-place .card-actions {
     margin-top:       22px;
 }
@@ -3937,7 +3937,7 @@ main.wrap {
 
 
 /* ================================================
-     Clamped long-form text
+     Clamped Long-Form Text
    ================================================ */
 
 .clamp-block:not(.is-open) .clamp-text {
@@ -4179,7 +4179,7 @@ main.wrap {
 
 
 /* ========================================================================
-     Place action tabs (tagging screen)
+     Place Action Tabs (Tagging Screen)
    ======================================================================== */
 
 .action-tabs {
@@ -4286,7 +4286,7 @@ main.wrap {
 
 
 /* ========================================================================
-     Closure alerts
+     Closure Alerts
    ======================================================================== */
 
 .closed-banner {
@@ -4303,11 +4303,11 @@ main.wrap {
     font-size:        14.5px;
 }
 
+/* Closed count in dark gold */
 .closed-count {
     font-size:                 22px;
     line-height:               1;
 
-    /* Same reason as .note-label: gold text on the soft gold banner */
     color:                     var(--color-gold-shade-40);
     font-variant-numeric:      tabular-nums;
 }
@@ -4315,7 +4315,7 @@ main.wrap {
 
 
 /* ========================================================================
-     List editor
+     List Editor
    ======================================================================== */
 
 .list-editor .editor-body {
@@ -4352,7 +4352,7 @@ main.wrap {
 
 
 /* ========================================================================
-     Restroom search
+     Restroom Search
    ======================================================================== */
 
 .restroom-search {
@@ -4373,7 +4373,7 @@ main.wrap {
 
 
 /* ========================================================================
-     Note editor
+     Note Editor
    ======================================================================== */
 
 .note-form {
@@ -4395,7 +4395,7 @@ main.wrap {
 
 
 /* ========================================================================
-     Edit list
+     Edit List
    ======================================================================== */
 
 .field-label {
@@ -4415,7 +4415,7 @@ main.wrap {
 
 
 /* ========================================================================
-     Top navigation
+     Top Navigation
    ======================================================================== */
 
 .header-inner {
@@ -4454,7 +4454,7 @@ main.wrap {
 
 
 /* ================================================
-     The links
+     Nav Links
    ================================================ */
 
 .topnav {
@@ -4532,7 +4532,7 @@ main.wrap {
 
 
 /* ================================================
-     The page title, now out of the dark bar
+     Page Title
    ================================================ */
 
 .page-heading {
@@ -4564,7 +4564,7 @@ body {
 
 
 /* ================================================
-     Narrow screens
+     Narrow Screens
    ================================================ */
 
 @media (max-width: 700px) {
@@ -4620,7 +4620,7 @@ body {
 
 
 /* ========================================================================
-     Tag filter
+     Tag Filter
    ======================================================================== */
 
 .tag-filter {
@@ -4637,7 +4637,7 @@ body {
 
 
 /* ========================================================================
-     Manage menu
+     Manage Menu
    ======================================================================== */
 
 .nav-manage {
@@ -4756,7 +4756,7 @@ body {
 
 
 /* ========================================================================
-     Suggested shelf header
+     Suggested Shelf Header
    ======================================================================== */
 
 .shelf-head {
@@ -4786,7 +4786,7 @@ body {
 
 
 /* ========================================================================
-     Links inside your notes
+     Links in Notes
    ======================================================================== */
 
 .note-link {
@@ -4809,7 +4809,7 @@ body {
 
 
 /* ========================================================================
-     Login screen
+     Login Screen
    ======================================================================== */
 
 .login-card {
@@ -4867,7 +4867,7 @@ body.has-footer > .wrap {
 
 
 /* ========================================================================
-     Not found page
+     Not Found Page
    ======================================================================== */
 
 .off-trail-sheet {
@@ -5072,7 +5072,7 @@ body.page-not-found .app-footer {
 
 
 /* ================================================
-     Trail map drawing
+     Trail Map Drawing
    ================================================ */
 
 .tm-water {
@@ -5155,7 +5155,7 @@ body.page-not-found .app-footer {
 
 
 /* ================================================
-     Not found page, wider screens
+     Not Found Page, Wider Screens
    ================================================ */
 
 @media (max-width: 400px) {
@@ -5193,7 +5193,7 @@ body.page-not-found .app-footer {
 
 
 /* ========================================================================
-     Link sweep
+     Link Sweep
    ======================================================================== */
 
 .sweep-select-actions {

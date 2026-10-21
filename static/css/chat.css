@@ -1,4 +1,15 @@
 /* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* Styles for the chat screen. Covers the filter menus, the empty state, the
+   message list, the result cards, the question box pinned to the bottom, the
+   add bar, the floating Chat button, the saved conversations, the usage
+   page, and the note merge modal. */
+
+
+
+/* ========================================================================
      Chat (the chatbot screen, its saved conversations, and the usage log)
    ======================================================================== */
 

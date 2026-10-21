@@ -1,4 +1,14 @@
 /* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The design tokens every stylesheet reads. Covers the fonts and type sizes,
+   the five brand colors with their tints, the neutrals, the dotted rule, the
+   radii and page width, and the shadows. */
+
+
+
+/* ========================================================================
      Variables
    ======================================================================== */
 

@@ -16,43 +16,39 @@
 {% block title %}{{ place.name }} · Treks and the City{% endblock %}
 {% block meta_description %}{{ seo_description }}{% endblock %}
 {% block structured_data %}
-<script type="application/ld+json">{{ place_json_ld|tojson }}</script>
+    <script type="application/ld+json">{{ place_json_ld|tojson }}</script>
 {% endblock %}
 {% block page_kind %}place{% endblock %}
 {% block heading %}{{ place.name }}{% endblock %}
 
 {% block heading_actions %}
-<div class="icon-actions">
-    <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
-       data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
-        {% include "main/_pencil_icon.html" %}
-    </a>
-    <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
-          data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
-          data-confirm-ok-label="Remove">
-        {% include "main/_csrf_field.html" %}
-        <input type="hidden" name="excluded" value="1">
-        <input type="hidden" name="next" value="{{ url_for('main.index') }}">
-        <button type="submit" class="icon-btn icon-remove"
-                data-tip="Remove this listing for good." aria-label="Remove this listing">
-            {% include "main/_trash_icon.html" %}
-        </button>
-    </form>
-</div>
+    <div class="icon-actions">
+        <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
+            {% include "main/_pencil_icon.html" %}
+        </a>
+        <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove">
+            {% include "main/_csrf_field.html" %}
+            <input type="hidden" name="excluded" value="1">
+            <input type="hidden" name="next" value="{{ url_for('main.index') }}">
+            <button type="submit" class="icon-btn icon-remove" data-tip="Remove this listing for good." aria-label="Remove this listing">
+                {% include "main/_trash_icon.html" %}
+            </button>
+        </form>
+    </div>
 {% endblock %}
 
 {% block back_link %}
-<div class="wrap back-row">
-    <a class="back-link" href="{{ back.url }}">
-        <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }}
-    </a>
-</div>
+    <div class="wrap back-row">
+        <a class="back-link" href="{{ back.url }}">
+            <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }}
+        </a>
+    </div>
 {% endblock %}
 
 {% block content %}
-<main class="wrap">
-    {% set show_title = false %}
-    {% set skip_note = true %}
-    {% include "main/_place_card.html" %}
-</main>
+    <main class="wrap">
+        {% set show_title = false %}
+        {% set skip_note  = true  %}
+        {% include "main/_place_card.html" %}
+    </main>
 {% endblock %}

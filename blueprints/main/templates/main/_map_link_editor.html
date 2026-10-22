@@ -14,16 +14,12 @@
 <details class="rename-box map-link-editor">
     <summary>{{ 'Edit map link' if place.maps_url_override else 'Change map link' }}</summary>
 
-    <form class="rename-form" method="post"
-          action="{{ url_for('tagging.edit_map_link', place_id=place.id) }}">
+    <form class="rename-form" method="post" action="{{ url_for('tagging.edit_map_link', place_id=place.id) }}">
         {% include "main/_csrf_field.html" %}
-        <input class="search-input" type="url" name="maps_url_override"
-               placeholder="Paste the correct Google Maps link"
-               value="{{ place.maps_url_override or '' }}" maxlength="2000"
-               autocomplete="off">
+        <input class="search-input" type="url" name="maps_url_override" placeholder="Paste the correct Google Maps link" value="{{ place.maps_url_override or '' }}" maxlength="2000" autocomplete="off">
         <button class="action primary" type="submit">Save link</button>
         {% if place.maps_url_override %}
-        <button class="action is-quiet" type="submit" name="clear" value="1">Use the automatic link</button>
+            <button class="action is-quiet" type="submit" name="clear" value="1">Use the automatic link</button>
         {% endif %}
     </form>
 </details>

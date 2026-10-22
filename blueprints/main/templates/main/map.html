@@ -20,607 +20,472 @@
 {% block canonical_href %}{{ canonical_url(list=canonical_lists, tag=canonical_tags) }}{% endblock %}
 
 {% block structured_data %}
-{% if not canonical_lists and not canonical_tags %}
-<script type="application/ld+json">{{ website_json_ld()|tojson }}</script>
-{% endif %}
+    {% if not canonical_lists and not canonical_tags %}
+        <script type="application/ld+json">{{ website_json_ld()|tojson }}</script>
+    {% endif %}
 {% endblock %}
 
 {% block page_kind %}map{% endblock %}
 {% block heading %}Treks and the City{% endblock %}
 
 {% block content %}
-<form class="search-form" method="get"
-      action="{{ url_for('main.index') }}"
-      data-search-form>
-    <div class="wrap">
-        {% set reopen = request.args.get('open') %}
-        {% set filter_side = 'out' if reopen == 'out' else 'in' %}
-        {% set search_mode_on = match_case or whole_word or use_regex %}
+    <form class="search-form" method="get" action="{{ url_for('main.index') }}" data-search-form>
+        <div class="wrap">
+            {% set reopen         = request.args.get('open')              %}
+            {% set filter_side    = 'out' if reopen == 'out' else 'in'    %}
+            {% set search_mode_on = match_case or whole_word or use_regex %}
 
-        <div class="search-row">
-            <div class="search-input-wrap">
-                <input class="search-input" type="text" name="q" value="{{ query }}"
-                       placeholder="Search Treks & the City" enterkeyhint="search"
-                       data-clearable-input>
-                <button class="search-clear" type="button" aria-label="Clear search"
-                        data-clearable-clear {{ '' if query else 'hidden' }}>{% include "main/_clear_icon.html" %}</button>
+            <div class="search-row">
+                <div class="search-input-wrap">
+                    <input class="search-input" type="text" name="q" value="{{ query }}" placeholder="Search Treks & the City" enterkeyhint="search" data-clearable-input>
+                    <button class="search-clear" type="button" aria-label="Clear search" data-clearable-clear {{ '' if query else 'hidden' }}>{% include "main/_clear_icon.html" %}</button>
+                </div>
+                <button class="search-button" type="submit" aria-label="Search" data-tip="Search">
+                    {% include "main/_search_icon.html" %}
+                </button>
+
+                <details class="options-menu" data-options-menu {{ 'open' if reopen in ('in', '1', 'out', 'opts') else '' }}>
+                    <summary class="options-button" aria-label="Search options" data-tip="Search options">
+                        {% include "main/_sliders_icon.html" %}
+                        {% if search_mode_on %}<span class="options-dot" aria-hidden="true"></span>{% endif %}
+                    </summary>
+
+                    <div class="options-panel">
+                        <div class="options-panel-header">
+                            <p class="options-heading">Search</p>
+                            <button type="button" class="options-close" data-options-close aria-label="Close search options">
+                                {% include "main/_clear_icon.html" %}
+                            </button>
+                        </div>
+
+                        <label class="toggle-switch options-row">
+                            <input type="checkbox" data-advanced-toggle {{ 'checked' if search_mode_on else '' }}>
+                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                            <span class="toggle-switch-label">Advanced</span>
+                        </label>
+
+                        <div class="advanced-modes" data-advanced-modes {{ '' if search_mode_on else 'hidden' }}>
+                            <label class="toggle-switch options-row">
+                                <input type="checkbox" name="case" value="1" data-search-mode {{ 'checked' if match_case else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Match case</span>
+                            </label>
+                            <label class="toggle-switch options-row">
+                                <input type="checkbox" name="word" value="1" data-search-mode {{ 'checked' if whole_word else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Match whole word</span>
+                            </label>
+                            <label class="toggle-switch options-row">
+                                <input type="checkbox" name="re" value="1" data-search-mode {{ 'checked' if use_regex else '' }}>
+                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                <span class="toggle-switch-label">Regex match</span>
+                            </label>
+                        </div>
+
+                        <p class="options-heading">Sort</p>
+
+                        {% set sort_by_labels  = {'count': 'count', 'name': 'alphabetical', 'date': 'date added'} %}
+                        {% set sort_dir_labels = {'asc': 'asc', 'desc': 'desc'}                                   %}
+
+                        <label class="toggle-switch options-row" data-tip="Reorder your results instead of the default A to Z.">
+                            <input type="checkbox" data-sort-enable data-chip-label="sorted by {{ sort_by_labels.get(sort_by, 'count') }} ({{ sort_dir_labels.get(sort_dir, 'desc') }})" data-chip-kind="other" data-chip-no-count {{ 'checked' if sort_by else '' }}>
+                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                            <span class="toggle-switch-label">Sort results</span>
+                        </label>
+
+                        <div class="sort-fields" data-sort-fields {{ '' if sort_by else 'hidden' }}>
+                            <div class="sort-field">
+                                <label for="sort-by-select" class="sort-label">By</label>
+                                <select id="sort-by-select" class="search-input" name="sort-by" data-sort-by {{ '' if sort_by else 'disabled' }}>
+                                    <option value="count" {{ 'selected' if not sort_by or sort_by == 'count' else '' }}>Count</option>
+                                    <option value="name" {{ 'selected' if sort_by == 'name' else '' }}>Alphabetical</option>
+                                    <option value="date" {{ 'selected' if sort_by == 'date' else '' }}>Date added</option>
+                                </select>
+                            </div>
+                            <div class="sort-field">
+                                <label for="sort-dir-select" class="sort-label">Order</label>
+                                <select id="sort-dir-select" class="search-input" name="sort-dir" data-sort-dir {{ '' if sort_by else 'disabled' }}>
+                                    <option value="desc" {{ 'selected' if not sort_dir or sort_dir == 'desc' else '' }}>Desc</option>
+                                    <option value="asc" {{ 'selected' if sort_dir == 'asc' else '' }}>Asc</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <p class="sort-near-notice" data-sort-near-notice {{ '' if (sort_by and near_value) else 'hidden' }}>
+                            💡 Toggle off the 'Use my location' filter to view all listings.
+                        </p>
+
+                        <p class="options-heading">Filters</p>
+
+                        <label class="toggle-switch options-row" data-tip="Narrows the map to what's near you, using your device's location.">
+                            <input type="checkbox" data-near-me-toggle {{ 'checked' if near_value else '' }}>
+                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                            <span class="toggle-switch-label">Use my location</span>
+                        </label>
+
+                        <div class="side-switch" role="group" aria-label="Filter mode">
+                            <button type="button" class="side-switch-option{{ ' is-active' if filter_side == 'in' else '' }}" data-filter-side="in" aria-pressed="{{ 'true' if filter_side == 'in' else 'false' }}">Include</button>
+                            <button type="button" class="side-switch-option{{ ' is-active' if filter_side == 'out' else '' }}" data-filter-side="out" aria-pressed="{{ 'true' if filter_side == 'out' else 'false' }}">Exclude</button>
+                        </div>
+
+                        <div class="filter-bar">
+                            <details class="filter-dropdown" data-filter-dropdown data-side="in" {{ 'hidden' if filter_side != 'in' else '' }} {{ 'open' if reopen in ('in', '1') else '' }}>
+                                <summary>
+                                    <span class="filter-name">Include<button type="button" class="info-icon" data-tip="There are lots of filters for you to choose from. Listings must match all requirements you select here so don't get crazy. &#129322;" aria-label="What Include does">i</button></span>
+                                    <span class="filter-count" data-chip-count="in" hidden></span>
+                                </summary>
+
+                                <div class="dropdown-panel">
+                                    <input type="search" class="search-input dropdown-search" placeholder="Filter listings" autocomplete="off" data-dropdown-search>
+
+                                    <div class="filter-tabs" role="tablist">
+                                        <button type="button" class="filter-tab is-active" data-filter-tab="all">All<span class="filter-count tab-count" data-tab-count hidden></span></button>
+                                        <button type="button" class="filter-tab" data-filter-tab="lists">Lists<span class="filter-count tab-count" data-tab-count hidden></span></button>
+                                        <button type="button" class="filter-tab" data-filter-tab="tags">Tags<span class="filter-count tab-count" data-tab-count hidden></span></button>
+                                        <button type="button" class="filter-tab" data-filter-tab="other">Preferences<span class="filter-count tab-count" data-tab-count hidden></span></button>
+                                    </div>
+
+                                    {{ panes.option_panes('in', all_lists, tag_groups, available,
+                                        selected_lists, selected_tags, selected_exclusions) }}
+
+                                        <div data-filter-pane="other">
+                                            <p class="dropdown-section-title" data-section-title>Preferences</p>
+
+                                            <div class="dropdown-group-row">
+                                                <p class="dropdown-group" data-group>Location</p>
+                                                <label class="toggle-switch tooltip-disable-toggle" data-disable-tooltips>
+                                                    <input type="checkbox">
+                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                    <span class="toggle-switch-label">Disable tooltips</span>
+                                                </label>
+                                            </div>
+                                            {% for loc in locations %}
+                                                <label class="dropdown-row" data-label="{{ loc.name }}" data-count="0" data-tip="{{ loc.tip }}">
+                                                    <input type="checkbox" name="location" value="{{ loc.slug }}" data-chip-label="{{ loc.name|lower }}" data-chip-kind="other" {{ 'checked' if loc.slug in selected_locations else '' }}>
+                                                    <span>{{ loc.name }}</span>
+                                                </label>
+                                            {% endfor %}
+
+                                            <div class="cost-unit" data-cost-unit>
+                                                <p class="dropdown-group" data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
+
+                                                <div class="price-filter">
+                                                    <div class="price-slider" data-price-slider data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
+                                                        <div class="price-slider-track"></div>
+                                                        <div class="price-slider-range" data-price-range></div>
+                                                        <button type="button" class="price-slider-handle" data-handle="min" role="slider" aria-valuemin="1" aria-valuemax="4" aria-label="Minimum price"></button>
+                                                        <button type="button" class="price-slider-handle" data-handle="max" role="slider" aria-valuemin="1" aria-valuemax="4" aria-label="Maximum price"></button>
+                                                    </div>
+                                                    <div class="price-slider-ticks" aria-hidden="true">
+                                                        <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
+                                                    </div>
+
+                                                    <label class="toggle-switch price-free-toggle">
+                                                        <input type="checkbox" name="include_free" value="1" data-chip-label="free" data-chip-kind="other" {{ 'checked' if include_free else '' }}>
+                                                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                        <span class="toggle-switch-label">Include free</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <p class="dropdown-group">Experience</p>
+
+                                            <label class="toggle-switch filter-toggle-row" data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">
+                                                <input type="checkbox" name="media" value="1" data-chip-label="includes media link" data-chip-kind="other" {{ 'checked' if has_media else '' }}>
+                                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                <span class="toggle-switch-label">Includes media link</span>
+                                            </label>
+
+                                            {% if session.get('role') %}
+                                                <label class="toggle-switch filter-toggle-row" data-tip="Only places you've marked visited, whether tagged visited or logged with Mark visited -- the ones you actually made it to.">
+                                                    <input type="checkbox" name="visited" value="1" data-chip-label="visited" data-chip-kind="other" {{ 'checked' if visited else '' }}>
+                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                    <span class="toggle-switch-label">Visited</span>
+                                                </label>
+
+                                                <label class="toggle-switch filter-toggle-row" data-tip="Only places with no visit marked at all, so the ones you saved and never got to.">
+                                                    <input type="checkbox" name="unvisited" value="1" data-chip-label="never visited" data-chip-kind="other" {{ 'checked' if unvisited else '' }}>
+                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                    <span class="toggle-switch-label">Never visited</span>
+                                                </label>
+
+                                                <label class="toggle-switch filter-toggle-row" data-tip="Only places Google's own details -- rating, hours, phone, website, amenities -- have never been fetched for, whether or not a Google match has been found yet. Cards like this show no stars, no type, and no facts strip below the address.">
+                                                    <input type="checkbox" name="missing_info" value="1" data-chip-label="missing Google info" data-chip-kind="other" {{ 'checked' if missing_google_info else '' }}>
+                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                    <span class="toggle-switch-label">Missing Google info</span>
+                                                </label>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    {{ panes.sort_controls() }}
+
+                                    <div class="dropdown-actions">
+                                        <button class="action primary" type="submit">Apply</button>
+                                        <a class="action" data-clear-all href="{{ url_for('main.index', show_removed='1' if show_excluded else none) }}">Clear all</a>
+                                    </div>
+                                </div>
+                            </details>
+
+                            <details class="filter-dropdown" data-filter-dropdown data-side="out" {{ 'hidden' if filter_side != 'out' else '' }} {{ 'open' if reopen == 'out' else '' }}>
+                                <summary>
+                                    <span class="filter-name">Exclude<button type="button" class="info-icon" data-tip="This filter removes listings from view. It's applied after the include filter as more of a veto than a vote by taking the listings that survived and filtering it further using the requirements you select here." aria-label="What Exclude does">i</button></span>
+                                    <span class="filter-count" data-chip-count="out" hidden></span>
+                                </summary>
+
+                                <div class="dropdown-panel">
+                                    <input type="search" class="search-input dropdown-search" placeholder="Filter listings" autocomplete="off" data-dropdown-search>
+
+                                    <div class="filter-tabs" role="tablist">
+                                        <button type="button" class="filter-tab is-active" data-filter-tab="all">All<span class="filter-count tab-count" data-tab-count hidden></span></button>
+                                        <button type="button" class="filter-tab" data-filter-tab="lists">Lists<span class="filter-count tab-count" data-tab-count hidden></span></button>
+                                        <button type="button" class="filter-tab" data-filter-tab="tags">Tags<span class="filter-count tab-count" data-tab-count hidden></span></button>
+                                        <button type="button" class="filter-tab" data-filter-tab="other">Preferences<span class="filter-count tab-count" data-tab-count hidden></span></button>
+                                    </div>
+
+                                    {{ panes.option_panes('out', all_lists, tag_groups, available,
+                                        selected_lists, selected_tags, selected_exclusions) }}
+
+                                        <div data-filter-pane="other">
+                                            <p class="dropdown-section-title" data-section-title>Preferences</p>
+
+                                            <div class="dropdown-group-row">
+                                                <p class="dropdown-group" data-group>Location</p>
+                                                <label class="toggle-switch tooltip-disable-toggle" data-disable-tooltips>
+                                                    <input type="checkbox">
+                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                    <span class="toggle-switch-label">Disable tooltips</span>
+                                                </label>
+                                            </div>
+                                            {% for ex in exclusions %}
+                                                <label class="dropdown-row" data-label="{{ ex.name }}" data-count="0" data-tip="{{ ex.tip }}">
+                                                    <input type="checkbox" name="exclude" value="{{ ex.slug }}" data-chip-label="{{ ex.name|lower }}" data-chip-kind="other" data-chip-side="out" {{ 'checked' if ex.slug in selected_exclusions else '' }}>
+                                                    <span>{{ ex.name }}</span>
+                                                </label>
+                                            {% endfor %}
+
+                                            <div class="cost-unit" data-cost-unit>
+                                                <p class="dropdown-group" data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
+
+                                                <div class="price-filter">
+                                                    <div class="price-slider" data-price-slider data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
+                                                        <div class="price-slider-track"></div>
+                                                        <div class="price-slider-range" data-price-range></div>
+                                                        <button type="button" class="price-slider-handle" data-handle="min" role="slider" aria-valuemin="1" aria-valuemax="4" aria-label="Minimum price"></button>
+                                                        <button type="button" class="price-slider-handle" data-handle="max" role="slider" aria-valuemin="1" aria-valuemax="4" aria-label="Maximum price"></button>
+                                                    </div>
+                                                    <div class="price-slider-ticks" aria-hidden="true">
+                                                        <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
+                                                    </div>
+
+                                                    <label class="toggle-switch price-free-toggle">
+                                                        <input type="checkbox" name="include_free" value="1" data-chip-label="free" data-chip-kind="other" {{ 'checked' if include_free else '' }}>
+                                                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                                                        <span class="toggle-switch-label">Include free</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{ panes.sort_controls() }}
+
+                                    <div class="dropdown-actions">
+                                        <button class="action primary" type="submit">Apply</button>
+                                        <a class="action" data-clear-all href="{{ url_for('main.index', show_removed='1' if show_excluded else none) }}">Clear all</a>
+                                    </div>
+                                </div>
+                            </details>
+
+                        </div>
+                    </div>
+                </details>
+
+                <input type="hidden" name="near" value="{{ near_value }}" {% if near_value %}data-chip-label="near me" data-chip-kind="other"{% endif %}>
+
+                <input type="hidden" name="viewport" value="{{ viewport_value }}" {% if viewport_value %}data-chip-label="this area" data-chip-kind="other"{% endif %}>
             </div>
-            <button class="search-button" type="submit"
-                    aria-label="Search" data-tip="Search">
-                {% include "main/_search_icon.html" %}
-            </button>
 
-            <details class="options-menu" data-options-menu
-                     {{ 'open' if reopen in ('in', '1', 'out', 'opts') else '' }}>
-                <summary class="options-button" aria-label="Search options"
-                         data-tip="Search options">
-                    {% include "main/_sliders_icon.html" %}
-                    {% if search_mode_on %}<span class="options-dot" aria-hidden="true"></span>{% endif %}
-                </summary>
+            {% if bad_pattern %}
+                <p class="search-error" role="alert">That is not a finished regular
+                    expression yet, so nothing was searched.</p>
+            {% endif %}
 
-                <div class="options-panel">
-                    <div class="options-panel-header">
-                        <p class="options-heading">Search</p>
-                        <button type="button" class="options-close" data-options-close
-                                aria-label="Close search options">
-                            {% include "main/_clear_icon.html" %}
-                        </button>
-                    </div>
+            <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
+            <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
+            {% if show_excluded %}<input type="hidden" name="show_removed" value="1">{% endif %}
 
-                    <label class="toggle-switch options-row">
-                        <input type="checkbox" data-advanced-toggle
-                               {{ 'checked' if search_mode_on else '' }}>
-                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                        <span class="toggle-switch-label">Advanced</span>
-                    </label>
+            {% for src in selected_sources %}
+                <input type="hidden" name="source" value="{{ src }}" data-chip-label="{{ src|media_label }}" data-chip-kind="source">
+            {% endfor %}
 
-                    <div class="advanced-modes" data-advanced-modes
-                         {{ '' if search_mode_on else 'hidden' }}>
-                        <label class="toggle-switch options-row">
-                            <input type="checkbox" name="case" value="1" data-search-mode
-                                   {{ 'checked' if match_case else '' }}>
-                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                            <span class="toggle-switch-label">Match case</span>
-                        </label>
-                        <label class="toggle-switch options-row">
-                            <input type="checkbox" name="word" value="1" data-search-mode
-                                   {{ 'checked' if whole_word else '' }}>
-                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                            <span class="toggle-switch-label">Match whole word</span>
-                        </label>
-                        <label class="toggle-switch options-row">
-                            <input type="checkbox" name="re" value="1" data-search-mode
-                                   {{ 'checked' if use_regex else '' }}>
-                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                            <span class="toggle-switch-label">Regex match</span>
-                        </label>
-                    </div>
+            {% set active_lists = all_lists | selectattr('slug', 'in', selected_lists) | list %}
+            {% set active_tags  = []                                                          %}
+            {% for group in tag_groups %}{% for tag in group.tags %}
+                    {% if tag.slug in selected_tags %}{% set _ = active_tags.append(tag) %}{% endif %}
+            {% endfor %}{% endfor %}
 
-                    <p class="options-heading">Sort</p>
+            {% set price_active = price_min or price_max or include_free                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   %}
+            {% set active_count = active_tags|length + active_lists|length + selected_sources|length + selected_locations|length + (1 if has_media else 0) + (1 if visited else 0) + (1 if unvisited else 0) + (1 if price_active else 0) + (1 if missing_google_info else 0)                                                                                                                                                                                                                                                                                              %}
+            {% set mp           = {'q': query or none, 'source': selected_sources or none, 'location': selected_locations or none, 'near': near_value or none, 'viewport': viewport_value or none, 'media': '1' if has_media else none, 'visited': '1' if visited else none, 'unvisited': '1' if unvisited else none, 'price_min': price_min or none, 'price_max': price_max or none, 'include_free': '1' if include_free else none, 'missing_info': '1' if missing_google_info else none, 'show_removed': '1' if show_excluded else none, 'exclude': selected_exclusions} %}
 
-                    {% set sort_by_labels = {'count': 'count', 'name': 'alphabetical', 'date': 'date added'} %}
-                    {% set sort_dir_labels = {'asc': 'asc', 'desc': 'desc'} %}
 
-                    <label class="toggle-switch options-row"
-                           data-tip="Reorder your results instead of the default A to Z.">
-                        <input type="checkbox" data-sort-enable
-                               data-chip-label="sorted by {{ sort_by_labels.get(sort_by, 'count') }} ({{ sort_dir_labels.get(sort_dir, 'desc') }})"
-                               data-chip-kind="other" data-chip-no-count
-                               {{ 'checked' if sort_by else '' }}>
-                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                        <span class="toggle-switch-label">Sort results</span>
-                    </label>
+            <div class="filter-well" data-filter-chips hidden data-clear-url="{{ url_for('main.index', show_removed='1' if show_excluded else none) }}"></div>
+            <template id="clear-icon-template">{% include "main/_clear_icon.html" %}</template>
+        </div>
+    </form>
 
-                    <div class="sort-fields" data-sort-fields {{ '' if sort_by else 'hidden' }}>
-                        <div class="sort-field">
-                            <label for="sort-by-select" class="sort-label">By</label>
-                            <select id="sort-by-select" class="search-input" name="sort-by" data-sort-by
-                                    {{ '' if sort_by else 'disabled' }}>
-                                <option value="count" {{ 'selected' if not sort_by or sort_by == 'count' else '' }}>Count</option>
-                                <option value="name" {{ 'selected' if sort_by == 'name' else '' }}>Alphabetical</option>
-                                <option value="date" {{ 'selected' if sort_by == 'date' else '' }}>Date added</option>
-                            </select>
+    {% set show_map     = True             %}
+    {% set cold_landing = not request.args %}
+    <main class="wrap{{ ' pending-near-me' if cold_landing else '' }}" data-mapview data-chip-mode="filter" data-search-terms="{{ search_terms | join('|') }}" data-mark-case="{{ '1' if match_case else '' }}" data-mark-word="{{ '1' if whole_word else '' }}" data-mark-regex="{{ '1' if use_regex else '' }}" data-results-empty="{{ '1' if not places else '' }}">
+
+        {% if show_map %}
+            <script type="application/json" id="map-data">{{ markers | tojson }}</script>
+            <script type="application/json" id="near-point">{{ near_point | tojson }}</script>
+            <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
+
+            <div class="near-me-map-wrap">
+                <div class="near-me-loading" role="status" aria-live="polite">
+                    <span class="near-me-loading-spinner" aria-hidden="true"></span>
+                    <p>Finding places near you&hellip;</p>
+                </div>
+                <div id="list-map" class="list-map"></div>
+            </div>
+        {% endif %}
+
+        {% set showing_count = stats.total - stats.excluded %}
+        <div class="map-counts-plaque {{ 'is-under-map' if show_map else '' }}" role="status" aria-live="polite">
+            <span class="map-counts-number" data-showing-count data-count="{{ showing_count }}">{{ showing_count|commas }}</span>
+            <div class="map-counts-meta">
+                <span class="map-counts-divider" aria-hidden="true"></span>
+                <span class="map-counts-label">{{ 'Listing' if showing_count == 1 else 'Listings' }}</span>
+                <span class="map-counts-sub">
+                    {%- if hit_cap -%}
+                        showing the first 5,000 &middot; narrow the filters
+                    {%- else -%}
+                        along this trek
+                    {%- endif -%}
+                </span>
+            </div>
+        </div>
+
+        {% if removed_count or show_excluded %}
+            <div class="map-bar">
+                <div class="bucket-tools">
+                    <a class="action {{ 'is-quiet' if show_excluded else '' }}" data-tip="{{ 'Showing the places you removed, greyed out, so you can put one back. Click to hide them again.' if show_excluded else 'Look back at the places you removed, so you can put one back.' }}" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, show_removed=none if show_excluded else '1')) }}">
+                        {{ 'Back to work' if show_excluded
+                        else 'Review ' ~ removed_count ~ ' removed' }}
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+
+        {% if page_places %}
+            <div class="card-gallery">
+                {% for place in page_places %}
+                    <article class="card place-card {{ 'is-out' if place.excluded else '' }}" id="place-{{ place.id }}" data-place-id="{{ place.id }}" data-place-name="{{ place.name }}" data-detail-url="{{ url_for('main.place_detail', slug=place.slug) }}" {% if place.trusted %}data-has-pin="1"{% endif %}>
+
+                        <div class="place-head">
+                            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
+                            <div class="icon-actions">
+                                <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
+                                    {% include "main/_pencil_icon.html" %}
+                                </a>
+                                <form method="post" data-toggle-place action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" {% if not place.excluded %} data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove" {% endif %}>
+                                    {% include "main/_csrf_field.html" %}
+                                    <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
+                                    <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
+                                    <button type="submit" class="icon-btn icon-remove" aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}" data-tip="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}">
+                                        {% include "main/_trash_icon.html" %}
+                                    </button>
+                                </form>
+                            </div>
                         </div>
-                        <div class="sort-field">
-                            <label for="sort-dir-select" class="sort-label">Order</label>
-                            <select id="sort-dir-select" class="search-input" name="sort-dir" data-sort-dir
-                                    {{ '' if sort_by else 'disabled' }}>
-                                <option value="desc" {{ 'selected' if not sort_dir or sort_dir == 'desc' else '' }}>Desc</option>
-                                <option value="asc" {{ 'selected' if sort_dir == 'asc' else '' }}>Asc</option>
-                            </select>
-                        </div>
-                    </div>
 
-                    <p class="sort-near-notice" data-sort-near-notice {{ '' if (sort_by and near_value) else 'hidden' }}>
-                        💡 Toggle off the 'Use my location' filter to view all listings.
+                        <p class="why">
+                            {%- if place.address %}{{ place.address|short_address }}
+                            {%- elif not place.trusted %}no confirmed location yet{% endif %}
+                        </p>
+
+                        {% set google = place|google_details %}
+                        {% include "main/_place_facts.html" %}
+
+                        {% if place.match_preview %}
+                            <details class="match-preview">
+                                <summary>
+                                    <span class="match-arrow" aria-hidden="true">&#9656;</span>
+                                    Preview match
+                                </summary>
+                                <p class="match-text" data-mark>{{ place.match_preview }}</p>
+                            </details>
+                        {% endif %}
+
+                        <div class="card-actions">
+                            <a class="action" href="{{ url_for('main.place_detail', slug=place.slug) }}" data-tip="Opens this place's own detail card.">View details</a>
+                            {% if place.trusted %}
+                                <button type="button" class="action" data-focus-pin data-tip="Zooms the map to this place and opens its pin.">Show on map</button>
+                                {% set link = maps_link(place) %}
+                                {% if link %}
+                                    <a class="action" href="{{ link }}" target="_blank" rel="noopener" data-tip="Opens the actual place in Google Maps, with its name and your saved note, rather than a bare pin.">Open in Maps</a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            {% if total_pages > 1 %}
+                {% set range_start = (page - 1) * card_page_size + 1      %}
+                {% set range_end   = range_start + page_places|length - 1 %}
+                <div class="listing-pager">
+                    <p class="listing-pager-summary">
+                        Showing {{ range_start|commas }}&ndash;{{ range_end|commas }} of {{ stats.total|commas }}
                     </p>
-
-                    <p class="options-heading">Filters</p>
-
-                    <label class="toggle-switch options-row"
-                           data-tip="Narrows the map to what's near you, using your device's location.">
-                        <input type="checkbox" data-near-me-toggle
-                               {{ 'checked' if near_value else '' }}>
-                        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                        <span class="toggle-switch-label">Use my location</span>
-                    </label>
-
-                    <div class="side-switch" role="group" aria-label="Filter mode">
-                        <button type="button" class="side-switch-option{{ ' is-active' if filter_side == 'in' else '' }}"
-                                data-filter-side="in" aria-pressed="{{ 'true' if filter_side == 'in' else 'false' }}">Include</button>
-                        <button type="button" class="side-switch-option{{ ' is-active' if filter_side == 'out' else '' }}"
-                                data-filter-side="out" aria-pressed="{{ 'true' if filter_side == 'out' else 'false' }}">Exclude</button>
-                    </div>
-
-                    <div class="filter-bar">
-                        <details class="filter-dropdown" data-filter-dropdown data-side="in"
-                                 {{ 'hidden' if filter_side != 'in' else '' }}
-                                 {{ 'open' if reopen in ('in', '1') else '' }}>
-                            <summary>
-                                <span class="filter-name">Include<button type="button" class="info-icon" data-tip="There are lots of filters for you to choose from. Listings must match all requirements you select here so don't get crazy. &#129322;" aria-label="What Include does">i</button></span>
-                                <span class="filter-count" data-chip-count="in" hidden></span>
-                            </summary>
-
-                            <div class="dropdown-panel">
-                                <input type="search" class="search-input dropdown-search"
-                                       placeholder="Filter listings" autocomplete="off"
-                                       data-dropdown-search>
-
-                                <div class="filter-tabs" role="tablist">
-                                    <button type="button" class="filter-tab is-active"
-                                            data-filter-tab="all">All<span class="filter-count tab-count" data-tab-count hidden></span></button>
-                                    <button type="button" class="filter-tab"
-                                            data-filter-tab="lists">Lists<span class="filter-count tab-count" data-tab-count hidden></span></button>
-                                    <button type="button" class="filter-tab"
-                                            data-filter-tab="tags">Tags<span class="filter-count tab-count" data-tab-count hidden></span></button>
-                                    <button type="button" class="filter-tab"
-                                            data-filter-tab="other">Preferences<span class="filter-count tab-count" data-tab-count hidden></span></button>
-                                </div>
-
-                                {{ panes.option_panes('in', all_lists, tag_groups, available,
-                                      selected_lists, selected_tags, selected_exclusions) }}
-
-                                    <div data-filter-pane="other">
-                                        <p class="dropdown-section-title" data-section-title>Preferences</p>
-
-                                        <div class="dropdown-group-row">
-                                            <p class="dropdown-group" data-group>Location</p>
-                                            <label class="toggle-switch tooltip-disable-toggle" data-disable-tooltips>
-                                                <input type="checkbox">
-                                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                                <span class="toggle-switch-label">Disable tooltips</span>
-                                            </label>
-                                        </div>
-                                        {% for loc in locations %}
-                                        <label class="dropdown-row" data-label="{{ loc.name }}"
-                                               data-count="0" data-tip="{{ loc.tip }}">
-                                            <input type="checkbox" name="location" value="{{ loc.slug }}"
-                                                   data-chip-label="{{ loc.name|lower }}" data-chip-kind="other"
-                                                   {{ 'checked' if loc.slug in selected_locations else '' }}>
-                                            <span>{{ loc.name }}</span>
-                                        </label>
-                                        {% endfor %}
-
-                                        <div class="cost-unit" data-cost-unit>
-                                            <p class="dropdown-group"
-                                               data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
-
-                                            <div class="price-filter">
-                                                <div class="price-slider" data-price-slider
-                                                     data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
-                                                    <div class="price-slider-track"></div>
-                                                    <div class="price-slider-range" data-price-range></div>
-                                                    <button type="button" class="price-slider-handle" data-handle="min"
-                                                            role="slider" aria-valuemin="1" aria-valuemax="4"
-                                                            aria-label="Minimum price"></button>
-                                                    <button type="button" class="price-slider-handle" data-handle="max"
-                                                            role="slider" aria-valuemin="1" aria-valuemax="4"
-                                                            aria-label="Maximum price"></button>
-                                                </div>
-                                                <div class="price-slider-ticks" aria-hidden="true">
-                                                    <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
-                                                </div>
-
-                                                <label class="toggle-switch price-free-toggle">
-                                                    <input type="checkbox" name="include_free" value="1"
-                                                           data-chip-label="free" data-chip-kind="other"
-                                                           {{ 'checked' if include_free else '' }}>
-                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                                    <span class="toggle-switch-label">Include free</span>
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        <p class="dropdown-group">Experience</p>
-
-                                        <label class="toggle-switch filter-toggle-row"
-                                               data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">
-                                            <input type="checkbox" name="media" value="1"
-                                                   data-chip-label="includes media link" data-chip-kind="other"
-                                                   {{ 'checked' if has_media else '' }}>
-                                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                            <span class="toggle-switch-label">Includes media link</span>
-                                        </label>
-
-                                        {% if session.get('role') %}
-                                        <label class="toggle-switch filter-toggle-row"
-                                               data-tip="Only places you've marked visited, whether tagged visited or logged with Mark visited -- the ones you actually made it to.">
-                                            <input type="checkbox" name="visited" value="1"
-                                                   data-chip-label="visited" data-chip-kind="other"
-                                                   {{ 'checked' if visited else '' }}>
-                                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                            <span class="toggle-switch-label">Visited</span>
-                                        </label>
-
-                                        <label class="toggle-switch filter-toggle-row"
-                                               data-tip="Only places with no visit marked at all, so the ones you saved and never got to.">
-                                            <input type="checkbox" name="unvisited" value="1"
-                                                   data-chip-label="never visited" data-chip-kind="other"
-                                                   {{ 'checked' if unvisited else '' }}>
-                                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                            <span class="toggle-switch-label">Never visited</span>
-                                        </label>
-
-                                        <label class="toggle-switch filter-toggle-row"
-                                               data-tip="Only places Google's own details -- rating, hours, phone, website, amenities -- have never been fetched for, whether or not a Google match has been found yet. Cards like this show no stars, no type, and no facts strip below the address.">
-                                            <input type="checkbox" name="missing_info" value="1"
-                                                   data-chip-label="missing Google info" data-chip-kind="other"
-                                                   {{ 'checked' if missing_google_info else '' }}>
-                                            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                            <span class="toggle-switch-label">Missing Google info</span>
-                                        </label>
-                                        {% endif %}
-                                    </div>
-                                </div>
-
-                                {{ panes.sort_controls() }}
-
-                                <div class="dropdown-actions">
-                                    <button class="action primary" type="submit">Apply</button>
-                                    <a class="action" data-clear-all href="{{ url_for('main.index',
-                                       show_removed='1' if show_excluded else none) }}">Clear all</a>
-                                </div>
-                            </div>
-                        </details>
-
-                        <details class="filter-dropdown" data-filter-dropdown data-side="out"
-                                 {{ 'hidden' if filter_side != 'out' else '' }}
-                                 {{ 'open' if reopen == 'out' else '' }}>
-                            <summary>
-                                <span class="filter-name">Exclude<button type="button" class="info-icon" data-tip="This filter removes listings from view. It's applied after the include filter as more of a veto than a vote by taking the listings that survived and filtering it further using the requirements you select here." aria-label="What Exclude does">i</button></span>
-                                <span class="filter-count" data-chip-count="out" hidden></span>
-                            </summary>
-
-                            <div class="dropdown-panel">
-                                <input type="search" class="search-input dropdown-search"
-                                       placeholder="Filter listings" autocomplete="off"
-                                       data-dropdown-search>
-
-                                <div class="filter-tabs" role="tablist">
-                                    <button type="button" class="filter-tab is-active"
-                                            data-filter-tab="all">All<span class="filter-count tab-count" data-tab-count hidden></span></button>
-                                    <button type="button" class="filter-tab"
-                                            data-filter-tab="lists">Lists<span class="filter-count tab-count" data-tab-count hidden></span></button>
-                                    <button type="button" class="filter-tab"
-                                            data-filter-tab="tags">Tags<span class="filter-count tab-count" data-tab-count hidden></span></button>
-                                    <button type="button" class="filter-tab"
-                                            data-filter-tab="other">Preferences<span class="filter-count tab-count" data-tab-count hidden></span></button>
-                                </div>
-
-                                {{ panes.option_panes('out', all_lists, tag_groups, available,
-                                      selected_lists, selected_tags, selected_exclusions) }}
-
-                                    <div data-filter-pane="other">
-                                        <p class="dropdown-section-title" data-section-title>Preferences</p>
-
-                                        <div class="dropdown-group-row">
-                                            <p class="dropdown-group" data-group>Location</p>
-                                            <label class="toggle-switch tooltip-disable-toggle" data-disable-tooltips>
-                                                <input type="checkbox">
-                                                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                                <span class="toggle-switch-label">Disable tooltips</span>
-                                            </label>
-                                        </div>
-                                        {% for ex in exclusions %}
-                                        <label class="dropdown-row" data-label="{{ ex.name }}"
-                                               data-count="0" data-tip="{{ ex.tip }}">
-                                            <input type="checkbox" name="exclude" value="{{ ex.slug }}"
-                                                   data-chip-label="{{ ex.name|lower }}" data-chip-kind="other"
-                                                   data-chip-side="out"
-                                                   {{ 'checked' if ex.slug in selected_exclusions else '' }}>
-                                            <span>{{ ex.name }}</span>
-                                        </label>
-                                        {% endfor %}
-
-                                        <div class="cost-unit" data-cost-unit>
-                                            <p class="dropdown-group"
-                                               data-tip="Filters by Google's own price tier for each place, from $ to $$$$. A place Google has no price data for still shows, since not knowing isn't the same as being out of range.">Cost</p>
-
-                                            <div class="price-filter">
-                                                <div class="price-slider" data-price-slider
-                                                     data-start-min="{{ price_min or 1 }}" data-start-max="{{ price_max or 4 }}">
-                                                    <div class="price-slider-track"></div>
-                                                    <div class="price-slider-range" data-price-range></div>
-                                                    <button type="button" class="price-slider-handle" data-handle="min"
-                                                            role="slider" aria-valuemin="1" aria-valuemax="4"
-                                                            aria-label="Minimum price"></button>
-                                                    <button type="button" class="price-slider-handle" data-handle="max"
-                                                            role="slider" aria-valuemin="1" aria-valuemax="4"
-                                                            aria-label="Maximum price"></button>
-                                                </div>
-                                                <div class="price-slider-ticks" aria-hidden="true">
-                                                    <span>$</span><span>$$</span><span>$$$</span><span>$$$$</span>
-                                                </div>
-
-                                                <label class="toggle-switch price-free-toggle">
-                                                    <input type="checkbox" name="include_free" value="1"
-                                                           data-chip-label="free" data-chip-kind="other"
-                                                           {{ 'checked' if include_free else '' }}>
-                                                    <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-                                                    <span class="toggle-switch-label">Include free</span>
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {{ panes.sort_controls() }}
-
-                                <div class="dropdown-actions">
-                                    <button class="action primary" type="submit">Apply</button>
-                                    <a class="action" data-clear-all href="{{ url_for('main.index',
-                                       show_removed='1' if show_excluded else none) }}">Clear all</a>
-                                </div>
-                            </div>
-                        </details>
-
+                    <div class="listing-pager-nav">
+                        {% if page > 1 %}
+                            <a class="action" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, page=none if page == 2 else page - 1)) }}">&larr; Previous</a>
+                        {% endif %}
+                        <span class="listing-pager-page">Page {{ page }} of {{ total_pages }}</span>
+                        {% if page < total_pages %}
+                            <a class="action" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, page=page + 1)) }}">Next &rarr;</a>
+                        {% endif %}
                     </div>
                 </div>
-            </details>
+            {% endif %}
 
-            <input type="hidden" name="near" value="{{ near_value }}"
-                   {% if near_value %}data-chip-label="near me" data-chip-kind="other"{% endif %}>
+            {% if near_value or viewport_value %}
+                <p class="near-me-summary">
+                    {% if near_value %}
+                        {{ near_total|commas }} nearby, closest first.
+                    {% else %}
+                        {{ near_total|commas }} in this view, closest to center first.
+                    {% endif %}
+                </p>
+            {% endif %}
 
-            <input type="hidden" name="viewport" value="{{ viewport_value }}"
-                   {% if viewport_value %}data-chip-label="this area" data-chip-kind="other"{% endif %}>
-        </div>
-
-        {% if bad_pattern %}
-        <p class="search-error" role="alert">That is not a finished regular
-           expression yet, so nothing was searched.</p>
-        {% endif %}
-
-        <input type="hidden" name="price_min" value="{{ price_min or '' }}" data-price-min-input>
-        <input type="hidden" name="price_max" value="{{ price_max or '' }}" data-price-max-input>
-        {% if show_excluded %}<input type="hidden" name="show_removed" value="1">{% endif %}
-
-        {% for src in selected_sources %}
-        <input type="hidden" name="source" value="{{ src }}"
-               data-chip-label="{{ src|media_label }}" data-chip-kind="source">
-        {% endfor %}
-
-        {% set active_lists = all_lists | selectattr('slug', 'in', selected_lists) | list %}
-        {% set active_tags = [] %}
-        {% for group in tag_groups %}{% for tag in group.tags %}
-        {% if tag.slug in selected_tags %}{% set _ = active_tags.append(tag) %}{% endif %}
-        {% endfor %}{% endfor %}
-
-        {% set price_active = price_min or price_max or include_free %}
-        {% set active_count = active_tags|length + active_lists|length
-             + selected_sources|length + selected_locations|length
-             + (1 if has_media else 0) + (1 if visited else 0)
-             + (1 if unvisited else 0) + (1 if price_active else 0)
-             + (1 if missing_google_info else 0) %}
-        {% set mp = {'q': query or none,
-                     'source': selected_sources or none,
-                     'location': selected_locations or none,
-                     'near': near_value or none,
-                     'viewport': viewport_value or none,
-                     'media': '1' if has_media else none,
-                     'visited': '1' if visited else none,
-                     'unvisited': '1' if unvisited else none,
-                     'price_min': price_min or none,
-                     'price_max': price_max or none,
-                     'include_free': '1' if include_free else none,
-                     'missing_info': '1' if missing_google_info else none,
-                     'show_removed': '1' if show_excluded else none,
-                     'exclude': selected_exclusions} %}
-
-
-        <div class="filter-well" data-filter-chips hidden
-             data-clear-url="{{ url_for('main.index',
-                show_removed='1' if show_excluded else none) }}"></div>
-        <template id="clear-icon-template">{% include "main/_clear_icon.html" %}</template>
-    </div>
-</form>
-
-{% set show_map = True %}
-{% set cold_landing = not request.args %}
-<main class="wrap{{ ' pending-near-me' if cold_landing else '' }}" data-mapview data-chip-mode="filter"
-      data-search-terms="{{ search_terms | join('|') }}"
-      data-mark-case="{{ '1' if match_case else '' }}"
-      data-mark-word="{{ '1' if whole_word else '' }}"
-      data-mark-regex="{{ '1' if use_regex else '' }}"
-      data-results-empty="{{ '1' if not places else '' }}">
-
-    {% if show_map %}
-    <script type="application/json" id="map-data">{{ markers | tojson }}</script>
-    <script type="application/json" id="near-point">{{ near_point | tojson }}</script>
-    <script type="application/json" id="map-view">{{ map_view | tojson }}</script>
-
-    <div class="near-me-map-wrap">
-        <div class="near-me-loading" role="status" aria-live="polite">
-            <span class="near-me-loading-spinner" aria-hidden="true"></span>
-            <p>Finding places near you&hellip;</p>
-        </div>
-        <div id="list-map" class="list-map"></div>
-    </div>
-    {% endif %}
-
-    {% set showing_count = stats.total - stats.excluded %}
-    <div class="map-counts-plaque {{ 'is-under-map' if show_map else '' }}"
-         role="status" aria-live="polite">
-        <span class="map-counts-number" data-showing-count
-              data-count="{{ showing_count }}">{{ showing_count|commas }}</span>
-        <div class="map-counts-meta">
-            <span class="map-counts-divider" aria-hidden="true"></span>
-            <span class="map-counts-label">{{ 'Listing' if showing_count == 1 else 'Listings' }}</span>
-            <span class="map-counts-sub">
-                {%- if hit_cap -%}
-                showing the first 5,000 &middot; narrow the filters
-                {%- else -%}
-                along this trek
-                {%- endif -%}
-            </span>
-        </div>
-    </div>
-
-    {% if removed_count or show_excluded %}
-    <div class="map-bar">
-        <div class="bucket-tools">
-            <a class="action {{ 'is-quiet' if show_excluded else '' }}"
-               data-tip="{{ 'Showing the places you removed, greyed out, so you can put one back. Click to hide them again.'
-                            if show_excluded
-                            else 'Look back at the places you removed, so you can put one back.' }}"
-               href="{{ filter_url('main.index', selected_lists, selected_tags,
-                                **dict(mp, show_removed=none if show_excluded else '1')) }}">
-                {{ 'Back to work' if show_excluded
-                   else 'Review ' ~ removed_count ~ ' removed' }}
-            </a>
-        </div>
-    </div>
-    {% endif %}
-
-    {% if page_places %}
-    <div class="card-gallery">
-    {% for place in page_places %}
-    <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
-             id="place-{{ place.id }}" data-place-id="{{ place.id }}"
-             data-place-name="{{ place.name }}"
-             data-detail-url="{{ url_for('main.place_detail', slug=place.slug) }}"
-             {% if place.trusted %}data-has-pin="1"{% endif %}>
-
-        <div class="place-head">
-            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
-            <div class="icon-actions">
-                <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
-                   data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
-                    {% include "main/_pencil_icon.html" %}
-                </a>
-                <form method="post" data-toggle-place
-                      action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
-                      {% if not place.excluded %}
-                      data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
-                      data-confirm-ok-label="Remove"
-                      {% endif %}>
-                    {% include "main/_csrf_field.html" %}
-                    <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
-                    <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
-                    <button type="submit" class="icon-btn icon-remove"
-                            aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}"
-                            data-tip="{{ 'Put this place back' if place.excluded
-                                         else 'Remove this place for good' }}">
-                        {% include "main/_trash_icon.html" %}
-                    </button>
-                </form>
+            <div class="place-modal-overlay" id="place-modal" hidden>
+                <div class="place-modal" role="dialog" aria-modal="true" aria-label="Place details">
+                    <button type="button" class="place-modal-close" data-modal-close aria-label="Close">&times;</button>
+                    <div class="place-modal-body" data-modal-body></div>
+                </div>
             </div>
-        </div>
 
-        <p class="why">
-            {%- if place.address %}{{ place.address|short_address }}
-            {%- elif not place.trusted %}no confirmed location yet{% endif %}
-        </p>
-
-        {% set google = place|google_details %}
-        {% include "main/_place_facts.html" %}
-
-        {% if place.match_preview %}
-        <details class="match-preview">
-            <summary>
-                <span class="match-arrow" aria-hidden="true">&#9656;</span>
-                Preview match
-            </summary>
-            <p class="match-text" data-mark>{{ place.match_preview }}</p>
-        </details>
-        {% endif %}
-
-        <div class="card-actions">
-            <a class="action" href="{{ url_for('main.place_detail', slug=place.slug) }}"
-               data-tip="Opens this place's own detail card.">View details</a>
-            {% if place.trusted %}
-            <button type="button" class="action" data-focus-pin
-                    data-tip="Zooms the map to this place and opens its pin.">Show on map</button>
-            {% set link = maps_link(place) %}
-            {% if link %}
-            <a class="action" href="{{ link }}" target="_blank" rel="noopener"
-               data-tip="Opens the actual place in Google Maps, with its name and your saved note, rather than a bare pin.">Open in Maps</a>
-            {% endif %}
-            {% endif %}
-        </div>
-    </article>
-    {% endfor %}
-    </div>
-
-    {% if total_pages > 1 %}
-    {% set range_start = (page - 1) * card_page_size + 1 %}
-    {% set range_end = range_start + page_places|length - 1 %}
-    <div class="listing-pager">
-        <p class="listing-pager-summary">
-            Showing {{ range_start|commas }}&ndash;{{ range_end|commas }} of {{ stats.total|commas }}
-        </p>
-        <div class="listing-pager-nav">
-            {% if page > 1 %}
-            <a class="action"
-               href="{{ filter_url('main.index', selected_lists, selected_tags,
-                         **dict(mp, page=none if page == 2 else page - 1)) }}">&larr; Previous</a>
-            {% endif %}
-            <span class="listing-pager-page">Page {{ page }} of {{ total_pages }}</span>
-            {% if page < total_pages %}
-            <a class="action"
-               href="{{ filter_url('main.index', selected_lists, selected_tags,
-                         **dict(mp, page=page + 1)) }}">Next &rarr;</a>
-            {% endif %}
-        </div>
-    </div>
-    {% endif %}
-
-    {% if near_value or viewport_value %}
-    <p class="near-me-summary">
-        {% if near_value %}
-        {{ near_total|commas }} nearby, closest first.
         {% else %}
-        {{ near_total|commas }} in this view, closest to center first.
-        {% endif %}
-    </p>
-    {% endif %}
-
-    <div class="place-modal-overlay" id="place-modal" hidden>
-        <div class="place-modal" role="dialog" aria-modal="true"
-             aria-label="Place details">
-            <button type="button" class="place-modal-close"
-                    data-modal-close aria-label="Close">&times;</button>
-            <div class="place-modal-body" data-modal-body></div>
-        </div>
-    </div>
-
-    {% else %}
-    <div class="notice-overlay" id="empty-results-notice" hidden>
-        <div class="notice-modal" role="alertdialog" aria-modal="true"
-             aria-labelledby="empty-results-message"
-             aria-describedby="empty-results-description">
-            <div class="notice-modal-icon" aria-hidden="true">&#128269;</div>
-            {% if viewport_empty %}
-            <h2 id="empty-results-message">No listings match your search criteria.</h2>
-            <p class="notice-modal-message" id="empty-results-description">Try panning or zooming out.</p>
-            {% else %}
-            <h2 id="empty-results-message">Nothing matches those filters</h2>
-            <p class="notice-modal-message" id="empty-results-description">Loosen a filter, or clear them to see everything.</p>
-            {% endif %}
-            <div class="notice-modal-actions">
-                <button type="button" class="action primary" data-notice-dismiss>Got it</button>
+            <div class="notice-overlay" id="empty-results-notice" hidden>
+                <div class="notice-modal" role="alertdialog" aria-modal="true" aria-labelledby="empty-results-message" aria-describedby="empty-results-description">
+                    <div class="notice-modal-icon" aria-hidden="true">&#128269;</div>
+                    {% if viewport_empty %}
+                        <h2 id="empty-results-message">No listings match your search criteria.</h2>
+                        <p class="notice-modal-message" id="empty-results-description">Try panning or zooming out.</p>
+                    {% else %}
+                        <h2 id="empty-results-message">Nothing matches those filters</h2>
+                        <p class="notice-modal-message" id="empty-results-description">Loosen a filter, or clear them to see everything.</p>
+                    {% endif %}
+                    <div class="notice-modal-actions">
+                        <button type="button" class="action primary" data-notice-dismiss>Got it</button>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
-    {% endif %}
-</main>
+        {% endif %}
+    </main>
 {% endblock %}

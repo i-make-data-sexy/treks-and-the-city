@@ -1,15 +1,15 @@
 {% set list_refs = place.list_refs | sort(attribute='name') %}
-{% set tag_refs = place.tag_refs | sort(attribute='name') %}
-{% set sourced = [] %}
+{% set tag_refs  = place.tag_refs | sort(attribute='name')  %}
+{% set sourced   = []                                       %}
 {% for src in place.note|media_sources %}
-{% set _ = sourced.append({'kind': src.kind, 'label': src.kind|media_label}) %}
+    {% set _ = sourced.append({'kind': src.kind, 'label': src.kind|media_label}) %}
 {% endfor %}
 {% set sourced = sourced | sort(attribute='label') %}
 
-{% set on_lists = selected_lists|default([]) %}
-{% set on_tags = selected_tags|default([]) %}
+{% set on_lists   = selected_lists|default([])   %}
+{% set on_tags    = selected_tags|default([])    %}
 {% set on_sources = selected_sources|default([]) %}
-{% set is_detail = not show_title|default(true) %}
+{% set is_detail  = not show_title|default(true) %}
 
 {% set facets = [] %}
 {% if is_detail %}
@@ -20,35 +20,27 @@
     {% if tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
 {% endif %}
 {% if sourced %}{% set _ = facets.append('source') %}{% endif %}
-{% set default_facet = facets[0] %}
-{% set facet_labels = {'list': 'Lists', 'tag': 'Tags', 'source': 'Sources'} %}
+{% set default_facet = facets[0]                                             %}
+{% set facet_labels  = {'list': 'Lists', 'tag': 'Tags', 'source': 'Sources'} %}
 
 {% if facets|length > 1 %}
-<div class="facet-toggle" role="group" aria-label="Which badges to show">
-    {% for f in facets %}
-    <button type="button" class="facet-btn {{ 'is-active' if f == default_facet else '' }}"
-            data-facet-btn="{{ f }}"
-            aria-pressed="{{ 'true' if f == default_facet else 'false' }}">{{ facet_labels[f] }}</button>
-    {% endfor %}
-</div>
+    <div class="facet-toggle" role="group" aria-label="Which badges to show">
+        {% for f in facets %}
+            <button type="button" class="facet-btn {{ 'is-active' if f == default_facet else '' }}" data-facet-btn="{{ f }}" aria-pressed="{{ 'true' if f == default_facet else 'false' }}">{{ facet_labels[f] }}</button>
+        {% endfor %}
+    </div>
 {% endif %}
 
 <div class="badges" data-badges data-facet="{{ default_facet }}">
     {% for ref in list_refs %}
-    <a class="badge list facet-list {{ 'is-on' if ref.slug in on_lists else '' }}"
-       data-chip="list" data-chip-value="{{ ref.slug }}"
-       href="{{ url_for('main.index', **{'list': ref.slug}) }}">{{ ref.name }}</a>
+        <a class="badge list facet-list {{ 'is-on' if ref.slug in on_lists else '' }}" data-chip="list" data-chip-value="{{ ref.slug }}" href="{{ url_for('main.index', **{'list': ref.slug}) }}">{{ ref.name }}</a>
     {% endfor %}
 
     {% for ref in tag_refs %}
-    <a class="badge tag facet-tag {{ 'is-on' if ref.slug in on_tags else '' }}"
-       data-chip="tag" data-chip-value="{{ ref.slug }}"
-       href="{{ url_for('main.index', tag=ref.slug) }}">{{ ref.name }}</a>
+        <a class="badge tag facet-tag {{ 'is-on' if ref.slug in on_tags else '' }}" data-chip="tag" data-chip-value="{{ ref.slug }}" href="{{ url_for('main.index', tag=ref.slug) }}">{{ ref.name }}</a>
     {% endfor %}
 
     {% for src in sourced %}
-    <a class="badge media source facet-source {{ 'is-on' if src.kind in on_sources else '' }}"
-       data-chip="source" data-chip-value="{{ src.kind }}"
-       href="{{ url_for('main.index', source=src.kind) }}">{{ src.label }}</a>
+        <a class="badge media source facet-source {{ 'is-on' if src.kind in on_sources else '' }}" data-chip="source" data-chip-value="{{ src.kind }}" href="{{ url_for('main.index', source=src.kind) }}">{{ src.label }}</a>
     {% endfor %}
 </div>

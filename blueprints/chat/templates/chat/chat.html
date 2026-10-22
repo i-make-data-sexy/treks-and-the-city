@@ -19,158 +19,141 @@
 {% block heading %}{{ chat_session.title if chat_session else 'Chat' }}{% endblock %}
 
 {% block heading_actions %}
-<div class="icon-actions">
-    {% if chat_session %}
-    <button type="button" class="icon-btn icon-edit" data-edit-toggle="chat-title-editor"
-            aria-expanded="false" aria-label="Rename this conversation"
-            data-tip="Rename this conversation">
-        {% include "main/_pencil_icon.html" %}
-    </button>
-    {% endif %}
-    <a class="icon-btn" href="{{ url_for('chat.index') }}"
-       data-tip="Start a new conversation" aria-label="New conversation">
-        {% include "chat/_new_icon.html" %}
-    </a>
-    {% if has_history %}
-    <a class="icon-btn" href="{{ url_for('chat.history') }}"
-       data-tip="Past conversations" aria-label="History">
-        {% include "chat/_history_icon.html" %}
-    </a>
-    {% endif %}
-</div>
+    <div class="icon-actions">
+        {% if chat_session %}
+            <button type="button" class="icon-btn icon-edit" data-edit-toggle="chat-title-editor" aria-expanded="false" aria-label="Rename this conversation" data-tip="Rename this conversation">
+                {% include "main/_pencil_icon.html" %}
+            </button>
+        {% endif %}
+        <a class="icon-btn" href="{{ url_for('chat.index') }}" data-tip="Start a new conversation" aria-label="New conversation">
+            {% include "chat/_new_icon.html" %}
+        </a>
+        {% if has_history %}
+            <a class="icon-btn" href="{{ url_for('chat.history') }}" data-tip="Past conversations" aria-label="History">
+                {% include "chat/_history_icon.html" %}
+            </a>
+        {% endif %}
+    </div>
 {% endblock %}
 
 {% block back_link %}
-<div class="wrap back-row">
-    <a class="back-link" href="{{ back.url }}">
-        <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }}
-    </a>
-</div>
+    <div class="wrap back-row">
+        <a class="back-link" href="{{ back.url }}">
+            <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }}
+        </a>
+    </div>
 {% endblock %}
 
 {% block content %}
-<main class="wrap chat-page"
-      data-chat-session="{{ chat_session.token if chat_session else '' }}">
+    <main class="wrap chat-page" data-chat-session="{{ chat_session.token if chat_session else '' }}">
 
-    {% if chat_session %}
-    <details class="rename-box chat-title-editor">
-        <summary>Rename</summary>
-        <form class="rename-form" method="post"
-              action="{{ url_for('chat.rename', token=chat_session.token) }}">
-            {% include "main/_csrf_field.html" %}
-            <input class="search-input" type="text" name="title"
-                   value="{{ chat_session.title }}" maxlength="120" autocomplete="off">
-            <button class="action primary" type="submit">Save name</button>
-        </form>
-    </details>
-    {% endif %}
+        {% if chat_session %}
+            <details class="rename-box chat-title-editor">
+                <summary>Rename</summary>
+                <form class="rename-form" method="post" action="{{ url_for('chat.rename', token=chat_session.token) }}">
+                    {% include "main/_csrf_field.html" %}
+                    <input class="search-input" type="text" name="title" value="{{ chat_session.title }}" maxlength="120" autocomplete="off">
+                    <button class="action primary" type="submit">Save name</button>
+                </form>
+            </details>
+        {% endif %}
 
-    <div class="chat-filters">
-        <label class="chat-filter">
-            <span class="chat-filter-label">Listings</span>
-            <select id="chat-scope" name="chat-scope" class="chat-select">
-                {% for option in scope_options %}
-                <option value="{{ option.value }}"
-                        {{ 'selected' if option.value == scope else '' }}>{{ option.label }}</option>
+        <div class="chat-filters">
+            <label class="chat-filter">
+                <span class="chat-filter-label">Listings</span>
+                <select id="chat-scope" name="chat-scope" class="chat-select">
+                    {% for option in scope_options %}
+                        <option value="{{ option.value }}" {{ 'selected' if option.value == scope else '' }}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label class="chat-filter">
+                <span class="chat-filter-label">Location</span>
+                <select id="chat-location" name="chat-location" class="chat-select">
+                    {% for option in location_options %}
+                        <option value="{{ option.value }}" {{ 'selected' if option.value == location else '' }}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <script type="application/json" id="chat-seed">{{ messages|tojson }}</script>
+
+        <div class="chat-empty" {{ 'hidden' if messages else '' }}>
+            <p class="chat-empty-line">Ask about your saved places, or discover
+                somewhere new nearby.</p>
+            <div class="chat-prompts">
+                {% for prompt in suggested_prompts %}
+                    <button type="button" class="chat-prompt" data-prompt>
+                        <span class="chat-prompt-icon">{% include "chat/_pin_icon.html" %}</span>
+                        <span class="chat-prompt-text">{{ prompt }}</span>
+                        <span class="chat-prompt-chevron">{% include "chat/_chevron_icon.html" %}</span>
+                    </button>
                 {% endfor %}
-            </select>
-        </label>
+            </div>
+        </div>
 
-        <label class="chat-filter">
-            <span class="chat-filter-label">Location</span>
-            <select id="chat-location" name="chat-location" class="chat-select">
-                {% for option in location_options %}
-                <option value="{{ option.value }}"
-                        {{ 'selected' if option.value == location else '' }}>{{ option.label }}</option>
-                {% endfor %}
-            </select>
-        </label>
-    </div>
+        <div class="chat-dock">
+            <form id="chat-form" class="chat-form" autocomplete="off">
+                <input type="text" id="chat-input" class="chat-input" placeholder="Let's explore..." required maxlength="500">
+                <button type="submit" class="chat-send" id="chat-send" aria-label="Send">
+                    {% include "chat/_send_icon.html" %}
+                </button>
+            </form>
+        </div>
 
-    <div id="chat-messages" class="chat-messages"></div>
-
-    <script type="application/json" id="chat-seed">{{ messages|tojson }}</script>
-
-    <div class="chat-empty" {{ 'hidden' if messages else '' }}>
-        <p class="chat-empty-line">Ask about your saved places, or discover
-           somewhere new nearby.</p>
-        <div class="chat-prompts">
-            {% for prompt in suggested_prompts %}
-            <button type="button" class="chat-prompt" data-prompt>
-                <span class="chat-prompt-icon">{% include "chat/_pin_icon.html" %}</span>
-                <span class="chat-prompt-text">{{ prompt }}</span>
-                <span class="chat-prompt-chevron">{% include "chat/_chevron_icon.html" %}</span>
-            </button>
+        <template id="list-options-template">
+            {% for lst in lists %}
+                <option value="{{ lst.id }}" data-name="{{ lst.name }}">{{ lst.name }} ({{ lst.place_count|commas }})</option>
             {% endfor %}
-        </div>
-    </div>
+        </template>
 
-    <div class="chat-dock">
-        <form id="chat-form" class="chat-form" autocomplete="off">
-            <input type="text" id="chat-input" class="chat-input"
-                   placeholder="Let's explore..." required
-                   maxlength="500">
-            <button type="submit" class="chat-send" id="chat-send"
-                    aria-label="Send">
-                {% include "chat/_send_icon.html" %}
-            </button>
-        </form>
-    </div>
+        <template id="tag-shelves-template">
+            {% for group in tag_groups %}
+                <section class="tag-shelf c-{{ group.color }}">
+                    <h3 class="shelf-title">{{ group.name }}</h3>
+                    <div class="tag-row">
+                        {% for tag in group.tags %}
+                            <button type="button" class="tag-chip" data-slug="{{ tag.slug }}" aria-pressed="false">{{ tag.name }}</button>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endfor %}
+        </template>
 
-    <template id="list-options-template">
-        {% for lst in lists %}
-        <option value="{{ lst.id }}" data-name="{{ lst.name }}">{{ lst.name }} ({{ lst.place_count|commas }})</option>
-        {% endfor %}
-    </template>
+        <div class="notice-overlay note-merge-overlay" id="note-merge-overlay" hidden>
+            <div class="notice-modal note-merge-modal" role="dialog" aria-modal="true" aria-labelledby="note-merge-title">
+                <h2 id="note-merge-title">Two notes, one place</h2>
+                <p class="notice-modal-message">
+                    Your note was added below the one already saved. Make it read
+                    as one, or leave it as it is.
+                </p>
 
-    <template id="tag-shelves-template">
-        {% for group in tag_groups %}
-        <section class="tag-shelf c-{{ group.color }}">
-            <h3 class="shelf-title">{{ group.name }}</h3>
-            <div class="tag-row">
-                {% for tag in group.tags %}
-                <button type="button" class="tag-chip" data-slug="{{ tag.slug }}"
-                        aria-pressed="false">{{ tag.name }}</button>
-                {% endfor %}
-            </div>
-        </section>
-        {% endfor %}
-    </template>
+                <div class="note-merge-list" data-note-merge-list></div>
 
-    <div class="notice-overlay note-merge-overlay" id="note-merge-overlay" hidden>
-        <div class="notice-modal note-merge-modal" role="dialog" aria-modal="true"
-             aria-labelledby="note-merge-title">
-            <h2 id="note-merge-title">Two notes, one place</h2>
-            <p class="notice-modal-message">
-                Your note was added below the one already saved. Make it read
-                as one, or leave it as it is.
-            </p>
-
-            <div class="note-merge-list" data-note-merge-list></div>
-
-            <div class="notice-modal-actions">
-                <button type="button" class="action" data-note-merge-dismiss>
-                    Leave as is
-                </button>
-                <button type="button" class="action primary" data-note-merge-save>
-                    Save notes
-                </button>
+                <div class="notice-modal-actions">
+                    <button type="button" class="action" data-note-merge-dismiss>
+                        Leave as is
+                    </button>
+                    <button type="button" class="action primary" data-note-merge-save>
+                        Save notes
+                    </button>
+                </div>
             </div>
         </div>
-    </div>
 
-    <template id="note-merge-item-template">
-        <div class="note-merge-item">
-            <h3 class="detail-label" data-note-merge-name></h3>
-            <textarea class="search-input note-input" rows="7"
-                      data-note-merge-input data-link-shortcut
-                      data-tip="Select text and press Ctrl-K / Command-K to link it."
-                      aria-label="Note"></textarea>
-        </div>
-    </template>
-</main>
+        <template id="note-merge-item-template">
+            <div class="note-merge-item">
+                <h3 class="detail-label" data-note-merge-name></h3>
+                <textarea class="search-input note-input" rows="7" data-note-merge-input data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." aria-label="Note"></textarea>
+            </div>
+        </template>
+    </main>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ static_url('js/chat.js') }}"></script>
+    <script src="{{ static_url('js/chat.js') }}"></script>
 {% endblock %}

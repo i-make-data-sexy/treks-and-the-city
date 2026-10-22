@@ -18,190 +18,161 @@
 {% block tagline %}{{ progress.tagged|commas }} of {{ progress.total|commas }} places tagged{% endblock %}
 
 {% block back_link %}
-<div class="wrap back-row">
-    <a class="back-link" href="{{ back.url }}">
-        <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }} page
-    </a>
-</div>
+    <div class="wrap back-row">
+        <a class="back-link" href="{{ back.url }}">
+            <span class="back-arrow" aria-hidden="true">&larr;</span> Back to {{ back.label }} page
+        </a>
+    </div>
 {% endblock %}
 
 {% block content %}
-<main class="wrap" data-tagger data-place-id="{{ place.id }}">
+    <main class="wrap" data-tagger data-place-id="{{ place.id }}">
 
-    <div class="progress-bar">
-        <span style="width: {{ progress.percent }}%"></span>
-    </div>
-
-    <article class="card tag-subject">
-
-        {# Name #}
-        <div class="edit-row">
-            <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h2>
-            <button type="button" class="icon-btn icon-edit" data-edit-toggle="name-editor"
-                    aria-expanded="false" aria-label="Edit the name"
-                    data-tip="Edit the name">
-                {% include "main/_pencil_icon.html" %}
-            </button>
+        <div class="progress-bar">
+            <span style="width: {{ progress.percent }}%"></span>
         </div>
-        <details class="rename-box name-editor">
-            <summary>Rename</summary>
-            <form class="rename-form" method="post"
-                  action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
-                {% include "main/_csrf_field.html" %}
-                <input class="search-input" type="text" name="name" required
-                       value="{{ place.name }}" maxlength="120" autocomplete="off">
-                <button class="action primary" type="submit">Save name</button>
-            </form>
-            {% if place.original_name %}
-            <p class="note">You saved this as {{ place.original_name }}.</p>
-            {% endif %}
-            {% if place.resolved_name and place.resolved_name != place.name %}
-            <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
-            <form method="post" class="adopt-name-form"
-                  action="{{ url_for('tagging.adopt_resolved_name', place_id=place.id) }}">
-                {% include "main/_csrf_field.html" %}
-                <button class="action" type="submit">Use this name</button>
-            </form>
-            {% endif %}
-        </details>
 
-        <div class="edit-row">
-            <div class="badges">
-                {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
-                {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
-            </div>
-            <button type="button" class="icon-btn icon-edit" data-edit-toggle="list-editor"
-                    aria-expanded="false" aria-label="Edit which lists this is on"
-                    data-tip="Edit which lists this is on">
-                {% include "main/_pencil_icon.html" %}
-            </button>
-        </div>
-        {% include "main/_list_editor.html" %}
+        <article class="card tag-subject">
 
-        {# Address #}
-        <div class="edit-row">
-            <p class="card-address">{{ place.address|short_address or 'No address yet' }}</p>
-            <button type="button" class="icon-btn icon-edit" data-edit-toggle="address-editor"
-                    aria-expanded="false" aria-label="Edit the address"
-                    data-tip="Edit the address">
-                {% include "main/_pencil_icon.html" %}
-            </button>
-        </div>
-        <details class="rename-box address-editor">
-            <summary>Edit address</summary>
-            <form class="rename-form" method="post"
-                  action="{{ url_for('tagging.edit_address', place_id=place.id) }}">
-                {% include "main/_csrf_field.html" %}
-                <input class="search-input" type="text" name="address"
-                       value="{{ place.address or '' }}" maxlength="300"
-                       placeholder="Street, city, state" autocomplete="off">
-                <button class="action primary" type="submit">Save address</button>
-            </form>
-        </details>
-
-        {# Map link #}
-        {% set link = maps_link(place) %}
-        <div class="edit-row">
-            {% if link %}
-            <a class="action sweep-button open-maps-button" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
-            {% else %}
-            <p class="why">No map link yet</p>
-            {% endif %}
-            <button type="button" class="icon-btn icon-edit" data-edit-toggle="map-link-editor"
-                    aria-expanded="false" aria-label="Edit the map link"
-                    data-tip="Edit the map link this opens">
-                {% include "main/_pencil_icon.html" %}
-            </button>
-        </div>
-        {% include "main/_map_link_editor.html" %}
-
-        {# Google facts, with the restroom setting as the editable part #}
-        {% set google = place|google_details %}
-        <div class="edit-row">
-            {% include "main/_place_facts.html" %}
-            <button type="button" class="icon-btn icon-edit" data-edit-toggle="restroom-editor"
-                    aria-expanded="false" aria-label="Edit the restroom setting"
-                    data-tip="Edit the restroom setting">
-                {% include "main/_pencil_icon.html" %}
-            </button>
-        </div>
-        {% include "main/_restroom_editor.html" %}
-
-        {# Note #}
-        <div class="edit-row">
-            {% if place.note %}
-            <p class="note subject-note">{{ place.note|linkify }}</p>
-            {% else %}
-            <p class="why">No note yet</p>
-            {% endif %}
-            <button type="button" class="icon-btn icon-edit" data-edit-toggle="note-editor"
-                    aria-expanded="false" aria-label="Edit your note"
-                    data-tip="Edit your note">
-                {% include "main/_pencil_icon.html" %}
-            </button>
-        </div>
-        {% include "main/_note_editor.html" %}
-
-        {% set skip_note = true %}
-        {% set allow_ai_guess_delete = true %}
-        {% include "main/_google_details.html" %}
-
-        <form method="post" class="exclude-form"
-              action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
-              {% if not place.excluded %}
-              data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
-              data-confirm-ok-label="Remove"
-              {% endif %}>
-            {% include "main/_csrf_field.html" %}
-            <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
-            <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
-                {{ 'Put this place back' if place.excluded else 'Remove listing' }}
-            </button>
-        </form>
-    </article>
-
-    <div id="place-tags">
-    {% if suggestions %}
-    <section class="tag-shelf suggested">
-        <div class="shelf-head">
-            <h3 class="shelf-title">Suggested <span class="shelf-hint">tap to confirm</span></h3>
-            <div class="shelf-tools">
-                <button type="button" class="action" data-confirm-all>
-                    Confirm all {{ suggestions|length }}
+            {# Name #}
+            <div class="edit-row">
+                <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h2>
+                <button type="button" class="icon-btn icon-edit" data-edit-toggle="name-editor" aria-expanded="false" aria-label="Edit the name" data-tip="Edit the name">
+                    {% include "main/_pencil_icon.html" %}
                 </button>
             </div>
-        </div>
-        <div class="tag-row">
-            {% for s in suggestions %}
-            <button type="button"
-                    class="tag-chip is-suggested"
-                    data-slug="{{ s.slug }}"
-                    title="Suggested because {{ s.reason }}">
-                {{ s.name }}
-                <span class="chip-reason">{{ s.reason }}</span>
-            </button>
+            <details class="rename-box name-editor">
+                <summary>Rename</summary>
+                <form class="rename-form" method="post" action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
+                    {% include "main/_csrf_field.html" %}
+                    <input class="search-input" type="text" name="name" required value="{{ place.name }}" maxlength="120" autocomplete="off">
+                    <button class="action primary" type="submit">Save name</button>
+                </form>
+                {% if place.original_name %}
+                    <p class="note">You saved this as {{ place.original_name }}.</p>
+                {% endif %}
+                {% if place.resolved_name and place.resolved_name != place.name %}
+                    <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
+                    <form method="post" class="adopt-name-form" action="{{ url_for('tagging.adopt_resolved_name', place_id=place.id) }}">
+                        {% include "main/_csrf_field.html" %}
+                        <button class="action" type="submit">Use this name</button>
+                    </form>
+                {% endif %}
+            </details>
+
+            <div class="edit-row">
+                <div class="badges">
+                    {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
+                    {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
+                </div>
+                <button type="button" class="icon-btn icon-edit" data-edit-toggle="list-editor" aria-expanded="false" aria-label="Edit which lists this is on" data-tip="Edit which lists this is on">
+                    {% include "main/_pencil_icon.html" %}
+                </button>
+            </div>
+            {% include "main/_list_editor.html" %}
+
+            {# Address #}
+            <div class="edit-row">
+                <p class="card-address">{{ place.address|short_address or 'No address yet' }}</p>
+                <button type="button" class="icon-btn icon-edit" data-edit-toggle="address-editor" aria-expanded="false" aria-label="Edit the address" data-tip="Edit the address">
+                    {% include "main/_pencil_icon.html" %}
+                </button>
+            </div>
+            <details class="rename-box address-editor">
+                <summary>Edit address</summary>
+                <form class="rename-form" method="post" action="{{ url_for('tagging.edit_address', place_id=place.id) }}">
+                    {% include "main/_csrf_field.html" %}
+                    <input class="search-input" type="text" name="address" value="{{ place.address or '' }}" maxlength="300" placeholder="Street, city, state" autocomplete="off">
+                    <button class="action primary" type="submit">Save address</button>
+                </form>
+            </details>
+
+            {# Map link #}
+            {% set link = maps_link(place) %}
+            <div class="edit-row">
+                {% if link %}
+                    <a class="action sweep-button open-maps-button" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+                {% else %}
+                    <p class="why">No map link yet</p>
+                {% endif %}
+                <button type="button" class="icon-btn icon-edit" data-edit-toggle="map-link-editor" aria-expanded="false" aria-label="Edit the map link" data-tip="Edit the map link this opens">
+                    {% include "main/_pencil_icon.html" %}
+                </button>
+            </div>
+            {% include "main/_map_link_editor.html" %}
+
+            {# Google facts, with the restroom setting as the editable part #}
+            {% set google = place|google_details %}
+            <div class="edit-row">
+                {% include "main/_place_facts.html" %}
+                <button type="button" class="icon-btn icon-edit" data-edit-toggle="restroom-editor" aria-expanded="false" aria-label="Edit the restroom setting" data-tip="Edit the restroom setting">
+                    {% include "main/_pencil_icon.html" %}
+                </button>
+            </div>
+            {% include "main/_restroom_editor.html" %}
+
+            {# Note #}
+            <div class="edit-row">
+                {% if place.note %}
+                    <p class="note subject-note">{{ place.note|linkify }}</p>
+                {% else %}
+                    <p class="why">No note yet</p>
+                {% endif %}
+                <button type="button" class="icon-btn icon-edit" data-edit-toggle="note-editor" aria-expanded="false" aria-label="Edit your note" data-tip="Edit your note">
+                    {% include "main/_pencil_icon.html" %}
+                </button>
+            </div>
+            {% include "main/_note_editor.html" %}
+
+            {% set skip_note             = true %}
+            {% set allow_ai_guess_delete = true %}
+            {% include "main/_google_details.html" %}
+
+            <form method="post" class="exclude-form" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" {% if not place.excluded %} data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove" {% endif %}>
+                {% include "main/_csrf_field.html" %}
+                <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
+                <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
+                    {{ 'Put this place back' if place.excluded else 'Remove listing' }}
+                </button>
+            </form>
+        </article>
+
+        <div id="place-tags">
+            {% if suggestions %}
+                <section class="tag-shelf suggested">
+                    <div class="shelf-head">
+                        <h3 class="shelf-title">Suggested <span class="shelf-hint">tap to confirm</span></h3>
+                        <div class="shelf-tools">
+                            <button type="button" class="action" data-confirm-all>
+                                Confirm all {{ suggestions|length }}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="tag-row">
+                        {% for s in suggestions %}
+                            <button type="button" class="tag-chip is-suggested" data-slug="{{ s.slug }}" title="Suggested because {{ s.reason }}">
+                                {{ s.name }}
+                                <span class="chip-reason">{{ s.reason }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+
+            {% for group in groups %}
+                <section class="tag-shelf c-{{ group.color }}">
+                    <h3 class="shelf-title">{{ group.name }}</h3>
+                    <div class="tag-row">
+                        {% for tag in group.tags %}
+                            <button type="button" class="tag-chip {{ 'is-on' if tag.applied else '' }}" data-slug="{{ tag.slug }}" aria-pressed="{{ 'true' if tag.applied else 'false' }}">{{ tag.name }}</button>
+                        {% endfor %}
+                    </div>
+                </section>
             {% endfor %}
         </div>
-    </section>
-    {% endif %}
 
-    {% for group in groups %}
-    <section class="tag-shelf c-{{ group.color }}">
-        <h3 class="shelf-title">{{ group.name }}</h3>
-        <div class="tag-row">
-            {% for tag in group.tags %}
-            <button type="button"
-                    class="tag-chip {{ 'is-on' if tag.applied else '' }}"
-                    data-slug="{{ tag.slug }}"
-                    aria-pressed="{{ 'true' if tag.applied else 'false' }}">{{ tag.name }}</button>
-            {% endfor %}
+        <div class="tag-nav">
+            <a class="action primary" href="{{ next_url }}">Save</a>
         </div>
-    </section>
-    {% endfor %}
-    </div>
-
-    <div class="tag-nav">
-        <a class="action primary" href="{{ next_url }}">Save</a>
-    </div>
-</main>
+    </main>
 {% endblock %}

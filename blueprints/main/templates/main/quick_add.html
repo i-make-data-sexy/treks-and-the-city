@@ -18,248 +18,228 @@
 {% block heading %}Quick Add{% endblock %}
 
 {% block content %}
-<main class="wrap">
-    <p class="note">Paste a Google Maps link and it looks the place up
-       right away -- name, rating, review count, and address -- so you
-       can pick a list, jot a note, tag it, and add it in one pass.</p>
+    <main class="wrap">
+        <p class="note">Paste a Google Maps link and it looks the place up
+            right away -- name, rating, review count, and address -- so you
+            can pick a list, jot a note, tag it, and add it in one pass.</p>
 
-    <form method="post" class="quick-add-form">
-        {% include "main/_csrf_field.html" %}
-        <div class="quick-add-row">
-            <input type="url" name="maps_url" placeholder="Paste a Google Maps link"
-                   required autocomplete="off">
-            {{ picker.list_picker('list_hint', lists, placeholder='list (optional)') }}
-        </div>
-        <textarea name="note" rows="3" class="quick-add-note" data-autogrow
-                  data-link-shortcut
-                  data-tip="Select text and press Ctrl-K / Command-K to link it."
-                  placeholder="note (optional) -- what made you save this?"></textarea>
-        <div>
-            <button class="action primary" type="submit">Log it</button>
-        </div>
-    </form>
-
-    {% if request.args.get('add_error') %}
-    <p class="note error-note">{{ request.args.get('add_error') }}</p>
-    {% endif %}
-
-    {% if request.args.get('add_notice') %}
-    <p class="note add-notice">{{ request.args.get('add_notice') }}</p>
-    {% endif %}
-
-    {% if to_file %}
-    <h2>Waiting ({{ to_file|length|commas }})</h2>
-    {% for row in to_file %}
-    <article class="card quick-save-card" id="save-{{ row.id }}">
-        <div class="place-head">
-            <h3>
-                {% if row.resolved_name %}{{ row.resolved_name }}
-                {% else %}<span class="quick-save-untitled">Untitled -- open the link to see what it is</span>
-                {% endif %}
-            </h3>
-            <div class="icon-actions">
-                <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}"
-                      data-confirm-remove="Discard this save? There is no undo."
-                      data-confirm-ok-label="Discard">
-                    {% include "main/_csrf_field.html" %}
-                    <button type="submit" class="icon-btn icon-remove"
-                            data-tip="Discard this save." aria-label="Discard this save">
-                        {% include "main/_trash_icon.html" %}
-                    </button>
-                </form>
-            </div>
-        </div>
-
-        {% if row.preview %}
-        {% set place = row.preview %}
-        {% set google = place|google_details %}
-        <div class="quick-save-business">
-            {% include "main/_place_facts.html" %}
-            {% if google.about or google.generative_summary or google.review_summary
-                  or google.hours or google.amenities or google.parking
-                  or google.payment or google.website_url or google.phone %}
-            <details class="quick-save-fold">
-                <summary><span class="shelf-title">Business details</span></summary>
-                {% include "main/_google_details.html" %}
-            </details>
-            {% endif %}
-        </div>
-        {% endif %}
-
-        <p class="card-address">
-            {% if row.preview and row.preview.address %}{{ row.preview.address|short_address }} &middot; {% endif %}
-            <a class="note-link" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
-        </p>
-        {% if not row.preview and row.location_hint %}
-        <p class="quick-save-location"
-           title="Estimated from the pin's coordinates, not a confirmed address">
-            {{ 'In Manhattan' if row.location_hint.in_manhattan else 'Outside Manhattan' }}
-        </p>
-        {% elif not row.preview %}
-        <p class="note quick-save-meta">Couldn't look this place up
-           automatically. Add a list and tags below, and Add to my
-           library will still fetch its details.</p>
-        {% endif %}
-        <p class="quick-save-meta">Saved {{ row.created_at }}</p>
-
-        <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}"
-              class="quick-save-add-form">
+        <form method="post" class="quick-add-form">
             {% include "main/_csrf_field.html" %}
-            <div class="quick-save-field">
-                <label class="field-label">Lists</label>
-                {{ picker.list_picker('list_name', lists, selected=row.list_hints) }}
+            <div class="quick-add-row">
+                <input type="url" name="maps_url" placeholder="Paste a Google Maps link" required autocomplete="off">
+                {{ picker.list_picker('list_hint', lists, placeholder='list (optional)') }}
             </div>
-            <div class="quick-save-field">
-                <label class="field-label" for="quick-save-note-{{ row.id }}">Note</label>
-                <textarea id="quick-save-note-{{ row.id }}" name="note" rows="3"
-                          placeholder="What made you save this?" data-autogrow
-                          data-link-shortcut
-                          data-tip="Select text and press Ctrl-K / Command-K to link it."
-                          autocomplete="off">{{ row.note or '' }}</textarea>
-            </div>
-            {% if row.tag_groups %}
-            <details class="quick-save-tag-box">
-                <summary>
-                    <span class="shelf-title">Tags
-                        <span class="shelf-hint">
-                            {%- if row.suggested_tags %}{{ row.suggested_tags|length }} suggested
-                            {%- else %}optional{% endif %}</span></span>
-                </summary>
-            <div class="quick-save-tags">
-                {% if row.suggested_tags|length > 1 %}
-                <div class="shelf-head">
-                    <div class="shelf-tools">
-                        <button type="button" class="action" data-check-all-tags>
-                            Check the {{ row.suggested_tags|length }} suggested
-                        </button>
-                    </div>
-                </div>
-                {% endif %}
-                {% for group in row.tag_groups %}
-                <section class="tag-shelf c-{{ group.color }}">
-                    <h4 class="shelf-title">{{ group.name }}</h4>
-                    <div class="tag-row">
-                        {% for tag in group.tags %}
-                        {%- if tag.suggested %}
-                        <label class="tag-chip is-checkbox is-suggested"
-                               title="Suggested because {{ tag.reason }}">
-                            <input type="checkbox" name="tags" value="{{ tag.slug }}" data-suggested>
-                            {{ tag.name }}
-                        </label>
-                        {%- else %}
-                        <label class="tag-chip is-checkbox">
-                            <input type="checkbox" name="tags" value="{{ tag.slug }}">
-                            {{ tag.name }}
-                        </label>
-                        {%- endif %}
-                        {% endfor %}
-                    </div>
-                </section>
-                {% endfor %}
-            </div>
-            </details>
-            {% endif %}
-            <div class="quick-save-add-actions">
-                <button class="action primary" type="submit">Add to my library</button>
-                <p class="quick-save-hint">Files it under the lists above, with whatever
-                   tags you ticked, and clears it from this queue.</p>
+            <textarea name="note" rows="3" class="quick-add-note" data-autogrow data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." placeholder="note (optional) -- what made you save this?"></textarea>
+            <div>
+                <button class="action primary" type="submit">Log it</button>
             </div>
         </form>
-    </article>
-    {% endfor %}
-    {% endif %}
 
-    {% if to_resave %}
-    <h2>Still needs saving on Google Maps ({{ to_resave|length|commas }})</h2>
-    {% for row in to_resave %}
-    <article class="card quick-save-card quick-save-resave">
-        <div class="place-head">
-            <h3>{{ row.resolved_name or "Untitled" }}</h3>
-        </div>
-        {% if row.preview %}
-        {% set place = row.preview %}
-        {% set google = place|google_details %}
-        <div class="quick-save-business">
-            {% include "main/_place_facts.html" %}
-        </div>
+        {% if request.args.get('add_error') %}
+            <p class="note error-note">{{ request.args.get('add_error') }}</p>
         {% endif %}
-        {% if row.address %}
-        <p class="card-address">{{ row.address|short_address }}</p>
-        {% elif row.location_hint %}
-        <p class="quick-save-location"
-           title="Estimated from the pin's coordinates, not a confirmed address">
-            {{ 'In Manhattan' if row.location_hint.in_manhattan else 'Outside Manhattan' }}
-        </p>
-        {% endif %}
-        <p class="quick-save-meta">Added to your app
-            {%- if row.list_hint %} under "{{ row.list_hint }}"{% endif %} &middot; {{ row.created_at }}</p>
 
-        {% if row.tag_groups %}
-        <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}"
-              class="quick-save-tags-form">
-            {% include "main/_csrf_field.html" %}
-            <details class="quick-save-tag-box">
-                <summary>
-                    <span class="shelf-title">Tags
-                        <span class="shelf-hint">
-                            {%- if row.suggested_tags %}{{ row.suggested_tags|length }} suggested
-                            {%- else %}optional{% endif %}</span></span>
-                </summary>
-            <div class="quick-save-tags">
-                {% if row.suggested_tags|length > 1 %}
-                <div class="shelf-head">
-                    <div class="shelf-tools">
-                        <button type="button" class="action" data-check-all-tags>
-                            Check the {{ row.suggested_tags|length }} suggested
-                        </button>
+        {% if request.args.get('add_notice') %}
+            <p class="note add-notice">{{ request.args.get('add_notice') }}</p>
+        {% endif %}
+
+        {% if to_file %}
+            <h2>Waiting ({{ to_file|length|commas }})</h2>
+            {% for row in to_file %}
+                <article class="card quick-save-card" id="save-{{ row.id }}">
+                    <div class="place-head">
+                        <h3>
+                            {% if row.resolved_name %}{{ row.resolved_name }}
+                            {% else %}<span class="quick-save-untitled">Untitled -- open the link to see what it is</span>
+                            {% endif %}
+                        </h3>
+                        <div class="icon-actions">
+                            <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}" data-confirm-remove="Discard this save? There is no undo." data-confirm-ok-label="Discard">
+                                {% include "main/_csrf_field.html" %}
+                                <button type="submit" class="icon-btn icon-remove" data-tip="Discard this save." aria-label="Discard this save">
+                                    {% include "main/_trash_icon.html" %}
+                                </button>
+                            </form>
+                        </div>
                     </div>
-                </div>
-                {% endif %}
-                {% for group in row.tag_groups %}
-                <section class="tag-shelf c-{{ group.color }}">
-                    <h4 class="shelf-title">{{ group.name }}</h4>
-                    <div class="tag-row">
-                        {% for tag in group.tags %}
-                        {%- if tag.applied %}
-                        <span class="tag-chip is-static is-on"
-                              title="Already tagged. Remove it on the listing's own page.">{{ tag.name }}</span>
-                        {%- elif tag.suggested %}
-                        <label class="tag-chip is-checkbox is-suggested"
-                               title="Suggested because {{ tag.reason }}">
-                            <input type="checkbox" name="tags" value="{{ tag.slug }}" data-suggested>
-                            {{ tag.name }}
-                        </label>
-                        {%- else %}
-                        <label class="tag-chip is-checkbox">
-                            <input type="checkbox" name="tags" value="{{ tag.slug }}">
-                            {{ tag.name }}
-                        </label>
-                        {%- endif %}
-                        {% endfor %}
-                    </div>
-                </section>
-                {% endfor %}
-            </div>
-            </details>
-            <div class="quick-save-add-actions">
-                <button class="action primary" type="submit">Apply these tags</button>
-            </div>
-        </form>
+
+                    {% if row.preview %}
+                        {% set place  = row.preview          %}
+                        {% set google = place|google_details %}
+                        <div class="quick-save-business">
+                            {% include "main/_place_facts.html" %}
+                            {% if google.about or google.generative_summary or google.review_summary or google.hours or google.amenities or google.parking or google.payment or google.website_url or google.phone %}
+                                <details class="quick-save-fold">
+                                    <summary><span class="shelf-title">Business details</span></summary>
+                                    {% include "main/_google_details.html" %}
+                                </details>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    <p class="card-address">
+                        {% if row.preview and row.preview.address %}{{ row.preview.address|short_address }} &middot; {% endif %}
+                        <a class="note-link" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
+                    </p>
+                    {% if not row.preview and row.location_hint %}
+                        <p class="quick-save-location" title="Estimated from the pin's coordinates, not a confirmed address">
+                            {{ 'In Manhattan' if row.location_hint.in_manhattan else 'Outside Manhattan' }}
+                        </p>
+                    {% elif not row.preview %}
+                        <p class="note quick-save-meta">Couldn't look this place up
+                            automatically. Add a list and tags below, and Add to my
+                            library will still fetch its details.</p>
+                    {% endif %}
+                    <p class="quick-save-meta">Saved {{ row.created_at }}</p>
+
+                    <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}" class="quick-save-add-form">
+                        {% include "main/_csrf_field.html" %}
+                        <div class="quick-save-field">
+                            <label class="field-label">Lists</label>
+                            {{ picker.list_picker('list_name', lists, selected=row.list_hints) }}
+                        </div>
+                        <div class="quick-save-field">
+                            <label class="field-label" for="quick-save-note-{{ row.id }}">Note</label>
+                            <textarea id="quick-save-note-{{ row.id }}" name="note" rows="3" placeholder="What made you save this?" data-autogrow data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." autocomplete="off">{{ row.note or '' }}</textarea>
+                        </div>
+                        {% if row.tag_groups %}
+                            <details class="quick-save-tag-box">
+                                <summary>
+                                    <span class="shelf-title">Tags
+                                        <span class="shelf-hint">
+                                            {%- if row.suggested_tags %}{{ row.suggested_tags|length }} suggested
+                                            {%- else %}optional{% endif %}</span></span>
+                                </summary>
+                                <div class="quick-save-tags">
+                                    {% if row.suggested_tags|length > 1 %}
+                                        <div class="shelf-head">
+                                            <div class="shelf-tools">
+                                                <button type="button" class="action" data-check-all-tags>
+                                                    Check the {{ row.suggested_tags|length }} suggested
+                                                </button>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                    {% for group in row.tag_groups %}
+                                        <section class="tag-shelf c-{{ group.color }}">
+                                            <h4 class="shelf-title">{{ group.name }}</h4>
+                                            <div class="tag-row">
+                                                {% for tag in group.tags %}
+                                                    {%- if tag.suggested %}
+                                                        <label class="tag-chip is-checkbox is-suggested" title="Suggested because {{ tag.reason }}">
+                                                            <input type="checkbox" name="tags" value="{{ tag.slug }}" data-suggested>
+                                                            {{ tag.name }}
+                                                        </label>
+                                                    {%- else %}
+                                                        <label class="tag-chip is-checkbox">
+                                                            <input type="checkbox" name="tags" value="{{ tag.slug }}">
+                                                            {{ tag.name }}
+                                                        </label>
+                                                    {%- endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </section>
+                                    {% endfor %}
+                                </div>
+                            </details>
+                        {% endif %}
+                        <div class="quick-save-add-actions">
+                            <button class="action primary" type="submit">Add to my library</button>
+                            <p class="quick-save-hint">Files it under the lists above, with whatever
+                                tags you ticked, and clears it from this queue.</p>
+                        </div>
+                    </form>
+                </article>
+            {% endfor %}
         {% endif %}
 
-        <div class="quick-save-resave-actions">
-            <a class="action primary" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
-            <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}">
-                {% include "main/_csrf_field.html" %}
-                <button type="submit" class="action">Mark saved on Maps</button>
-            </form>
-        </div>
-    </article>
-    {% endfor %}
-    {% endif %}
+        {% if to_resave %}
+            <h2>Still needs saving on Google Maps ({{ to_resave|length|commas }})</h2>
+            {% for row in to_resave %}
+                <article class="card quick-save-card quick-save-resave">
+                    <div class="place-head">
+                        <h3>{{ row.resolved_name or "Untitled" }}</h3>
+                    </div>
+                    {% if row.preview %}
+                        {% set place  = row.preview          %}
+                        {% set google = place|google_details %}
+                        <div class="quick-save-business">
+                            {% include "main/_place_facts.html" %}
+                        </div>
+                    {% endif %}
+                    {% if row.address %}
+                        <p class="card-address">{{ row.address|short_address }}</p>
+                    {% elif row.location_hint %}
+                        <p class="quick-save-location" title="Estimated from the pin's coordinates, not a confirmed address">
+                            {{ 'In Manhattan' if row.location_hint.in_manhattan else 'Outside Manhattan' }}
+                        </p>
+                    {% endif %}
+                    <p class="quick-save-meta">Added to your app
+                        {%- if row.list_hint %} under "{{ row.list_hint }}"{% endif %} &middot; {{ row.created_at }}</p>
 
-    {% if not to_file and not to_resave %}
-    <p class="note">Nothing waiting. Paste a link above to log one.</p>
-    {% endif %}
-</main>
+                    {% if row.tag_groups %}
+                        <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}" class="quick-save-tags-form">
+                            {% include "main/_csrf_field.html" %}
+                            <details class="quick-save-tag-box">
+                                <summary>
+                                    <span class="shelf-title">Tags
+                                        <span class="shelf-hint">
+                                            {%- if row.suggested_tags %}{{ row.suggested_tags|length }} suggested
+                                            {%- else %}optional{% endif %}</span></span>
+                                </summary>
+                                <div class="quick-save-tags">
+                                    {% if row.suggested_tags|length > 1 %}
+                                        <div class="shelf-head">
+                                            <div class="shelf-tools">
+                                                <button type="button" class="action" data-check-all-tags>
+                                                    Check the {{ row.suggested_tags|length }} suggested
+                                                </button>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                    {% for group in row.tag_groups %}
+                                        <section class="tag-shelf c-{{ group.color }}">
+                                            <h4 class="shelf-title">{{ group.name }}</h4>
+                                            <div class="tag-row">
+                                                {% for tag in group.tags %}
+                                                    {%- if tag.applied %}
+                                                        <span class="tag-chip is-static is-on" title="Already tagged. Remove it on the listing's own page.">{{ tag.name }}</span>
+                                                    {%- elif tag.suggested %}
+                                                        <label class="tag-chip is-checkbox is-suggested" title="Suggested because {{ tag.reason }}">
+                                                            <input type="checkbox" name="tags" value="{{ tag.slug }}" data-suggested>
+                                                            {{ tag.name }}
+                                                        </label>
+                                                    {%- else %}
+                                                        <label class="tag-chip is-checkbox">
+                                                            <input type="checkbox" name="tags" value="{{ tag.slug }}">
+                                                            {{ tag.name }}
+                                                        </label>
+                                                    {%- endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </section>
+                                    {% endfor %}
+                                </div>
+                            </details>
+                            <div class="quick-save-add-actions">
+                                <button class="action primary" type="submit">Apply these tags</button>
+                            </div>
+                        </form>
+                    {% endif %}
+
+                    <div class="quick-save-resave-actions">
+                        <a class="action primary" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
+                        <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}">
+                            {% include "main/_csrf_field.html" %}
+                            <button type="submit" class="action">Mark saved on Maps</button>
+                        </form>
+                    </div>
+                </article>
+            {% endfor %}
+        {% endif %}
+
+        {% if not to_file and not to_resave %}
+            <p class="note">Nothing waiting. Paste a link above to log one.</p>
+        {% endif %}
+    </main>
 {% endblock %}

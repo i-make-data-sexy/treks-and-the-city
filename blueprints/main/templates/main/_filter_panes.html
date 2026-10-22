@@ -1,112 +1,94 @@
 {% macro _tag_row(mode, tag, count, selected_tags, selected_exclusions) %}
-{% set out = mode == 'out' %}
-<label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
-    <input type="checkbox"
-           name="{{ 'exclude' if out else 'tag' }}"
-           value="{{ ('tag.' ~ tag.slug) if out else tag.slug }}"
-           data-chip-label="{{ tag.name }}"
-           data-chip-kind="tag"
-           {% if out %}data-chip-side="out"{% endif %}
-           {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }}
-           {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
-    <span>{{ tag.name }}</span>
-    <span class="dropdown-count">{{ count|commas }}</span>
-</label>
+    {% set out = mode == 'out' %}
+    <label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">
+        <input type="checkbox" name="{{ 'exclude' if out else 'tag' }}" value="{{ ('tag.' ~ tag.slug) if out else tag.slug }}" data-chip-label="{{ tag.name }}" data-chip-kind="tag" {% if out %}data-chip-side="out"{% endif %} {% if out %}{{ 'checked' if ('tag.' ~ tag.slug) in selected_exclusions else '' }} {% else %}{{ 'checked' if tag.slug in selected_tags else '' }}{% endif %}>
+        <span>{{ tag.name }}</span>
+        <span class="dropdown-count">{{ count|commas }}</span>
+    </label>
 {% endmacro %}
 
-{% macro option_panes(mode, all_lists, tag_groups, available,
-                      selected_lists, selected_tags, selected_exclusions) %}
-{% set out = mode == 'out' %}
-<div class="dropdown-scroll">
-    <div class="dropdown-active" data-active-area hidden>
-        <p class="dropdown-active-title">Active</p>
-        <div data-active-group="near" data-active-tab="other"></div>
-        <div data-active-group="lists"></div>
-        <div data-active-group="tags"></div>
-        <div data-active-group="other"></div>
-    </div>
+{% macro option_panes(mode, all_lists, tag_groups, available, selected_lists, selected_tags, selected_exclusions) %}
+    {% set out = mode == 'out' %}
+    <div class="dropdown-scroll">
+        <div class="dropdown-active" data-active-area hidden>
+            <p class="dropdown-active-title">Active</p>
+            <div data-active-group="near" data-active-tab="other"></div>
+            <div data-active-group="lists"></div>
+            <div data-active-group="tags"></div>
+            <div data-active-group="other"></div>
+        </div>
 
-    <div data-filter-pane="lists">
-        <p class="dropdown-section-title" data-section-title>Lists</p>
-        {% set shown_lists = [] %}
-        {% for lst in all_lists %}
-        {% if available.lists.get(lst.slug) or lst.slug in selected_lists
-              or ('list.' ~ lst.slug) in selected_exclusions %}
-        {% set _ = shown_lists.append(lst) %}{% endif %}
-        {% endfor %}
+        <div data-filter-pane="lists">
+            <p class="dropdown-section-title" data-section-title>Lists</p>
+            {% set shown_lists = [] %}
+            {% for lst in all_lists %}
+                {% if available.lists.get(lst.slug) or lst.slug in selected_lists or ('list.' ~ lst.slug) in selected_exclusions %}
+                    {% set _ = shown_lists.append(lst) %}{% endif %}
+            {% endfor %}
 
-        {% for lst in shown_lists %}
-        {% set count = available.lists.get(lst.slug, 0) %}
-        <label class="dropdown-row" data-label="{{ lst.name }}" data-count="{{ count }}">
-            <input type="checkbox"
-                   name="{{ 'exclude' if out else 'list' }}"
-                   value="{{ ('list.' ~ lst.slug) if out else lst.slug }}"
-                   data-chip-label="{{ lst.name }}"
-                   data-chip-kind="list"
-                   {% if out %}data-chip-side="out"{% endif %}
-                   {% if out %}{{ 'checked' if ('list.' ~ lst.slug) in selected_exclusions else '' }}
-                   {% else %}{{ 'checked' if lst.slug in selected_lists else '' }}{% endif %}>
-            <span>{{ lst.name }}</span>
-            <span class="dropdown-count">{{ count|commas }}</span>
-        </label>
-        {% endfor %}
+            {% for lst in shown_lists %}
+                {% set count = available.lists.get(lst.slug, 0) %}
+                <label class="dropdown-row" data-label="{{ lst.name }}" data-count="{{ count }}">
+                    <input type="checkbox" name="{{ 'exclude' if out else 'list' }}" value="{{ ('list.' ~ lst.slug) if out else lst.slug }}" data-chip-label="{{ lst.name }}" data-chip-kind="list" {% if out %}data-chip-side="out"{% endif %} {% if out %}{{ 'checked' if ('list.' ~ lst.slug) in selected_exclusions else '' }} {% else %}{{ 'checked' if lst.slug in selected_lists else '' }}{% endif %}>
+                    <span>{{ lst.name }}</span>
+                    <span class="dropdown-count">{{ count|commas }}</span>
+                </label>
+            {% endfor %}
 
-        {% set hidden_lists = all_lists | length - shown_lists | length %}
-        {% if hidden_lists and selected_exclusions %}
-        <p class="dropdown-empty">{{ hidden_lists|commas }} more
-           {{ 'list' if hidden_lists == 1 else 'lists' }} have nothing left
-           once your Exclude filters are applied, so they are not offered.</p>
-        {% endif %}
-    </div>
+            {% set hidden_lists = all_lists | length - shown_lists | length %}
+            {% if hidden_lists and selected_exclusions %}
+                <p class="dropdown-empty">{{ hidden_lists|commas }} more
+                    {{ 'list' if hidden_lists == 1 else 'lists' }} have nothing left
+                    once your Exclude filters are applied, so they are not offered.</p>
+            {% endif %}
+        </div>
 
-    <div data-filter-pane="tags">
-        <p class="dropdown-section-title" data-section-title>Tags</p>
-        {% set used_tags = [] %}
-        {% for group in tag_groups if group.slug != 'where' %}{% for tag in group.tags %}
-        {% if available.tags.get(tag.slug) or tag.slug in selected_tags
-              or ('tag.' ~ tag.slug) in selected_exclusions %}
-        {% set _ = used_tags.append(tag) %}{% endif %}
-        {% endfor %}{% endfor %}
+        <div data-filter-pane="tags">
+            <p class="dropdown-section-title" data-section-title>Tags</p>
+            {% set used_tags = [] %}
+            {% for group in tag_groups if group.slug != 'where' %}{% for tag in group.tags %}
+                    {% if available.tags.get(tag.slug) or tag.slug in selected_tags or ('tag.' ~ tag.slug) in selected_exclusions %}
+                        {% set _ = used_tags.append(tag) %}{% endif %}
+            {% endfor %}{% endfor %}
 
-        {% if not used_tags %}
-        <p class="dropdown-empty">No tags applied yet. Tag some places and
-           they will show up here as filters.</p>
-        {% endif %}
+            {% if not used_tags %}
+                <p class="dropdown-empty">No tags applied yet. Tag some places and
+                    they will show up here as filters.</p>
+            {% endif %}
 
-        {% for group in tag_groups if group.slug != 'where' %}
-        {% set shown = [] %}
-        {% for tag in group.tags %}
-        {% if available.tags.get(tag.slug) or tag.slug in selected_tags
-              or ('tag.' ~ tag.slug) in selected_exclusions %}
-        {% set _ = shown.append(tag) %}{% endif %}
-        {% endfor %}
-        {% if shown %}
-        <p class="dropdown-group" data-group>{{ group.name }}</p>
-        {% for tag in shown %}
-        {{ _tag_row(mode, tag, available.tags.get(tag.slug, 0), selected_tags, selected_exclusions) }}
-        {% endfor %}
-        {% endif %}
-        {% endfor %}
-    </div>
-{% endmacro %}
+            {% for group in tag_groups if group.slug != 'where' %}
+                {% set shown = [] %}
+                {% for tag in group.tags %}
+                    {% if available.tags.get(tag.slug) or tag.slug in selected_tags or ('tag.' ~ tag.slug) in selected_exclusions %}
+                        {% set _ = shown.append(tag) %}{% endif %}
+                {% endfor %}
+                {% if shown %}
+                    <p class="dropdown-group" data-group>{{ group.name }}</p>
+                    {% for tag in shown %}
+                        {{ _tag_row(mode, tag, available.tags.get(tag.slug, 0), selected_tags, selected_exclusions) }}
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% endmacro %}
 
 
 {% macro sort_controls() %}
-<div class="dropdown-sort">
-    <span class="sort-label">Sort by</span>
-    <div class="sort-set" role="group" aria-label="Sort by">
-        <button type="button" class="sort-btn is-active" data-sort-key="count">count</button>
-        <button type="button" class="sort-btn" data-sort-key="abc">abc</button>
-    </div>
-    <div class="sort-set" role="group" aria-label="Sort direction">
-        <button type="button" class="sort-btn is-active" data-sort-dir="desc">desc</button>
-        <button type="button" class="sort-btn" data-sort-dir="asc">asc</button>
-    </div>
+    <div class="dropdown-sort">
+        <span class="sort-label">Sort by</span>
+        <div class="sort-set" role="group" aria-label="Sort by">
+            <button type="button" class="sort-btn is-active" data-sort-key="count">count</button>
+            <button type="button" class="sort-btn" data-sort-key="abc">abc</button>
+        </div>
+        <div class="sort-set" role="group" aria-label="Sort direction">
+            <button type="button" class="sort-btn is-active" data-sort-dir="desc">desc</button>
+            <button type="button" class="sort-btn" data-sort-dir="asc">asc</button>
+        </div>
 
-    <label class="toggle-switch sort-only-active" data-only-active>
-        <input type="checkbox">
-        <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
-        <span class="toggle-switch-label">Only show active options</span>
-    </label>
-</div>
+        <label class="toggle-switch sort-only-active" data-only-active>
+            <input type="checkbox">
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            <span class="toggle-switch-label">Only show active options</span>
+        </label>
+    </div>
 {% endmacro %}

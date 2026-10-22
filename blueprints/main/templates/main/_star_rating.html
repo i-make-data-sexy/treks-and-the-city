@@ -1,10 +1,9 @@
 {% if google.rating_percent is not none %}
-<span class="badge fact rating-fact">
-    <span class="star-rating" style="--fill: {{ google.rating_percent }}%"
-          role="img" aria-label="{{ google.rating_caption }} out of 5 stars">
-        <span class="star-rating-track" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
-        <span class="star-rating-fill" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+    <span class="badge fact rating-fact">
+        <span class="star-rating" style="--fill: {{ google.rating_percent }}%" role="img" aria-label="{{ google.rating_caption }} out of 5 stars">
+            <span class="star-rating-track" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+            <span class="star-rating-fill" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+        </span>
+        {{ google.rating_caption }}
     </span>
-    {{ google.rating_caption }}
-</span>
 {% endif %}

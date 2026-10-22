@@ -9,44 +9,41 @@
 {% block canonical_link %}{% endblock %}
 
 {% block content %}
-<div class="off-trail-sheet">
-    <main class="wrap off-trail">
-        <p class="off-trail-eyebrow">404 &middot; Page not found</p>
+    <div class="off-trail-sheet">
+        <main class="wrap off-trail">
+            <p class="off-trail-eyebrow">404 &middot; Page not found</p>
 
-        <div class="off-trail-copy">
-            <h1 class="off-trail-title">You've wandered off the trail.</h1>
-            <p class="off-trail-sub">That link doesn't point at anything here anymore.</p>
+            <div class="off-trail-copy">
+                <h1 class="off-trail-title">You've wandered off the trail.</h1>
+                <p class="off-trail-sub">That link doesn't point at anything here anymore.</p>
 
-            {% if suggestion %}
-            <a class="off-trail-suggest" href="{{ url_for('main.place_detail', slug=suggestion.slug) }}">
-                <span class="off-trail-suggest-icon">{% include "main/_pin_icon.html" %}</span>
-                <span>Did you mean <span class="off-trail-suggest-name">{{ suggestion.name }}</span>?</span>
-            </a>
-            {% endif %}
+                {% if suggestion %}
+                    <a class="off-trail-suggest" href="{{ url_for('main.place_detail', slug=suggestion.slug) }}">
+                        <span class="off-trail-suggest-icon">{% include "main/_pin_icon.html" %}</span>
+                        <span>Did you mean <span class="off-trail-suggest-name">{{ suggestion.name }}</span>?</span>
+                    </a>
+                {% endif %}
 
-            <form class="off-trail-search" method="get"
-                  action="{{ url_for('main.index') }}" role="search">
-                <label class="visually-hidden" for="off-trail-q">Search your places</label>
-                <div class="off-trail-field">
-                    {% include "main/_search_icon.html" %}
-                    <input id="off-trail-q" type="text" name="q"
-                           placeholder="Shortcut back to the trail"
-                           autocomplete="off" enterkeyhint="search">
+                <form class="off-trail-search" method="get" action="{{ url_for('main.index') }}" role="search">
+                    <label class="visually-hidden" for="off-trail-q">Search your places</label>
+                    <div class="off-trail-field">
+                        {% include "main/_search_icon.html" %}
+                        <input id="off-trail-q" type="text" name="q" placeholder="Shortcut back to the trail" autocomplete="off" enterkeyhint="search">
+                    </div>
+                    <button class="off-trail-go" type="submit">Search</button>
+                </form>
+
+                <div class="off-trail-actions">
+                    <a class="action primary" href="{{ url_for('main.index') }}">
+                        <img src="{{ static_url('img/hiker.svg') }}" alt="" width="22" height="22">
+                        <span>Back to the trailhead</span>
+                    </a>
                 </div>
-                <button class="off-trail-go" type="submit">Search</button>
-            </form>
-
-            <div class="off-trail-actions">
-                <a class="action primary" href="{{ url_for('main.index') }}">
-                    <img src="{{ static_url('img/hiker.svg') }}" alt="" width="22" height="22">
-                    <span>Back to the trailhead</span>
-                </a>
             </div>
-        </div>
 
-        <div class="off-trail-map">
-            {% include "main/_off_trail_map.html" %}
-        </div>
-    </main>
-</div>
+            <div class="off-trail-map">
+                {% include "main/_off_trail_map.html" %}
+            </div>
+        </main>
+    </div>
 {% endblock %}

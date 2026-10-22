@@ -18,65 +18,61 @@
 {% block tagline %}Places that have shut since you saved them{% endblock %}
 
 {% block content %}
-<main class="wrap">
+    <main class="wrap">
 
-    {% if request.args.get('removed') %}
-    <p class="note added-note">Removed {{ request.args.get('removed')|int|commas }}
-       {{ 'place' if request.args.get('removed') == '1' else 'places' }} for
-       good. There is no undo.</p>
-    {% endif %}
+        {% if request.args.get('removed') %}
+            <p class="note added-note">Removed {{ request.args.get('removed')|int|commas }}
+                {{ 'place' if request.args.get('removed') == '1' else 'places' }} for
+                good. There is no undo.</p>
+        {% endif %}
 
-    {% if not places %}
-    <div class="empty">
-        <div class="big">&#9989;</div>
-        <h2>Nothing reported closed</h2>
-        <p>Either everything is still open, or the check has not run yet.</p>
-        <pre class="log">venv/bin/python3 scripts/check_closures.py</pre>
-        <p>It only asks about places already matched to a Google place, and
-           skips anything checked in the last 90 days.</p>
-    </div>
-    {% endif %}
+        {% if not places %}
+            <div class="empty">
+                <div class="big">&#9989;</div>
+                <h2>Nothing reported closed</h2>
+                <p>Either everything is still open, or the check has not run yet.</p>
+                <pre class="log">venv/bin/python3 scripts/check_closures.py</pre>
+                <p>It only asks about places already matched to a Google place, and
+                    skips anything checked in the last 90 days.</p>
+            </div>
+        {% endif %}
 
-    {% if permanent %}
-    <h2>Permanently closed</h2>
-    <p class="note">{{ permanent|length|commas }}
-       {{ 'place' if permanent|length == 1 else 'places' }} Google reports as
-       gone for good.</p>
+        {% if permanent %}
+            <h2>Permanently closed</h2>
+            <p class="note">{{ permanent|length|commas }}
+                {{ 'place' if permanent|length == 1 else 'places' }} Google reports as
+                gone for good.</p>
 
-    <form method="post" action="{{ url_for('tagging.remove_closed') }}"
-          data-confirm-remove="Remove all {{ permanent|length|commas }} places for good? There is no undo."
-          data-confirm-ok-label="Remove all">
-        {% include "main/_csrf_field.html" %}
-        <input type="hidden" name="scope" value="permanent">
-        <button class="action primary" type="submit">
-            Remove all {{ permanent|length|commas }}
-        </button>
-    </form>
+            <form method="post" action="{{ url_for('tagging.remove_closed') }}" data-confirm-remove="Remove all {{ permanent|length|commas }} places for good? There is no undo." data-confirm-ok-label="Remove all">
+                {% include "main/_csrf_field.html" %}
+                <input type="hidden" name="scope" value="permanent">
+                <button class="action primary" type="submit">
+                    Remove all {{ permanent|length|commas }}
+                </button>
+            </form>
 
-    {% for place in permanent %}
-    {% include "main/_closed_card.html" %}
-    {% endfor %}
-    {% endif %}
+            {% for place in permanent %}
+                {% include "main/_closed_card.html" %}
+            {% endfor %}
+        {% endif %}
 
-    {% if temporary %}
-    <h2>Temporarily closed</h2>
-    <p class="note">{{ temporary|length|commas }}
-       {{ 'place' if temporary|length == 1 else 'places' }} Google reports as
-       shut for now. Worth keeping unless it has been a while.</p>
+        {% if temporary %}
+            <h2>Temporarily closed</h2>
+            <p class="note">{{ temporary|length|commas }}
+                {{ 'place' if temporary|length == 1 else 'places' }} Google reports as
+                shut for now. Worth keeping unless it has been a while.</p>
 
-    <form method="post" action="{{ url_for('tagging.remove_closed') }}"
-          data-confirm-remove="Remove all {{ temporary|length|commas }} places for good? There is no undo."
-          data-confirm-ok-label="Remove all">
-        {% include "main/_csrf_field.html" %}
-        <input type="hidden" name="scope" value="temporary">
-        <button class="action" type="submit">
-            Remove all {{ temporary|length|commas }}
-        </button>
-    </form>
+            <form method="post" action="{{ url_for('tagging.remove_closed') }}" data-confirm-remove="Remove all {{ temporary|length|commas }} places for good? There is no undo." data-confirm-ok-label="Remove all">
+                {% include "main/_csrf_field.html" %}
+                <input type="hidden" name="scope" value="temporary">
+                <button class="action" type="submit">
+                    Remove all {{ temporary|length|commas }}
+                </button>
+            </form>
 
-    {% for place in temporary %}
-    {% include "main/_closed_card.html" %}
-    {% endfor %}
-    {% endif %}
-</main>
+            {% for place in temporary %}
+                {% include "main/_closed_card.html" %}
+            {% endfor %}
+        {% endif %}
+    </main>
 {% endblock %}

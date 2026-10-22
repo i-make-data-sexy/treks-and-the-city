@@ -17,40 +17,38 @@
 {% block tagline %}Rename it to whatever you actually call it{% endblock %}
 
 {% block content %}
-<main class="wrap">
+    <main class="wrap">
 
-    {% if error %}
-    <p class="note error-note">{{ error }}</p>
-    {% endif %}
-
-    <form class="card" method="post">
-        {% include "main/_csrf_field.html" %}
-        <h3>{{ list_row.name }}
-            <span class="count">{{ place_count|commas }}
-                {{ 'place' if place_count == 1 else 'places' }}</span>
-        </h3>
-
-        {% if list_row.original_name and list_row.original_name != list_row.name %}
-        <p class="note">Google called this {{ list_row.original_name }}.</p>
+        {% if error %}
+            <p class="note error-note">{{ error }}</p>
         {% endif %}
 
-        <label class="field-label" for="list-name">Name</label>
-        <input class="search-input" type="text" id="list-name" name="name" required
-               value="{{ list_row.name }}" maxlength="80" autocomplete="off">
+        <form class="card" method="post">
+            {% include "main/_csrf_field.html" %}
+            <h3>{{ list_row.name }}
+                <span class="count">{{ place_count|commas }}
+                    {{ 'place' if place_count == 1 else 'places' }}</span>
+            </h3>
 
-        <label class="field-label" for="list-desc">Description</label>
-        <textarea class="search-input note-input" id="list-desc" name="description"
-                  rows="3" placeholder="What is this list for?">{{ list_row.description or '' }}</textarea>
+            {% if list_row.original_name and list_row.original_name != list_row.name %}
+                <p class="note">Google called this {{ list_row.original_name }}.</p>
+            {% endif %}
 
-        <div class="card-actions">
-            <button class="action primary" type="submit">Save</button>
-            <a class="action" href="{{ url_for('tagging.list_picker') }}">Cancel</a>
-            <a class="action" href="{{ url_for('tagging.map_view', **{'list': list_row.slug}) }}">See it on the map</a>
-        </div>
-    </form>
+            <label class="field-label" for="list-name">Name</label>
+            <input class="search-input" type="text" id="list-name" name="name" required value="{{ list_row.name }}" maxlength="80" autocomplete="off">
 
-    <p class="note">Renaming changes nothing in Google Maps and nothing about
-       the places on this list. It carries your include or exclude choice
-       across with it.</p>
-</main>
+            <label class="field-label" for="list-desc">Description</label>
+            <textarea class="search-input note-input" id="list-desc" name="description" rows="3" placeholder="What is this list for?">{{ list_row.description or '' }}</textarea>
+
+            <div class="card-actions">
+                <button class="action primary" type="submit">Save</button>
+                <a class="action" href="{{ url_for('tagging.list_picker') }}">Cancel</a>
+                <a class="action" href="{{ url_for('tagging.map_view', **{'list': list_row.slug}) }}">See it on the map</a>
+            </div>
+        </form>
+
+        <p class="note">Renaming changes nothing in Google Maps and nothing about
+            the places on this list. It carries your include or exclude choice
+            across with it.</p>
+    </main>
 {% endblock %}

@@ -1,37 +1,35 @@
 <div class="facts-strip">
     {% if google.rating_percent is not none %}
-    <div class="facts-strip-top">
-        {% include "main/_star_rating.html" %}
+        <div class="facts-strip-top">
+            {% include "main/_star_rating.html" %}
 
-        {% if place.note and not hide_note_badge|default(false) %}
-        <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note"
-           data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
-            {% include "main/_note_icon.html" %}
-        </a>
-        {% endif %}
-    </div>
+            {% if place.note and not hide_note_badge|default(false) %}
+                <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note" data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
+                    {% include "main/_note_icon.html" %}
+                </a>
+            {% endif %}
+        </div>
     {% endif %}
 
     {% if google.type_label %}
-    <span class="badge fact">{{ google.type_label }}</span>
+        <span class="badge fact">{{ google.type_label }}</span>
     {% endif %}
 
     {% if google.price_display %}
-    <span class="badge fact price-fact">{{ google.price_display }}</span>
+        <span class="badge fact price-fact">{{ google.price_display }}</span>
     {% endif %}
 
     {% if google.status_label %}
-    <span class="badge fact status-fact is-closed">{{ google.status_label }}</span>
+        <span class="badge fact status-fact is-closed">{{ google.status_label }}</span>
     {% endif %}
 
     {% if place.distance_mi is defined and place.distance_mi is not none %}
-    <span class="badge fact">{{ place.distance_mi }} mi</span>
+        <span class="badge fact">{{ place.distance_mi }} mi</span>
     {% endif %}
 
     {% if place.note and google.rating_percent is none and not hide_note_badge|default(false) %}
-    <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note"
-       data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
-        {% include "main/_note_icon.html" %}
-    </a>
+        <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note" data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
+            {% include "main/_note_icon.html" %}
+        </a>
     {% endif %}
 </div>

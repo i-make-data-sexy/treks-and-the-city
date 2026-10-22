@@ -37,6 +37,7 @@ def parse_coordinate_name(name):
     Returns:
         tuple: (lat, lng), or None when the name is not a coordinate
     """
+
     match = DMS_RE.search(name or "")
 
     if not match:
@@ -55,6 +56,7 @@ def parse_coordinate_name(name):
         Returns:
             float: The signed decimal degrees
         """
+
         value = int(deg) + int(minute) / 60 + float(second) / 3600
         return -value if hemisphere.upper() in ("S", "W") else value
 
@@ -63,7 +65,7 @@ def parse_coordinate_name(name):
         to_decimal(match.group(5), match.group(6), match.group(7), match.group(8)),
     )
 
-ENDPOINT = "https://places.googleapis.com/v1/places:searchText"
+ENDPOINT                     = "https://places.googleapis.com/v1/places:searchText"
 
 ENTERPRISE_ATMOSPHERE_FIELDS = (
     "editorialSummary,rating,userRatingCount,regularOpeningHours,websiteUri,"
@@ -83,12 +85,12 @@ FIELD_MASK = (
 DETAILS_FIELD_MASK = ("displayName,formattedAddress,businessStatus,"
                       + ENTERPRISE_ATMOSPHERE_FIELDS)
 
-NYC_CENTER = {"latitude": 40.7580, "longitude": -73.9855}
-NYC_RADIUS_M = 50000
+NYC_CENTER         = {"latitude": 40.7580, "longitude": -73.9855}
+NYC_RADIUS_M       = 50000
 
-MIN_CONFIDENCE = 0.6
+MIN_CONFIDENCE     = 0.6
 
-LOCAL_MAX_MILES = 150
+LOCAL_MAX_MILES    = 150
 
 
 def normalize(name):
@@ -101,6 +103,7 @@ def normalize(name):
     Returns:
         str: Lowercased, punctuation stripped, spacing collapsed
     """
+
     text = (name or "").lower()
     text = re.sub(r"&", " and ", text)
     text = re.sub(r"[^a-z0-9]+", " ", text)
@@ -125,6 +128,7 @@ def looks_like_address(name):
     Returns:
         bool: True when it starts with a number and names a street
     """
+
     if not ADDRESS_RE.match(name or ""):
         return False
 
@@ -141,6 +145,7 @@ def last_street_word(name):
     Returns:
         str: The trailing street word, or None
     """
+
     words = [w for w in normalize(name).split() if w in STREET_WORDS]
     return words[-1] if words else None
 
@@ -156,6 +161,7 @@ def text_overlap(a, b):
     Returns:
         float: 1.0 for identical, down to 0.0 for nothing in common
     """
+
     a, b = normalize(a), normalize(b)
 
     if not a or not b:
@@ -181,18 +187,19 @@ def score_match(saved_name, returned_name, returned_address=None):
     Returns:
         float: 1.0 for a confident match, down to 0.0 for none
     """
+
     by_name = text_overlap(saved_name, returned_name)
 
     if not returned_address:
         return by_name
 
-    street = returned_address.split(",")[0]
+    street     = returned_address.split(",")[0]
     by_address = text_overlap(saved_name, street)
 
     if looks_like_address(saved_name):
         score = max(by_address, by_name * 0.5)
 
-        saved_type = last_street_word(saved_name)
+        saved_type  = last_street_word(saved_name)
         street_type = last_street_word(street)
 
         if saved_type and street_type and saved_type != street_type:
@@ -204,10 +211,10 @@ def score_match(saved_name, returned_name, returned_address=None):
 
 
 PRICE_LEVEL_TO_COUNT = {
-    "PRICE_LEVEL_FREE": 0,
-    "PRICE_LEVEL_INEXPENSIVE": 1,
-    "PRICE_LEVEL_MODERATE": 2,
-    "PRICE_LEVEL_EXPENSIVE": 3,
+    "PRICE_LEVEL_FREE":           0,
+    "PRICE_LEVEL_INEXPENSIVE":    1,
+    "PRICE_LEVEL_MODERATE":       2,
+    "PRICE_LEVEL_EXPENSIVE":      3,
     "PRICE_LEVEL_VERY_EXPENSIVE": 4,
 }
 
@@ -222,6 +229,7 @@ def _bool_or_none(value):
     Returns:
         int: 1 or 0, or None when the field was not in the response
     """
+
     return None if value is None else (1 if value else 0)
 
 
@@ -235,21 +243,22 @@ def parse_place_fields(payload):
     Returns:
         dict: Every field this app tracks, keyed to match the places table
     """
+
     import json as json_module
 
-    editorial = payload.get("editorialSummary") or {}
-    generative = payload.get("generativeSummary") or {}
+    editorial           = payload.get("editorialSummary") or {}
+    generative          = payload.get("generativeSummary") or {}
     generative_overview = generative.get("overview") or {}
-    review_summary = payload.get("reviewSummary") or {}
+    review_summary      = payload.get("reviewSummary") or {}
     review_summary_text = review_summary.get("text") or {}
-    hours = payload.get("regularOpeningHours") or {}
-    accessibility = payload.get("accessibilityOptions") or {}
-    parking = payload.get("parkingOptions")
-    payment = payload.get("paymentOptions")
+    hours               = payload.get("regularOpeningHours") or {}
+    accessibility       = payload.get("accessibilityOptions") or {}
+    parking             = payload.get("parkingOptions")
+    payment             = payload.get("paymentOptions")
 
-    beer = payload.get("servesBeer")
-    wine = payload.get("servesWine")
-    cocktails = payload.get("servesCocktails")
+    beer           = payload.get("servesBeer")
+    wine           = payload.get("servesWine")
+    cocktails      = payload.get("servesCocktails")
     alcohol_fields = [beer, wine, cocktails]
 
     if any(f is True for f in alcohol_fields):
@@ -262,34 +271,34 @@ def parse_place_fields(payload):
     raw_price_level = payload.get("priceLevel")
 
     return {
-        "address": payload.get("formattedAddress"),
-        "business_status": payload.get("businessStatus"),
-        "primary_type_label": (payload.get("primaryTypeDisplayName") or {}).get("text"),
-        "description": editorial.get("text"),
-        "rating": payload.get("rating"),
-        "rating_count": payload.get("userRatingCount"),
-        "opening_hours": (json_module.dumps(hours["weekdayDescriptions"])
-                          if hours.get("weekdayDescriptions") else None),
-        "website_url": payload.get("websiteUri"),
-        "phone": payload.get("nationalPhoneNumber"),
+        "address":               payload.get("formattedAddress"),
+        "business_status":       payload.get("businessStatus"),
+        "primary_type_label":    (payload.get("primaryTypeDisplayName") or {}).get("text"),
+        "description":           editorial.get("text"),
+        "rating":                payload.get("rating"),
+        "rating_count":          payload.get("userRatingCount"),
+        "opening_hours":         (json_module.dumps(hours["weekdayDescriptions"])
+                                  if hours.get("weekdayDescriptions") else None),
+        "website_url":           payload.get("websiteUri"),
+        "phone":                 payload.get("nationalPhoneNumber"),
         "wheelchair_accessible": _bool_or_none(
             accessibility.get("wheelchairAccessibleEntrance")
         ),
-        "serves_coffee": _bool_or_none(payload.get("servesCoffee")),
-        "serves_alcohol": serves_alcohol,
-        "good_for_children": _bool_or_none(payload.get("goodForChildren")),
-        "price_level": PRICE_LEVEL_TO_COUNT.get(raw_price_level),
-        "generative_summary": generative_overview.get("text"),
-        "review_summary": review_summary_text.get("text"),
-        "restroom": _bool_or_none(payload.get("restroom")),
-        "outdoor_seating": _bool_or_none(payload.get("outdoorSeating")),
-        "delivery": _bool_or_none(payload.get("delivery")),
-        "takeout": _bool_or_none(payload.get("takeout")),
-        "dine_in": _bool_or_none(payload.get("dineIn")),
-        "reservable": _bool_or_none(payload.get("reservable")),
-        "allows_dogs": _bool_or_none(payload.get("allowsDogs")),
-        "parking_options": json_module.dumps(parking) if parking else None,
-        "payment_options": json_module.dumps(payment) if payment else None,
+        "serves_coffee":         _bool_or_none(payload.get("servesCoffee")),
+        "serves_alcohol":        serves_alcohol,
+        "good_for_children":     _bool_or_none(payload.get("goodForChildren")),
+        "price_level":           PRICE_LEVEL_TO_COUNT.get(raw_price_level),
+        "generative_summary":    generative_overview.get("text"),
+        "review_summary":        review_summary_text.get("text"),
+        "restroom":              _bool_or_none(payload.get("restroom")),
+        "outdoor_seating":       _bool_or_none(payload.get("outdoorSeating")),
+        "delivery":              _bool_or_none(payload.get("delivery")),
+        "takeout":               _bool_or_none(payload.get("takeout")),
+        "dine_in":               _bool_or_none(payload.get("dineIn")),
+        "reservable":            _bool_or_none(payload.get("reservable")),
+        "allows_dogs":           _bool_or_none(payload.get("allowsDogs")),
+        "parking_options":       json_module.dumps(parking) if parking else None,
+        "payment_options":       json_module.dumps(payment) if payment else None,
     }
 
 
@@ -307,6 +316,7 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     Returns:
         dict: The first result plus a status, or a status describing why not
     """
+
     body = {"textQuery": name}
 
     if bias_to_nyc:
@@ -317,13 +327,13 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     try:
         response = session.post(
             ENDPOINT,
-            headers={
-                "Content-Type": "application/json",
-                "X-Goog-Api-Key": key,
+            headers = {
+                "Content-Type":     "application/json",
+                "X-Goog-Api-Key":   key,
                 "X-Goog-FieldMask": FIELD_MASK,
             },
-            json=body,
-            timeout=timeout,
+            json    = body,
+            timeout = timeout,
         )
     except Exception as error:
         return {"status": "error", "detail": str(error)}
@@ -347,17 +357,17 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     if not places:
         return {"status": "not_found"}
 
-    best = places[0]
+    best     = places[0]
     location = best.get("location", {}) or {}
 
     return {
-        "status": "ok",
-        "place_id": best.get("id"),
-        "name": (best.get("displayName", {}) or {}).get("text"),
-        "lat": location.get("latitude"),
-        "lng": location.get("longitude"),
+        "status":          "ok",
+        "place_id":        best.get("id"),
+        "name":            (best.get("displayName", {}) or {}).get("text"),
+        "lat":             location.get("latitude"),
+        "lng":             location.get("longitude"),
         "business_status": best.get("businessStatus"),
-        "candidates": len(places),
+        "candidates":      len(places),
         **parse_place_fields(best),
     }
 
@@ -383,6 +393,7 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
             carrying the same fields parse_place_fields() returns plus
             place_id/name/lat/lng, or a status describing why not
     """
+
     body = {"textQuery": query, "pageSize": min(max(int(limit), 1), 20)}
 
     if restriction:
@@ -395,13 +406,13 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
     try:
         response = session.post(
             ENDPOINT,
-            headers={
-                "Content-Type": "application/json",
-                "X-Goog-Api-Key": key,
+            headers = {
+                "Content-Type":     "application/json",
+                "X-Goog-Api-Key":   key,
                 "X-Goog-FieldMask": FIELD_MASK,
             },
-            json=body,
-            timeout=20,
+            json    = body,
+            timeout = 20,
         )
     except Exception as error:
         return {"status": "error", "detail": str(error)}
@@ -427,9 +438,9 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
         location = place.get("location", {}) or {}
         candidates.append({
             "place_id": place.get("id"),
-            "name": (place.get("displayName", {}) or {}).get("text"),
-            "lat": location.get("latitude"),
-            "lng": location.get("longitude"),
+            "name":     (place.get("displayName", {}) or {}).get("text"),
+            "lat":      location.get("latitude"),
+            "lng":      location.get("longitude"),
             **parse_place_fields(place),
         })
 
@@ -453,14 +464,15 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
         dict: {"status": "ok", ...every field parse_place_fields returns},
             or a status describing why not
     """
+
     try:
         response = session.get(
             f"{DETAILS_ENDPOINT}/{google_place_id}",
-            headers={
-                "X-Goog-Api-Key": key,
+            headers = {
+                "X-Goog-Api-Key":   key,
                 "X-Goog-FieldMask": DETAILS_FIELD_MASK,
             },
-            timeout=timeout,
+            timeout = timeout,
         )
     except Exception as error:
         return {"status": "error", "detail": str(error)}
@@ -483,7 +495,7 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
 
     return {
         "status": "ok",
-        "name": (payload.get("displayName") or {}).get("text"),
+        "name":   (payload.get("displayName") or {}).get("text"),
         **parse_place_fields(payload),
     }
 
@@ -510,6 +522,7 @@ def is_bare_geocode(result):
     Returns:
         bool: True when every substance field is empty
     """
+
     return not any(result.get(field) for field in LISTING_SUBSTANCE_FIELDS)
 
 
@@ -529,6 +542,7 @@ def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
         float: The candidate's match score when every guard passes,
             None otherwise
     """
+
     if (not candidate or not candidate.get("place_id")
             or candidate["place_id"] == shell_id
             or is_bare_geocode(candidate)):
@@ -568,24 +582,25 @@ def search_nearby_candidates(session, key, lat, lng,
             text_search_candidates() returns, or a status describing
             why not
     """
+
     body = {
         "locationRestriction": {
             "circle": {"center": {"latitude": lat, "longitude": lng},
                        "radius": radius_m}
         },
-        "maxResultCount": min(max(int(limit), 1), 20),
+        "maxResultCount":      min(max(int(limit), 1), 20),
     }
 
     try:
         response = session.post(
             NEARBY_ENDPOINT,
-            headers={
-                "Content-Type": "application/json",
-                "X-Goog-Api-Key": key,
+            headers = {
+                "Content-Type":     "application/json",
+                "X-Goog-Api-Key":   key,
                 "X-Goog-FieldMask": FIELD_MASK,
             },
-            json=body,
-            timeout=timeout,
+            json    = body,
+            timeout = timeout,
         )
     except Exception as error:
         return {"status": "error", "detail": str(error)}
@@ -611,9 +626,9 @@ def search_nearby_candidates(session, key, lat, lng,
         location = place.get("location", {}) or {}
         candidates.append({
             "place_id": place.get("id"),
-            "name": (place.get("displayName", {}) or {}).get("text"),
-            "lat": location.get("latitude"),
-            "lng": location.get("longitude"),
+            "name":     (place.get("displayName", {}) or {}).get("text"),
+            "lat":      location.get("latitude"),
+            "lng":      location.get("longitude"),
             **parse_place_fields(place),
         })
 
@@ -641,6 +656,7 @@ def fetch_richest_details(session, key, google_place_id, name=None,
             id it describes, which is the upgraded listing's id when an
             upgrade happened and the original otherwise
     """
+
     result = fetch_place_details(session, key, google_place_id, timeout)
 
     if not result or result.get("status") != "ok":
@@ -692,6 +708,7 @@ def save_place_details(conn, place_id, result):
     Returns:
         None
     """
+
     from services.suggest import apply_google_confirmed_tags
 
     assignments = ", ".join(
@@ -735,6 +752,7 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
     Returns:
         dict: Calls made, errors, and how many places populated each field
     """
+
     import requests
 
     sql = ("SELECT id, name, place_id FROM places"
@@ -804,6 +822,7 @@ def save_ai_inference(conn, place_id, description=None, restroom=None):
     Returns:
         None
     """
+
     if description:
         conn.execute(
             """
@@ -848,6 +867,7 @@ def miles_between(lat1, lng1, lat2, lng2):
     Returns:
         float: Distance in miles, or None when a coordinate is missing
     """
+
     import math
 
     if None in (lat1, lng1, lat2, lng2):
@@ -873,6 +893,7 @@ def distance_from_nyc(lat, lng):
     Returns:
         float: Distance in miles, or None when a coordinate is missing
     """
+
     return miles_between(NYC_CENTER["latitude"], NYC_CENTER["longitude"],
                          lat, lng)
 
@@ -889,6 +910,7 @@ def pending_places(conn, only_list_id=None, limit=None):
     Returns:
         list: Place rows needing a lookup
     """
+
     sql = """
         SELECT p.id, p.name,
                EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
@@ -934,6 +956,7 @@ def save_result(conn, place_id, result, confidence):
     Returns:
         int: The row already holding this place id, or None
     """
+
     confident = confidence >= MIN_CONFIDENCE
 
     owner = conn.execute(
@@ -1005,9 +1028,10 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
     Returns:
         dict: Counts by outcome, plus the number of calls made
     """
+
     import requests
 
-    todo = pending_places(conn, only_list_id, limit)
+    todo  = pending_places(conn, only_list_id, limit)
     stats = {"resolved": 0, "needs_review": 0, "not_found": 0,
              "errors": 0, "duplicates": 0, "from_name": 0,
              "calls": 0, "total": len(todo)}
@@ -1015,7 +1039,7 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
     if not todo:
         return stats
 
-    session = requests.Session()
+    session      = requests.Session()
     since_commit = 0
 
     for row in todo:
@@ -1092,6 +1116,7 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
     return stats
 
 
+
 # ========================================================================
 #   Review
 # ========================================================================
@@ -1106,6 +1131,7 @@ def needs_review(conn):
     Returns:
         dict: Lists keyed weak, duplicates, and unresolved
     """
+
     def rows(sql):
         """
         Runs a query and returns every row as a dict
@@ -1116,6 +1142,7 @@ def needs_review(conn):
         Returns:
             list: One dict per row
         """
+
         return [dict(row) for row in conn.execute(sql)]
 
     weak = rows("""
@@ -1172,30 +1199,30 @@ def needs_review(conn):
 
     for row in weak + duplicates + unresolved:
         row["miles_from_nyc"] = distance_from_nyc(row.get("lat"), row.get("lng"))
-        row["tags"] = [t for t in (row.get("tag_names") or "").split(", ") if t]
-        row["hidden_lists"] = [
+        row["tags"]           = [t for t in (row.get("tag_names") or "").split(", ") if t]
+        row["hidden_lists"]   = [
             n for n in (row.get("hidden_list_names") or "").split(", ") if n
         ]
 
     for row in weak:
-        saved = (row.get("name") or "").strip().casefold()
+        saved    = (row.get("name") or "").strip().casefold()
         returned = (row.get("resolved_name") or "").strip().casefold()
         row["name_matches"] = bool(saved) and saved == returned
 
     groups_by_primary = {}
-    group_order = []
+    group_order       = []
 
     for row in duplicates:
         key = row["duplicate_of"]
 
         if key not in groups_by_primary:
             groups_by_primary[key] = {
-                "primary_id": key,
+                "primary_id":   key,
                 "primary_name": row["other_name"],
                 "primary_note": row["other_note"],
                 "primary_resolved_name": row["other_resolved_name"],
-                "address": row.get("address"),
-                "rows": [],
+                "address":      row.get("address"),
+                "rows":         [],
             }
             group_order.append(key)
 
@@ -1207,7 +1234,7 @@ def needs_review(conn):
         group = groups_by_primary[key]
 
         notes = []
-        seen = set()
+        seen  = set()
 
         primary_note = (group["primary_note"] or "").strip()
         if primary_note:
@@ -1220,12 +1247,12 @@ def needs_review(conn):
                 notes.append(text)
                 seen.add(text)
 
-        group["notes"] = notes
+        group["notes"]         = notes
         group["note_conflict"] = len(notes) > 1
         group["merge_default"] = "\n\n".join(notes)
-        group["ids"] = ",".join(str(dup_row["id"]) for dup_row in group["rows"])
+        group["ids"]           = ",".join(str(dup_row["id"]) for dup_row in group["rows"])
 
-        names = []
+        names      = []
         seen_names = set()
 
         def add_name(value):
@@ -1238,8 +1265,9 @@ def needs_review(conn):
             Returns:
                 None
             """
+
             value = (value or "").strip()
-            key = value.casefold()
+            key   = value.casefold()
             if value and key not in seen_names:
                 names.append(value)
                 seen_names.add(key)
@@ -1254,10 +1282,10 @@ def needs_review(conn):
         duplicate_groups.append(group)
 
     return {
-        "weak": weak,
-        "duplicates": duplicates,
+        "weak":             weak,
+        "duplicates":       duplicates,
         "duplicate_groups": duplicate_groups,
-        "unresolved": unresolved,
+        "unresolved":       unresolved,
     }
 
 
@@ -1272,6 +1300,7 @@ def accept(conn, place_id):
     Returns:
         None
     """
+
     conn.execute(
         "UPDATE places SET review_status = 'accepted', match_score = 1.0,"
         "                  updated_at = datetime('now') WHERE id = ?",
@@ -1291,6 +1320,7 @@ def rename_to_match(conn, place_id):
     Returns:
         dict: The old and new names, or an error
     """
+
     row = conn.execute(
         "SELECT name, resolved_name, original_name, note"
         "  FROM places WHERE id = ?", (place_id,)
@@ -1335,6 +1365,7 @@ def reject(conn, place_id):
     Returns:
         None
     """
+
     conn.execute(
         """
         UPDATE places SET
@@ -1362,6 +1393,7 @@ def mark_okay(conn, place_id, name=None, address=None):
         dict: {"error": "..."} when there was nothing to confirm or no
             label was given; {"ok": True} once the place is confirmed
     """
+
     clean_name = (name or "").strip()
     if not clean_name:
         return {"error": "Add a label before confirming"}
@@ -1410,6 +1442,7 @@ def resolve_maps_url(url, timeout=8):
         str: The final URL a short link expanded to, or the original URL
             unchanged when it was not a short link (or expansion failed)
     """
+
     from urllib.parse import urlparse
 
     from services.importers import parse_maps_url
@@ -1417,7 +1450,7 @@ def resolve_maps_url(url, timeout=8):
     if not url:
         return parse_maps_url(None), url
 
-    parsed = parse_maps_url(url)
+    parsed       = parse_maps_url(url)
     resolved_url = url
 
     if parsed["lat"] is None:
@@ -1426,10 +1459,10 @@ def resolve_maps_url(url, timeout=8):
             try:
                 import requests
 
-                response = requests.get(url, allow_redirects=True,
-                                        timeout=timeout)
+                response     = requests.get(url, allow_redirects=True,
+                                            timeout=timeout)
                 resolved_url = response.url
-                parsed = parse_maps_url(resolved_url)
+                parsed       = parse_maps_url(resolved_url)
             except Exception:
                 logger.warning("Could not expand short Maps link %s", url,
                                 exc_info=True)
@@ -1450,6 +1483,7 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     Returns:
         bool: True when a pin was adopted
     """
+
     if not url:
         return False
 
@@ -1511,6 +1545,7 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
             when this one is riding along on it; or {"details": <status>}
             describing why not
     """
+
     if not api_key or not google_place_id:
         return {"details": "no_key" if not api_key else "no_id"}
 
@@ -1575,6 +1610,7 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
         dict: {"pinned": bool, "details": str, "shared_with": str|None}
             with the same details vocabulary refresh_google_details uses
     """
+
     pinned = adopt_pin_from_maps_url(conn, place_id, url, timeout)
 
     outcome = {"pinned": pinned, "details": "no_id", "shared_with": None}
@@ -1603,8 +1639,8 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
         session = requests.Session()
 
     name = parsed["name"] or (row["name"] if row else None)
-    lat = parsed["lat"] if parsed["lat"] is not None else (row["lat"] if row else None)
-    lng = parsed["lng"] if parsed["lng"] is not None else (row["lng"] if row else None)
+    lat  = parsed["lat"] if parsed["lat"] is not None else (row["lat"] if row else None)
+    lng  = parsed["lng"] if parsed["lng"] is not None else (row["lng"] if row else None)
 
     result, final_id = fetch_richest_details(
         session, api_key, google_id, name=name, lat=lat, lng=lng
@@ -1630,8 +1666,9 @@ def delete_place(conn, place_id, tombstone=True):
     Returns:
         None
     """
+
     if tombstone:
-        from services import tombstones
+        from services           import tombstones
         from services.importers import parse_maps_url
 
         row = conn.execute(
@@ -1642,9 +1679,9 @@ def delete_place(conn, place_id, tombstone=True):
             google_id, cid = row["place_id"], row["cid"]
             if not google_id and not cid:
                 for url in (row["maps_url_override"], row["maps_url"]):
-                    parsed = parse_maps_url(url)
+                    parsed    = parse_maps_url(url)
                     google_id = google_id or parsed["place_id"]
-                    cid = cid or parsed["cid"]
+                    cid       = cid or parsed["cid"]
                     if google_id or cid:
                         break
 
@@ -1674,6 +1711,7 @@ def consolidate(conn, place_id, note=None, name=None):
     Returns:
         dict: {"error": ...}, or {"kept": primary id, "removed": place_id}
     """
+
     dup = conn.execute("SELECT * FROM places WHERE id = ?", (place_id,)).fetchone()
 
     if not dup or not dup["duplicate_of"]:
@@ -1718,7 +1756,7 @@ def consolidate(conn, place_id, note=None, name=None):
 
     if name and name.strip():
         new_name = name.strip()
-        current = conn.execute(
+        current  = conn.execute(
             "SELECT name, original_name FROM places WHERE id = ?", (primary_id,)
         ).fetchone()
 
@@ -1746,7 +1784,7 @@ def consolidate(conn, place_id, note=None, name=None):
          dup["maps_url"], dup["media_url"], dup["media_kind"], primary_id),
     )
 
-    from services import tombstones
+    from services           import tombstones
     from services.importers import cid_from_place_id
 
     keeper = conn.execute(
@@ -1755,7 +1793,7 @@ def consolidate(conn, place_id, note=None, name=None):
     keeper_keys = {keeper["place_id"], keeper["cid"],
                    cid_from_place_id(keeper["place_id"]) if keeper["place_id"] else None}
 
-    dead_id = dup["place_id"] if dup["place_id"] not in keeper_keys else None
+    dead_id  = dup["place_id"] if dup["place_id"] not in keeper_keys else None
     dead_cid = dup["cid"] if dup["cid"] not in keeper_keys else None
     if dead_id and not dead_cid:
         derived = cid_from_place_id(dead_id)
@@ -1793,6 +1831,7 @@ def consolidate_many(conn, duplicate_ids, note=None, name=None):
     Returns:
         list: The result dict from each consolidate() call, in order
     """
+
     return [
         consolidate(conn, dup_id, note=note, name=name)
         for dup_id in duplicate_ids
@@ -1809,6 +1848,7 @@ def review_count(conn):
     Returns:
         int: Total places awaiting review, across all three groups
     """
+
     in_scope = (
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"

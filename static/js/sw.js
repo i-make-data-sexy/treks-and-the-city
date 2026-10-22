@@ -69,10 +69,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request));
 });
 
-
 /**
  * Serves an asset from cache, falling back to the network and caching it
  */
+
 function cacheFirst(request) {
     return caches.match(request).then((cached) => {
         if (cached) {
@@ -86,7 +86,6 @@ function cacheFirst(request) {
         });
     });
 }
-
 
 /**
  * Fetches from the network, falling back to the cached copy when offline.
@@ -124,6 +123,7 @@ function cacheFirst(request) {
  * which is what made "Back to search results" on a listing page quietly
  * fall back to "Back to home" instead.
  */
+
 function networkFirst(request) {
     return fetch(request, { cache: "no-store", referrer: request.referrer })
         .then((response) => {

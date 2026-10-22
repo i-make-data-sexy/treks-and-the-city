@@ -26,12 +26,12 @@
         "</div>";
 
     var textInput = popover.querySelector(".link-popover-text");
-    var urlInput = popover.querySelector(".link-popover-url");
+    var urlInput  = popover.querySelector(".link-popover-url");
 
     // The box and selection the popover will write back into
     var target = null;
-    var start = 0;
-    var end = 0;
+    var start  = 0;
+    var end    = 0;
 
     function looksLikeUrl(value) {
         return /^(https?:\/\/|www\.)\S+$/i.test(value.trim());
@@ -79,9 +79,10 @@
             urlInput.focus();
             return;
         }
+
         // Brackets inside the words would break the [words](address) form
         var words = textInput.value.replace(/[\[\]\n]/g, " ").trim();
-        var link = words ? "[" + words + "](" + url + ")" : url;
+        var link  = words ? "[" + words + "](" + url + ")" : url;
 
         var box = target;
         popover.hidden = true;
@@ -128,6 +129,7 @@
         if (!box) return;
         if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
         if (!event.key || event.key.toLowerCase() !== "k") return;
+
         // Takes the place of the browser's own Ctrl-K, which jumps to its search bar
         event.preventDefault();
         open(box);

@@ -1,3 +1,17 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The Lists and Tags panes and the sort controls shared by the map's
+   Include and Exclude filter dropdowns, plus the single tag row macro both
+   panes use. #}
+
+
+
+{# ========================================================================
+     Filter Panes
+   ======================================================================== #}
+
 {% macro _tag_row(mode, tag, count, selected_tags, selected_exclusions) %}
     {% set out = mode == 'out' %}
     <label class="dropdown-row" data-label="{{ tag.name }}" data-count="{{ count }}">

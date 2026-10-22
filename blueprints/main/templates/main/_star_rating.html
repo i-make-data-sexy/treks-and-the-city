@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Google's star rating, drawn as a five-star track with a percentage fill
+   and a text caption. #}
+
+
+
+{# ========================================================================
+     Star Rating
+   ======================================================================== #}
+
 {% if google.rating_percent is not none %}
     <span class="badge fact rating-fact">
         <span class="star-rating" style="--fill: {{ google.rating_percent }}%" role="img" aria-label="{{ google.rating_caption }} out of 5 stars">

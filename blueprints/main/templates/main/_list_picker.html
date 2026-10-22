@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# A multi-select dropdown macro for choosing or adding lists by name, used
+   by the list-assignment forms. #}
+
+
+
+{# ========================================================================
+     List Picker
+   ======================================================================== #}
+
 {% macro list_picker(field_name, lists, selected=[], placeholder='Choose lists') %}
     {% set sel         = selected or []                                %}
     {% set sel_lower   = sel|map('lower')|list                         %}

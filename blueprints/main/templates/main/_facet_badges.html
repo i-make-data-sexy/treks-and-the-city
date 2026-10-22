@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The lists, tags, and sources pill switcher shown on a place card and the
+   no-pin screen, built from whichever facets actually apply to the place. #}
+
+
+
+{# ========================================================================
+     Facet Badges
+   ======================================================================== #}
+
 {% set list_refs = place.list_refs | sort(attribute='name') %}
 {% set tag_refs  = place.tag_refs | sort(attribute='name')  %}
 {% set sourced   = []                                       %}

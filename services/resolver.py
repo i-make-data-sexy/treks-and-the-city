@@ -389,15 +389,10 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
         query (str): What to search for, e.g. "birria tacos"
         bias_to_nyc (bool): Search around New York first
         limit (int): Maximum candidates to return
-        restriction (dict): A Places locationRestriction body confining
-            the search to a rectangle (see services/geo.py). A hard
-            filter, unlike the bias above, so it wins when both are
-            somehow given, since an instruction beats a preference.
+        restriction (dict): A Places locationRestriction body confining the search to a rectangle (see services/geo.py); a hard filter that wins over the bias above when both are given, since an instruction beats a preference
 
     Returns:
-        dict: {"status": "ok", "candidates": [...]} with each candidate
-            carrying the same fields parse_place_fields() returns plus
-            place_id/name/lat/lng, or a status describing why not
+        dict: {"status": "ok", "candidates": [...]} with each candidate carrying the same fields parse_place_fields() returns plus place_id/name/lat/lng, or a status describing why not
     """
 
     body = {"textQuery": query, "pageSize": min(max(int(limit), 1), 20)}
@@ -467,8 +462,7 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
         timeout (int): Seconds to wait
 
     Returns:
-        dict: {"status": "ok", ...every field parse_place_fields returns},
-            or a status describing why not
+        dict: {"status": "ok", ...every field parse_place_fields returns}, or a status describing why not
     """
 
     try:
@@ -537,16 +531,14 @@ def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
     Decides whether a search result may replace a bare-geocode entity
 
     Args:
-        candidate (dict): One search result carrying place_id, name,
-            lat, lng, and the parse_place_fields() fields
+        candidate (dict): One search result carrying place_id, name, lat, lng, and the parse_place_fields() fields
         shell_id (str): The bare entity being replaced
         name (str): The name asked about
         lat (float): The link's own latitude
         lng (float): The link's own longitude
 
     Returns:
-        float: The candidate's match score when every guard passes,
-            None otherwise
+        float: The candidate's match score when every guard passes, None otherwise
     """
 
     if (not candidate or not candidate.get("place_id")
@@ -584,9 +576,7 @@ def search_nearby_candidates(session, key, lat, lng,
         timeout (int): Seconds to wait
 
     Returns:
-        dict: {"status": "ok", "candidates": [...]} in the same shape
-            text_search_candidates() returns, or a status describing
-            why not
+        dict: {"status": "ok", "candidates": [...]} in the same shape text_search_candidates() returns, or a status describing why not
     """
 
     body = {
@@ -650,17 +640,13 @@ def fetch_richest_details(session, key, google_place_id, name=None,
         session (requests.Session): Reused connection
         key (str): Google Maps API key
         google_place_id (str): The entity the link names
-        name (str): The place name, for the upgrade search; None skips
-            any upgrade
-        lat (float): The link's own latitude, anchoring the search and
-            the distance guard; None (with lng) skips any upgrade
+        name (str): The place name, for the upgrade search, None skips any upgrade
+        lat (float): The link's own latitude, anchoring the search and the distance guard, None (with lng) skips any upgrade
         lng (float): The link's own longitude
         timeout (int): Seconds to wait per call
 
     Returns:
-        tuple: (result, google_place_id), the details answer and the
-            id it describes, which is the upgraded listing's id when an
-            upgrade happened and the original otherwise
+        tuple: (result, google_place_id), the details answer and the id it describes, which is the upgraded listing's id when an upgrade happened and the original otherwise
     """
 
     result = fetch_place_details(session, key, google_place_id, timeout)
@@ -752,8 +738,7 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
         limit (int): Maximum places to look up in this run
         pause (float): Seconds between calls, to stay a polite client
         on_progress (callable): Called with each per-place outcome
-        only_tagged (bool): Restrict to places you have already tagged,
-            rather than every resolved place in the library
+        only_tagged (bool): Restrict to places you have already tagged, rather than every resolved place in the library
 
     Returns:
         dict: Calls made, errors, and how many places populated each field
@@ -1000,7 +985,7 @@ def save_result(conn, place_id, result, confidence):
              round(confidence, 3), duplicate_of, place_id),
         )
     except sqlite3.IntegrityError:
-        # Belt and braces. Keep the useful half rather than the whole row.
+        # On a place_id clash, skip that assignment
         conn.execute(
             f"""
             UPDATE places SET
@@ -1071,7 +1056,7 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
         stats["calls"] += 1
 
         if result["status"] == "rate_limited":
-            # Back off once, then give up rather than hammering the quota
+            # Back off once on rate limit
             time.sleep(2)
             result = lookup(session, key, row["name"],
                             bias_to_nyc=bool(row.get("is_local")))
@@ -1104,7 +1089,7 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
         elif confidence >= 0.6:
             stats["resolved"] += 1
         else:
-            # A weak name match usually means a chain gave the wrong branch
+            # Weak match, flag for review
             stats["needs_review"] += 1
 
         since_commit += 1
@@ -1396,8 +1381,7 @@ def mark_okay(conn, place_id, name=None, address=None):
         address (str): The address you confirmed, or None to leave it as is
 
     Returns:
-        dict: {"error": "..."} when there was nothing to confirm or no
-            label was given; {"ok": True} once the place is confirmed
+        dict: {"error": "..."} when there was nothing to confirm or no label was given, {"ok": True} once the place is confirmed
     """
 
     clean_name = (name or "").strip()
@@ -1443,10 +1427,7 @@ def resolve_maps_url(url, timeout=8):
         timeout (int): Seconds to wait when expanding a short link
 
     Returns:
-        dict: parse_maps_url()'s shape (place_id, cid, lat, lng, name),
-            all None when the URL is empty or nothing could be resolved
-        str: The final URL a short link expanded to, or the original URL
-            unchanged when it was not a short link (or expansion failed)
+        tuple: (parsed, resolved_url), parse_maps_url()'s shape for the identifiers, all None when the URL is empty or nothing could be resolved, and the final URL a short link expanded to, unchanged when it was not a short link or expansion failed
     """
 
     from urllib.parse import urlparse
@@ -1541,15 +1522,10 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
         google_place_id (str): The Google entity to fetch and adopt
         api_key (str): Google Maps API key
         session (requests.Session): Reused connection, or None to make one
-        result (dict): An answer already fetched for this id (see
-            fetch_richest_details), so the caller's call is not repeated;
-            None fetches here
+        result (dict): An answer already fetched for this id (see fetch_richest_details), so the caller's call is not repeated, None fetches here
 
     Returns:
-        dict: {"details": "saved", "shared_with": str|None} on success,
-            where shared_with names the listing that owns the Google id
-            when this one is riding along on it; or {"details": <status>}
-            describing why not
+        dict: {"details": "saved", "shared_with": str|None} on success, where shared_with names the listing that owns the Google id when this one is riding along on it, or {"details": <status>} describing why not
     """
 
     if not api_key or not google_place_id:
@@ -1607,14 +1583,12 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local places row id
         url (str): The pasted Google Maps URL
-        api_key (str): Google Maps API key, or None to stop after the
-            free pin adoption
+        api_key (str): Google Maps API key, or None to stop after the free pin adoption
         session (requests.Session): Reused connection, or None to make one
         timeout (int): Seconds to wait when expanding a short link
 
     Returns:
-        dict: {"pinned": bool, "details": str, "shared_with": str|None}
-            with the same details vocabulary refresh_google_details uses
+        dict: {"pinned": bool, "details": str, "shared_with": str|None} with the same details vocabulary refresh_google_details uses
     """
 
     pinned = adopt_pin_from_maps_url(conn, place_id, url, timeout)
@@ -1665,9 +1639,7 @@ def delete_place(conn, place_id, tombstone=True):
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
-        tombstone (bool): Whether to record the deletion for the sync.
-            False when the sync itself is the one deleting, since it is
-            already carrying the tombstone that sent it here.
+        tombstone (bool): Whether to record the deletion for the sync. False when the sync itself is the one deleting, since it is already carrying the tombstone that sent it here.
 
     Returns:
         None
@@ -1696,7 +1668,7 @@ def delete_place(conn, place_id, tombstone=True):
 
     conn.execute("DELETE FROM quick_saves WHERE added_place_id = ?", (place_id,))
 
-    # Cascades take place_lists, place_tags, visits, and dishes with it
+    # Deleting the row cascades to related tables
     conn.execute("DELETE FROM places WHERE id = ?", (place_id,))
     conn.execute("DELETE FROM places_fts WHERE rowid = ?", (place_id,))
     conn.commit()
@@ -1709,10 +1681,8 @@ def consolidate(conn, place_id, note=None, name=None):
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The duplicate row id, the one with duplicate_of set
-        note (str): The note to keep, when you had to pick one. None
-            leaves it to whichever row already had one.
-        name (str): The name the surviving row should carry. None leaves
-            it exactly as it already was.
+        note (str): The note to keep, when you had to pick one. None leaves it to whichever row already had one.
+        name (str): The name the surviving row should carry. None leaves it exactly as it already was.
 
     Returns:
         dict: {"error": ...}, or {"kept": primary id, "removed": place_id}
@@ -1736,7 +1706,7 @@ def consolidate(conn, place_id, note=None, name=None):
         (primary_id, place_id),
     )
 
-    # A visit has no such collision to worry about, so it just moves
+    # No uniqueness collision to avoid
     conn.execute(
         "UPDATE visits SET place_id = ? WHERE place_id = ?",
         (primary_id, place_id),
@@ -1829,10 +1799,8 @@ def consolidate_many(conn, duplicate_ids, note=None, name=None):
     Args:
         conn (sqlite3.Connection): Open database connection
         duplicate_ids (list): The duplicate row ids to fold in
-        note (str): The note to keep, or None to let each merge decide
-            on its own
-        name (str): The name the surviving row should carry, or None to
-            leave it exactly as it already was
+        note (str): The note to keep, or None to let each merge decide on its own
+        name (str): The name the surviving row should carry, or None to leave it exactly as it already was
 
     Returns:
         list: The result dict from each consolidate() call, in order

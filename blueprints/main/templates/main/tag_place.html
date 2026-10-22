@@ -101,7 +101,7 @@
             </div>
             {% include "main/_map_link_editor.html" %}
 
-            {# Google facts, with the restroom setting as the editable part #}
+            {# Google facts, restroom is the editable part #}
             {% set google = place|google_details %}
             <div class="edit-row">
                 {% include "main/_place_facts.html" %}

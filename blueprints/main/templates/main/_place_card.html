@@ -32,7 +32,7 @@
             </form>
         {% endif %}
 
-    {# No Add tags pill: the pencil in the card head is the way in #}
+    {# No Add-tags pill; the pencil is the way in #}
     </div>
 {% endmacro %}
 <article class="card">
@@ -65,7 +65,7 @@
         <p class="card-address">{{ place.address|short_address }}</p>
     {% endif %}
 
-    {# Option B header: address, then the facts strip, then the badges #}
+    {# Option B: address, facts strip, badges #}
     {% if show_title|default(true) %}
         {% include "main/_place_facts.html" %}
     {% endif %}

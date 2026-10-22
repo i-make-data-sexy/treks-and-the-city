@@ -16,6 +16,7 @@
 
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
 
+
     /* ================================================
          Service worker registration
        ================================================ */
@@ -41,6 +42,7 @@
 }());
 
 
+
 /* ========================================================================
      Near me
    ======================================================================== */
@@ -48,7 +50,7 @@
 (function () {
     "use strict";
 
-    var form = document.querySelector("[data-search-form]");
+    var form   = document.querySelector("[data-search-form]");
     var toggle = document.querySelector("[data-near-me-toggle]");
 
     if (!form || !toggle) {
@@ -67,6 +69,7 @@
      * Returns:
      *     bool: True when this page load is a deliberate clear
      */
+
     function takeClearedFlag() {
         try {
             var cleared = window.sessionStorage.getItem(CLEARED_KEY) === "1";
@@ -93,7 +96,7 @@
             try {
                 window.sessionStorage.setItem(CLEARED_KEY, "1");
             } catch (_) {
-                /* Without storage, the landing starts Use my location */
+                // Without storage, the landing starts Use my location
             }
         }
     });
@@ -101,7 +104,7 @@
     try {
         window.localStorage.removeItem(LOCATION_PREF_KEY);
     } catch (_) {
-        /* Nothing to clear when storage is blocked */
+        // Nothing to clear when storage is blocked
     }
 
     /**
@@ -110,6 +113,7 @@
      * Returns:
      *     bool: True when the cold-landing request should be skipped
      */
+
     function locationTurnedOff() {
         try {
             return window.sessionStorage.getItem(LOCATION_PREF_KEY) === "off";
@@ -124,6 +128,7 @@
      * Args:
      *     on (bool): Whether Use my location is now on
      */
+
     function rememberLocationChoice(on) {
         try {
             if (on) {
@@ -132,7 +137,7 @@
                 window.sessionStorage.setItem(LOCATION_PREF_KEY, "off");
             }
         } catch (_) {
-            /* Not remembering is a smaller problem than not working */
+            // Not remembering is a smaller problem than not working
         }
     }
 
@@ -142,6 +147,7 @@
      * Args:
      *     locating (bool): Whether a location request is in flight
      */
+
     function setLocating(locating) {
         toggle.disabled = locating;
 
@@ -155,6 +161,7 @@
     /**
      * Drops the cold-landing spinner and reveals the rendered map
      */
+
     function revealDefaultView() {
         if (view) {
             view.classList.remove("pending-near-me");
@@ -166,6 +173,7 @@
     /**
      * Returns the hidden `near` field, recreated if the chip well removed it
      */
+
     function nearField() {
         var input = form.querySelector('input[name="near"]');
 
@@ -179,7 +187,7 @@
         return input;
     }
 
-    var FIRST_TRY = {enableHighAccuracy: false, timeout: 10000, maximumAge: 600000};
+    var FIRST_TRY  = {enableHighAccuracy: false, timeout: 10000, maximumAge: 600000};
     var SECOND_TRY = {enableHighAccuracy: true, timeout: 20000, maximumAge: 0};
 
     var RETRY_PAUSE_MS = 400;
@@ -194,6 +202,7 @@
      * Args:
      *     position (GeolocationPosition): The browser's answer
      */
+
     function useLocation(position) {
         var field = nearField();
 
@@ -224,6 +233,7 @@
      * Args:
      *     silent (bool): Suppresses the alert (see requestNearMe())
      */
+
     function giveUp(silent) {
         setLocating(false);
         toggle.checked = false;
@@ -237,11 +247,12 @@
     }
 
     var lingerWatchId = null;
-    var lingerTimer = null;
+    var lingerTimer   = null;
 
     /**
      * Closes the lingering ear, if one is open
      */
+
     function stopLingering() {
         if (lingerTimer !== null) {
             window.clearTimeout(lingerTimer);
@@ -256,6 +267,7 @@
     /**
      * Keeps listening for a fix after both direct asks have failed
      */
+
     function lingerForLateFix() {
         // A watch that cannot be shut off again is worse than none
         if (!navigator.geolocation.watchPosition
@@ -292,6 +304,7 @@
      *         with a popup; a manual tap earns the alert, since the
      *         person tapping is waiting on an answer.
      */
+
     function requestNearMe(silent) {
         if (!navigator.geolocation) {
             revealDefaultView();
@@ -335,6 +348,7 @@
     /**
      * Turns Near me back off, which is the switch going off
      */
+
     function clearNearMe() {
         stopLingering();
 
@@ -371,6 +385,7 @@
 }());
 
 
+
 /* ========================================================================
      Facet badges
    ======================================================================== */
@@ -385,7 +400,7 @@
             return;
         }
 
-        var card = button.closest(".card");
+        var card   = button.closest(".card");
         var badges = card && card.querySelector("[data-badges]");
 
         if (!badges) {
@@ -411,7 +426,7 @@
             return;
         }
 
-        var card = button.closest(".card");
+        var card   = button.closest(".card");
         var editor = card && card.querySelector(
             "." + button.getAttribute("data-edit-toggle"));
 
@@ -445,8 +460,8 @@
 
         event.preventDefault();
 
-        var key = chip.getAttribute("data-chip");
-        var value = chip.getAttribute("data-chip-value");
+        var key    = chip.getAttribute("data-chip");
+        var value  = chip.getAttribute("data-chip-value");
         var params = new URLSearchParams(window.location.search);
 
         var values = params.getAll(key);
@@ -467,6 +482,7 @@
 }());
 
 
+
 /* ========================================================================
      Price tier slider
    ======================================================================== */
@@ -479,11 +495,11 @@
         return;
     }
 
-    var form = document.querySelector("[data-search-form]");
+    var form     = document.querySelector("[data-search-form]");
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
 
-    var STEPS = 4; // $, $$, $$$, $$$$
+    var STEPS = 4;
 
     /**
      * Wires one slider widget to the shared hidden min/max inputs
@@ -491,19 +507,21 @@
      * Args:
      *     slider (Element): One [data-price-slider]
      */
+
     function setupSlider(slider) {
-        var track = slider.querySelector(".price-slider-track");
-        var range = slider.querySelector("[data-price-range]");
+        var track     = slider.querySelector(".price-slider-track");
+        var range     = slider.querySelector("[data-price-range]");
         var minHandle = slider.querySelector('[data-handle="min"]');
         var maxHandle = slider.querySelector('[data-handle="max"]');
 
-        var minValue = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
-        var maxValue = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
+        var minValue     = parseInt(slider.getAttribute("data-start-min"), 10) || 1;
+        var maxValue     = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
         var activeHandle = null;
 
         /**
          * Converts a step value (1-4) into a left-offset percentage
          */
+
         function percentFor(value) {
             return ((value - 1) / (STEPS - 1)) * 100;
         }
@@ -511,6 +529,7 @@
         /**
          * Positions both handles and the range between them
          */
+
         function render() {
             var minPercent = percentFor(minValue);
             var maxPercent = percentFor(maxValue);
@@ -527,8 +546,9 @@
         /**
          * Snaps a pointer's x position to the nearest price step
          */
+
         function stepFromPointer(clientX) {
-            var rect = track.getBoundingClientRect();
+            var rect  = track.getBoundingClientRect();
             var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
             return Math.round(ratio * (STEPS - 1)) + 1;
         }
@@ -536,6 +556,7 @@
         /**
          * Writes the current values into the shared hidden fields
          */
+
         function commit() {
             minInput.value = minValue;
             maxInput.value = maxValue;
@@ -634,6 +655,7 @@
 }());
 
 
+
 /* ========================================================================
      Duplicate controls stay in sync
    ======================================================================== */
@@ -670,6 +692,7 @@
 }());
 
 
+
 /* ========================================================================
      Disable tooltips
    ======================================================================== */
@@ -678,7 +701,7 @@
     "use strict";
 
     var STORAGE_KEY = "tatc-tooltips-disabled";
-    var toggles = document.querySelectorAll("[data-disable-tooltips] input");
+    var toggles     = document.querySelectorAll("[data-disable-tooltips] input");
 
     if (!toggles.length) {
         return;
@@ -712,6 +735,7 @@
 }());
 
 
+
 /* ========================================================================
      Clamped long-form text
    ======================================================================== */
@@ -738,6 +762,7 @@
 }());
 
 
+
 /* ========================================================================
      Filter panel tabs
    ======================================================================== */
@@ -754,12 +779,12 @@
                 return;
             }
 
-            var panes = panel.querySelectorAll("[data-filter-pane]");
+            var panes  = panel.querySelectorAll("[data-filter-pane]");
             var titles = panel.querySelectorAll("[data-section-title]");
 
             Array.prototype.forEach.call(tabs, function (tab) {
                 tab.addEventListener("click", function () {
-                    var name = tab.getAttribute("data-filter-tab");
+                    var name    = tab.getAttribute("data-filter-tab");
                     var showAll = name === "all";
 
                     Array.prototype.forEach.call(tabs, function (other) {
@@ -780,6 +805,7 @@
         }
     );
 }());
+
 
 
 /* ========================================================================
@@ -810,9 +836,10 @@
              * Returns:
              *     Array: Arrays of .dropdown-row elements
              */
+
             function blocks(pane) {
                 var runs = [];
-                var run = [];
+                var run  = [];
 
                 Array.prototype.forEach.call(pane.children, function (node) {
                     if (node.hasAttribute("data-group")) {
@@ -837,6 +864,7 @@
             /**
              * Reorders every pane and Active group in this panel to the current setting
              */
+
             function apply() {
                 Array.prototype.forEach.call(
                     panel.querySelectorAll(
@@ -877,6 +905,7 @@
             /**
              * Hides every unticked row when Only show active options is on
              */
+
             function applyOnlyActive() {
                 var on = onlyActive && onlyActive.checked;
 
@@ -894,7 +923,7 @@
                     panel.querySelectorAll("[data-group]"),
                     function (heading) {
                         var node = heading.nextElementSibling;
-                        var any = false;
+                        var any  = false;
 
                         while (node && !node.hasAttribute("data-group")) {
                             if (node.classList.contains("dropdown-row")
@@ -953,6 +982,7 @@
 }());
 
 
+
 /* ========================================================================
      Active filters
    ======================================================================== */
@@ -966,11 +996,11 @@
         return;
     }
 
-    var minInput = form.querySelector("[data-price-min-input]");
-    var maxInput = form.querySelector("[data-price-max-input]");
+    var minInput   = form.querySelector("[data-price-min-input]");
+    var maxInput   = form.querySelector("[data-price-max-input]");
     var nearToggle = document.querySelector("[data-near-me-toggle]");
-    var PANES = ["lists", "tags", "other"];
-    var dragging = false;
+    var PANES      = ["lists", "tags", "other"];
+    var dragging   = false;
 
     /**
      * Says whether a price bound is set, by the chip row's own test
@@ -978,6 +1008,7 @@
      * Returns:
      *     bool: True when either bound has a value
      */
+
     function priceIsSet() {
         if (!minInput || !maxInput) {
             return false;
@@ -994,6 +1025,7 @@
      * Returns:
      *     bool: True when the switch is on
      */
+
     function nearIsOn() {
         return Boolean(nearToggle && nearToggle.checked);
     }
@@ -1005,12 +1037,13 @@
      *     Element|null: The switch's label, or null when the page has
      *     no Near me switch
      */
+
     function buildNearMirror() {
         if (!nearToggle) {
             return null;
         }
 
-        var row = document.createElement("label");
+        var row    = document.createElement("label");
         var source = nearToggle.closest(".toggle-switch");
 
         row.className = "dropdown-row";
@@ -1041,9 +1074,10 @@
      *     Function: Re-runs the layout, passing true to flash anything
      *     that moves
      */
+
     function setupPanel(panel) {
-        var area = panel.querySelector("[data-active-area]");
-        var units = [];
+        var area       = panel.querySelector("[data-active-area]");
+        var units      = [];
         var nearMirror = buildNearMirror();
 
         Array.prototype.forEach.call(
@@ -1075,6 +1109,7 @@
          * Returns:
          *     bool: True when it belongs in the Active area
          */
+
         function isOn(unit) {
             if (unit.el.hasAttribute("data-cost-unit")) {
                 var free = unit.el.querySelector('input[name="include_free"]');
@@ -1090,6 +1125,7 @@
         /**
          * Hides a heading or pane whose controls all moved to the Active area
          */
+
         function markEmptied() {
             Array.prototype.forEach.call(
                 panel.querySelectorAll("[data-filter-pane]"),
@@ -1100,7 +1136,7 @@
                         }
 
                         var node = heading.nextElementSibling;
-                        var any = false;
+                        var any  = false;
 
                         while (node && !node.matches(
                             "p.dropdown-group, .dropdown-group-row"
@@ -1117,7 +1153,7 @@
                         heading.classList.toggle("is-emptied", !any);
                     });
 
-                    var name = pane.getAttribute("data-filter-pane");
+                    var name    = pane.getAttribute("data-filter-pane");
                     var started = units.some(function (unit) {
                         return unit.from === name;
                     });
@@ -1134,18 +1170,19 @@
         /**
          * Shows the Active groups the current tab covers
          */
+
         function showForTab() {
-            var tab = panel.querySelector(".filter-tab.is-active");
+            var tab  = panel.querySelector(".filter-tab.is-active");
             var name = tab ? tab.getAttribute("data-filter-tab") : "all";
-            var any = false;
+            var any  = false;
 
             Array.prototype.forEach.call(
                 area.querySelectorAll("[data-active-group]"),
                 function (group) {
-                    /* The Near me group answers to Preferences' tab */
+                    // The Near me group answers to Preferences' tab
                     var owner = group.getAttribute("data-active-tab")
                         || group.getAttribute("data-active-group");
-                    var show = (name === "all" || name === owner)
+                    var show  = (name === "all" || name === owner)
                         && group.children.length > 0;
 
                     group.hidden = !show;
@@ -1159,6 +1196,7 @@
         /**
          * Fills in the count pill on each tab
          */
+
         function count() {
             var tally = {lists: 0, tags: 0, other: 0};
 
@@ -1168,7 +1206,7 @@
                 ),
                 function (box) {
                     var holder = box.closest("[data-active-from]");
-                    var from = holder && holder.getAttribute("data-active-from");
+                    var from   = holder && holder.getAttribute("data-active-from");
 
                     if (box.checked && tally.hasOwnProperty(from)) {
                         tally[from] += 1;
@@ -1191,7 +1229,7 @@
                 function (tab) {
                     var pill = tab.querySelector("[data-tab-count]");
                     var name = tab.getAttribute("data-filter-tab");
-                    var n = name === "all" ? total : (tally[name] || 0);
+                    var n    = name === "all" ? total : (tally[name] || 0);
 
                     if (!pill) {
                         return;
@@ -1210,6 +1248,7 @@
          *     flash (bool): Briefly highlight whatever moved, which only
          *         earns its keep when the move answers your own tick
          */
+
         function layout(flash) {
             count();
 
@@ -1218,7 +1257,7 @@
             }
 
             var focused = document.activeElement;
-            var moved = [];
+            var moved   = [];
 
             units.forEach(function (unit) {
                 var on = isOn(unit);
@@ -1271,14 +1310,15 @@
          * Args:
          *     flash (bool): Highlight it when it arrives
          */
+
         function placeNearMirror(flash) {
             if (!nearMirror) {
                 return;
             }
 
             var group = area.querySelector('[data-active-group="near"]');
-            var on = nearIsOn();
-            var box = nearMirror.querySelector("input");
+            var on    = nearIsOn();
+            var box   = nearMirror.querySelector("input");
 
             box.checked = on;
 
@@ -1336,6 +1376,7 @@
      * Args:
      *     flash (bool): Highlight whatever moves
      */
+
     function layoutAll(flash) {
         layouts.forEach(function (layout) {
             layout(flash);
@@ -1369,6 +1410,7 @@
 }());
 
 
+
 /* ========================================================================
      Place action tabs (tagging screen)
    ======================================================================== */
@@ -1400,6 +1442,7 @@
 }());
 
 
+
 /* ========================================================================
      Restroom search
    ======================================================================== */
@@ -1417,17 +1460,17 @@
             return;
         }
 
-        var wrap = button.closest("[data-restroom-search]");
+        var wrap    = button.closest("[data-restroom-search]");
         var placeId = wrap.getAttribute("data-place-id");
-        var result = wrap.querySelector("[data-restroom-search-result]");
-        var select = wrap.parentElement.querySelector('select[name="restroom"]');
+        var result  = wrap.querySelector("[data-restroom-search-result]");
+        var select  = wrap.parentElement.querySelector('select[name="restroom"]');
 
         button.disabled = true;
         button.textContent = "Searching...";
         result.hidden = true;
 
         fetch(APP_PREFIX + "/places/" + placeId + "/restroom/search/", {
-            method: "POST",
+            method:  "POST",
             headers: { "X-CSRFToken": CSRF_TOKEN }
         })
             .then(function (response) { return response.json(); })
@@ -1459,6 +1502,7 @@
             });
     });
 }());
+
 
 
 /* ========================================================================
@@ -1504,6 +1548,7 @@
 }());
 
 
+
 /* ========================================================================
      Tagging
    ======================================================================== */
@@ -1525,9 +1570,10 @@
     /**
      * Sends one toggle to the server and reconciles the UI with the result
      */
+
     function toggle(chip) {
-        var slug = chip.getAttribute("data-slug");
-        var wasOn = chip.classList.contains("is-on");
+        var slug         = chip.getAttribute("data-slug");
+        var wasOn        = chip.classList.contains("is-on");
         var wasSuggested = chip.classList.contains("is-suggested");
 
         // Flip straight away so a fast tagging pass never feels laggy
@@ -1537,9 +1583,9 @@
 
         // Keepalive survives a back button pressed right after the tap
         fetch(APP_PREFIX + "/api/tags/toggle/", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
-            body: JSON.stringify({ place_id: placeId, slug: slug }),
+            method:    "POST",
+            headers:   { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
+            body:      JSON.stringify({ place_id: placeId, slug: slug }),
             keepalive: true
         })
             .then(function (response) {
@@ -1569,10 +1615,10 @@
             });
     }
 
-
     /**
      * Puts every chip for a slug into the given state
      */
+
     function syncChip(slug, isOn) {
         var chips = tagger.querySelectorAll('[data-slug="' + slug + '"]');
 
@@ -1583,10 +1629,10 @@
         });
     }
 
-
     /**
      * Moves the progress bar without a page reload
      */
+
     function updateProgress(progress) {
         if (!progress) {
             return;
@@ -1598,7 +1644,6 @@
         }
     }
 
-
     tagger.addEventListener("click", function (event) {
         var chip = event.target.closest(".tag-chip");
 
@@ -1608,6 +1653,7 @@
         }
     });
 }());
+
 
 
 /* ========================================================================
@@ -1636,6 +1682,7 @@ document.addEventListener("click", function (event) {
 });
 
 
+
 /* ========================================================================
      List picker
    ======================================================================== */
@@ -1652,8 +1699,9 @@ document.addEventListener("click", function (event) {
     /**
      * Puts a row's styling and spelled-out state in step with its checkbox
      */
+
     function sync(row) {
-        var box = row.querySelector('input[type="checkbox"]');
+        var box   = row.querySelector('input[type="checkbox"]');
         var state = row.querySelector(".picker-state");
 
         row.classList.toggle("is-on", box.checked);
@@ -1663,15 +1711,15 @@ document.addEventListener("click", function (event) {
         }
     }
 
-
     /**
      * Recounts what is ticked for the running total
      */
+
     function updateSummary() {
-        var rows = picker.querySelectorAll(".picker-row");
+        var rows  = picker.querySelectorAll(".picker-row");
         var lists = 0;
 
-        var seen = Object.create(null);
+        var seen   = Object.create(null);
         var places = 0;
 
         Array.prototype.forEach.call(rows, function (row) {
@@ -1690,7 +1738,7 @@ document.addEventListener("click", function (event) {
             });
         });
 
-        var listOut = picker.querySelector("[data-lists]");
+        var listOut  = picker.querySelector("[data-lists]");
         var placeOut = picker.querySelector("[data-places-total]");
 
         if (listOut) {
@@ -1737,7 +1785,7 @@ document.addEventListener("click", function (event) {
         event.preventDefault();
         var wanted = button.getAttribute("data-all") === "1";
         var bucket = button.closest(".picker-bucket");
-        var rows = bucket.querySelectorAll(".picker-row");
+        var rows   = bucket.querySelectorAll(".picker-row");
 
         Array.prototype.forEach.call(rows, function (row) {
             row.querySelector('input[type="checkbox"]').checked = wanted;
@@ -1747,9 +1795,9 @@ document.addEventListener("click", function (event) {
         updateSummary();
     });
 
-
     updateSummary();
 }());
+
 
 
 /* ========================================================================
@@ -1765,9 +1813,9 @@ document.addEventListener("click", function (event) {
         return;
     }
 
-    var form = document.querySelector("[data-bulk-remove-form]");
-    var selectAll = bar.querySelector("[data-bulk-select-all]");
-    var countOut = bar.querySelector("[data-bulk-count]");
+    var form         = document.querySelector("[data-bulk-remove-form]");
+    var selectAll    = bar.querySelector("[data-bulk-select-all]");
+    var countOut     = bar.querySelector("[data-bulk-count]");
     var submitButton = bar.querySelector("[data-bulk-submit]");
 
     function boxes() {
@@ -1777,8 +1825,9 @@ document.addEventListener("click", function (event) {
     /**
      * Puts the count, button, confirm message, and Select all in step with the ticks
      */
+
     function refresh() {
-        var all = boxes();
+        var all     = boxes();
         var checked = 0;
 
         Array.prototype.forEach.call(all, function (box) {
@@ -1829,6 +1878,7 @@ document.addEventListener("click", function (event) {
 }());
 
 
+
 /* ========================================================================
      Map view
    ======================================================================== */
@@ -1845,14 +1895,14 @@ document.addEventListener("click", function (event) {
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
     var CSRF_TOKEN = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
-    var host = document.getElementById("list-map");
-    var data = document.getElementById("map-data");
+    var host          = document.getElementById("list-map");
+    var data          = document.getElementById("map-data");
     var nearPointData = document.getElementById("near-point");
-    var mapViewData = document.getElementById("map-view");
-    var markers = {};
-    var map = null;
+    var mapViewData   = document.getElementById("map-view");
+    var markers       = {};
+    var map           = null;
 
-    var showingEl = view.querySelector("[data-showing-count]");
+    var showingEl    = view.querySelector("[data-showing-count]");
     var showingCount = showingEl
         ? parseInt(showingEl.getAttribute("data-count"), 10) || 0
         : 0;
@@ -1875,38 +1925,38 @@ document.addEventListener("click", function (event) {
         }
     }
 
-    var IN_COLOR = "#1D3557";
+    var IN_COLOR  = "#1D3557";
     var OUT_COLOR = "#9aa3ac";
 
-    var NEAR_ME_COLOR = "#613D8F"; // --color-violet
+    var NEAR_ME_COLOR = "#613D8F";
 
-    /* How close a tap has to land on the first vertex to close the shape */
-    var CLOSE_RADIUS = 12;      // Pixels
+    // How close a tap has to land on the first vertex to close the shape
+    var CLOSE_RADIUS = 12;
 
-    /* Movement before a press counts as a drag instead of a click */
-    var DRAG_THRESHOLD = 6;     // Pixels
+    // Movement before a press counts as a drag instead of a click
+    var DRAG_THRESHOLD = 6;
 
-    /* Spacing between freehand-sampled vertices */
-    var SAMPLE_MIN_DIST = 10;   // Pixels
+    // Spacing between freehand-sampled vertices
+    var SAMPLE_MIN_DIST = 10;
 
-    var GOLD = "#E9A23B";       // --color-gold
+    var GOLD = "#E9A23B";
 
-    var GOLD_STROKE = "#D29235"; // --color-gold, darkened
+    var GOLD_STROKE = "#D29235";
 
-    var drawing = false;
-    var vertices = [];
-    var vertexMarkers = [];
-    var rubberBand = null;
-    var shape = null;
+    var drawing         = false;
+    var vertices        = [];
+    var vertexMarkers   = [];
+    var rubberBand      = null;
+    var shape           = null;
     var activeSelection = null;
-    var dimmedOutside = null;
-    var isPressed = false;
-    var isDraggingPath = false;
-    var pressStart = null;
-    var pressLatLng = null;
-    var lastSample = null;
-    var toggleButton = null;
-    var hintEl = null;
+    var dimmedOutside   = null;
+    var isPressed       = false;
+    var isDraggingPath  = false;
+    var pressStart      = null;
+    var pressLatLng     = null;
+    var lastSample      = null;
+    var toggleButton    = null;
+    var hintEl          = null;
 
     var decided = false;
 
@@ -1917,22 +1967,22 @@ document.addEventListener("click", function (event) {
 
     function styleFor(excluded, focused) {
         return {
-            radius: focused ? 10 : 7,
-            weight: 2,
-            color: focused ? GOLD_STROKE : (excluded ? OUT_COLOR : IN_COLOR),
-            fillColor: focused ? GOLD : (excluded ? OUT_COLOR : IN_COLOR),
+            radius:      focused ? 10 : 7,
+            weight:      2,
+            color:       focused ? GOLD_STROKE : (excluded ? OUT_COLOR : IN_COLOR),
+            fillColor:   focused ? GOLD : (excluded ? OUT_COLOR : IN_COLOR),
             fillOpacity: excluded ? 0.25 : 0.65
         };
     }
 
     function dimStyle(excluded) {
         return {
-            radius: 7,
-            weight: 2,
-            color: excluded ? OUT_COLOR : IN_COLOR,
-            fillColor: excluded ? OUT_COLOR : IN_COLOR,
+            radius:      7,
+            weight:      2,
+            color:       excluded ? OUT_COLOR : IN_COLOR,
+            fillColor:   excluded ? OUT_COLOR : IN_COLOR,
             fillOpacity: 0.12,
-            opacity: 0.25
+            opacity:     0.25
         };
     }
 
@@ -1946,8 +1996,8 @@ document.addEventListener("click", function (event) {
 
         if (places.length || mapView) {
             map = L.map(host, {
-                scrollWheelZoom: false,
-                zoomSnap: 0.25,
+                scrollWheelZoom:     false,
+                zoomSnap:            0.25,
                 wheelPxPerZoomLevel: 120
             });
 
@@ -1977,10 +2027,10 @@ document.addEventListener("click", function (event) {
 
             if (nearPoint) {
                 L.circleMarker(nearPoint, {
-                    radius: 8,
-                    weight: 2,
-                    color: "#fff",
-                    fillColor: NEAR_ME_COLOR,
+                    radius:      8,
+                    weight:      2,
+                    color:       "#fff",
+                    fillColor:   NEAR_ME_COLOR,
                     fillOpacity: 1
                 }).bindTooltip("You are here").addTo(map);
                 bounds.push(nearPoint);
@@ -2002,7 +2052,7 @@ document.addEventListener("click", function (event) {
        ================================================ */
 
     var modalOverlay = document.getElementById("place-modal");
-    var modalBody = modalOverlay
+    var modalBody    = modalOverlay
         ? modalOverlay.querySelector("[data-modal-body]")
         : null;
 
@@ -2186,7 +2236,7 @@ document.addEventListener("click", function (event) {
         }
 
         showingEl.textContent = showingCount.toLocaleString("en-US");
-        var plaque = showingEl.closest(".map-counts-plaque");
+        var plaque  = showingEl.closest(".map-counts-plaque");
         var labelEl = plaque && plaque.querySelector(".map-counts-label");
         if (labelEl) {
             labelEl.textContent = showingCount === 1 ? "Listing" : "Listings";
@@ -2218,6 +2268,7 @@ document.addEventListener("click", function (event) {
         }
     }
 
+
     /* ================================================
          Update visibility
        ================================================ */
@@ -2246,6 +2297,7 @@ document.addEventListener("click", function (event) {
         }
     }
 
+
     /* ================================================
          Search this area
        ================================================ */
@@ -2262,7 +2314,7 @@ document.addEventListener("click", function (event) {
         }
 
         var bounds = map.getBounds();
-        var field = form.querySelector('input[name="viewport"]');
+        var field  = form.querySelector('input[name="viewport"]');
 
         if (!field) {
             field = document.createElement("input");
@@ -2278,7 +2330,7 @@ document.addEventListener("click", function (event) {
         field.setAttribute("data-chip-label", "this area");
         field.setAttribute("data-chip-kind", "other");
 
-        var center = map.getCenter();
+        var center    = map.getCenter();
         var viewField = form.querySelector('input[name="view"]');
 
         if (!viewField) {
@@ -2311,9 +2363,9 @@ document.addEventListener("click", function (event) {
 
         var SearchAreaControl = L.Control.extend({
             options: { position: "topright" },
-            onAdd: function () {
+            onAdd:   function () {
                 var container = L.DomUtil.create("div", "map-search-area-control");
-                var button = L.DomUtil.create(
+                var button    = L.DomUtil.create(
                     "button", "action map-search-area-btn", container
                 );
 
@@ -2357,9 +2409,9 @@ document.addEventListener("click", function (event) {
 
         // Keepalive survives a back button pressed right after the click
         fetch(APP_PREFIX + "/api/places/exclude/", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
-            body: JSON.stringify({ ids: ids, excluded: excluded }),
+            method:    "POST",
+            headers:   { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
+            body:      JSON.stringify({ ids: ids, excluded: excluded }),
             keepalive: true
         }).then(function (response) {
             // A 4xx/5xx still resolves; check response.ok explicitly
@@ -2390,8 +2442,8 @@ document.addEventListener("click", function (event) {
         }
 
         fetch(APP_PREFIX + "/api/places/restore-filtered/" + window.location.search, {
-            method: "POST",
-            headers: { "X-CSRFToken": CSRF_TOKEN },
+            method:    "POST",
+            headers:   { "X-CSRFToken": CSRF_TOKEN },
             keepalive: true
         }).then(function (response) {
             if (!response.ok) {
@@ -2434,10 +2486,10 @@ document.addEventListener("click", function (event) {
         clearRubberBand();
         if (vertices.length > 1) {
             rubberBand = L.polyline(vertices, {
-                color: GOLD,
-                weight: 4,
-                dashArray: "1 6",
-                lineCap: "round",
+                color:       GOLD,
+                weight:      4,
+                dashArray:   "1 6",
+                lineCap:     "round",
                 interactive: false
             }).addTo(map);
         }
@@ -2480,10 +2532,10 @@ document.addEventListener("click", function (event) {
 
         if (vertices.length === 1) {
             var handle = L.circleMarker(latlng, {
-                radius: 4,
-                weight: 2,
-                color: GOLD,
-                fillColor: GOLD,
+                radius:      4,
+                weight:      2,
+                color:       GOLD,
+                fillColor:   GOLD,
                 fillOpacity: 1
             }).addTo(map);
             vertexMarkers.push(handle);
@@ -2500,8 +2552,8 @@ document.addEventListener("click", function (event) {
     function pointInPolygon(point, ring) {
         var inside = false;
         for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-            var xi = ring[i].x, yi = ring[i].y;
-            var xj = ring[j].x, yj = ring[j].y;
+            var xi      = ring[i].x, yi = ring[i].y;
+            var xj      = ring[j].x, yj = ring[j].y;
             var crosses = ((yi > point.y) !== (yj > point.y))
                 && (point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi);
             if (crosses) {
@@ -2512,9 +2564,9 @@ document.addEventListener("click", function (event) {
     }
 
     function openSelectionPopup(sel) {
-        var insideIds = sel.insideIds;
+        var insideIds  = sel.insideIds;
         var outsideIds = sel.outsideIds;
-        var count = insideIds.length;
+        var count      = insideIds.length;
         var insideIncludedCount = count - sel.insideExcludedCount;
 
         console.log("[map] polygon popup opened:", count, "inside ("
@@ -2593,9 +2645,9 @@ document.addEventListener("click", function (event) {
         }
 
         L.popup({
-            className: "polygon-popup-wrap",
+            className:    "polygon-popup-wrap",
             closeOnClick: false,
-            maxWidth: 340
+            maxWidth:     340
         })
             .setLatLng(shape.getBounds().getCenter())
             .setContent(body)
@@ -2613,25 +2665,25 @@ document.addEventListener("click", function (event) {
         clearVertexMarkers();
 
         shape = L.polygon(ring, {
-            color: GOLD,
-            weight: 4,
-            dashArray: "1 6",
-            lineCap: "round",
-            fillColor: GOLD,
+            color:       GOLD,
+            weight:      4,
+            dashArray:   "1 6",
+            lineCap:     "round",
+            fillColor:   GOLD,
             fillOpacity: 0.12
         }).addTo(map);
 
         vertices = [];
 
-        var ringPoints = ring.map(function (ll) { return map.latLngToLayerPoint(ll); });
-        var selectedIds = [];
-        var outsideIds = [];
+        var ringPoints            = ring.map(function (ll) { return map.latLngToLayerPoint(ll); });
+        var selectedIds           = [];
+        var outsideIds            = [];
         var selectedExcludedCount = 0;
-        var outsideIncludedCount = 0;
+        var outsideIncludedCount  = 0;
 
         Object.keys(markers).forEach(function (id) {
             var entry = markers[id];
-            var p = map.latLngToLayerPoint(entry.marker.getLatLng());
+            var p     = map.latLngToLayerPoint(entry.marker.getLatLng());
             if (pointInPolygon(p, ringPoints)) {
                 selectedIds.push(parseInt(id, 10));
                 if (entry.excluded) {
@@ -2661,9 +2713,9 @@ document.addEventListener("click", function (event) {
         }
 
         openSelectionPopup({
-            insideIds: selectedIds,
-            insideExcludedCount: selectedExcludedCount,
-            outsideIds: outsideIds,
+            insideIds:            selectedIds,
+            insideExcludedCount:  selectedExcludedCount,
+            outsideIds:           outsideIds,
             outsideIncludedCount: outsideIncludedCount
         });
     }
@@ -2746,7 +2798,7 @@ document.addEventListener("click", function (event) {
 
         var DrawControl = L.Control.extend({
             options: { position: "topright" },
-            onAdd: function () {
+            onAdd:   function () {
                 var container = L.DomUtil.create("div", "map-draw-control");
 
                 toggleButton = L.DomUtil.create(
@@ -2855,7 +2907,6 @@ document.addEventListener("click", function (event) {
         }
     });
 
-
     view.addEventListener("click", function (event) {
 
         var pinButton = event.target.closest("[data-focus-pin]");
@@ -2869,6 +2920,7 @@ document.addEventListener("click", function (event) {
 }());
 
 
+
 /* ========================================================================
      Empty results notice
    ======================================================================== */
@@ -2876,7 +2928,7 @@ document.addEventListener("click", function (event) {
 (function () {
     "use strict";
 
-    var view = document.querySelector("[data-mapview]");
+    var view    = document.querySelector("[data-mapview]");
     var overlay = document.getElementById("empty-results-notice");
 
     if (!view || !overlay || view.dataset.resultsEmpty !== "1") {
@@ -2908,6 +2960,7 @@ document.addEventListener("click", function (event) {
 }());
 
 
+
 /* ========================================================================
      Listing pin map
    ======================================================================== */
@@ -2929,7 +2982,7 @@ document.addEventListener("click", function (event) {
     }
 
     var map = L.map(host, {
-        scrollWheelZoom: false,
+        scrollWheelZoom:     false,
         wheelPxPerZoomLevel: 120
     }).setView([lat, lng], 15);
 
@@ -2938,15 +2991,16 @@ document.addEventListener("click", function (event) {
     addBaseTiles(map);
 
     L.circleMarker([lat, lng], {
-        radius: 9,
-        weight: 2,
-        color: "#1D3557",
-        fillColor: "#1D3557",
+        radius:      9,
+        weight:      2,
+        color:       "#1D3557",
+        fillColor:   "#1D3557",
         fillOpacity: 0.65
     }).addTo(map);
 
     setupWheelZoom(map);
 }());
+
 
 
 /* ========================================================================
@@ -2956,12 +3010,11 @@ document.addEventListener("click", function (event) {
 (function () {
     "use strict";
 
-    var MARGIN = 10;   // Required clear space from every container edge
-    var GAP = 8;       // Space between the trigger and the bubble
+    var MARGIN = 10;
+    var GAP    = 8;
 
-    var bubble = null;
+    var bubble  = null;
     var current = null;
-
 
     function ensureBubble() {
         if (bubble) {
@@ -2977,22 +3030,22 @@ document.addEventListener("click", function (event) {
         return bubble;
     }
 
-
     /**
      * Places the bubble beside its trigger, clamped inside its box
      */
+
     function position(target) {
         var tip = ensureBubble();
-        var r = target.getBoundingClientRect();
+        var r   = target.getBoundingClientRect();
 
-        var box = target.closest(".options-panel, .card, .picker-bucket, .wrap");
-        var rect = box ? box.getBoundingClientRect() : null;
+        var box     = target.closest(".options-panel, .card, .picker-bucket, .wrap");
+        var rect    = box ? box.getBoundingClientRect() : null;
         var inPanel = Boolean(box && box.classList.contains("options-panel"));
 
-        var minLeft = Math.max(MARGIN, rect ? rect.left + MARGIN : MARGIN);
-        var maxRight = Math.min(window.innerWidth - MARGIN,
-                                rect ? rect.right - MARGIN : window.innerWidth - MARGIN);
-        var minTop = Math.max(MARGIN, inPanel ? rect.top + MARGIN : MARGIN);
+        var minLeft   = Math.max(MARGIN, rect ? rect.left + MARGIN : MARGIN);
+        var maxRight  = Math.min(window.innerWidth - MARGIN,
+                                 rect ? rect.right - MARGIN : window.innerWidth - MARGIN);
+        var minTop    = Math.max(MARGIN, inPanel ? rect.top + MARGIN : MARGIN);
         var maxBottom = Math.min(window.innerHeight - MARGIN,
                                  inPanel ? rect.bottom - MARGIN : window.innerHeight - MARGIN);
 
@@ -3018,7 +3071,6 @@ document.addEventListener("click", function (event) {
         tip.style.top = Math.max(minTop, top) + "px";
         tip.style.left = left + "px";
     }
-
 
     function show(target) {
         if (document.documentElement.classList.contains("tooltips-disabled")) {
@@ -3053,14 +3105,12 @@ document.addEventListener("click", function (event) {
         current = target;
     }
 
-
     function hide() {
         if (bubble) {
             bubble.hidden = true;
         }
         current = null;
     }
-
 
     document.addEventListener("mouseover", function (event) {
         var target = event.target.closest("[data-tip]");
@@ -3101,6 +3151,7 @@ document.addEventListener("click", function (event) {
 }());
 
 
+
 /* ========================================================================
      An info-icon inside a <summary> doesn't toggle it
    ======================================================================== */
@@ -3116,6 +3167,7 @@ document.addEventListener("click", function (event) {
         }
     });
 }());
+
 
 
 /* ========================================================================
@@ -3172,12 +3224,13 @@ document.addEventListener("click", function (event) {
      * Args:
      *     dropdown (Element): The <details> the search box lives in
      */
+
     function hideEmptyHeadings(dropdown) {
         Array.prototype.forEach.call(
             dropdown.querySelectorAll("[data-group]"),
             function (heading) {
                 var node = heading.nextElementSibling;
-                var any = false;
+                var any  = false;
 
                 while (node && !node.hasAttribute("data-group")) {
                     if (node.classList.contains("dropdown-row")
@@ -3217,13 +3270,14 @@ document.addEventListener("click", function (event) {
      * Args:
      *     dropdown (Element): The <details> holding the panel
      */
+
     function setupDropdown(dropdown) {
     var search = dropdown.querySelector("[data-dropdown-search]");
 
     if (search) {
         search.addEventListener("input", function () {
             var needle = search.value.trim().toLowerCase();
-            var rows = dropdown.querySelectorAll(".dropdown-row");
+            var rows   = dropdown.querySelectorAll(".dropdown-row");
 
             Array.prototype.forEach.call(rows, function (row) {
                 var label = (row.getAttribute("data-label") || "").toLowerCase();
@@ -3249,6 +3303,7 @@ document.addEventListener("click", function (event) {
 }());
 
 
+
 /* ========================================================================
      The options menu
    ======================================================================== */
@@ -3263,7 +3318,7 @@ document.addEventListener("click", function (event) {
     }
 
     var sideButtons = menu.querySelectorAll("[data-filter-side]");
-    var dropdowns = menu.querySelectorAll("[data-filter-dropdown][data-side]");
+    var dropdowns   = menu.querySelectorAll("[data-filter-dropdown][data-side]");
 
     /**
      * Shows the dropdown for one side and hides the other
@@ -3271,6 +3326,7 @@ document.addEventListener("click", function (event) {
      * Args:
      *     side (str): "in" for Include or "out" for Exclude
      */
+
     function showSide(side) {
         Array.prototype.forEach.call(sideButtons, function (button) {
             var active = button.getAttribute("data-filter-side") === side;
@@ -3318,7 +3374,7 @@ document.addEventListener("click", function (event) {
     }
 
     var summary = menu.querySelector("summary");
-    var modes = menu.querySelectorAll("[data-search-mode]");
+    var modes   = menu.querySelectorAll("[data-search-mode]");
 
     /**
      * Reports whether any of the three search switches is on
@@ -3326,6 +3382,7 @@ document.addEventListener("click", function (event) {
      * Returns:
      *     bool: True when Match case, whole word, or regex is ticked
      */
+
     function anyModeOn() {
         return Array.prototype.some.call(modes, function (mode) {
             return mode.checked;
@@ -3335,6 +3392,7 @@ document.addEventListener("click", function (event) {
     /**
      * Adds or removes the dot on the options button to match the switches
      */
+
     function updateDot() {
         var dot = summary.querySelector(".options-dot");
 
@@ -3352,14 +3410,14 @@ document.addEventListener("click", function (event) {
         box.addEventListener("change", updateDot);
     });
 
-    var advanced = menu.querySelector("[data-advanced-toggle]");
+    var advanced      = menu.querySelector("[data-advanced-toggle]");
     var advancedModes = menu.querySelector("[data-advanced-modes]");
-    var ADVANCED_KEY = "treks:advanced-search";
+    var ADVANCED_KEY  = "treks:advanced-search";
 
     try {
         window.localStorage.removeItem(ADVANCED_KEY);
     } catch (_) {
-        /* Nothing to clear when storage is blocked */
+        // Nothing to clear when storage is blocked
     }
 
     if (advanced && advancedModes) {
@@ -3369,7 +3427,7 @@ document.addEventListener("click", function (event) {
                 advancedModes.hidden = false;
             }
         } catch (_) {
-            /* Storage blocked reads as the default, which is off */
+            // Storage blocked reads as the default, which is off
         }
 
         advanced.addEventListener("change", function () {
@@ -3382,7 +3440,7 @@ document.addEventListener("click", function (event) {
                     window.sessionStorage.removeItem(ADVANCED_KEY);
                 }
             } catch (_) {
-                /* Not remembering is a smaller problem than not working */
+                // Not remembering is a smaller problem than not working
             }
 
             if (advanced.checked || !anyModeOn()) {
@@ -3403,6 +3461,7 @@ document.addEventListener("click", function (event) {
 }());
 
 
+
 /* ========================================================================
      The basemap
    ======================================================================== */
@@ -3412,13 +3471,14 @@ function addBaseTiles(map) {
         "https://server.arcgisonline.com/ArcGIS/rest/services/"
         + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
         {
-            maxZoom: 16,
+            maxZoom:     16,
             attribution: "Tiles &copy; Esri &mdash; Esri, HERE, Garmin, "
                 + "FAO, NOAA, USGS, &copy; OpenStreetMap contributors, "
                 + "and the GIS User Community"
         }
     ).addTo(map);
 }
+
 
 
 /* ========================================================================
@@ -3432,9 +3492,10 @@ function addBaseTiles(map) {
  *     map (L.Map): A map constructed with scrollWheelZoom: false. This
  *         is what turns it selectively back on.
  */
+
 function setupWheelZoom(map) {
     var container = map.getContainer();
-    var hint = null;
+    var hint      = null;
     var hideTimer = null;
 
     function showHint() {
@@ -3474,6 +3535,7 @@ function setupWheelZoom(map) {
 }
 
 
+
 /* ========================================================================
      The search-box switches
    ======================================================================== */
@@ -3502,6 +3564,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      The sort toggle
    ======================================================================== */
@@ -3509,10 +3572,10 @@ function setupWheelZoom(map) {
 (function () {
     "use strict";
 
-    var form = document.querySelector("[data-search-form]");
-    var enable = form && form.querySelector("[data-sort-enable]");
-    var fields = form && form.querySelector("[data-sort-fields]");
-    var bySelect = form && form.querySelector("[data-sort-by]");
+    var form      = document.querySelector("[data-search-form]");
+    var enable    = form && form.querySelector("[data-sort-enable]");
+    var fields    = form && form.querySelector("[data-sort-fields]");
+    var bySelect  = form && form.querySelector("[data-sort-by]");
     var dirSelect = form && form.querySelector("[data-sort-dir]");
 
     if (!enable || !fields || !bySelect || !dirSelect) {
@@ -3547,6 +3610,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      The Sort + Near me notice
    ======================================================================== */
@@ -3556,7 +3620,7 @@ function setupWheelZoom(map) {
 
     var sortEnable = document.querySelector("[data-sort-enable]");
     var nearToggle = document.querySelector("[data-near-me-toggle]");
-    var notice = document.querySelector("[data-sort-near-notice]");
+    var notice     = document.querySelector("[data-sort-near-notice]");
 
     if (!sortEnable || !nearToggle || !notice) {
         return;
@@ -3571,6 +3635,7 @@ function setupWheelZoom(map) {
     sortEnable.addEventListener("change", hideIfEitherIsOff);
     nearToggle.addEventListener("change", hideIfEitherIsOff);
 }());
+
 
 
 /* ========================================================================
@@ -3589,7 +3654,7 @@ function setupWheelZoom(map) {
     var TICK_DELAY = 400;
 
     var SCROLL_KEY = "treks:dropdown-scroll";
-    var pending = null;
+    var pending    = null;
 
     /**
      * Reads the form's current state into a query string
@@ -3597,6 +3662,7 @@ function setupWheelZoom(map) {
      * Returns:
      *     URLSearchParams: The cleaned-up query string to navigate to
      */
+
     function paramsFromForm() {
         var params = new URLSearchParams();
 
@@ -3620,6 +3686,7 @@ function setupWheelZoom(map) {
      *         that dropdown open on the next page, "opts" to reopen the
      *         menu alone, or null to leave everything closed
      */
+
     function apply(reopen) {
         var params = paramsFromForm();
 
@@ -3627,7 +3694,7 @@ function setupWheelZoom(map) {
             try {
                 window.sessionStorage.setItem("treks:cleared-filters", "1");
             } catch (_) {
-                /* Without storage, the landing starts Use my location */
+                // Without storage, the landing starts Use my location
             }
         }
 
@@ -3649,6 +3716,7 @@ function setupWheelZoom(map) {
      * Args:
      *     side (str): "in" or "out", the dropdown being reopened
      */
+
     function stashScroll(side) {
         var open = form.querySelector(".filter-dropdown[open] .dropdown-scroll");
 
@@ -3663,6 +3731,7 @@ function setupWheelZoom(map) {
     /**
      * Puts a reopened dropdown back where it was scrolled to
      */
+
     function restoreScroll() {
         var saved;
 
@@ -3687,6 +3756,7 @@ function setupWheelZoom(map) {
     /**
      * Drops the Near me filter
      */
+
     function dropNearMeForSearch() {
         var field = form.querySelector('input[name="near"]');
 
@@ -3754,7 +3824,7 @@ function setupWheelZoom(map) {
     });
 
     form.addEventListener("filters:apply", function () {
-        var menu = document.querySelector("[data-options-menu]");
+        var menu   = document.querySelector("[data-options-menu]");
         var reopen = menu && menu.open ? "opts" : null;
 
         window.clearTimeout(pending);
@@ -3766,6 +3836,7 @@ function setupWheelZoom(map) {
     /**
      * Strips ?open= from the address bar after its one reload
      */
+
     function cleanReopenParam() {
         var url = new URL(window.location.href);
 
@@ -3793,6 +3864,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Highlighting the matched words
    ======================================================================== */
@@ -3817,10 +3889,10 @@ function setupWheelZoom(map) {
 
         var options = {
             separateWordSearch: false,
-            acrossElements: true,
-            caseSensitive: root.getAttribute("data-mark-case") === "1",
+            acrossElements:     true,
+            caseSensitive:      root.getAttribute("data-mark-case") === "1",
 
-            accuracy: root.getAttribute("data-mark-word") === "1"
+            accuracy:           root.getAttribute("data-mark-word") === "1"
                 ? "exactly"
                 : "partially"
         };
@@ -3850,6 +3922,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Live filter chips
    ======================================================================== */
@@ -3857,7 +3930,7 @@ function setupWheelZoom(map) {
 (function () {
     "use strict";
 
-    var row = document.querySelector("[data-filter-chips]");
+    var row  = document.querySelector("[data-filter-chips]");
     var form = document.querySelector("[data-search-form]");
 
     if (!row || !form) {
@@ -3865,10 +3938,10 @@ function setupWheelZoom(map) {
     }
 
     var CHIP_CLASS = {
-        list: "chip-kind-list",
-        tag: "chip-kind-tag",
+        list:   "chip-kind-list",
+        tag:    "chip-kind-tag",
         source: "chip-kind-source",
-        other: "chip-kind-other"
+        other:  "chip-kind-other"
     };
 
     var CHIP_ORDER = ["list", "tag", "source", "other"];
@@ -3877,7 +3950,7 @@ function setupWheelZoom(map) {
 
     var minInput = form.querySelector("[data-price-min-input]");
     var maxInput = form.querySelector("[data-price-max-input]");
-    var counts = Array.prototype.slice.call(
+    var counts   = Array.prototype.slice.call(
         form.querySelectorAll("[data-chip-count]")
     );
 
@@ -3887,6 +3960,7 @@ function setupWheelZoom(map) {
      * Returns:
      *     Array: {label, kind, clear} objects, in markup order
      */
+
     function collect() {
         var picked = [];
 
@@ -3910,12 +3984,12 @@ function setupWheelZoom(map) {
                 }
 
                 picked.push({
-                    label: input.getAttribute("data-chip-label"),
-                    kind: input.getAttribute("data-chip-kind") || "list",
-                    leads: input.name === LEADING_FIELD,
-                    side: input.getAttribute("data-chip-side") || "in",
+                    label:       input.getAttribute("data-chip-label"),
+                    kind:        input.getAttribute("data-chip-kind") || "list",
+                    leads:       input.name === LEADING_FIELD,
+                    side:        input.getAttribute("data-chip-side") || "in",
                     countExempt: input.hasAttribute("data-chip-no-count"),
-                    clear: function () {
+                    clear:       function () {
                         if (input.type === "checkbox") {
                             Array.prototype.forEach.call(
                                 form.querySelectorAll('input[type="checkbox"]'),
@@ -3960,12 +4034,13 @@ function setupWheelZoom(map) {
     /**
      * Returns the price chip's text, or "" when no bound is set
      */
+
     function priceLabel() {
         if (!minInput || !maxInput) {
             return "";
         }
 
-        var low = parseInt(minInput.value, 10);
+        var low  = parseInt(minInput.value, 10);
         var high = parseInt(maxInput.value, 10);
 
         if (!low && !high) {
@@ -3978,6 +4053,7 @@ function setupWheelZoom(map) {
     /**
      * Drops the price bounds and tells the slider to reset its handles
      */
+
     function clearPrice() {
         minInput.value = "";
         maxInput.value = "";
@@ -3987,6 +4063,7 @@ function setupWheelZoom(map) {
     /**
      * Rebuilds the chip row and the two dropdown counts
      */
+
     function render() {
         var picked = collect();
 
@@ -4045,7 +4122,7 @@ function setupWheelZoom(map) {
 
         counts.forEach(function (badge) {
             var wanted = badge.getAttribute("data-chip-count");
-            var total = picked.filter(function (item) {
+            var total  = picked.filter(function (item) {
                 return !item.countExempt
                     && (item.side === "out") === (wanted === "out");
             }).length;
@@ -4059,6 +4136,7 @@ function setupWheelZoom(map) {
     form.addEventListener("price:change", render);
     render();
 }());
+
 
 
 /* ========================================================================
@@ -4193,6 +4271,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Tag filter
    ======================================================================== */
@@ -4211,11 +4290,11 @@ function setupWheelZoom(map) {
 
         box.addEventListener("input", function () {
             var needle = box.value.trim().toLowerCase();
-            var chips = panel.querySelectorAll(".tag-chip");
+            var chips  = panel.querySelectorAll(".tag-chip");
 
             Array.prototype.forEach.call(chips, function (chip) {
                 var checked = chip.querySelector("input").checked;
-                var label = chip.textContent.trim().toLowerCase();
+                var label   = chip.textContent.trim().toLowerCase();
 
                 chip.classList.toggle(
                     "is-hidden",
@@ -4240,6 +4319,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Manage menu
    ======================================================================== */
@@ -4247,7 +4327,7 @@ function setupWheelZoom(map) {
 (function () {
     "use strict";
 
-    var menu = document.querySelector("[data-nav-manage]");
+    var menu  = document.querySelector("[data-nav-manage]");
     var panel = menu ? menu.querySelector(".manage-panel") : null;
 
     if (!menu || !panel) {
@@ -4257,8 +4337,8 @@ function setupWheelZoom(map) {
     var margin = 16;
 
     function positionPanel() {
-        var summary = menu.querySelector("summary");
-        var rect = summary.getBoundingClientRect();
+        var summary   = menu.querySelector("summary");
+        var rect      = summary.getBoundingClientRect();
         var panelRect = panel.getBoundingClientRect();
 
         var left = rect.right - panelRect.width;
@@ -4307,11 +4387,13 @@ function setupWheelZoom(map) {
         }
     });
 
+
+
     /* ========================================================================
          Submenus (Listings / Metadata / Chat)
        ======================================================================== */
 
-    var triggers = menu.querySelectorAll("[data-manage-submenu-trigger]");
+    var triggers    = menu.querySelectorAll("[data-manage-submenu-trigger]");
     var openTrigger = null;
 
     var canHover = window.matchMedia
@@ -4329,9 +4411,9 @@ function setupWheelZoom(map) {
         }
 
         var triggerRect = trigger.getBoundingClientRect();
-        var panelRect = panel.getBoundingClientRect();
+        var panelRect   = panel.getBoundingClientRect();
         var submenuRect = submenu.getBoundingClientRect();
-        var gap = 6;
+        var gap         = 6;
 
         var left, top, isOver;
         if (panelRect.right + gap + submenuRect.width <= window.innerWidth - margin) {
@@ -4418,6 +4500,8 @@ function setupWheelZoom(map) {
         });
     });
 
+
+
     /* ========================================================================
          Hover, for anything with a real pointer (canHover, above)
        ======================================================================== */
@@ -4447,6 +4531,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Suggested tag bulk select
    ======================================================================== */
@@ -4465,14 +4550,14 @@ function setupWheelZoom(map) {
             event.preventDefault();
 
             var card = button.closest(".bulk-row");
-            var row = card ? card.querySelector("[data-suggested-row]") : null;
+            var row  = card ? card.querySelector("[data-suggested-row]") : null;
 
             if (!row) {
                 return;
             }
 
             var wanted = button.getAttribute("data-suggest-all") === "1";
-            var boxes = row.querySelectorAll('input[type="checkbox"]');
+            var boxes  = row.querySelectorAll('input[type="checkbox"]');
 
             Array.prototype.forEach.call(boxes, function (box) {
                 box.checked = wanted;
@@ -4480,6 +4565,7 @@ function setupWheelZoom(map) {
         });
     });
 }());
+
 
 
 /* ========================================================================
@@ -4515,11 +4601,11 @@ function setupWheelZoom(map) {
 
         // Keepalive survives navigating away right after a batch confirm
         fetch(APP_PREFIX + "/api/tags/apply/", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
-            body: JSON.stringify({
+            method:    "POST",
+            headers:   { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
+            body:      JSON.stringify({
                 place_id: tagger.getAttribute("data-place-id"),
-                slugs: slugs
+                slugs:    slugs
             }),
             keepalive: true
         })
@@ -4560,6 +4646,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Confirm modal
    ======================================================================== */
@@ -4573,10 +4660,10 @@ function setupWheelZoom(map) {
         return;
     }
 
-    var messageEl = overlay.querySelector(".confirm-modal-message");
-    var okButton = overlay.querySelector("[data-confirm-ok]");
+    var messageEl    = overlay.querySelector(".confirm-modal-message");
+    var okButton     = overlay.querySelector("[data-confirm-ok]");
     var cancelButton = overlay.querySelector("[data-confirm-cancel]");
-    var pendingForm = null;
+    var pendingForm  = null;
 
     function openModal(form) {
         pendingForm = form;
@@ -4592,7 +4679,7 @@ function setupWheelZoom(map) {
     }
 
     document.addEventListener("submit", function (event) {
-        var form = event.target;
+        var form    = event.target;
         var message = form.getAttribute && form.getAttribute("data-confirm-remove");
 
         if (message) {
@@ -4626,6 +4713,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Daily review
    ======================================================================== */
@@ -4639,9 +4727,9 @@ function setupWheelZoom(map) {
         return;
     }
 
-    var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
-    var list = overlay.querySelector("[data-daily-review-list]");
-    var emptyMessage = overlay.querySelector("[data-daily-review-empty]");
+    var APP_PREFIX    = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
+    var list          = overlay.querySelector("[data-daily-review-list]");
+    var emptyMessage  = overlay.querySelector("[data-daily-review-empty]");
     var dismissButton = overlay.querySelector("[data-daily-review-dismiss]");
 
     function closeModal() {
@@ -4657,6 +4745,7 @@ function setupWheelZoom(map) {
      * Returns:
      *     Element: The <li> to append
      */
+
     function taskItem(task) {
         var item = document.createElement("li");
         var link = document.createElement("a");
@@ -4666,7 +4755,7 @@ function setupWheelZoom(map) {
         count.className = "daily-review-count";
         count.textContent = task.count.toLocaleString("en-US");
 
-        var text = document.createElement("span");
+        var text  = document.createElement("span");
         var label = document.createElement("strong");
         label.textContent = task.label;
         text.appendChild(label);
@@ -4712,6 +4801,7 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Note fields that grow to fit
    ======================================================================== */
@@ -4730,7 +4820,7 @@ function setupWheelZoom(map) {
     function fit(field) {
         field.style.height = "auto";
 
-        var styles = window.getComputedStyle(field);
+        var styles  = window.getComputedStyle(field);
         var borders = parseFloat(styles.borderTopWidth) +
                       parseFloat(styles.borderBottomWidth);
 
@@ -4745,6 +4835,7 @@ function setupWheelZoom(map) {
         });
     });
 }());
+
 
 
 /* ========================================================================
@@ -4766,10 +4857,11 @@ function setupWheelZoom(map) {
      * Args:
      *     picker (Element): The <details data-list-picker>
      */
+
     function updateSummary(picker) {
-        var summary = picker.querySelector("summary");
+        var summary     = picker.querySelector("summary");
         var placeholder = summary.getAttribute("data-placeholder") || "";
-        var checked = picker.querySelectorAll(".dropdown-row input:checked");
+        var checked     = picker.querySelectorAll(".dropdown-row input:checked");
 
         if (!checked.length) {
             summary.textContent = placeholder;
@@ -4782,11 +4874,11 @@ function setupWheelZoom(map) {
     }
 
     Array.prototype.forEach.call(pickers, function (picker) {
-        var search = picker.querySelector("[data-list-picker-search]");
+        var search    = picker.querySelector("[data-list-picker-search]");
         var addButton = picker.querySelector("[data-list-picker-add]");
-        var addName = picker.querySelector("[data-list-picker-add-name]");
-        var rows = picker.querySelector("[data-list-picker-rows]");
-        var empty = picker.querySelector("[data-list-picker-empty]");
+        var addName   = picker.querySelector("[data-list-picker-add-name]");
+        var rows      = picker.querySelector("[data-list-picker-rows]");
+        var empty     = picker.querySelector("[data-list-picker-empty]");
         var fieldName = picker.getAttribute("data-field-name");
 
         updateSummary(picker);
@@ -4800,6 +4892,7 @@ function setupWheelZoom(map) {
          * Returns:
          *     bool: Whether a row with that name already exists
          */
+
         function alreadyExists(name) {
             var needle = name.toLowerCase();
             return Array.prototype.some.call(
@@ -4814,6 +4907,7 @@ function setupWheelZoom(map) {
         /**
          * Shows or hides the "+ Add list" row to match whatever's typed
          */
+
         function refreshAddRow() {
             var typed = search.value.trim();
             var offer = Boolean(typed) && !alreadyExists(typed);
@@ -4827,6 +4921,7 @@ function setupWheelZoom(map) {
         /**
          * Turns what is typed into a new, checked row
          */
+
         function commitAdd() {
             var typed = search.value.trim();
             if (!typed || alreadyExists(typed)) {
@@ -4887,12 +4982,13 @@ function setupWheelZoom(map) {
 }());
 
 
+
 /* ========================================================================
      Land on the card you just pasted, on Quick Add
    ======================================================================== */
 
 document.addEventListener("DOMContentLoaded", function () {
-    var url = new URL(window.location.href);
+    var url     = new URL(window.location.href);
     var addedId = url.searchParams.get("added");
     if (!addedId) {
         return;

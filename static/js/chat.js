@@ -17,22 +17,23 @@
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
     var CSRF_TOKEN = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
-    var pageEl = document.querySelector(".chat-page");
+    var pageEl     = document.querySelector(".chat-page");
     var messagesEl = document.getElementById("chat-messages");
-    var formEl = document.getElementById("chat-form");
-    var inputEl = document.getElementById("chat-input");
-    var sendEl = document.getElementById("chat-send");
-    var scopeEl = document.getElementById("chat-scope");
+    var formEl     = document.getElementById("chat-form");
+    var inputEl    = document.getElementById("chat-input");
+    var sendEl     = document.getElementById("chat-send");
+    var scopeEl    = document.getElementById("chat-scope");
     var locationEl = document.getElementById("chat-location");
-    var emptyEl = document.querySelector(".chat-empty");
-    var dockEl = document.querySelector(".chat-dock");
+    var emptyEl    = document.querySelector(".chat-empty");
+    var dockEl     = document.querySelector(".chat-dock");
 
     if (!messagesEl || !formEl || !inputEl) return;
 
     var sessionToken = (pageEl && pageEl.dataset.chatSession) || "";
 
-    var resultsByKey = {};
+    var resultsByKey  = {};
     var nextResultKey = 1;
+
 
     /* ================================================
          Keeping the conversation clear of the dock
@@ -49,6 +50,7 @@
         window.addEventListener("resize", syncDockSpace);
     }
     syncDockSpace();
+
 
     /* ================================================
          Drawing a saved conversation
@@ -80,6 +82,7 @@
 
         hideEmptyState();
     })();
+
 
     /* ================================================
          Sending a question
@@ -171,18 +174,19 @@
         }
     }
 
+
     /* ================================================
          Streaming the response
        ================================================ */
 
     function postChat(message, onEvent) {
         return fetch(APP_PREFIX + "/api/chat/", {
-            method: "POST",
+            method:  "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
-            body: JSON.stringify({
-                message: message,
-                scope: getScope(),
-                location: getLocation(),
+            body:    JSON.stringify({
+                message:       message,
+                scope:         getScope(),
+                location:      getLocation(),
                 session_token: sessionToken || null,
             }),
         }).then(function (response) {
@@ -192,9 +196,9 @@
                 });
             }
 
-            var reader = response.body.getReader();
+            var reader  = response.body.getReader();
             var decoder = new TextDecoder();
-            var buffer = "";
+            var buffer  = "";
 
             function pump() {
                 return reader.read().then(function (chunk) {
@@ -225,13 +229,14 @@
         });
     }
 
+
     /* ================================================
          Rendering messages
        ================================================ */
 
     function scrollToLatest(element) {
         var clearance = (dockEl ? dockEl.offsetHeight : 0) + 16;
-        var limit = window.innerHeight - clearance;
+        var limit     = window.innerHeight - clearance;
         var overshoot = element.getBoundingClientRect().bottom - limit;
 
         if (overshoot > 0) window.scrollBy(0, overshoot);
@@ -281,12 +286,12 @@
 
         var TOOL_LABELS = {
             search_saved_places: "Searching your saved places",
-            search_new_places: "Searching Google for new places",
+            search_new_places:   "Searching Google for new places",
         };
 
         var SEARCHED_LABELS = {
             search_saved_places: "your saved places",
-            search_new_places: "Google Maps",
+            search_new_places:   "Google Maps",
         };
 
         function setStatus(message) {
@@ -339,13 +344,14 @@
         };
     }
 
-    // The gold ring that spins while an answer is on its way
+    // The gold ring that spins while an answer loads
     function buildSpinner() {
         var spinner = document.createElement("span");
         spinner.className = "chat-spinner";
         spinner.setAttribute("aria-hidden", "true");
         return spinner;
     }
+
 
     /* ================================================
          Result cards
@@ -387,7 +393,7 @@
 
         var selectedKeys = {};
         var cardsByIndex = {};
-        var addBar = null;
+        var addBar       = null;
 
         function selectableCheckboxes() {
             return Array.prototype.slice
@@ -396,7 +402,7 @@
         }
 
         function syncSelectAll() {
-            var boxes = selectableCheckboxes();
+            var boxes   = selectableCheckboxes();
             var checked = boxes.filter(function (cb) { return cb.checked; }).length;
 
             selectAllLabel.hidden = boxes.length < 2;
@@ -485,8 +491,8 @@
         }
 
         return {
-            element: element,
-            append: append,
+            element:   element,
+            append:    append,
             reconcile: function (allResults) {
                 var results = allResults || [];
 
@@ -577,6 +583,7 @@
         return card;
     }
 
+
     /* ================================================
          Add bar
        ================================================ */
@@ -644,13 +651,13 @@
         buttons.forEach(function (button) {
             button.addEventListener("click", function () {
                 submitAdd({
-                    bar: bar,
-                    buttons: buttons,
+                    bar:          bar,
+                    buttons:      buttons,
                     selectedKeys: selectedKeys,
-                    listId: select.value,
-                    newListName: newList.value.trim(),
-                    note: note.value.trim(),
-                    onAdded: onAdded,
+                    listId:       select.value,
+                    newListName:  newList.value.trim(),
+                    note:         note.value.trim(),
+                    onAdded:      onAdded,
                 });
             });
         });
@@ -679,8 +686,8 @@
     }
 
     function submitAdd(options) {
-        var bar = options.bar;
-        var buttons = options.buttons;
+        var bar          = options.bar;
+        var buttons      = options.buttons;
         var selectedKeys = options.selectedKeys;
 
         function setButtons(disabled, label) {
@@ -695,7 +702,7 @@
             return;
         }
 
-        var keys = Object.keys(selectedKeys);
+        var keys     = Object.keys(selectedKeys);
         var tagSlugs = Array.prototype.map.call(
             bar.querySelectorAll(".tag-chip.is-on"),
             function (chip) { return chip.dataset.slug; }
@@ -704,27 +711,27 @@
         var items = keys.map(function (key) {
             var result = resultsByKey[key];
             return {
-                source: result.source,
-                place_id: result.place_id,
+                source:          result.source,
+                place_id:        result.place_id,
                 google_place_id: result.google_place_id,
-                name: result.name,
-                address: result.address,
-                lat: result.lat,
-                lng: result.lng,
+                name:            result.name,
+                address:         result.address,
+                lat:             result.lat,
+                lng:             result.lng,
             };
         });
 
         setButtons(true, "Adding…");
 
         fetch(APP_PREFIX + "/api/chat/add/", {
-            method: "POST",
+            method:  "POST",
             headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
-            body: JSON.stringify({
-                items: items,
-                list_id: options.listId || null,
+            body:    JSON.stringify({
+                items:         items,
+                list_id:       options.listId || null,
                 new_list_name: options.newListName || null,
-                note: options.note || null,
-                tags: tagSlugs,
+                note:          options.note || null,
+                tags:          tagSlugs,
                 session_token: sessionToken || null,
             }),
         }).then(function (response) {
@@ -806,12 +813,13 @@
     }
 
 
+
     /* ========================================================================
          Note merge modal
        ======================================================================== */
 
-    var noteMergeOverlay = document.getElementById("note-merge-overlay");
-    var noteMergeList = noteMergeOverlay
+    var noteMergeOverlay  = document.getElementById("note-merge-overlay");
+    var noteMergeList     = noteMergeOverlay
         && noteMergeOverlay.querySelector("[data-note-merge-list]");
     var noteMergeTemplate = document.getElementById("note-merge-item-template");
 
@@ -849,7 +857,7 @@
     }
 
     function saveNoteMerge(button) {
-        var inputs = Array.prototype.slice.call(
+        var inputs  = Array.prototype.slice.call(
             noteMergeList.querySelectorAll("[data-note-merge-input]")
         );
         var changed = inputs.filter(function (input) {
@@ -866,11 +874,11 @@
 
         Promise.all(changed.map(function (input) {
             return fetch(APP_PREFIX + "/api/chat/note/", {
-                method: "POST",
+                method:  "POST",
                 headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
-                body: JSON.stringify({
+                body:    JSON.stringify({
                     place_id: parseInt(input.dataset.placeId, 10),
-                    note: input.value,
+                    note:     input.value,
                 }),
             }).then(function (response) {
                 if (!response.ok) throw new Error("Could not save that note");
@@ -898,6 +906,7 @@
                 closeNoteMerge();
                 return;
             }
+
             // The backdrop itself, not the sheet sitting on it
             if (event.target === noteMergeOverlay) closeNoteMerge();
         });

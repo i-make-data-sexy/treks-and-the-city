@@ -19,19 +19,114 @@ silently accepted.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import logging
 import re
 import sqlite3
 import time
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 logger = logging.getLogger(__name__)
 
+# Coordinates hidden in a saved name
 DMS_RE = re.compile(
     r"(\d+)\s*°\s*(\d+)\s*'\s*([\d.]+)\s*\"?\s*([NS])"
     r"[\s,]+(\d+)\s*°\s*(\d+)\s*'\s*([\d.]+)\s*\"?\s*([EW])",
     re.I,
 )
 
+# Searching Google Places by text
+ENDPOINT                     = "https://places.googleapis.com/v1/places:searchText"
+
+ENTERPRISE_ATMOSPHERE_FIELDS = (
+    "editorialSummary,rating,userRatingCount,regularOpeningHours,websiteUri,"
+    "nationalPhoneNumber,accessibilityOptions,servesCoffee,servesBeer,"
+    "servesWine,servesCocktails,goodForChildren,priceLevel,generativeSummary,"
+    "reviewSummary,restroom,outdoorSeating,delivery,takeout,dineIn,"
+    "reservable,allowsDogs,parkingOptions,paymentOptions,"
+    "primaryTypeDisplayName"
+)
+
+FIELD_MASK = (
+    "places.id,places.displayName,places.formattedAddress,places.location,"
+    "places.businessStatus,"
+    + ",".join(f"places.{f}" for f in ENTERPRISE_ATMOSPHERE_FIELDS.split(","))
+)
+
+# Fetching Google's full Place Details
+DETAILS_ENDPOINT   = "https://places.googleapis.com/v1/places"
+
+DETAILS_FIELD_MASK = ("displayName,formattedAddress,businessStatus,"
+                      + ENTERPRISE_ATMOSPHERE_FIELDS)
+
+# Biasing a search toward New York
+NYC_CENTER         = {"latitude": 40.7580, "longitude": -73.9855}
+NYC_RADIUS_M       = 50000
+
+# Matching thresholds
+MIN_CONFIDENCE     = 0.6
+LOCAL_MAX_MILES    = 150
+
+# Matching a name against a street address
+ADDRESS_RE         = re.compile(
+    r"^\s*\d+[a-z]?[\s,-]", re.I
+)
+STREET_WORDS         = {"st", "street", "ave", "avenue", "rd", "road", "blvd", "dr",
+                        "drive", "ln", "lane", "ct", "court", "pl", "place", "way",
+                        "cres", "crescent", "ter", "terrace", "pkwy", "hwy", "cir"}
+
+# Google's price-level labels
+PRICE_LEVEL_TO_COUNT = {
+    "PRICE_LEVEL_FREE":           0,
+    "PRICE_LEVEL_INEXPENSIVE":    1,
+    "PRICE_LEVEL_MODERATE":       2,
+    "PRICE_LEVEL_EXPENSIVE":      3,
+    "PRICE_LEVEL_VERY_EXPENSIVE": 4,
+}
+
+# Upgrading a bare-geocode shell to a real listing
+LISTING_SUBSTANCE_FIELDS = (
+    "rating", "primary_type_label", "opening_hours", "website_url",
+    "phone", "description", "generative_summary",
+)
+RICHER_MATCH_MAX_MILES = 2.0
+RICHER_MATCH_MIN_SCORE = 0.85
+RICHER_NEARBY_RADIUS_M = 1500
+
+NEARBY_ENDPOINT        = "https://places.googleapis.com/v1/places:searchNearby"
+
+# The fields a full Place Details fetch populates
+PLACE_DETAIL_FIELDS    = (
+    "address", "primary_type_label", "description", "rating", "rating_count", "opening_hours",
+    "website_url", "phone", "wheelchair_accessible", "serves_coffee",
+    "serves_alcohol", "good_for_children", "price_level",
+    "generative_summary", "review_summary", "restroom", "outdoor_seating",
+    "delivery", "takeout", "dine_in", "reservable", "allows_dogs",
+    "parking_options", "payment_options",
+)
+
+# The fields a Google-details refresh clears first
+ENTITY_FIELDS = (
+    "resolved_name", "original_name", "primary_type_label", "rating",
+    "rating_count", "opening_hours", "website_url", "phone",
+    "generative_summary", "review_summary", "price_level",
+    "business_status", "details_fetched_at",
+)
+
+
+
+# ========================================================================
+#   Coordinate Names
+# ========================================================================
 
 def parse_coordinate_name(name):
     """
@@ -71,33 +166,11 @@ def parse_coordinate_name(name):
         to_decimal(match.group(5), match.group(6), match.group(7), match.group(8)),
     )
 
-ENDPOINT                     = "https://places.googleapis.com/v1/places:searchText"
 
-ENTERPRISE_ATMOSPHERE_FIELDS = (
-    "editorialSummary,rating,userRatingCount,regularOpeningHours,websiteUri,"
-    "nationalPhoneNumber,accessibilityOptions,servesCoffee,servesBeer,"
-    "servesWine,servesCocktails,goodForChildren,priceLevel,generativeSummary,"
-    "reviewSummary,restroom,outdoorSeating,delivery,takeout,dineIn,"
-    "reservable,allowsDogs,parkingOptions,paymentOptions,"
-    "primaryTypeDisplayName"
-)
 
-FIELD_MASK = (
-    "places.id,places.displayName,places.formattedAddress,places.location,"
-    "places.businessStatus,"
-    + ",".join(f"places.{f}" for f in ENTERPRISE_ATMOSPHERE_FIELDS.split(","))
-)
-
-DETAILS_FIELD_MASK = ("displayName,formattedAddress,businessStatus,"
-                      + ENTERPRISE_ATMOSPHERE_FIELDS)
-
-NYC_CENTER         = {"latitude": 40.7580, "longitude": -73.9855}
-NYC_RADIUS_M       = 50000
-
-MIN_CONFIDENCE     = 0.6
-
-LOCAL_MAX_MILES    = 150
-
+# ========================================================================
+#   Matching Names
+# ========================================================================
 
 def normalize(name):
     """
@@ -114,14 +187,6 @@ def normalize(name):
     text = re.sub(r"&", " and ", text)
     text = re.sub(r"[^a-z0-9]+", " ", text)
     return re.sub(r"\s+", " ", text).strip()
-
-
-ADDRESS_RE = re.compile(
-    r"^\s*\d+[a-z]?[\s,-]", re.I
-)
-STREET_WORDS = {"st", "street", "ave", "avenue", "rd", "road", "blvd", "dr",
-                "drive", "ln", "lane", "ct", "court", "pl", "place", "way",
-                "cres", "crescent", "ter", "terrace", "pkwy", "hwy", "cir"}
 
 
 def looks_like_address(name):
@@ -216,14 +281,10 @@ def score_match(saved_name, returned_name, returned_address=None):
     return max(by_name, by_address)
 
 
-PRICE_LEVEL_TO_COUNT = {
-    "PRICE_LEVEL_FREE":           0,
-    "PRICE_LEVEL_INEXPENSIVE":    1,
-    "PRICE_LEVEL_MODERATE":       2,
-    "PRICE_LEVEL_EXPENSIVE":      3,
-    "PRICE_LEVEL_VERY_EXPENSIVE": 4,
-}
 
+# ========================================================================
+#   Parsing Google's Payload
+# ========================================================================
 
 def _bool_or_none(value):
     """
@@ -307,6 +368,11 @@ def parse_place_fields(payload):
         "payment_options":       json_module.dumps(payment) if payment else None,
     }
 
+
+
+# ========================================================================
+#   Text Search
+# ========================================================================
 
 def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     """
@@ -448,8 +514,10 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
     return {"status": "ok", "candidates": candidates}
 
 
-DETAILS_ENDPOINT = "https://places.googleapis.com/v1/places"
 
+# ========================================================================
+#   Place Details
+# ========================================================================
 
 def fetch_place_details(session, key, google_place_id, timeout=20):
     """
@@ -500,17 +568,10 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
     }
 
 
-LISTING_SUBSTANCE_FIELDS = (
-    "rating", "primary_type_label", "opening_hours", "website_url",
-    "phone", "description", "generative_summary",
-)
 
-RICHER_MATCH_MAX_MILES = 2.0
-
-RICHER_MATCH_MIN_SCORE = 0.85
-
-RICHER_NEARBY_RADIUS_M = 1500
-
+# ========================================================================
+#   Upgrading a Shell Listing
+# ========================================================================
 
 def is_bare_geocode(result):
     """
@@ -555,9 +616,6 @@ def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
         return None
 
     return score
-
-
-NEARBY_ENDPOINT = "https://places.googleapis.com/v1/places:searchNearby"
 
 
 def search_nearby_candidates(session, key, lat, lng,
@@ -678,15 +736,10 @@ def fetch_richest_details(session, key, google_place_id, name=None,
     return result, google_place_id
 
 
-PLACE_DETAIL_FIELDS = (
-    "address", "primary_type_label", "description", "rating", "rating_count", "opening_hours",
-    "website_url", "phone", "wheelchair_accessible", "serves_coffee",
-    "serves_alcohol", "good_for_children", "price_level",
-    "generative_summary", "review_summary", "restroom", "outdoor_seating",
-    "delivery", "takeout", "dine_in", "reservable", "allows_dogs",
-    "parking_options", "payment_options",
-)
 
+# ========================================================================
+#   Saving Place Details
+# ========================================================================
 
 def save_place_details(conn, place_id, result):
     """
@@ -845,6 +898,11 @@ def save_ai_inference(conn, place_id, description=None, restroom=None):
     conn.commit()
 
 
+
+# ========================================================================
+#   Geo Math
+# ========================================================================
+
 def miles_between(lat1, lng1, lat2, lng2):
     """
     Miles between two points
@@ -888,6 +946,11 @@ def distance_from_nyc(lat, lng):
     return miles_between(NYC_CENTER["latitude"], NYC_CENTER["longitude"],
                          lat, lng)
 
+
+
+# ========================================================================
+#   Resolving Places
+# ========================================================================
 
 def pending_places(conn, only_list_id=None, limit=None):
     """
@@ -1418,6 +1481,39 @@ def mark_okay(conn, place_id, name=None, address=None):
     return {"ok": True}
 
 
+def review_count(conn):
+    """
+    Counts everything the review screen would show
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: Total places awaiting review, across all three groups
+    """
+
+    in_scope = (
+        "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+        "         WHERE pl.place_id = p.id AND l.archived = 0)"
+    )
+
+    return conn.execute(
+        f"""
+        SELECT COUNT(*) FROM places p
+         WHERE p.review_status IS NULL
+           AND {in_scope}
+           AND (p.match_score < 0.6
+                OR p.duplicate_of IS NOT NULL
+                OR p.lat IS NULL)
+        """
+    ).fetchone()[0]
+
+
+
+# ========================================================================
+#   Google Maps Links
+# ========================================================================
+
 def resolve_maps_url(url, timeout=8):
     """
     Parses whatever identifiers a Google Maps link carries
@@ -1501,14 +1597,6 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     conn.commit()
 
     return True
-
-
-ENTITY_FIELDS = (
-    "resolved_name", "original_name", "primary_type_label", "rating",
-    "rating_count", "opening_hours", "website_url", "phone",
-    "generative_summary", "review_summary", "price_level",
-    "business_status", "details_fetched_at",
-)
 
 
 def refresh_google_details(conn, place_id, google_place_id, api_key,
@@ -1631,6 +1719,11 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
     ))
     return outcome
 
+
+
+# ========================================================================
+#   Deleting and Merging
+# ========================================================================
 
 def delete_place(conn, place_id, tombstone=True):
     """
@@ -1810,31 +1903,3 @@ def consolidate_many(conn, duplicate_ids, note=None, name=None):
         consolidate(conn, dup_id, note=note, name=name)
         for dup_id in duplicate_ids
     ]
-
-
-def review_count(conn):
-    """
-    Counts everything the review screen would show
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-
-    Returns:
-        int: Total places awaiting review, across all three groups
-    """
-
-    in_scope = (
-        "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
-        "         WHERE pl.place_id = p.id AND l.archived = 0)"
-    )
-
-    return conn.execute(
-        f"""
-        SELECT COUNT(*) FROM places p
-         WHERE p.review_status IS NULL
-           AND {in_scope}
-           AND (p.match_score < 0.6
-                OR p.duplicate_of IS NOT NULL
-                OR p.lat IS NULL)
-        """
-    ).fetchone()[0]

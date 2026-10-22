@@ -21,22 +21,20 @@
     <p class="why">{{ place.address|short_address or 'no address' }}</p>
 
     {% if place.note %}
-    <blockquote class="your-note">
-        <span class="note-label">Your note</span>
-        {{ place.note|linkify }}
-    </blockquote>
+        <blockquote class="your-note">
+            <span class="note-label">Your note</span>
+            {{ place.note|linkify }}
+        </blockquote>
     {% endif %}
 
     {% if place.lists %}
-    <div class="badges">
-        {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
-    </div>
+        <div class="badges">
+            {% for name in place.lists %}<span class="badge list">{{ name }}</span>{% endfor %}
+        </div>
     {% endif %}
 
     <div class="card-actions">
-        <form method="post" action="{{ url_for('tagging.remove_closed') }}"
-              data-confirm-remove="Remove {{ place.name }} for good? There is no undo."
-              data-confirm-ok-label="Remove">
+        <form method="post" action="{{ url_for('tagging.remove_closed') }}" data-confirm-remove="Remove {{ place.name }} for good? There is no undo." data-confirm-ok-label="Remove">
             {% include "main/_csrf_field.html" %}
             <input type="hidden" name="place_id" value="{{ place.id }}">
             <button class="action primary" type="submit">Remove this one</button>
@@ -44,7 +42,7 @@
 
         {% set link = maps_link(place) %}
         {% if link %}
-        <a class="action" href="{{ link }}" target="_blank" rel="noopener">Check in Maps</a>
+            <a class="action" href="{{ link }}" target="_blank" rel="noopener">Check in Maps</a>
         {% endif %}
     </div>
 </article>

@@ -1,3 +1,17 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# One saved list's own page: its places on a map, or a nudge to run the
+   resolver when none are mapped yet. Only reached by _old_list_detail() in
+   tagging.py, which nothing calls today. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}{{ list_row.name }} · Treks and the City{% endblock %}
@@ -8,70 +22,68 @@
 {% endblock %}
 
 {% block content %}
-<main class="wrap">
+    <main class="wrap">
 
-    {% if mapped %}
-    <script type="application/json" id="map-data">{{ markers | tojson }}</script>
-    <div id="list-map" class="list-map"></div>
-    {% else %}
-    <div class="empty">
-        <div class="big">&#128205;</div>
-        <h2>No coordinates yet</h2>
-        <p>None of these places have been looked up yet, so there is nothing
-           to draw. Run the resolver for this list:</p>
-        <pre class="log">venv/bin/python3 scripts/resolve_places.py --list "{{ list_row.name }}"</pre>
-    </div>
-    {% endif %}
-
-    {% if unmapped and mapped %}
-    <p class="result-meta">
-        {{ mapped|length|commas }} on the map.
-        {{ unmapped|length|commas }} not looked up yet, listed at the bottom.
-    </p>
-    {% endif %}
-
-    {% for place in mapped %}
-    <article class="card" id="place-{{ place.id }}">
-        <h3>{{ place.name }}</h3>
-        <p class="why">
-            {%- if place.address %}{{ place.address|short_address }}{% endif %}
-            {%- if place.match_score and place.match_score < 0.6 %}
-            <span class="badge media">matched "{{ place.resolved_name }}", worth checking</span>
-            {%- endif %}
-        </p>
-
-        {% if place.tag_names %}
-        <div class="badges">
-            {% for tag in place.tag_names.split(', ') %}
-            <span class="badge tag">{{ tag }}</span>
-            {% endfor %}
-        </div>
+        {% if mapped %}
+            <script type="application/json" id="map-data">{{ markers | tojson }}</script>
+            <div id="list-map" class="list-map"></div>
+        {% else %}
+            <div class="empty">
+                <div class="big">&#128205;</div>
+                <h2>No coordinates yet</h2>
+                <p>None of these places have been looked up yet, so there is nothing
+                    to draw. Run the resolver for this list:</p>
+                <pre class="log">venv/bin/python3 scripts/resolve_places.py --list "{{ list_row.name }}"</pre>
+            </div>
         {% endif %}
 
-        {% if place.note %}<p class="note">{{ place.note|truncate(200) }}</p>{% endif %}
+        {% if unmapped and mapped %}
+            <p class="result-meta">
+                {{ mapped|length|commas }} on the map.
+                {{ unmapped|length|commas }} not looked up yet, listed at the bottom.
+            </p>
+        {% endif %}
 
-        <div class="card-actions">
-            <a class="action primary"
-               href="https://www.google.com/maps/search/?api=1&query={{ place.lat }},{{ place.lng }}"
-               target="_blank" rel="noopener">Open in Maps</a>
-            {% if place.media_url %}
-            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
-            {% endif %}
-            <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">Tags</a>
-        </div>
-    </article>
-    {% endfor %}
+        {% for place in mapped %}
+            <article class="card" id="place-{{ place.id }}">
+                <h3>{{ place.name }}</h3>
+                <p class="why">
+                    {%- if place.address %}{{ place.address|short_address }}{% endif %}
+                    {%- if place.match_score and place.match_score < 0.6 %}
+                        <span class="badge media">matched "{{ place.resolved_name }}", worth checking</span>
+                    {%- endif %}
+                </p>
 
-    {% if unmapped %}
-    <h2>Not looked up yet</h2>
-    <div class="queue">
-        {% for place in unmapped %}
-        <a class="queue-row" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">
-            <span class="queue-name">{{ place.name }}</span>
-            <span class="queue-meta">no coordinates</span>
-        </a>
+                {% if place.tag_names %}
+                    <div class="badges">
+                        {% for tag in place.tag_names.split(', ') %}
+                            <span class="badge tag">{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if place.note %}<p class="note">{{ place.note|truncate(200) }}</p>{% endif %}
+
+                <div class="card-actions">
+                    <a class="action primary" href="https://www.google.com/maps/search/?api=1&query={{ place.lat }},{{ place.lng }}" target="_blank" rel="noopener">Open in Maps</a>
+                    {% if place.media_url %}
+                        <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
+                    {% endif %}
+                    <a class="action" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">Tags</a>
+                </div>
+            </article>
         {% endfor %}
-    </div>
-    {% endif %}
-</main>
+
+        {% if unmapped %}
+            <h2>Not looked up yet</h2>
+            <div class="queue">
+                {% for place in unmapped %}
+                    <a class="queue-row" href="{{ url_for('tagging.tag_place', place_id=place.id) }}">
+                        <span class="queue-name">{{ place.name }}</span>
+                        <span class="queue-meta">no coordinates</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </main>
 {% endblock %}

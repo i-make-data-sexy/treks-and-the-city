@@ -1,65 +1,77 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# This month's Chat spend, question count, and the monthly and hourly
+   caps, read from the shared usage ledger. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Chat Usage · Treks and the City{% endblock %}
 {% block page_kind %}chat-usage{% endblock %}
-{% block heading %}Chat Usage<button
-    type="button" class="info-icon" data-tip="Both caps are set in .env in the variables CHAT_MONTHLY_BUDGET_CENTS and CHAT_RATE_LIMIT_PER_HOUR. Staging and production share one ledger (CHAT_DB_PATH), so both totals and caps are combined across environments." aria-label="How the usage caps work">i</button>{% endblock %}
+{% block heading %}Chat Usage<button type="button" class="info-icon" data-tip="Both caps are set in .env in the variables CHAT_MONTHLY_BUDGET_CENTS and CHAT_RATE_LIMIT_PER_HOUR. Staging and production share one ledger (CHAT_DB_PATH), so both totals and caps are combined across environments." aria-label="How the usage caps work">i</button>{% endblock %}
 
 {% block content %}
-<main class="wrap">
-    <div class="usage-tiles">
-        <div class="usage-tile">
-            <span class="usage-tile-value">${{ "%.2f"|format(month_spend_cents / 100) }}</span>
-            <span class="usage-tile-label">spent this month, of ${{ "%.2f"|format(month_budget_cents / 100) }} budget</span>
-            {% if env_spend|length > 1 %}
-            <span class="usage-tile-breakdown">
-                {% for row in env_spend %}{{ row.source_env }}: ${{ "%.2f"|format((row.cost_cents or 0) / 100) }}{% if not loop.last %} &middot; {% endif %}{% endfor %}
-            </span>
-            {% endif %}
+    <main class="wrap">
+        <div class="usage-tiles">
+            <div class="usage-tile">
+                <span class="usage-tile-value">${{ "%.2f"|format(month_spend_cents / 100) }}</span>
+                <span class="usage-tile-label">spent this month, of ${{ "%.2f"|format(month_budget_cents / 100) }} budget</span>
+                {% if env_spend|length > 1 %}
+                    <span class="usage-tile-breakdown">
+                        {% for row in env_spend %}{{ row.source_env }}: ${{ "%.2f"|format((row.cost_cents or 0) / 100) }}{% if not loop.last %} &middot; {% endif %}{% endfor %}
+                    </span>
+                {% endif %}
+            </div>
+            <div class="usage-tile">
+                <span class="usage-tile-value">{{ month_requests|commas }}</span>
+                <span class="usage-tile-label">questions this month</span>
+            </div>
+            <div class="usage-tile">
+                <span class="usage-tile-value">
+                    {% if month_requests %}${{ "%.3f"|format(month_spend_cents / month_requests / 100) }}{% else %}--{% endif %}
+                </span>
+                <span class="usage-tile-label">avg cost per question</span>
+            </div>
+            <div class="usage-tile">
+                <span class="usage-tile-value">{{ rate_limit_per_hour }}/hr</span>
+                <span class="usage-tile-label">current rate cap</span>
+            </div>
         </div>
-        <div class="usage-tile">
-            <span class="usage-tile-value">{{ month_requests|commas }}</span>
-            <span class="usage-tile-label">questions this month</span>
-        </div>
-        <div class="usage-tile">
-            <span class="usage-tile-value">
-                {% if month_requests %}${{ "%.3f"|format(month_spend_cents / month_requests / 100) }}{% else %}--{% endif %}
-            </span>
-            <span class="usage-tile-label">avg cost per question</span>
-        </div>
-        <div class="usage-tile">
-            <span class="usage-tile-value">{{ rate_limit_per_hour }}/hr</span>
-            <span class="usage-tile-label">current rate cap</span>
-        </div>
-    </div>
 
-    {% if days %}
-    <table class="usage-table">
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th>Questions</th>
-                <th>Input tokens</th>
-                <th>Output tokens</th>
-                <th>Places lookups</th>
-                <th>Cost</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for day in days %}
-            <tr>
-                <td>{{ day.day }}</td>
-                <td>{{ day.requests|commas }}</td>
-                <td>{{ day.input_tokens|commas }}</td>
-                <td>{{ day.output_tokens|commas }}</td>
-                <td>{{ day.places_lookups|commas }}</td>
-                <td>${{ "%.2f"|format((day.cost_cents or 0) / 100) }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-    <p class="note">No chatbot activity logged yet.</p>
-    {% endif %}
-</main>
+        {% if days %}
+            <table class="usage-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Questions</th>
+                        <th>Input tokens</th>
+                        <th>Output tokens</th>
+                        <th>Places lookups</th>
+                        <th>Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in days %}
+                        <tr>
+                            <td>{{ day.day }}</td>
+                            <td>{{ day.requests|commas }}</td>
+                            <td>{{ day.input_tokens|commas }}</td>
+                            <td>{{ day.output_tokens|commas }}</td>
+                            <td>{{ day.places_lookups|commas }}</td>
+                            <td>${{ "%.2f"|format((day.cost_cents or 0) / 100) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="note">No chatbot activity logged yet.</p>
+        {% endif %}
+    </main>
 {% endblock %}

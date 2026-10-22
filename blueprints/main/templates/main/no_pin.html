@@ -20,92 +20,75 @@
 {% block tagline %}Places with no confirmed location{% endblock %}
 
 {% block content %}
-<main class="wrap" data-mapview>
+    <main class="wrap" data-mapview>
 
-    {% if request.args.get('removed') %}
-    <p class="note added-note">Removed {{ request.args.get('removed')|int|commas }}
-       {{ 'place' if request.args.get('removed') == '1' else 'places' }} for
-       good. There is no undo.</p>
-    {% endif %}
+        {% if request.args.get('removed') %}
+            <p class="note added-note">Removed {{ request.args.get('removed')|int|commas }}
+                {{ 'place' if request.args.get('removed') == '1' else 'places' }} for
+                good. There is no undo.</p>
+        {% endif %}
 
-    <div class="map-bar">
-        <p class="map-counts">
-            <span>{{ places|length|commas }}</span> with no pin
-        </p>
-    </div>
-
-    {% if places %}
-    <form id="no-pin-bulk-form" method="post"
-          action="{{ url_for('tagging.remove_selected') }}"
-          data-bulk-remove-form
-          data-confirm-ok-label="Remove">
-        {% include "main/_csrf_field.html" %}
-        <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
-    </form>
-
-    <div class="bulk-bar" data-bulk-remove>
-        <label class="bulk-select-all">
-            <input type="checkbox" data-bulk-select-all>
-            Select all
-        </label>
-        <span class="bulk-count" data-bulk-count>0 selected</span>
-        <button type="submit" form="no-pin-bulk-form" class="action is-danger"
-                data-bulk-submit disabled>
-            Remove selected
-        </button>
-    </div>
-    {% endif %}
-
-    {% for place in places %}
-    <article class="card place-card {{ 'is-out' if place.excluded else '' }}"
-             id="place-{{ place.id }}" data-place-id="{{ place.id }}"
-             data-place-name="{{ place.name }}">
-
-        <div class="place-head">
-            <label class="bulk-checkbox" aria-label="Select {{ place.name }}">
-                <input type="checkbox" name="place_id" value="{{ place.id }}"
-                       form="no-pin-bulk-form" data-bulk-checkbox>
-            </label>
-            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a>{% if place.original_name %}
-                <span class="was-called"
-                      data-tip="You saved this as {{ place.original_name }}. It was renamed when you confirmed the match.">you saved it as {{ place.original_name }}</span>
-                {% endif %}</h3>
-            <div class="icon-actions">
-                <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
-                   data-tip="Opens the tagging screen for this one place." aria-label="Edit tags">
-                    {% include "main/_pencil_icon.html" %}
-                </a>
-                <form method="post" data-toggle-place
-                      action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
-                      {% if not place.excluded %}
-                      data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
-                      data-confirm-ok-label="Remove"
-                      {% endif %}>
-                    {% include "main/_csrf_field.html" %}
-                    <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
-                    <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
-                    <button type="submit" class="icon-btn icon-remove"
-                            aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}"
-                            data-tip="{{ 'Put this place back' if place.excluded
-                                         else 'Remove this place for good' }}">
-                        {% include "main/_trash_icon.html" %}
-                    </button>
-                </form>
-            </div>
+        <div class="map-bar">
+            <p class="map-counts">
+                <span>{{ places|length|commas }}</span> with no pin
+            </p>
         </div>
 
-        <p class="why">{{ place.address|short_address or 'no confirmed location yet' }}</p>
+        {% if places %}
+            <form id="no-pin-bulk-form" method="post" action="{{ url_for('tagging.remove_selected') }}" data-bulk-remove-form data-confirm-ok-label="Remove">
+                {% include "main/_csrf_field.html" %}
+                <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
+            </form>
 
-        {% include "main/_address_editor.html" %}
+            <div class="bulk-bar" data-bulk-remove>
+                <label class="bulk-select-all">
+                    <input type="checkbox" data-bulk-select-all>
+                    Select all
+                </label>
+                <span class="bulk-count" data-bulk-count>0 selected</span>
+                <button type="submit" form="no-pin-bulk-form" class="action is-danger" data-bulk-submit disabled>
+                    Remove selected
+                </button>
+            </div>
+        {% endif %}
 
-        {% include "main/_facet_badges.html" %}
-    </article>
-    {% else %}
-    <div class="empty">
-        <div class="big">&#128205;</div>
-        <h2>Nothing missing a pin</h2>
-        <p>Every included place has a confirmed location.</p>
-    </div>
-    {% endfor %}
-</main>
+        {% for place in places %}
+            <article class="card place-card {{ 'is-out' if place.excluded else '' }}" id="place-{{ place.id }}" data-place-id="{{ place.id }}" data-place-name="{{ place.name }}">
+
+                <div class="place-head">
+                    <label class="bulk-checkbox" aria-label="Select {{ place.name }}">
+                        <input type="checkbox" name="place_id" value="{{ place.id }}" form="no-pin-bulk-form" data-bulk-checkbox>
+                    </label>
+                    <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a>{% if place.original_name %}
+                            <span class="was-called" data-tip="You saved this as {{ place.original_name }}. It was renamed when you confirmed the match.">you saved it as {{ place.original_name }}</span>
+                    {% endif %}</h3>
+                    <div class="icon-actions">
+                        <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Opens the tagging screen for this one place." aria-label="Edit tags">
+                            {% include "main/_pencil_icon.html" %}
+                        </a>
+                        <form method="post" data-toggle-place action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" {% if not place.excluded %} data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove" {% endif %}>
+                            {% include "main/_csrf_field.html" %}
+                            <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
+                            <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
+                            <button type="submit" class="icon-btn icon-remove" aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}" data-tip="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}">
+                                {% include "main/_trash_icon.html" %}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <p class="why">{{ place.address|short_address or 'no confirmed location yet' }}</p>
+
+                {% include "main/_address_editor.html" %}
+
+                {% include "main/_facet_badges.html" %}
+            </article>
+        {% else %}
+            <div class="empty">
+                <div class="big">&#128205;</div>
+                <h2>Nothing missing a pin</h2>
+                <p>Every included place has a confirmed location.</p>
+            </div>
+        {% endfor %}
+    </main>
 {% endblock %}

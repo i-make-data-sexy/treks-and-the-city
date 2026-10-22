@@ -1,40 +1,49 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# A multi-select dropdown macro for choosing or adding lists by name, used
+   by the list-assignment forms. #}
+
+
+
+{# ========================================================================
+     List Picker
+   ======================================================================== #}
+
 {% macro list_picker(field_name, lists, selected=[], placeholder='Choose lists') %}
-{% set sel = selected or [] %}
-{% set sel_lower = sel|map('lower')|list %}
-{% set known_lower = lists|map(attribute='name')|map('lower')|list %}
-{% set sel_count = sel|length %}
-<details class="filter-dropdown list-picker" data-filter-dropdown
-          data-list-picker data-field-name="{{ field_name }}">
-    <summary data-placeholder="{{ placeholder }}">{%- if sel_count == 0 -%}{{ placeholder -}}
-        {%- elif sel_count == 1 -%}{{ sel[0] -}}
-        {%- else -%}{{ sel_count }} lists{%- endif -%}</summary>
-    <div class="dropdown-panel">
-        <input type="search" class="search-input dropdown-search"
-               placeholder="Search or add a list" autocomplete="off"
-               maxlength="80" data-dropdown-search data-list-picker-search>
-        <div class="dropdown-scroll" data-list-picker-rows>
-            {% for name in sel %}
-            {% if name|lower not in known_lower %}
-            <label class="dropdown-row" data-label="{{ name }}">
-                <input type="checkbox" name="{{ field_name }}" value="{{ name }}" checked>
-                <span>{{ name }}</span>
-            </label>
+    {% set sel         = selected or []                                %}
+    {% set sel_lower   = sel|map('lower')|list                         %}
+    {% set known_lower = lists|map(attribute='name')|map('lower')|list %}
+    {% set sel_count   = sel|length                                    %}
+    <details class="filter-dropdown list-picker" data-filter-dropdown data-list-picker data-field-name="{{ field_name }}">
+        <summary data-placeholder="{{ placeholder }}">{%- if sel_count == 0 -%}{{ placeholder -}}
+            {%- elif sel_count == 1 -%}{{ sel[0] -}}
+            {%- else -%}{{ sel_count }} lists{%- endif -%}</summary>
+        <div class="dropdown-panel">
+            <input type="search" class="search-input dropdown-search" placeholder="Search or add a list" autocomplete="off" maxlength="80" data-dropdown-search data-list-picker-search>
+            <div class="dropdown-scroll" data-list-picker-rows>
+                {% for name in sel %}
+                    {% if name|lower not in known_lower %}
+                        <label class="dropdown-row" data-label="{{ name }}">
+                            <input type="checkbox" name="{{ field_name }}" value="{{ name }}" checked>
+                            <span>{{ name }}</span>
+                        </label>
+                    {% endif %}
+                {% endfor %}
+                {% for lst in lists %}
+                    <label class="dropdown-row" data-label="{{ lst.name }}">
+                        <input type="checkbox" name="{{ field_name }}" value="{{ lst.name }}" {{ 'checked' if lst.name|lower in sel_lower else '' }}>
+                        <span>{{ lst.name }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% if not lists and not sel %}
+                <p class="dropdown-empty" data-list-picker-empty>No lists yet. Type a name above to start one.</p>
             {% endif %}
-            {% endfor %}
-            {% for lst in lists %}
-            <label class="dropdown-row" data-label="{{ lst.name }}">
-                <input type="checkbox" name="{{ field_name }}" value="{{ lst.name }}"
-                       {{ 'checked' if lst.name|lower in sel_lower else '' }}>
-                <span>{{ lst.name }}</span>
-            </label>
-            {% endfor %}
+            <button type="button" class="dropdown-row list-picker-add" data-list-picker-add hidden>
+                + Add list "<span data-list-picker-add-name></span>"
+            </button>
         </div>
-        {% if not lists and not sel %}
-        <p class="dropdown-empty" data-list-picker-empty>No lists yet. Type a name above to start one.</p>
-        {% endif %}
-        <button type="button" class="dropdown-row list-picker-add" data-list-picker-add hidden>
-            + Add list "<span data-list-picker-add-name></span>"
-        </button>
-    </div>
-</details>
+    </details>
 {% endmacro %}

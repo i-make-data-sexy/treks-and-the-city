@@ -18,73 +18,72 @@
 {% block tagline %}Build the taxonomy once, filter by it forever{% endblock %}
 
 {% block content %}
-<main class="wrap">
+    <main class="wrap">
 
-    <p class="result-meta">
-        {{ progress.tagged|commas }} of {{ progress.total|commas }} places tagged
-        &middot; {{ progress.untagged|commas }} to go
-    </p>
+        <p class="result-meta">
+            {{ progress.tagged|commas }} of {{ progress.total|commas }} places tagged
+            &middot; {{ progress.untagged|commas }} to go
+        </p>
 
-    {% if progress.untagged %}
-    <div class="tag-nav">
-        <a class="action primary" href="{{ url_for('tagging.tag_place', slug=queue[0].slug) }}">
-            Start tagging
-        </a>
-    </div>
-    {% endif %}
+        {% if progress.untagged %}
+            <div class="tag-nav">
+                <a class="action primary" href="{{ url_for('tagging.tag_place', slug=queue[0].slug) }}">
+                    Start tagging
+                </a>
+            </div>
+        {% endif %}
 
-    {% if queue %}
-    <h2>Needs tagging</h2>
-    <div class="queue">
-        {% for place in queue %}
-        <a class="queue-row" href="{{ url_for('tagging.tag_place', slug=place.slug) }}">
-            <span class="queue-name">{{ place.name }}</span>
-            <span class="queue-meta">{{ place.list_names or 'no list' }}</span>
-        </a>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <h2>Your vocabulary</h2>
-
-    {% if tag_added %}
-    <p class="note added-note">Added <strong>{{ tag_added }}</strong>. It is
-       ready to use straight away.</p>
-    {% endif %}
-    {% if tag_error %}
-    <p class="note error-note">{{ tag_error }}</p>
-    {% endif %}
-
-    <form class="card new-tag" method="post" action="{{ url_for('tagging.new_tag') }}">
-        {% include "main/_csrf_field.html" %}
-        <h3>Add a tag</h3>
-        <div class="new-tag-row">
-            <input class="search-input" type="text" name="name" required
-                   placeholder="e.g. rooftop" maxlength="40" autocomplete="off">
-            <select class="search-input" name="group_slug">
-                {% for group in groups %}
-                <option value="{{ group.slug }}">{{ group.name }}</option>
+        {% if queue %}
+            <h2>Needs tagging</h2>
+            <div class="queue">
+                {% for place in queue %}
+                    <a class="queue-row" href="{{ url_for('tagging.tag_place', slug=place.slug) }}">
+                        <span class="queue-name">{{ place.name }}</span>
+                        <span class="queue-meta">{{ place.list_names or 'no list' }}</span>
+                    </a>
                 {% endfor %}
-            </select>
-            <button class="search-button" type="submit">Add</button>
-        </div>
-        <p class="note">It is written into <code>taxonomy.json</code> as well,
-           so it survives a rebuild and you can still edit or regroup it
-           there.</p>
-    </form>
+            </div>
+        {% endif %}
 
-    {% for group in groups %}
-    <section class="tag-shelf c-{{ group.color }}">
-        <h3 class="shelf-title">{{ group.name }}</h3>
-        <div class="tag-row">
-            {% for tag in group.tags %}
-            <a class="tag-chip is-static" href="{{ url_for('main.index', tag=tag.slug) }}">
-                {{ tag.name }}
-                {% if tag.place_count %}<span class="chip-reason">{{ tag.place_count|commas }}</span>{% endif %}
-            </a>
-            {% endfor %}
-        </div>
-    </section>
-    {% endfor %}
-</main>
+        <h2>Your vocabulary</h2>
+
+        {% if tag_added %}
+            <p class="note added-note">Added <strong>{{ tag_added }}</strong>. It is
+                ready to use straight away.</p>
+        {% endif %}
+        {% if tag_error %}
+            <p class="note error-note">{{ tag_error }}</p>
+        {% endif %}
+
+        <form class="card new-tag" method="post" action="{{ url_for('tagging.new_tag') }}">
+            {% include "main/_csrf_field.html" %}
+            <h3>Add a tag</h3>
+            <div class="new-tag-row">
+                <input class="search-input" type="text" name="name" required placeholder="e.g. rooftop" maxlength="40" autocomplete="off">
+                <select class="search-input" name="group_slug">
+                    {% for group in groups %}
+                        <option value="{{ group.slug }}">{{ group.name }}</option>
+                    {% endfor %}
+                </select>
+                <button class="search-button" type="submit">Add</button>
+            </div>
+            <p class="note">It is written into <code>taxonomy.json</code> as well,
+                so it survives a rebuild and you can still edit or regroup it
+                there.</p>
+        </form>
+
+        {% for group in groups %}
+            <section class="tag-shelf c-{{ group.color }}">
+                <h3 class="shelf-title">{{ group.name }}</h3>
+                <div class="tag-row">
+                    {% for tag in group.tags %}
+                        <a class="tag-chip is-static" href="{{ url_for('main.index', tag=tag.slug) }}">
+                            {{ tag.name }}
+                            {% if tag.place_count %}<span class="chip-reason">{{ tag.place_count|commas }}</span>{% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+    </main>
 {% endblock %}

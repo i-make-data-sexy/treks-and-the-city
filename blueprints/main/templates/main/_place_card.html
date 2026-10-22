@@ -15,83 +15,77 @@
 
 {% from "main/_google_details.html" import clamped with context %}
 {% macro actions() %}
-<div class="card-actions">
-    {% set link = maps_link(place) %}
-    {% if link %}
-    <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
-    {% endif %}
+    <div class="card-actions">
+        {% set link = maps_link(place) %}
+        {% if link %}
+            <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
+        {% endif %}
 
-    {% if place.media_url and show_title|default(true) %}
-    <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
-    {% endif %}
+        {% if place.media_url and show_title|default(true) %}
+            <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
+        {% endif %}
 
-    {% if not place.visit_count %}
-    <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
-        {% include "main/_csrf_field.html" %}
-        <button class="action" type="submit">Mark visited</button>
-    </form>
-    {% endif %}
+        {% if not place.visit_count %}
+            <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
+                {% include "main/_csrf_field.html" %}
+                <button class="action" type="submit">Mark visited</button>
+            </form>
+        {% endif %}
 
-    {# No Add tags pill: the pencil in the card head is the way in #}
-</div>
+    {# No Add-tags pill; the pencil is the way in #}
+    </div>
 {% endmacro %}
 <article class="card">
     {% if show_title|default(true) %}
-    <div class="place-head">
-        <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
-        <div class="icon-actions">
-            <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}"
-               data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
-                {% include "main/_pencil_icon.html" %}
-            </a>
-            <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}"
-                  data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo."
-                  data-confirm-ok-label="Remove">
-                {% include "main/_csrf_field.html" %}
-                <input type="hidden" name="excluded" value="1">
-                <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
-                <button type="submit" class="icon-btn icon-remove"
-                        data-tip="Remove this listing for good." aria-label="Remove this listing">
-                    {% include "main/_trash_icon.html" %}
-                </button>
-            </form>
+        <div class="place-head">
+            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
+            <div class="icon-actions">
+                <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
+                    {% include "main/_pencil_icon.html" %}
+                </a>
+                <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove">
+                    {% include "main/_csrf_field.html" %}
+                    <input type="hidden" name="excluded" value="1">
+                    <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
+                    <button type="submit" class="icon-btn icon-remove" data-tip="Remove this listing for good." aria-label="Remove this listing">
+                        {% include "main/_trash_icon.html" %}
+                    </button>
+                </form>
+            </div>
         </div>
-    </div>
     {% endif %}
     {% set google = place|google_details %}
 
-    {% if not show_title|default(true) and (google.rating_percent is not none
-            or google.type_label or google.price_display or google.status_label) %}
-    {% set hide_note_badge = true %}
-    {% include "main/_place_facts.html" %}
+    {% if not show_title|default(true) and (google.rating_percent is not none or google.type_label or google.price_display or google.status_label) %}
+        {% set hide_note_badge = true %}
+        {% include "main/_place_facts.html" %}
     {% endif %}
 
     {% if place.address %}
-    <p class="card-address">{{ place.address|short_address }}</p>
+        <p class="card-address">{{ place.address|short_address }}</p>
     {% endif %}
 
-    {# Option B header: address, then the facts strip, then the badges #}
+    {# Option B: address, facts strip, badges #}
     {% if show_title|default(true) %}
-    {% include "main/_place_facts.html" %}
+        {% include "main/_place_facts.html" %}
     {% endif %}
 
     {% include "main/_facet_badges.html" %}
 
     {% if not show_title|default(true) and place.trusted %}
-    <div id="listing-map" class="listing-map"
-         data-lat="{{ place.lat }}" data-lng="{{ place.lng }}"></div>
+        <div id="listing-map" class="listing-map" data-lat="{{ place.lat }}" data-lng="{{ place.lng }}"></div>
     {% endif %}
 
     {% if not show_title|default(true) and place.note %}
-    <div class="note-callout" id="note">
-        <h2 class="detail-label">Note</h2>
-        {% call clamped(place.note|length) %}
-        <p class="note clamp-text">{{ place.note|linkify }}</p>
-        {% endcall %}
-        <a class="note-back-to-top" href="#">
-            <span class="back-arrow" aria-hidden="true">&uarr;</span> Back to top
-        </a>
-    </div>
+        <div class="note-callout" id="note">
+            <h2 class="detail-label">Note</h2>
+            {% call clamped(place.note|length) %}
+                <p class="note clamp-text">{{ place.note|linkify }}</p>
+            {% endcall %}
+            <a class="note-back-to-top" href="#">
+                <span class="back-arrow" aria-hidden="true">&uarr;</span> Back to top
+            </a>
+        </div>
     {% endif %}
 
     {% if actions_top|default(false) %}{{ actions() }}{% endif %}

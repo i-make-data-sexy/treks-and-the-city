@@ -18,69 +18,69 @@
 {% block tagline %}Takeout CSVs, saved place JSON, and My Maps KML{% endblock %}
 
 {% block content %}
-<main class="wrap">
-    <div class="stat-row">
-        <div class="stat">
-            <div class="value">{{ stats.places|commas }}</div>
-            <div class="label">places</div>
+    <main class="wrap">
+        <div class="stat-row">
+            <div class="stat">
+                <div class="value">{{ stats.places|commas }}</div>
+                <div class="label">places</div>
+            </div>
+            <div class="stat">
+                <div class="value">{{ stats.lists|commas }}</div>
+                <div class="label">lists</div>
+            </div>
+            <div class="stat">
+                <div class="value">{{ stats.with_media|commas }}</div>
+                <div class="label">from video</div>
+            </div>
+            <div class="stat">
+                <div class="value">{{ stats.unvisited|commas }}</div>
+                <div class="label">never been</div>
+            </div>
         </div>
-        <div class="stat">
-            <div class="value">{{ stats.lists|commas }}</div>
-            <div class="label">lists</div>
-        </div>
-        <div class="stat">
-            <div class="value">{{ stats.with_media|commas }}</div>
-            <div class="label">from video</div>
-        </div>
-        <div class="stat">
-            <div class="value">{{ stats.unvisited|commas }}</div>
-            <div class="label">never been</div>
-        </div>
-    </div>
 
-    <h2>Drop files here</h2>
-    <p class="note">Put your exports in this folder, then run the import.
-       Re-importing is safe, since places are matched on their Google id
-       and merged rather than duplicated.</p>
-    <pre class="log">{{ import_dir }}</pre>
+        <h2>Drop files here</h2>
+        <p class="note">Put your exports in this folder, then run the import.
+            Re-importing is safe, since places are matched on their Google id
+            and merged rather than duplicated.</p>
+        <pre class="log">{{ import_dir }}</pre>
 
-    {% if waiting %}
-    <h3>Files waiting</h3>
-    <ul>
-        {% for name in waiting %}
-        <li>{{ name }}</li>
-        {% endfor %}
-    </ul>
-    {% else %}
-    <p class="note">No files found in that folder yet.</p>
-    {% endif %}
+        {% if waiting %}
+            <h3>Files waiting</h3>
+            <ul>
+                {% for name in waiting %}
+                    <li>{{ name }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="note">No files found in that folder yet.</p>
+        {% endif %}
 
-    <form method="post">
-        {% include "main/_csrf_field.html" %}
-        <button class="action primary" type="submit">Run import</button>
-    </form>
+        <form method="post">
+            {% include "main/_csrf_field.html" %}
+            <button class="action primary" type="submit">Run import</button>
+        </form>
 
-    {% if results %}
-    <h3>Results</h3>
-    <pre class="log">{% for r in results %}{% if r.error %}{{ r.file }}: {{ r.error }}
-{% else %}{{ r.file }} &rarr; "{{ r.list }}" ({{ r.kind }}): {{ r.found }} found, {{ r.created }} new, {{ r.updated }} merged, {{ r.linked }} linked
-{% endif %}{% endfor %}</pre>
-    {% endif %}
+        {% if results %}
+            <h3>Results</h3>
+            <pre class="log">{% for r in results %}{% if r.error %}{{ r.file }}: {{ r.error }}
+                    {% else %}{{ r.file }} &rarr; "{{ r.list }}" ({{ r.kind }}): {{ r.found }} found, {{ r.created }} new, {{ r.updated }} merged, {{ r.linked }} linked
+            {% endif %}{% endfor %}</pre>
+        {% endif %}
 
-    {% if lists %}
-    <h3>Your lists</h3>
-    <ul>
-        {% for lst in lists %}
-        <li><a href="{{ url_for('main.index', **{'list': lst.slug}) }}">{{ lst.name }}</a>
-            &middot; {{ lst.place_count|commas }} places &middot; {{ lst.kind.replace('_', ' ') }}</li>
-        {% endfor %}
-    </ul>
-    {% endif %}
+        {% if lists %}
+            <h3>Your lists</h3>
+            <ul>
+                {% for lst in lists %}
+                    <li><a href="{{ url_for('main.index', **{'list': lst.slug}) }}">{{ lst.name }}</a>
+                        &middot; {{ lst.place_count|commas }} places &middot; {{ lst.kind.replace('_', ' ') }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
 
-    <h2>How to get your exports</h2>
-    <p class="note">Saved lists come from Google Takeout. Choose Maps
-       (your places) and Saved, and you get one file per list. Custom My
-       Maps export from the My Maps page itself, using the three dot menu
-       and Export to KML/KMZ, which carries real coordinates.</p>
-</main>
+        <h2>How to get your exports</h2>
+        <p class="note">Saved lists come from Google Takeout. Choose Maps
+            (your places) and Saved, and you get one file per list. Custom My
+            Maps export from the My Maps page itself, using the three dot menu
+            and Export to KML/KMZ, which carries real coordinates.</p>
+    </main>
 {% endblock %}

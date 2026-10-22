@@ -17,44 +17,40 @@
     <div class="editor-body">
         {% set current = place_lists(place.id) %}
         {% if current %}
-        <div class="chips editor-chips">
-            {% for lst in current %}
-            {% if current|length > 1 %}
-            <form method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
-                {% include "main/_csrf_field.html" %}
-                <input type="hidden" name="action" value="remove">
-                <input type="hidden" name="list_id" value="{{ lst.id }}">
-                <button class="chip {{ 'is-hidden-list' if lst.archived else 'is-active' }}"
-                        type="submit">{{ lst.name }} &times;</button>
-            </form>
-            {% else %}
-            <span class="chip is-locked {{ 'is-hidden-list' if lst.archived else 'is-active' }}">{{ lst.name }}</span>
-            {% endif %}
-            {% endfor %}
-        </div>
+            <div class="chips editor-chips">
+                {% for lst in current %}
+                    {% if current|length > 1 %}
+                        <form method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+                            {% include "main/_csrf_field.html" %}
+                            <input type="hidden" name="action" value="remove">
+                            <input type="hidden" name="list_id" value="{{ lst.id }}">
+                            <button class="chip {{ 'is-hidden-list' if lst.archived else 'is-active' }}" type="submit">{{ lst.name }} &times;</button>
+                        </form>
+                    {% else %}
+                        <span class="chip is-locked {{ 'is-hidden-list' if lst.archived else 'is-active' }}">{{ lst.name }}</span>
+                    {% endif %}
+                {% endfor %}
+            </div>
         {% endif %}
 
         {% set options = addable_lists(place.id) %}
         {% if options %}
-        <form class="rename-form" method="post"
-              action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
-            {% include "main/_csrf_field.html" %}
-            <input type="hidden" name="action" value="add">
-            <select class="search-input" name="list_id">
-                {% for lst in options %}
-                <option value="{{ lst.id }}">{{ lst.name }}</option>
-                {% endfor %}
-            </select>
-            <button class="action primary" type="submit">Add to list</button>
-        </form>
+            <form class="rename-form" method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+                {% include "main/_csrf_field.html" %}
+                <input type="hidden" name="action" value="add">
+                <select class="search-input" name="list_id">
+                    {% for lst in options %}
+                        <option value="{{ lst.id }}">{{ lst.name }}</option>
+                    {% endfor %}
+                </select>
+                <button class="action primary" type="submit">Add to list</button>
+            </form>
         {% endif %}
 
-        <form class="rename-form" method="post"
-              action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
+        <form class="rename-form" method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
             {% include "main/_csrf_field.html" %}
             <input type="hidden" name="action" value="create">
-            <input class="search-input" type="text" name="new_list" required
-                   placeholder="or a brand new list" maxlength="80" autocomplete="off">
+            <input class="search-input" type="text" name="new_list" required placeholder="or a brand new list" maxlength="80" autocomplete="off">
             <button class="action" type="submit">Create and add</button>
         </form>
     </div>

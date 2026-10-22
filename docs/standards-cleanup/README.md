@@ -100,6 +100,7 @@ No finding was a false positive.
 - `.git`, `.pytest_cache`, and the 8 `__pycache__` folders lack `com.dropbox.ignored`. `venv` has it. No conflicted copies. Step 0.
 - `CLAUDE.md` contradicts the house rules in three places: it says to push refactors "straight to staging", that pushing after a merge needs no go-ahead, and it sets a TL;DR template (a code block with bold labels) different from the global one. Decision 11.
 - Production's error log holds 157 entries, mostly gunicorn's `ConfigurationProblem` for requests to the bare port root, which is `SCRIPT_NAME` working as designed.
+- `main/index.html` is never reached by any route (an earlier search page `main/map.html` replaced), and `main/list_detail.html` is rendered only by `_old_list_detail()` in `blueprints/main/tagging.py`, which nothing calls. `list_detail.html` also crashes if it is ever reached: it builds a URL with `url_for('tagging.tag_place', place_id=place.id)`, but that route takes a `slug` now, a leftover from the slug-based-URL migration. Found and formatted as-is in step F4; no fix is in scope there.
 
 Checked and fine: no tracked `.env` or database file, no public debug route, every route registered once, no `<style>` blocks or `on*=` handlers in the templates, no JSX or development builds, no vendored third-party files, the 404 page renders the app's own template, both server venvs run the same packages on Python 3.11.0rc1, and the nightly and offsite backups cover the app.
 

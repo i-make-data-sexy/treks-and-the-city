@@ -1,3 +1,16 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The landing page for a shared link, confirming it saved to the Inbox
+   list or explaining why nothing came through. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
 {% extends "main/base.html" %}
 
 {% block title %}Captured · Treks and the City{% endblock %}
@@ -6,23 +19,23 @@
 {% block tagline %}Shared straight into your Inbox list{% endblock %}
 
 {% block content %}
-<main class="wrap">
-    {% if saved %}
-    <div class="card">
-        <h3>{{ saved.name }}</h3>
-        <p class="why">Saved to Inbox from {{ saved.media_kind|media_label }}</p>
-        <p class="note">{{ shared_url }}</p>
-        <div class="card-actions">
-            <a class="action primary" href="{{ url_for('main.index', media='1') }}">See everything from video</a>
-        </div>
-    </div>
-    {% else %}
-    <div class="empty">
-        <div class="big">&#128279;</div>
-        <h2>No link found</h2>
-        <p>Share a reel or video link to this app and it lands here with
-           its source attached.</p>
-    </div>
-    {% endif %}
-</main>
+    <main class="wrap">
+        {% if saved %}
+            <div class="card">
+                <h3>{{ saved.name }}</h3>
+                <p class="why">Saved to Inbox from {{ saved.media_kind|media_label }}</p>
+                <p class="note">{{ shared_url }}</p>
+                <div class="card-actions">
+                    <a class="action primary" href="{{ url_for('main.index', media='1') }}">See everything from video</a>
+                </div>
+            </div>
+        {% else %}
+            <div class="empty">
+                <div class="big">&#128279;</div>
+                <h2>No link found</h2>
+                <p>Share a reel or video link to this app and it lands here with
+                    its source attached.</p>
+            </div>
+        {% endif %}
+    </main>
 {% endblock %}

@@ -22,6 +22,7 @@ real boot. No real Anthropic or Google Places calls happen anywhere here.
 # Python built-ins
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -1420,7 +1421,7 @@ class LocationTest(ChatTestBase):
         self.assertEqual(session["location"], "ny")
 
         html = self.client.get(f"/chat/{session['token']}/").get_data(as_text=True)
-        self.assertIn('value="ny"\n                        selected', html)
+        self.assertRegex(html, r'<option value="ny"[^>]*\bselected\b')
 
     def test_an_unknown_location_falls_back_to_nyc(self) -> None:
         """

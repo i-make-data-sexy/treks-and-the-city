@@ -1,11 +1,11 @@
 """
-Applies Annie's hand-reviewed corrections from the Link Sweep dashboard.
+Applies your hand-reviewed corrections from the Link Sweep dashboard.
 
-These aren't the Link Sweep's own mechanical [label](url) proposals --
-they're specific notes she read on the review screen, rewrote by hand
+These aren't the Link Sweep's own mechanical [label](url) proposals.
+They're specific notes you read on the review screen, rewrote by hand
 (sometimes dropping a sentence, moving a URL, swapping in an updated
-one, or writing the Markdown link herself), and handed back verbatim.
-This is a one-off record of exactly what she approved and where, run
+one, or writing the Markdown link yourself), and handed back verbatim.
+This is a one-off record of exactly what you approved and where, run
 once and kept in git as the audit trail for that batch.
 
 Usage:
@@ -285,7 +285,6 @@ REVIEWED_NOTES = {
         "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
     ),
 
-    # --- Batch 4, 2026-10-04 ---------------------------------------------
     "hou-yi-hot-pot": (
         "YouTuber highly recommended it "
         "[here](https://youtu.be/3zbrbNCdn_U?t=926). One of the best hot "
@@ -318,7 +317,6 @@ REVIEWED_NOTES = {
         "Reel [here](https://www.facebook.com/share/r/1NEmFXviaq/)."
     ),
 
-    # --- Batch 5, 2026-10-04 ---------------------------------------------
     "katzs-delicatessen": (
         "One of NYC's original Jewish delis. Was in the movie Harry "
         "Meets Sally (orgasm scene). Meat is really tender. Charming "
@@ -333,7 +331,6 @@ REVIEWED_NOTES = {
         "Looks amazing. He said the smaller version is crispier."
     ),
 
-    # --- Batch 6, 2026-10-04 ---------------------------------------------
     "stavros-niarchos-foundation-library": (
         "Free rooftop on the 7th floor.\n\n"
         "YouTube short [here](https://www.youtube.com/watch?v=SepRZiBhX5M)."

@@ -40,7 +40,7 @@ MEDIA_DOMAINS  = {
     "tiktok.com":    "tiktok",       # Short video
     "facebook.com":  "facebook",     # Reels and video posts
     "fb.watch":      "facebook",     # Shortened Facebook video
-    "x.com":         "x",            # Formerly Twitter
+    "x.com":         "x",
     "twitter.com":   "x",
 }
 

@@ -142,7 +142,7 @@ def capture(browser: Browser, cookie: str | None, key: str, path: str, width: in
         tuple: The note for the capture, and its footer metrics or None
     """
 
-    # The policy (once step 10 adds one) blocks the freeze CSS, so bypass it
+    # Bypasses CSP so the freeze CSS isn't blocked
     ctx = browser.new_context(viewport={"width": width, "height": HEIGHT},
                               device_scale_factor=1, reduced_motion="reduce",
                               timezone_id="UTC", locale="en-US",

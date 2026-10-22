@@ -25,6 +25,7 @@ Measured on 2026-10-20.
 - The local venv was copied from an old "Google Map Recommender" project. 11 scripts in `venv/bin/`, `pip` among them, still point at that folder's interpreter, which no longer exists, so `venv/bin/pip` fails and only `venv/bin/python3 -m pip` works. gunicorn is not installed locally. The local venv runs Python 3.11.5, and both servers run 3.11.0rc1.
 - No file is vendored. Leaflet 1.9.4 loads from cdnjs, so there is no `VENDORED.md` to write, and step 10's policy names the host instead.
 - Every import is covered by a requirement, and every requirement is imported or run (gunicorn by systemd). Recheck this after step F7, which moves code.
+- Each staging restart logs a traceback as gunicorn 22.0.0 shuts down: `RuntimeError: reentrant call inside <_io.BufferedWriter name='.../logs/error.log'>`, raised when the child-exit signal handler logs "Worker was sent SIGTERM!" while the main loop is already writing that file. The new process boots cleanly each time, and production logged none in the 7 days to 2026-10-22. Found during step F1's staging deploy.
 
 ## The changes
 
@@ -33,7 +34,8 @@ Measured on 2026-10-20.
 3. Per decision 20a, add `constraints.txt` pinned to the versions production runs (bumped where step 1 bumped them), and install with `-c constraints.txt` locally and on both servers, as AI Timeline's step 3B did.
 4. Rebuild the local venv from the pinned files on the python.org 3.11 interpreter, per `~/.claude/rules/coding/dropbox-sync-hygiene.md`'s recovery section, and set `com.dropbox.ignored` on the new `venv` right after creating it. This fixes the dead "Google Map Recommender" paths.
 5. Add a test that every line in `requirements.txt` and `requirements-dev.txt` is pinned with `==`, and a `pip-audit` command in the README's common commands.
-6. On both servers, `scripts/deploy.py` does not install packages, so after the deploy run `venv/bin/python3 -m pip install -r requirements.txt -c constraints.txt` in each checkout and restart through `scripts/deploy.py` again. A server package change gets a row in the PCI change log.
+6. Read gunicorn's changelog for a fix to the shutdown traceback above. If a release past 22.0.0 fixes it without other changes this app would feel, bring it to Annie as a decision rather than bumping it under decision 19a, which covers only what `pip-audit` names.
+7. On both servers, `scripts/deploy.py` does not install packages, so after the deploy run `venv/bin/python3 -m pip install -r requirements.txt -c constraints.txt` in each checkout and restart through `scripts/deploy.py` again. A server package change gets a row in the PCI change log.
 
 The samples are `requirements.txt` (the pins) and the new pin test in `tests/`.
 

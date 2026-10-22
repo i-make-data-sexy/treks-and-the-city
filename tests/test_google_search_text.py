@@ -27,10 +27,21 @@ results with no preview to show for them.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -40,6 +51,11 @@ from services    import mapview, resolver, search
 from services.db import connect_standalone, init_schema
 from services.google_details import google_search_text, sync_place_search_text
 
+
+
+# ========================================================================
+#   Fakes
+# ========================================================================
 
 class TestingConfig(Config):
     TESTING       = True
@@ -64,6 +80,11 @@ def _app(path):
     app.config["TESTING"] = True
     return app
 
+
+
+# ========================================================================
+#   Building the Search Text
+# ========================================================================
 
 class GoogleSearchTextTest(unittest.TestCase):
     """Tests google_search_text(), a pure function that needs no database."""
@@ -276,6 +297,11 @@ class GoogleSearchTextTest(unittest.TestCase):
         })
         self.assertEqual(text, "")
 
+
+
+# ========================================================================
+#   Writing the Search Index
+# ========================================================================
 
 class SyncPlaceSearchTextTest(unittest.TestCase):
     """Tests sync_place_search_text(), the write path, and that it is findable."""
@@ -636,6 +662,11 @@ class MigratePlacesFtsTest(unittest.TestCase):
         self.assertEqual(first_count, second_count)
 
 
+
+# ========================================================================
+#   The Search Route
+# ========================================================================
+
 class SearchRouteFindsGoogleContentTest(unittest.TestCase):
     """
     The search box's own route finds Google-sourced content
@@ -717,6 +748,11 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
         self.assertIn("gennaro-restaurant", html)
         self.assertNotIn("random-park", html)
 
+
+
+# ========================================================================
+#   Match Previews
+# ========================================================================
 
 class GoogleFactPreviewTest(unittest.TestCase):
     """

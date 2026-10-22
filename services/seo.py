@@ -17,7 +17,18 @@ a search snippet and a share-link preview are supposed to avoid.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import re
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 _PRICE_LEVEL_WORDS  = {0: "free", 1: "budget-friendly", 2: "mid-range",
                         3: "upscale", 4: "high-end"}
@@ -30,6 +41,11 @@ DEFAULT_DESCRIPTION = (
 
 HOME_TITLE = "Treks and the City - The hottest spots to visit in NYC"
 
+
+
+# ========================================================================
+#   Place Descriptions
+# ========================================================================
 
 def short_address(value):
     """
@@ -110,6 +126,11 @@ def place_meta_description(place, details):
                  f"your own saved places the way Google Maps can't.")
 
 
+
+# ========================================================================
+#   Structured Data
+# ========================================================================
+
 def place_structured_data(place, details, canonical_url):
     """
     Builds the schema.org JSON-LD block for a place's listing page
@@ -187,6 +208,11 @@ def website_structured_data(home_url):
     }
 
 
+
+# ========================================================================
+#   Search Page
+# ========================================================================
+
 def _join_names(names):
     """
     Joins a list of display names into one readable phrase
@@ -257,6 +283,11 @@ def search_page_seo(conn, list_slugs, tag_slugs, result_count):
     )
     return title, description
 
+
+
+# ========================================================================
+#   Sitemap
+# ========================================================================
 
 def sitemap_rows(conn):
     """

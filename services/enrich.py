@@ -14,8 +14,19 @@ pass over whatever is left.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import re
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 TYPE_HINTS = {
     "museum": ["museum", "gallery", "exhibit", "art", "library", "archive",
@@ -40,10 +51,26 @@ VIBE_HINTS = [
 PRICE_IN_NOTE_RE = re.compile(r"\$\s?(\d{1,3})(?:\.\d\d)?")
 FREE_IN_NOTE_RE  = re.compile(r"\bfree\b", re.I)
 
+BATCH_PROMPT = """You are enriching a personal index of places in New York City.
+
+For each place below, return what you can establish. Use null wherever you
+are not reasonably confident. Never invent a price you do not know.
+
+Return only a JSON array, one object per place, in the same order, each with:
+  id            the id given to you, unchanged
+  primary_type  one of museum, restaurant, bar, cafe, park, shop, theater, other
+  price_amount  typical cost per person in US dollars as a number, or null
+  vibe_tags     up to four short lowercase adjectives, comma separated
+  indoor        1 for indoor, 0 for outdoor, null if mixed or unknown
+  time_needed   typical visit length in minutes, or null
+  kid_friendly  1 or 0, or null
+  summary       one sentence, under 20 words, plain and factual
+"""
+
 
 
 # ========================================================================
-#   Local pass
+#   Local Pass
 # ========================================================================
 
 def infer_from_text(blob):
@@ -138,25 +165,8 @@ def enrich_locally(conn, overwrite=False):
 
 
 # ========================================================================
-#   Model pass
+#   Model Pass
 # ========================================================================
-
-BATCH_PROMPT = """You are enriching a personal index of places in New York City.
-
-For each place below, return what you can establish. Use null wherever you
-are not reasonably confident. Never invent a price you do not know.
-
-Return only a JSON array, one object per place, in the same order, each with:
-  id            the id given to you, unchanged
-  primary_type  one of museum, restaurant, bar, cafe, park, shop, theater, other
-  price_amount  typical cost per person in US dollars as a number, or null
-  vibe_tags     up to four short lowercase adjectives, comma separated
-  indoor        1 for indoor, 0 for outdoor, null if mixed or unknown
-  time_needed   typical visit length in minutes, or null
-  kid_friendly  1 or 0, or null
-  summary       one sentence, under 20 words, plain and factual
-"""
-
 
 def enrich_with_claude(conn, api_key, model, limit=40):
     """

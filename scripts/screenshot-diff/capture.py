@@ -18,6 +18,11 @@ the pinned-footer check.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import hashlib
 import json
 import os
@@ -25,7 +30,14 @@ import sys
 from pathlib      import Path
 from urllib.parse import urlparse
 
+# Third party
 from playwright.sync_api import Browser, Page, Route, sync_playwright
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 BASE, OUT = sys.argv[1], Path(sys.argv[2])
 HEIGHT, CLOCK_MS, ADMIN_COOKIE = int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
@@ -94,6 +106,11 @@ FOOTER_METRICS = """() => {
 
 CDN_CACHE = OUT.parent / "cdn-cache"
 
+
+
+# ========================================================================
+#   Capturing a Page
+# ========================================================================
 
 def route_filter(route: Route) -> None:
     """
@@ -182,6 +199,11 @@ def capture(browser: Browser, cookie: str | None, key: str, path: str, width: in
     return note, metrics
 
 
+
+# ========================================================================
+#   Running the Capture
+# ========================================================================
+
 def main() -> None:
     """
     Captures every page, signed out then signed in, into the output directory
@@ -221,6 +243,11 @@ def main() -> None:
     # Exit hard, as Chrome can hang on shutdown
     os._exit(0)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

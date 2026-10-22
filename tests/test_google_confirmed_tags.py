@@ -11,10 +11,21 @@ Follows tests/test_render_map.py's pattern.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -23,6 +34,11 @@ from config      import Config
 from services    import resolver
 from services.db import get_db
 
+
+
+# ========================================================================
+#   Google-Confirmed Tags
+# ========================================================================
 
 class TestingConfig(Config):
     TESTING       = True
@@ -196,6 +212,11 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
             ).fetchone()[0]
             self.assertEqual(rows, 1)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

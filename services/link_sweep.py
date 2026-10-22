@@ -16,9 +16,19 @@ services/link_text.py's propose_link_sweep() for the rewrite itself.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Local
 from services           import notes
 from services.link_text import propose_link_sweep
 
+
+
+# ========================================================================
+#   Finding and Applying the Sweep
+# ========================================================================
 
 def find_sweep_candidates(conn):
     """
@@ -87,6 +97,11 @@ def apply_link_sweep(conn, place_ids):
 
     return updated
 
+
+
+# ========================================================================
+#   Reviewing and Verifying
+# ========================================================================
 
 def find_applied_for_qa(conn):
     """

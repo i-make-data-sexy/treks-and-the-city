@@ -14,11 +14,22 @@ filter they can't see or turn off.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from unittest import mock
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -26,6 +37,11 @@ from tests.test_keyword_search import _app
 
 SWITCH_LABELS = ("Visited</span>", "Never visited</span>", "Missing Google info</span>")
 
+
+
+# ========================================================================
+#   Signed-In Filters
+# ========================================================================
 
 class SignedInFiltersTest(unittest.TestCase):
     """Renders the search screen against a throwaway, empty database."""
@@ -203,6 +219,11 @@ class SignedInFiltersTest(unittest.TestCase):
                 for label in SWITCH_LABELS:
                     self.assertIn(label, html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

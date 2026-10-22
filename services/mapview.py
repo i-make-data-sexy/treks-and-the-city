@@ -14,14 +14,24 @@ a row of text.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import math
 import re
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 # Earth's mean radius in miles
 EARTH_RADIUS_MI  = 3958.8
 
 DEFAULT_MAP_VIEW = [40.7128, -73.9700, 10]
-
 
 EXCLUSIONS       = [
     {
@@ -54,7 +64,6 @@ EXCLUSIONS       = [
     },
 ]
 
-
 LOCATIONS = [
     {
         "slug": "manhattan",
@@ -84,13 +93,38 @@ LOCATIONS = [
     },
 ]
 
+NYC_LOCALITIES          = ["new york", "brooklyn", "bronx", "queens", "staten island",
+                           "astoria", "flushing", "long island city", "jamaica",
+                           "ridgewood", "sunnyside", "woodside", "forest hills",
+                           "jackson heights", "elmhurst", "corona", "rego park",
+                           "far rockaway", "rockaway"]
 
-NYC_LOCALITIES = ["new york", "brooklyn", "bronx", "queens", "staten island",
-                  "astoria", "flushing", "long island city", "jamaica",
-                  "ridgewood", "sunnyside", "woodside", "forest hills",
-                  "jackson heights", "elmhurst", "corona", "rego park",
-                  "far rockaway", "rockaway"]
+MILES_PER_LAT_DEGREE    = math.pi * EARTH_RADIUS_MI / 180
 
+NEAR_ME_START_RADIUS_MI = 0.75
+NEAR_ME_MAX_RADIUS_MI   = 12
+
+NEAR_ME_FALLBACK_COUNT  = 10
+
+SORT_BY_SQL             = {
+    "count": "(SELECT COUNT(*) FROM place_lists plc WHERE plc.place_id = p.id)",
+    "name":  "p.name COLLATE NOCASE",
+    "date":  "p.created_at",
+}
+SORT_DIR_SQL   = {"asc": "ASC", "desc": "DESC"}
+
+CARD_PAGE_SIZE = 10
+
+LITERAL_FIELDS = ("name", "original_name", "address", "note", "description",
+                  "review_summary", "generative_summary")
+
+PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
+
+
+
+# ========================================================================
+#   Geography From an Address
+# ========================================================================
 
 def state_from_address(address):
     """
@@ -229,6 +263,11 @@ def in_nj(place):
     return state == "nj" if state else None
 
 
+
+# ========================================================================
+#   Locations and Exclusions
+# ========================================================================
+
 def apply_locations(places, location_slugs):
     """
     Narrows to places matching ANY of the chosen locations
@@ -312,7 +351,7 @@ def apply_exclusions(places, exclude_slugs):
 
 
 # ========================================================================
-#   Near me
+#   Near Me and the Viewport
 # ========================================================================
 
 def parse_near(raw):
@@ -525,14 +564,6 @@ def viewport_matches(places, bounds):
     return nearest_matches(inside, center_lat, center_lng)
 
 
-MILES_PER_LAT_DEGREE    = math.pi * EARTH_RADIUS_MI / 180
-
-NEAR_ME_START_RADIUS_MI = 0.75
-NEAR_ME_MAX_RADIUS_MI   = 12
-
-NEAR_ME_FALLBACK_COUNT  = 10
-
-
 def _radius_box(lat, lng, radius_mi):
     """
     Builds a (south, west, north, east) box radius_mi out from a point in every direction
@@ -584,13 +615,10 @@ def near_me_matches(places, lat, lng):
     return fallback
 
 
-SORT_BY_SQL = {
-    "count": "(SELECT COUNT(*) FROM place_lists plc WHERE plc.place_id = p.id)",
-    "name":  "p.name COLLATE NOCASE",
-    "date":  "p.created_at",
-}
-SORT_DIR_SQL = {"asc": "ASC", "desc": "DESC"}
 
+# ========================================================================
+#   Querying Places
+# ========================================================================
 
 def _place_order_clause(sort_by, sort_dir):
     """
@@ -842,9 +870,6 @@ def map_stats(conn, places):
     }
 
 
-CARD_PAGE_SIZE = 10
-
-
 def paginate_places(places, page=1):
     """
     Narrows to one page of CARD_PAGE_SIZE places for the card gallery
@@ -891,9 +916,10 @@ def removed_count(conn):
     ).fetchone()[0]
 
 
-LITERAL_FIELDS = ("name", "original_name", "address", "note", "description",
-                  "review_summary", "generative_summary")
 
+# ========================================================================
+#   Keyword Search
+# ========================================================================
 
 def _search_corpus(conn):
     """
@@ -1031,9 +1057,6 @@ def keyword_match_ids(conn, query):
             matches.append(place_id)
 
     return matches
-
-
-PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
 
 
 def _find_term_hit(term, lowered_text):

@@ -13,13 +13,24 @@ venv lacks, so run.sh calls it with a Python that has it.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import shutil
 import sys
 from pathlib import Path
 
+# Third party
 from PIL import Image, ImageChops
 
+
+
+# ========================================================================
+#   Comparing Screenshots
+# ========================================================================
 
 def prepare_output(out: Path) -> None:
     """
@@ -118,6 +129,11 @@ def main() -> None:
         print("  CAPTURE-PROBLEM", k, na.get(k) or nb.get(k))
     sys.exit(1 if bad or note_diffs or errors else 0)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

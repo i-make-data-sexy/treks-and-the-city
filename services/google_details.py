@@ -21,7 +21,18 @@ three different, visible states (yes / no / unknown), not "shown" versus
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 PRICE_LEVEL_DISPLAY    = {0: "Free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
 
@@ -54,6 +65,16 @@ PARKING_LABELS = (
     ("valetParking", "Valet parking"),
 )
 
+DAY_ABBREVIATIONS = {
+    "Monday": "Mon", "Tuesday": "Tue", "Wednesday": "Wed", "Thursday": "Thu",
+    "Friday": "Fri", "Saturday": "Sat", "Sunday": "Sun",
+}
+
+
+
+# ========================================================================
+#   Display Fields
+# ========================================================================
 
 def _payment_sentence(raw):
     """
@@ -84,11 +105,6 @@ def _payment_sentence(raw):
         kinds.append("contactless")
 
     return "Accepts " + " and ".join(kinds) if kinds else None
-
-DAY_ABBREVIATIONS = {
-    "Monday": "Mon", "Tuesday": "Tue", "Wednesday": "Wed", "Thursday": "Thu",
-    "Friday": "Fri", "Saturday": "Sat", "Sunday": "Sun",
-}
 
 
 def _json_chips(raw, labels):
@@ -268,7 +284,7 @@ def display_fields(place):
 
 
 # ========================================================================
-#   Search index
+#   Search Index
 # ========================================================================
 
 def google_search_text(place):

@@ -13,10 +13,21 @@ adds them.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -24,6 +35,11 @@ from app         import create_app
 from config      import Config, _DEFAULT_ADMIN_EMAILS, _DEFAULT_CHAT_EMAILS, _parse_email_list
 from services.db import connect_standalone
 
+
+
+# ========================================================================
+#   Fixtures
+# ========================================================================
 
 class TestingConfig(Config):
     """
@@ -33,6 +49,21 @@ class TestingConfig(Config):
     TESTING       = True
     DATABASE_PATH = None
 
+
+class CSRFEnabledConfig(Config):
+    """
+    Throwaway database with CSRF protection left on
+    """
+
+    TESTING       = True
+    DATABASE_PATH = None
+    ADMIN_EMAILS  = {"admin@example.com"}
+
+
+
+# ========================================================================
+#   Capture Login Gate
+# ========================================================================
 
 class CaptureLoginGateTest(unittest.TestCase):
     """
@@ -139,6 +170,11 @@ class CaptureLoginGateTest(unittest.TestCase):
         self.assertEqual(self._place_count(), before + 1)
 
 
+
+# ========================================================================
+#   Secret Key Guard
+# ========================================================================
+
 class SecretKeyGuardTest(unittest.TestCase):
     """
     Production refuses to start without a real secret key
@@ -232,6 +268,11 @@ class SecretKeyGuardTest(unittest.TestCase):
         self.assertIs(get_config(), ProdConfig)
 
 
+
+# ========================================================================
+#   Default Environment
+# ========================================================================
+
 class DefaultEnvironmentTest(unittest.TestCase):
     """
     An unset FLASK_ENV resolves to production
@@ -304,6 +345,11 @@ class DefaultEnvironmentTest(unittest.TestCase):
         self.assertIs(get_config(), DevConfig)
 
 
+
+# ========================================================================
+#   Allowlist Defaults
+# ========================================================================
+
 class AllowlistDefaultsClosedTest(unittest.TestCase):
     """
     Missing allowlist variables still keep strangers out
@@ -355,15 +401,10 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
         self.assertIn("annie@annielytics.com", resolved)
 
 
-class CSRFEnabledConfig(Config):
-    """
-    Throwaway database with CSRF protection left on
-    """
 
-    TESTING       = True
-    DATABASE_PATH = None
-    ADMIN_EMAILS  = {"admin@example.com"}
-
+# ========================================================================
+#   CSRF Protection
+# ========================================================================
 
 class CSRFProtectionTest(unittest.TestCase):
     """
@@ -476,6 +517,11 @@ class CSRFProtectionTest(unittest.TestCase):
         self.assertNotEqual(resp.status_code, 400)
 
 
+
+# ========================================================================
+#   Security Headers
+# ========================================================================
+
 class SecurityHeadersTest(unittest.TestCase):
     """
     The three baseline headers land on public, signed-in, and 404 pages
@@ -576,6 +622,11 @@ class SecurityHeadersTest(unittest.TestCase):
 
         self._assert_headers_present("/no-such-page/")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

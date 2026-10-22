@@ -17,8 +17,19 @@ costs nothing.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
@@ -26,7 +37,6 @@ sys.path.insert(0, str(REPO_ROOT))
 from services       import db                     # noqa: E402
 from services       import tags as tag_service    # noqa: E402
 from services.slugs import base_slug              # noqa: E402
-
 
 # Each list this fixture seeds, as (name, kind)
 LISTS = [
@@ -79,6 +89,11 @@ PLACES = [
     },
 ]
 
+
+
+# ========================================================================
+#   Building the Fixture
+# ========================================================================
 
 def _clear(target: Path) -> None:
     """
@@ -155,6 +170,11 @@ def build_fixture_database(path: str) -> None:
     conn.commit()
     conn.close()
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     build_fixture_database(sys.argv[1])

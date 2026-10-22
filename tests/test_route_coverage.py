@@ -20,10 +20,21 @@ a signed-in share still saving).
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -31,6 +42,11 @@ from app         import create_app
 from config      import Config
 from services.db import get_db
 
+
+
+# ========================================================================
+#   Fixtures
+# ========================================================================
 
 class TestingConfig(Config):
     """
@@ -115,6 +131,11 @@ class RouteCoverageTestBase(unittest.TestCase):
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
+
+
+# ========================================================================
+#   Public Routes
+# ========================================================================
 
 class PublicRouteTest(RouteCoverageTestBase):
     """
@@ -232,6 +253,11 @@ class PublicRouteTest(RouteCoverageTestBase):
         self.assertTrue(resp.headers["Location"].endswith("/listing/my-place/"))
 
 
+
+# ========================================================================
+#   Capture Lock-In
+# ========================================================================
+
 class CaptureLockInTest(RouteCoverageTestBase):
     """
     Locks down /capture/'s signed-out contract after the security step.
@@ -307,6 +333,11 @@ class CaptureLockInTest(RouteCoverageTestBase):
             count = conn.execute("SELECT COUNT(*) FROM places").fetchone()[0]
         self.assertEqual(count, 1)  # Only the one place seeded in setUp
 
+
+
+# ========================================================================
+#   Admin-Only Routes
+# ========================================================================
 
 class AdminOnlyPageRouteTest(RouteCoverageTestBase):
     """
@@ -418,6 +449,11 @@ class AdminOnlyJsonRouteTest(RouteCoverageTestBase):
                 resp = self.client.post(path)
                 self.assertEqual(resp.status_code, 403)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

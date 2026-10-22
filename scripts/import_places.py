@@ -37,10 +37,21 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import json
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -51,6 +62,11 @@ from services.resolver import PLACE_DETAIL_FIELDS
 
 DETAIL_FIELDS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address")
 
+
+
+# ========================================================================
+#   Merging a Bundle
+# ========================================================================
 
 def plan(conn, places):
     """
@@ -299,6 +315,11 @@ def main():
           " after this -- because no environment had fetched them yet -- is"
           " picked up normally by scripts/resolve_places.py or the backfill.")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

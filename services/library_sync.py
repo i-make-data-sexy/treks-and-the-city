@@ -32,9 +32,20 @@ filled rather than being duplicated.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import subprocess
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 SSH_HOST     = "anniecushing@208.109.215.51"
 SSH_KEY      = "~/.ssh/id_ed25519_imds"
@@ -57,6 +68,11 @@ ENVIRONMENTS = {
     },
 }
 
+
+
+# ========================================================================
+#   Remote Access
+# ========================================================================
 
 def ssh(command, capture=True):
     """
@@ -130,6 +146,11 @@ def scp_up(local_path, remote_path):
         raise RuntimeError(f"could not copy {local_path} up")
 
 
+
+# ========================================================================
+#   Planning Place Transfers
+# ========================================================================
+
 def plan_transfers(holdings):
     """
     Works out what each environment is missing
@@ -171,6 +192,11 @@ def describe_plan(holdings, missing):
         )
     return lines
 
+
+
+# ========================================================================
+#   Tombstones
+# ========================================================================
 
 def tombstone_ids(bundle_path):
     """
@@ -219,6 +245,11 @@ def plan_deletions(known):
 
     return {env: everything - ids for env, ids in known.items()}
 
+
+
+# ========================================================================
+#   Reading Bundles
+# ========================================================================
 
 def read_bundle(path):
     """

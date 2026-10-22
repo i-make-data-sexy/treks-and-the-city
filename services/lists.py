@@ -14,9 +14,20 @@ and drops them from search results, while leaving every row intact.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import re
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 # Local-area tokens
 LOCAL_TOKENS = [
@@ -43,6 +54,46 @@ UTILITY_TOKENS = [
     "remote work",
 ]
 
+BUCKETS = [
+    {
+        "slug":             "local",
+        "name":             "Local",
+        "blurb":            "Your New York and New Jersey lists. Ticked for you, since "
+                            "these are the outings the app is for.",
+        "default_included": True,
+    },
+    {
+        "slug":             "travel",
+        "name":             "Other cities and countries",
+        "blurb":            "Trips and destinations somewhere else. Unticked for you, "
+                            "though tick any you still want on hand.",
+        "default_included": False,
+    },
+    {
+        "slug":             "utility",
+        "name":             "Records and logistics",
+        "blurb":            "Addresses, appointments, and admin rather than places to "
+                            "go. Unticked for you, but worth a glance since these are "
+                            "a guess from the list name.",
+        "default_included": False,
+    },
+    {
+        "slug":             "unsorted",
+        "name":             "I could not tell",
+        "blurb":            "The name told me nothing either way, so these are ticked "
+                            "rather than risk dropping something real. Untick what does "
+                            "not belong.",
+        "default_included": True,
+    },
+]
+
+SELECTIONS_FILE = "list_selections.json"
+
+
+
+# ========================================================================
+#   Classifying Lists
+# ========================================================================
 
 def classify(name):
     """
@@ -87,39 +138,10 @@ def classify(name):
     return "unsorted"
 
 
-BUCKETS = [
-    {
-        "slug":             "local",
-        "name":             "Local",
-        "blurb":            "Your New York and New Jersey lists. Ticked for you, since "
-                            "these are the outings the app is for.",
-        "default_included": True,
-    },
-    {
-        "slug":             "travel",
-        "name":             "Other cities and countries",
-        "blurb":            "Trips and destinations somewhere else. Unticked for you, "
-                            "though tick any you still want on hand.",
-        "default_included": False,
-    },
-    {
-        "slug":             "utility",
-        "name":             "Records and logistics",
-        "blurb":            "Addresses, appointments, and admin rather than places to "
-                            "go. Unticked for you, but worth a glance since these are "
-                            "a guess from the list name.",
-        "default_included": False,
-    },
-    {
-        "slug":             "unsorted",
-        "name":             "I could not tell",
-        "blurb":            "The name told me nothing either way, so these are ticked "
-                            "rather than risk dropping something real. Untick what does "
-                            "not belong.",
-        "default_included": True,
-    },
-]
 
+# ========================================================================
+#   The Picker
+# ========================================================================
 
 def picker_buckets(conn):
     """
@@ -161,8 +183,10 @@ def picker_buckets(conn):
     return [buckets[b["slug"]] for b in BUCKETS]
 
 
-SELECTIONS_FILE = "list_selections.json"
 
+# ========================================================================
+#   Saved Selections
+# ========================================================================
 
 def selections_path(conn):
     """
@@ -270,6 +294,11 @@ def save_picks(conn, included_ids):
     return {"included": len(included_ids),
             "excluded": len(rows) - len(included_ids)}
 
+
+
+# ========================================================================
+#   List Maintenance
+# ========================================================================
 
 def inclusion_stats(conn):
     """

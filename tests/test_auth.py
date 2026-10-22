@@ -23,11 +23,22 @@ response.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -38,6 +49,11 @@ from config   import Config
 from services import db
 from services.google_oauth import oauth as google_oauth_client
 
+
+
+# ========================================================================
+#   Fakes
+# ========================================================================
 
 class TestingConfig(Config):
     """
@@ -54,6 +70,11 @@ class TestingConfig(Config):
     ADMIN_EMAILS         = {"admin@example.com"}
     CHAT_EMAILS          = {"chat@example.com"}
 
+
+
+# ========================================================================
+#   Auth Gate
+# ========================================================================
 
 class AuthGateTest(unittest.TestCase):
     """
@@ -656,6 +677,11 @@ class AuthGateTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 405)
 
 
+
+# ========================================================================
+#   Unconfigured Google Auth
+# ========================================================================
+
 class UnconfiguredGoogleAuthTest(unittest.TestCase):
     """
     A clone with no Google credentials boots without crashing
@@ -743,6 +769,11 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
         self.assertIn("isn't set up yet", html)
         self.assertNotIn("Sign in with Google", html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

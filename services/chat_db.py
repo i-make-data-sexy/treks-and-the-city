@@ -22,17 +22,24 @@ Mirrors get_db()/close_db()/connect_standalone() in services/db.py.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sqlite3
 from pathlib import Path
 
+# Third party
 from flask import current_app, g
 
+# Local
 from services.db import apply_pragmas
 
 
 
 # ========================================================================
-#   Schema
+#   Global Variables
 # ========================================================================
 
 CHAT_SCHEMA = """
@@ -66,7 +73,7 @@ CREATE INDEX IF NOT EXISTS idx_chat_usage_created ON chat_usage(created_at);
 
 
 # ========================================================================
-#   Connection handling
+#   Connection Handling
 # ========================================================================
 
 def resolve_chat_db_path(config):

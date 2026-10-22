@@ -20,16 +20,26 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from config      import get_config
 from services.db import get_db
-
 
 AUTHORITATIVE = {
     'brooklyn-flea': (
@@ -90,6 +100,11 @@ AUTHORITATIVE = {
     ),
 }
 
+
+
+# ========================================================================
+#   Syncing Stale Notes
+# ========================================================================
 
 def sync_stale_local_notes(conn, dry_run=False):
     """
@@ -169,6 +184,11 @@ def main():
         for slug in missing:
             print(f"  - {slug}")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

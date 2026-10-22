@@ -27,7 +27,18 @@ the same definition of where.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import re
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 MANHATTAN_BOX    = (40.6795, -74.0479, 40.8820, -73.9067)
 NYC_BOX          = (40.4774, -74.2591, 40.9176, -73.7002)
@@ -47,10 +58,23 @@ LOCATION_OPTIONS = [
      "exclude_states": ("NY",), "phrase": "outside New York State"},
 ]
 
-LOCATIONS        = {option["value"]: option for option in LOCATION_OPTIONS}
+LOCATIONS          = {option["value"]: option for option in LOCATION_OPTIONS}
 
-DEFAULT_LOCATION = "nyc"
+DEFAULT_LOCATION   = "nyc"
 
+_STATE_WITH_ZIP    = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
+_STATE_AT_END      = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
+
+# The city sits right before the state
+_CITY_BEFORE_STATE = re.compile(
+    r",\s*([^,]+?),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,\s*USA\.?)?\s*$"
+)
+
+
+
+# ========================================================================
+#   Location Lookups
+# ========================================================================
 
 def normalize(value):
     """
@@ -150,14 +174,10 @@ def excluded_states_for(value):
     return LOCATIONS[normalize(value)].get("exclude_states")
 
 
-_STATE_WITH_ZIP    = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
-_STATE_AT_END      = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
 
-# The city sits right before the state
-_CITY_BEFORE_STATE = re.compile(
-    r",\s*([^,]+?),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,\s*USA\.?)?\s*$"
-)
-
+# ========================================================================
+#   Reading an Address
+# ========================================================================
 
 def state_from_address(address):
     """
@@ -225,6 +245,11 @@ def address_allowed(value, address):
 
     return True
 
+
+
+# ========================================================================
+#   Boxes and Restrictions
+# ========================================================================
 
 def contains(box, lat, lng):
     """

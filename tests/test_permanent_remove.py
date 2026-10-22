@@ -22,10 +22,21 @@ a future change can't quietly blur it back together.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -33,6 +44,11 @@ from app      import create_app
 from config   import Config
 from services import db
 
+
+
+# ========================================================================
+#   Test Config
+# ========================================================================
 
 class TestingConfig(Config):
     """
@@ -44,6 +60,11 @@ class TestingConfig(Config):
 
     WTF_CSRF_ENABLED = False
 
+
+
+# ========================================================================
+#   Fixtures
+# ========================================================================
 
 def _seed_place(conn, name, list_id, excluded=False, business_status=None):
     """
@@ -76,6 +97,11 @@ def _seed_place(conn, name, list_id, excluded=False, business_status=None):
     conn.commit()
     return place_id
 
+
+
+# ========================================================================
+#   Permanent Remove
+# ========================================================================
 
 class PermanentRemoveTest(unittest.TestCase):
     """
@@ -434,6 +460,11 @@ class PermanentRemoveTest(unittest.TestCase):
         self.assertNotEqual(resp.status_code, 200)
         self.assertTrue(self._place_exists(place_id))
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

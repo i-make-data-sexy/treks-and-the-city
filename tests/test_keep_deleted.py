@@ -20,11 +20,22 @@ door is exercised, not just the lock.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -42,6 +53,11 @@ CID = importers.cid_from_place_id(PID)
 URL = ("https://www.google.com/maps/place/Great+Hill/"
        "data=!4m2!3m1!1s0x89c2f62206f96295:0x21ca26f79aadac77")
 
+
+
+# ========================================================================
+#   Deletions Travel by Either Key
+# ========================================================================
 
 class CrossKeyDeletionTest(TombstoneTestBase):
     """One deletion, two spellings of the identity."""
@@ -289,6 +305,11 @@ class CustomPinDeletionTest(TombstoneTestBase):
         self.assertIn("Picnic Rock", self.names(self.apps[0]))
 
 
+
+# ========================================================================
+#   Consolidation and Reimport
+# ========================================================================
+
 class ConsolidateTombstoneTest(TombstoneTestBase):
 
     def _flag_duplicate(self, app, dup_name, dup_pid, primary_name, primary_pid,
@@ -429,6 +450,11 @@ class TakeoutReimportTest(TombstoneTestBase):
         self.assertIn("Sheep Meadow", self.names(self.apps[0]))
 
 
+
+# ========================================================================
+#   Identity Repair
+# ========================================================================
+
 class CorrectedIdentityTravelsTest(TombstoneTestBase):
 
     def test_a_repointed_listing_syncs_under_its_corrected_id(self) -> None:
@@ -529,6 +555,11 @@ class HealTest(TombstoneTestBase):
             ).fetchone()
             self.assertEqual(stones["n"], 1)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

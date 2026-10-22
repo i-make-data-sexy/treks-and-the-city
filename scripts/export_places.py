@@ -32,11 +32,22 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import json
 import sys
 from datetime import datetime
 from pathlib  import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -48,6 +59,11 @@ _DETAIL_COLUMNS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address") + (
     "details_fetched_at", "business_status",
 )
 
+
+
+# ========================================================================
+#   Exporting Places
+# ========================================================================
 
 def fetch_places(conn, since=None, list_name=None):
     """
@@ -219,6 +235,11 @@ def main():
     Path(args.out).write_text(json.dumps(bundle, indent=2, ensure_ascii=False) + "\n")
     print(f"\nWrote {args.out}" + (f" ({len(stones)} recorded deletions)" if stones else ""))
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

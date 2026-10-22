@@ -22,9 +22,20 @@ whichever database that environment actually points at.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -32,7 +43,6 @@ sys.path.insert(0, str(ROOT))
 from config      import get_config
 from services    import notes
 from services.db import get_db
-
 
 REVIEWED_NOTES = {
     "6bc-botanical-garden": (
@@ -451,6 +461,11 @@ REVIEWED_NOTES = {
 }
 
 
+
+# ========================================================================
+#   Applying Reviewed Notes
+# ========================================================================
+
 def apply_reviewed_notes(conn, dry_run=False):
     """
     Writes every reviewed note, reporting what changed and what didn't
@@ -520,6 +535,11 @@ def main():
         for slug in missing:
             print(f"  - {slug}")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

@@ -16,6 +16,11 @@ observed from an actual browser.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import subprocess
 import sys
@@ -25,7 +30,14 @@ import unittest
 import urllib.request
 from pathlib import Path
 
+# Third party
 import pytest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sync_api  = pytest.importorskip("playwright.sync_api")
 
@@ -37,6 +49,11 @@ from seed import build_fixture_database  # noqa: E402
 
 PORT = 5799
 
+
+
+# ========================================================================
+#   Browser Map Checks
+# ========================================================================
 
 def _wait_until_up(port: int, seconds: int = 30) -> None:
     """
@@ -261,6 +278,11 @@ class MapBrowserTest(unittest.TestCase):
         self.assertNotEqual(note_status, 400)
         self.assertLess(note_status, 400)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

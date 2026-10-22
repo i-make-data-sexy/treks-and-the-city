@@ -12,11 +12,22 @@ what was just typed, and piling up the same words on every repeat.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -27,10 +38,10 @@ from services    import notes
 from services.db import get_db
 
 
-class TestingConfig(Config):
-    TESTING       = True
-    DATABASE_PATH = None
 
+# ========================================================================
+#   Merging Notes
+# ========================================================================
 
 class MergeTest(unittest.TestCase):
     """Checks merge(), a pure function, so it needs no database."""
@@ -140,6 +151,16 @@ class MergeTest(unittest.TestCase):
         text, appended = notes.merge(None, None)
         self.assertEqual(text, "")
         self.assertFalse(appended)
+
+
+
+# ========================================================================
+#   Saving Notes
+# ========================================================================
+
+class TestingConfig(Config):
+    TESTING       = True
+    DATABASE_PATH = None
 
 
 class SaveTest(unittest.TestCase):
@@ -266,6 +287,11 @@ class SaveTest(unittest.TestCase):
         with self.app.app_context():
             self.assertFalse(notes.save(get_db(), 9999, "Nowhere"))
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

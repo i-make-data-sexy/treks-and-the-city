@@ -17,14 +17,30 @@ needed to pin them down.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from services import mapview
 
+
+
+# ========================================================================
+#   Parsing Query Values
+# ========================================================================
 
 class ParseViewportTest(unittest.TestCase):
     """
@@ -219,6 +235,11 @@ class ParseMapViewTest(unittest.TestCase):
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,-1"))
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,25"))
 
+
+
+# ========================================================================
+#   Matching Within a Box
+# ========================================================================
 
 class NearMeMatchesTest(unittest.TestCase):
     """
@@ -449,6 +470,11 @@ class ViewportMatchesTest(unittest.TestCase):
         self.assertEqual(result["total"], 15)
         self.assertEqual(len(result["places"]), 15)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,10 +16,21 @@ draw a pin from.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -27,6 +38,11 @@ from app      import create_app
 from config   import Config
 from services import db, mapview
 
+
+
+# ========================================================================
+#   No Pin Graduation Rule
+# ========================================================================
 
 class TestingConfig(Config):
     """
@@ -415,6 +431,11 @@ class NoPinTest(unittest.TestCase):
         self.assertNotIn(b"Trusted And Drawn", listing.data)
         self.assertEqual(self._no_pin_count(), 1)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

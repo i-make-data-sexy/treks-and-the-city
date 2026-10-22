@@ -13,18 +13,25 @@ storage engine can be swapped later without touching the blueprints.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sqlite3
 from datetime import datetime
 from pathlib  import Path
 
+# Third party
 from flask import current_app, g
 
 
 
 # ========================================================================
-#   Schema
+#   Global Variables
 # ========================================================================
 
+# The database schema
 SCHEMA = """
 -- A place saved on one or more lists, or discovered live and kept
 CREATE TABLE IF NOT EXISTS places (
@@ -323,10 +330,85 @@ CREATE TABLE IF NOT EXISTS app_state (
 );
 """
 
+# Columns an older database may still be missing
+EXPECTED_COLUMNS = {
+    "chat_sessions": {
+        "location": "TEXT NOT NULL DEFAULT 'nyc'",
+        "token":    "TEXT",
+    },
+    "lists": {
+        "slug":          "TEXT",
+        "description":   "TEXT",
+        "original_name": "TEXT",
+        "archived":      "INTEGER NOT NULL DEFAULT 0",
+        "decided":       "INTEGER NOT NULL DEFAULT 0",
+    },
+    "places": {
+        "cid":                   "TEXT",
+        "slug":                  "TEXT",
+        "resolved_name":         "TEXT",
+        "description":           "TEXT",
+        "description_source":    "TEXT",
+        "match_score":           "REAL",
+        "duplicate_of":          "INTEGER",
+        "review_status":         "TEXT",
+        "excluded":              "INTEGER NOT NULL DEFAULT 0",
+        "original_name":         "TEXT",
+        "business_status":       "TEXT",
+        "status_checked_at":     "TEXT",
+        "media_url":             "TEXT",
+        "media_kind":            "TEXT",
+        "saved_at":              "TEXT",
+        "maps_url_override":     "TEXT",
+        "details_fetched_at":    "TEXT",
+        "primary_type_label":    "TEXT",
+        "serves_coffee":         "INTEGER",
+        "serves_alcohol":        "INTEGER",
+        "good_for_children":     "INTEGER",
+        "price_level":           "INTEGER",
+        "rating":                "REAL",
+        "rating_count":          "INTEGER",
+        "opening_hours":         "TEXT",
+        "website_url":           "TEXT",
+        "phone":                 "TEXT",
+        "wheelchair_accessible": "INTEGER",
+        "generative_summary":    "TEXT",
+        "review_summary":        "TEXT",
+        "restroom":              "INTEGER",
+        "restroom_source":       "TEXT",
+        "outdoor_seating":       "INTEGER",
+        "delivery":              "INTEGER",
+        "takeout":               "INTEGER",
+        "dine_in":               "INTEGER",
+        "reservable":            "INTEGER",
+        "allows_dogs":           "INTEGER",
+        "parking_options":       "TEXT",
+        "payment_options":       "TEXT",
+        "link_sweep_before":     "TEXT",
+        "link_qa_at":            "TEXT",
+    },
+    "enrichment": {
+        "summary":      "TEXT",
+        "time_needed":  "INTEGER",
+        "kid_friendly": "INTEGER",
+    },
+    "place_tags": {
+        "source": "TEXT NOT NULL DEFAULT 'manual'",
+    },
+    "deleted_places": {
+        "cid": "TEXT",
+        "lat": "REAL",
+        "lng": "REAL",
+    },
+    "quick_saves": {
+        "preview_json": "TEXT",
+    },
+}
+
 
 
 # ========================================================================
-#   Connection handling
+#   Connections
 # ========================================================================
 
 def apply_pragmas(conn):
@@ -395,6 +477,30 @@ def close_db(exc=None):
     if db is not None:
         db.close()
 
+
+def connect_standalone(database_path):
+    """
+    Opens a connection outside a Flask request, for CLI scripts
+
+    Args:
+        database_path (str): Filesystem path to the SQLite database
+
+    Returns:
+        sqlite3.Connection: Connection with row access by column name
+    """
+
+    path = Path(database_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn             = sqlite3.connect(str(path), timeout=15)
+    conn.row_factory = sqlite3.Row
+    apply_pragmas(conn)
+    return conn
+
+
+
+# ========================================================================
+#   Backups
+# ========================================================================
 
 def _data_fingerprint(path, immutable=False):
     """
@@ -478,24 +584,10 @@ def backup_database(database_path, keep=20):
     return target
 
 
-def connect_standalone(database_path):
-    """
-    Opens a connection outside a Flask request, for CLI scripts
 
-    Args:
-        database_path (str): Filesystem path to the SQLite database
-
-    Returns:
-        sqlite3.Connection: Connection with row access by column name
-    """
-
-    path = Path(database_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    conn             = sqlite3.connect(str(path), timeout=15)
-    conn.row_factory = sqlite3.Row
-    apply_pragmas(conn)
-    return conn
-
+# ========================================================================
+#   Schema Setup
+# ========================================================================
 
 def init_schema(conn):
     """
@@ -537,81 +629,6 @@ def init_schema(conn):
 
     from services.chat_sessions import backfill_tokens
     backfill_tokens(conn)
-
-
-EXPECTED_COLUMNS = {
-    "chat_sessions": {
-        "location": "TEXT NOT NULL DEFAULT 'nyc'",
-        "token":    "TEXT",
-    },
-    "lists": {
-        "slug":          "TEXT",
-        "description":   "TEXT",
-        "original_name": "TEXT",
-        "archived":      "INTEGER NOT NULL DEFAULT 0",
-        "decided":       "INTEGER NOT NULL DEFAULT 0",
-    },
-    "places": {
-        "cid":                   "TEXT",
-        "slug":                  "TEXT",
-        "resolved_name":         "TEXT",
-        "description":           "TEXT",
-        "description_source":    "TEXT",
-        "match_score":           "REAL",
-        "duplicate_of":          "INTEGER",
-        "review_status":         "TEXT",
-        "excluded":              "INTEGER NOT NULL DEFAULT 0",
-        "original_name":         "TEXT",
-        "business_status":       "TEXT",
-        "status_checked_at":     "TEXT",
-        "media_url":             "TEXT",
-        "media_kind":            "TEXT",
-        "saved_at":              "TEXT",
-        "maps_url_override":     "TEXT",
-        "details_fetched_at":    "TEXT",
-        "primary_type_label":    "TEXT",
-        "serves_coffee":         "INTEGER",
-        "serves_alcohol":        "INTEGER",
-        "good_for_children":     "INTEGER",
-        "price_level":           "INTEGER",
-        "rating":                "REAL",
-        "rating_count":          "INTEGER",
-        "opening_hours":         "TEXT",
-        "website_url":           "TEXT",
-        "phone":                 "TEXT",
-        "wheelchair_accessible": "INTEGER",
-        "generative_summary":    "TEXT",
-        "review_summary":        "TEXT",
-        "restroom":              "INTEGER",
-        "restroom_source":       "TEXT",
-        "outdoor_seating":       "INTEGER",
-        "delivery":              "INTEGER",
-        "takeout":               "INTEGER",
-        "dine_in":               "INTEGER",
-        "reservable":            "INTEGER",
-        "allows_dogs":           "INTEGER",
-        "parking_options":       "TEXT",
-        "payment_options":       "TEXT",
-        "link_sweep_before":     "TEXT",
-        "link_qa_at":            "TEXT",
-    },
-    "enrichment": {
-        "summary":      "TEXT",
-        "time_needed":  "INTEGER",
-        "kid_friendly": "INTEGER",
-    },
-    "place_tags": {
-        "source": "TEXT NOT NULL DEFAULT 'manual'",
-    },
-    "deleted_places": {
-        "cid": "TEXT",
-        "lat": "REAL",
-        "lng": "REAL",
-    },
-    "quick_saves": {
-        "preview_json": "TEXT",
-    },
-}
 
 
 def migrate_schema(conn):
@@ -697,6 +714,11 @@ def migrate_places_fts(conn):
     conn.commit()
     return True
 
+
+
+# ========================================================================
+#   Flask Integration
+# ========================================================================
 
 def init_app(app):
     """

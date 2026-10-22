@@ -12,10 +12,21 @@ belongs to the ab switch alone.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -24,6 +35,11 @@ from config   import Config
 from services import mapview
 from services.google_details import sync_place_search_text
 
+
+
+# ========================================================================
+#   Test Helpers
+# ========================================================================
 
 class TestingConfig(Config):
     TESTING       = True
@@ -48,6 +64,11 @@ def _app(path):
     app.config["TESTING"] = True
     return app
 
+
+
+# ========================================================================
+#   Keyword Terms
+# ========================================================================
 
 class KeywordTermsTest(unittest.TestCase):
     """Tests mapview.keyword_terms(), a pure function that needs no database."""
@@ -112,6 +133,11 @@ class KeywordTermsTest(unittest.TestCase):
         self.assertEqual(mapview.keyword_terms("   "), [])
         self.assertEqual(mapview.keyword_terms(None), [])
 
+
+
+# ========================================================================
+#   Keyword Search
+# ========================================================================
 
 class KeywordSearchTest(unittest.TestCase):
     """
@@ -357,6 +383,11 @@ class KeywordSearchTest(unittest.TestCase):
         self.assertNotIn("basement", html)
         self.assertIn('data-mark-word="1"', html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

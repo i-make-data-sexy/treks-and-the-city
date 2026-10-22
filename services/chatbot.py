@@ -25,12 +25,25 @@ card, or joined late, ends up with all of them either way:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 from datetime import datetime, timedelta
 
+# Third party
 import anthropic
 
+# Local
 from services import chat_tools, llm, tags
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 MAX_ITERATIONS = 4
 
@@ -39,7 +52,7 @@ MAX_RESULTS    = 60
 
 
 # ========================================================================
-#   Budget and rate limiting
+#   Budget and Rate Limiting
 # ========================================================================
 
 def check_rate_limit(conn, limit_per_hour):
@@ -162,7 +175,7 @@ def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
 
 
 # ========================================================================
-#   System prompt
+#   System Prompt
 # ========================================================================
 
 DISCOVERY_NOTES = {
@@ -291,7 +304,7 @@ to its own page or to Google Maps."""
 
 
 # ========================================================================
-#   The turn
+#   The Turn
 # ========================================================================
 
 def stream_ready_results(snapshot, already_seen):

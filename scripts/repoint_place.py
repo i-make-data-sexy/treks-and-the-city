@@ -35,10 +35,21 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import sqlite3
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -48,6 +59,11 @@ from services.resolver  import ENTITY_FIELDS                            # noqa: 
 
 REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
 
+
+
+# ========================================================================
+#   Looking Up Google
+# ========================================================================
 
 def google_display_name(session, key, google_place_id, timeout=20):
     """
@@ -73,6 +89,11 @@ def google_display_name(session, key, google_place_id, timeout=20):
     except Exception:
         return None
 
+
+
+# ========================================================================
+#   Reading the Row
+# ========================================================================
 
 def describe(conn, place_id):
     """
@@ -111,6 +132,11 @@ def show(label, row) -> None:
             continue
         print("    %-20s %s" % (key, row[key]))
 
+
+
+# ========================================================================
+#   Re-Pointing
+# ========================================================================
 
 def main() -> int:
     """
@@ -215,6 +241,11 @@ def main() -> int:
     return 0
 
 
+
+# ========================================================================
+#   Running Remotely
+# ========================================================================
+
 def run_remote(args) -> int:
     """
     Runs the same re-point against the shared server database over ssh
@@ -256,6 +287,11 @@ def run_remote(args) -> int:
         ["ssh", "-i", str(Path(SSH_KEY).expanduser()), SSH_HOST, command]
     ).returncode
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     sys.exit(main())

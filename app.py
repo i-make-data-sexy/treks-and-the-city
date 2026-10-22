@@ -13,14 +13,26 @@ screen from the browser with no app store involved.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 from pathlib import Path
 
+# Third party
 from flask import Flask, request, send_from_directory
 
+# Local
 from config   import get_config
 from services import chat_db, db, google_oauth, slugs
 from services.security import register_security
 
+
+
+# ========================================================================
+#   App Setup
+# ========================================================================
 
 def create_app(config_class=None):
     """
@@ -92,6 +104,11 @@ def create_app(config_class=None):
 
     return app
 
+
+
+# ========================================================================
+#   Template Filters
+# ========================================================================
 
 def register_number_filters(app):
     """
@@ -175,6 +192,35 @@ def register_google_details_filter(app):
 
     app.template_filter("google_details")(display_fields)
 
+
+def register_text_filters(app):
+    """
+    Registers the template filter that turns URLs in your notes into links
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    from services.link_text import linkify
+    app.template_filter("linkify")(linkify)
+
+    from services.media_labels import media_label
+    app.template_filter("media_label")(media_label)
+
+    from services.importers import all_media_from_note
+    app.template_filter("media_sources")(all_media_from_note)
+
+    from services.seo import short_address
+    app.template_filter("short_address")(short_address)
+
+
+
+# ========================================================================
+#   Template Context
+# ========================================================================
 
 def register_seo_helpers(app):
     """
@@ -265,66 +311,6 @@ def register_seo_helpers(app):
             "site_name":       "Treks and the City",
             "default_meta_description": DEFAULT_DESCRIPTION,
         }
-
-
-def register_error_pages(app):
-    """
-    Serves a real, branded 404 for anything unmatched
-
-    Args:
-        app (Flask): The application instance
-
-    Returns:
-        None
-    """
-
-    @app.errorhandler(404)
-    def not_found(_error):
-        """
-        Renders the branded not-found page, status 404
-
-        Args:
-            _error (werkzeug.exceptions.NotFound): Unused; the message is the same regardless of which URL was unmatched
-
-        Returns:
-            tuple: The rendered HTML (str) and a 404 status (int)
-        """
-
-        from flask import render_template
-
-        suggestion = None
-        if request.endpoint == "main.place_detail":
-            try:
-                suggestion = slugs.suggest_place(
-                    db.get_db(), (request.view_args or {}).get("slug", ""))
-            except Exception:
-                app.logger.exception("The did-you-mean lookup failed")
-
-        return render_template("main/404.html", suggestion=suggestion), 404
-
-
-def register_text_filters(app):
-    """
-    Registers the template filter that turns URLs in your notes into links
-
-    Args:
-        app (Flask): The application instance
-
-    Returns:
-        None
-    """
-
-    from services.link_text import linkify
-    app.template_filter("linkify")(linkify)
-
-    from services.media_labels import media_label
-    app.template_filter("media_label")(media_label)
-
-    from services.importers import all_media_from_note
-    app.template_filter("media_sources")(all_media_from_note)
-
-    from services.seo import short_address
-    app.template_filter("short_address")(short_address)
 
 
 def register_membership_helpers(app):
@@ -627,7 +613,7 @@ def register_daily_review(app):
 
 
 # ========================================================================
-#   Progressive web app plumbing
+#   Progressive Web App Plumbing
 # ========================================================================
 
 def register_pwa_routes(app):
@@ -679,6 +665,11 @@ def register_pwa_routes(app):
         return response
 
 
+
+# ========================================================================
+#   Responses
+# ========================================================================
+
 def register_no_cache_pages(app):
     """
     Stops the browser from reusing an old page for one it saved a note on
@@ -708,8 +699,59 @@ def register_no_cache_pages(app):
         return response
 
 
+
+# ========================================================================
+#   Error Pages
+# ========================================================================
+
+def register_error_pages(app):
+    """
+    Serves a real, branded 404 for anything unmatched
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        """
+        Renders the branded not-found page, status 404
+
+        Args:
+            _error (werkzeug.exceptions.NotFound): Unused; the message is the same regardless of which URL was unmatched
+
+        Returns:
+            tuple: The rendered HTML (str) and a 404 status (int)
+        """
+
+        from flask import render_template
+
+        suggestion = None
+        if request.endpoint == "main.place_detail":
+            try:
+                suggestion = slugs.suggest_place(
+                    db.get_db(), (request.view_args or {}).get("slug", ""))
+            except Exception:
+                app.logger.exception("The did-you-mean lookup failed")
+
+        return render_template("main/404.html", suggestion=suggestion), 404
+
+
+
+# ========================================================================
+#   Create the App
+# ========================================================================
+
 app = create_app()
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     # Host 0.0.0.0 for phone access on the same wifi

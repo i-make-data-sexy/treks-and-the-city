@@ -53,8 +53,17 @@ the right deletion slip through:
 
 
 
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 LOCATION_MATCH_MAX_MILES = 0.1
 
+
+
+# ========================================================================
+#   Matching Identities
+# ========================================================================
 
 def _same_spot(stone_name, stone_lat, stone_lng, name, lat, lng):
     """
@@ -134,6 +143,41 @@ def _matches(conn, place_id, cid):
         (place_id, place_id, cid, cid),
     ).fetchall()
 
+
+def _identity_of(place):
+    """
+    Collects every identifier an incoming place carries, parsing its own Google
+
+    Args:
+        place (dict): An incoming place from a bundle or an import
+
+    Returns:
+        tuple: (place_id, cid), either or both possibly None
+    """
+
+    from services.importers import cid_from_place_id, parse_maps_url
+
+    place_id = place.get("place_id")
+    cid      = place.get("cid")
+
+    if not place_id and not cid:
+        for url in (place.get("maps_url_override"), place.get("maps_url")):
+            parsed   = parse_maps_url(url)
+            place_id = parsed["place_id"]
+            cid      = parsed["cid"]
+            if place_id or cid:
+                break
+
+    if place_id and not cid:
+        cid = cid_from_place_id(place_id)
+
+    return place_id, cid
+
+
+
+# ========================================================================
+#   Recording Tombstones
+# ========================================================================
 
 def record(conn, place_id, cid=None, name=None, deleted_at=None,
            derive_cid=True, lat=None, lng=None):
@@ -254,6 +298,11 @@ def is_deleted(conn, place_id, cid=None, name=None, lat=None, lng=None):
     return bool(_location_matches(conn, name, lat, lng))
 
 
+
+# ========================================================================
+#   Reconciling
+# ========================================================================
+
 def reconcile(conn):
     """
     Drops any tombstone the library itself has since overruled
@@ -335,35 +384,10 @@ def heal(conn):
     return healed
 
 
-def _identity_of(place):
-    """
-    Collects every identifier an incoming place carries, parsing its own Google
 
-    Args:
-        place (dict): An incoming place from a bundle or an import
-
-    Returns:
-        tuple: (place_id, cid), either or both possibly None
-    """
-
-    from services.importers import cid_from_place_id, parse_maps_url
-
-    place_id = place.get("place_id")
-    cid      = place.get("cid")
-
-    if not place_id and not cid:
-        for url in (place.get("maps_url_override"), place.get("maps_url")):
-            parsed   = parse_maps_url(url)
-            place_id = parsed["place_id"]
-            cid      = parsed["cid"]
-            if place_id or cid:
-                break
-
-    if place_id and not cid:
-        cid = cid_from_place_id(place_id)
-
-    return place_id, cid
-
+# ========================================================================
+#   Applying Incoming Tombstones
+# ========================================================================
 
 def blocks(conn, place):
     """

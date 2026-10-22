@@ -18,13 +18,29 @@ only builds the client that handshake runs on.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Third party
 from authlib.integrations.flask_client import OAuth
 from flask                             import current_app
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 oauth                = OAuth()
 
 GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configuration"
 
+
+
+# ========================================================================
+#   OAuth Client
+# ========================================================================
 
 def init_app(app):
     """

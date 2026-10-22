@@ -12,24 +12,37 @@ real work living in the services package.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 from pathlib      import Path
 from urllib.parse import urlparse
 
+# Third party
 from flask import (Blueprint, abort, current_app, jsonify, redirect,
                    render_template, request, url_for)
 
+# Local
 from services                import importers, search, seo, tags
 from services.auth           import admin_required, is_logged_in
 from services.db             import get_db
 from services.google_details import display_fields
 from services.security       import csrf
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 main_bp = Blueprint("main", __name__, template_folder="templates")
 
 
 
 # ========================================================================
-#   URL hygiene
+#   URL Hygiene
 # ========================================================================
 
 def lowercase_slug_redirect():
@@ -75,7 +88,47 @@ def slug_params(key):
 
 
 # ========================================================================
-#   Screens
+#   Place Detail Helpers
+# ========================================================================
+
+def _is_search_path(path):
+    """
+    Reports whether a path is one of the card-listing or search routes
+
+    Args:
+        path (str): The path portion of a URL
+
+    Returns:
+        bool: Whether the path is a search / card-listing route
+    """
+
+    if path == url_for("main.index"):
+        return True
+    return path.startswith("/list/") or path.startswith("/tag/")
+
+
+def _place_detail_back_link():
+    """
+    Builds where the small "back" link under a listing page's H1 points
+
+    Args:
+        None
+
+    Returns:
+        dict: {"url": str, "label": str} for the template
+    """
+
+    ref       = request.referrer or ""
+    parsed    = urlparse(ref)
+    same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
+    if ref and same_site and _is_search_path(parsed.path):
+        return {"url": ref, "label": "search results"}
+    return {"url": url_for("main.index"), "label": "home"}
+
+
+
+# ========================================================================
+#   Routes
 # ========================================================================
 
 @main_bp.route("/")
@@ -118,41 +171,6 @@ def legacy_filter_paths(list_path=None, tag_path=None):
         args["tag"] = [v.lower() for v in tag_path.split(",") if v]
 
     return redirect(url_for("main.index", **args), 301)
-
-
-def _is_search_path(path):
-    """
-    Reports whether a path is one of the card-listing or search routes
-
-    Args:
-        path (str): The path portion of a URL
-
-    Returns:
-        bool: Whether the path is a search / card-listing route
-    """
-
-    if path == url_for("main.index"):
-        return True
-    return path.startswith("/list/") or path.startswith("/tag/")
-
-
-def _place_detail_back_link():
-    """
-    Builds where the small "back" link under a listing page's H1 points
-
-    Args:
-        None
-
-    Returns:
-        dict: {"url": str, "label": str} for the template
-    """
-
-    ref       = request.referrer or ""
-    parsed    = urlparse(ref)
-    same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
-    if ref and same_site and _is_search_path(parsed.path):
-        return {"url": ref, "label": "search results"}
-    return {"url": url_for("main.index"), "label": "home"}
 
 
 @main_bp.route("/listing/<slug>/")
@@ -233,11 +251,6 @@ def import_screen():
     )
 
 
-
-# ========================================================================
-#   Actions
-# ========================================================================
-
 @main_bp.route("/places/<int:place_id>/visit/", methods=["POST"])
 @admin_required
 def log_visit(place_id):
@@ -315,11 +328,6 @@ def capture():
                            shared_url=shared_url)
 
 
-
-# ========================================================================
-#   Search engines
-# ========================================================================
-
 @main_bp.route("/sitemap.xml")
 def sitemap():
     """
@@ -357,11 +365,6 @@ def sitemap():
     xml = render_template("main/sitemap.xml", urls=urls)
     return current_app.response_class(xml, mimetype="application/xml")
 
-
-
-# ========================================================================
-#   JSON endpoints
-# ========================================================================
 
 @main_bp.route("/api/stats/")
 def api_stats():

@@ -20,15 +20,32 @@ below).
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Third party
 from flask import (Blueprint, current_app, redirect, render_template, request,
                    url_for)
 
+# Local
 from services      import importers, quick_saves, search, suggest, tags
 from services.auth import is_admin, is_logged_in, next_url_for_login
 from services.db   import get_db
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
 
+
+
+# ========================================================================
+#   Request Hooks
+# ========================================================================
 
 @quick_add_bp.before_request
 def _require_login():
@@ -47,6 +64,11 @@ def _require_login():
 
     return redirect(url_for("auth.login", next=next_url_for_login()))
 
+
+
+# ========================================================================
+#   Confirmation Messages
+# ========================================================================
 
 def _added_notice(conn, place_id):
     """
@@ -83,6 +105,11 @@ def _added_notice(conn, place_id):
         notice += " -- " + " · ".join(facts)
     return notice + " to your library."
 
+
+
+# ========================================================================
+#   Routes
+# ========================================================================
 
 @quick_add_bp.route("/manage/quick-add/", methods=["GET", "POST"])
 def quick_add():

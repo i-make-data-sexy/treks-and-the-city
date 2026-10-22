@@ -21,11 +21,23 @@ Two windows matter here and they are not the same size:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import re
 import secrets
 
+# Local
 from services import geo
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 MAX_TITLE_LENGTH    = 48
 

@@ -18,18 +18,31 @@ tile keeps working.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 from datetime     import datetime
 from urllib.parse import urlparse
 
+# Third party
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
+# Local
 from services import (chat_db, chat_sessions, chatbot, geo, importers, llm,
                       membership, notes, quick_saves, resolver, search,
                       suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db   import get_db
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 chat_bp       = Blueprint("chat", __name__, template_folder="templates")
 
@@ -52,6 +65,11 @@ SUGGESTED_PROMPTS = [
     "Where can I take out-of-town guests this weekend?",
 ]
 
+
+
+# ========================================================================
+#   Guarding the Blueprint
+# ========================================================================
 
 @chat_bp.before_request
 def _require_login():
@@ -76,7 +94,122 @@ def _require_login():
 
 
 # ========================================================================
-#   Screens
+#   Chat Screen Helpers
+# ========================================================================
+
+def _render_chat(session, messages):
+    """
+    Renders the Chat screen for either a fresh or a resumed thread
+
+    Args:
+        session (dict): The conversation being resumed, or None
+        messages (list): Its turns, ready to draw, or an empty list
+
+    Returns:
+        str: Rendered HTML
+    """
+
+    conn = get_db()
+    return render_template(
+        "chat/chat.html",
+        chat_session      = session,
+        messages          = messages,
+        scope             = session["scope"] if session else DEFAULT_SCOPE,
+        scope_options     = SCOPE_OPTIONS,
+        location          = session["location"] if session else geo.DEFAULT_LOCATION,
+        location_options  = geo.LOCATION_OPTIONS,
+        suggested_prompts = SUGGESTED_PROMPTS,
+        back              = _map_back_link(),
+        has_history       = bool(session) or _has_any_session(conn),
+        lists             = search.all_lists(conn),
+        tag_groups        = tags.grouped_tags(conn),
+    )
+
+
+def _is_search_path(path):
+    """
+    Says whether a path is one of the map or card-listing routes
+
+    Args:
+        path (str): The path portion of a URL
+
+    Returns:
+        bool: Whether the path is a map or card-listing route
+    """
+
+    if path == url_for("main.index"):
+        return True
+    return path.startswith("/list/") or path.startswith("/tag/")
+
+
+def _map_back_link():
+    """
+    Works out where the small "back" link under the Chat heading points
+
+    Args:
+        None
+
+    Returns:
+        dict: Holds "url" (str) and "label" (str) for the template
+    """
+
+    ref       = request.referrer or ""
+    parsed    = urlparse(ref)
+    same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
+    if ref and same_site and _is_search_path(parsed.path):
+        return {"url": ref, "label": "map"}
+    return {"url": url_for("main.index"), "label": "map"}
+
+
+def _has_any_session(conn):
+    """
+    Says whether any conversation has ever been saved
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        bool: True when at least one conversation exists
+    """
+
+    return conn.execute("SELECT 1 FROM chat_sessions LIMIT 1").fetchone() is not None
+
+
+
+# ========================================================================
+#   Adding What It Found
+# ========================================================================
+
+def _write_note(conn, place_id, note):
+    """
+    Puts a note on a place, appending to one already there
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_id (int): The place row id
+        note (str): The note just written
+
+    Returns:
+        list: One entry describing the merge when two notes were actually joined, so the caller can offer it back for editing, and an empty list otherwise, since a blank note, a first note, and a repeat all need nothing from anyone
+    """
+
+    row = conn.execute(
+        "SELECT name, note FROM places WHERE id = ?", (place_id,)).fetchone()
+    if not row:
+        return []
+
+    text, appended = notes.merge(row["note"], note)
+    notes.save(conn, place_id, text)
+
+    if not appended:
+        return []
+
+    return [{"place_id": place_id, "name": row["name"], "note": text}]
+
+
+
+# ========================================================================
+#   Routes
 # ========================================================================
 
 @chat_bp.route("/chat/")
@@ -193,84 +326,6 @@ def ask():
     return redirect(url_for("chat.index"), code=301)
 
 
-def _render_chat(session, messages):
-    """
-    Renders the Chat screen for either a fresh or a resumed thread
-
-    Args:
-        session (dict): The conversation being resumed, or None
-        messages (list): Its turns, ready to draw, or an empty list
-
-    Returns:
-        str: Rendered HTML
-    """
-
-    conn = get_db()
-    return render_template(
-        "chat/chat.html",
-        chat_session      = session,
-        messages          = messages,
-        scope             = session["scope"] if session else DEFAULT_SCOPE,
-        scope_options     = SCOPE_OPTIONS,
-        location          = session["location"] if session else geo.DEFAULT_LOCATION,
-        location_options  = geo.LOCATION_OPTIONS,
-        suggested_prompts = SUGGESTED_PROMPTS,
-        back              = _map_back_link(),
-        has_history       = bool(session) or _has_any_session(conn),
-        lists             = search.all_lists(conn),
-        tag_groups        = tags.grouped_tags(conn),
-    )
-
-
-def _is_search_path(path):
-    """
-    Says whether a path is one of the map or card-listing routes
-
-    Args:
-        path (str): The path portion of a URL
-
-    Returns:
-        bool: Whether the path is a map or card-listing route
-    """
-
-    if path == url_for("main.index"):
-        return True
-    return path.startswith("/list/") or path.startswith("/tag/")
-
-
-def _map_back_link():
-    """
-    Works out where the small "back" link under the Chat heading points
-
-    Args:
-        None
-
-    Returns:
-        dict: Holds "url" (str) and "label" (str) for the template
-    """
-
-    ref       = request.referrer or ""
-    parsed    = urlparse(ref)
-    same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
-    if ref and same_site and _is_search_path(parsed.path):
-        return {"url": ref, "label": "map"}
-    return {"url": url_for("main.index"), "label": "map"}
-
-
-def _has_any_session(conn):
-    """
-    Says whether any conversation has ever been saved
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-
-    Returns:
-        bool: True when at least one conversation exists
-    """
-
-    return conn.execute("SELECT 1 FROM chat_sessions LIMIT 1").fetchone() is not None
-
-
 @chat_bp.route("/manage/chat-usage/")
 def usage():
     """
@@ -333,11 +388,6 @@ def usage():
         env_spend           = env_spend,
     )
 
-
-
-# ========================================================================
-#   The chat itself
-# ========================================================================
 
 @chat_bp.route("/api/chat/", methods=["POST"])
 def api_chat():
@@ -460,38 +510,6 @@ def api_chat():
             "X-Accel-Buffering": "no",
         },
     )
-
-
-
-# ========================================================================
-#   Adding what it found
-# ========================================================================
-
-def _write_note(conn, place_id, note):
-    """
-    Puts a note on a place, appending to one already there
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        place_id (int): The place row id
-        note (str): The note just written
-
-    Returns:
-        list: One entry describing the merge when two notes were actually joined, so the caller can offer it back for editing, and an empty list otherwise, since a blank note, a first note, and a repeat all need nothing from anyone
-    """
-
-    row = conn.execute(
-        "SELECT name, note FROM places WHERE id = ?", (place_id,)).fetchone()
-    if not row:
-        return []
-
-    text, appended = notes.merge(row["note"], note)
-    notes.save(conn, place_id, text)
-
-    if not appended:
-        return []
-
-    return [{"place_id": place_id, "name": row["name"], "note": text}]
 
 
 @chat_bp.route("/api/chat/note/", methods=["POST"])

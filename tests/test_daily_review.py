@@ -9,10 +9,21 @@ the /api/daily-review/ route. Follows tests/test_quick_add.py's pattern.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -21,6 +32,11 @@ from config      import Config
 from services    import daily_review, quick_saves
 from services.db import get_db
 
+
+
+# ========================================================================
+#   Shared Test Setup
+# ========================================================================
 
 class TestingConfig(Config):
     TESTING       = True
@@ -79,6 +95,11 @@ class DailyReviewTestBase(unittest.TestCase):
             sess["role"] = "admin"
 
 
+
+# ========================================================================
+#   Should Show Today
+# ========================================================================
+
 class ShouldShowTodayTest(DailyReviewTestBase):
     """
     The once-a-day check behind should_show_today() and mark_shown_today()
@@ -131,6 +152,11 @@ class ShouldShowTodayTest(DailyReviewTestBase):
             daily_review.mark_shown_today(conn)
             self.assertFalse(daily_review.should_show_today(conn))
 
+
+
+# ========================================================================
+#   Undone Tasks
+# ========================================================================
 
 class UndoneTasksTest(DailyReviewTestBase):
     """
@@ -245,6 +271,11 @@ class UndoneTasksTest(DailyReviewTestBase):
             self.assertIsNone(tag_task)
 
 
+
+# ========================================================================
+#   API Route
+# ========================================================================
+
 class ApiDailyReviewTest(DailyReviewTestBase):
     """
     The /api/daily-review/ route's auth, response, and once-a-day guard
@@ -310,6 +341,11 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(second.get_json()["tasks"], [])
 
+
+
+# ========================================================================
+#   Nav Badges
+# ========================================================================
 
 class NavBadgesTest(DailyReviewTestBase):
     """
@@ -386,6 +422,12 @@ class NavBadgesTest(DailyReviewTestBase):
                   r"<span class=\"nav-badge\">1</span>"
         )
         self.assertRegex(html, r"Manage\s*<span class=\"nav-badge\">2</span>")
+
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

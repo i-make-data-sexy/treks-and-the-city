@@ -29,8 +29,19 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -38,6 +49,11 @@ from config      import get_config
 from services.db import connect_standalone, init_schema
 from services.place_kinds import find_libraries, find_parks, find_pools
 
+
+
+# ========================================================================
+#   Marking Kid-Friendly Venues
+# ========================================================================
 
 def main() -> int:
     """
@@ -93,6 +109,11 @@ def main() -> int:
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

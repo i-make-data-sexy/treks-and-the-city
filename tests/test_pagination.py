@@ -18,14 +18,30 @@ context or database is needed to pin it down.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from services import mapview
 
+
+
+# ========================================================================
+#   Pagination
+# ========================================================================
 
 class PaginatePlacesTest(unittest.TestCase):
     """
@@ -200,6 +216,11 @@ class PaginatePlacesTest(unittest.TestCase):
         result = mapview.paginate_places(self._places(mapview.CARD_PAGE_SIZE))
         self.assertEqual(result["total_pages"], 1)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

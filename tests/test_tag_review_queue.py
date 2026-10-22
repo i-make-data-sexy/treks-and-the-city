@@ -17,10 +17,21 @@ than treating any tag at all as proof it was reviewed.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -29,6 +40,11 @@ from config      import Config
 from services    import tags
 from services.db import get_db
 
+
+
+# ========================================================================
+#   Test Setup
+# ========================================================================
 
 class TestingConfig(Config):
     TESTING       = True
@@ -132,6 +148,11 @@ class TagReviewQueueTestBase(unittest.TestCase):
             conn.commit()
         return place_id
 
+
+
+# ========================================================================
+#   Review Queue
+# ========================================================================
 
 class TagReviewQueueTest(TagReviewQueueTestBase):
 
@@ -309,6 +330,11 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         self.assertIn('href="/listing/google-only-cafe/edit"', html)
 
 
+
+# ========================================================================
+#   Next Needing Tag
+# ========================================================================
+
 class NextNeedingTagTest(TagReviewQueueTestBase):
     """
     next_needing_tag() follows the dashboard's queue order
@@ -419,6 +445,11 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
         self.assertEqual(nxt["id"], second_id)
 
 
+
+# ========================================================================
+#   Save Button
+# ========================================================================
+
 class TagPlaceSaveButtonTest(TagReviewQueueTestBase):
     """
     Covers the Save button on the per-place tag editor.
@@ -459,6 +490,11 @@ class TagPlaceSaveButtonTest(TagReviewQueueTestBase):
         html = self.client.get("/listing/only-cafe/edit").get_data(as_text=True)
         self.assertIn('<a class="action primary" href="/">Save</a>', html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,9 +16,20 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -28,6 +39,11 @@ ENDPOINT   = "https://places.googleapis.com/v1/places:searchText"
 
 FIELD_MASK = "places.id,places.displayName,places.formattedAddress,places.location"
 
+
+
+# ========================================================================
+#   Checking the Key
+# ========================================================================
 
 def diagnose(status, payload):
     """
@@ -157,6 +173,11 @@ def main():
 
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

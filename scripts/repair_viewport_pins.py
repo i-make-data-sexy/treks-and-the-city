@@ -39,11 +39,22 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import math
 import sqlite3
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -57,6 +68,11 @@ SAME_POINT_M   = 1.0
 
 WORTH_MOVING_M = 50.0
 
+
+
+# ========================================================================
+#   Distance
+# ========================================================================
 
 def metres_between(lat_a, lng_a, lat_b, lng_b):
     """
@@ -77,6 +93,11 @@ def metres_between(lat_a, lng_a, lat_b, lng_b):
         (lng_a - lng_b) * 111320 * math.cos(math.radians(lat_a)),
     )
 
+
+
+# ========================================================================
+#   Finding What Needs Repair
+# ========================================================================
 
 def links_for(conn, place_id, maps_url, maps_url_override):
     """
@@ -213,6 +234,11 @@ def find_stale_index_rows(conn):
     ]
 
 
+
+# ========================================================================
+#   Applying and Reporting
+# ========================================================================
+
 def apply_repairs(conn, repairs, stale):
     """
     Writes the corrections back
@@ -273,6 +299,11 @@ def report(repairs, stale, wrong):
         print("  id=%-5s %-34s stored %s, links say %s" % (
             row["id"], row["name"][:34], row["stored"], ", ".join(row["per_link"])))
 
+
+
+# ========================================================================
+#   Command Line
+# ========================================================================
 
 def main():
     """
@@ -360,6 +391,11 @@ def run_remote(dry_run):
         ["ssh", "-i", str(Path(SSH_KEY).expanduser()), SSH_HOST, command]
     ).returncode
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     sys.exit(main())

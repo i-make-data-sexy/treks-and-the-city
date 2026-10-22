@@ -15,11 +15,22 @@ in base.html.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from unittest import mock
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -27,6 +38,11 @@ from app      import create_app
 from config   import Config
 from services import db, slugs
 
+
+
+# ========================================================================
+#   Fakes
+# ========================================================================
 
 class TestingConfig(Config):
     """
@@ -36,6 +52,11 @@ class TestingConfig(Config):
     TESTING       = True
     DATABASE_PATH = None    # Set per-test, before create_app() runs
 
+
+
+# ========================================================================
+#   The 404 Page
+# ========================================================================
 
 class NotFoundPageTest(unittest.TestCase):
     """
@@ -267,6 +288,11 @@ class NotFoundPageTest(unittest.TestCase):
             url = context["canonical_url"]()
         self.assertTrue(url.endswith("/auth/login/"))
 
+
+
+# ========================================================================
+#   Did You Mean Suggestions
+# ========================================================================
 
 class DidYouMeanTest(unittest.TestCase):
     """
@@ -502,6 +528,11 @@ class SlugSimilarityTest(unittest.TestCase):
 
         self.assertLess(slugs.slug_similarity("wp-admin", "the-grand-feast"), slugs.SUGGEST_CUTOFF)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

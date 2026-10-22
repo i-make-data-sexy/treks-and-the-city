@@ -13,11 +13,22 @@ else in a note has to stay plain, escaped text.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -25,6 +36,11 @@ sys.path.insert(0, str(ROOT))
 from app    import create_app
 from config import Config
 
+
+
+# ========================================================================
+#   Linkify
+# ========================================================================
 
 class LinkifyTest(unittest.TestCase):
 
@@ -197,6 +213,11 @@ class LinkifyTest(unittest.TestCase):
         self.assertEqual(str(self.linkify(None)), "")
         self.assertEqual(str(self.linkify("")), "")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

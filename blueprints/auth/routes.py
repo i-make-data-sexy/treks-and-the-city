@@ -15,18 +15,36 @@ handshake below runs on.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 from urllib.parse import urlparse
 
+# Third party
 from flask import Blueprint, redirect, render_template, request, session, url_for
 
+# Local
 from services.auth import (is_logged_in, next_url_for_login,
                            resolve_role_for_email, start_session)
 from services.google_oauth import is_configured, oauth
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 auth_bp           = Blueprint("auth", __name__, url_prefix="/auth", template_folder="templates")
 
 _NEXT_SESSION_KEY = "oauth_next"
 
+
+
+# ========================================================================
+#   Safe Redirects
+# ========================================================================
 
 def _safe_next(candidate):
     """
@@ -48,6 +66,11 @@ def _safe_next(candidate):
 
     return candidate
 
+
+
+# ========================================================================
+#   Routes
+# ========================================================================
 
 @auth_bp.route("/login/")
 def login():

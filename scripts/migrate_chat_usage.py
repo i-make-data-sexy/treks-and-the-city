@@ -35,15 +35,31 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import sqlite3
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from services import chat_db
 
+
+
+# ========================================================================
+#   Migrating Chat Usage
+# ========================================================================
 
 def _old_chat_usage_rows(source_path):
     """
@@ -139,6 +155,11 @@ def main():
           "up by hand once you've confirmed the shared ledger looks right.")
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     sys.exit(main())

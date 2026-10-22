@@ -24,17 +24,33 @@ Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from services import library_sync as sync
 
+
+
+# ========================================================================
+#   Exporting Each Library
+# ========================================================================
 
 def export_local(out_path):
     """
@@ -78,6 +94,11 @@ def export_remote(env, out_path):
     sync.ssh(f"rm -f {remote_file}")
     return len(sync.read_bundle(out_path))
 
+
+
+# ========================================================================
+#   Importing Each Bundle
+# ========================================================================
 
 def import_local(bundle_path, dry_run):
     """
@@ -150,6 +171,11 @@ def _summary_line(output):
             return line.strip()
     return "(no summary)"
 
+
+
+# ========================================================================
+#   Reconciling the Environments
+# ========================================================================
 
 def main() -> int:
     """
@@ -235,6 +261,11 @@ def main() -> int:
     print("\nDone." if not args.dry_run else "\n(dry run, nothing written)")
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     sys.exit(main())

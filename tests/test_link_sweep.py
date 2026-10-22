@@ -9,11 +9,22 @@ the rewrite of a note's bare address into a [label](url) link.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -25,12 +36,22 @@ from services.link_sweep import apply_link_sweep, find_sweep_candidates
 from services.link_text  import propose_link_sweep
 
 
+
+# ========================================================================
+#   Fakes
+# ========================================================================
+
 class TestingConfig(Config):
     TESTING       = True
     DATABASE_PATH = None
 
     WTF_CSRF_ENABLED = False
 
+
+
+# ========================================================================
+#   Proposing Link Rewrites
+# ========================================================================
 
 class ProposeLinkSweepTest(unittest.TestCase):
     """propose_link_sweep() is a pure function, so these need no database."""
@@ -366,6 +387,11 @@ class ProposeLinkSweepTest(unittest.TestCase):
         )
 
 
+
+# ========================================================================
+#   Sweeping the Database
+# ========================================================================
+
 class SweepDatabaseTest(unittest.TestCase):
 
     def setUp(self):
@@ -493,6 +519,11 @@ class SweepDatabaseTest(unittest.TestCase):
             candidates = find_sweep_candidates(conn)
             self.assertNotIn("bare-link-spot", [c["slug"] for c in candidates])
 
+
+
+# ========================================================================
+#   Link Sweep Route
+# ========================================================================
 
 class LinkSweepRouteTest(unittest.TestCase):
 
@@ -703,6 +734,11 @@ class LinkSweepRouteTest(unittest.TestCase):
                 (self.place_id,)).fetchone()
             self.assertEqual(row["link_sweep_before"], "Reel: https://example.com/x")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

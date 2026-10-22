@@ -13,12 +13,23 @@ that stop it deleting the wrong thing.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -28,6 +39,11 @@ from config      import Config
 from services    import resolver, tombstones
 from services.db import get_db
 
+
+
+# ========================================================================
+#   Fakes
+# ========================================================================
 
 class TestingConfig(Config):
     TESTING       = True
@@ -142,6 +158,11 @@ class TombstoneTestBase(unittest.TestCase):
              str(bundle), "--database", self.paths[target]],
             check=True, capture_output=True, text=True).stdout
 
+
+
+# ========================================================================
+#   Deletion Propagation
+# ========================================================================
 
 class DeletionPropagatesTest(TombstoneTestBase):
 
@@ -303,6 +324,11 @@ class DeletionPropagatesTest(TombstoneTestBase):
         self.assertEqual(self.names(self.apps[1]), {"The Frick"})
 
 
+
+# ========================================================================
+#   Delete Cascade
+# ========================================================================
+
 class DeleteCascadeTest(TombstoneTestBase):
 
     def test_a_place_added_through_chat_can_be_deleted(self):
@@ -335,6 +361,11 @@ class DeleteCascadeTest(TombstoneTestBase):
             self.assertEqual(
                 conn.execute("SELECT COUNT(*) FROM quick_saves").fetchone()[0], 0)
 
+
+
+# ========================================================================
+#   Cid Fallback
+# ========================================================================
 
 class CidFallbackTest(TombstoneTestBase):
     """
@@ -471,6 +502,11 @@ class CidFallbackTest(TombstoneTestBase):
         self.assertNotIn("The Met", self.names(self.apps[1]))
 
 
+
+# ========================================================================
+#   Tombstone Safety
+# ========================================================================
+
 class TombstoneSafetyTest(TombstoneTestBase):
 
     def test_a_place_with_no_google_id_is_not_tombstoned(self):
@@ -532,6 +568,11 @@ class TombstoneSafetyTest(TombstoneTestBase):
         self.assertEqual(len(after), 1)
         self.assertEqual(after[0]["deleted_at"], "2099-01-01 00:00:00")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

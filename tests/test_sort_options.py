@@ -24,11 +24,22 @@ passes could only be exercising the mechanism it claims to.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import re
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -36,6 +47,11 @@ from app      import create_app
 from config   import Config
 from services import db, mapview
 
+
+
+# ========================================================================
+#   Sort Options
+# ========================================================================
 
 class TestingConfig(Config):
     """Config for an isolated, throwaway database per test run."""
@@ -442,6 +458,11 @@ class SortOptionsTest(unittest.TestCase):
         self.assertEqual(by_count_desc, ["Banana", "Apple", "Cherry"])
         self.assertEqual(by_date_asc, ["Banana", "Cherry", "Apple"])
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,6 +14,11 @@ so stopping the wrapper stops the server too.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import signal
 import subprocess
@@ -21,6 +26,11 @@ import sys
 import types
 from functools import partial
 
+
+
+# ========================================================================
+#   Running the Command
+# ========================================================================
 
 def stop(proc: subprocess.Popen, signum: int, frame: types.FrameType | None) -> None:
     """
@@ -65,6 +75,11 @@ def main() -> None:
         print(f"HARD TIMEOUT after {secs}s: {sys.argv[2]}", file=sys.stderr)
         sys.exit(124)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

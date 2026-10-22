@@ -21,10 +21,22 @@ too, and the two never drift out of step with each other.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import re
 from urllib.parse import urlparse
 
+# Third party
 from markupsafe import Markup, escape
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 URL_PATTERN           = r"https?://[^\s<>\"']+"
 
@@ -55,50 +67,10 @@ REEL_RUN_PATTERN     = re.compile(
 )
 
 
-def _merge_reel_runs(text):
-    """
-    Collapses a run of independently-"Reel"-labeled addresses into one
 
-    Args:
-        text (str): Text already rewritten by the main loop below, where every unlabeled reel-domain address has become its own "Reel [here](url)" segment
-
-    Returns:
-        str: The text with any such run collapsed
-    """
-
-    def replace(match):
-        """
-        Collapses one matched run of Reel segments into a single sentence
-
-        Args:
-            match (re.Match): One run matched by REEL_RUN_PATTERN
-
-        Returns:
-            str: The joined "Reel [here](url) and [here](url)." sentence, or the run unchanged when it is not actually a run
-        """
-
-        urls = re.findall(r"Reel \[here\]\(([^()]+)\)", match.group("segments"))
-        if len(urls) < 2 and not match.group("label"):
-            return match.group(0)
-        return "Reel " + " and ".join("[here](%s)" % u for u in urls) + "."
-
-    return REEL_RUN_PATTERN.sub(replace, text)
-
-
-def _is_reel_domain(url):
-    """
-    Checks whether an address belongs to a platform that's clearly reels
-
-    Args:
-        url (str): The address to check
-
-    Returns:
-        bool: Whether the address's domain is in REEL_DOMAINS
-    """
-
-    netloc = urlparse(url).netloc.lower().removeprefix("www.")
-    return any(netloc == d or netloc.endswith("." + d) for d in REEL_DOMAINS)
-
+# ========================================================================
+#   Rendering Links
+# ========================================================================
 
 def linkify(value):
     """
@@ -153,6 +125,56 @@ def linkify(value):
 
     out.append(str(escape(value[cursor:])))
     return Markup("".join(out))
+
+
+
+# ========================================================================
+#   Proposing a Link Sweep
+# ========================================================================
+
+def _merge_reel_runs(text):
+    """
+    Collapses a run of independently-"Reel"-labeled addresses into one
+
+    Args:
+        text (str): Text already rewritten by the main loop below, where every unlabeled reel-domain address has become its own "Reel [here](url)" segment
+
+    Returns:
+        str: The text with any such run collapsed
+    """
+
+    def replace(match):
+        """
+        Collapses one matched run of Reel segments into a single sentence
+
+        Args:
+            match (re.Match): One run matched by REEL_RUN_PATTERN
+
+        Returns:
+            str: The joined "Reel [here](url) and [here](url)." sentence, or the run unchanged when it is not actually a run
+        """
+
+        urls = re.findall(r"Reel \[here\]\(([^()]+)\)", match.group("segments"))
+        if len(urls) < 2 and not match.group("label"):
+            return match.group(0)
+        return "Reel " + " and ".join("[here](%s)" % u for u in urls) + "."
+
+    return REEL_RUN_PATTERN.sub(replace, text)
+
+
+def _is_reel_domain(url):
+    """
+    Checks whether an address belongs to a platform that's clearly reels
+
+    Args:
+        url (str): The address to check
+
+    Returns:
+        bool: Whether the address's domain is in REEL_DOMAINS
+    """
+
+    netloc = urlparse(url).netloc.lower().removeprefix("www.")
+    return any(netloc == d or netloc.endswith("." + d) for d in REEL_DOMAINS)
 
 
 def propose_link_sweep(text):

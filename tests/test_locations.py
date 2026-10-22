@@ -21,14 +21,30 @@ functions over plain dicts, so no app context or database is needed.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from services import mapview
 
+
+
+# ========================================================================
+#   In New York City
+# ========================================================================
 
 class InNycTest(unittest.TestCase):
 
@@ -148,6 +164,11 @@ class InNycTest(unittest.TestCase):
         ))
 
 
+
+# ========================================================================
+#   In Manhattan
+# ========================================================================
+
 class InManhattanTest(unittest.TestCase):
     """
     Manhattan keeps the stricter address rule
@@ -185,6 +206,11 @@ class InManhattanTest(unittest.TestCase):
             "lat": 40.6928, "lng": -73.9903,
         }))
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

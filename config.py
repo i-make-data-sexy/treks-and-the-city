@@ -11,21 +11,37 @@ variables with local-friendly defaults so the app runs with no setup.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 from pathlib import Path
 
+# Third party
 from dotenv import load_dotenv
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 BASE_DIR = Path(__file__).resolve().parent
 
 load_dotenv(BASE_DIR / ".env")
-
 
 _DEFAULT_ADMIN_EMAILS = "annie.cushing@gmail.com,annie@annielytics.com"
 _DEFAULT_CHAT_EMAILS  = "destineeryan118@gmail.com"
 
 _DEV_SECRET_KEY       = "dev-only-change-me"
 
+
+
+# ========================================================================
+#   Configuration Classes
+# ========================================================================
 
 def _parse_email_list(raw):
     """
@@ -109,6 +125,11 @@ class ProdConfig(Config):
     DEBUG                 = False
     SESSION_COOKIE_SECURE = True
 
+
+
+# ========================================================================
+#   Choosing the Config
+# ========================================================================
 
 def _require_real_secret_key():
     """

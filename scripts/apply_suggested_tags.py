@@ -32,9 +32,20 @@ one place at a time rather than applied across the library sight unseen.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from collections import Counter
 from pathlib     import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -44,6 +55,11 @@ from services import suggest, tags  # noqa: E402
 
 SKIP_TAGS = {"seasonal"}
 
+
+
+# ========================================================================
+#   Applying Suggestions
+# ========================================================================
 
 def tag_counts(conn):
     """
@@ -132,6 +148,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

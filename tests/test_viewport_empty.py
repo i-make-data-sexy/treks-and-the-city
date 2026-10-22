@@ -27,10 +27,21 @@ map.html, or the map-init guard in app.js again.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -38,6 +49,11 @@ from app      import create_app
 from config   import Config
 from services import db
 
+
+
+# ========================================================================
+#   Empty Viewport Results
+# ========================================================================
 
 class TestingConfig(Config):
     """
@@ -240,6 +256,11 @@ class ViewportEmptyTest(unittest.TestCase):
         self.assertNotIn('data-results-empty="1"', html)
         self.assertNotIn('id="map-view">null</script>', html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

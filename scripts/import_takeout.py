@@ -16,8 +16,19 @@ it straight at an unzipped Takeout folder. Usage:
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -25,6 +36,11 @@ from config      import get_config
 from services    import importers
 from services.db import connect_standalone, init_schema
 
+
+
+# ========================================================================
+#   Importing Takeout Exports
+# ========================================================================
 
 def report_preview(result):
     """
@@ -125,6 +141,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

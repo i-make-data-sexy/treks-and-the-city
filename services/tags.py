@@ -14,10 +14,37 @@ working without you having to remember to tick both.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import re
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+NEEDS_TAG_REVIEW_CLAUSE = (
+    "NOT EXISTS (SELECT 1 FROM place_tags pt"
+    "             WHERE pt.place_id = p.id AND pt.source != 'google')"
+)
+
+NEEDS_TAG_REVIEW_SCOPE = (
+    NEEDS_TAG_REVIEW_CLAUSE + " AND p.excluded = 0"
+    " AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+    "              WHERE pl.place_id = p.id AND l.archived = 0)"
+)
+
+
+
+# ========================================================================
+#   Slugs
+# ========================================================================
 
 def slugify(name):
     """
@@ -464,17 +491,10 @@ def list_tag_state(conn, list_id):
     }
 
 
-NEEDS_TAG_REVIEW_CLAUSE = (
-    "NOT EXISTS (SELECT 1 FROM place_tags pt"
-    "             WHERE pt.place_id = p.id AND pt.source != 'google')"
-)
 
-NEEDS_TAG_REVIEW_SCOPE = (
-    NEEDS_TAG_REVIEW_CLAUSE + " AND p.excluded = 0"
-    " AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
-    "              WHERE pl.place_id = p.id AND l.archived = 0)"
-)
-
+# ========================================================================
+#   Review Queue
+# ========================================================================
 
 def needs_tag_review_count(conn):
     """

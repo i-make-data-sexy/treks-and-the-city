@@ -13,11 +13,22 @@ which reads all three libraries without writing to any of them.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -26,6 +37,11 @@ from config      import Config
 from services    import library_sync
 from services.db import get_db
 
+
+
+# ========================================================================
+#   Planning the Sync
+# ========================================================================
 
 class PlanTest(unittest.TestCase):
     """What a union says each environment still needs."""
@@ -225,10 +241,20 @@ class DetailGapTest(unittest.TestCase):
         self.assertIn("1 to add", lines[1])
 
 
+
+# ========================================================================
+#   Fakes
+# ========================================================================
+
 class TestingConfig(Config):
     TESTING       = True
     DATABASE_PATH = None
 
+
+
+# ========================================================================
+#   Export and Import Round Trip
+# ========================================================================
 
 class RoundTripTest(unittest.TestCase):
     """
@@ -440,6 +466,11 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(rating, 3.1)
         self.assertEqual(fetched_at, "2026-09-05 09:00:00")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

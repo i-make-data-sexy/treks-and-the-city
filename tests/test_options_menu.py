@@ -14,15 +14,31 @@ on, and whether Use my location is on.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.test_keyword_search import _app
 
+
+
+# ========================================================================
+#   Options Menu
+# ========================================================================
 
 class OptionsMenuTest(unittest.TestCase):
     """Renders the search screen against a throwaway, empty database."""
@@ -246,6 +262,11 @@ class OptionsMenuTest(unittest.TestCase):
             html, r"data-cost-unit>\s*<p class=\"dropdown-group\"[^>]*>Cost</p>"
         )
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

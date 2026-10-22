@@ -13,6 +13,11 @@ care where a place came from.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import base64
 import csv
 import json
@@ -25,7 +30,7 @@ from xml.etree    import ElementTree
 
 
 # ========================================================================
-#   URL parsing
+#   Global Variables
 # ========================================================================
 
 URL_RE         = re.compile(r"https?://[^\s<>\"')]+")
@@ -38,7 +43,6 @@ BANG_COORDS_RE = re.compile(r"!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)")
 
 HEX_FTID_RE    = re.compile(r"!1s(0x[0-9a-f]+):(0x[0-9a-f]+)", re.I)
 
-
 MEDIA_DOMAINS  = {
     "youtube.com":   "youtube",      # Full watch links
     "youtu.be":      "youtube",      # Shortened share links
@@ -50,6 +54,18 @@ MEDIA_DOMAINS  = {
     "twitter.com":   "x",
 }
 
+SKIP_NAMES = {
+    "archive_browser.html",
+    "user_generated_content.json",
+    "settings.json",
+    "metadata.json",
+}
+
+
+
+# ========================================================================
+#   URL Parsing
+# ========================================================================
 
 def classify_media_url(url):
     """
@@ -281,7 +297,7 @@ def google_maps_search_url(name, place_id):
 
 
 # ========================================================================
-#   Format readers
+#   Format Readers
 # ========================================================================
 
 def read_takeout_csv(path):
@@ -485,7 +501,7 @@ def build_record(name, note="", maps_url="", address="", lat=None, lng=None, sav
 
 
 # ========================================================================
-#   Writing to the database
+#   Writing to the Database
 # ========================================================================
 
 def list_description_from_preamble(path):
@@ -685,6 +701,11 @@ def write_records(conn, records, list_id):
     return stats
 
 
+
+# ========================================================================
+#   Running an Import
+# ========================================================================
+
 def import_file(conn, path):
     """
     Imports a single export file of any supported format
@@ -726,14 +747,6 @@ def import_file(conn, path):
     stats.update({"file": path.name, "list": list_name, "kind": kind,
                   "found": len(records), "skipped_deleted": skipped_deleted})
     return stats
-
-
-SKIP_NAMES = {
-    "archive_browser.html",
-    "user_generated_content.json",
-    "settings.json",
-    "metadata.json",
-}
 
 
 def looks_skippable(path):

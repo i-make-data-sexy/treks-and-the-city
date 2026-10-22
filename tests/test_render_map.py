@@ -17,10 +17,21 @@ again.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -28,6 +39,11 @@ from app      import create_app
 from config   import Config
 from services import db
 
+
+
+# ========================================================================
+#   Map Marker Visibility
+# ========================================================================
 
 class TestingConfig(Config):
     """
@@ -175,6 +191,11 @@ class RenderMapMarkersTest(unittest.TestCase):
         self.assertIn("Kept Diner", html)
         self.assertIn("Removed Outlier", html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

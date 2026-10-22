@@ -17,7 +17,18 @@ which place you mean.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import time
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 DETAILS_URL     = "https://places.googleapis.com/v1/places/"
 FIELD_MASK      = "id,displayName,businessStatus"
@@ -29,6 +40,11 @@ LABELS          = {
     "CLOSED_TEMPORARILY": "Temporarily closed",
 }
 
+
+
+# ========================================================================
+#   Checking Status
+# ========================================================================
 
 def fetch_status(session, key, place_id, timeout=15):
     """
@@ -172,6 +188,11 @@ def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
     conn.commit()
     return stats
 
+
+
+# ========================================================================
+#   Closed Places
+# ========================================================================
 
 def closed_places(conn):
     """

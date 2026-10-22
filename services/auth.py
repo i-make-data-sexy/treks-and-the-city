@@ -22,10 +22,22 @@ anything in this file.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 from functools    import wraps
 from urllib.parse import urlparse
 
+# Third party
 from flask import current_app, jsonify, redirect, request, session, url_for
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 SESSION_ROLE_KEY  = "role"
 SESSION_EMAIL_KEY = "email"
@@ -33,6 +45,11 @@ SESSION_EMAIL_KEY = "email"
 ROLE_ADMIN        = "admin"
 ROLE_CHAT         = "chat"
 
+
+
+# ========================================================================
+#   Session State
+# ========================================================================
 
 def is_logged_in():
     """
@@ -138,6 +155,11 @@ def next_url_for_login():
     path = request.full_path if request.query_string else request.path
     return request.script_root + path
 
+
+
+# ========================================================================
+#   Guarding Routes
+# ========================================================================
 
 def login_required(view):
     """

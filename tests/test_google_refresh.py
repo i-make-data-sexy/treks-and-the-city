@@ -20,11 +20,22 @@ key by default, and the paid fetch stubbed rather than called.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -43,6 +54,25 @@ GREAT_HILL_CID      = "2434801393441025143"
 
 WRONG_PLACE_ID      = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
 
+# The park's real listing
+PARK_PID            = "ChIJT2vDkG5awokRcPYJdVIS_Sk"
+PARK_RESULT         = {
+    "status":             "ok",
+    "place_id":           PARK_PID,
+    "name":               "Sunset Park",
+    "address":            "41st to 44th St, Brooklyn, NY 11232",
+    "lat":                40.6539,
+    "lng":                -74.0057,
+    "rating":             4.7,
+    "rating_count":       8100,
+    "primary_type_label": "Park",
+}
+
+
+
+# ========================================================================
+#   Fixtures
+# ========================================================================
 
 class TestingConfig(Config):
     TESTING       = True
@@ -76,89 +106,6 @@ def fake_details(**overrides):
     }
     result.update(overrides)
     return result
-
-
-class ParseFtidTest(unittest.TestCase):
-
-    def test_desktop_url_yields_the_real_place_id(self) -> None:
-        """
-        Parses a desktop maps URL into the real place id, cid, and name
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-
-        parsed = importers.parse_maps_url(GREAT_HILL_URL)
-        self.assertEqual(parsed["place_id"], GREAT_HILL_PLACE_ID)
-        self.assertEqual(parsed["cid"], GREAT_HILL_CID)
-        self.assertEqual(parsed["name"], "Great Hill")
-
-    def test_explicit_query_place_id_still_wins(self) -> None:
-        """
-        Prefers an explicit query_place_id in the URL over other identity hints
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-
-        url    = ("https://www.google.com/maps/search/?api=1&query=Great+Hill"
-                  "&query_place_id=" + GREAT_HILL_PLACE_ID)
-        parsed = importers.parse_maps_url(url)
-        self.assertEqual(parsed["place_id"], GREAT_HILL_PLACE_ID)
-
-    def test_cid_round_trips_through_the_place_id(self) -> None:
-        """
-        Builds a place id from an ftid pair and recovers the same cid from it
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-
-        built = importers.place_id_from_ftid(
-            "0x89c2f62206f96295:0x21ca26f79aadac77"
-        )
-        self.assertEqual(built, GREAT_HILL_PLACE_ID)
-        self.assertEqual(importers.cid_from_place_id(built), GREAT_HILL_CID)
-
-    def test_malformed_pair_returns_none(self) -> None:
-        """
-        Returns None for an ftid pair that is malformed
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-
-        self.assertIsNone(importers.place_id_from_ftid("not-a-pair"))
-        self.assertIsNone(importers.place_id_from_ftid("0x1:0xzz"))
-
-    def test_url_with_no_identity_still_parses(self) -> None:
-        """
-        Parses a maps URL that carries no place identity and reports no place id or cid
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-
-        parsed = importers.parse_maps_url(
-            "https://www.google.com/maps/@40.79,-73.96,15z"
-        )
-        self.assertIsNone(parsed["place_id"])
-        self.assertIsNone(parsed["cid"])
 
 
 class RefreshTestBase(unittest.TestCase):
@@ -243,6 +190,126 @@ class RefreshTestBase(unittest.TestCase):
         conn.commit()
         return cur.lastrowid
 
+
+def bare_geocode(**overrides):
+    """
+    Builds a details answer with no listing substance
+
+    Args:
+        **overrides (dict): Fields that replace the defaults in the result
+
+    Returns:
+        dict: The fake bare details answer
+    """
+
+    result = {
+        "status":             "ok",
+        "name":               "Sunset Park",
+        "address":            "Sunset Park, Brooklyn, NY, USA",
+        "rating":             None,
+        "primary_type_label": None,
+        "opening_hours":      None,
+        "website_url":        None,
+        "phone":              None,
+        "description":        None,
+        "generative_summary": None,
+    }
+    result.update(overrides)
+    return result
+
+
+
+# ========================================================================
+#   Parsing the Maps URL
+# ========================================================================
+
+class ParseFtidTest(unittest.TestCase):
+
+    def test_desktop_url_yields_the_real_place_id(self) -> None:
+        """
+        Parses a desktop maps URL into the real place id, cid, and name
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        parsed = importers.parse_maps_url(GREAT_HILL_URL)
+        self.assertEqual(parsed["place_id"], GREAT_HILL_PLACE_ID)
+        self.assertEqual(parsed["cid"], GREAT_HILL_CID)
+        self.assertEqual(parsed["name"], "Great Hill")
+
+    def test_explicit_query_place_id_still_wins(self) -> None:
+        """
+        Prefers an explicit query_place_id in the URL over other identity hints
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        url    = ("https://www.google.com/maps/search/?api=1&query=Great+Hill"
+                  "&query_place_id=" + GREAT_HILL_PLACE_ID)
+        parsed = importers.parse_maps_url(url)
+        self.assertEqual(parsed["place_id"], GREAT_HILL_PLACE_ID)
+
+    def test_cid_round_trips_through_the_place_id(self) -> None:
+        """
+        Builds a place id from an ftid pair and recovers the same cid from it
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        built = importers.place_id_from_ftid(
+            "0x89c2f62206f96295:0x21ca26f79aadac77"
+        )
+        self.assertEqual(built, GREAT_HILL_PLACE_ID)
+        self.assertEqual(importers.cid_from_place_id(built), GREAT_HILL_CID)
+
+    def test_malformed_pair_returns_none(self) -> None:
+        """
+        Returns None for an ftid pair that is malformed
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.assertIsNone(importers.place_id_from_ftid("not-a-pair"))
+        self.assertIsNone(importers.place_id_from_ftid("0x1:0xzz"))
+
+    def test_url_with_no_identity_still_parses(self) -> None:
+        """
+        Parses a maps URL that carries no place identity and reports no place id or cid
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        parsed = importers.parse_maps_url(
+            "https://www.google.com/maps/@40.79,-73.96,15z"
+        )
+        self.assertIsNone(parsed["place_id"])
+        self.assertIsNone(parsed["cid"])
+
+
+
+# ========================================================================
+#   Refreshing From a Pasted Link
+# ========================================================================
 
 class RefreshFromMapsUrlTest(RefreshTestBase):
 
@@ -385,47 +452,10 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             self.assertAlmostEqual(row["lat"], 40.7968924)
 
 
-def bare_geocode(**overrides):
-    """
-    Builds a details answer with no listing substance
 
-    Args:
-        **overrides (dict): Fields that replace the defaults in the result
-
-    Returns:
-        dict: The fake bare details answer
-    """
-
-    result = {
-        "status":             "ok",
-        "name":               "Sunset Park",
-        "address":            "Sunset Park, Brooklyn, NY, USA",
-        "rating":             None,
-        "primary_type_label": None,
-        "opening_hours":      None,
-        "website_url":        None,
-        "phone":              None,
-        "description":        None,
-        "generative_summary": None,
-    }
-    result.update(overrides)
-    return result
-
-
-# The park's real listing
-PARK_PID    = "ChIJT2vDkG5awokRcPYJdVIS_Sk"
-PARK_RESULT = {
-    "status":             "ok",
-    "place_id":           PARK_PID,
-    "name":               "Sunset Park",
-    "address":            "41st to 44th St, Brooklyn, NY 11232",
-    "lat":                40.6539,
-    "lng":                -74.0057,
-    "rating":             4.7,
-    "rating_count":       8100,
-    "primary_type_label": "Park",
-}
-
+# ========================================================================
+#   Upgrading to the Richest Listing
+# ========================================================================
 
 class RichestDetailsTest(unittest.TestCase):
     """
@@ -597,6 +627,11 @@ class RichestDetailsTest(unittest.TestCase):
         self.assertEqual(final_id, self.SHELL_PID)
 
 
+
+# ========================================================================
+#   Quick Add Refresh
+# ========================================================================
+
 class QuickAddRefreshTest(RefreshTestBase):
     """
     Re-pasting a known listing's link refreshes it from Google
@@ -664,6 +699,11 @@ class QuickAddRefreshTest(RefreshTestBase):
             self.assertEqual(count, 1)
 
 
+
+# ========================================================================
+#   Editing the Map Link Route
+# ========================================================================
+
 class EditMapLinkRouteTest(RefreshTestBase):
 
     def test_saving_a_link_refetches_google_details(self) -> None:
@@ -728,6 +768,11 @@ class EditMapLinkRouteTest(RefreshTestBase):
         self.assertEqual(resp.status_code, 302)
         fetch.assert_not_called()
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

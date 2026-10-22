@@ -24,10 +24,114 @@ right there, done.
 
 
 
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 
+# Local
 from services import importers
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+MANHATTAN_OUTLINE = [
+    (40.7010, -74.0195),  # The Battery, south tip
+    (40.7195, -74.0155),  # Tribeca
+    (40.7350, -74.0110),  # West Village
+    (40.7550, -74.0085),  # Hudson Yards
+    (40.7720, -73.9940),  # Riverside at W 72nd
+    (40.7900, -73.9840),  # W 96th
+    (40.8110, -73.9660),  # W 125th
+    (40.8350, -73.9530),  # W 155th
+    (40.8550, -73.9440),  # W 181st
+    (40.8720, -73.9290),  # Inwood, northwest
+    (40.8785, -73.9210),  # North tip at Spuyten Duyvil
+    (40.8700, -73.9110),  # Inwood, east side
+    (40.8480, -73.9250),  # Highbridge
+    (40.8250, -73.9330),  # Harlem River at 145th
+    (40.8010, -73.9310),  # E 125th
+    (40.7880, -73.9370),  # E 106th
+    (40.7760, -73.9430),  # E 96th
+    (40.7610, -73.9580),  # E 59th
+    (40.7460, -73.9690),  # E 34th
+    (40.7340, -73.9720),  # E 14th
+    (40.7130, -73.9730),  # Corlears Hook
+    (40.7060, -73.9960),  # South Street
+]
+
+ROOSEVELT_ISLAND = [
+    (40.7486, -73.9596),  # Southern tip, Four Freedoms Park
+    (40.7530, -73.9580),
+    (40.7580, -73.9548),  # West shore, facing Midtown
+    (40.7640, -73.9504),
+    (40.7692, -73.9462),
+    (40.7722, -73.9420),  # Northern tip, Lighthouse Park
+    (40.7706, -73.9402),
+    (40.7658, -73.9446),  # East shore, facing Queens
+    (40.7598, -73.9494),
+    (40.7538, -73.9536),
+    (40.7492, -73.9568),
+]
+
+RANDALLS_AND_WARDS = [
+    (40.7845, -73.9330),  # Wards Island, southwest
+    (40.7900, -73.9350),
+    (40.7960, -73.9310),  # Randalls Island, west
+    (40.8000, -73.9250),  # North, along the Bronx Kill
+    (40.8005, -73.9165),
+    (40.7950, -73.9120),  # East, facing Queens across Hell Gate
+    (40.7900, -73.9155),
+    (40.7860, -73.9230),
+    (40.7830, -73.9290),
+]
+
+GOVERNORS_ISLAND = [
+    (40.6870, -74.0195),
+    (40.6900, -74.0200),
+    (40.6938, -74.0165),
+    (40.6930, -74.0120),
+    (40.6885, -74.0130),
+    (40.6865, -74.0165),
+]
+
+LIBERTY_ISLAND = [
+    (40.6875, -74.0465),
+    (40.6905, -74.0460),
+    (40.6908, -74.0425),
+    (40.6878, -74.0428),
+]
+
+ELLIS_ISLAND = [
+    (40.6975, -74.0420),
+    (40.7010, -74.0415),
+    (40.7012, -74.0370),
+    (40.6978, -74.0375),
+]
+
+MARBLE_HILL = [
+    (40.8735, -73.9130),
+    (40.8775, -73.9145),
+    (40.8805, -73.9095),
+    (40.8790, -73.9045),
+    (40.8748, -73.9060),
+]
+
+MANHATTAN_PARTS = (
+    MANHATTAN_OUTLINE, ROOSEVELT_ISLAND, RANDALLS_AND_WARDS,
+    GOVERNORS_ISLAND, LIBERTY_ISLAND, ELLIS_ISLAND, MARBLE_HILL,
+)
+
+
+
+# ========================================================================
+#   List Hints
+# ========================================================================
 
 def pack_list_hints(hints):
     """
@@ -70,6 +174,11 @@ def unpack_list_hints(packed):
     return [n.strip() for n in (packed or "").split("\n") if n.strip()]
 
 
+
+# ========================================================================
+#   Saving to the Queue
+# ========================================================================
+
 def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
             preview=None):
     """
@@ -103,6 +212,38 @@ def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
 
     return cursor.lastrowid
 
+
+def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, note=None):
+    """
+    Queues a reminder for a place already in the library that still needs saving on Google Maps
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        maps_url (str): A Google Maps link for the place
+        place_id (int): The places.id this reminder is already linked to
+        resolved_name (str): The place's name, already known, so never worth a guess here
+        list_hint (str): The list it was filed under, for display only
+        note (str): The note carried over from the add, if any
+
+    Returns:
+        int: The new quick_saves row id
+    """
+
+    cursor = conn.execute(
+        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name, added_place_id) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (maps_url.strip(), (list_hint or "").strip() or None,
+         (note or "").strip() or None, (resolved_name or "").strip() or None, place_id),
+    )
+    conn.commit()
+
+    return cursor.lastrowid
+
+
+
+# ========================================================================
+#   Previews
+# ========================================================================
 
 def fetch_preview(maps_url, api_key, session=None):
     """
@@ -216,32 +357,10 @@ def preview_from_place(place_row):
     return place_row if place_row.get("details_fetched_at") else None
 
 
-def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, note=None):
-    """
-    Queues a reminder for a place already in the library that still needs saving on Google Maps
 
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        maps_url (str): A Google Maps link for the place
-        place_id (int): The places.id this reminder is already linked to
-        resolved_name (str): The place's name, already known, so never worth a guess here
-        list_hint (str): The list it was filed under, for display only
-        note (str): The note carried over from the add, if any
-
-    Returns:
-        int: The new quick_saves row id
-    """
-
-    cursor = conn.execute(
-        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name, added_place_id) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (maps_url.strip(), (list_hint or "").strip() or None,
-         (note or "").strip() or None, (resolved_name or "").strip() or None, place_id),
-    )
-    conn.commit()
-
-    return cursor.lastrowid
-
+# ========================================================================
+#   The Pending Queue
+# ========================================================================
 
 def pending_count(conn):
     """
@@ -276,93 +395,10 @@ def pending_saves(conn):
     return [dict(row) for row in rows]
 
 
-MANHATTAN_OUTLINE = [
-    (40.7010, -74.0195),  # The Battery, south tip
-    (40.7195, -74.0155),  # Tribeca
-    (40.7350, -74.0110),  # West Village
-    (40.7550, -74.0085),  # Hudson Yards
-    (40.7720, -73.9940),  # Riverside at W 72nd
-    (40.7900, -73.9840),  # W 96th
-    (40.8110, -73.9660),  # W 125th
-    (40.8350, -73.9530),  # W 155th
-    (40.8550, -73.9440),  # W 181st
-    (40.8720, -73.9290),  # Inwood, northwest
-    (40.8785, -73.9210),  # North tip at Spuyten Duyvil
-    (40.8700, -73.9110),  # Inwood, east side
-    (40.8480, -73.9250),  # Highbridge
-    (40.8250, -73.9330),  # Harlem River at 145th
-    (40.8010, -73.9310),  # E 125th
-    (40.7880, -73.9370),  # E 106th
-    (40.7760, -73.9430),  # E 96th
-    (40.7610, -73.9580),  # E 59th
-    (40.7460, -73.9690),  # E 34th
-    (40.7340, -73.9720),  # E 14th
-    (40.7130, -73.9730),  # Corlears Hook
-    (40.7060, -73.9960),  # South Street
-]
 
-ROOSEVELT_ISLAND = [
-    (40.7486, -73.9596),  # Southern tip, Four Freedoms Park
-    (40.7530, -73.9580),
-    (40.7580, -73.9548),  # West shore, facing Midtown
-    (40.7640, -73.9504),
-    (40.7692, -73.9462),
-    (40.7722, -73.9420),  # Northern tip, Lighthouse Park
-    (40.7706, -73.9402),
-    (40.7658, -73.9446),  # East shore, facing Queens
-    (40.7598, -73.9494),
-    (40.7538, -73.9536),
-    (40.7492, -73.9568),
-]
-
-RANDALLS_AND_WARDS = [
-    (40.7845, -73.9330),  # Wards Island, southwest
-    (40.7900, -73.9350),
-    (40.7960, -73.9310),  # Randalls Island, west
-    (40.8000, -73.9250),  # North, along the Bronx Kill
-    (40.8005, -73.9165),
-    (40.7950, -73.9120),  # East, facing Queens across Hell Gate
-    (40.7900, -73.9155),
-    (40.7860, -73.9230),
-    (40.7830, -73.9290),
-]
-
-GOVERNORS_ISLAND = [
-    (40.6870, -74.0195),
-    (40.6900, -74.0200),
-    (40.6938, -74.0165),
-    (40.6930, -74.0120),
-    (40.6885, -74.0130),
-    (40.6865, -74.0165),
-]
-
-LIBERTY_ISLAND = [
-    (40.6875, -74.0465),
-    (40.6905, -74.0460),
-    (40.6908, -74.0425),
-    (40.6878, -74.0428),
-]
-
-ELLIS_ISLAND = [
-    (40.6975, -74.0420),
-    (40.7010, -74.0415),
-    (40.7012, -74.0370),
-    (40.6978, -74.0375),
-]
-
-MARBLE_HILL = [
-    (40.8735, -73.9130),
-    (40.8775, -73.9145),
-    (40.8805, -73.9095),
-    (40.8790, -73.9045),
-    (40.8748, -73.9060),
-]
-
-MANHATTAN_PARTS = (
-    MANHATTAN_OUTLINE, ROOSEVELT_ISLAND, RANDALLS_AND_WARDS,
-    GOVERNORS_ISLAND, LIBERTY_ISLAND, ELLIS_ISLAND, MARBLE_HILL,
-)
-
+# ========================================================================
+#   Location Hints
+# ========================================================================
 
 def _inside_outline(lat, lng, outline):
     """
@@ -433,6 +469,11 @@ def location_hint(lat, lng):
         ),
     }
 
+
+
+# ========================================================================
+#   Enriching a Saved Place
+# ========================================================================
 
 def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     """
@@ -544,6 +585,11 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
 
     return {"pinned": pinned, "details": "saved", "duplicate_of": duplicate_of}
 
+
+
+# ========================================================================
+#   Resolving the Queue
+# ========================================================================
 
 def discard(conn, save_id):
     """

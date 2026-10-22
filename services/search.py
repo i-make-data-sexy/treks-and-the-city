@@ -127,8 +127,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        filters (dict): Structured filters (text, dish, place_type, vibes,
-            price_max), or None for no text filtering
+        filters (dict): Structured filters (text, dish, place_type, vibes, price_max), or None for no text filtering
         list_slugs (list): Restrict to these lists, or None for all lists
         has_media (bool): Only places whose note carried a reel or video link
         media_kind (str): Restrict to one platform such as youtube
@@ -136,27 +135,13 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         min_lists (int): Only places appearing on at least this many lists
         origin (tuple): (lat, lng) to measure distance from, or None
         tag_slugs (list): Require every one of these tags, or None for any
-        source_kinds (list): Only places saved from any of these platforms
-            (e.g., instagram, youtube), or None for no source filter
+        source_kinds (list): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
         limit (int): Maximum rows to return
-        sort_by (str): "rating" (highest first, unrated last), "price"
-            (cheapest first, unpriced last), or None/"relevance" for the
-            existing distance/vibe/name ordering below. An explicit ask
-            (e.g. "sort by rating") wins over that default, but distance
-            still wins over an explicit sort_by, since "near me" is itself
-            a request to sort a particular way
-        box (tuple): (south, west, north, east) to confine results to, or
-            None for anywhere. See services/geo.py. The Chat screen's
-            Location filter is the only caller so far
-        states (list): Only places whose address names one of these state
-            codes, e.g. ("NY",). A place with no address still passes:
-            see geo.address_allowed for why that is the right side to
-            err on
-        exclude_states (list): The mirror image, which drops places whose address
-            names one of these ("Outside NY")
-        cities (list): Only places whose address names one of these
-            cities. Manhattan is the only caller: a box cannot separate
-            it from Brooklyn, and neither can a state (see services/geo.py)
+        sort_by (str): "rating" (highest first, unrated last), "price" (cheapest first, unpriced last), or None/"relevance" for the existing distance/vibe/name ordering below. An explicit ask (e.g. "sort by rating") wins over that default, but distance still wins over an explicit sort_by, since "near me" is itself a request to sort a particular way
+        box (tuple): (south, west, north, east) to confine results to, or None for anywhere. See services/geo.py. The Chat screen's Location filter is the only caller so far
+        states (list): Only places whose address names one of these state codes, e.g. ("NY",). A place with no address still passes: see geo.address_allowed for why that is the right side to err on
+        exclude_states (list): The mirror image, which drops places whose address names one of these ("Outside NY")
+        cities (list): Only places whose address names one of these cities. Manhattan is the only caller: a box cannot separate it from Brooklyn, and neither can a state (see services/geo.py)
 
     Returns:
         list: Result dicts ready to render, each carrying its own provenance
@@ -323,7 +308,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         )
         params.extend(list_slugs)
 
-    # Tags are an AND, since picking free and kid friendly means both
+    # Tags combine with AND
     for slug in (tag_slugs or []):
         clauses.append(
             "p.id IN (SELECT pt.place_id FROM place_tags pt"
@@ -331,10 +316,10 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         )
         params.append(slug)
 
-    # A place you dropped on the map stays dropped everywhere
+    # Dropped places stay excluded everywhere
     clauses.append("p.excluded = 0")
 
-    # A place stays visible if any list it sits on is still included
+    # Visible while any of its lists is active
     clauses.append(
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"
@@ -388,7 +373,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         row["missing_price"]       = bool(missing_price)
         row["missing_price_level"] = bool(missing_price_level)
 
-        # Score how many of the requested vibes this place actually carries
+        # Score matched vibes
         have              = (row.get("vibe_tags") or "").lower()
         row["vibe_hits"]  = [v for v in wanted_vibes if v in have]
         row["vibe_score"] = len(row["vibe_hits"])
@@ -410,11 +395,11 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         rows.sort(key=lambda r: (r["price_amount"] is None,
                                  r["price_amount"] or 0, r["name"].lower()))
     elif wanted_vibes:
-        # Best vibe match first, then confirmed before unverified
+        # Best vibe match first, confirmed before unverified
         rows.sort(key=lambda r: (-r["vibe_score"], r["unverified"],
                                  r["name"].lower()))
     elif enrichment_filtered:
-        # Confirmed matches first, unverified guesses after them
+        # Confirmed before unverified
         rows.sort(key=lambda r: (r["unverified"], r["name"].lower()))
 
     return rows
@@ -489,8 +474,7 @@ def place_by_slug(conn, slug):
         slug (str): The place's keyword slug
 
     Returns:
-        dict: The place, ready for _place_card.html, or None if no place
-            holds this slug (or it has been removed)
+        dict: The place, ready for _place_card.html, or None if no place holds this slug (or it has been removed)
     """
 
     row = conn.execute(

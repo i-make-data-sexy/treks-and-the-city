@@ -157,7 +157,7 @@ def add_tag(conn, name, group_slug, taxonomy_path, implies=None):
         json.dump(data, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
 
-    # Reseed so the new tag is usable immediately, without a restart
+    # Reseed so the new tag works immediately
     seed_tags(conn, taxonomy_path)
 
     return {"slug": slug, "name": name, "group": group["name"]}
@@ -209,7 +209,7 @@ def rename_tag(conn, old_slug, new_name, taxonomy_path):
             if slugify(tag["name"]) == old_slug:
                 tag["name"] = new_name
 
-            # Anything that implied the old slug now implies the new one
+            # Carry implies references over to the new slug
             if tag.get("implies"):
                 tag["implies"] = [new_slug if slugify(i) == old_slug else i
                                   for i in tag["implies"]]
@@ -342,13 +342,10 @@ def group_tag_list(conn, tag_dicts):
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        tag_dicts (list): Dicts carrying at least a "slug", in any order.
-            Extra keys (suggest.py's suggestion lists carry "reason")
-            ride along untouched
+        tag_dicts (list): Dicts carrying at least a "slug", in any order. Extra keys (suggest.py's suggestion lists carry "reason") ride along untouched
 
     Returns:
-        list: Group dicts (name, slug, color, tags), skipping any group
-            with nothing in tag_dicts, in taxonomy order
+        list: Group dicts (name, slug, color, tags), skipping any group with nothing in tag_dicts, in taxonomy order
     """
 
     by_slug = {t["slug"]: t for t in tag_dicts}
@@ -373,14 +370,11 @@ def grouped_tags_marked(conn, suggestions=None, place_id=None):
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        suggestions (list): Suggestion dicts carrying "slug", and
-            usually "reason" (see suggest.py), or None for no guesses
-        place_id (int): Place whose existing tags to mark applied, or
-            None when no place row exists yet
+        suggestions (list): Suggestion dicts carrying "slug", and usually "reason" (see suggest.py), or None for no guesses
+        place_id (int): Place whose existing tags to mark applied, or None when no place row exists yet
 
     Returns:
-        list: Every group dict, each tag carrying "suggested", "reason",
-            and "applied"
+        list: Every group dict, each tag carrying "suggested", "reason", and "applied"
     """
 
     by_slug = {s["slug"]: s for s in (suggestions or [])}
@@ -490,8 +484,7 @@ def needs_tag_review_count(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        int: How many in-scope, non-excluded places have no tag beyond
-            what Google already confirmed on its own
+        int: How many in-scope, non-excluded places have no tag beyond what Google already confirmed on its own
     """
 
     return conn.execute(
@@ -505,15 +498,11 @@ def next_needing_tag(conn, after_name=None, after_id=0):
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        after_name (str): Only return a place sorting after this name;
-            None (the default) returns the very first one in the queue,
-            the same place "Start tagging" jumps to
-        after_id (int): The id to break a name tie against; ignored
-            when after_name is None
+        after_name (str): Only return a place sorting after this name; None (the default) returns the very first one in the queue, the same place "Start tagging" jumps to
+        after_id (int): The id to break a name tie against; ignored when after_name is None
 
     Returns:
-        dict: {"id": int, "slug": str, "name": str}, or None when
-            nothing is left in the queue
+        dict: {"id": int, "slug": str, "name": str}, or None when nothing is left in the queue
     """
 
     if after_name is None:
@@ -549,8 +538,7 @@ def tagging_progress(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        dict: Total places, how many carry at least one reviewed tag,
-            and the percent
+        dict: Total places, how many carry at least one reviewed tag, and the percent
     """
 
     in_scope = (
@@ -589,11 +577,7 @@ def apply_tag(conn, place_id, tag_slug, source="manual"):
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
         tag_slug (str): Slug of the tag to apply
-        source (str): manual, bulk, implied, or google, where google marks a
-            tag Google itself confirmed (see
-            suggest.apply_google_confirmed_tags), which
-            needs_tag_review_count() below reads to tell "Google already
-            answered this" apart from "a person has actually looked"
+        source (str): manual, bulk, implied, or google, where google marks a tag Google itself confirmed (see suggest.apply_google_confirmed_tags), which needs_tag_review_count() below reads to tell "Google already answered this" apart from "a person has actually looked"
 
     Returns:
         list: Slugs actually added, including implied ones

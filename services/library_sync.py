@@ -5,23 +5,14 @@
 """
 Converges the library across local, staging and production.
 
-2026-09-05: staging and production now point at the SAME database file
+Staging and production point at the same database file
 (~/apps/shared/treks-and-the-city/places.db, set via DATABASE_PATH in
-each app's .env, the same pattern CHAT_DB_PATH already used). They used
-to each keep their own places.db. Staging existed so a schema change
-could be tried against real-shaped data without that attempt reaching
-the real library, but both had become places where real saving
-happens (a chat run on staging filed a list there, one run at home
-filed it on the laptop), and drift between them was never noticed until
-it was large. Sharing one file makes that pair impossible to drift
-apart. Local is still a genuinely separate machine, so it still needs
-this reconciliation; comparing staging against production below is now
-comparing the same file to itself and will always report nothing to
-add either way, which is expected, not a bug. It's kept as its own
-environment entry rather than collapsed away so that a future config
-change that ever un-shares them again is caught by this script
-immediately, with the script resuming real work rather than silently
-doing nothing.
+each app's .env, the same pattern CHAT_DB_PATH uses), so comparing them
+below always reports nothing to add either way. That is expected, not a
+bug. Staging still gets its own environment entry rather than being
+collapsed away, so a future config change that un-shares the two files
+is caught by this script immediately instead of going unnoticed. Local
+is a genuinely separate machine, so it still needs this reconciliation.
 
 It is a union with one exception. Every environment ends up holding
 what every other one holds, and nothing is removed except where a
@@ -34,9 +25,9 @@ something is as final as removing it.
 
 The writing is all done by scripts/import_places.py's merge, which goes
 through the same importer every Takeout file uses, so a place another
-environment already has is recognised by its Google id (or, since
-2026-09-05, its legacy cid when it has no Google id, see
-tombstones.py) and has its blanks filled rather than being duplicated.
+environment already has is recognised by its Google id, or its cid
+when it has no Google id (see tombstones.py), and has its blanks
+filled rather than being duplicated.
 """
 
 
@@ -251,8 +242,7 @@ def detail_ids(places):
         places (list): Places from a bundle
 
     Returns:
-        set: One identity token (the same shape place_ids() uses) per
-            place that has been fetched (details_fetched_at is set)
+        set: One identity token (the same shape place_ids() uses) per place that has been fetched (details_fetched_at is set)
     """
 
     tokens = set()
@@ -272,12 +262,10 @@ def plan_detail_gaps(holdings, detailed):
 
     Args:
         holdings (dict): {environment: set of identity tokens it holds}
-        detailed (dict): {environment: set of identity tokens with
-            Google details already on file}
+        detailed (dict): {environment: set of identity tokens with Google details already on file}
 
     Returns:
-        dict: {environment: set of identity tokens it holds but has no
-            details for, that some other environment already does}
+        dict: {environment: set of identity tokens it holds but has no details for, that some other environment already does}
     """
 
     everything_detailed = set()

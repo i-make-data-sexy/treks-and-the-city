@@ -3,9 +3,10 @@
 # ========================================================================
 
 """
-Repairs the pins and search rows that Quick Add damaged before 2026-09-06.
+Repairs the pins and search rows left wrong by two faults in how Quick
+Add parses Google Maps links and writes search rows.
 
-Two faults, both fixed at the source (see importers.parse_maps_url and
+Both faults are fixed at the source (see importers.parse_maps_url and
 importers.write_records), but neither undoes itself on rows already
 written:
 

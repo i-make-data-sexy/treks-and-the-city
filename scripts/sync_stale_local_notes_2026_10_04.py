@@ -3,39 +3,16 @@
 # ========================================================================
 
 """
-One-time catch-up: pulls Annie's own live-UI edits on the shared
-database down to local.
+One-time catch-up: pulls live-UI edits on the shared database down to
+local.
 
-Found while scanning for places like astoria-park-hill (see
-apply_reviewed_notes.py) -- the shared staging/production database
-has a richer name and/or note than local for these places, because
-Annie edited them directly through the app on staging (including,
-in a couple of cases, testing the Ctrl-K link shortcut itself) and
-the place-level library sync only fills in places local is missing
-entirely, never content on a place both sides already have. Local
-was simply never caught up.
-
-Three places needed Annie's own call rather than an automated
-overwrite, since local wasn't simply stale for these -- resolved
-2026-10-04, now included in AUTHORITATIVE below like everything else:
-
-- mercer-labs: local's note had a closing "10% off coupon" line the
-  server's didn't. "It's old" -- dropped, matching the server.
-- high-line-north-entrance and high-line-south-entrance-2: local had
-  a long essay-style note on the south entrance only; the server had
-  the same essay on the north entrance only, with the other side
-  blank. "Both!" -- same essay text on both entrances now, each
-  keeping its own entrance's emoji in the name (the north entrance
-  takes the server's "walking man" emoji, the south entrance keeps
-  local's "walking woman" one, rather than the apparent swap between
-  the two sides).
-
-Four of the remaining eleven notes (prospect-park-hill,
-national-museum-of-mathematics, rockaway-beach, golden-diner) still had
-a bare or label-only address even on the shared database, so
-propose_link_sweep() (services/link_text.py) was run on those server
-values too -- they land in local already converted, not needing yet
-another pass later.
+AUTHORITATIVE below holds the name and note the shared
+staging/production database has for each listed place, since those
+were edited directly through the app and the place-level library sync
+only fills in places local is missing entirely, never content on a
+place both sides already have. A few of these values were run through
+propose_link_sweep() (services/link_text.py) already, so they land in
+local already converted.
 
 Usage:
     python3 scripts/sync_stale_local_notes_2026_10_04.py [--db PATH] [--dry-run]
@@ -123,8 +100,7 @@ def sync_stale_local_notes(conn, dry_run=False):
         dry_run (bool): Report what would change without writing it
 
     Returns:
-        tuple[int, list[str]]: How many places were written, and the
-            slugs that couldn't be found
+        tuple[int, list[str]]: How many places were written, and the slugs that couldn't be found
     """
 
     changed = 0

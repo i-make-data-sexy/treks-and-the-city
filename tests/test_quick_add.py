@@ -799,7 +799,7 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
         with self.app.app_context():
             self.assertEqual(quick_saves.pending_count(get_db()), 0)
 
-            # Dismissing the reminder never touches the place itself
+            # Discard leaves the place alone
             self.assertEqual(
                 get_db().execute("SELECT COUNT(*) FROM places").fetchone()[0], 1
             )
@@ -1761,7 +1761,7 @@ class NoteFieldTest(QuickAddTestBase):
             self.assertEqual(row["note"], self.LONG_NOTE)
             self.assertGreater(len(row["note"]), 240)
 
-        # And again through Add, where a note edited on the card wins
+        # Add uses the card's edited note
         with self.app.app_context():
             save_id = quick_saves.pending_saves(get_db())[0]["id"]
 
@@ -1778,7 +1778,7 @@ class NoteFieldTest(QuickAddTestBase):
 
         self.assertEqual(note, edited)
 
-        # Blank lines are what make it paragraphs rather than one block
+        # Blank lines make it paragraphs
         self.assertIn("\r\n\r\n", note)
 
 
@@ -1860,7 +1860,7 @@ class WholeVocabularyTest(QuickAddTestBase):
         self._login()
         save_id = self._log_one(list_hint="Coffee Spots")
 
-        # Nothing about "Blue Bottle Coffee" suggests a sledding hill
+        # No name signal points to sledding
         self.client.post("/manage/quick-add/%d/add/" % save_id, data={
             "list_name": "Coffee Spots",
             "tags":      ["sledding-hill"],
@@ -2491,7 +2491,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         self.assertIn("add_notice", resp.headers["Location"])
         self.assertIn("South+Hill", resp.headers["Location"])
 
-        # The add still stands, and the existing row keeps the id
+        # The add stands, the row keeps its id
         with self.app.app_context():
             rows = get_db().execute(
                 "SELECT name, place_id FROM places ORDER BY id").fetchall()
@@ -2783,7 +2783,7 @@ class DataBlobEntityTest(unittest.TestCase):
         "!3m5!1s0x89c25f5a5ba73285:0x6b41f887be24bcc9!8m2!3d40.7785364!4d-73.9228336"
     )
 
-    # A hotel, with the street address it stands on listed ahead of it
+    # A hotel, its street address listed first
     HOTEL_URL = (
         "https://www.google.com/maps/place/Fairfield/@40.7522547,-73.9951256,17z"
         "/data=!4m18!1m8!3m7!1s0x89c259b204192611:0x1b3aacb32a6a5de3"
@@ -2822,7 +2822,7 @@ class DataBlobEntityTest(unittest.TestCase):
 
         from services.importers import parse_maps_url
 
-        # 16621015502382073823 is South Hill, which this link listed first
+        # 16621015502382073823 is South Hill, listed first
         self.assertEqual(parse_maps_url(self.ASTORIA_URL)["cid"],
                          "7728731697438833865")
 
@@ -2839,7 +2839,7 @@ class DataBlobEntityTest(unittest.TestCase):
 
         from services.importers import parse_maps_url
 
-        # 1962070473184009699 is "325 W 33rd St", listed first here
+        # 1962070473184009699 is the street address
         self.assertEqual(parse_maps_url(self.HOTEL_URL)["cid"],
                          "1999616141517410095")
 
@@ -2945,7 +2945,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
 
         resp = self._add(FOREST_PARK_URL)
 
-        # unquote_plus, not unquote, because the query string spells spaces "+"
+        # unquote_plus, since + spells a space in the query
         from urllib.parse import unquote_plus
         self.assertIn("Already in your library", unquote_plus(resp.headers["Location"]))
 

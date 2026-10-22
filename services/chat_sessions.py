@@ -6,15 +6,10 @@
 Handles saved Chat conversations, creating them, appending turns, and
 reading them back so a thread can be picked up where it was left.
 
-Chat used to keep nothing at all. Every question started a blank screen,
-a reload threw the conversation away, and the only trace a thread ever
-left was whatever places got filed from it. That was a deliberate first
-pass (cross-page thread persistence is easy to get wrong), but it
-also meant the most useful thing about a conversation, that it happened
-and what it turned up, was gone by the next morning. These tables are
-that decision reversed (see chat_sessions/chat_messages in
-services/db.py for why they live in places.db rather than beside the
-cost ledger).
+Every conversation is persisted in full, including its result cards, so
+what a thread found is still there the next time it's opened. See
+chat_sessions/chat_messages in services/db.py for why they live in
+places.db rather than beside the cost ledger.
 
 Two windows matter here and they are not the same size:
 
@@ -403,7 +398,7 @@ def _mark_already_saved(conn, results):
 
     for result in results:
         if result.get("source") == "saved":
-            # Already in the library by definition, since it was found there
+            # Already in the library by definition
             result["added"] = False
         else:
             result["added"] = result.get("google_place_id") in saved_ids

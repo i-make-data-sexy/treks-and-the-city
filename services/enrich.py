@@ -36,7 +36,7 @@ VIBE_HINTS = [
     "kid", "late night", "free",
 ]
 
-# Prices written into your own notes, such as "$15 suggested" or "around $12"
+# Matches a dollar amount in a note
 PRICE_IN_NOTE_RE = re.compile(r"\$\s?(\d{1,3})(?:\.\d\d)?")
 FREE_IN_NOTE_RE  = re.compile(r"\bfree\b", re.I)
 
@@ -238,7 +238,7 @@ def enrich_with_claude(conn, api_key, model, limit=40):
              item.get("kid_friendly"), item.get("summary")),
         )
 
-        # Keep the search index carrying the new summary text
+        # Keep the search index in sync with the summary
         if item.get("summary"):
             conn.execute(
                 "UPDATE places_fts SET summary = ? WHERE rowid = ?",

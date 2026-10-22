@@ -164,9 +164,7 @@ def place_detail(slug):
         slug (str): The place's keyword slug
 
     Returns:
-        str: Rendered HTML, or a real 404 when the slug is stale.
-            See app.py's register_error_pages for why this is a true
-            404 rather than a redirect to search
+        str: Rendered HTML, or a real 404 when the slug is stale. See app.py's register_error_pages for why this is a true 404 rather than a redirect to search
     """
 
     conn  = get_db()
@@ -284,7 +282,7 @@ def capture():
     shared_text  = (payload.get("text") or "").strip()
     shared_title = (payload.get("title") or "").strip()
 
-    # Android often puts the link inside the text field rather than url
+    # Android may put the link in text, not url
     if not shared_url and shared_text:
         found = importers.URL_RE.search(shared_text)
         if found:
@@ -305,7 +303,7 @@ def capture():
             note = shared_text or shared_url,
         )
 
-        # The shared link is the media source, not a Google Maps link
+        # Media source, not a Google Maps link
         record["media_url"]  = shared_url
         record["media_kind"] = importers.classify_media_url(shared_url)
 

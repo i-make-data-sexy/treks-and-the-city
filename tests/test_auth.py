@@ -5,21 +5,20 @@
 """
 Guards against regressions in the login gate.
 
-2026-09-01: Manage (lists, tags, review, closures, no pin, plus
-Import, gated on its own route) went from wide open to behind one
-account. 2026-09-04: that one account/password login was replaced by
-Google Sign-In, restricted to a fixed allowlist of Google accounts and
-split into two roles: admin (Manage and Chat) and chat (Chat only).
+Every Manage route (lists, tags, review, closures, no pin, plus
+Import, gated on its own route) sits behind Google Sign-In, restricted
+to a fixed allowlist of Google accounts and split into two roles:
+admin (Manage and Chat) and chat (Chat only).
 
-This suite pins down the same things the original did: a route on the
-tagging blueprint added later with no opt-out, the header nav rendering
-Manage before a session is actually logged in, a JSON endpoint returning
-a redirect instead of a 401, an open next= redirect, the three tagging.py
-routes that must stay public. It also covers what's new: that only an allowlisted
-Google account ever gets a session at all, that a chat-only session
-genuinely cannot reach Manage (redirect on a normal page, 403 on a JSON
-one), and that the OAuth callback itself does the right thing with a
-mocked Google response.
+This suite pins down: a route on the tagging blueprint added later
+with no opt-out, the header nav rendering Manage before a session is
+actually logged in, a JSON endpoint returning a redirect instead of a
+401, an open next= redirect, the three tagging.py routes that must
+stay public, that only an allowlisted Google account ever gets a
+session at all, that a chat-only session genuinely cannot reach
+Manage (redirect on a normal page, 403 on a JSON one), and that the
+OAuth callback itself does the right thing with a mocked Google
+response.
 """
 
 
@@ -281,7 +280,7 @@ class AuthGateTest(unittest.TestCase):
                 )
 
     def test_quick_add_capture_works_for_the_chat_role(self):
-        # Not just the screen, but the actual paste-a-link write path
+        # Exercises the paste-a-link write path
         """
         Checks that a chat-role session can paste a Maps link into Quick Add and see the saved note
 
@@ -524,7 +523,7 @@ class AuthGateTest(unittest.TestCase):
             self.assertEqual(sess.get("role"), "admin")
             self.assertEqual(sess.get("email"), "admin@example.com")
 
-        # oauth_next is popped, not left behind for the next login
+        # oauth_next is popped, not left for the next login
         with self.client.session_transaction() as sess:
             self.assertNotIn("oauth_next", sess)
 
@@ -575,7 +574,7 @@ class AuthGateTest(unittest.TestCase):
         with self.client.session_transaction() as sess:
             self.assertNotIn("role", sess)
 
-        # And the denial shows on the login screen it lands on
+        # The denial shows on the login screen it lands on
         html = self.client.get(resp.headers["Location"]).get_data(as_text=True)
         self.assertIn("isn't on the list", html)
 

@@ -3,15 +3,15 @@
 # ========================================================================
 
 """
-The holes that let a deleted listing come back, each closed.
+What keeps a deleted listing from coming back through a gap in
+identity matching.
 
-A tombstone used to hold exactly one identifier (whichever the
-deleted row happened to store), and matching checked the place id
-first with the cid only as a fallback. So a deletion keyed one way
-sailed straight past a copy keyed the other, and the union sync handed
-the place back. On top of that, consolidating a duplicate deleted its
-row with no tombstone at all, and re-importing a Takeout file happily
-resurrected anything it predated deleting.
+A tombstone can be keyed by place id or by cid, so matching has to
+check both, not just one with the other as a fallback, or a deletion
+keyed one way misses a copy keyed the other and the union sync hands
+the place back. Consolidating a duplicate removes a row too, so a
+tombstone must be written even when the row holds no place id, and an
+import must skip anything a tombstone already covers.
 
 These tests run the real export and import scripts between two
 libraries, the same way tests/test_tombstones.py does, so the whole
@@ -38,7 +38,7 @@ from services.db import get_db                             # noqa: E402
 PID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
 CID = importers.cid_from_place_id(PID)
 
-# A desktop URL carrying that same identity only as its hex ftid pair
+# Same identity, as a desktop URL's hex ftid pair
 URL = ("https://www.google.com/maps/place/Great+Hill/"
        "data=!4m2!3m1!1s0x89c2f62206f96295:0x21ca26f79aadac77")
 
@@ -70,7 +70,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         self.sync(0, 1)
         self.assertNotIn("Great Hill", self.names(self.apps[1]))
 
-        # And B does not hand its (now gone) copy back either way
+        # B does not hand the deleted copy back either
         self.sync(1, 0)
         self.assertNotIn("Great Hill", self.names(self.apps[0]))
 
@@ -221,12 +221,12 @@ class CustomPinDeletionTest(TombstoneTestBase):
                 lat=40.6863298, lng=-74.0238538,
             ))
 
-        # The deletion travels and removes the other library's copy...
+        # Deletion travels and removes the other copy
         self.sync(0, 1)
         self.assertNotIn("Governors Island Grassy Hill",
                          self.names(self.apps[1]))
 
-        # ...and neither library hands it back, in either direction
+        # Neither library hands it back, in either direction
         self.sync(1, 0)
         self.sync(0, 1)
         self.assertNotIn("Governors Island Grassy Hill",
@@ -279,7 +279,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
                          " '2020-06-01 00:00:00'")
             conn.commit()
 
-        # Re-created deliberately, later, in the other library
+        # Re-created later, in the other library
         self._seed_pin(self.apps[1], "Picnic Rock", 40.7, -74.0)
 
         self.sync(0, 1)
@@ -422,7 +422,7 @@ class TakeoutReimportTest(TombstoneTestBase):
         finally:
             os.remove(csv_path)
 
-        # The deleted place stayed deleted; the other row imported fine
+        # Deleted place stays gone; other row imports fine
         self.assertEqual(stats["skipped_deleted"], 1)
         self.assertEqual(stats["created"], 1)
         self.assertNotIn("Great Hill", self.names(self.apps[0]))
@@ -482,7 +482,7 @@ class HealTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
 
-            # An old-style stone, exactly as pre-fix code wrote it
+            # A stone holding only place_id and name, no cid
             conn.execute(
                 "INSERT INTO deleted_places (place_id, name) VALUES (?, ?)",
                 (PID, "Great Hill"),

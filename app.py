@@ -41,7 +41,7 @@ def create_app(config_class=None):
     google_oauth.init_app(app)
     register_security(app)
 
-    # Create the schema on boot so a fresh clone just runs
+    # Create the schema on boot
     with app.app_context():
         db.backup_database(app.config["DATABASE_PATH"])
 
@@ -138,7 +138,7 @@ def register_number_filters(app):
         try:
             then = datetime.strptime(str(value)[:19], "%Y-%m-%d %H:%M:%S")
         except ValueError:
-            # Never worth breaking a page over a timestamp that isn't one
+            # Fall back to the raw value on a bad timestamp
             return str(value)
 
         seconds = max(0, (datetime.utcnow() - then).total_seconds())
@@ -154,7 +154,7 @@ def register_number_filters(app):
         elif seconds < 2419200:
             count, unit = int(seconds // 604800), "week"
         else:
-            # Past a month, the actual date says more than a count of weeks
+            # Past a month, show the date instead
             return then.strftime("%b %-d, %Y")
 
         return f"{count} {unit}{'' if count == 1 else 's'} ago"
@@ -196,8 +196,7 @@ def register_seo_helpers(app):
             None
 
         Returns:
-            dict: The two callables, plus the site name and the
-                fallback description every page can fall back to
+            dict: The two callables, plus the site name and the fallback description every page can fall back to
         """
 
         from flask import url_for
@@ -209,9 +208,7 @@ def register_seo_helpers(app):
             Builds the canonical absolute URL for the current request
 
             Args:
-                **query: Query params to add, e.g. list=[...], tag=[...].
-                    A falsy value (None, "", []) is dropped rather than
-                    rendered as an empty param.
+                **query: Query params to add, e.g. list=[...], tag=[...]. A falsy value (None, "", []) is dropped rather than rendered as an empty param.
 
             Returns:
                 str: The absolute canonical URL
@@ -287,8 +284,7 @@ def register_error_pages(app):
         Renders the branded not-found page, status 404
 
         Args:
-            _error (werkzeug.exceptions.NotFound): Unused; the message
-                is the same regardless of which URL was unmatched
+            _error (werkzeug.exceptions.NotFound): Unused; the message is the same regardless of which URL was unmatched
 
         Returns:
             tuple: The rendered HTML (str) and a 404 status (int)
@@ -446,8 +442,7 @@ def register_filter_url_helper(app):
             endpoint (str): The Flask endpoint, e.g. "tagging.map_view"
             list_slugs (list): List slugs to filter by, or None/[] for none
             tag_slugs (list): Tag slugs to filter by, or None/[] for none
-            **query: Everything else, passed straight through as query
-                parameters (a None value is dropped, same as url_for)
+            **query: Everything else, passed straight through as query parameters (a None value is dropped, same as url_for)
 
         Returns:
             str: The built URL
@@ -663,7 +658,7 @@ def register_pwa_routes(app):
 
         response.headers["Service-Worker-Allowed"] = request.script_root + "/"
 
-        # The worker itself must never be cached, or updates never land
+        # Never cache the worker, or updates never land
         response.headers["Cache-Control"] = "no-cache"
         return response
 
@@ -717,5 +712,5 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    # Host 0.0.0.0 so you can open it from your phone on the same wifi
+    # Host 0.0.0.0 for phone access on the same wifi
     app.run(host="0.0.0.0", port=5057, debug=True)

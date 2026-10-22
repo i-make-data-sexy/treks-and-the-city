@@ -9,7 +9,7 @@ Three shapes live in a note: a bare http(s) address, a credited
 @handle, and a [words](address) link written by the note editor's
 Ctrl-K / Command-K shortcut (see static/js/link-shortcut.js). linkify()
 is the Jinja filter that renders all three as anchors. propose_link_sweep()
-is the other direction -- it finds a note's bare addresses and rewrites
+runs the other direction. It finds a note's bare addresses and rewrites
 them into the [words](address) form, which is what the admin link-sweep
 screen (services/link_sweep.py) proposes for review before anything is
 actually saved.
@@ -60,15 +60,23 @@ def _merge_reel_runs(text):
     Collapses a run of independently-"Reel"-labeled addresses into one
 
     Args:
-        text (str): Text already rewritten by the main loop below,
-            where every unlabeled reel-domain address has become its
-            own "Reel [here](url)" segment
+        text (str): Text already rewritten by the main loop below, where every unlabeled reel-domain address has become its own "Reel [here](url)" segment
 
     Returns:
         str: The text with any such run collapsed
     """
 
     def replace(match):
+        """
+        Collapses one matched run of Reel segments into a single sentence
+
+        Args:
+            match (re.Match): One run matched by REEL_RUN_PATTERN
+
+        Returns:
+            str: The joined "Reel [here](url) and [here](url)." sentence, or the run unchanged when it is not actually a run
+        """
+
         urls = re.findall(r"Reel \[here\]\(([^()]+)\)", match.group("segments"))
         if len(urls) < 2 and not match.group("label"):
             return match.group(0)
@@ -155,10 +163,7 @@ def propose_link_sweep(text):
         text (str | None): A note's current, stored text
 
     Returns:
-        tuple[str, bool, list[str]]: The proposed text (unchanged from
-            the input when nothing needed rewriting), whether it
-            actually changed, and the bare addresses it found, in the
-            order they appeared
+        tuple[str, bool, list[str]]: The proposed text (unchanged from the input when nothing needed rewriting), whether it actually changed, and the bare addresses it found, in the order they appeared
     """
 
     if not text:

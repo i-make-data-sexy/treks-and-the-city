@@ -83,9 +83,7 @@ def google_login():
         None
 
     Returns:
-        Response: Redirect to Google's own sign-in screen, or back to
-            /auth/login/ when this app has no Google credentials
-            configured
+        Response: Redirect to Google's own sign-in screen, or back to /auth/login/ when this app has no Google credentials configured
     """
 
     if not is_configured():
@@ -105,8 +103,7 @@ def google_callback():
         None
 
     Returns:
-        Response: Redirect to wherever the visit was headed, or back to
-            a "you're not on the list" login screen
+        Response: Redirect to wherever the visit was headed, or back to a "you're not on the list" login screen
     """
 
     token    = oauth.google.authorize_access_token()

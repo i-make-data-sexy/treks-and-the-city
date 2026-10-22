@@ -12,10 +12,8 @@ Gated the same way blueprints/main/tagging.py gates itself: every route
 here costs real money or writes data, so a before_request covers the
 whole blueprint rather than decorating each view.
 
-The screen was called "Ask" until 2026-09-04. The blueprint, its
-templates and its JS were always named for chat, so the rename mostly
-brought the label into line with the code; /ask/ still redirects here so
-an old bookmark or a pinned home-screen tile keeps working.
+/ask/ still redirects here, so an old bookmark or a pinned home-screen
+tile keeps working.
 """
 
 

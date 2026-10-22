@@ -17,18 +17,14 @@ upserted by name, tags applied by slug. So running it twice changes
 nothing the second time, and a place that already exists in the target
 keeps its own notes, visits and tags.
 
-2026-09-07: the Google enrichment (ratings, hours, descriptions, and the
-rest of resolver.PLACE_DETAIL_FIELDS) now travels too, filled in the same
-blanks-only way as everything else here. It used to be deliberately left
-out on the theory that re-fetching per environment was cheaper than
-trusting a snapshot that might be stale by the time it landed, but a
-place already enriched on one environment has no blanks for
-resolver.backfill_place_details() to skip on another, so that "cheaper"
-re-fetch was a second paid Enterprise + Atmosphere call for data already
-on file, discovered when a same-day backfill on one environment silently
-never reached another. Filling the blanks here is free; a place still
-missing details everywhere is untouched by this and picked up normally by
-the next backfill run.
+Google enrichment (ratings, hours, descriptions, and the rest of
+resolver.PLACE_DETAIL_FIELDS) travels too, filled in the same blanks-only
+way as everything else here. A place already enriched on one environment
+has no blanks for resolver.backfill_place_details() to skip on another,
+so merging the details here is the only way they reach it; re-fetching
+them per environment instead is a paid Enterprise + Atmosphere call for
+data already on file. A place still missing details everywhere is
+untouched by this and picked up normally by the next backfill run.
 
 Usage:
 
@@ -205,7 +201,7 @@ def merge(conn, places):
         if not already_had:
             counts["details_filled"] += 1
 
-    # Tags after the places exist, since a tag needs something to hang on
+    # Tags after the places exist
     for place in places:
         slugs = place.get("tags") or []
         if not slugs:

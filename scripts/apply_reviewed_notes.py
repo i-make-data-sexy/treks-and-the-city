@@ -244,7 +244,6 @@ REVIEWED_NOTES = {
         "you right at your seat.\n\n"
         "Reel [here](https://www.instagram.com/p/C2xHSXUrBx6/)."
     ),
-    # A bare address with no surrounding prose at all -- "Reel here."
     "terina": (
         "Reel [here](https://www.facebook.com/share/v/1AtWYjDp9U/)."
     ),
@@ -430,7 +429,6 @@ REVIEWED_NOTES = {
         "code-breaking, lie-detection, and a laser-tunnel challenge "
         "(SPYSCAPE from age 8, the active SPYGAMES from age 6)."
     ),
-    # Three single-newline-separated lines become three paragraphs
     "230-fifth-rooftop-bar": (
         "Happy Hour: M-F 2-7\n\n"
         "View of Empire State Building AND Chrysler Building\n\n"
@@ -462,9 +460,7 @@ def apply_reviewed_notes(conn, dry_run=False):
         dry_run (bool): Report what would change without writing it
 
     Returns:
-        tuple[int, list[str]]: How many notes were written, and the
-            slugs that couldn't be found (so a typo doesn't silently
-            do nothing)
+        tuple[int, list[str]]: How many notes were written, and the slugs that couldn't be found (so a typo doesn't silently do nothing)
     """
 
     changed = 0

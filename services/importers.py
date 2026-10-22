@@ -30,7 +30,7 @@ from xml.etree    import ElementTree
 
 URL_RE         = re.compile(r"https?://[^\s<>\"')]+")
 
-# Google place ids always start with ChI and are base64-ish after that
+# Place ids always start with ChI
 PLACE_ID_RE    = re.compile(r"\b(ChI[A-Za-z0-9_\-]{10,})\b")
 
 AT_COORDS_RE   = re.compile(r"@(-?\d+\.\d+),(-?\d+\.\d+)")
@@ -102,9 +102,7 @@ def all_media_from_note(note):
         note (str): The note text saved alongside a place
 
     Returns:
-        list: Dicts with kind and url, one per distinct platform, in the
-            order they first appear. Two links to the same platform (two
-            Instagram posts, say) collapse to the first one.
+        list: Dicts with kind and url, one per distinct platform, in the order they first appear. Two links to the same platform (two Instagram posts, say) collapse to the first one
     """
 
     if not note:
@@ -209,7 +207,7 @@ def parse_maps_url(url):
     parsed = urlparse(url)
     query  = parse_qs(parsed.query)
 
-    # Newer share links put the place id straight in the query string
+    # Newer links carry the place id in the query
     for key in ("query_place_id", "place_id"):
         if key in query and query[key]:
             result["place_id"] = query[key][0]
@@ -220,7 +218,7 @@ def parse_maps_url(url):
         if found:
             result["place_id"] = found.group(1)
 
-    # Older saves used a numeric cid instead of a place id
+    # Older saves used cid instead of place_id
     if "cid" in query and query["cid"]:
         result["cid"] = query["cid"][0]
 
@@ -253,7 +251,7 @@ def parse_maps_url(url):
         result["lat"] = float(coords.group(1))
         result["lng"] = float(coords.group(2))
 
-    # /maps/place/Some+Name/ carries a human readable name we can fall back on
+    # /maps/place/ path carries a fallback name
     path_match = re.search(r"/maps/place/([^/@]+)", parsed.path)
     if path_match:
         result["name"] = unquote(path_match.group(1)).replace("+", " ")
@@ -313,7 +311,7 @@ def read_takeout_csv(path):
 
     reader = csv.DictReader(lines[header_index:])
 
-    # Map lowercase header names back to whatever casing this file used
+    # Map lowercase headers back to the file's casing
     headers = {(h or "").strip().lower(): h for h in (reader.fieldnames or [])}
 
     title_key = headers.get("title")
@@ -329,7 +327,7 @@ def read_takeout_csv(path):
         note = (row.get(note_key) or "").strip() if note_key else ""
         url  = (row.get(url_key) or "").strip() if url_key else ""
 
-        # Exports with a preamble also carry a blank spacer row
+        # Skip the blank spacer row a preamble leaves behind
         if not name and not url:
             continue
 
@@ -428,7 +426,7 @@ def read_kml(path):
 
         description = (desc_el.text or "") if desc_el is not None else ""
 
-        # My Maps descriptions are HTML, so strip tags before storing
+        # Strip HTML tags from My Maps descriptions
         description = re.sub(r"<[^>]+>", " ", description)
         description = re.sub(r"\s+", " ", description).strip()
 
@@ -529,7 +527,7 @@ def list_name_from_filename(path):
 
     stem = path.stem
 
-    # Takeout appends nothing useful, but My Maps often adds a suffix
+    # Strip the suffix My Maps appends to filenames
     stem = re.sub(r"\s*\(\d+\)$", "", stem)
     return stem.replace("_", " ").strip() or "Unnamed list"
 
@@ -629,7 +627,7 @@ def write_records(conn, records, list_id):
         existing_id = find_existing_place(conn, record)
 
         if existing_id:
-            # Fill in blanks without clobbering data we already have
+            # Fill blanks without clobbering existing data
             conn.execute(
                 """
                 UPDATE places SET
@@ -752,7 +750,7 @@ def looks_skippable(path):
     if path.name.lower() in SKIP_NAMES:
         return True
 
-    # Takeout hides review and profile exports in the same tree
+    # Skip review and profile exports in the same tree
     lowered = path.stem.lower()
     return lowered in {"reviews", "profile", "photos"}
 

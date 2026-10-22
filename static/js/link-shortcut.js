@@ -3,7 +3,7 @@
    ======================================================================== */
 
 /* A small popover that turns selected text into a markdown link, wired to
-   Ctrl-K. */
+   Ctrl-K */
 
 
 

@@ -8,13 +8,11 @@ box-narrowed views.
 
 mapview.viewport_matches() anchors to whatever box the map's own
 current bounds describe; mapview.near_me_matches() below builds a box
-of its own around the device instead, widening it until something's
-inside, rather than anchoring to a fixed headcount of the closest
-matches regardless of distance the way it used to. Neither one caps
-or pages a real box match. Zooming the map, or how far near me's own search
-radius reaches, is what controls how much comes back. Pure functions
-over plain dicts, so no app context or database is needed to pin them
-down.
+of its own around the device, widening it until something's inside.
+Neither one caps or pages a real box match. Zooming the map, or how far
+near me's own search radius reaches, is what controls how much comes
+back. Pure functions over plain dicts, so no app context or database is
+needed to pin them down.
 """
 
 

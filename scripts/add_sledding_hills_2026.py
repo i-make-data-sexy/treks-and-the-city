@@ -87,8 +87,7 @@ EXISTING_PLACE_IDS = {
 
 NEW_PLACES = [
     {
-        # 113 St & 122 St and Morningside Ave, so the range's midpoint
-        "name":     "Morningside Park hill",
+        "name":     "Morningside Park hill",    # Midpoint of 113th to 122nd St
         "address":  "Morningside Ave & W 116th St, New York, NY 10026, USA",
         "lat":      40.8056042,
         "lng":      -73.9581597,
@@ -101,8 +100,7 @@ NEW_PLACES = [
         "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Colonial Road & 68 St
-        "name":     "Owl's Head Park hill",
+        "name":     "Owl's Head Park hill",    # Colonial Road & 68 St
         "address":  "Colonial Rd & 68th St, Brooklyn, NY 11220, USA",
         "lat":      40.6382877,
         "lng":      -74.0308993,
@@ -128,8 +126,7 @@ NEW_PLACES = [
         "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        # In park between 42nd & 43rd St
-        "name":     "Sunset Park hill",
+        "name":     "Sunset Park hill",    # In park between 42nd & 43rd St
         "address":  "5th Ave & 42nd St, Brooklyn, NY 11232, USA",
         "lat":      40.649596,
         "lng":      -74.0056621,
@@ -142,8 +139,7 @@ NEW_PLACES = [
         "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        # 172nd St between Teller Ave & Clay Ave
-        "name":     "Claremont Park hill",
+        "name":     "Claremont Park hill",    # 172nd St between Teller Ave & Clay Ave
         "address":  "Teller Ave & E 172nd St, Bronx, NY 10456, USA",
         "lat":      40.839849,
         "lng":      -73.9090484,
@@ -183,8 +179,7 @@ NEW_PLACES = [
         "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Playground at 79th St & Park Lane South
-        "name":     "Forest Park hill",
+        "name":     "Forest Park hill",    # Playground at 79th St & Park Lane South
         "address":  "Park Ln S & 79th St, Queens, NY 11421, USA",
         "lat":      40.6955223,
         "lng":      -73.8645512,
@@ -396,7 +391,7 @@ def main():
         if row["name"] in GI_PLACE_NAMES and ensure_gi_video_note(conn, row["id"], dry_run):
             print("  -> added the Governors Island video note")
 
-    # New rows, matched by slug so a second run does not duplicate them
+    # New rows, deduped by slug
     for entry in NEW_PLACES:
         from services.slugs import base_slug
 

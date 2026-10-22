@@ -173,7 +173,7 @@ class ViewportEmptyTest(unittest.TestCase):
         self.assertIn("Nothing matches those filters", html)
         self.assertNotIn("No listings match your search criteria.", html)
 
-        # The old full-page empty state is gone from this screen entirely
+        # No full-page empty state on this screen
         self.assertNotIn('class="empty"', html)
 
     def test_a_malformed_viewport_with_no_view_still_shows_a_map(self) -> None:

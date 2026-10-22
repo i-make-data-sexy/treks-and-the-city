@@ -35,7 +35,7 @@ NY_STATE_BOX     = (40.4774, -79.7624, 45.0159, -71.7774)
 
 MANHATTAN_CITIES = ("New York",)
 
-# Order is the order they render in the menu, narrowest outward
+# Menu order, narrowest outward
 LOCATION_OPTIONS = [
     {"value": "nyc", "label": "All of NYC", "box": NYC_BOX,
      "states": ("NY",), "phrase": "New York City"},
@@ -102,8 +102,7 @@ def box_for(value):
         value (str): A location value
 
     Returns:
-        tuple: (south, west, north, east), or None when the option
-            doesn't confine anything geographically (Outside NY)
+        tuple: (south, west, north, east), or None when the option doesn't confine anything geographically (Outside NY)
     """
 
     return LOCATIONS[normalize(value)]["box"]
@@ -154,7 +153,7 @@ def excluded_states_for(value):
 _STATE_WITH_ZIP    = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
 _STATE_AT_END      = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
 
-# The component immediately before the state is the city
+# The city sits right before the state
 _CITY_BEFORE_STATE = re.compile(
     r",\s*([^,]+?),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,\s*USA\.?)?\s*$"
 )
@@ -168,8 +167,7 @@ def state_from_address(address):
         address (str): A formatted address, or None
 
     Returns:
-        str: A two-letter state code, or None when there isn't one to
-            read (a missing address, or somewhere outside the US)
+        str: A two-letter state code, or None when there isn't one to read (a missing address, or somewhere outside the US)
     """
 
     if not address:
@@ -262,8 +260,7 @@ def google_restriction(value):
         value (str): A location value
 
     Returns:
-        dict: A locationRestriction rectangle, or None when the option
-            restricts nothing
+        dict: A locationRestriction rectangle, or None when the option restricts nothing
     """
 
     box = box_for(value)

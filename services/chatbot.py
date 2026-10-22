@@ -47,8 +47,7 @@ def check_rate_limit(conn, limit_per_hour):
     Reports whether another chatbot turn is allowed to start this hour
 
     Args:
-        conn (sqlite3.Connection): Open connection to the chat usage
-            ledger (services/chat_db.get_chat_db())
+        conn (sqlite3.Connection): Open connection to the chat usage ledger (services/chat_db.get_chat_db())
         limit_per_hour (int): The configured hourly cap
 
     Returns:
@@ -67,8 +66,7 @@ def month_spend_cents(conn):
     Totals the chatbot cost so far this calendar month
 
     Args:
-        conn (sqlite3.Connection): Open connection to the chat usage
-            ledger (services/chat_db.get_chat_db())
+        conn (sqlite3.Connection): Open connection to the chat usage ledger (services/chat_db.get_chat_db())
 
     Returns:
         float: Cents spent since the 1st of the current month
@@ -87,8 +85,7 @@ def check_budget(conn, monthly_budget_cents):
     Reports whether the month's spend is still under the configured budget
 
     Args:
-        conn (sqlite3.Connection): Open connection to the chat usage
-            ledger (services/chat_db.get_chat_db())
+        conn (sqlite3.Connection): Open connection to the chat usage ledger (services/chat_db.get_chat_db())
         monthly_budget_cents (float): The configured monthly cap
 
     Returns:
@@ -103,14 +100,11 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
     Logs that a turn is starting, before the Anthropic call happens
 
     Args:
-        conn (sqlite3.Connection): Open connection to the chat usage
-            ledger (services/chat_db.get_chat_db())
+        conn (sqlite3.Connection): Open connection to the chat usage ledger (services/chat_db.get_chat_db())
         model (str): The model this turn will call
         scope (str): "saved" or "all"
         user_message (str): The person's message, truncated for the log
-        source_env (str): Which deployment is logging this ("staging",
-            "production", or "local"), config's APP_ENV. A label only;
-            it plays no part in the caps or totals above.
+        source_env (str): Which deployment is logging this ("staging", "production", or "local"), config's APP_ENV. A label only; it plays no part in the caps or totals above.
 
     Returns:
         int: The new chat_usage row id, to pass to finalize_usage_row()
@@ -130,11 +124,9 @@ def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
     Fills in what a reserved chat_usage row actually cost
 
     Args:
-        conn (sqlite3.Connection): Open connection to the chat usage
-            ledger (services/chat_db.get_chat_db())
+        conn (sqlite3.Connection): Open connection to the chat usage ledger (services/chat_db.get_chat_db())
         row_id (int): The id reserve_usage_row() returned
-        usage (anthropic.types.Usage): The response's usage object, or
-            None when the turn never got a billable response
+        usage (anthropic.types.Usage): The response's usage object, or None when the turn never got a billable response
         places_lookups (int): How many Google Places calls this turn made
         error (str): What went wrong, or None for a clean turn
 
@@ -218,13 +210,8 @@ def build_system_prompt(conn, scope, location=None):
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        scope (str): "saved" (search_saved_places only), "new"
-            (search_new_places only), or "all" (both)
-        location (str): The Location filter's value (see services/geo.py),
-            or None. The filter is already enforced on both searches
-            before the model sees a result, so this only tells it where
-            it is looking. Otherwise it writes "here are some places in
-            New York" over a list of Catskills trailheads.
+        scope (str): "saved" (search_saved_places only), "new" (search_new_places only), or "all" (both)
+        location (str): The Location filter's value (see services/geo.py), or None. The filter is already enforced on both searches before the model sees a result, so this only tells it where it is looking. Otherwise it writes "here are some places in New York" over a list of Catskills trailheads.
 
     Returns:
         str: The system prompt
@@ -313,15 +300,10 @@ def stream_ready_results(snapshot, already_seen):
 
     Args:
         snapshot (object): The SDK's running parse of the tool input
-        already_seen (int): How many results this call has already
-            handed back, whether or not they were worth sending
+        already_seen (int): How many results this call has already handed back, whether or not they were worth sending
 
     Returns:
-        list: The newly closed results, oldest first, exactly as they
-            appear in the snapshot, including any the caller will
-            decide not to send. Returning the whole slice is what keeps
-            the caller's index in step with the snapshot's; filtering
-            here would let the two drift and re-send a result.
+        list: The newly closed results, oldest first, exactly as they appear in the snapshot, including any the caller will decide not to send. Returning the whole slice is what keeps the caller's index in step with the snapshot's; filtering here would let the two drift and re-send a result.
     """
 
     if not isinstance(snapshot, dict):
@@ -340,28 +322,15 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     Runs one full chatbot turn and streams the result as SSE events
 
     Args:
-        conn (sqlite3.Connection): Open connection to the main app
-            database (services/db.get_db()), searches the saved library
+        conn (sqlite3.Connection): Open connection to the main app database (services/db.get_db()), searches the saved library
         message (str): The person's new message
-        history (list): Prior {"role", "content"} turns, already trimmed
-            to a reasonable window by the caller
+        history (list): Prior {"role", "content"} turns, already trimmed to a reasonable window by the caller
         scope (str): "saved", "new", or "all"
         config (dict): {"anthropic_key", "google_maps_key"}
-        usage_row_id (int): The row reserve_usage_row() already created
-            for this turn
-        chat_conn (sqlite3.Connection): Open connection to the chat usage
-            ledger (services/chat_db.get_chat_db()), a separate
-            database from conn above, so finalize_usage_row() below is
-            pointed at it explicitly rather than at conn
-        on_complete (callable): Called as (summary, results, tools_used)
-            the moment a turn produces its final answer, however it ends,
-            and before that answer is yielded. This is the seam saving a
-            conversation hangs off (see blueprints/chat/routes.py).
-            Keeping it a callback rather than a session id argument is
-            what keeps this module about running a turn rather than about
-            what the app does with one afterwards.
-        location (str): The Location filter's value (see services/geo.py),
-            applied to both searches and named in the system prompt
+        usage_row_id (int): The row reserve_usage_row() already created for this turn
+        chat_conn (sqlite3.Connection): Open connection to the chat usage ledger (services/chat_db.get_chat_db()), a separate database from conn above, so finalize_usage_row() below is pointed at it explicitly rather than at conn
+        on_complete (callable): Called as (summary, results, tools_used) the moment a turn produces its final answer, however it ends, and before that answer is yielded. This is the seam saving a conversation hangs off (see blueprints/chat/routes.py). Keeping it a callback rather than a session id argument is what keeps this module about running a turn rather than about what the app does with one afterwards.
+        location (str): The Location filter's value (see services/geo.py), applied to both searches and named in the system prompt
 
     Returns:
         Generator: Yields SSE-formatted event lines as str

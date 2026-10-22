@@ -340,7 +340,7 @@ def apply_pragmas(conn):
         None
     """
 
-    # Cascades are relied on throughout, and SQLite disables them by default
+    # SQLite disables foreign keys; cascades need it
     conn.execute("PRAGMA foreign_keys = ON")
 
     conn.execute("PRAGMA busy_timeout = 15000")
@@ -632,7 +632,7 @@ def migrate_schema(conn):
             row[1] for row in conn.execute(f"PRAGMA table_info({table})")
         }
 
-        # A table that does not exist yet is handled by the schema script
+        # Skip tables the schema script hasn't created yet
         if not existing:
             continue
 

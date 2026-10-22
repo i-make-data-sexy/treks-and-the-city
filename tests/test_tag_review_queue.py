@@ -8,14 +8,11 @@ tags.py's NEEDS_TAG_REVIEW_CLAUSE / needs_tag_review_count(), and the
 /tags/ dashboard's queue and progress bar that share it. Follows tests/
 test_quick_add.py's pattern.
 
-2026-09-03: a place could carry only tags Google itself confirmed (see
+A place can carry only tags Google itself confirmed (see
 suggest.apply_google_confirmed_tags's source="google") and still have
-zero tags a person had actually looked at. The old queue only checked
-whether ANY tag existed at all, so a chat-added place with a Google-
-confirmed amenity tag silently dropped off the "still needs review"
-list the moment it was added, even though its keyword-guessed tags
-were never offered for confirmation. This file pins down the fix: a
-place with only Google-sourced tags still counts as needing a look.
+zero tags a person has actually looked at, so the queue counts a
+place with only Google-sourced tags as still needing a look rather
+than treating any tag at all as proof it was reviewed.
 """
 
 

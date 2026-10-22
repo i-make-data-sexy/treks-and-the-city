@@ -38,7 +38,7 @@ ALLOWED_HOSTS = LOCAL_HOSTS | {
     "cdnjs.cloudflare.com", "server.arcgisonline.com",
 }
 
-# Fixture places and lists, seeded by tests/fixtures/seed.py
+# Seeded by tests/fixtures/seed.py
 PLACE_SLUG     = "fixture-brooklyn-roastery"
 EDIT_LIST_SLUG = "fixture-coffee-shops"
 
@@ -52,7 +52,7 @@ PUBLIC_PAGES   = [
     ("404", "/no-such-page/"),
 ]
 
-# Manage-only pages, reachable with the admin cookie alone
+# Manage-only pages, admin cookie only
 ADMIN_PAGES = [
     ("lists", "/lists/"),
     ("edit-list", f"/lists/{EDIT_LIST_SLUG}/edit/"),
@@ -76,7 +76,7 @@ FREEZE_CSS    = ("*,*::before,*::after{transition:none!important;"
 OPEN_SECTIONS = ("document.querySelectorAll('details:not(.nav-manage)')"
                  ".forEach(d => d.open = true)")
 
-# Waits up to 3s for every image, including a map's tiles, to finish loading
+# Waits up to 3s for every image to load
 DECODE_IMAGES = """() => Promise.race([
     Promise.all([...document.images].map((img) => img.decode().catch(() => null))),
     new Promise((resolve) => setTimeout(resolve, 3000)),
@@ -168,7 +168,7 @@ def capture(browser: Browser, cookie: str | None, key: str, path: str, width: in
         page.evaluate(OPEN_SECTIONS)
         page.wait_for_timeout(1500)
 
-        # Half-drawn images, map tiles included, differ between runs
+        # Half-drawn images differ between runs
         page.evaluate(DECODE_IMAGES)
         page.wait_for_timeout(500)
         metrics = page.evaluate(FOOTER_METRICS)

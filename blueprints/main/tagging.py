@@ -46,8 +46,7 @@ def _require_login_for_management():
         None
 
     Returns:
-        Response: A redirect or JSON error response, otherwise None
-            (Flask treats a before_request returning None as "carry on")
+        Response: A redirect or JSON error response, otherwise None (Flask treats a before_request returning None as "carry on")
     """
 
     if request.endpoint in _PUBLIC_ENDPOINTS:
@@ -325,7 +324,7 @@ def list_picker():
     starting = [entry for bucket in buckets for entry in bucket["lists"]
                 if entry["included"]]
 
-    # Count each place once, even when it sits on several ticked lists
+    # Dedupe places across ticked lists
     start_places = set()
     for entry in starting:
         start_places.update(i for i in entry["place_ids"].split(",") if i)
@@ -412,7 +411,7 @@ def _old_list_detail(list_id):
     mapped   = [p for p in places if is_trusted(p)]
     unmapped = [p for p in places if not is_trusted(p)]
 
-    # Everything the map needs, kept out of the template's markup
+    # Build the map markers
     markers = [
         {
             "name":    p["name"],
@@ -733,8 +732,7 @@ def link_sweep_apply():
         None
 
     Returns:
-        Response: Redirect back to the sweep screen, reporting how many
-            notes were rewritten
+        Response: Redirect back to the sweep screen, reporting how many notes were rewritten
     """
 
     place_ids = [int(v) for v in request.form.getlist("place_id") if v.isdigit()]
@@ -1002,7 +1000,7 @@ def delete_ai_guess(place_id):
         (place_id,),
     )
 
-    # The deleted guess was searchable text, so drop it from the index too
+    # Re-sync search text; the AI guess was indexed too
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, place_id)
 
@@ -1241,9 +1239,7 @@ def exclude_place(place_id):
         place_id (int): The place row id
 
     Returns:
-        Response: Redirect to the next untagged place (when removing),
-            back to where you came from (when restoring), or the
-            dashboard when nothing is left to tag
+        Response: Redirect to the next untagged place (when removing), back to where you came from (when restoring), or the dashboard when nothing is left to tag
     """
 
     conn     = get_db()
@@ -1288,8 +1284,7 @@ def remove_selected():
         None
 
     Returns:
-        Response: Redirect back to where the selection was made, with
-            how many were removed appended as a query param
+        Response: Redirect back to where the selection was made, with how many were removed appended as a query param
     """
 
     conn = get_db()

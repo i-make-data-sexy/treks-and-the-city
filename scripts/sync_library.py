@@ -184,8 +184,7 @@ def main() -> int:
         try:
             count = (export_local(bundles[env]) if env == "local"
                      else export_remote(env, bundles[env]))
-        # One unreachable environment should not sink the rest
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001 (one unreachable environment should not sink the rest)
             print(f"  {env}: unreachable, leaving it out ({error})")
             bundles.pop(env)
             continue

@@ -267,7 +267,7 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
                     conn, pid, GREAT_HILL_URL, api_key="test-key"
                 )
 
-            # Asked about the entity the URL names, not the stale one
+            # Asked about the entity the URL names
             self.assertEqual(fetch.call_args[0][2], GREAT_HILL_PLACE_ID)
             self.assertEqual(outcome["details"], "saved")
 
@@ -412,7 +412,7 @@ def bare_geocode(**overrides):
     return result
 
 
-# The park's real listing, as the upgrade search would answer it
+# The park's real listing
 PARK_PID    = "ChIJT2vDkG5awokRcPYJdVIS_Sk"
 PARK_RESULT = {
     "status":             "ok",

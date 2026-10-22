@@ -37,7 +37,7 @@ sys.path.insert(0, str(REPO_ROOT / "tests" / "fixtures"))
 
 from seed import build_fixture_database  # noqa: E402
 
-# A fresh folder per test session, well outside data/
+# A fresh folder per session, outside data/
 _SESSION_DIR = tempfile.mkdtemp(prefix="treks-tests-")
 atexit.register(shutil.rmtree, _SESSION_DIR, True)
 
@@ -51,7 +51,7 @@ build_fixture_database(TEST_DATABASE_PATH)
 
 os.environ["DATABASE_PATH"]        = TEST_DATABASE_PATH
 
-# Left empty so chat_db.py derives it from DATABASE_PATH, not pinned here
+# Empty; chat_db.py derives it from DATABASE_PATH
 os.environ["CHAT_DB_PATH"]         = ""
 os.environ["SECRET_KEY"]           = "test-secret-key-not-for-production"
 os.environ["FLASK_ENV"]            = "testing"

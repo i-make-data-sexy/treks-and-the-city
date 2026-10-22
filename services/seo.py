@@ -39,8 +39,7 @@ def short_address(value):
         value (str): A formatted address, or None
 
     Returns:
-        str: The address without its trailing ", USA" /
-            ", United States", or the value untouched when empty
+        str: The address without its trailing ", USA" / ", United States", or the value untouched when empty
     """
 
     if not value:
@@ -74,9 +73,7 @@ def place_meta_description(place, details):
 
     Args:
         place (dict): A place row, as returned by search.place_by_slug
-        details (dict): That same place run through
-            google_details.display_fields, passed in rather than
-            recomputed, since every caller already has one
+        details (dict): That same place run through google_details.display_fields, passed in rather than recomputed, since every caller already has one
 
     Returns:
         str: A clipped, single-line description
@@ -119,8 +116,7 @@ def place_structured_data(place, details, canonical_url):
 
     Args:
         place (dict): A place row, as returned by search.place_by_slug
-        details (dict): That place run through
-            google_details.display_fields
+        details (dict): That place run through google_details.display_fields
         canonical_url (str): The listing page's own absolute URL
 
     Returns:
@@ -220,8 +216,7 @@ def search_page_seo(conn, list_slugs, tag_slugs, result_count):
         conn (sqlite3.Connection): Open database connection
         list_slugs (list): Selected list slugs, already lowercased
         tag_slugs (list): Selected tag slugs, already lowercased
-        result_count (int): How many places this combination matches,
-            before any near-me/viewport/pagination narrowing
+        result_count (int): How many places this combination matches, before any near-me/viewport/pagination narrowing
 
     Returns:
         tuple: (title, description)
@@ -271,8 +266,7 @@ def sitemap_rows(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        list: Dicts with kind ("place" or "list"), slug, and lastmod
-            (a "YYYY-MM-DD" string, or None)
+        list: Dicts with kind ("place" or "list"), slug, and lastmod (a "YYYY-MM-DD" string, or None)
     """
 
     rows = []

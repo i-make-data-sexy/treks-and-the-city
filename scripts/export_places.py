@@ -20,7 +20,7 @@ the target already has is recognised and skipped rather than duplicated.
 
 Usage:
 
-    # Everything saved since a date, which is the usual case
+    # Everything saved since a date
     python3 scripts/export_places.py --since 2026-09-01 -o finds.json
 
     # One list by name

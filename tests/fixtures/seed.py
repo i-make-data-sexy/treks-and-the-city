@@ -34,7 +34,7 @@ LISTS = [
     ("Fixture: Weekend Hikes", "saved_list"),
 ]
 
-# Each place this fixture seeds; list_name must match a name in LISTS
+# Each place seeded; list_name must match LISTS
 PLACES = [
     {
         "name":       "Fixture Brooklyn Roastery",

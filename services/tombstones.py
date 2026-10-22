@@ -22,14 +22,10 @@ the right deletion slip through:
   * A tombstone carries EVERY identity the place had, the Google
     place id AND the legacy cid, with the cid decoded out of the place
     id when the row never stored it (the two are one identity spelled
-    two ways, see importers.cid_from_place_id). 2026-09-06: tombstones
-    used to keep exactly one key, whichever the deleted row happened to
-    hold, and matching checked the place id FIRST and the cid only when
-    there was no place id. So a place deleted while it carried a place
-    id sailed straight past its own tombstone whenever another
-    library's copy carried only the cid (or the reverse), and came
-    back on the next sync. That mismatch was the core of the
-    "I deleted it and it returned AGAIN" complaint.
+    two ways, see importers.cid_from_place_id). Keeping only one key
+    would let a place deleted while it carried a place id sail past
+    its own tombstone whenever another library's copy carried only
+    the cid, or the reverse, and return on the next sync.
 
   * Matching is by EITHER identifier, on both sides: a tombstone blocks
     or removes a place when any key it holds matches any key the place
@@ -45,11 +41,9 @@ the right deletion slip through:
     its NAME AND COORDINATES together. Name alone would be reckless
     (six branches of one shop share a name, and deleting the wrong one
     is worse than failing to propagate a deletion), but a name AT a
-    spot is one specific place. 2026-09-06: without this, deleting a
-    custom pin wrote no record at all, and the pin resurrected from
-    whichever library still held a copy on every sync. The Governors
-    Island hills came back from the laptop no matter how many times
-    they were deleted on the server.
+    spot is one specific place. Without this, deleting a custom pin
+    writes no record at all, and the pin resurrects from whichever
+    library still holds a copy on every sync.
 
   * A place saved again AFTER it was deleted wins. Re-saving is a
     deliberate act and a later one, so the tombstone is dropped rather
@@ -149,18 +143,10 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (str): The Google place id, or None
-        cid (str): The legacy cid, or None. It is decoded out of the place
-            id when missing (and derive_cid allows), since the two are
-            one identity spelled two ways
-        name (str): What it was called, used as the log's label and as part
-            of the identity itself for a custom pin
-        deleted_at (str): When the deletion happened, for a tombstone
-            arriving from another library; None stamps now
-        derive_cid (bool): Whether a missing cid may be decoded from
-            the place id. consolidate() turns this off when it has
-            deliberately withheld a cid the surviving row still owns,
-            so the derivation cannot sneak it back in and mark the
-            survivor's own copies for deletion.
+        cid (str): The legacy cid, or None. It is decoded out of the place id when missing (and derive_cid allows), since the two are one identity spelled two ways
+        name (str): What it was called, used as the log's label and as part of the identity itself for a custom pin
+        deleted_at (str): When the deletion happened, for a tombstone arriving from another library; None stamps now
+        derive_cid (bool): Whether a missing cid may be decoded from the place id. consolidate() turns this off when it has deliberately withheld a cid the surviving row still owns, so the derivation cannot sneak it back in and mark the survivor's own copies for deletion.
         lat (float): The pin, for a place with no Google identity
         lng (float): The pin, for a place with no Google identity
 
@@ -215,8 +201,7 @@ def forget(conn, place_id=None, cid=None, name=None, lat=None, lng=None):
         conn (sqlite3.Connection): Open database connection
         place_id (str): The Google place id, or None
         cid (str): The legacy cid, or None
-        name (str): The custom pin's name, when that is how the
-            tombstone is keyed
+        name (str): The custom pin's name, when that is how the tombstone is keyed
         lat (float): The custom pin's latitude
         lng (float): The custom pin's longitude
 
@@ -256,8 +241,7 @@ def is_deleted(conn, place_id, cid=None, name=None, lat=None, lng=None):
         conn (sqlite3.Connection): Open database connection
         place_id (str): The Google place id, or None
         cid (str): The legacy cid, or None
-        name (str): The custom pin's name, checked with lat/lng only
-            when there is no Google identity to check
+        name (str): The custom pin's name, checked with lat/lng only when there is no Google identity to check
         lat (float): The custom pin's latitude
         lng (float): The custom pin's longitude
 
@@ -402,7 +386,7 @@ def blocks(conn, place):
     if not rows:
         return False
 
-    # Saved again after the deletion, so the deletion is over here too
+    # A later save overrules the deletion
     newest = max(row["deleted_at"] for row in rows)
     if (place.get("created_at") or "") > newest:
         forget(conn, place_id, cid, name=place.get("name"),
@@ -421,10 +405,7 @@ def apply(conn, incoming):
         incoming (list): Tombstone dicts from another library
 
     Returns:
-        dict: {"filed", "removed", "outranked"} counts, meaning how many
-            tombstones were new here, how many places they removed, and
-            how many were dropped because the place had been saved again
-            since
+        dict: {"filed", "removed", "outranked"} counts, meaning how many tombstones were new here, how many places they removed, and how many were dropped because the place had been saved again since
     """
 
     from services           import resolver

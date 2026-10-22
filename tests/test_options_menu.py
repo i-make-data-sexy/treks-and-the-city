@@ -5,11 +5,11 @@
 """
 Tests for the options menu beside the search button.
 
-2026-10-03: the search switches (Aa, ab, .*), the Near me pin, and the
-side-by-side Include and Exclude dropdowns all moved behind one sliders
-button. The page renders the menu's starting state server-side: which
-filter side shows, whether the menu comes back open after a tick, the
-dot that marks a search switch as on, and whether Use my location is on.
+The search switches (Aa, ab, .*), the Near me pin, and the Include and
+Exclude filters live behind one sliders button. The page renders the
+menu's starting state server-side: which filter side shows, whether the
+menu comes back open after a tick, the dot that marks a search switch as
+on, and whether Use my location is on.
 """
 
 
@@ -162,7 +162,7 @@ class OptionsMenuTest(unittest.TestCase):
 
     def test_a_cold_open_excludes_nothing(self):
         """
-        Checks that a bare visit no longer pre-ticks Outside NYC under Exclude
+        Checks that a cold open leaves Outside NYC unchecked under Exclude
 
         Args:
             None
@@ -223,7 +223,7 @@ class OptionsMenuTest(unittest.TestCase):
 
         html = self._html("all=1")
 
-        # Four tabs (All, Lists, Tags, Preferences) on each of two panels
+        # Four tabs on each of two panels = eight pills
         self.assertEqual(html.count("data-tab-count"), 8)
         self.assertEqual(html.count("data-active-area"), 2)
         self.assertEqual(html.count('data-active-group="other"'), 2)

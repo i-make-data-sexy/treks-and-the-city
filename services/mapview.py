@@ -17,7 +17,7 @@ a row of text.
 import math
 import re
 
-# Earth's mean radius in miles, for the haversine distance "Near me" uses
+# Earth's mean radius in miles
 EARTH_RADIUS_MI  = 3958.8
 
 DEFAULT_MAP_VIEW = [40.7128, -73.9700, 10]
@@ -652,8 +652,8 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         list: Place dicts ready to render as cards and pins
     """
 
+    # A place stays visible while any list is included
     clauses = [
-        # A place stays visible while any list it sits on is still included
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"
     ]

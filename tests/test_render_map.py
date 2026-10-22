@@ -5,16 +5,14 @@
 """
 Guards against regressions in the map view's marker set.
 
-2026-08-31: a change that plotted removed places on the map too (grey,
-so the polygon-select tool could catch and restore them) shipped and
-broke a live demo within hours. A place is often removed BECAUSE its
-pin is bad (a wrong-city geocode, a closed location), so putting it
-back on the map, even greyed, both looked like the delete had silently
-undone itself and dragged the map's auto-zoom out to fit a bad
-coordinate states away from everything else. This test pins down the
-one invariant that matters: a removed place must never appear in the
-map's marker set by default. Run it before changing render_map()'s
-handling of `excluded` again.
+A place is often removed BECAUSE its pin is bad (a wrong-city geocode,
+a closed location), so plotting it on the map at all, even greyed out
+for a restore tool, both looks like the delete silently undid itself
+and drags the map's auto-zoom out to fit a bad coordinate states away
+from everything else. This test pins down the one invariant that
+matters: a removed place must never appear in the map's marker set by
+default. Run it before changing render_map()'s handling of `excluded`
+again.
 """
 
 
@@ -50,9 +48,7 @@ def _seed_place(conn, name, lat, lng, excluded, list_id):
         lat (float): Latitude
         lng (float): Longitude
         excluded (bool): Whether this place has been removed
-        list_id (int): The list row to attach it to, so it clears the
-            "on at least one non-archived list" clause every place
-            needs to be considered for the map at all
+        list_id (int): The list row to attach it to, so it clears the "on at least one non-archived list" clause every place needs to be considered for the map at all
 
     Returns:
         int: The new place's id

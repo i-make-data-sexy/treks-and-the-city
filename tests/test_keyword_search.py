@@ -5,16 +5,9 @@
 """
 Tests for the search box's keyword search.
 
-2026-10-03: the search box used to hand its text to a language model to
-split into a place type, a price cap, and "vibes". Vibes only reordered
-results, so a word the model filed as a vibe was dropped from the search
-entirely: "tech" came back as vibes ["tech", "modern"] with no text left
-to match, and the search returned the whole library (559 listings, no
-match previews). The same model read "subway" as the sandwich chain and
-filtered out the Subway Map listing. The parser is gone. With no switch
-on, every word typed has to appear somewhere in a place's text, matched
-partially and without regard to case. Whole-word matching belongs to the
-ab switch alone.
+With no switch on, every word typed has to appear somewhere in a place's
+text, matched partially and without regard to case. Whole-word matching
+belongs to the ab switch alone.
 """
 
 

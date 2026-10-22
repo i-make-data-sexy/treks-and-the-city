@@ -75,8 +75,7 @@ def main():
         None
 
     Returns:
-        int: Process exit code, 0 on success, 1 when the tag or a list
-        is missing
+        int: Process exit code, 0 on success, 1 when the tag or a list is missing
     """
 
     dry_run = "--dry-run" in sys.argv[1:]

@@ -5,20 +5,17 @@
 """
 Covers every URL rule the rest of the suite never requests directly.
 
-Found by instrumenting werkzeug's MapAdapter.match while the full
-suite ran: 30 of the app's 71 registered rules were never hit. Most
-share one of three contracts, so this file asserts the contract rather
-than each route's own business logic: a public page never redirects to
-the login screen, an admin-only page refuses an anonymous visitor (sent
-to login) and the chat role (sent to Chat, since that session is
-already signed in and a second login screen would be a dead end for
-it), and the two JSON admin endpoints answer 401/403 instead of
-redirecting. /capture/ gets its own test locking down the contract the
-security step put in place (docs/standards-cleanup/02-security.md,
-decision 4a): a signed-out visit is sent to login and saves nothing.
-tests/test_security.py covers that same route in more depth (the
-shared fields riding along on the next= URL, a signed-in share still
-saving).
+Most of the app's registered rules fall under one of three contracts,
+so this file asserts the contract rather than each route's own
+business logic: a public page never redirects to the login screen, an
+admin-only page refuses an anonymous visitor (sent to login) and the
+chat role (sent to Chat, since that session is already signed in and
+a second login screen would be a dead end for it), and the two JSON
+admin endpoints answer 401/403 instead of redirecting. /capture/ gets
+its own test locking down its contract: a signed-out visit is sent to
+login and saves nothing. tests/test_security.py covers that same
+route in more depth (the shared fields riding along on the next= URL,
+a signed-in share still saving).
 """
 
 

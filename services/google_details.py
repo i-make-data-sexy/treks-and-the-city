@@ -160,9 +160,7 @@ def rating_summary(rating, rating_count):
         rating_count (int): How many ratings back it, or None
 
     Returns:
-        tuple: (rating_percent, rating_caption), both None when there
-            is no rating. Percent is the star fill (0-100), and caption
-            reads like "4.5 (2,113 ratings)"
+        tuple: (rating_percent, rating_caption), both None when there is no rating. Percent is the star fill (0-100), and caption reads like "4.5 (2,113 ratings)"
     """
 
     if rating is None:
@@ -184,13 +182,7 @@ def display_fields(place):
         place (dict): A place row carrying the Google detail columns
 
     Returns:
-        dict: about, ai_guess, generative_summary, review_summary,
-            status_label, status_is_closed, rating_percent,
-            rating_caption, price_display, hours, website_url,
-            website_label, phone, restroom_state, restroom_label,
-            restroom_is_guess, amenities (list of {label, state} with an
-            is_guess flag on the restroom row),
-            parking (list of labels), payment (list of labels)
+        dict: about, ai_guess, generative_summary, review_summary, status_label, status_is_closed, rating_percent, rating_caption, price_display, hours, website_url, website_label, phone, restroom_state, restroom_label, restroom_is_guess, amenities (list of {label, state} with an is_guess flag on the restroom row), parking (list of labels), payment (list of labels)
     """
 
     is_ai_description = place.get("description_source") == "ai_inferred"
@@ -287,8 +279,7 @@ def google_search_text(place):
         place (dict): A place row carrying every Google detail column
 
     Returns:
-        str: Space-joined searchable text, "" when there is nothing
-            Google-sourced (or AI-inferred) to search on yet
+        str: Space-joined searchable text, "" when there is nothing Google-sourced (or AI-inferred) to search on yet
     """
 
     fields = display_fields(place)

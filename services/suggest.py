@@ -113,9 +113,7 @@ def google_tag_overrides(place):
         place (dict): A place row carrying the Google detail columns
 
     Returns:
-        tuple: (overrides, suppressed). overrides maps a tag slug to the
-            Google-sourced reason to show on its chip; suppressed is every
-            slug Google's data rules out, which gets no suggestion at all
+        tuple: (overrides, suppressed). overrides maps a tag slug to the Google-sourced reason to show on its chip; suppressed is every slug Google's data rules out, which gets no suggestion at all
     """
 
     overrides  = {}
@@ -185,10 +183,7 @@ def apply_google_confirmed_tags(conn, place_id, google_data):
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place to tag
-        google_data (dict): Any dict carrying the Google detail fields
-            google_tag_overrides() reads. A fetch_place_details()
-            result and a places-table row both work, since they share
-            the same field names
+        google_data (dict): Any dict carrying the Google detail fields google_tag_overrides() reads. A fetch_place_details() result and a places-table row both work, since they share the same field names
 
     Returns:
         list: The tag slugs actually applied
@@ -271,7 +266,7 @@ def point_in_polygon(lng, lat, polygon):
         x1, y1 = polygon[i]
         x2, y2 = polygon[(i + 1) % count]
 
-        # Does a horizontal ray from the point cross this edge
+        # Horizontal ray crosses this edge
         if (y1 > lat) != (y2 > lat):
             crossing_x = x1 + (lat - y1) / (y2 - y1) * (x2 - x1)
             if lng < crossing_x:
@@ -318,7 +313,7 @@ def geography_tags(lat, lng):
     if west <= lng <= east and south <= lat <= north:
         return ["outside-manhattan", "nyc"]
 
-    # West of the Hudson and north of Staten Island reads as New Jersey
+    # West of the Hudson reads as New Jersey
     if lng < -74.035 and lat >= 40.655:
         return ["nj"]
 
@@ -392,11 +387,8 @@ def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
     Args:
         known (dict): slug -> tag name, every tag in the vocabulary
         haystacks (dict): source label -> lowercased text to search
-        place_name (str): The lowercased name alone, for the
-            NOT_ACTUALLY_FREE "library" exception, which only reads the
-            name and not the note or list
-        locked (set): Slugs to skip outright. suggest_for_place() locks
-            out whatever google_tag_overrides() already answered
+        place_name (str): The lowercased name alone, for the NOT_ACTUALLY_FREE "library" exception, which only reads the name and not the note or list
+        locked (set): Slugs to skip outright. suggest_for_place() locks out whatever google_tag_overrides() already answered
 
     Returns:
         dict: slug -> the reason text for its suggestion chip
@@ -476,7 +468,7 @@ def suggest_for_place(conn, place):
         known, haystacks, place_name=(place.get("name") or "").lower(), locked=locked,
     ))
 
-    # A place you saved off a reel or a video is a viral one by definition
+    # Saved from a video counts as viral
     if place.get("media_url"):
         from services.media_labels import media_label
         reasons.setdefault(
@@ -486,7 +478,7 @@ def suggest_for_place(conn, place):
     for slug in location_tags_for(place):
         reasons.setdefault(slug, "from its location")
 
-    # Drop anything already on the place, and anything not in the vocabulary
+    # Drop tags already applied or out of vocabulary
     applied = {
         row["slug"] for row in conn.execute(
             "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"

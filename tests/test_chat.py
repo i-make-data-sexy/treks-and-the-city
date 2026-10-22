@@ -794,7 +794,7 @@ class SearchToolTest(ChatTestBase):
 
 
 # ========================================================================
-#   The forced present_results happy path (stubbed Anthropic client)
+#   Forced Present_results Path (Stubbed Client)
 # ========================================================================
 
 class FakeToolUseBlock:
@@ -1504,7 +1504,7 @@ class AddResultsTest(ChatTestBase):
                     " WHERE pt.place_id = ?", (place_id,)
                 )
             }
-            # True answers become real tags with no click required...
+            # A yes answer becomes a tag automatically
             self.assertIn("outdoor-seating", applied)
             self.assertIn("delivery", applied)
             self.assertNotIn("wheelchair-accessible", applied)
@@ -2033,7 +2033,7 @@ class ChatSessionTest(ChatTestBase):
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertIn("Birria-Landia is your spot.", html)
 
-        # The thread's own title takes the heading over the generic one
+        # The thread's title wins over the generic one
         self.assertIn("birria tacos", html)
 
     def test_a_thread_that_no_longer_exists_starts_a_fresh_one(self) -> None:
@@ -2106,7 +2106,7 @@ class ChatSessionTest(ChatTestBase):
         html = self.client.get("/chat/history/").get_data(as_text=True)
         self.assertIn("birria tacos", html)
 
-        # Both menus a thread was asked under show on its row
+        # Both menus show on the thread's history row
         self.assertIn("Saved only", html)
         self.assertIn("All of NYC", html)
 
@@ -2426,7 +2426,7 @@ class NewOnlyScopeTest(ChatTestBase):
         with self.app.app_context():
             conn = get_db()
 
-            # The place gplace-1 is the seeded Birria-Landia; gplace-new is not on file
+            # gplace-1 is already saved; gplace-new is not
             result = chat_tools.drop_already_saved(conn, {"results": [
                 {"google_place_id": "gplace-1", "name": "Birria-Landia"},
                 {"google_place_id": "gplace-new", "name": "Somewhere New"},
@@ -2865,7 +2865,7 @@ class LocationTest(ChatTestBase):
         self.assertNotIn("Brooklyn Bridge Park", manhattan)
         self.assertNotIn("Yankee Stadium", manhattan)
 
-        # Both are still New York City, which is the whole distinction
+        # NYC includes both; Manhattan is narrower
         nyc = self._names_within("nyc")
         self.assertIn("Brooklyn Bridge Park", nyc)
         self.assertIn("Yankee Stadium", nyc)

@@ -5,14 +5,12 @@
 """
 Covers the branded 404 page for a URL that matches no route.
 
-2026-09-21: an unmatched URL used to crash instead of rendering the 404
-page. base.html builds a canonical link with canonical_url(), which calls
+base.html builds a canonical link with canonical_url(), which calls
 url_for(request.endpoint), and a request that matched no route has no
-endpoint, so Flask raised a TypeError and the visitor got a bare 500. The
-only 404 that ever rendered was place_detail()'s stale-slug case, since
-that request had matched a route. Run this before touching
-canonical_url(), register_error_pages(), or the page_heading and
-canonical_link blocks in base.html.
+endpoint, so Flask would otherwise raise a TypeError and the visitor
+would get a bare 500. Run this before touching canonical_url(),
+register_error_pages(), or the page_heading and canonical_link blocks
+in base.html.
 """
 
 

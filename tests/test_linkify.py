@@ -85,7 +85,7 @@ class LinkifyTest(unittest.TestCase):
             'rel="noopener" class="note-link">Ian NYC</a>',
             html,
         )
-        # The closing period belongs to the sentence, not the link
+        # The period belongs to the sentence, not the link
         self.assertTrue(html.endswith("</a>."))
 
     def test_a_bare_address_links_without_its_closing_punctuation(self):

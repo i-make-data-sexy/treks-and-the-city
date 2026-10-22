@@ -365,7 +365,7 @@ class RoundTripTest(unittest.TestCase):
             check=True, capture_output=True,
         )
 
-        # The second library now holds both, and kept its own
+        # Both places now sit in the second library
         self.assertEqual(self._library(self.apps[1]), {"gp-met", "gp-frick"})
 
         # ...and the first was not touched by the export

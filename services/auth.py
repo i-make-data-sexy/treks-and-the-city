@@ -42,8 +42,7 @@ def is_logged_in():
         None
 
     Returns:
-        bool: True once start_session has run this session, for either
-            ROLE_ADMIN or ROLE_CHAT
+        bool: True once start_session has run this session, for either ROLE_ADMIN or ROLE_CHAT
     """
 
     return bool(session.get(SESSION_ROLE_KEY))
@@ -57,8 +56,7 @@ def is_admin():
         None
 
     Returns:
-        bool: True only for ROLE_ADMIN, since a chat-only session or no
-            session at all both return False
+        bool: True only for ROLE_ADMIN, since a chat-only session or no session at all both return False
     """
 
     return session.get(SESSION_ROLE_KEY) == ROLE_ADMIN
@@ -83,12 +81,10 @@ def resolve_role_for_email(email):
     Looks up which role, if any, a Google account may hold
 
     Args:
-        email (str): The Google account's own email address, exactly as
-            the ID token returned it (see blueprints/auth/routes.py)
+        email (str): The Google account's own email address, exactly as the ID token returned it (see blueprints/auth/routes.py)
 
     Returns:
-        str: ROLE_ADMIN or ROLE_CHAT, or None when the address is on
-            neither allowlist
+        str: ROLE_ADMIN or ROLE_CHAT, or None when the address is on neither allowlist
     """
 
     normalized = (email or "").strip().lower()
@@ -212,15 +208,10 @@ def require_admin(json_error="login required"):
     Gates a whole Manage blueprint behind the admin role, as the shared before_request body
 
     Args:
-        json_error (str): The message returned when reporting an unmet
-            login requirement on an /api/ path (a chat-only session
-            reaching an admin route gets its own fixed "forbidden"
-            message instead, regardless of this argument)
+        json_error (str): The message returned when reporting an unmet login requirement on an /api/ path (a chat-only session reaching an admin route gets its own fixed "forbidden" message instead, regardless of this argument)
 
     Returns:
-        Response: A redirect or JSON error response to return directly
-            from the caller's before_request, or None to let the
-            request through
+        Response: A redirect or JSON error response to return directly from the caller's before_request, or None to let the request through
     """
 
     if is_admin():

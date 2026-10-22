@@ -855,7 +855,7 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         self.assertIn("Cash only", preview)
 
     def test_a_hyphenated_term_still_matches_the_literal_phrase_first(self):
-        # The exact phrase is still tried before falling back to pieces
+        # Tries the exact phrase first
         """
         Checks that a hyphenated term still matches its literal phrase first
 

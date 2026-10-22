@@ -150,7 +150,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
 
     def test_a_label_already_ending_in_here_is_not_doubled(self):
         """
-        "Instructions here: url" links the label's own "here" instead of adding another
+        A label already ending in "here" links that word instead of adding another
 
         Args:
             None

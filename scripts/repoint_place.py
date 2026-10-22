@@ -5,14 +5,11 @@
 """
 Points a listing at a different Google place.
 
-A /maps/place/ link can name several things, and until 2026-09-06 the
-app read the first rather than the one you picked (see
-importers.last_in_data_blob). That filed a couple of listings under a
-neighbouring entity: a Fairfield hotel under "325 W 33rd St", the
-address it stands on, and Astoria Park under "South Hill", a hill
-inside it. The parsing is fixed, but a row already written keeps the
-wrong identity, and with it the wrong name, type and facts. The hotel
-had no rating or hours at all, because a street address has none.
+A /maps/place/ link can name several things, so a row can end up saved
+under the wrong one, such as a hotel filed under the street address it
+stands on, or a park filed under a hill inside it. A row with the
+wrong identity carries the wrong name, type and facts, or none at all
+(a street address has no rating or hours).
 
 This re-points one row. It replaces the Google identity, clears the
 fields that described the old entity, and re-fetches, so the listing
@@ -26,10 +23,10 @@ build it out of the hex pair in a /data= blob.
 
 Usage:
 
-    # what it would change, and who Google says the new id is
+    # Dry run, by place id
     python3 scripts/repoint_place.py 574 --to ChIJ8yCgBrJZwokRL09ISkkQwBs
 
-    # the same, building the id from a data-blob ftid pair
+    # Dry run, by ftid pair
     python3 scripts/repoint_place.py 574 --from-ftid 0x89c259b206a020f3:0x1bc010494a484f2f
 
     python3 scripts/repoint_place.py 574 --to ChIJ... --apply

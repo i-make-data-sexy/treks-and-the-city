@@ -18,14 +18,14 @@ import json
 import re
 from pathlib import Path
 
-# Tokens that mark a list as local to the New York area
+# Local-area tokens
 LOCAL_TOKENS = [
     "nyc", "new york", "manhattan", "brooklyn", "queens", "bronx",
     "staten", "nj", "new jersey", "bayonne", "hoboken", "jersey city",
     "mt arlington", "long island",
 ]
 
-# Places that are clearly somewhere else, plus the giveaway word "trip"
+# Travel-area tokens
 TRAVEL_TOKENS = [
     "trip", "athens", "atlantic city", "augusta", "boise", "boston",
     "copenhagen", "dublin", "germany", "kerrville", "london", "ocean city",
@@ -74,7 +74,7 @@ def classify(name):
     if hit(OUTING_TOKENS):
         return "local" if hit(LOCAL_TOKENS) else "unsorted"
 
-    # Local wins over travel, since "NYC Attractions" is not a trip
+    # Local wins over travel
     if hit(LOCAL_TOKENS):
         return "utility" if hit(UTILITY_TOKENS) else "local"
 
@@ -203,7 +203,7 @@ def write_selections(conn):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(picks, indent=2, sort_keys=True) + "\n")
     except OSError:
-        # A backup failing must never take the app down with it
+        # Never let a failed backup crash the app
         pass
 
 
@@ -346,7 +346,7 @@ def rename_list(conn, list_id, new_name, description=None):
     )
     conn.commit()
 
-    # Move the saved choice onto the new key so a rename does not lose it
+    # Carry the saved choice to the new name
     path = selections_path(conn)
 
     if path.exists():

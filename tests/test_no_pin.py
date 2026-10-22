@@ -5,15 +5,13 @@
 """
 Regression guard for the No Pin screen's "confirmed location" rule.
 
-2026-09-04: a place with no numbered street address at all (a
-trailhead, an overlook, a spot only ever described by its cross streets)
-can never get a Google name match or coordinates, so the No Pin
-screen kept nagging about it forever even after the app was told
-exactly where it is. Saving any non-blank address there now marks the
-place review_status accepted, the same way resolver.mark_okay already
-does for the Review screen, and no_pin_view()/no_pin_count() honor that
-status even with no lat/lng to draw a pin from. This pins the fix down
-so a future change can't quietly require a literal pin again.
+A place with no numbered street address at all (a trailhead, an
+overlook, a spot only ever described by its cross streets) can never
+get a Google name match or coordinates, so saving any non-blank
+address there marks the place review_status accepted, the same way
+resolver.mark_okay does for the Review screen, and
+no_pin_view()/no_pin_count() honor that status even with no lat/lng to
+draw a pin from.
 """
 
 
@@ -357,7 +355,7 @@ class NoPinTest(unittest.TestCase):
         self.assertIsNone(row["review_status"])
         self.assertEqual(row["name"], "Unlisted")
 
-        # Still on the No Pin screen, since nothing was confirmed
+        # Still on the No Pin screen
         self.assertEqual(self._no_pin_count(), 1)
 
     def test_mark_okay_applies_the_new_label_and_keeps_search_working(self) -> None:

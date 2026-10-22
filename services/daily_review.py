@@ -87,9 +87,7 @@ def undone_tasks(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        list: Dicts with label, count, url, and description, one per
-            bucket that actually has something waiting, and empty when
-            nothing does
+        list: Dicts with label, count, url, and description, one per bucket that actually has something waiting, and empty when nothing does
     """
 
     from flask import url_for

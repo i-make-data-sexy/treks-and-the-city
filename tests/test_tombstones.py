@@ -166,7 +166,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
             resolver.delete_place(conn, row["id"])
 
-        # ...and the removal travels rather than the place coming back
+        # Sync again; the place stays gone
         self.sync(0, 1)
         self.assertNotIn("The Met", self.names(self.apps[1]))
 
@@ -212,7 +212,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
             resolver.delete_place(conn, row["id"])
 
-        # Saved again in the other library, after the deletion
+        # Re-saved in the other library
         self.add(self.apps[1], "The Met", "gp-met", created_at="2099-01-01 00:00:00")
 
         self.sync(0, 1)
@@ -245,7 +245,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
         with self.apps[1].app_context():
             self.assertTrue(tombstones.is_deleted(get_db(), "gp-met"))
 
-        # Saved again where it was deleted, which is the later act
+        # Re-saved later than the deletion
         self.add(self.apps[0], "The Met", "gp-met", created_at="2099-01-01 00:00:00")
 
         self.sync(0, 1)
@@ -361,7 +361,7 @@ class CidFallbackTest(TombstoneTestBase):
             row  = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
             resolver.delete_place(conn, row["id"])
 
-            # The whole point: a place_id-less place still gets a tombstone
+            # A place_id-less place still gets a tombstone
             self.assertEqual(len(tombstones.all_tombstones(conn)), 1)
 
         self.sync(0, 1)
@@ -410,7 +410,7 @@ class CidFallbackTest(TombstoneTestBase):
             row  = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
             resolver.delete_place(conn, row["id"])
 
-        # Saved again in the other library, after the deletion
+        # Re-saved in the other library
         self.add(self.apps[1], "Rejected Match", None, cid="legacy-1",
                   created_at="2099-01-01 00:00:00")
 

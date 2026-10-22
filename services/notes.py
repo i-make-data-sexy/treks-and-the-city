@@ -6,12 +6,12 @@
 The one place a note is joined to another and written.
 
 A note is the only thing in the library written entirely by hand, so it
-is the one thing an automatic write must never quietly destroy. Every
-note-writer used to fill a blank and discard anything else
-(COALESCE(NULLIF(note, ''), ?)), which is safe (nothing already
-written is lost) but it loses the other half: add a place you already
-have, type a note while doing it, and the note went nowhere with nothing
-said about it.
+is the one thing an automatic write must never quietly destroy. Writing
+a note by filling a blank and discarding anything else
+(COALESCE(NULLIF(note, ''), ?), as services/importers.py does) is safe,
+since nothing already written is lost, but it loses the other half: add
+a place you already have, type a note while doing it, and the note goes
+nowhere with nothing said about it.
 
 So a second note is appended rather than dropped. Two rules keep that
 from turning notes into a pile:
@@ -41,10 +41,7 @@ def merge(existing, incoming):
         incoming (str): The note just written, which may be None
 
     Returns:
-        tuple: (text, appended), the note to store and whether the
-            two were actually joined. Appended is False for a blank
-            either side and for a repeat, which is what tells the caller
-            whether there is anything worth offering to edit.
+        tuple: (text, appended), the note to store and whether the two were actually joined, where appended is False for a blank either side and for a repeat, which tells the caller whether there is anything worth offering to edit
     """
 
     existing = (existing or "").strip()

@@ -6,16 +6,14 @@
 Tests for the options menu's Sort switch: Count/Alphabetical/Date added
 paired with Asc/Desc.
 
-2026-10-04: the map screen had exactly one order, A to Z, with no way
-to see what you just saved, or your most-saved places, without hunting
-for them. This adds sort_by ("count", "name", or "date") and sort_dir
-("asc" or "desc") query params, exposed as a collapsible By/Order pair
-behind a Sort switch that defaults off. Off means the plain A-to-Z
-default unchanged; sort_by with no matching sort_dir (or vice versa)
+The map screen sorts by sort_by ("count", "name", or "date") and
+sort_dir ("asc" or "desc") query params, exposed as a collapsible
+By/Order pair behind a Sort switch that defaults off. Off means the
+plain A-to-Z default; sort_by with no matching sort_dir (or vice versa)
 falls back to that same default rather than guessing. "Count" is how
-many lists a place is saved to -- there is no other per-place count to
-sort by -- and "date" orders by created_at, the closest thing to a
-save date this data actually has (see services/db.py; there is no
+many lists a place is saved to, since there is no other per-place
+count to sort by, and "date" orders by created_at, the closest thing
+to a save date this data has (see services/db.py; there is no
 saved_at from Google Takeout to lean on instead).
 
 The three test places are built so every sort key produces a genuinely
@@ -146,7 +144,10 @@ class SortOptionsTest(unittest.TestCase):
         html     = response.get_data(as_text=True)
         return re.findall(r'data-place-name="([^"]*)"', html)
 
-    # -- Route-level ordering, every key x direction --------------------
+
+    # ===============================
+    #   Route-level Ordering
+    # ===============================
 
     def test_default_order_is_alphabetical(self):
         """
@@ -257,7 +258,10 @@ class SortOptionsTest(unittest.TestCase):
             ["Cherry", "Apple", "Banana"],
         )
 
-    # -- Falling back to the default -------------------------------------
+
+    # ===============================
+    #   Falling Back to the Default
+    # ===============================
 
     def test_sort_by_without_sort_dir_falls_back_to_default(self):
         """
@@ -301,7 +305,10 @@ class SortOptionsTest(unittest.TestCase):
             ["Apple", "Banana", "Cherry"],
         )
 
-    # -- The switch and its two selects, as rendered ---------------------
+
+    # ===============================
+    #   The Switch and Selects
+    # ===============================
 
     def test_switch_and_selects_reflect_the_url(self):
         """
@@ -393,7 +400,10 @@ class SortOptionsTest(unittest.TestCase):
 
         self.assertIn('data-chip-label="sorted by date added (asc)"', enable)
 
-    # -- mapview.filtered_places() directly -------------------------------
+
+    # ===============================
+    #   filtered_places() Directly
+    # ===============================
 
     def test_filtered_places_sort_arguments_directly(self):
         """
@@ -410,6 +420,16 @@ class SortOptionsTest(unittest.TestCase):
             conn = db.connect_standalone(self.db_path)
 
             def order(**kwargs):
+                """
+                Returns the filtered places' names, in the order they come back
+
+                Args:
+                    **kwargs: Passed straight through to filtered_places()
+
+                Returns:
+                    list: The place names, in result order
+                """
+
                 return [p["name"] for p in mapview.filtered_places(conn, **kwargs)]
 
             default       = order()

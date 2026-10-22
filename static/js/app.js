@@ -63,13 +63,7 @@
 
     var CLEARED_KEY = "treks:cleared-filters";
 
-    /**
-     * Reads and removes the one-landing "cleared on purpose" flag
-     *
-     * Returns:
-     *     bool: True when this page load is a deliberate clear
-     */
-
+    // Reads and clears the cleared-on-purpose flag
     function takeClearedFlag() {
         try {
             var cleared = window.sessionStorage.getItem(CLEARED_KEY) === "1";
@@ -96,7 +90,7 @@
             try {
                 window.sessionStorage.setItem(CLEARED_KEY, "1");
             } catch (_) {
-                // Without storage, the landing starts Use my location
+                // Without storage, landing starts Use my location
             }
         }
     });
@@ -107,13 +101,7 @@
         // Nothing to clear when storage is blocked
     }
 
-    /**
-     * Reads whether Use my location was turned off during this visit
-     *
-     * Returns:
-     *     bool: True when the cold-landing request should be skipped
-     */
-
+    // Says whether Use my location was turned off
     function locationTurnedOff() {
         try {
             return window.sessionStorage.getItem(LOCATION_PREF_KEY) === "off";
@@ -122,13 +110,7 @@
         }
     }
 
-    /**
-     * Remembers the switch's position for the rest of this visit
-     *
-     * Args:
-     *     on (bool): Whether Use my location is now on
-     */
-
+    // Remembers the switch's position for this visit
     function rememberLocationChoice(on) {
         try {
             if (on) {
@@ -137,17 +119,11 @@
                 window.sessionStorage.setItem(LOCATION_PREF_KEY, "off");
             }
         } catch (_) {
-            // Not remembering is a smaller problem than not working
+            // Not remembering is smaller than not working
         }
     }
 
-    /**
-     * Shows or clears the locating state on the switch
-     *
-     * Args:
-     *     locating (bool): Whether a location request is in flight
-     */
-
+    // Shows or clears the locating state on the switch
     function setLocating(locating) {
         toggle.disabled = locating;
 
@@ -158,10 +134,7 @@
 
     var view = document.querySelector("[data-mapview]");
 
-    /**
-     * Drops the cold-landing spinner and reveals the rendered map
-     */
-
+    // Drops the cold-landing spinner, reveals the map
     function revealDefaultView() {
         if (view) {
             view.classList.remove("pending-near-me");
@@ -170,10 +143,7 @@
 
     var SPINNER_LIMIT_MS = 9000;
 
-    /**
-     * Returns the hidden `near` field, recreated if the chip well removed it
-     */
-
+    // Returns the hidden near field, remade if missing
     function nearField() {
         var input = form.querySelector('input[name="near"]');
 
@@ -196,13 +166,7 @@
 
     var PERMISSION_DENIED = 1;
 
-    /**
-     * Turns a fix into the Near me filter, then reloads through it
-     *
-     * Args:
-     *     position (GeolocationPosition): The browser's answer
-     */
-
+    // Turns a fix into the Near me filter, then reloads
     function useLocation(position) {
         var field = nearField();
 
@@ -227,13 +191,7 @@
         form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
     }
 
-    /**
-     * Gives up on locating, once every pass has come back empty
-     *
-     * Args:
-     *     silent (bool): Suppresses the alert (see requestNearMe())
-     */
-
+    // Gives up once every locate pass comes up empty
     function giveUp(silent) {
         setLocating(false);
         toggle.checked = false;
@@ -249,10 +207,7 @@
     var lingerWatchId = null;
     var lingerTimer   = null;
 
-    /**
-     * Closes the lingering ear, if one is open
-     */
-
+    // Closes the lingering ear, if one is open
     function stopLingering() {
         if (lingerTimer !== null) {
             window.clearTimeout(lingerTimer);
@@ -264,12 +219,9 @@
         }
     }
 
-    /**
-     * Keeps listening for a fix after both direct asks have failed
-     */
-
+    // Keeps listening for a fix after both asks fail
     function lingerForLateFix() {
-        // A watch that cannot be shut off again is worse than none
+        // An uncancelable watch is worse than none
         if (!navigator.geolocation.watchPosition
                 || !navigator.geolocation.clearWatch) {
             return;
@@ -293,18 +245,7 @@
         );
     }
 
-    /**
-     * Prompts for the device's location and turns Near me on
-     *
-     * Args:
-     *     silent (bool): Suppresses the failure alert. The automatic
-     *         trigger is a background attempt nobody explicitly asked
-     *         for on this particular visit, so it should fail quietly
-     *         into the ordinary default view rather than interrupt
-     *         with a popup; a manual tap earns the alert, since the
-     *         person tapping is waiting on an answer.
-     */
-
+    // Skips the alert for the automatic attempt
     function requestNearMe(silent) {
         if (!navigator.geolocation) {
             revealDefaultView();
@@ -345,10 +286,7 @@
         );
     }
 
-    /**
-     * Turns Near me back off, which is the switch going off
-     */
-
+    // Turns Near me back off, the switch going off
     function clearNearMe() {
         stopLingering();
 
@@ -453,7 +391,7 @@
             return;
         }
 
-        // Leave modified clicks alone so open-in-new-tab still works
+        // Leave modified clicks alone for open-in-new-tab
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
         }
@@ -501,13 +439,7 @@
 
     var STEPS = 4;
 
-    /**
-     * Wires one slider widget to the shared hidden min/max inputs
-     *
-     * Args:
-     *     slider (Element): One [data-price-slider]
-     */
-
+    // Wires a slider to the hidden min/max inputs
     function setupSlider(slider) {
         var track     = slider.querySelector(".price-slider-track");
         var range     = slider.querySelector("[data-price-range]");
@@ -518,18 +450,12 @@
         var maxValue     = parseInt(slider.getAttribute("data-start-max"), 10) || STEPS;
         var activeHandle = null;
 
-        /**
-         * Converts a step value (1-4) into a left-offset percentage
-         */
-
+        // Converts a step (1-4) to a left-offset percent
         function percentFor(value) {
             return ((value - 1) / (STEPS - 1)) * 100;
         }
 
-        /**
-         * Positions both handles and the range between them
-         */
-
+        // Positions both handles and the range between them
         function render() {
             var minPercent = percentFor(minValue);
             var maxPercent = percentFor(maxValue);
@@ -543,20 +469,14 @@
             maxHandle.setAttribute("aria-valuenow", maxValue);
         }
 
-        /**
-         * Snaps a pointer's x position to the nearest price step
-         */
-
+        // Snaps a pointer's x to the nearest price step
         function stepFromPointer(clientX) {
             var rect  = track.getBoundingClientRect();
             var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
             return Math.round(ratio * (STEPS - 1)) + 1;
         }
 
-        /**
-         * Writes the current values into the shared hidden fields
-         */
-
+        // Writes the current values into the hidden fields
         function commit() {
             minInput.value = minValue;
             maxInput.value = maxValue;
@@ -827,16 +747,7 @@
             var key = "count";
             var dir = "desc";
 
-            /**
-             * Splits a pane into the runs of rows between its group headings
-             *
-             * Args:
-             *     pane (Element): One [data-filter-pane]
-             *
-             * Returns:
-             *     Array: Arrays of .dropdown-row elements
-             */
-
+            // Splits a pane into runs between its group headings
             function blocks(pane) {
                 var runs = [];
                 var run  = [];
@@ -861,10 +772,7 @@
                 return runs;
             }
 
-            /**
-             * Reorders every pane and Active group in this panel to the current setting
-             */
-
+            // Reorders panes and Active groups to the setting
             function apply() {
                 Array.prototype.forEach.call(
                     panel.querySelectorAll(
@@ -902,10 +810,7 @@
 
             var onlyActive = panel.querySelector("[data-only-active] input");
 
-            /**
-             * Hides every unticked row when Only show active options is on
-             */
-
+            // Hides unticked rows when Only active is on
             function applyOnlyActive() {
                 var on = onlyActive && onlyActive.checked;
 
@@ -1002,13 +907,7 @@
     var PANES      = ["lists", "tags", "other"];
     var dragging   = false;
 
-    /**
-     * Says whether a price bound is set, by the chip row's own test
-     *
-     * Returns:
-     *     bool: True when either bound has a value
-     */
-
+    // Says whether a price bound is set
     function priceIsSet() {
         if (!minInput || !maxInput) {
             return false;
@@ -1019,25 +918,12 @@
         );
     }
 
-    /**
-     * Says whether Near me is on
-     *
-     * Returns:
-     *     bool: True when the switch is on
-     */
-
+    // Says whether Near me is on
     function nearIsOn() {
         return Boolean(nearToggle && nearToggle.checked);
     }
 
-    /**
-     * Builds one panel's Near me stand-in row
-     *
-     * Returns:
-     *     Element|null: The switch's label, or null when the page has
-     *     no Near me switch
-     */
-
+    // Builds one panel's Near me stand-in row
     function buildNearMirror() {
         if (!nearToggle) {
             return null;
@@ -1064,17 +950,7 @@
         return row;
     }
 
-    /**
-     * Wires one filter panel's Active area and tab counts
-     *
-     * Args:
-     *     panel (Element): One .dropdown-panel holding an Active area
-     *
-     * Returns:
-     *     Function: Re-runs the layout, passing true to flash anything
-     *     that moves
-     */
-
+    // Wires one panel's Active area and tab counts
     function setupPanel(panel) {
         var area       = panel.querySelector("[data-active-area]");
         var units      = [];
@@ -1100,16 +976,7 @@
             }
         );
 
-        /**
-         * Says whether one control is a filter that is on right now
-         *
-         * Args:
-         *     unit (Object): One {el, home, from} entry
-         *
-         * Returns:
-         *     bool: True when it belongs in the Active area
-         */
-
+        // Says whether a control is a filter on right now
         function isOn(unit) {
             if (unit.el.hasAttribute("data-cost-unit")) {
                 var free = unit.el.querySelector('input[name="include_free"]');
@@ -1122,10 +989,7 @@
             return Boolean(box && box.checked);
         }
 
-        /**
-         * Hides a heading or pane whose controls all moved to the Active area
-         */
-
+        // Hides a heading or pane fully moved to Active
         function markEmptied() {
             Array.prototype.forEach.call(
                 panel.querySelectorAll("[data-filter-pane]"),
@@ -1167,10 +1031,7 @@
             );
         }
 
-        /**
-         * Shows the Active groups the current tab covers
-         */
-
+        // Shows the Active groups the current tab covers
         function showForTab() {
             var tab  = panel.querySelector(".filter-tab.is-active");
             var name = tab ? tab.getAttribute("data-filter-tab") : "all";
@@ -1193,10 +1054,7 @@
             area.hidden = !any;
         }
 
-        /**
-         * Fills in the count pill on each tab
-         */
-
+        // Fills in the count pill on each tab
         function count() {
             var tally = {lists: 0, tags: 0, other: 0};
 
@@ -1241,14 +1099,7 @@
             );
         }
 
-        /**
-         * Moves every control into place, then refreshes headings and counts
-         *
-         * Args:
-         *     flash (bool): Briefly highlight whatever moved, which only
-         *         earns its keep when the move answers your own tick
-         */
-
+        // Moves controls into place, refreshes headings
         function layout(flash) {
             count();
 
@@ -1304,13 +1155,7 @@
             showForTab();
         }
 
-        /**
-         * Puts the Near me stand-in at the top of the Active area while it is on
-         *
-         * Args:
-         *     flash (bool): Highlight it when it arrives
-         */
-
+        // Puts the Near me stand-in atop Active while on
         function placeNearMirror(flash) {
             if (!nearMirror) {
                 return;
@@ -1370,13 +1215,7 @@
         return;
     }
 
-    /**
-     * Re-runs both panels' layouts, since the two share switches and prices
-     *
-     * Args:
-     *     flash (bool): Highlight whatever moves
-     */
-
+    // Re-runs both panels' layouts, which share state
     function layoutAll(flash) {
         layouts.forEach(function (layout) {
             layout(flash);
@@ -1567,21 +1406,18 @@
 
     var placeId = tagger.getAttribute("data-place-id");
 
-    /**
-     * Sends one toggle to the server and reconciles the UI with the result
-     */
-
+    // Sends one toggle to the server, syncs the UI
     function toggle(chip) {
         var slug         = chip.getAttribute("data-slug");
         var wasOn        = chip.classList.contains("is-on");
         var wasSuggested = chip.classList.contains("is-suggested");
 
-        // Flip straight away so a fast tagging pass never feels laggy
+        // Flip now so a fast tagging pass never feels laggy
         chip.classList.toggle("is-on");
         chip.classList.remove("is-suggested");
         chip.setAttribute("aria-pressed", wasOn ? "false" : "true");
 
-        // Keepalive survives a back button pressed right after the tap
+        // Keepalive: survives a back tap right after
         fetch(APP_PREFIX + "/api/tags/toggle/", {
             method:    "POST",
             headers:   { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
@@ -1597,7 +1433,7 @@
             .then(function (data) {
                 syncChip(slug, data.applied);
 
-                // A child tag pulls its parent in, so show that happening
+                // Shows a child tag pulling its parent in too
                 (data.implied || []).forEach(function (impliedSlug) {
                     syncChip(impliedSlug, true);
                 });
@@ -1615,10 +1451,7 @@
             });
     }
 
-    /**
-     * Puts every chip for a slug into the given state
-     */
-
+    // Puts every chip for a slug into the given state
     function syncChip(slug, isOn) {
         var chips = tagger.querySelectorAll('[data-slug="' + slug + '"]');
 
@@ -1629,10 +1462,7 @@
         });
     }
 
-    /**
-     * Moves the progress bar without a page reload
-     */
-
+    // Moves the progress bar without a page reload
     function updateProgress(progress) {
         if (!progress) {
             return;
@@ -1696,10 +1526,7 @@ document.addEventListener("click", function (event) {
         return;
     }
 
-    /**
-     * Puts a row's styling and spelled-out state in step with its checkbox
-     */
-
+    // Puts a row's style in step with its checkbox
     function sync(row) {
         var box   = row.querySelector('input[type="checkbox"]');
         var state = row.querySelector(".picker-state");
@@ -1711,10 +1538,7 @@ document.addEventListener("click", function (event) {
         }
     }
 
-    /**
-     * Recounts what is ticked for the running total
-     */
-
+    // Recounts what is ticked for the running total
     function updateSummary() {
         var rows  = picker.querySelectorAll(".picker-row");
         var lists = 0;
@@ -1822,10 +1646,7 @@ document.addEventListener("click", function (event) {
         return document.querySelectorAll("[data-bulk-checkbox]");
     }
 
-    /**
-     * Puts the count, button, confirm message, and Select all in step with the ticks
-     */
-
+    // Puts the count, button, and Select all in step
     function refresh() {
         var all     = boxes();
         var checked = 0;
@@ -1925,15 +1746,16 @@ document.addEventListener("click", function (event) {
         }
     }
 
+    // Hand-synced with --color-navy; Leaflet paints SVG
     var IN_COLOR  = "#1D3557";
     var OUT_COLOR = "#9aa3ac";
 
     var NEAR_ME_COLOR = "#613D8F";
 
-    // How close a tap has to land on the first vertex to close the shape
+    // How close a tap must land to close the shape
     var CLOSE_RADIUS = 12;
 
-    // Movement before a press counts as a drag instead of a click
+    // Movement before a press counts as a drag
     var DRAG_THRESHOLD = 6;
 
     // Spacing between freehand-sampled vertices
@@ -2407,14 +2229,14 @@ document.addEventListener("click", function (event) {
         recount();
         fitToVisibleMarkers();
 
-        // Keepalive survives a back button pressed right after the click
+        // Keepalive survives a back tap right after
         fetch(APP_PREFIX + "/api/places/exclude/", {
             method:    "POST",
             headers:   { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
             body:      JSON.stringify({ ids: ids, excluded: excluded }),
             keepalive: true
         }).then(function (response) {
-            // A 4xx/5xx still resolves; check response.ok explicitly
+            // A 4xx/5xx still resolves; check response.ok
             if (!response.ok) {
                 return response.text().then(function (body) {
                     throw new Error(
@@ -3010,7 +2832,10 @@ document.addEventListener("click", function (event) {
 (function () {
     "use strict";
 
+    // Required clear space from every container edge
     var MARGIN = 10;
+
+    // Space between the trigger and the bubble
     var GAP    = 8;
 
     var bubble  = null;
@@ -3030,10 +2855,7 @@ document.addEventListener("click", function (event) {
         return bubble;
     }
 
-    /**
-     * Places the bubble beside its trigger, clamped inside its box
-     */
-
+    // Places the bubble beside its trigger, clamped in
     function position(target) {
         var tip = ensureBubble();
         var r   = target.getBoundingClientRect();
@@ -3057,7 +2879,7 @@ document.addEventListener("click", function (event) {
         var tw = tip.offsetWidth;
         var th = tip.offsetHeight;
 
-        // Prefer below, flip above when it would run off the bottom
+        // Prefer below, flip above near the bottom edge
         var top = r.bottom + GAP;
         if (top + th > maxBottom) {
             top = r.top - GAP - th;
@@ -3142,7 +2964,7 @@ document.addEventListener("click", function (event) {
         }
     }, true);
 
-    // A stranded bubble reads as a bug, so drop it whenever things move
+    // A stranded bubble reads as a bug; drop it
     window.addEventListener("scroll", hide, true);
     window.addEventListener("resize", hide);
     document.addEventListener("keydown", function (event) {
@@ -3188,7 +3010,7 @@ document.addEventListener("click", function (event) {
     dropdowns.forEach(function (dropdown) {
         setupDropdown(dropdown);
 
-        // Opening one closes the other, so their panels never overlap
+        // Opening one closes the other to avoid overlap
         dropdown.addEventListener("toggle", function () {
             if (!dropdown.open) {
                 return;
@@ -3218,13 +3040,7 @@ document.addEventListener("click", function (event) {
         });
     });
 
-    /**
-     * Hides headings and sections a search has emptied
-     *
-     * Args:
-     *     dropdown (Element): The <details> the search box lives in
-     */
-
+    // Hides headings and sections a search has emptied
     function hideEmptyHeadings(dropdown) {
         Array.prototype.forEach.call(
             dropdown.querySelectorAll("[data-group]"),
@@ -3264,13 +3080,7 @@ document.addEventListener("click", function (event) {
         );
     }
 
-    /**
-     * Wires one dropdown's type-to-filter box, when it has one
-     *
-     * Args:
-     *     dropdown (Element): The <details> holding the panel
-     */
-
+    // Wires one dropdown's type-to-filter box, if any
     function setupDropdown(dropdown) {
     var search = dropdown.querySelector("[data-dropdown-search]");
 
@@ -3292,7 +3102,7 @@ document.addEventListener("click", function (event) {
             hideEmptyHeadings(dropdown);
         });
 
-        // Typing should not be swallowed by the summary's toggle handling
+        // Typing should not trigger the summary's toggle
         search.addEventListener("keydown", function (event) {
             if (event.key === " ") {
                 event.stopPropagation();
@@ -3320,13 +3130,7 @@ document.addEventListener("click", function (event) {
     var sideButtons = menu.querySelectorAll("[data-filter-side]");
     var dropdowns   = menu.querySelectorAll("[data-filter-dropdown][data-side]");
 
-    /**
-     * Shows the dropdown for one side and hides the other
-     *
-     * Args:
-     *     side (str): "in" for Include or "out" for Exclude
-     */
-
+    // Shows the dropdown for one side, hides the other
     function showSide(side) {
         Array.prototype.forEach.call(sideButtons, function (button) {
             var active = button.getAttribute("data-filter-side") === side;
@@ -3376,23 +3180,14 @@ document.addEventListener("click", function (event) {
     var summary = menu.querySelector("summary");
     var modes   = menu.querySelectorAll("[data-search-mode]");
 
-    /**
-     * Reports whether any of the three search switches is on
-     *
-     * Returns:
-     *     bool: True when Match case, whole word, or regex is ticked
-     */
-
+    // Reports whether any search switch is on
     function anyModeOn() {
         return Array.prototype.some.call(modes, function (mode) {
             return mode.checked;
         });
     }
 
-    /**
-     * Adds or removes the dot on the options button to match the switches
-     */
-
+    // Dots the options button to match the switches
     function updateDot() {
         var dot = summary.querySelector(".options-dot");
 
@@ -3440,7 +3235,7 @@ document.addEventListener("click", function (event) {
                     window.sessionStorage.removeItem(ADVANCED_KEY);
                 }
             } catch (_) {
-                // Not remembering is a smaller problem than not working
+                // Not remembering is smaller than not working
             }
 
             if (advanced.checked || !anyModeOn()) {
@@ -3485,14 +3280,7 @@ function addBaseTiles(map) {
      Zooming a map without the +/- buttons
    ======================================================================== */
 
-/**
- * Zooms the map on Ctrl/Cmd plus scroll and hints on a plain scroll
- *
- * Args:
- *     map (L.Map): A map constructed with scrollWheelZoom: false. This
- *         is what turns it selectively back on.
- */
-
+// Zooms on Ctrl/Cmd scroll, hints on a plain scroll
 function setupWheelZoom(map) {
     var container = map.getContainer();
     var hint      = null;
@@ -3656,13 +3444,7 @@ function setupWheelZoom(map) {
     var SCROLL_KEY = "treks:dropdown-scroll";
     var pending    = null;
 
-    /**
-     * Reads the form's current state into a query string
-     *
-     * Returns:
-     *     URLSearchParams: The cleaned-up query string to navigate to
-     */
-
+    // Reads the form's current state into a query string
     function paramsFromForm() {
         var params = new URLSearchParams();
 
@@ -3678,15 +3460,7 @@ function setupWheelZoom(map) {
         return params;
     }
 
-    /**
-     * Navigates to the form's current state
-     *
-     * Args:
-     *     reopen (str): "in" or "out" to reopen the options menu with
-     *         that dropdown open on the next page, "opts" to reopen the
-     *         menu alone, or null to leave everything closed
-     */
-
+    // Navigates to the form's current state
     function apply(reopen) {
         var params = paramsFromForm();
 
@@ -3694,7 +3468,7 @@ function setupWheelZoom(map) {
             try {
                 window.sessionStorage.setItem("treks:cleared-filters", "1");
             } catch (_) {
-                // Without storage, the landing starts Use my location
+                // Without storage, landing starts Use my location
             }
         }
 
@@ -3710,13 +3484,7 @@ function setupWheelZoom(map) {
             + (qs ? "?" + qs : "");
     }
 
-    /**
-     * Remembers how far down the open dropdown is scrolled
-     *
-     * Args:
-     *     side (str): "in" or "out", the dropdown being reopened
-     */
-
+    // Remembers how far the open dropdown is scrolled
     function stashScroll(side) {
         var open = form.querySelector(".filter-dropdown[open] .dropdown-scroll");
 
@@ -3728,10 +3496,7 @@ function setupWheelZoom(map) {
         }
     }
 
-    /**
-     * Puts a reopened dropdown back where it was scrolled to
-     */
-
+    // Puts a reopened dropdown back where it scrolled to
     function restoreScroll() {
         var saved;
 
@@ -3753,10 +3518,7 @@ function setupWheelZoom(map) {
         }
     }
 
-    /**
-     * Drops the Near me filter
-     */
-
+    // Drops the Near me filter
     function dropNearMeForSearch() {
         var field = form.querySelector('input[name="near"]');
 
@@ -3770,7 +3532,7 @@ function setupWheelZoom(map) {
         }
     }
 
-    // Apply and Go: whatever is ticked, applied now, dropdowns closed
+    // Apply and Go: apply ticks, close dropdowns
     Array.prototype.forEach.call(
         form.querySelectorAll('button[type="submit"]'),
         function (button) {
@@ -3833,10 +3595,7 @@ function setupWheelZoom(map) {
         }, TICK_DELAY);
     });
 
-    /**
-     * Strips ?open= from the address bar after its one reload
-     */
-
+    // Strips ?open= from the address bar after reload
     function cleanReopenParam() {
         var url = new URL(window.location.href);
 
@@ -3954,13 +3713,7 @@ function setupWheelZoom(map) {
         form.querySelectorAll("[data-chip-count]")
     );
 
-    /**
-     * Reads every control that should show as a chip right now
-     *
-     * Returns:
-     *     Array: {label, kind, clear} objects, in markup order
-     */
-
+    // Reads every control that should show as a chip
     function collect() {
         var picked = [];
 
@@ -4031,10 +3784,7 @@ function setupWheelZoom(map) {
         });
     }
 
-    /**
-     * Returns the price chip's text, or "" when no bound is set
-     */
-
+    // Returns the price chip's text, or none set
     function priceLabel() {
         if (!minInput || !maxInput) {
             return "";
@@ -4050,20 +3800,14 @@ function setupWheelZoom(map) {
         return "$".repeat(low || 1) + "\u2013" + "$".repeat(high || 4);
     }
 
-    /**
-     * Drops the price bounds and tells the slider to reset its handles
-     */
-
+    // Drops the price bounds, resets the slider handles
     function clearPrice() {
         minInput.value = "";
         maxInput.value = "";
         form.dispatchEvent(new CustomEvent("price:reset", {bubbles: true}));
     }
 
-    /**
-     * Rebuilds the chip row and the two dropdown counts
-     */
-
+    // Rebuilds the chip row and both dropdown counts
     function render() {
         var picked = collect();
 
@@ -4302,7 +4046,7 @@ function setupWheelZoom(map) {
                 );
             });
 
-            // A shelf whose tags are all filtered out is just a stray heading
+            // A shelf with no matching tags is a stray heading
             Array.prototype.forEach.call(
                 panel.querySelectorAll(".shelf-title"),
                 function (title) {
@@ -4599,7 +4343,7 @@ function setupWheelZoom(map) {
 
         button.disabled = true;
 
-        // Keepalive survives navigating away right after a batch confirm
+        // Keepalive survives navigating right after confirm
         fetch(APP_PREFIX + "/api/tags/apply/", {
             method:    "POST",
             headers:   { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
@@ -4736,16 +4480,7 @@ function setupWheelZoom(map) {
         overlay.hidden = true;
     }
 
-    /**
-     * Renders one task as a linked list item
-     *
-     * Args:
-     *     task (object): {label, count, url, description}
-     *
-     * Returns:
-     *     Element: The <li> to append
-     */
-
+    // Renders one task as a linked list item
     function taskItem(task) {
         var item = document.createElement("li");
         var link = document.createElement("a");
@@ -4851,13 +4586,7 @@ function setupWheelZoom(map) {
         return;
     }
 
-    /**
-     * Shows what is checked on the closed control's label
-     *
-     * Args:
-     *     picker (Element): The <details data-list-picker>
-     */
-
+    // Shows checked items on the closed control's label
     function updateSummary(picker) {
         var summary     = picker.querySelector("summary");
         var placeholder = summary.getAttribute("data-placeholder") || "";
@@ -4883,16 +4612,7 @@ function setupWheelZoom(map) {
 
         updateSummary(picker);
 
-        /**
-         * True once a row already carries this name, ignoring case
-         *
-         * Args:
-         *     name (str): The name to check for, already trimmed
-         *
-         * Returns:
-         *     bool: Whether a row with that name already exists
-         */
-
+        // True once a row already carries this name
         function alreadyExists(name) {
             var needle = name.toLowerCase();
             return Array.prototype.some.call(
@@ -4904,10 +4624,7 @@ function setupWheelZoom(map) {
             );
         }
 
-        /**
-         * Shows or hides the "+ Add list" row to match whatever's typed
-         */
-
+        // Shows or hides the Add list row to match typing
         function refreshAddRow() {
             var typed = search.value.trim();
             var offer = Boolean(typed) && !alreadyExists(typed);
@@ -4918,10 +4635,7 @@ function setupWheelZoom(map) {
             }
         }
 
-        /**
-         * Turns what is typed into a new, checked row
-         */
-
+        // Turns what is typed into a new, checked row
         function commitAdd() {
             var typed = search.value.trim();
             if (!typed || alreadyExists(typed)) {

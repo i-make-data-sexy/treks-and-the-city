@@ -205,7 +205,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 | 1 | [01-tests.md](01-tests.md) | A suite that writes to the live database, 1 failing test, no browser test or screenshot harness. | Medium | Done 2026-10-21, merge ea1cf13 |
 | 2 | [02-security.md](02-security.md) | A public write route, no CSRF, a default secret key, a debug default, no headers. | Medium | Done 2026-10-21, merge 93161db |
 | F1 | [f1-css.md](f1-css.md) | 4 CSS files to AI Strategy's format, and the formatting pre-commit hook. | Large | Done 2026-10-22, merge bc7ff9d |
-| F2 | [f2-javascript.md](f2-javascript.md) | 4 scripts to AI Strategy's format. | Large | Not started |
+| F2 | [f2-javascript.md](f2-javascript.md) | 4 scripts to AI Strategy's format. | Large | Done 2026-10-22, merge 9389b6f |
 | F3 | [f3-python.md](f3-python.md) | 101 Python files to `filters.py`'s spacing, comments, docstrings, and sections. | Large | Not started |
 | F4 | [f4-html.md](f4-html.md) | 47 templates to AI Strategy's format. | Medium | Not started |
 | F5 | [f5-other-files.md](f5-other-files.md) | JSON, requirements, and editor settings. | Small | Not started |

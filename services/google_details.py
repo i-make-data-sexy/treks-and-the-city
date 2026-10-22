@@ -17,10 +17,10 @@ three different, visible states (yes / no / unknown), not "shown" versus
 
 import json
 
-PRICE_LEVEL_DISPLAY = {0: "Free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
+PRICE_LEVEL_DISPLAY    = {0: "Free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
 
 BUSINESS_STATUS_LABELS = {
-    "OPERATIONAL": "Operational",
+    "OPERATIONAL":        "Operational",
     "CLOSED_TEMPORARILY": "Temporarily closed",
     "CLOSED_PERMANENTLY": "Permanently closed",
 }
@@ -48,6 +48,7 @@ PARKING_LABELS = (
     ("valetParking", "Valet parking"),
 )
 
+
 def _payment_sentence(raw):
     """
     Collapses Google's payment flags into one plain sentence
@@ -58,6 +59,7 @@ def _payment_sentence(raw):
     Returns:
         str: The sentence, or None when Google reported nothing useful
     """
+
     if not raw:
         return None
 
@@ -94,6 +96,7 @@ def _json_chips(raw, labels):
     Returns:
         list: Chip labels for the fields that are true
     """
+
     if not raw:
         return []
 
@@ -115,6 +118,7 @@ def _hours_lines(lines):
     Returns:
         list: Dicts with day ("Mon") and time ("7:00 AM - 5:00 PM")
     """
+
     out = []
 
     for line in lines or []:
@@ -135,6 +139,7 @@ def _state(value):
     Returns:
         str: "yes", "no", or "unknown"
     """
+
     if value is None:
         return "unknown"
     return "yes" if value else "no"
@@ -153,6 +158,7 @@ def rating_summary(rating, rating_count):
             is no rating. Percent is the star fill (0-100), and caption
             reads like "4.5 (2,113 ratings)"
     """
+
     if rating is None:
         return None, None
 
@@ -180,18 +186,19 @@ def display_fields(place):
             is_guess flag on the restroom row),
             parking (list of labels), payment (list of labels)
     """
+
     is_ai_description = place.get("description_source") == "ai_inferred"
-    description = (place.get("description") or "").strip() or None
+    description       = (place.get("description") or "").strip() or None
 
     status_is_closed = (place.get("business_status") or "").startswith("CLOSED")
-    status_label = (BUSINESS_STATUS_LABELS.get(place.get("business_status"))
-                    if status_is_closed else None)
+    status_label     = (BUSINESS_STATUS_LABELS.get(place.get("business_status"))
+                        if status_is_closed else None)
 
     rating_percent, rating_caption = rating_summary(
         place.get("rating"), place.get("rating_count")
     )
 
-    price_level = place.get("price_level")
+    price_level   = place.get("price_level")
     price_display = PRICE_LEVEL_DISPLAY.get(price_level)
     price_fetched = bool(place.get("details_fetched_at"))
 
@@ -202,19 +209,19 @@ def display_fields(place):
         except (TypeError, ValueError):
             hours = []
 
-    website_url = place.get("website_url")
+    website_url   = place.get("website_url")
     website_label = None
     if website_url:
         website_label = website_url.split("://", 1)[-1].rstrip("/")
         if len(website_label) > 40:
             website_label = website_label[:37] + "..."
 
-    restroom_state = None
-    restroom_label = None
+    restroom_state    = None
+    restroom_label    = None
     restroom_is_guess = False
     if place.get("details_fetched_at") or place.get("restroom") is not None:
-        restroom_state = _state(place.get("restroom"))
-        restroom_label = {"yes": "Yes", "no": "No", "unknown": "Unknown"}[restroom_state]
+        restroom_state    = _state(place.get("restroom"))
+        restroom_label    = {"yes": "Yes", "no": "No", "unknown": "Unknown"}[restroom_state]
         restroom_is_guess = place.get("restroom_source") == "ai_inferred"
 
     amenities = []
@@ -226,8 +233,8 @@ def display_fields(place):
 
     if restroom_state and restroom_state != "unknown":
         amenities.append({
-            "label": "Restroom",
-            "state": restroom_state,
+            "label":    "Restroom",
+            "state":    restroom_state,
             "is_guess": restroom_is_guess,
         })
 
@@ -237,28 +244,29 @@ def display_fields(place):
     payment = _payment_sentence(place.get("payment_options"))
 
     return {
-        "type_label": place.get("primary_type_label"),
-        "about": None if is_ai_description else description,
-        "ai_guess": description if is_ai_description else None,
+        "type_label":         place.get("primary_type_label"),
+        "about":              None if is_ai_description else description,
+        "ai_guess":           description if is_ai_description else None,
         "generative_summary": (place.get("generative_summary") or "").strip() or None,
-        "review_summary": (place.get("review_summary") or "").strip() or None,
-        "status_label": status_label,
-        "status_is_closed": status_is_closed,
-        "rating_percent": rating_percent,
-        "rating_caption": rating_caption,
-        "price_display": price_display,
-        "price_fetched": price_fetched,
-        "hours": hours,
-        "website_url": website_url,
-        "website_label": website_label,
-        "phone": place.get("phone"),
-        "restroom_state": restroom_state,
-        "restroom_label": restroom_label,
-        "restroom_is_guess": restroom_is_guess,
-        "amenities": amenities,
-        "parking": parking,
-        "payment": payment,
+        "review_summary":     (place.get("review_summary") or "").strip() or None,
+        "status_label":       status_label,
+        "status_is_closed":   status_is_closed,
+        "rating_percent":     rating_percent,
+        "rating_caption":     rating_caption,
+        "price_display":      price_display,
+        "price_fetched":      price_fetched,
+        "hours":              hours,
+        "website_url":        website_url,
+        "website_label":      website_label,
+        "phone":              place.get("phone"),
+        "restroom_state":     restroom_state,
+        "restroom_label":     restroom_label,
+        "restroom_is_guess":  restroom_is_guess,
+        "amenities":          amenities,
+        "parking":            parking,
+        "payment":            payment,
     }
+
 
 
 # ========================================================================
@@ -276,6 +284,7 @@ def google_search_text(place):
         str: Space-joined searchable text, "" when there is nothing
             Google-sourced (or AI-inferred) to search on yet
     """
+
     fields = display_fields(place)
 
     parts = [
@@ -312,6 +321,7 @@ def sync_place_search_text(conn, place_id):
     Returns:
         None
     """
+
     row = conn.execute(
         """
         SELECT p.*, e.summary AS enrichment_summary

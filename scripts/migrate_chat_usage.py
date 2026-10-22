@@ -49,7 +49,8 @@ def _old_chat_usage_rows(source_path):
     Returns:
         list: sqlite3.Row objects, oldest first, or an empty list if that database has no chat_usage table (a fresh install, or one already migrated and cleaned up)
     """
-    conn = sqlite3.connect(source_path)
+
+    conn             = sqlite3.connect(source_path)
     conn.row_factory = sqlite3.Row
     try:
         has_table = conn.execute(
@@ -72,6 +73,7 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, help="Path to the old places.db")
     parser.add_argument(

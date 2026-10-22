@@ -28,6 +28,7 @@ from flask import current_app, g
 from services.db import apply_pragmas
 
 
+
 # ========================================================================
 #   Schema
 # ========================================================================
@@ -61,6 +62,7 @@ CREATE INDEX IF NOT EXISTS idx_chat_usage_created ON chat_usage(created_at);
 """
 
 
+
 # ========================================================================
 #   Connection handling
 # ========================================================================
@@ -75,6 +77,7 @@ def resolve_chat_db_path(config):
     Returns:
         str: Filesystem path to the chat usage database
     """
+
     explicit = config.get("CHAT_DB_PATH")
     if explicit:
         return explicit
@@ -93,10 +96,11 @@ def get_chat_db():
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
+
     if "chat_db" not in g:
         path = Path(resolve_chat_db_path(current_app.config))
         path.parent.mkdir(parents=True, exist_ok=True)
-        g.chat_db = sqlite3.connect(str(path), timeout=15)
+        g.chat_db             = sqlite3.connect(str(path), timeout=15)
         g.chat_db.row_factory = sqlite3.Row
 
         apply_pragmas(g.chat_db)
@@ -114,6 +118,7 @@ def close_chat_db(exc=None):
     Returns:
         None
     """
+
     db = g.pop("chat_db", None)
     if db is not None:
         db.close()
@@ -129,9 +134,10 @@ def connect_standalone(chat_db_path):
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
+
     path = Path(chat_db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=15)
+    conn             = sqlite3.connect(str(path), timeout=15)
     conn.row_factory = sqlite3.Row
     apply_pragmas(conn)
     return conn
@@ -147,6 +153,7 @@ def init_schema(conn):
     Returns:
         None
     """
+
     conn.executescript(CHAT_SCHEMA)
     conn.commit()
 
@@ -166,4 +173,5 @@ def init_app(app):
     Returns:
         None
     """
+
     app.teardown_appcontext(close_chat_db)

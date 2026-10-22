@@ -21,14 +21,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
-from services import tags
+from app         import create_app
+from config      import Config
+from services    import tags
 from services.db import get_db
 
 
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
 
@@ -47,18 +47,19 @@ class TagReviewQueueTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
         with self.app.app_context():
-            conn = get_db()
+            conn         = get_db()
             self.list_id = conn.execute(
                 "INSERT INTO lists (name, slug, kind) VALUES ('Test List', 'test-list', 'saved_list')"
             ).lastrowid
@@ -77,6 +78,7 @@ class TagReviewQueueTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -90,6 +92,7 @@ class TagReviewQueueTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
@@ -104,9 +107,10 @@ class TagReviewQueueTestBase(unittest.TestCase):
         Returns:
             int: The new place id
         """
+
         with self.app.app_context():
-            conn = get_db()
-            slug = name.lower().replace(" ", "-")
+            conn     = get_db()
+            slug     = name.lower().replace(" ", "-")
             place_id = conn.execute(
                 "INSERT INTO places (name, slug) VALUES (?, ?)", (name, slug)
             ).lastrowid
@@ -138,6 +142,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Bare Cafe")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 1)
@@ -152,6 +157,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Google Only Cafe", source="google")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 1)
@@ -166,6 +172,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Reviewed Cafe", source="manual")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 0)
@@ -180,6 +187,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Implied Cafe", source="implied")
         with self.app.app_context():
             self.assertEqual(tags.needs_tag_review_count(get_db()), 0)
@@ -194,6 +202,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -210,6 +219,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Google Only Cafe", source="google")
         self._seed_place("Reviewed Cafe", source="manual")
 
@@ -230,6 +240,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -248,6 +259,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -268,6 +280,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -285,6 +298,7 @@ class TagReviewQueueTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Google Only Cafe", source="google")
         self._login()
 
@@ -307,6 +321,7 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Bare Zebra Cafe")
         self._seed_place("Bare Apple Cafe")
 
@@ -325,6 +340,7 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         apple_id = self._seed_place("Bare Apple Cafe")
         self._seed_place("Bare Middle Cafe")
         self._seed_place("Bare Zebra Cafe")
@@ -344,6 +360,7 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         apple_id = self._seed_place("Bare Apple Cafe")
         self._seed_place("Bare Middle Cafe", source="manual")
         self._seed_place("Bare Zebra Cafe")
@@ -363,6 +380,7 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         only_id = self._seed_place("Only Cafe")
 
         with self.app.app_context():
@@ -380,9 +398,10 @@ class NextNeedingTagTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         first_id = self._seed_place("Twin Cafe")
         with self.app.app_context():
-            conn = get_db()
+            conn      = get_db()
             second_id = conn.execute(
                 "INSERT INTO places (name, slug) VALUES ('Twin Cafe', 'twin-cafe-2')"
             ).lastrowid
@@ -412,6 +431,7 @@ class TagPlaceSaveButtonTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Bare Apple Cafe")
         self._seed_place("Bare Zebra Cafe")
         self._login()
@@ -429,6 +449,7 @@ class TagPlaceSaveButtonTest(TagReviewQueueTestBase):
         Returns:
             None
         """
+
         self._seed_place("Only Cafe")
         self._login()
 

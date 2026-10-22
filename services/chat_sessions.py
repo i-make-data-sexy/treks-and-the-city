@@ -26,13 +26,14 @@ import secrets
 
 from services import geo
 
-MAX_TITLE_LENGTH = 48
+MAX_TITLE_LENGTH    = 48
 
-TOKEN_BYTES = 8
+TOKEN_BYTES         = 8
 
 MODEL_HISTORY_TURNS = 10
 
-VALID_SCOPES = ("new", "saved", "all")
+VALID_SCOPES        = ("new", "saved", "all")
+
 
 
 # ========================================================================
@@ -49,6 +50,7 @@ def derive_title(message):
     Returns:
         str: A short title, never empty
     """
+
     text = re.sub(r"\s+", " ", (message or "").strip())
     if not text:
         return "New conversation"
@@ -72,7 +74,9 @@ def normalize_scope(value):
     Returns:
         str: 'new', 'saved', or 'all', defaulting to 'new'
     """
+
     return value if value in VALID_SCOPES else "new"
+
 
 
 # ========================================================================
@@ -89,6 +93,7 @@ def new_token():
     Returns:
         str: 16 lowercase hex characters
     """
+
     return secrets.token_hex(TOKEN_BYTES)
 
 
@@ -102,6 +107,7 @@ def backfill_tokens(conn):
     Returns:
         int: How many rows were filled
     """
+
     rows = conn.execute(
         "SELECT id FROM chat_sessions WHERE token IS NULL OR token = ''"
     ).fetchall()
@@ -130,6 +136,7 @@ def create_session(conn, first_message, scope, location=None):
     Returns:
         int: The new session's id
     """
+
     cursor = conn.execute(
         "INSERT INTO chat_sessions (token, title, scope, location) VALUES (?, ?, ?, ?)",
         (new_token(), derive_title(first_message), normalize_scope(scope),
@@ -154,6 +161,7 @@ def append_message(conn, session_id, role, content, results=None, tools=None):
     Returns:
         int: The new message's id
     """
+
     cursor = conn.execute(
         """
         INSERT INTO chat_messages (session_id, role, content, results_json, tools_json)
@@ -188,6 +196,7 @@ def set_filters(conn, session_id, scope, location):
     Returns:
         None
     """
+
     conn.execute(
         "UPDATE chat_sessions SET scope = ?, location = ? WHERE id = ?",
         (normalize_scope(scope), geo.normalize(location), session_id),
@@ -207,6 +216,7 @@ def bump_places_added(conn, session_id, count):
     Returns:
         None
     """
+
     if not session_id or count <= 0:
         return
 
@@ -216,6 +226,7 @@ def bump_places_added(conn, session_id, count):
         (count, session_id),
     )
     conn.commit()
+
 
 
 # ========================================================================
@@ -233,6 +244,7 @@ def get_session_by_token(conn, token):
     Returns:
         dict: The session row, or None when there is no such thread
     """
+
     if not token:
         return None
 
@@ -254,6 +266,7 @@ def rename(conn, session_id, title):
     Returns:
         str: The title actually stored
     """
+
     cleaned = re.sub(r"\s+", " ", (title or "").strip())[:MAX_TITLE_LENGTH * 3]
 
     if not cleaned:
@@ -283,6 +296,7 @@ def get_session(conn, session_id):
     Returns:
         dict: The session row, or None when there is no such thread
     """
+
     row = conn.execute(
         "SELECT * FROM chat_sessions WHERE id = ?", (session_id,)
     ).fetchone()
@@ -300,6 +314,7 @@ def history_for_model(conn, session_id):
     Returns:
         list: Up to MODEL_HISTORY_TURNS {"role", "content"} dicts, oldest first
     """
+
     rows = conn.execute(
         """
         SELECT role, content FROM chat_messages
@@ -331,6 +346,7 @@ def messages_for_render(conn, session_id):
     Returns:
         list: Message dicts with role, content, results, and tools_used
     """
+
     rows = conn.execute(
         "SELECT * FROM chat_messages WHERE session_id = ? ORDER BY id",
         (session_id,),
@@ -339,11 +355,11 @@ def messages_for_render(conn, session_id):
     messages = []
     for row in rows:
         results = json.loads(row["results_json"]) if row["results_json"] else []
-        tools = json.loads(row["tools_json"]) if row["tools_json"] else []
+        tools   = json.loads(row["tools_json"]) if row["tools_json"] else []
         messages.append({
-            "role": row["role"],
-            "content": row["content"],
-            "results": _mark_already_saved(conn, results),
+            "role":       row["role"],
+            "content":    row["content"],
+            "results":    _mark_already_saved(conn, results),
             "tools_used": tools,
         })
     return messages
@@ -360,6 +376,7 @@ def _mark_already_saved(conn, results):
     Returns:
         list: The same cards, each with an "added" flag set honestly
     """
+
     if not results:
         return results
 
@@ -371,7 +388,7 @@ def _mark_already_saved(conn, results):
     saved_ids = set()
     if google_ids:
         placeholders = ",".join("?" * len(google_ids))
-        saved_ids = {
+        saved_ids    = {
             row["place_id"] for row in conn.execute(
                 f"SELECT place_id FROM places WHERE place_id IN ({placeholders})",
                 google_ids,
@@ -399,6 +416,7 @@ def recent_sessions(conn, limit=60):
     Returns:
         list: Session dicts with a `snippet` and `message_count` added
     """
+
     rows = conn.execute(
         """
         SELECT s.*,

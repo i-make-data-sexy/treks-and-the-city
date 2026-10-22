@@ -9,9 +9,10 @@ storage engine can be swapped later without touching the blueprints.
 
 import sqlite3
 from datetime import datetime
-from pathlib import Path
+from pathlib  import Path
 
 from flask import current_app, g
+
 
 
 # ========================================================================
@@ -317,6 +318,7 @@ CREATE TABLE IF NOT EXISTS app_state (
 """
 
 
+
 # ========================================================================
 #   Connection handling
 # ========================================================================
@@ -331,6 +333,7 @@ def apply_pragmas(conn):
     Returns:
         None
     """
+
     # Cascades are relied on throughout, and SQLite disables them by default
     conn.execute("PRAGMA foreign_keys = ON")
 
@@ -359,10 +362,11 @@ def get_db():
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
+
     if "db" not in g:
         path = Path(current_app.config["DATABASE_PATH"])
         path.parent.mkdir(parents=True, exist_ok=True)
-        g.db = sqlite3.connect(str(path), timeout=15)
+        g.db             = sqlite3.connect(str(path), timeout=15)
         g.db.row_factory = sqlite3.Row
 
         apply_pragmas(g.db)
@@ -380,6 +384,7 @@ def close_db(exc=None):
     Returns:
         None
     """
+
     db = g.pop("db", None)
     if db is not None:
         db.close()
@@ -396,6 +401,7 @@ def _data_fingerprint(path, immutable=False):
     Returns:
         tuple: The fingerprint, or None when the file cannot be read
     """
+
     mode = "immutable=1" if immutable else "mode=ro"
 
     try:
@@ -427,6 +433,7 @@ def backup_database(database_path, keep=20):
     Returns:
         Path: The snapshot written, or None when one was not needed
     """
+
     live = Path(database_path)
 
     if not live.exists():
@@ -441,10 +448,10 @@ def backup_database(database_path, keep=20):
             == _data_fingerprint(live):
         return None
 
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    stamp  = datetime.now().strftime("%Y%m%d-%H%M%S")
     target = folder / f"places-{stamp}.db"
 
-    source = sqlite3.connect(str(live))
+    source      = sqlite3.connect(str(live))
     destination = sqlite3.connect(str(target))
 
     try:
@@ -475,9 +482,10 @@ def connect_standalone(database_path):
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
+
     path = Path(database_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=15)
+    conn             = sqlite3.connect(str(path), timeout=15)
     conn.row_factory = sqlite3.Row
     apply_pragmas(conn)
     return conn
@@ -493,6 +501,7 @@ def init_schema(conn):
     Returns:
         None
     """
+
     conn.executescript(SCHEMA)
     conn.commit()
 
@@ -527,62 +536,62 @@ def init_schema(conn):
 EXPECTED_COLUMNS = {
     "chat_sessions": {
         "location": "TEXT NOT NULL DEFAULT 'nyc'",
-        "token": "TEXT",
+        "token":    "TEXT",
     },
     "lists": {
-        "slug": "TEXT",
-        "description": "TEXT",
+        "slug":          "TEXT",
+        "description":   "TEXT",
         "original_name": "TEXT",
-        "archived": "INTEGER NOT NULL DEFAULT 0",
-        "decided": "INTEGER NOT NULL DEFAULT 0",
+        "archived":      "INTEGER NOT NULL DEFAULT 0",
+        "decided":       "INTEGER NOT NULL DEFAULT 0",
     },
     "places": {
-        "cid": "TEXT",
-        "slug": "TEXT",
-        "resolved_name": "TEXT",
-        "description": "TEXT",
-        "description_source": "TEXT",
-        "match_score": "REAL",
-        "duplicate_of": "INTEGER",
-        "review_status": "TEXT",
-        "excluded": "INTEGER NOT NULL DEFAULT 0",
-        "original_name": "TEXT",
-        "business_status": "TEXT",
-        "status_checked_at": "TEXT",
-        "media_url": "TEXT",
-        "media_kind": "TEXT",
-        "saved_at": "TEXT",
-        "maps_url_override": "TEXT",
-        "details_fetched_at": "TEXT",
-        "primary_type_label": "TEXT",
-        "serves_coffee": "INTEGER",
-        "serves_alcohol": "INTEGER",
-        "good_for_children": "INTEGER",
-        "price_level": "INTEGER",
-        "rating": "REAL",
-        "rating_count": "INTEGER",
-        "opening_hours": "TEXT",
-        "website_url": "TEXT",
-        "phone": "TEXT",
+        "cid":                   "TEXT",
+        "slug":                  "TEXT",
+        "resolved_name":         "TEXT",
+        "description":           "TEXT",
+        "description_source":    "TEXT",
+        "match_score":           "REAL",
+        "duplicate_of":          "INTEGER",
+        "review_status":         "TEXT",
+        "excluded":              "INTEGER NOT NULL DEFAULT 0",
+        "original_name":         "TEXT",
+        "business_status":       "TEXT",
+        "status_checked_at":     "TEXT",
+        "media_url":             "TEXT",
+        "media_kind":            "TEXT",
+        "saved_at":              "TEXT",
+        "maps_url_override":     "TEXT",
+        "details_fetched_at":    "TEXT",
+        "primary_type_label":    "TEXT",
+        "serves_coffee":         "INTEGER",
+        "serves_alcohol":        "INTEGER",
+        "good_for_children":     "INTEGER",
+        "price_level":           "INTEGER",
+        "rating":                "REAL",
+        "rating_count":          "INTEGER",
+        "opening_hours":         "TEXT",
+        "website_url":           "TEXT",
+        "phone":                 "TEXT",
         "wheelchair_accessible": "INTEGER",
-        "generative_summary": "TEXT",
-        "review_summary": "TEXT",
-        "restroom": "INTEGER",
-        "restroom_source": "TEXT",
-        "outdoor_seating": "INTEGER",
-        "delivery": "INTEGER",
-        "takeout": "INTEGER",
-        "dine_in": "INTEGER",
-        "reservable": "INTEGER",
-        "allows_dogs": "INTEGER",
-        "parking_options": "TEXT",
-        "payment_options": "TEXT",
-        "link_sweep_before": "TEXT",
-        "link_qa_at": "TEXT",
+        "generative_summary":    "TEXT",
+        "review_summary":        "TEXT",
+        "restroom":              "INTEGER",
+        "restroom_source":       "TEXT",
+        "outdoor_seating":       "INTEGER",
+        "delivery":              "INTEGER",
+        "takeout":               "INTEGER",
+        "dine_in":               "INTEGER",
+        "reservable":            "INTEGER",
+        "allows_dogs":           "INTEGER",
+        "parking_options":       "TEXT",
+        "payment_options":       "TEXT",
+        "link_sweep_before":     "TEXT",
+        "link_qa_at":            "TEXT",
     },
     "enrichment": {
-        "summary": "TEXT",
-        "time_needed": "INTEGER",
+        "summary":      "TEXT",
+        "time_needed":  "INTEGER",
         "kid_friendly": "INTEGER",
     },
     "place_tags": {
@@ -609,6 +618,7 @@ def migrate_schema(conn):
     Returns:
         list: Descriptions of the columns that were added
     """
+
     added = []
 
     for table, columns in EXPECTED_COLUMNS.items():
@@ -643,6 +653,7 @@ def migrate_places_fts(conn):
     Returns:
         bool: Whether a rebuild happened
     """
+
     conn.execute("BEGIN IMMEDIATE")
     try:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(places_fts)")}
@@ -691,4 +702,5 @@ def init_app(app):
     Returns:
         None
     """
+
     app.teardown_appcontext(close_db)

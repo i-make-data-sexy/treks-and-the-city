@@ -44,9 +44,9 @@ sys.path.insert(0, str(ROOT))
 from services.importers import (AT_COORDS_RE, BANG_COORDS_RE, HEX_FTID_RE,
                                 last_in_data_blob)
 
-REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
+REMOTE_DB      = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
 
-SAME_POINT_M = 1.0
+SAME_POINT_M   = 1.0
 
 WORTH_MOVING_M = 50.0
 
@@ -64,6 +64,7 @@ def metres_between(lat_a, lng_a, lat_b, lng_b):
     Returns:
         float: Distance in metres
     """
+
     return math.hypot(
         (lat_a - lat_b) * 111320,
         (lng_a - lng_b) * 111320 * math.cos(math.radians(lat_a)),
@@ -83,6 +84,7 @@ def links_for(conn, place_id, maps_url, maps_url_override):
     Returns:
         list: The URLs, without blanks
     """
+
     urls = [maps_url_override, maps_url]
 
     try:
@@ -106,6 +108,7 @@ def find_repairs(conn):
     Returns:
         list: Dicts of id, name, from (lat, lng), to (lat, lng), and metres
     """
+
     repairs = []
 
     rows = conn.execute(
@@ -157,6 +160,7 @@ def find_wrong_identities(conn):
     Returns:
         list: Dicts of id, name, stored, and per_link
     """
+
     wrong = []
 
     for row in conn.execute(
@@ -191,6 +195,7 @@ def find_stale_index_rows(conn):
     Returns:
         list: Dicts of id, name, and indexed_as
     """
+
     return [
         {"id": row["id"], "name": row["name"], "indexed_as": row["indexed_as"]}
         for row in conn.execute(
@@ -213,6 +218,7 @@ def apply_repairs(conn, repairs, stale):
     Returns:
         None
     """
+
     for repair in repairs:
         conn.execute(
             "UPDATE places SET lat = ?, lng = ?, updated_at = datetime('now')"
@@ -241,6 +247,7 @@ def report(repairs, stale, wrong):
     Returns:
         None
     """
+
     print("Pins reading a map viewport instead of their place: %d" % len(repairs))
     for repair in repairs:
         print("  %-34s %8.2f km off  %.6f,%.6f -> %.6f,%.6f" % (
@@ -270,6 +277,7 @@ def main():
     Returns:
         int: The process exit status
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true",
                         help="report without changing anything")
@@ -284,12 +292,12 @@ def main():
         return run_remote(args.dry_run)
 
     db_path = args.db or str(ROOT / "data" / "places.db")
-    conn = sqlite3.connect(db_path)
+    conn    = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
 
     repairs = find_repairs(conn)
-    stale = find_stale_index_rows(conn)
-    wrong = find_wrong_identities(conn)
+    stale   = find_stale_index_rows(conn)
+    wrong   = find_wrong_identities(conn)
 
     print("Database: %s\n" % db_path)
     report(repairs, stale, wrong)
@@ -321,6 +329,7 @@ def run_remote(dry_run):
     Returns:
         int: The remote exit status
     """
+
     import subprocess
 
     from services.library_sync import SSH_HOST, SSH_KEY

@@ -11,17 +11,17 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
-from services import quick_saves
-from services.db import get_db
+from app              import create_app
+from config           import Config
+from services         import quick_saves
+from services.db      import get_db
 from services.suggest import suggest_from_text
-from services import importers, tags as tags_module
-from services.tags import group_tag_list
+from services         import importers, tags as tags_module
+from services.tags    import group_tag_list
 
 
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
     WTF_CSRF_ENABLED = False
@@ -41,13 +41,14 @@ class QuickAddTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -61,6 +62,7 @@ class QuickAddTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -74,6 +76,7 @@ class QuickAddTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
@@ -90,6 +93,7 @@ class QuickAddAuthTest(QuickAddTestBase):
         Returns:
             None
         """
+
         resp = self.client.get("/manage/quick-add/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -104,6 +108,7 @@ class QuickAddAuthTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.get("/manage/quick-add/")
         self.assertEqual(resp.status_code, 200)
@@ -118,6 +123,7 @@ class QuickAddAuthTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("Add a listing", html)
@@ -135,11 +141,12 @@ class LogSaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post("/manage/quick-add/", data={
-            "maps_url": "https://www.google.com/maps/place/Blue+Bottle+Coffee/",
+            "maps_url":  "https://www.google.com/maps/place/Blue+Bottle+Coffee/",
             "list_hint": "Coffee",
-            "note": "try the cortado",
+            "note":      "try the cortado",
         })
         self.assertEqual(resp.status_code, 302)
 
@@ -161,6 +168,7 @@ class LogSaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self.client.post("/manage/quick-add/", data={"maps_url": "  "})
 
@@ -177,6 +185,7 @@ class LogSaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(get_db(), "https://maps.google.com/?q=Some+Place")
@@ -197,6 +206,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         Returns:
             None
         """
+
         super().setUp()
         with self.app.app_context():
             self.save_id = quick_saves.log_save(
@@ -216,6 +226,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post(
             f"/manage/quick-add/{self.save_id}/add/",
@@ -225,7 +236,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         self.assertNotIn("add_error", resp.headers.get("Location", ""))
 
         with self.app.app_context():
-            conn = get_db()
+            conn  = get_db()
             place = conn.execute(
                 "SELECT * FROM places WHERE name = 'Test Place'"
             ).fetchone()
@@ -256,6 +267,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self.client.post(
             f"/manage/quick-add/{self.save_id}/add/",
@@ -275,6 +287,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post(f"/manage/quick-add/{self.save_id}/add/", data={})
         self.assertEqual(resp.status_code, 302)
@@ -293,6 +306,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             name_only_save_id = quick_saves.log_save(
@@ -307,7 +321,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         self.assertNotIn("add_error", resp.headers.get("Location", ""))
 
         with self.app.app_context():
-            conn = get_db()
+            conn  = get_db()
             place = conn.execute(
                 "SELECT * FROM places WHERE name = 'Name Only Diner'"
             ).fetchone()
@@ -331,6 +345,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post(f"/manage/quick-add/{self.save_id}/discard/")
         self.assertEqual(resp.status_code, 302)
@@ -352,6 +367,7 @@ class AddAndDiscardTest(QuickAddTestBase):
         Returns:
             None
         """
+
         resp = self.client.post(f"/manage/quick-add/{self.save_id}/add/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -373,6 +389,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             suggestions = suggest_from_text(
                 get_db(), name="Blue Bottle Coffee",
@@ -391,6 +408,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             suggestions = suggest_from_text(get_db())
         self.assertEqual(suggestions, [])
@@ -405,10 +423,11 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn        = get_db()
             suggestions = suggest_from_text(conn, name="Blue Bottle Coffee Bar")
-            groups = group_tag_list(conn, suggestions)
+            groups      = group_tag_list(conn, suggestions)
 
         group_slugs = {g["slug"] for g in groups}
         self.assertTrue(group_slugs)
@@ -427,6 +446,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             self.assertEqual(group_tag_list(get_db(), []), [])
 
@@ -440,6 +460,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -452,6 +473,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         self.assertIn('class="tag-shelf c-green"', html)
         self.assertIn('class="tag-chip is-checkbox is-suggested"', html)
         self.assertIn('value="caffeine" data-suggested', html)
+
         # Unchecked, since a guess never applies itself
         self.assertNotIn('value="caffeine" checked', html)
 
@@ -465,6 +487,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login(role="chat")
         with self.app.app_context():
             quick_saves.log_save(
@@ -487,6 +510,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             save_id = quick_saves.log_save(
@@ -518,6 +542,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             save_id = quick_saves.log_save(
@@ -544,6 +569,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = get_db()
@@ -586,6 +612,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login(role="chat")
         with self.app.app_context():
             conn = get_db()
@@ -616,6 +643,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         resp = self.client.post("/manage/quick-add/1/apply-tags/", data={"tags": ["caffeine"]})
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -630,6 +658,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -651,6 +680,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = get_db()
@@ -681,6 +711,7 @@ class SuggestedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -688,10 +719,10 @@ class SuggestedTagsTest(QuickAddTestBase):
                 list_hint="Coffee Spots",
             )
 
-        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        html       = self.client.get("/manage/quick-add/").get_data(as_text=True)
         form_start = html.index("quick-save-add-form")
         button_pos = html.index("data-check-all-tags")
-        form_end = html.index("</form>", form_start)
+        form_end   = html.index("</form>", form_start)
         self.assertTrue(form_start < button_pos < form_end)
 
 
@@ -707,6 +738,7 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = get_db()
@@ -740,6 +772,7 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = get_db()
@@ -759,6 +792,7 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
 
         with self.app.app_context():
             self.assertEqual(quick_saves.pending_count(get_db()), 0)
+
             # Dismissing the reminder never touches the place itself
             self.assertEqual(
                 get_db().execute("SELECT COUNT(*) FROM places").fetchone()[0], 1
@@ -780,6 +814,7 @@ class ParseMapsUrlNameTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         parsed = parse_maps_url(
@@ -799,6 +834,7 @@ class ParseMapsUrlNameTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         parsed = parse_maps_url(
@@ -816,6 +852,7 @@ class ParseMapsUrlNameTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         parsed = parse_maps_url(
@@ -837,6 +874,7 @@ class ResolveMapsUrlTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.resolver import resolve_maps_url
 
         parsed, resolved_url = resolve_maps_url(
@@ -856,6 +894,7 @@ class ResolveMapsUrlTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.resolver import resolve_maps_url
 
         parsed, resolved_url = resolve_maps_url(None)
@@ -878,6 +917,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(quick_saves.location_hint(None, None))
 
     def test_a_manhattan_coordinate_reads_as_manhattan(self) -> None:
@@ -890,6 +930,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         hint = quick_saves.location_hint(40.7484, -73.9857)
         self.assertTrue(hint["in_manhattan"])
 
@@ -903,6 +944,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         hint = quick_saves.location_hint(34.0522, -118.2437)
         self.assertFalse(hint["in_manhattan"])
 
@@ -916,6 +958,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         for name, lat, lng in [
             ("Astoria Park, Queens", 40.7794, -73.9229),
             ("Long Island City, Queens", 40.7447, -73.9485),
@@ -937,6 +980,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         for name, lat, lng in [
             ("Roosevelt Island tram station", 40.7574, -73.9540),
             ("Roosevelt Island subway", 40.7592, -73.9531),
@@ -964,6 +1008,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         for name, lat, lng in [
             ("Socrates Sculpture Park, Queens", 40.7684, -73.9366),
             ("Gantry Plaza, Long Island City", 40.7470, -73.9583),
@@ -987,6 +1032,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         for name, lat, lng in [
             ("the Battery", 40.7033, -74.0170),
             ("Wall Street", 40.7074, -74.0113),
@@ -1012,6 +1058,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         lat, lng = quick_saves.pending_location(
             "https://www.google.com/maps/place/Test+Place/@40.7484,-73.9857,17z"
         )
@@ -1028,6 +1075,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         lat, lng = quick_saves.pending_location(
             "https://www.google.com/maps/search/?api=1&query=Some+Place"
         )
@@ -1044,6 +1092,7 @@ class LocationHintTest(unittest.TestCase):
         Returns:
             None
         """
+
         lat, lng = quick_saves.pending_location("")
         self.assertIsNone(lat)
         self.assertIsNone(lng)
@@ -1064,6 +1113,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -1084,6 +1134,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -1104,6 +1155,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -1125,6 +1177,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = get_db()
@@ -1157,6 +1210,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = get_db()
@@ -1188,6 +1242,7 @@ class QuickAddLocationDisplayTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = get_db()
@@ -1216,13 +1271,13 @@ class FetchPreviewTest(unittest.TestCase):
     """
 
     FAKE_RESULT = {
-        "status": "ok",
-        "name": "Levain Bakery",
-        "rating": 4.6,
-        "rating_count": 2341,
-        "address": "167 W 74th St, New York, NY 10023",
+        "status":             "ok",
+        "name":               "Levain Bakery",
+        "rating":             4.6,
+        "rating_count":       2341,
+        "address":            "167 W 74th St, New York, NY 10023",
         "primary_type_label": "Bakery",
-        "price_level": 2,
+        "price_level":        2,
     }
 
     def test_a_link_with_nothing_to_go_on_needs_no_key_at_all(self) -> None:
@@ -1235,6 +1290,7 @@ class FetchPreviewTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.quick_saves import fetch_preview
 
         preview = fetch_preview("https://maps.google.com/", "a-key")
@@ -1250,6 +1306,7 @@ class FetchPreviewTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.quick_saves import fetch_preview
 
         preview = fetch_preview(
@@ -1268,10 +1325,11 @@ class FetchPreviewTest(unittest.TestCase):
         Returns:
             None
         """
-        from services import resolver
+
+        from services             import resolver
         from services.quick_saves import fetch_preview
 
-        calls = []
+        calls    = []
         original = resolver.fetch_richest_details
         resolver.fetch_richest_details = (
             lambda session, key, gid, name=None, lat=None, lng=None, timeout=20:
@@ -1304,11 +1362,12 @@ class FetchPreviewTest(unittest.TestCase):
         Returns:
             None
         """
-        from services import resolver
+
+        from services             import resolver
         from services.quick_saves import fetch_preview
 
-        searched = []
-        original = resolver.lookup
+        searched        = []
+        original        = resolver.lookup
         resolver.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             (searched.append(name), {**self.FAKE_RESULT, "place_id": "ChIJlevain2"})[1]
@@ -1336,10 +1395,11 @@ class FetchPreviewTest(unittest.TestCase):
         Returns:
             None
         """
-        from services import resolver
+
+        from services             import resolver
         from services.quick_saves import fetch_preview
 
-        original = resolver.lookup
+        original        = resolver.lookup
         resolver.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             {"status": "not_found"}
@@ -1361,11 +1421,11 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     """
 
     FAKE_RESULT = {
-        "status": "ok",
-        "name": "Levain Bakery",
-        "rating": 4.6,
-        "rating_count": 2341,
-        "address": "167 W 74th St, New York, NY 10023",
+        "status":             "ok",
+        "name":               "Levain Bakery",
+        "rating":             4.6,
+        "rating_count":       2341,
+        "address":            "167 W 74th St, New York, NY 10023",
         "primary_type_label": "Bakery",
     }
 
@@ -1382,9 +1442,10 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             flask.wrappers.Response: The response from the capture form post
         """
+
         from services import resolver
 
-        original = resolver.lookup
+        original        = resolver.lookup
         resolver.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20: self.FAKE_RESULT
         )
@@ -1404,6 +1465,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self._paste(
             "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
@@ -1426,6 +1488,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post("/manage/quick-add/", data={"maps_url": ""})
         self.assertNotIn("added", resp.headers["Location"])
@@ -1440,6 +1503,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self._paste(
             "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
@@ -1458,6 +1522,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self._paste(
             "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
@@ -1478,6 +1543,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self._paste(
             "https://www.google.com/maps/place/Levain+Bakery/@40.78,-73.98,17z"
@@ -1500,6 +1566,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -1519,6 +1586,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -1537,6 +1605,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = get_db()
@@ -1571,6 +1640,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             save_id = quick_saves.log_save(get_db(), self.WITH_ID_URL)
         self._login()
@@ -1595,6 +1665,7 @@ class NavMenuDepthTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login(role="admin")
         html = self.client.get("/").get_data(as_text=True)
 
@@ -1628,6 +1699,7 @@ class NoteFieldTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
@@ -1644,6 +1716,7 @@ class NoteFieldTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             quick_saves.log_save(
@@ -1667,17 +1740,18 @@ class NoteFieldTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self.client.post("/manage/quick-add/", data={
             "maps_url": "https://www.google.com/maps/place/Astoria+Park/"
                         "@40.7794,-73.9229,16z",
             "list_hint": "NYC Sledding",
-            "note": self.LONG_NOTE,
+            "note":      self.LONG_NOTE,
         })
 
         with self.app.app_context():
             conn = get_db()
-            row = quick_saves.pending_saves(conn)[0]
+            row  = quick_saves.pending_saves(conn)[0]
             self.assertEqual(row["note"], self.LONG_NOTE)
             self.assertGreater(len(row["note"]), 240)
 
@@ -1697,6 +1771,7 @@ class NoteFieldTest(QuickAddTestBase):
             ).fetchone()[0]
 
         self.assertEqual(note, edited)
+
         # Blank lines are what make it paragraphs rather than one block
         self.assertIn("\r\n\r\n", note)
 
@@ -1718,6 +1793,7 @@ class WholeVocabularyTest(QuickAddTestBase):
         Returns:
             int: The id of the new save
         """
+
         with self.app.app_context():
             return quick_saves.log_save(get_db(), self.URL, **kwargs)
 
@@ -1731,6 +1807,7 @@ class WholeVocabularyTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self._log_one(list_hint="Coffee Spots")
 
@@ -1753,6 +1830,7 @@ class WholeVocabularyTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self._log_one(list_hint="Coffee Spots")
 
@@ -1772,17 +1850,18 @@ class WholeVocabularyTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         save_id = self._log_one(list_hint="Coffee Spots")
 
         # Nothing about "Blue Bottle Coffee" suggests a sledding hill
         self.client.post("/manage/quick-add/%d/add/" % save_id, data={
             "list_name": "Coffee Spots",
-            "tags": ["sledding-hill"],
+            "tags":      ["sledding-hill"],
         })
 
         with self.app.app_context():
-            conn = get_db()
+            conn     = get_db()
             place_id = conn.execute(
                 "SELECT id FROM places ORDER BY id DESC LIMIT 1").fetchone()[0]
             applied = [t["slug"] for t in tags_module.tags_for_place(conn, place_id)]
@@ -1799,6 +1878,7 @@ class WholeVocabularyTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login(role="chat")
         self._log_one(list_hint="Coffee Spots")
 
@@ -1814,8 +1894,8 @@ class FoldedTagsTest(QuickAddTestBase):
     The tag shelves fold behind a summary of guessed tags
     """
 
-    URL = ("https://www.google.com/maps/place/Blue+Bottle+Coffee/"
-           "@40.73,-73.99,17z")
+    URL          = ("https://www.google.com/maps/place/Blue+Bottle+Coffee/"
+                    "@40.73,-73.99,17z")
     URL_NO_HINTS = ("https://www.google.com/maps/place/Grand+Central+Terminal/"
                     "@40.7527,-73.9772,17z")
 
@@ -1830,6 +1910,7 @@ class FoldedTagsTest(QuickAddTestBase):
         Returns:
             int: The id of the new save
         """
+
         with self.app.app_context():
             return quick_saves.log_save(get_db(), url or self.URL, **kwargs)
 
@@ -1843,12 +1924,14 @@ class FoldedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self._log_one(list_hint="Coffee Spots")
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
         self.assertIn('<details class="quick-save-tag-box">', html)
+
         # No open attribute, so it arrives folded away
         self.assertNotIn('class="quick-save-tag-box" open', html)
         self.assertIn('value="caffeine"', html)
@@ -1863,6 +1946,7 @@ class FoldedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self._log_one(list_hint="Coffee Spots")
 
@@ -1881,6 +1965,7 @@ class FoldedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self._log_one(url=self.URL_NO_HINTS)
 
@@ -1899,16 +1984,17 @@ class FoldedTagsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         save_id = self._log_one(list_hint="Coffee Spots")
         self._login()
 
         self.client.post("/manage/quick-add/%d/add/" % save_id, data={
             "list_name": "Coffee Spots",
-            "tags": ["caffeine", "sledding-hill"],
+            "tags":      ["caffeine", "sledding-hill"],
         })
 
         with self.app.app_context():
-            conn = get_db()
+            conn     = get_db()
             place_id = conn.execute(
                 "SELECT id FROM places ORDER BY id DESC LIMIT 1").fetchone()[0]
             applied = sorted(
@@ -1932,12 +2018,13 @@ class MarkedGroupsTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config       = type("C", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app     = create_app(config)
 
     def tearDown(self) -> None:
         """
@@ -1949,6 +2036,7 @@ class MarkedGroupsTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -1962,8 +2050,9 @@ class MarkedGroupsTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn   = get_db()
             groups = tags_module.grouped_tags_marked(conn, [])
             marked = [t for g in groups for t in g["tags"]]
 
@@ -1980,6 +2069,7 @@ class MarkedGroupsTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             groups = tags_module.grouped_tags_marked(
                 get_db(), [{"slug": "caffeine", "reason": "it is a cafe"}]
@@ -2000,6 +2090,7 @@ class MarkedGroupsTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             conn.execute(
@@ -2016,7 +2107,7 @@ class MarkedGroupsTest(unittest.TestCase):
 
             tags_module.apply_tag(conn, place_id, "nature")
 
-            groups = tags_module.grouped_tags_marked(conn, [], place_id=place_id)
+            groups  = tags_module.grouped_tags_marked(conn, [], place_id=place_id)
             by_slug = {t["slug"]: t for g in groups for t in g["tags"]}
 
         self.assertTrue(by_slug["nature"]["applied"])
@@ -2040,6 +2131,7 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             int: The id of the new save
         """
+
         with self.app.app_context():
             return quick_saves.log_save(get_db(), self.URL, list_hint="NYC Sledding")
 
@@ -2053,8 +2145,9 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             list: List names in alphabetical order
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn     = get_db()
             place_id = conn.execute(
                 "SELECT id FROM places ORDER BY id DESC LIMIT 1").fetchone()[0]
             return [r["name"] for r in conn.execute(
@@ -2071,6 +2164,7 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         save_id = self._pending()
         self._login()
 
@@ -2093,6 +2187,7 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         save_id = self._pending()
         self._login()
 
@@ -2111,6 +2206,7 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         save_id = self._pending()
         self._login()
 
@@ -2135,6 +2231,7 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         save_id = self._pending()
         self._login()
 
@@ -2158,6 +2255,7 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         save_id = self._pending()
         self._login()
 
@@ -2179,6 +2277,7 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._pending()
         self._login()
 
@@ -2198,6 +2297,7 @@ class SeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._pending()
         self._login()
 
@@ -2212,20 +2312,20 @@ class EnrichOnAddTest(QuickAddTestBase):
     A place added from a link arrives pinned with Google's facts
     """
 
-    WITH_PIN = ("https://www.google.com/maps/place/Astoria+Park/"
-                "@40.7794,-73.9229,16z")
+    WITH_PIN      = ("https://www.google.com/maps/place/Astoria+Park/"
+                     "@40.7794,-73.9229,16z")
     WITH_PLACE_ID = ("https://www.google.com/maps/search/?api=1"
                      "&query=Astoria+Park&query_place_id=ChIJtestplaceid")
 
     FAKE_DETAILS = {
-        "status": "ok",
-        "place_id": "ChIJtestplaceid",
-        "name": "Astoria Park",
-        "address": "19th St & 23rd Dr, Queens, NY 11105",
-        "lat": 40.7794,
-        "lng": -73.9229,
-        "rating": 4.7,
-        "rating_count": 9001,
+        "status":             "ok",
+        "place_id":           "ChIJtestplaceid",
+        "name":               "Astoria Park",
+        "address":            "19th St & 23rd Dr, Queens, NY 11105",
+        "lat":                40.7794,
+        "lng":                -73.9229,
+        "rating":             4.7,
+        "rating_count":       9001,
         "primary_type_label": "Park",
     }
 
@@ -2240,6 +2340,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         Returns:
             dict: The newest place row as a dict
         """
+
         with self.app.app_context():
             save_id = quick_saves.log_save(get_db(), url)
         self._login()
@@ -2261,6 +2362,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         Returns:
             None
         """
+
         place = self._add(self.WITH_PIN)
 
         self.assertEqual(place["lat"], 40.7794)
@@ -2277,6 +2379,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         Returns:
             None
         """
+
         place = self._add(self.WITH_PIN)
 
         self.assertEqual(place["review_status"], "accepted")
@@ -2292,9 +2395,10 @@ class EnrichOnAddTest(QuickAddTestBase):
         Returns:
             None
         """
+
         from services import resolver
 
-        calls = []
+        calls    = []
         original = resolver.fetch_place_details
         resolver.fetch_place_details = (
             lambda session, key, gid, timeout=20:
@@ -2323,10 +2427,11 @@ class EnrichOnAddTest(QuickAddTestBase):
         Returns:
             None
         """
+
         from services import resolver
 
-        searched = []
-        original = resolver.lookup
+        searched        = []
+        original        = resolver.lookup
         resolver.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             (searched.append(name), self.FAKE_DETAILS)[1]
@@ -2351,6 +2456,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         Returns:
             None
         """
+
         from services import resolver
 
         with self.app.app_context():
@@ -2361,7 +2467,7 @@ class EnrichOnAddTest(QuickAddTestBase):
                 "  'ChIJtestplaceid')")
             conn.commit()
 
-        original = resolver.lookup
+        original        = resolver.lookup
         resolver.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             self.FAKE_DETAILS
@@ -2397,9 +2503,10 @@ class EnrichOnAddTest(QuickAddTestBase):
         Returns:
             None
         """
+
         from services import resolver
 
-        original = resolver.lookup
+        original        = resolver.lookup
         resolver.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             {"status": "error", "detail": "boom"}
@@ -2432,6 +2539,7 @@ class ListHintPackingTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(quick_saves.pack_list_hints("NYC Sledding"), "NYC Sledding")
 
     def test_several_names_are_stored_one_per_line(self) -> None:
@@ -2444,6 +2552,7 @@ class ListHintPackingTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             quick_saves.pack_list_hints(["NYC Sledding", "NYC for Kids"]),
             "NYC Sledding\nNYC for Kids",
@@ -2459,6 +2568,7 @@ class ListHintPackingTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             quick_saves.pack_list_hints(["NYC Sledding", "  ", "nyc sledding", ""]),
             "NYC Sledding",
@@ -2474,6 +2584,7 @@ class ListHintPackingTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(quick_saves.pack_list_hints(None))
         self.assertIsNone(quick_saves.pack_list_hints([]))
         self.assertIsNone(quick_saves.pack_list_hints(["   "]))
@@ -2488,6 +2599,7 @@ class ListHintPackingTest(unittest.TestCase):
         Returns:
             None
         """
+
         packed = quick_saves.pack_list_hints(["NYC Sledding", "NYC for Kids"])
         self.assertEqual(
             quick_saves.unpack_list_hints(packed),
@@ -2513,10 +2625,12 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
         self.assertIn('name="list_hint"', html)
+
         # The same control the card's own list field uses
         self.assertIn("data-list-picker", html)
         self.assertIn("data-list-picker-add", html)
@@ -2531,9 +2645,10 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self.client.post("/manage/quick-add/", data={
-            "maps_url": self.URL,
+            "maps_url":  self.URL,
             "list_hint": ["NYC Sledding", "NYC for Kids"],
         })
 
@@ -2555,9 +2670,10 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self.client.post("/manage/quick-add/", data={
-            "maps_url": self.URL,
+            "maps_url":  self.URL,
             "list_hint": ["NYC Sledding", "NYC for Kids"],
         })
 
@@ -2576,9 +2692,10 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._login()
         self.client.post("/manage/quick-add/", data={
-            "maps_url": self.URL,
+            "maps_url":  self.URL,
             "list_hint": ["NYC Sledding", "NYC for Kids"],
         })
 
@@ -2591,7 +2708,7 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         })
 
         with self.app.app_context():
-            conn = get_db()
+            conn     = get_db()
             place_id = conn.execute(
                 "SELECT id FROM places ORDER BY id DESC LIMIT 1").fetchone()[0]
             names = [r["name"] for r in conn.execute(
@@ -2623,6 +2740,7 @@ class MapsUrlCoordinatesTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         parsed = parse_maps_url(FOREST_PARK_URL)
@@ -2639,6 +2757,7 @@ class MapsUrlCoordinatesTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         parsed = parse_maps_url("https://www.google.com/maps/place/Somewhere/@1.5,2.5,17z")
@@ -2677,6 +2796,7 @@ class DataBlobEntityTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         parsed = parse_maps_url(self.ASTORIA_URL)
@@ -2693,6 +2813,7 @@ class DataBlobEntityTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         # 16621015502382073823 is South Hill, which this link listed first
@@ -2709,6 +2830,7 @@ class DataBlobEntityTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         # 1962070473184009699 is "325 W 33rd St", listed first here
@@ -2725,6 +2847,7 @@ class DataBlobEntityTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.importers import parse_maps_url
 
         parsed = parse_maps_url(FOREST_PARK_URL)
@@ -2747,6 +2870,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         super().setUp()
         with self.app.app_context():
             conn = get_db()
@@ -2778,6 +2902,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         Returns:
             flask.wrappers.Response: The response from the add post
         """
+
         self._login()
         with self.app.app_context():
             save_id = quick_saves.log_save(get_db(), url, list_hint="NYC Parks")
@@ -2794,6 +2919,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._add(FOREST_PARK_URL)
 
         with self.app.app_context():
@@ -2810,6 +2936,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         resp = self._add(FOREST_PARK_URL)
 
         # unquote_plus, not unquote, because the query string spells spaces "+"
@@ -2826,6 +2953,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._add(FOREST_PARK_URL)
 
         with self.app.app_context():
@@ -2844,6 +2972,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._add(FOREST_PARK_URL)
 
         with self.app.app_context():
@@ -2865,6 +2994,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         Returns:
             None
         """
+
         self._add("https://www.google.com/maps?cid=1749355818894274894")
 
         with self.app.app_context():

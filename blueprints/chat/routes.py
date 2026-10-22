@@ -15,7 +15,7 @@ an old bookmark or a pinned home-screen tile keeps working.
 """
 
 import json
-from datetime import datetime
+from datetime     import datetime
 from urllib.parse import urlparse
 
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
@@ -25,9 +25,9 @@ from services import (chat_db, chat_sessions, chatbot, geo, importers, llm,
                       membership, notes, quick_saves, resolver, search,
                       suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
-from services.db import get_db
+from services.db   import get_db
 
-chat_bp = Blueprint("chat", __name__, template_folder="templates")
+chat_bp       = Blueprint("chat", __name__, template_folder="templates")
 
 SCOPE_OPTIONS = [
     {"value": "new", "label": "New only",
@@ -38,9 +38,9 @@ SCOPE_OPTIONS = [
      "hint": "Your saved places and new ones together"},
 ]
 
-SCOPE_LABELS = {option["value"]: option["label"] for option in SCOPE_OPTIONS}
+SCOPE_LABELS      = {option["value"]: option["label"] for option in SCOPE_OPTIONS}
 
-DEFAULT_SCOPE = "new"
+DEFAULT_SCOPE     = "new"
 
 SUGGESTED_PROMPTS = [
     "What's a good date-night spot near me?",
@@ -60,6 +60,7 @@ def _require_login():
     Returns:
         Response: A redirect or 401 when logged out, otherwise None
     """
+
     if is_logged_in():
         return None
 
@@ -67,6 +68,7 @@ def _require_login():
         return jsonify({"error": "login required"}), 401
 
     return redirect(url_for("auth.login", next=next_url_for_login()))
+
 
 
 # ========================================================================
@@ -84,6 +86,7 @@ def index():
     Returns:
         str: Rendered HTML
     """
+
     return _render_chat(session=None, messages=[])
 
 
@@ -98,14 +101,15 @@ def thread(token):
     Returns:
         str: Rendered HTML, or a redirect to a fresh chat when the thread is gone
     """
-    conn = get_db()
+
+    conn    = get_db()
     session = chat_sessions.get_session_by_token(conn, token)
     if session is None:
         return redirect(url_for("chat.index"))
 
     return _render_chat(
-        session=session,
-        messages=chat_sessions.messages_for_render(conn, session["id"]),
+        session  = session,
+        messages = chat_sessions.messages_for_render(conn, session["id"]),
     )
 
 
@@ -120,6 +124,7 @@ def thread_by_id(session_id):
     Returns:
         Response: A redirect to the thread, or to a fresh chat
     """
+
     session = chat_sessions.get_session(get_db(), session_id)
     if session is None:
         return redirect(url_for("chat.index"))
@@ -138,7 +143,8 @@ def rename(token):
     Returns:
         Response: A redirect back to the thread
     """
-    conn = get_db()
+
+    conn    = get_db()
     session = chat_sessions.get_session_by_token(conn, token)
     if session is None:
         return redirect(url_for("chat.index"))
@@ -158,12 +164,13 @@ def history():
     Returns:
         str: Rendered HTML
     """
+
     conn = get_db()
     return render_template(
         "chat/history.html",
-        sessions=chat_sessions.recent_sessions(conn),
-        scope_labels=SCOPE_LABELS,
-        location_label=geo.label_for,
+        sessions       = chat_sessions.recent_sessions(conn),
+        scope_labels   = SCOPE_LABELS,
+        location_label = geo.label_for,
     )
 
 
@@ -178,6 +185,7 @@ def ask():
     Returns:
         Response: A permanent redirect to the Chat screen
     """
+
     return redirect(url_for("chat.index"), code=301)
 
 
@@ -192,20 +200,21 @@ def _render_chat(session, messages):
     Returns:
         str: Rendered HTML
     """
+
     conn = get_db()
     return render_template(
         "chat/chat.html",
-        chat_session=session,
-        messages=messages,
-        scope=session["scope"] if session else DEFAULT_SCOPE,
-        scope_options=SCOPE_OPTIONS,
-        location=session["location"] if session else geo.DEFAULT_LOCATION,
-        location_options=geo.LOCATION_OPTIONS,
-        suggested_prompts=SUGGESTED_PROMPTS,
-        back=_map_back_link(),
-        has_history=bool(session) or _has_any_session(conn),
-        lists=search.all_lists(conn),
-        tag_groups=tags.grouped_tags(conn),
+        chat_session      = session,
+        messages          = messages,
+        scope             = session["scope"] if session else DEFAULT_SCOPE,
+        scope_options     = SCOPE_OPTIONS,
+        location          = session["location"] if session else geo.DEFAULT_LOCATION,
+        location_options  = geo.LOCATION_OPTIONS,
+        suggested_prompts = SUGGESTED_PROMPTS,
+        back              = _map_back_link(),
+        has_history       = bool(session) or _has_any_session(conn),
+        lists             = search.all_lists(conn),
+        tag_groups        = tags.grouped_tags(conn),
     )
 
 
@@ -219,6 +228,7 @@ def _is_search_path(path):
     Returns:
         bool: Whether the path is a map or card-listing route
     """
+
     if path == url_for("main.index"):
         return True
     return path.startswith("/list/") or path.startswith("/tag/")
@@ -234,8 +244,9 @@ def _map_back_link():
     Returns:
         dict: Holds "url" (str) and "label" (str) for the template
     """
-    ref = request.referrer or ""
-    parsed = urlparse(ref)
+
+    ref       = request.referrer or ""
+    parsed    = urlparse(ref)
     same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
     if ref and same_site and _is_search_path(parsed.path):
         return {"url": ref, "label": "map"}
@@ -252,6 +263,7 @@ def _has_any_session(conn):
     Returns:
         bool: True when at least one conversation exists
     """
+
     return conn.execute("SELECT 1 FROM chat_sessions LIMIT 1").fetchone() is not None
 
 
@@ -266,7 +278,8 @@ def usage():
     Returns:
         str: Rendered HTML
     """
-    conn = chat_db.get_chat_db()
+
+    conn   = chat_db.get_chat_db()
     config = current_app.config
 
     days = [
@@ -286,8 +299,8 @@ def usage():
         )
     ]
 
-    month_spend = chatbot.month_spend_cents(conn)
-    month_start = datetime.utcnow().strftime("%Y-%m-01")
+    month_spend    = chatbot.month_spend_cents(conn)
+    month_start    = datetime.utcnow().strftime("%Y-%m-01")
     month_requests = conn.execute(
         "SELECT COUNT(*) FROM chat_usage WHERE created_at >= ?", (month_start,)
     ).fetchone()[0]
@@ -308,13 +321,14 @@ def usage():
 
     return render_template(
         "chat/usage.html",
-        days=days,
-        month_spend_cents=month_spend,
-        month_budget_cents=config["CHAT_MONTHLY_BUDGET_CENTS"],
-        month_requests=month_requests,
-        rate_limit_per_hour=config["CHAT_RATE_LIMIT_PER_HOUR"],
-        env_spend=env_spend,
+        days                = days,
+        month_spend_cents   = month_spend,
+        month_budget_cents  = config["CHAT_MONTHLY_BUDGET_CENTS"],
+        month_requests      = month_requests,
+        rate_limit_per_hour = config["CHAT_RATE_LIMIT_PER_HOUR"],
+        env_spend           = env_spend,
     )
+
 
 
 # ========================================================================
@@ -332,16 +346,17 @@ def api_chat():
     Returns:
         Response: A text/event-stream response, or a plain JSON error when the turn is blocked before it starts
     """
-    conn = get_db()
+
+    conn      = get_db()
     chat_conn = chat_db.get_chat_db()
-    config = current_app.config
+    config    = current_app.config
 
     payload = request.get_json(silent=True) or {}
     message = (payload.get("message") or "").strip()
     if not message:
         return jsonify({"error": "A message is required"}), 400
 
-    scope = chat_sessions.normalize_scope(payload.get("scope"))
+    scope    = chat_sessions.normalize_scope(payload.get("scope"))
     location = geo.normalize(payload.get("location"))
 
     session = chat_sessions.get_session_by_token(conn, payload.get("session_token"))
@@ -373,11 +388,11 @@ def api_chat():
 
     if session is None:
         session_id = chat_sessions.create_session(conn, message, scope, location)
-        session = chat_sessions.get_session(conn, session_id)
-        history = []
+        session    = chat_sessions.get_session(conn, session_id)
+        history    = []
     else:
         session_id = session["id"]
-        history = chat_sessions.history_for_model(conn, session_id)
+        history    = chat_sessions.history_for_model(conn, session_id)
         if session["scope"] != scope or session["location"] != location:
             chat_sessions.set_filters(conn, session_id, scope, location)
 
@@ -395,13 +410,14 @@ def api_chat():
         Returns:
             None
         """
+
         chat_sessions.append_message(
             conn, session_id, "assistant", summary,
             results=results, tools=tools_used,
         )
 
     run_config = {
-        "anthropic_key": config["ANTHROPIC_API_KEY"],
+        "anthropic_key":   config["ANTHROPIC_API_KEY"],
         "google_maps_key": config.get("GOOGLE_MAPS_API_KEY"),
     }
 
@@ -415,13 +431,14 @@ def api_chat():
         Returns:
             Generator: Yields SSE-formatted event lines as strings
         """
+
         yield (
             "data: "
             + json.dumps({
-                "type": "session",
+                "type":  "session",
                 "token": session["token"],
                 "title": session["title"],
-                "url": url_for("chat.thread", token=session["token"]),
+                "url":   url_for("chat.thread", token=session["token"]),
             })
             + "\n\n"
         )
@@ -432,13 +449,14 @@ def api_chat():
 
     return Response(
         stream_with_context(stream()),
-        mimetype="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
+        mimetype = "text/event-stream",
+        headers  = {
+            "Cache-Control":     "no-cache",
+            "Connection":        "keep-alive",
             "X-Accel-Buffering": "no",
         },
     )
+
 
 
 # ========================================================================
@@ -457,6 +475,7 @@ def _write_note(conn, place_id, note):
     Returns:
         list: One entry describing the merge when two notes were actually joined, so the caller can offer it back for editing, and an empty list otherwise, since a blank note, a first note, and a repeat all need nothing from anyone
     """
+
     row = conn.execute(
         "SELECT name, note FROM places WHERE id = ?", (place_id,)).fetchone()
     if not row:
@@ -482,6 +501,7 @@ def api_note():
     Returns:
         Response: JSON {"ok": true} once written
     """
+
     payload = request.get_json(silent=True) or {}
 
     try:
@@ -506,8 +526,9 @@ def api_add():
     Returns:
         Response: JSON {"added": [place ids], "errors": [...]}
     """
+
     payload = request.get_json(silent=True) or {}
-    items = payload.get("items") or []
+    items   = payload.get("items") or []
     if not items:
         return jsonify({"error": "No items to add"}), 400
 
@@ -516,19 +537,19 @@ def api_add():
     )
     from_session_id = from_session["id"] if from_session else None
 
-    conn = get_db()
+    conn   = get_db()
     config = current_app.config
 
     new_list_name = (payload.get("new_list_name") or "").strip()
     if new_list_name:
-        list_id = importers.upsert_list(conn, new_list_name, "saved_list", "chatbot")
+        list_id            = importers.upsert_list(conn, new_list_name, "saved_list", "chatbot")
         list_name_for_hint = new_list_name
     else:
         try:
             list_id = int(payload.get("list_id"))
         except (TypeError, ValueError):
             return jsonify({"error": "Pick a list first"}), 400
-        row = conn.execute("SELECT name FROM lists WHERE id = ?", (list_id,)).fetchone()
+        row                = conn.execute("SELECT name FROM lists WHERE id = ?", (list_id,)).fetchone()
         list_name_for_hint = row["name"] if row else None
 
     note = (payload.get("note") or "").strip() or None
@@ -538,9 +559,9 @@ def api_add():
         tag_slugs = [tag_slugs]
     tag_slugs = [s for s in tag_slugs if isinstance(s, str) and s.strip()]
 
-    added = []
-    errors = []
-    merged = []
+    added   = []
+    errors  = []
+    merged  = []
     session = None
 
     for item in items:
@@ -589,21 +610,21 @@ def api_add():
         details = resolver.fetch_place_details(session, key, google_place_id)
         if details.get("status") != "ok":
             errors.append({
-                "item": item,
+                "item":  item,
                 "error": details.get("detail") or "Google Places lookup failed",
             })
             continue
 
         record = importers.build_record(
-            name=item.get("name") or "Untitled place",
-            note=note or "",
-            address=details.get("address") or item.get("address") or "",
-            lat=item.get("lat"),
-            lng=item.get("lng"),
+            name    = item.get("name") or "Untitled place",
+            note    = note or "",
+            address = details.get("address") or item.get("address") or "",
+            lat     = item.get("lat"),
+            lng     = item.get("lng"),
         )
         record["place_id"] = google_place_id
 
-        prior_id = importers.find_existing_place(conn, record)
+        prior_id   = importers.find_existing_place(conn, record)
         prior_note = None
         if prior_id:
             prior = conn.execute(

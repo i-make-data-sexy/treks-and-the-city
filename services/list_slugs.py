@@ -24,9 +24,10 @@ def unique_list_slug(conn, name, list_id=None):
     Returns:
         str: A slug no other list currently holds
     """
-    stem = base_slug(name)
+
+    stem      = base_slug(name)
     candidate = stem
-    suffix = 1
+    suffix    = 1
 
     while True:
         owner = conn.execute(
@@ -53,6 +54,7 @@ def ensure_list_slug(conn, list_id, name):
     Returns:
         str: The slug now on the row, existing or newly assigned
     """
+
     row = conn.execute(
         "SELECT slug FROM lists WHERE id = ?", (list_id,)
     ).fetchone()
@@ -75,6 +77,7 @@ def backfill_list_slugs(conn):
     Returns:
         int: How many lists were assigned a slug
     """
+
     rows = conn.execute(
         "SELECT id, name FROM lists WHERE slug IS NULL ORDER BY id"
     ).fetchall()

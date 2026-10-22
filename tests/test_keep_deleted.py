@@ -26,8 +26,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from test_tombstones import TombstoneTestBase  # noqa: E402
 
-from services import importers, resolver, tombstones  # noqa: E402
-from services.db import get_db  # noqa: E402
+from services    import importers, resolver, tombstones    # noqa: E402
+from services.db import get_db                             # noqa: E402
 
 PID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
 CID = importers.cid_from_place_id(PID)
@@ -50,12 +50,13 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[0], "Great Hill", PID)
         self.add(self.apps[1], "Great Hill", None, cid=CID)
 
         with self.apps[0].app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
             resolver.delete_place(conn, row["id"])
@@ -77,12 +78,13 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[0], "Great Hill", None, cid=CID)
         self.add(self.apps[1], "Great Hill", PID)
 
         with self.apps[0].app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT id FROM places WHERE cid = ?", (CID,)
             ).fetchone()
             resolver.delete_place(conn, row["id"])
@@ -103,6 +105,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[0], "Great Hill", PID)
 
         with self.apps[1].app_context():
@@ -116,7 +119,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
 
         with self.apps[0].app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
             resolver.delete_place(conn, row["id"])
@@ -134,11 +137,12 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[1], "Great Hill", PID,
                  created_at="2020-01-01 00:00:00")
 
         with self.apps[0].app_context():
-            conn = get_db()
+            conn   = get_db()
             cursor = conn.execute(
                 "INSERT INTO places (name, slug, maps_url, review_status)"
                 " VALUES ('Great Hill', 'great-hill', ?, 'accepted')",
@@ -171,8 +175,9 @@ class CustomPinDeletionTest(TombstoneTestBase):
         Returns:
             int: The new place id
         """
+
         with app.app_context():
-            conn = get_db()
+            conn   = get_db()
             cursor = conn.execute(
                 "INSERT INTO places (name, slug, lat, lng, review_status,"
                 "                    created_at)"
@@ -194,6 +199,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self._seed_pin(self.apps[1], "Governors Island Grassy Hill",
                        40.6863298, -74.0238538,
                        created_at="2020-01-01 00:00:00")
@@ -232,9 +238,10 @@ class CustomPinDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
-        far = self._seed_pin(self.apps[1], "Sledding Hill",
-                             40.8656, -73.8807,
-                             created_at="2020-01-01 00:00:00")
+
+        far  = self._seed_pin(self.apps[1], "Sledding Hill",
+                              40.8656, -73.8807,
+                              created_at="2020-01-01 00:00:00")
         near = self._seed_pin(self.apps[0], "Sledding Hill",
                               40.6863, -74.0238,
                               created_at="2020-01-01 00:00:00")
@@ -256,6 +263,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         pin = self._seed_pin(self.apps[0], "Picnic Rock",
                              40.7, -74.0, created_at="2020-01-01 00:00:00")
         with self.apps[0].app_context():
@@ -293,7 +301,8 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
         Returns:
             tuple: (duplicate id, primary id)
         """
-        dup_id = self.add(app, dup_name, dup_pid)
+
+        dup_id     = self.add(app, dup_name, dup_pid)
         primary_id = self.add(app, primary_name, primary_pid, cid=primary_cid)
         with app.app_context():
             conn = get_db()
@@ -314,6 +323,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
         Returns:
             None
         """
+
         other_pid = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
         dup_id, _ = self._flag_duplicate(
             self.apps[0], "Great Hill copy", other_pid, "Great Hill", PID
@@ -341,6 +351,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
         Returns:
             None
         """
+
         dup_id, _ = self._flag_duplicate(
             self.apps[0], "Great Hill dup", PID, "Great Hill", None,
             primary_cid=CID,
@@ -368,6 +379,7 @@ class TakeoutReimportTest(TombstoneTestBase):
         Returns:
             Path: Location of the temporary CSV file
         """
+
         fd, path = tempfile.mkstemp(suffix=".csv")
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write("Title,Note,URL\n")
@@ -385,18 +397,19 @@ class TakeoutReimportTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[0], "Great Hill", PID)
         with self.apps[0].app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
             resolver.delete_place(conn, row["id"])
 
         keeper_url = ("https://www.google.com/maps/place/Sheep+Meadow/"
                       "data=!4m2!3m1!1s0x89c2f618e964d973:0x471763281f3211d3")
-        csv_path = self._csv_with(("Great Hill", URL),
-                                  ("Sheep Meadow", keeper_url))
+        csv_path   = self._csv_with(("Great Hill", URL),
+                                    ("Sheep Meadow", keeper_url))
         try:
             with self.apps[0].app_context():
                 stats = importers.import_file(get_db(), csv_path)
@@ -422,6 +435,7 @@ class CorrectedIdentityTravelsTest(TombstoneTestBase):
         Returns:
             None
         """
+
         stale_pid = "EjJzb21lLXN0YWxlLWdlb2NvZGUtaWQ"
         stale_url = ("https://www.google.com/maps/search/?api=1"
                      "&query=Great+Hill&query_place_id=" + stale_pid)
@@ -458,8 +472,10 @@ class HealTest(TombstoneTestBase):
         Returns:
             None
         """
+
         with self.apps[0].app_context():
             conn = get_db()
+
             # An old-style stone, exactly as pre-fix code wrote it
             conn.execute(
                 "INSERT INTO deleted_places (place_id, name) VALUES (?, ?)",
@@ -487,6 +503,7 @@ class HealTest(TombstoneTestBase):
         Returns:
             None
         """
+
         with self.apps[0].app_context():
             conn = get_db()
             conn.execute(

@@ -20,14 +20,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import mapview
 from services.google_details import sync_place_search_text
 
 
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
     ANTHROPIC_API_KEY = ""
@@ -43,8 +43,9 @@ def _app(path):
     Returns:
         Flask: The configured test app
     """
+
     config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-    app = create_app(config)
+    app    = create_app(config)
     app.config["TESTING"] = True
     return app
 
@@ -62,6 +63,7 @@ class KeywordTermsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             sorted(mapview.keyword_terms("bone  marrow cash-only a")),
             ["a", "bone", "cash-only", "marrow"],
@@ -77,6 +79,7 @@ class KeywordTermsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(mapview.keyword_terms("tech"), ["tech"])
         self.assertEqual(
             sorted(mapview.keyword_terms("creative museums under $20")),
@@ -93,6 +96,7 @@ class KeywordTermsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(mapview.keyword_terms("Tech tech TECH"), ["Tech"])
 
     def test_empty_box_has_no_terms(self):
@@ -105,6 +109,7 @@ class KeywordTermsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(mapview.keyword_terms("   "), [])
         self.assertEqual(mapview.keyword_terms(None), [])
 
@@ -124,11 +129,12 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        self.app = _app(path)
+        self.app     = _app(path)
 
         with self.app.app_context():
             from services.db import get_db
@@ -146,8 +152,9 @@ class KeywordSearchTest(unittest.TestCase):
                 Returns:
                     int: The new place id
                 """
+
                 columns = ["name", "slug"] + list(fields)
-                marks = ",".join("?" for _ in columns)
+                marks   = ",".join("?" for _ in columns)
                 return conn.execute(
                     f"INSERT INTO places ({', '.join(columns)}) VALUES ({marks})",
                     [name, slug] + list(fields.values()),
@@ -158,21 +165,21 @@ class KeywordSearchTest(unittest.TestCase):
                               note="Techno club under the Kosciuszko Bridge."),
                 "technical": add("Nerd Museum", "nerd-museum",
                                  description="A technical history of computing."),
-                "tech_name": add("Tech Hub Cafe", "tech-hub-cafe"),
-                "subway": add("Subway Map Floating on a NYC Sidewalk",
-                              "subway-map"),
-                "marrow": add("Bone Marrow Bar", "bone-marrow-bar",
-                              note="Get the bone marrow."),
-                "bone_only": add("Bone Broth Spot", "bone-broth-spot",
-                                 note="Bone broth all day."),
-                "cash": add("Gennaro", "gennaro",
-                            description="Popular, cash-only Italian place.",
-                            description_source="google"),
-                "dish": add("Noodle Shop", "noodle-shop"),
-                "summary": add("Quiet Garden", "quiet-garden"),
+                "tech_name":     add("Tech Hub Cafe", "tech-hub-cafe"),
+                "subway":        add("Subway Map Floating on a NYC Sidewalk",
+                                     "subway-map"),
+                "marrow":        add("Bone Marrow Bar", "bone-marrow-bar",
+                                     note="Get the bone marrow."),
+                "bone_only":     add("Bone Broth Spot", "bone-broth-spot",
+                                     note="Bone broth all day."),
+                "cash":          add("Gennaro", "gennaro",
+                                     description        = "Popular, cash-only Italian place.",
+                                     description_source = "google"),
+                "dish":          add("Noodle Shop", "noodle-shop"),
+                "summary":       add("Quiet Garden", "quiet-garden"),
                 "creative_note": add("Studio", "studio",
                                      note="A creative little workshop."),
-                "park": add("Random Park", "random-park"),
+                "park":          add("Random Park", "random-park"),
             }
 
             conn.execute("INSERT INTO dishes (place_id, dish) VALUES (?, ?)",
@@ -203,6 +210,7 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -216,6 +224,7 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             set: Fixture keys of the places that matched
         """
+
         with self.app.app_context():
             from services.db import get_db
             ids = set(mapview.keyword_match_ids(get_db(), query))
@@ -232,6 +241,7 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             self._match("tech"),
             {"techno", "technical", "tech_name", "summary"},
@@ -247,6 +257,7 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self._match("zzzqqq"), set())
 
     def test_every_word_has_to_appear(self):
@@ -259,6 +270,7 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self._match("bone marrow"), {"marrow"})
 
     def test_subway_matches_the_subway_map_listing(self):
@@ -271,6 +283,7 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self._match("subway"), {"subway"})
 
     def test_a_former_vibe_word_is_searched_as_text(self):
@@ -283,6 +296,7 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self._match("creative"), {"creative_note"})
 
     def test_dishes_and_google_text_are_searched(self):
@@ -295,6 +309,7 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self._match("noodles"), {"dish"})
         self.assertEqual(self._match("cash-only"), {"cash"})
 
@@ -308,8 +323,9 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         client = self.app.test_client()
-        resp = client.get("/?q=tech")
+        resp   = client.get("/?q=tech")
 
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
@@ -333,8 +349,9 @@ class KeywordSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         client = self.app.test_client()
-        html = client.get("/?q=tech&word=1").get_data(as_text=True)
+        html   = client.get("/?q=tech&word=1").get_data(as_text=True)
 
         self.assertIn("tech-hub-cafe", html)
         self.assertNotIn("nerd-museum", html)

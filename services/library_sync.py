@@ -39,27 +39,26 @@ import json
 import subprocess
 from pathlib import Path
 
-SSH_HOST = "anniecushing@208.109.215.51"
-SSH_KEY = "~/.ssh/id_ed25519_imds"
+SSH_HOST     = "anniecushing@208.109.215.51"
+SSH_KEY      = "~/.ssh/id_ed25519_imds"
 
 ENVIRONMENTS = {
     "local": {
-        "label": "local",
-        "remote": False,
-        "app_dir": None,  # Filled in from the repo root at runtime
+        "label":   "local",
+        "remote":  False,
+        "app_dir": None,    # Filled in from the repo root at runtime
     },
     "staging": {
-        "label": "staging",
-        "remote": True,
+        "label":   "staging",
+        "remote":  True,
         "app_dir": "~/apps/staging/treks-and-the-city",
     },
     "production": {
-        "label": "production",
-        "remote": True,
+        "label":   "production",
+        "remote":  True,
         "app_dir": "~/apps/treks-and-the-city",
     },
 }
-
 
 
 def ssh(command, capture=True):
@@ -76,6 +75,7 @@ def ssh(command, capture=True):
     Raises:
         RuntimeError: When the command fails
     """
+
     argv = ["ssh", "-o", "ConnectTimeout=20", "-o", "BatchMode=yes",
             "-i", str(Path(SSH_KEY).expanduser()), SSH_HOST, command]
 
@@ -101,6 +101,7 @@ def scp_down(remote_path, local_path):
     Raises:
         RuntimeError: When the copy fails
     """
+
     argv = ["scp", "-q", "-o", "ConnectTimeout=20", "-o", "BatchMode=yes",
             "-i", str(Path(SSH_KEY).expanduser()),
             f"{SSH_HOST}:{remote_path}", str(local_path)]
@@ -123,6 +124,7 @@ def scp_up(local_path, remote_path):
     Raises:
         RuntimeError: When the copy fails
     """
+
     argv = ["scp", "-q", "-o", "ConnectTimeout=20", "-o", "BatchMode=yes",
             "-i", str(Path(SSH_KEY).expanduser()),
             str(local_path), f"{SSH_HOST}:{remote_path}"]
@@ -141,6 +143,7 @@ def plan_transfers(holdings):
     Returns:
         dict: {environment: set of ids it does not have but another does}
     """
+
     everything = set()
     for ids in holdings.values():
         everything |= ids
@@ -159,6 +162,7 @@ def describe_plan(holdings, missing):
     Returns:
         list: Lines to print
     """
+
     lines = []
     for env in ENVIRONMENTS:
         if env not in holdings:
@@ -181,6 +185,7 @@ def tombstone_ids(bundle_path):
     Returns:
         set: Tokens ("pid:..." / "cid:...") for every deletion it records
     """
+
     data = json.loads(Path(bundle_path).read_text())
 
     tokens = set()
@@ -210,6 +215,7 @@ def plan_deletions(known):
     Returns:
         dict: {environment: set of deletions it has not seen}
     """
+
     everything = set()
     for ids in known.values():
         everything |= ids
@@ -227,6 +233,7 @@ def read_bundle(path):
     Returns:
         list: Its places
     """
+
     return json.loads(Path(path).read_text()).get("places") or []
 
 
@@ -241,6 +248,7 @@ def detail_ids(places):
         set: One identity token (the same shape place_ids() uses) per
             place that has been fetched (details_fetched_at is set)
     """
+
     tokens = set()
     for place in places:
         if not place.get("details_fetched_at"):
@@ -265,6 +273,7 @@ def plan_detail_gaps(holdings, detailed):
         dict: {environment: set of identity tokens it holds but has no
             details for, that some other environment already does}
     """
+
     everything_detailed = set()
     for ids in detailed.values():
         everything_detailed |= ids
@@ -285,6 +294,7 @@ def place_ids(places):
     Returns:
         set: One identity token per identifiable place
     """
+
     tokens = set()
     for place in places:
         if place.get("cid"):

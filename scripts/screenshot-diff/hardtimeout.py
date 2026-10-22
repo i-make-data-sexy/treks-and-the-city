@@ -28,6 +28,7 @@ def stop(proc: subprocess.Popen, signum: int, frame: types.FrameType | None) -> 
     Returns:
         None
     """
+
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except ProcessLookupError:
@@ -45,6 +46,7 @@ def main() -> None:
     Returns:
         None
     """
+
     secs = int(sys.argv[1])
     proc = subprocess.Popen(sys.argv[2:], start_new_session=True)
 

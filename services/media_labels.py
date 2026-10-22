@@ -23,6 +23,7 @@ def media_label(media_kind):
     Returns:
         str: The label to display, or the original value unchanged
     """
+
     if not media_kind:
         return media_kind
 

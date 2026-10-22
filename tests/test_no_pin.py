@@ -19,8 +19,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import db, mapview
 
 
@@ -32,7 +32,7 @@ class TestingConfig(Config):
     TESTING = True
 
     WTF_CSRF_ENABLED = False
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
+    DATABASE_PATH    = None    # Set per-test, before create_app() runs
 
 
 class NoPinTest(unittest.TestCase):
@@ -50,13 +50,14 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -65,7 +66,7 @@ class NoPinTest(unittest.TestCase):
 
         with self.app.app_context():
             conn = db.connect_standalone(path)
-            cur = conn.execute(
+            cur  = conn.execute(
                 "INSERT INTO lists (name, kind) VALUES ('Test List', 'saved_list')"
             )
             self.list_id = cur.lastrowid
@@ -82,6 +83,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -100,9 +102,10 @@ class NoPinTest(unittest.TestCase):
         Returns:
             int: The new place's id
         """
+
         conn = db.connect_standalone(self.db_path)
         slug = name.lower().replace(" ", "-")
-        cur = conn.execute(
+        cur  = conn.execute(
             """
             INSERT INTO places (name, slug, lat, review_status, address, match_score)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -128,8 +131,9 @@ class NoPinTest(unittest.TestCase):
         Returns:
             sqlite3.Row: The full place row
         """
+
         conn = db.connect_standalone(self.db_path)
-        row = conn.execute(
+        row  = conn.execute(
             "SELECT * FROM places WHERE id = ?", (place_id,)
         ).fetchone()
         conn.close()
@@ -145,11 +149,13 @@ class NoPinTest(unittest.TestCase):
         Returns:
             int: How many places still need a confirmed location
         """
+
         with self.app.app_context():
-            conn = db.connect_standalone(self.db_path)
+            conn  = db.connect_standalone(self.db_path)
             count = mapview.no_pin_count(conn)
             conn.close()
         return count
+
 
     # ===============================
     #   Baseline
@@ -167,6 +173,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._seed("Unreviewed Overlook")
 
         resp = self.client.get("/admin/no-pin/")
@@ -185,12 +192,14 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._seed("Confidently Matched", lat=40.7, match_score=0.9)
 
         resp = self.client.get("/admin/no-pin/")
 
         self.assertNotIn(b"Confidently Matched", resp.data)
         self.assertEqual(self._no_pin_count(), 0)
+
 
     # ===============================
     #   The actual fix
@@ -208,6 +217,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Trailhead Junction")
         self.assertEqual(self._no_pin_count(), 1)
 
@@ -236,6 +246,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Ordinary Cafe")
 
         self.client.post(
@@ -257,6 +268,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Still Unknown")
 
         self.client.post(f"/places/{place_id}/address/", data={"address": "  "})
@@ -276,6 +288,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Already Confirmed", address="Corner of 5th & Main")
         self.client.post(
             f"/places/{place_id}/address/",
@@ -300,6 +313,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Reviewed Elsewhere")
         self.assertEqual(self._no_pin_count(), 1)
 
@@ -323,6 +337,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Unlisted")
 
         resp = self.client.post(
@@ -335,6 +350,7 @@ class NoPinTest(unittest.TestCase):
         row = self._place_row(place_id)
         self.assertIsNone(row["review_status"])
         self.assertEqual(row["name"], "Unlisted")
+
         # Still on the No Pin screen, since nothing was confirmed
         self.assertEqual(self._no_pin_count(), 1)
 
@@ -348,6 +364,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Unlisted")
 
         self.client.post(
@@ -362,7 +379,7 @@ class NoPinTest(unittest.TestCase):
 
         with self.app.app_context():
             conn = db.connect_standalone(self.db_path)
-            hit = conn.execute(
+            hit  = conn.execute(
                 "SELECT rowid FROM places_fts WHERE places_fts MATCH ?",
                 ("Riverside",),
             ).fetchone()
@@ -379,6 +396,7 @@ class NoPinTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._seed("Needs Attention")
         confirmed_id = self._seed("Address Only")
         self._seed("Trusted And Drawn", lat=40.7, review_status="accepted")

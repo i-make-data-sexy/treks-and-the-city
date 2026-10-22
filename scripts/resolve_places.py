@@ -15,8 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import resolver
+from config      import get_config
+from services    import resolver
 from services.db import connect_standalone, init_schema
 
 
@@ -30,6 +30,7 @@ def parse_args(argv):
     Returns:
         dict: Keys list_name and limit, either of which may be None
     """
+
     options = {"list_name": None, "limit": None}
 
     for index, arg in enumerate(argv):
@@ -54,6 +55,7 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     config = get_config()
 
     if not config.GOOGLE_MAPS_API_KEY:
@@ -61,7 +63,7 @@ def main():
         return 1
 
     options = parse_args(sys.argv[1:])
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn    = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     list_id = None
@@ -96,6 +98,7 @@ def main():
         Returns:
             None
         """
+
         if result["status"] == "from_name":
             print(f"    coords  {row['name'][:36]:<38}read from the name")
             return

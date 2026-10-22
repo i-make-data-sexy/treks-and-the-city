@@ -13,12 +13,12 @@ which place you mean.
 
 import time
 
-DETAILS_URL = "https://places.googleapis.com/v1/places/"
-FIELD_MASK = "id,displayName,businessStatus"
+DETAILS_URL     = "https://places.googleapis.com/v1/places/"
+FIELD_MASK      = "id,displayName,businessStatus"
 
 CLOSED_STATUSES = ("CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY")
 
-LABELS = {
+LABELS          = {
     "CLOSED_PERMANENTLY": "Permanently closed",
     "CLOSED_TEMPORARILY": "Temporarily closed",
 }
@@ -37,11 +37,12 @@ def fetch_status(session, key, place_id, timeout=15):
     Returns:
         dict: Keys status and name, or an error key
     """
+
     try:
         response = session.get(
             DETAILS_URL + place_id,
-            headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": FIELD_MASK},
-            timeout=timeout,
+            headers = {"X-Goog-Api-Key": key, "X-Goog-FieldMask": FIELD_MASK},
+            timeout = timeout,
         )
     except Exception as error:
         return {"error": str(error)}
@@ -59,7 +60,7 @@ def fetch_status(session, key, place_id, timeout=15):
 
     return {
         "status": payload.get("businessStatus") or "OPERATIONAL",
-        "name": (payload.get("displayName", {}) or {}).get("text"),
+        "name":   (payload.get("displayName", {}) or {}).get("text"),
     }
 
 
@@ -75,6 +76,7 @@ def pending_checks(conn, limit=None, stale_days=90):
     Returns:
         list: Place rows needing a status check
     """
+
     sql = f"""
         SELECT p.id, p.name, p.place_id
           FROM places p
@@ -109,18 +111,19 @@ def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
     Returns:
         dict: Counts by outcome
     """
+
     import requests
 
     from services.google_details import sync_place_search_text
 
-    todo = pending_checks(conn, limit)
+    todo  = pending_checks(conn, limit)
     stats = {"checked": 0, "open": 0, "closed_permanently": 0,
              "closed_temporarily": 0, "errors": 0, "total": len(todo)}
 
     if not todo:
         return stats
 
-    session = requests.Session()
+    session      = requests.Session()
     since_commit = 0
 
     for row in todo:
@@ -174,6 +177,7 @@ def closed_places(conn):
     Returns:
         list: Place dicts, permanently closed first
     """
+
     rows = conn.execute(
         """
         SELECT p.*,
@@ -189,9 +193,9 @@ def closed_places(conn):
 
     out = []
     for row in rows:
-        place = dict(row)
+        place                 = dict(row)
         place["status_label"] = LABELS.get(place["business_status"], "Closed")
-        place["lists"] = [n for n in (place["list_names"] or "").split(" | ") if n]
+        place["lists"]        = [n for n in (place["list_names"] or "").split(" | ") if n]
         out.append(place)
 
     return out
@@ -207,6 +211,7 @@ def closed_count(conn):
     Returns:
         int: How many closed places you have not dealt with
     """
+
     return conn.execute(
         """
         SELECT COUNT(*) FROM places p

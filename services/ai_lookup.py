@@ -25,6 +25,7 @@ def _street_name(address):
     Returns:
         str: The street name, or an empty string when there is no address to read
     """
+
     if not address:
         return ""
 
@@ -45,6 +46,7 @@ def lookup_restroom(name, address, api_key, model):
     Returns:
         dict: {"status": "ok", "verdict": "yes"/"no"/"unclear", "note": "..."}, or {"status": "error", "detail": "..."}
     """
+
     try:
         import anthropic
     except ImportError:
@@ -63,21 +65,21 @@ def lookup_restroom(name, address, api_key, model):
     )
 
     street = _street_name(address)
-    query = f"Does {name} on {street} have a restroom?" if street \
+    query  = f"Does {name} on {street} have a restroom?" if street \
         else f"Does {name} have a restroom?"
 
     try:
-        client = anthropic.Anthropic(api_key=api_key)
+        client   = anthropic.Anthropic(api_key=api_key)
         response = client.messages.create(
-            model=model or "claude-sonnet-5",
-            max_tokens=1024,
-            system=system,
-            tools=[{
-                "type": "web_search_20260209",
-                "name": "web_search",
+            model      = model or "claude-sonnet-5",
+            max_tokens = 1024,
+            system     = system,
+            tools      = [{
+                "type":     "web_search_20260209",
+                "name":     "web_search",
                 "max_uses": 3,
             }],
-            messages=[{"role": "user", "content": query}],
+            messages   = [{"role": "user", "content": query}],
         )
     except Exception as error:
         return {"status": "error", "detail": str(error)}
@@ -105,7 +107,7 @@ def lookup_restroom(name, address, api_key, model):
         verdict = "unclear"
 
     return {
-        "status": "ok",
+        "status":  "ok",
         "verdict": verdict,
-        "note": (parsed.get("note") or "").strip(),
+        "note":    (parsed.get("note") or "").strip(),
     }

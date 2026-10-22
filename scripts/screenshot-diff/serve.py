@@ -22,8 +22,9 @@ def main() -> None:
     Returns:
         None
     """
+
     port = int(sys.argv[1])
-    app = create_app()
+    app  = create_app()
     app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False)
 
 

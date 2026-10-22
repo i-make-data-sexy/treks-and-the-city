@@ -19,6 +19,7 @@ def lists_for_place(conn, place_id):
     Returns:
         list: List rows, hidden ones flagged
     """
+
     rows = conn.execute(
         """
         SELECT l.id, l.name, l.archived
@@ -42,6 +43,7 @@ def addable_lists(conn, place_id):
     Returns:
         list: List rows available to add to
     """
+
     rows = conn.execute(
         """
         SELECT l.id, l.name FROM lists l
@@ -66,6 +68,7 @@ def add_to_list(conn, place_id, list_id):
     Returns:
         bool: True when it was added, False when it was already there
     """
+
     cursor = conn.execute(
         "INSERT OR IGNORE INTO place_lists (place_id, list_id) VALUES (?, ?)",
         (place_id, list_id),
@@ -86,6 +89,7 @@ def remove_from_list(conn, place_id, list_id):
     Returns:
         dict: What happened, with an error when it was refused
     """
+
     count = conn.execute(
         "SELECT COUNT(*) FROM place_lists WHERE place_id = ?", (place_id,)
     ).fetchone()[0]
@@ -114,6 +118,7 @@ def create_list_with(conn, name, place_id):
     Returns:
         dict: The new list id and name, or an error
     """
+
     name = (name or "").strip()
 
     if not name:

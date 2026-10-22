@@ -15,14 +15,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app import create_app
-from config import Config
-from services import notes
+from app         import create_app
+from config      import Config
+from services    import notes
 from services.db import get_db
 
 
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
 
@@ -39,6 +39,7 @@ class MergeTest(unittest.TestCase):
         Returns:
             None
         """
+
         text, appended = notes.merge(None, "Great birria tacos")
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
@@ -53,6 +54,7 @@ class MergeTest(unittest.TestCase):
         Returns:
             None
         """
+
         text, appended = notes.merge("Great birria tacos", "")
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
@@ -67,6 +69,7 @@ class MergeTest(unittest.TestCase):
         Returns:
             None
         """
+
         text, appended = notes.merge("Great birria tacos", "Cash only, closes at 9")
         self.assertEqual(text, "Great birria tacos\n\nCash only, closes at 9")
         self.assertTrue(appended)
@@ -81,6 +84,7 @@ class MergeTest(unittest.TestCase):
         Returns:
             None
         """
+
         text, appended = notes.merge("Great birria tacos", "Great birria tacos")
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
@@ -95,6 +99,7 @@ class MergeTest(unittest.TestCase):
         Returns:
             None
         """
+
         text, appended = notes.merge(
             "Great birria tacos\n\nCash only", "Cash only")
         self.assertEqual(text, "Great birria tacos\n\nCash only")
@@ -110,6 +115,7 @@ class MergeTest(unittest.TestCase):
         Returns:
             None
         """
+
         text, appended = notes.merge("Great birria tacos", "  Great birria tacos  ")
         self.assertFalse(appended)
         self.assertEqual(text, "Great birria tacos")
@@ -124,6 +130,7 @@ class MergeTest(unittest.TestCase):
         Returns:
             None
         """
+
         text, appended = notes.merge(None, None)
         self.assertEqual(text, "")
         self.assertFalse(appended)
@@ -141,12 +148,13 @@ class SaveTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
+        config   = type("C", (TestingConfig,), {"DATABASE_PATH": path})
         self.app = create_app(config)
 
         with self.app.app_context():
@@ -168,6 +176,7 @@ class SaveTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -181,6 +190,7 @@ class SaveTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             self.assertTrue(notes.save(conn, self.place_id, "Cash only"))
@@ -198,6 +208,7 @@ class SaveTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             notes.save(conn, self.place_id, "Great birria tacos")
@@ -227,6 +238,7 @@ class SaveTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             notes.save(conn, self.place_id, "   ")
@@ -244,6 +256,7 @@ class SaveTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             self.assertFalse(notes.save(get_db(), 9999, "Nowhere"))
 

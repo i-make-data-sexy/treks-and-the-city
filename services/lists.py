@@ -27,8 +27,8 @@ TRAVEL_TOKENS = [
     "phoenix", "ct ", "connecticut", "texas", "tx ",
 ]
 
-OUTING_TOKENS = ["hiking", "restroom", "favorite places", "want to go",
-                 "picnic", "bucket list", "vegan"]
+OUTING_TOKENS  = ["hiking", "restroom", "favorite places", "want to go",
+                  "picnic", "bucket list", "vegan"]
 
 UTILITY_TOKENS = [
     "church", "family", "friends", "work", "medical", "move", "services",
@@ -48,6 +48,7 @@ def classify(name):
     Returns:
         str: One of local, travel, or utility
     """
+
     lowered = " " + (name or "").lower() + " "
 
     def hit(tokens) -> bool:
@@ -60,6 +61,7 @@ def classify(name):
         Returns:
             bool: True when at least one token matches
         """
+
         return any(re.search(r"\b" + re.escape(t.strip()), lowered)
                    for t in tokens)
 
@@ -81,33 +83,33 @@ def classify(name):
 
 BUCKETS = [
     {
-        "slug": "local",
-        "name": "Local",
-        "blurb": "Your New York and New Jersey lists. Ticked for you, since "
-                 "these are the outings the app is for.",
+        "slug":             "local",
+        "name":             "Local",
+        "blurb":            "Your New York and New Jersey lists. Ticked for you, since "
+                            "these are the outings the app is for.",
         "default_included": True,
     },
     {
-        "slug": "travel",
-        "name": "Other cities and countries",
-        "blurb": "Trips and destinations somewhere else. Unticked for you, "
-                 "though tick any you still want on hand.",
+        "slug":             "travel",
+        "name":             "Other cities and countries",
+        "blurb":            "Trips and destinations somewhere else. Unticked for you, "
+                            "though tick any you still want on hand.",
         "default_included": False,
     },
     {
-        "slug": "utility",
-        "name": "Records and logistics",
-        "blurb": "Addresses, appointments, and admin rather than places to "
-                 "go. Unticked for you, but worth a glance since these are "
-                 "a guess from the list name.",
+        "slug":             "utility",
+        "name":             "Records and logistics",
+        "blurb":            "Addresses, appointments, and admin rather than places to "
+                            "go. Unticked for you, but worth a glance since these are "
+                            "a guess from the list name.",
         "default_included": False,
     },
     {
-        "slug": "unsorted",
-        "name": "I could not tell",
-        "blurb": "The name told me nothing either way, so these are ticked "
-                 "rather than risk dropping something real. Untick what does "
-                 "not belong.",
+        "slug":             "unsorted",
+        "name":             "I could not tell",
+        "blurb":            "The name told me nothing either way, so these are ticked "
+                            "rather than risk dropping something real. Untick what does "
+                            "not belong.",
         "default_included": True,
     },
 ]
@@ -123,6 +125,7 @@ def picker_buckets(conn):
     Returns:
         list: Bucket dicts, each holding its lists
     """
+
     decided = {
         row["id"] for row in conn.execute(
             "SELECT id FROM lists WHERE decided = 1"
@@ -140,7 +143,7 @@ def picker_buckets(conn):
          GROUP BY l.id ORDER BY l.name COLLATE NOCASE
         """
     ):
-        entry = dict(row)
+        entry  = dict(row)
         entry["place_ids"] = entry["place_ids"] or ""
         bucket = buckets[classify(entry["name"])]
 
@@ -165,7 +168,8 @@ def selections_path(conn):
     Returns:
         Path: Location of the selections file
     """
-    row = conn.execute("PRAGMA database_list").fetchone()
+
+    row     = conn.execute("PRAGMA database_list").fetchone()
     db_path = Path(row[2]) if row and row[2] else Path("data/places.db")
     return db_path.parent / SELECTIONS_FILE
 
@@ -180,6 +184,7 @@ def write_selections(conn):
     Returns:
         None
     """
+
     picks = {
         row["name"]: not row["archived"]
         for row in conn.execute(
@@ -206,6 +211,7 @@ def restore_selections(conn):
     Returns:
         int: How many lists were restored
     """
+
     path = selections_path(conn)
 
     if not path.exists():
@@ -242,6 +248,7 @@ def save_picks(conn, included_ids):
     Returns:
         dict: Counts of lists included and excluded
     """
+
     rows = conn.execute("SELECT id FROM lists").fetchall()
 
     for row in rows:
@@ -268,6 +275,7 @@ def inclusion_stats(conn):
     Returns:
         dict: Counts of included lists and the places they reach
     """
+
     lists_in = conn.execute(
         "SELECT COUNT(*) FROM lists WHERE archived = 0"
     ).fetchone()[0]
@@ -301,6 +309,7 @@ def rename_list(conn, list_id, new_name, description=None):
     Returns:
         dict: The old and new names, or an error
     """
+
     row = conn.execute(
         "SELECT name, original_name, archived FROM lists WHERE id = ?", (list_id,)
     ).fetchone()

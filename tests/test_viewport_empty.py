@@ -28,8 +28,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import db
 
 
@@ -38,8 +38,8 @@ class TestingConfig(Config):
     Config for an isolated, throwaway database per test run.
     """
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
+    TESTING       = True
+    DATABASE_PATH = None    # Set per-test, before create_app() runs
 
 
 class ViewportEmptyTest(unittest.TestCase):
@@ -57,19 +57,20 @@ class ViewportEmptyTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
         with self.app.app_context():
             conn = db.connect_standalone(path)
-            cur = conn.execute(
+            cur  = conn.execute(
                 "INSERT INTO lists (name, kind) VALUES ('Test List', 'saved_list')"
             )
             list_id = cur.lastrowid
@@ -99,6 +100,7 @@ class ViewportEmptyTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -112,6 +114,7 @@ class ViewportEmptyTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get(
             "/?all=1&viewport=0,150,1,151&view=0.5,150.5,15"
         )
@@ -134,6 +137,7 @@ class ViewportEmptyTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get(
             "/?all=1&viewport=40,-75,41,-73&view=40.73,-73.99,12"
         )
@@ -153,6 +157,7 @@ class ViewportEmptyTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/?all=1&q=zzz-nomatch-zzz")
         html = resp.get_data(as_text=True)
 
@@ -161,6 +166,7 @@ class ViewportEmptyTest(unittest.TestCase):
         self.assertIn('data-results-empty="1"', html)
         self.assertIn("Nothing matches those filters", html)
         self.assertNotIn("No listings match your search criteria.", html)
+
         # The old full-page empty state is gone from this screen entirely
         self.assertNotIn('class="empty"', html)
 
@@ -174,6 +180,7 @@ class ViewportEmptyTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/?all=1&viewport=0,150,1,151")
         html = resp.get_data(as_text=True)
 
@@ -191,9 +198,10 @@ class ViewportEmptyTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = db.connect_standalone(self.db_path)
-            cur = conn.execute(
+            cur  = conn.execute(
                 "INSERT INTO lists (name, slug, kind) "
                 "VALUES ('Untrusted List', 'untrusted-list', 'saved_list')"
             )

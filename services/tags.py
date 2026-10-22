@@ -23,7 +23,9 @@ def slugify(name):
     Returns:
         str: Lowercase hyphenated slug
     """
+
     return re.sub(r"[^a-z0-9]+", "-", (name or "").strip().lower()).strip("-")
+
 
 
 # ========================================================================
@@ -40,6 +42,7 @@ def load_taxonomy(path):
     Returns:
         list: Group dicts, each holding its tags
     """
+
     with open(path, encoding="utf-8") as handle:
         return json.load(handle).get("groups", [])
 
@@ -56,9 +59,10 @@ def seed_tags(conn, taxonomy_path, prune=False):
     Returns:
         dict: Counts of tags written and pruned
     """
+
     groups = load_taxonomy(taxonomy_path)
-    seen = []
-    order = 0
+    seen   = []
+    order  = 0
 
     for group in groups:
         for tag in group.get("tags", []):
@@ -87,7 +91,7 @@ def seed_tags(conn, taxonomy_path, prune=False):
     pruned = 0
     if prune and seen:
         placeholders = ",".join("?" for _ in seen)
-        cursor = conn.execute(
+        cursor       = conn.execute(
             f"DELETE FROM tags WHERE slug NOT IN ({placeholders})", seen
         )
         pruned = cursor.rowcount
@@ -110,6 +114,7 @@ def add_tag(conn, name, group_slug, taxonomy_path, implies=None):
     Returns:
         dict: The created tag, or an error key explaining why not
     """
+
     name = (name or "").strip().lower()
 
     if not name:
@@ -165,6 +170,7 @@ def rename_tag(conn, old_slug, new_name, taxonomy_path):
     Returns:
         dict: The new slug and how many places kept it, or an error
     """
+
     row = conn.execute(
         "SELECT id, name FROM tags WHERE slug = ?", (old_slug,)
     ).fetchone()
@@ -231,6 +237,7 @@ def delete_tag(conn, slug, taxonomy_path):
     Returns:
         dict: How many assignments went with it, or an error
     """
+
     row = conn.execute("SELECT id, name FROM tags WHERE slug = ?", (slug,)).fetchone()
 
     if not row:
@@ -257,6 +264,7 @@ def delete_tag(conn, slug, taxonomy_path):
     return {"name": row["name"], "removed_from": used}
 
 
+
 # ========================================================================
 #   Reading
 # ========================================================================
@@ -271,6 +279,7 @@ def all_tags(conn):
     Returns:
         list: Tag rows with an added place_count field
     """
+
     rows = conn.execute(
         """
         SELECT t.*, COUNT(pt.place_id) AS place_count
@@ -300,6 +309,7 @@ def grouped_tags(conn, place_id=None):
     Returns:
         list: Group dicts, each with a tags list
     """
+
     applied = set()
     if place_id:
         applied = {
@@ -334,6 +344,7 @@ def group_tag_list(conn, tag_dicts):
         list: Group dicts (name, slug, color, tags), skipping any group
             with nothing in tag_dicts, in taxonomy order
     """
+
     by_slug = {t["slug"]: t for t in tag_dicts}
     if not by_slug:
         return []
@@ -365,6 +376,7 @@ def grouped_tags_marked(conn, suggestions=None, place_id=None):
         list: Every group dict, each tag carrying "suggested", "reason",
             and "applied"
     """
+
     by_slug = {s["slug"]: s for s in (suggestions or [])}
 
     groups = []
@@ -375,7 +387,7 @@ def grouped_tags_marked(conn, suggestions=None, place_id=None):
             marked.append({
                 **tag,
                 "suggested": hit is not None,
-                "reason": (hit or {}).get("reason", ""),
+                "reason":    (hit or {}).get("reason", ""),
             })
         groups.append({**group, "tags": marked})
 
@@ -393,6 +405,7 @@ def tags_for_place(conn, place_id):
     Returns:
         list: Tag rows in vocabulary order
     """
+
     rows = conn.execute(
         """
         SELECT t.*, pt.source
@@ -416,6 +429,7 @@ def list_tag_state(conn, list_id):
     Returns:
         dict: Places tagged, the tags in use, and whether any came in bulk
     """
+
     tagged = conn.execute(
         """
         SELECT COUNT(DISTINCT pl.place_id) AS n
@@ -444,8 +458,8 @@ def list_tag_state(conn, list_id):
     ]
 
     return {
-        "tagged": tagged,
-        "applied": applied,
+        "tagged":   tagged,
+        "applied":  applied,
         "has_bulk": any(row["bulk_n"] for row in applied),
     }
 
@@ -473,6 +487,7 @@ def needs_tag_review_count(conn):
         int: How many in-scope, non-excluded places have no tag beyond
             what Google already confirmed on its own
     """
+
     return conn.execute(
         f"SELECT COUNT(*) FROM places p WHERE {NEEDS_TAG_REVIEW_SCOPE}"
     ).fetchone()[0]
@@ -494,6 +509,7 @@ def next_needing_tag(conn, after_name=None, after_id=0):
         dict: {"id": int, "slug": str, "name": str}, or None when
             nothing is left in the queue
     """
+
     if after_name is None:
         row = conn.execute(
             f"""
@@ -530,6 +546,7 @@ def tagging_progress(conn):
         dict: Total places, how many carry at least one reviewed tag,
             and the percent
     """
+
     in_scope = (
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"
@@ -546,11 +563,12 @@ def tagging_progress(conn):
     ).fetchone()[0]
 
     return {
-        "total": total,
-        "tagged": tagged,
+        "total":    total,
+        "tagged":   tagged,
         "untagged": total - tagged,
-        "percent": round(100 * tagged / total) if total else 0,
+        "percent":  round(100 * tagged / total) if total else 0,
     }
+
 
 
 # ========================================================================
@@ -574,6 +592,7 @@ def apply_tag(conn, place_id, tag_slug, source="manual"):
     Returns:
         list: Slugs actually added, including implied ones
     """
+
     tag = conn.execute(
         "SELECT id, implies FROM tags WHERE slug = ?", (tag_slug,)
     ).fetchone()
@@ -623,6 +642,7 @@ def remove_tag(conn, place_id, tag_slug):
     Returns:
         bool: True when a row was removed
     """
+
     cursor = conn.execute(
         "DELETE FROM place_tags WHERE place_id = ? AND tag_id = "
         "(SELECT id FROM tags WHERE slug = ?)",
@@ -644,6 +664,7 @@ def toggle_tag(conn, place_id, tag_slug):
     Returns:
         dict: The resulting state and any implied tags that came with it
     """
+
     has_it = conn.execute(
         "SELECT 1 FROM place_tags WHERE place_id = ? AND tag_id = "
         "(SELECT id FROM tags WHERE slug = ?)",
@@ -671,6 +692,7 @@ def bulk_apply(conn, list_id, tag_slugs):
     Returns:
         dict: How many places were touched and how many assignments landed
     """
+
     place_ids = [
         row["place_id"] for row in conn.execute(
             "SELECT place_id FROM place_lists WHERE list_id = ?", (list_id,)
@@ -699,11 +721,12 @@ def undo_bulk(conn, list_id, tag_slugs):
     Returns:
         int: How many assignments were removed
     """
+
     if not tag_slugs:
         return 0
 
     placeholders = ",".join("?" for _ in tag_slugs)
-    cursor = conn.execute(
+    cursor       = conn.execute(
         f"""
         DELETE FROM place_tags
          WHERE source = 'bulk'

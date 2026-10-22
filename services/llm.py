@@ -12,10 +12,10 @@ on the input rate, the same relationship every current model follows.
 import anthropic
 
 SONNET_MODEL = "claude-sonnet-5"
-HAIKU_MODEL = "claude-haiku-4-5-20251001"
+HAIKU_MODEL  = "claude-haiku-4-5-20251001"
 
 # USD per 1M tokens
-PRICING = {
+PRICING      = {
     SONNET_MODEL: {
         "input": 2.0, "output": 10.0,
         "cache_read": 0.20, "cache_write": 2.50,
@@ -40,6 +40,7 @@ def get_client():
     Returns:
         anthropic.Anthropic: A client with the SDK's default retry policy
     """
+
     global _client
     if _client is None:
         _client = anthropic.Anthropic(max_retries=3)
@@ -60,14 +61,15 @@ def usage_cost_cents(model, usage):
     Returns:
         float: Cost in cents, or 0.0 when the model has no pricing entry
     """
+
     rates = PRICING.get(model)
     if not rates:
         return 0.0
 
-    input_tokens = getattr(usage, "input_tokens", 0) or 0
+    input_tokens  = getattr(usage, "input_tokens", 0) or 0
     output_tokens = getattr(usage, "output_tokens", 0) or 0
-    cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
-    cache_write = getattr(usage, "cache_creation_input_tokens", 0) or 0
+    cache_read    = getattr(usage, "cache_read_input_tokens", 0) or 0
+    cache_write   = getattr(usage, "cache_creation_input_tokens", 0) or 0
 
     cost_dollars = (
         input_tokens * rates["input"]

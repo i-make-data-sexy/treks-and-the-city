@@ -26,11 +26,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import tags
+from config      import get_config
+from services    import tags
 from services.db import connect_standalone, init_schema
 
-TAG_SLUG = "eat"
+TAG_SLUG   = "eat"
 
 LIST_NAMES = [
     "NYC Restaurants",
@@ -55,8 +55,9 @@ def fold(name):
     Returns:
         str: The name with accents stripped, casefolded, and trimmed
     """
+
     decomposed = unicodedata.normalize("NFKD", name or "")
-    bare = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    bare       = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
     return bare.casefold().strip()
 
 
@@ -71,10 +72,11 @@ def main():
         int: Process exit code, 0 on success, 1 when the tag or a list
         is missing
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     print(f"Database: {config.DATABASE_PATH}\n")
@@ -86,7 +88,7 @@ def main():
         return 1
 
     by_fold = {fold(row["name"]): row for row in conn.execute("SELECT id, name FROM lists")}
-    wanted = [fold(name) for name in LIST_NAMES]
+    wanted  = [fold(name) for name in LIST_NAMES]
     missing = [name for name, key in zip(LIST_NAMES, wanted) if key not in by_fold]
 
     if missing:
@@ -96,7 +98,7 @@ def main():
         conn.close()
         return 1
 
-    list_ids = [by_fold[key]["id"] for key in wanted]
+    list_ids     = [by_fold[key]["id"] for key in wanted]
     placeholders = ",".join("?" for _ in list_ids)
 
     places = conn.execute(
@@ -116,7 +118,7 @@ def main():
     to_tag = [row for row in places if row["id"] not in already_tagged]
 
     for key in wanted:
-        row = by_fold[key]
+        row   = by_fold[key]
         count = conn.execute(
             "SELECT COUNT(*) FROM place_lists WHERE list_id = ?", (row["id"],)
         ).fetchone()[0]

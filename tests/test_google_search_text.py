@@ -28,15 +28,15 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
-from services import mapview, resolver, search
+from app         import create_app
+from config      import Config
+from services    import mapview, resolver, search
 from services.db import connect_standalone, init_schema
 from services.google_details import google_search_text, sync_place_search_text
 
 
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
     ANTHROPIC_API_KEY = ""
@@ -52,8 +52,9 @@ def _app(path):
     Returns:
         Flask: The configured test app
     """
+
     config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-    app = create_app(config)
+    app    = create_app(config)
     app.config["TESTING"] = True
     return app
 
@@ -71,6 +72,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(google_search_text({}), "")
 
     def test_about_is_included(self):
@@ -83,8 +85,9 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({
-            "description": "Popular, cash-only venue for serious Italian dining.",
+            "description":        "Popular, cash-only venue for serious Italian dining.",
             "description_source": "google",
         })
         self.assertIn("cash-only", text)
@@ -99,8 +102,9 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({
-            "description": "A quiet reading room with couches.",
+            "description":        "A quiet reading room with couches.",
             "description_source": "ai_inferred",
         })
         self.assertIn("reading room", text)
@@ -115,9 +119,10 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({
             "generative_summary": "Handmade pasta and a strong wine list.",
-            "review_summary": "Diners love the seafood and tender meats.",
+            "review_summary":     "Diners love the seafood and tender meats.",
         })
         self.assertIn("Handmade pasta", text)
         self.assertIn("tender meats", text)
@@ -132,6 +137,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({"primary_type_label": "Italian Restaurant"})
         self.assertIn("Italian Restaurant", text)
 
@@ -145,6 +151,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({"business_status": "CLOSED_TEMPORARILY"})
         self.assertIn("Temporarily closed", text)
 
@@ -158,6 +165,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({"business_status": "OPERATIONAL"})
         self.assertEqual(text, "")
 
@@ -171,6 +179,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         import json
         text = google_search_text({
             "opening_hours": json.dumps(["Monday: 7:00 AM - 5:00 PM"]),
@@ -188,10 +197,11 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({
             "details_fetched_at": "2026-09-18",
-            "serves_coffee": 1,
-            "delivery": 0,
+            "serves_coffee":      1,
+            "delivery":           0,
         })
         self.assertIn("Serves coffee", text)
         self.assertNotIn("Delivery", text)
@@ -206,6 +216,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({"restroom": 1, "restroom_source": "user_confirmed"})
         self.assertIn("Restroom", text)
 
@@ -219,6 +230,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         import json
         text = google_search_text({
             "parking_options": json.dumps({"freeParkingLot": True}),
@@ -235,6 +247,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         import json
         text = google_search_text({
             "payment_options": json.dumps({"acceptsCashOnly": True}),
@@ -251,6 +264,7 @@ class GoogleSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = google_search_text({
             "rating": 4.7, "rating_count": 235, "price_level": 2,
         })
@@ -270,15 +284,16 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        self.app = _app(path)
+        self.app     = _app(path)
 
         with self.app.app_context():
             from services.db import get_db
-            conn = get_db()
+            conn          = get_db()
             self.place_id = conn.execute(
                 "INSERT INTO places (name, slug, description, description_source)"
                 " VALUES ('Gennaro Restaurant', 'gennaro-restaurant',"
@@ -297,6 +312,7 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -311,6 +327,7 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         Returns:
             list: Matching row ids
         """
+
         return [r["rowid"] for r in conn.execute(
             "SELECT rowid FROM places_fts WHERE places_fts MATCH ?", (f'"{term}"',)
         )]
@@ -325,6 +342,7 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -343,6 +361,7 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -361,6 +380,7 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -377,6 +397,7 @@ class SyncPlaceSearchTextTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -405,15 +426,16 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        self.app = _app(path)
+        self.app     = _app(path)
 
         with self.app.app_context():
             from services.db import get_db
-            conn = get_db()
+            conn          = get_db()
             self.place_id = conn.execute(
                 "INSERT INTO places (name, slug) VALUES ('Ramp Cafe', 'ramp-cafe')"
             ).lastrowid
@@ -437,6 +459,7 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -450,11 +473,12 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
             resolver.save_place_details(conn, self.place_id, {
-                "status": "ok",
+                "status":      "ok",
                 "description": "A tucked-away spot with excellent oat milk lattes.",
             })
             conn.commit()
@@ -475,6 +499,7 @@ class SavePlaceDetailsSearchTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             from services.db import get_db
             conn = get_db()
@@ -500,6 +525,7 @@ class MigratePlacesFtsTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         self.db_path = path
@@ -514,6 +540,7 @@ class MigratePlacesFtsTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -527,6 +554,7 @@ class MigratePlacesFtsTest(unittest.TestCase):
         Returns:
             int: Id of the place inserted
         """
+
         conn = connect_standalone(self.db_path)
         init_schema(conn)
 
@@ -558,6 +586,7 @@ class MigratePlacesFtsTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._old_shape_db()
 
         conn = connect_standalone(self.db_path)
@@ -586,6 +615,7 @@ class MigratePlacesFtsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._old_shape_db()
 
         conn = connect_standalone(self.db_path)
@@ -593,7 +623,7 @@ class MigratePlacesFtsTest(unittest.TestCase):
         first_count = conn.execute("SELECT COUNT(*) FROM places_fts").fetchone()[0]
 
         from services.db import migrate_places_fts
-        ran_again = migrate_places_fts(conn)
+        ran_again    = migrate_places_fts(conn)
         second_count = conn.execute("SELECT COUNT(*) FROM places_fts").fetchone()[0]
 
         self.assertFalse(ran_again)
@@ -615,11 +645,12 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        self.app = _app(path)
+        self.app     = _app(path)
 
         with self.app.app_context():
             from services.db import get_db
@@ -657,6 +688,7 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -670,8 +702,9 @@ class SearchRouteFindsGoogleContentTest(unittest.TestCase):
         Returns:
             None
         """
+
         client = self.app.test_client()
-        resp = client.get("/?q=cash-only")
+        resp   = client.get("/?q=cash-only")
 
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
@@ -694,7 +727,8 @@ class GoogleFactPreviewTest(unittest.TestCase):
         Returns:
             None
         """
-        place = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 1}
+
+        place   = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 1}
         preview = mapview.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "Wheelchair accessible entrance")
 
@@ -708,7 +742,8 @@ class GoogleFactPreviewTest(unittest.TestCase):
         Returns:
             None
         """
-        place = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 0}
+
+        place   = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 0}
         preview = mapview.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "")
 
@@ -722,8 +757,9 @@ class GoogleFactPreviewTest(unittest.TestCase):
         Returns:
             None
         """
+
         import json
-        place = {"parking_options": json.dumps({"freeParkingLot": True})}
+        place   = {"parking_options": json.dumps({"freeParkingLot": True})}
         preview = mapview.match_preview(place, ["parking"])
         self.assertEqual(preview, "Free lot parking")
 
@@ -737,7 +773,8 @@ class GoogleFactPreviewTest(unittest.TestCase):
         Returns:
             None
         """
-        place = {"primary_type_label": "Italian Restaurant"}
+
+        place   = {"primary_type_label": "Italian Restaurant"}
         preview = mapview.match_preview(place, ["Italian"])
         self.assertEqual(preview, "Italian Restaurant")
 
@@ -751,10 +788,11 @@ class GoogleFactPreviewTest(unittest.TestCase):
         Returns:
             None
         """
+
         place = {
-            "description": "A cozy wheelchair-friendly cafe on the corner.",
-            "description_source": "google",
-            "details_fetched_at": "2026-09-18",
+            "description":           "A cozy wheelchair-friendly cafe on the corner.",
+            "description_source":    "google",
+            "details_fetched_at":    "2026-09-18",
             "wheelchair_accessible": 1,
         }
         preview = mapview.match_preview(place, ["wheelchair"])
@@ -770,6 +808,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(mapview.match_preview({}, []), "")
 
     def test_a_name_only_match_has_no_preview_from_either_source(self):
@@ -782,7 +821,8 @@ class GoogleFactPreviewTest(unittest.TestCase):
         Returns:
             None
         """
-        place = {"name": "Wheelchair Repair Shop"}
+
+        place   = {"name": "Wheelchair Repair Shop"}
         preview = mapview.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "")
 
@@ -802,8 +842,9 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         Returns:
             None
         """
-        place = {"description": "Small counter spot. Cash only, no cards.",
-                 "description_source": "google"}
+
+        place   = {"description": "Small counter spot. Cash only, no cards.",
+                   "description_source": "google"}
         preview = mapview.match_preview(place, ["cash-only"])
         self.assertIn("Cash only", preview)
 
@@ -818,8 +859,9 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         Returns:
             None
         """
+
         place = {
-            "description": "A tucked-away, cash-only noodle spot.",
+            "description":        "A tucked-away, cash-only noodle spot.",
             "description_source": "google",
         }
         preview = mapview.match_preview(place, ["cash-only"])
@@ -835,8 +877,9 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         Returns:
             None
         """
+
         import json
-        place = {"payment_options": json.dumps({"acceptsCashOnly": True})}
+        place   = {"payment_options": json.dumps({"acceptsCashOnly": True})}
         preview = mapview.match_preview(place, ["cash-only"])
         self.assertEqual(preview, "Cash only")
 
@@ -850,7 +893,8 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
         Returns:
             None
         """
-        place = {"description": "Cash accepted at the register.",
-                 "description_source": "google"}
+
+        place   = {"description": "Cash accepted at the register.",
+                   "description_source": "google"}
         preview = mapview.match_preview(place, ["cash-only"])
         self.assertEqual(preview, "")

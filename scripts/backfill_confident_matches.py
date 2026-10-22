@@ -39,8 +39,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import resolver
+from config      import get_config
+from services    import resolver
 from services.db import connect_standalone, init_schema
 
 
@@ -54,10 +54,11 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     to_accept = conn.execute(

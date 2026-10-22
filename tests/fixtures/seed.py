@@ -17,9 +17,9 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
-from services import db  # noqa: E402
-from services import tags as tag_service  # noqa: E402
-from services.slugs import base_slug  # noqa: E402
+from services       import db                     # noqa: E402
+from services       import tags as tag_service    # noqa: E402
+from services.slugs import base_slug              # noqa: E402
 
 
 # Each list this fixture seeds, as (name, kind)
@@ -31,44 +31,44 @@ LISTS = [
 # Each place this fixture seeds; list_name must match a name in LISTS
 PLACES = [
     {
-        "name": "Fixture Brooklyn Roastery",
-        "address": "123 Fixture St, Brooklyn, NY 11201, USA",
-        "lat": 40.6928,
-        "lng": -73.9903,
-        "list_name": "Fixture: Coffee Shops",
-        "tagged": True,
+        "name":       "Fixture Brooklyn Roastery",
+        "address":    "123 Fixture St, Brooklyn, NY 11201, USA",
+        "lat":        40.6928,
+        "lng":        -73.9903,
+        "list_name":  "Fixture: Coffee Shops",
+        "tagged":     True,
         "tag_source": "manual",
     },
     {
-        "name": "Fixture Queens Diner",
-        "address": "456 Fixture Ave, Woodhaven, NY 11421, USA",
-        "lat": 40.7041875,
-        "lng": -73.8420625,
+        "name":      "Fixture Queens Diner",
+        "address":   "456 Fixture Ave, Woodhaven, NY 11421, USA",
+        "lat":       40.7041875,
+        "lng":       -73.8420625,
         "list_name": "Fixture: Coffee Shops",
     },
     {
-        "name": "Fixture Manhattan Bookshop",
-        "address": "350 Fixture Ave, New York, NY 10118, USA",
-        "lat": 40.7484,
-        "lng": -73.9857,
+        "name":      "Fixture Manhattan Bookshop",
+        "address":   "350 Fixture Ave, New York, NY 10118, USA",
+        "lat":       40.7484,
+        "lng":       -73.9857,
         "list_name": "Fixture: Coffee Shops",
-        "excluded": True,
+        "excluded":  True,
     },
     {
-        "name": "Fixture Hoboken Overlook",
-        "address": "789 Fixture Blvd, Hoboken, NJ 07030, USA",
-        "lat": 40.7509,
-        "lng": -74.0286,
-        "list_name": "Fixture: Weekend Hikes",
-        "tagged": True,
+        "name":       "Fixture Hoboken Overlook",
+        "address":    "789 Fixture Blvd, Hoboken, NJ 07030, USA",
+        "lat":        40.7509,
+        "lng":        -74.0286,
+        "list_name":  "Fixture: Weekend Hikes",
+        "tagged":     True,
         "tag_source": "google",
     },
     {
-        "name": "Fixture Shuttered Diner",
-        "address": "10 Fixture Loop, Queens, NY 11421, USA",
-        "lat": 40.70,
-        "lng": -73.84,
-        "list_name": "Fixture: Weekend Hikes",
+        "name":            "Fixture Shuttered Diner",
+        "address":         "10 Fixture Loop, Queens, NY 11421, USA",
+        "lat":             40.70,
+        "lng":             -73.84,
+        "list_name":       "Fixture: Weekend Hikes",
         "business_status": "CLOSED_PERMANENTLY",
     },
 ]
@@ -84,6 +84,7 @@ def _clear(target: Path) -> None:
     Returns:
         None
     """
+
     for suffix in ("", "-wal", "-shm"):
         Path(f"{target}{suffix}").unlink(missing_ok=True)
 
@@ -98,6 +99,7 @@ def build_fixture_database(path: str) -> None:
     Returns:
         None
     """
+
     target = Path(path)
     _clear(target)
 

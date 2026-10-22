@@ -33,8 +33,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services.db import connect_standalone, init_schema
+from config           import get_config
+from services.db      import connect_standalone, init_schema
 from services.suggest import NOT_ACTUALLY_FREE
 
 CANDIDATE_SQL = """
@@ -55,7 +55,8 @@ def find_libraries(conn):
     Returns:
         list: Place rows as dicts (id, name, primary_type_label, restroom, restroom_source)
     """
-    rows = [dict(row) for row in conn.execute(CANDIDATE_SQL)]
+
+    rows     = [dict(row) for row in conn.execute(CANDIDATE_SQL)]
     excluded = {ex.casefold() for ex in NOT_ACTUALLY_FREE}
     return [row for row in rows if row["name"].casefold() not in excluded]
 
@@ -70,21 +71,22 @@ def main() -> int:
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
-    libraries = find_libraries(conn)
+    libraries   = find_libraries(conn)
     already_yes = [row for row in libraries if row["restroom"] == 1]
-    to_change = [row for row in libraries if row["restroom"] != 1]
+    to_change   = [row for row in libraries if row["restroom"] != 1]
 
     print(f"{len(libraries)} places count as a library "
           f"({len(already_yes)} already marked Yes, {len(to_change)} to update)\n")
 
     for row in to_change:
-        was = {1: "Yes", 0: "No", None: "Unknown"}.get(row["restroom"], "Unknown")
+        was         = {1: "Yes", 0: "No", None: "Unknown"}.get(row["restroom"], "Unknown")
         source_note = f", was {row['restroom_source']}" if row["restroom_source"] else ""
         print(f"    {row['name'][:50]:<52}{was} -> Yes{source_note}")
 

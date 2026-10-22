@@ -40,8 +40,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from services.importers import cid_from_place_id, place_id_from_ftid  # noqa: E402
-from services.resolver import ENTITY_FIELDS  # noqa: E402
+from services.importers import cid_from_place_id, place_id_from_ftid    # noqa: E402
+from services.resolver  import ENTITY_FIELDS                            # noqa: E402
 
 REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
 
@@ -59,11 +59,12 @@ def google_display_name(session, key, google_place_id, timeout=20):
     Returns:
         str: The display name, or None
     """
+
     try:
         response = session.get(
             "https://places.googleapis.com/v1/places/" + google_place_id,
-            headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": "displayName"},
-            timeout=timeout,
+            headers = {"X-Goog-Api-Key": key, "X-Goog-FieldMask": "displayName"},
+            timeout = timeout,
         )
         return ((response.json() or {}).get("displayName") or {}).get("text")
     except Exception:
@@ -81,6 +82,7 @@ def describe(conn, place_id):
     Returns:
         sqlite3.Row: The row, or None
     """
+
     return conn.execute(
         "SELECT id, name, place_id, cid, resolved_name, primary_type_label,"
         "       rating, website_url, phone, address"
@@ -99,6 +101,7 @@ def show(label, row) -> None:
     Returns:
         None
     """
+
     print("  %s:" % label)
     for key in row.keys():
         if key == "id":
@@ -116,6 +119,7 @@ def main() -> int:
     Returns:
         int: Process exit code, 0 on success
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("place_id", type=int, help="the local places.id to re-point")
     parser.add_argument("--to", help="the Google place id to point it at")
@@ -139,11 +143,11 @@ def main() -> int:
 
     import requests
 
-    from config import Config
+    from config   import Config
     from services import resolver
 
     db_path = args.db or str(ROOT / "data" / "places.db")
-    conn = sqlite3.connect(db_path)
+    conn    = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
 
     before = describe(conn, args.place_id)
@@ -158,7 +162,7 @@ def main() -> int:
         return 1
 
     session = requests.Session()
-    result = resolver.fetch_place_details(session, key, google_place_id)
+    result  = resolver.fetch_place_details(session, key, google_place_id)
 
     if not result or result.get("status") != "ok":
         print("Google would not answer for %s (%s)"
@@ -218,6 +222,7 @@ def run_remote(args) -> int:
     Returns:
         int: The remote exit status
     """
+
     import subprocess
 
     from services.library_sync import SSH_HOST, SSH_KEY

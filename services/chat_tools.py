@@ -18,19 +18,20 @@ search (see mapview.keyword_match_ids).
 from services import geo, search
 
 
+
 # ========================================================================
 #   Tool schemas
 # ========================================================================
 
-PLACE_TYPES = ["museum", "restaurant", "bar", "cafe", "park", "shop", "theater"]
+PLACE_TYPES          = ["museum", "restaurant", "bar", "cafe", "park", "shop", "theater"]
 
-SAVED_SEARCH_MAX = 50
+SAVED_SEARCH_MAX     = 50
 SAVED_SEARCH_DEFAULT = 25
-NEW_SEARCH_MAX = 20
+NEW_SEARCH_MAX       = 20
 
-SEARCH_SAVED_TOOL = {
-    "name": "search_saved_places",
-    "description": (
+SEARCH_SAVED_TOOL    = {
+    "name":         "search_saved_places",
+    "description":  (
         "Search the places already saved in this library. Use structured "
         "filters where the question maps to one (a type, a price cap, a "
         "vibe word, a dish, a tag); use `text` for anything else specific "
@@ -39,10 +40,10 @@ SEARCH_SAVED_TOOL = {
         "unless sort_by asks for something else."
     ),
     "input_schema": {
-        "type": "object",
+        "type":       "object",
         "properties": {
             "text": {
-                "type": "string",
+                "type":        "string",
                 "description": (
                     "Free text to match against each place's name, note, "
                     "and dish index, e.g. 'hatch green chiles'. Leave out "
@@ -50,26 +51,26 @@ SEARCH_SAVED_TOOL = {
                 ),
             },
             "place_type": {
-                "type": "string",
-                "enum": PLACE_TYPES,
+                "type":        "string",
+                "enum":        PLACE_TYPES,
                 "description": "The kind of place, when the question names one.",
             },
             "price_max": {
-                "type": "number",
+                "type":        "number",
                 "description": "A dollar cap, when the person named one (e.g. 'under $20' -> 20).",
             },
             "vibes": {
-                "type": "array",
-                "items": {"type": "string"},
+                "type":        "array",
+                "items":       {"type": "string"},
                 "description": "Short adjectives such as creative, cozy, hidden, weird.",
             },
             "dish": {
-                "type": "string",
+                "type":        "string",
                 "description": "A specific food item, for restaurant questions only.",
             },
             "tag_slugs": {
-                "type": "array",
-                "items": {"type": "string"},
+                "type":        "array",
+                "items":       {"type": "string"},
                 "description": (
                     "Slugs from the tag vocabulary given in the system "
                     "prompt, when the question maps cleanly onto one or "
@@ -78,8 +79,8 @@ SEARCH_SAVED_TOOL = {
                 ),
             },
             "sort_by": {
-                "type": "string",
-                "enum": ["relevance", "rating", "price"],
+                "type":        "string",
+                "enum":        ["relevance", "rating", "price"],
                 "description": (
                     "How to order results. 'relevance' is the app's own "
                     "default ranking; use 'rating' or 'price' only when "
@@ -87,9 +88,9 @@ SEARCH_SAVED_TOOL = {
                 ),
             },
             "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": SAVED_SEARCH_MAX,
+                "type":        "integer",
+                "minimum":     1,
+                "maximum":     SAVED_SEARCH_MAX,
                 "description": (
                     f"How many results to return, up to {SAVED_SEARCH_MAX}. "
                     "Ask for as many as the question needs -- a question "
@@ -102,8 +103,8 @@ SEARCH_SAVED_TOOL = {
 }
 
 SEARCH_NEW_TOOL = {
-    "name": "search_new_places",
-    "description": (
+    "name":         "search_new_places",
+    "description":  (
         "Search Google Places for real places that may not be saved in "
         "this library yet -- use this when the saved search comes back "
         "thin or empty, or the question is clearly about discovering "
@@ -113,10 +114,10 @@ SEARCH_NEW_TOOL = {
         "and, where Google has it, a rating and price level."
     ),
     "input_schema": {
-        "type": "object",
+        "type":       "object",
         "properties": {
             "query": {
-                "type": "string",
+                "type":        "string",
                 "description": (
                     "What to search for, phrased the way a person would "
                     "type it into Google Maps, e.g. 'birria tacos' or "
@@ -124,9 +125,9 @@ SEARCH_NEW_TOOL = {
                 ),
             },
             "limit": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": NEW_SEARCH_MAX,
+                "type":        "integer",
+                "minimum":     1,
+                "maximum":     NEW_SEARCH_MAX,
                 "description": (
                     f"How many candidates to return, up to {NEW_SEARCH_MAX}, "
                     "which is everything one Google page holds. Ask for as "
@@ -134,22 +135,22 @@ SEARCH_NEW_TOOL = {
                 ),
             },
         },
-        "required": ["query"],
+        "required":   ["query"],
     },
 }
 
 PRESENT_RESULTS_TOOL = {
-    "name": "present_results",
-    "description": (
+    "name":         "present_results",
+    "description":  (
         "Call this once, as the last thing you do, to hand back your "
         "answer. Always call it, even when you found nothing -- an empty "
         "results array with a summary explaining that is a valid answer."
     ),
     "input_schema": {
-        "type": "object",
+        "type":       "object",
         "properties": {
             "summary": {
-                "type": "string",
+                "type":        "string",
                 "description": (
                     "A fallback only -- write your real answer as ordinary "
                     "text before this call so it streams to the person as "
@@ -161,60 +162,61 @@ PRESENT_RESULTS_TOOL = {
                 ),
             },
             "results": {
-                "type": "array",
+                "type":  "array",
                 "items": {
-                    "type": "object",
+                    "type":       "object",
                     "properties": {
-                        "source": {
-                            "type": "string",
-                            "enum": ["saved", "new"],
+                        "source":          {
+                            "type":        "string",
+                            "enum":        ["saved", "new"],
                             "description": (
                                 "'saved' for a place from search_saved_places, "
                                 "'new' for a place from search_new_places."
                             ),
                         },
-                        "place_id": {
-                            "type": "integer",
+                        "place_id":        {
+                            "type":        "integer",
                             "description": "Required when source is 'saved': the id field from that result.",
                         },
-                        "slug": {
-                            "type": "string",
+                        "slug":            {
+                            "type":        "string",
                             "description": "Required when source is 'saved': the slug field from that result, carried through unchanged -- it's what links to the place's own page.",
                         },
                         "google_place_id": {
-                            "type": "string",
+                            "type":        "string",
                             "description": "Required when source is 'new': the place_id field from that result.",
                         },
-                        "name": {"type": "string"},
-                        "address": {
-                            "type": "string",
+                        "name":            {"type": "string"},
+                        "address":         {
+                            "type":        "string",
                             "description": "Carry this through unchanged from the matching search result whenever it had one -- do not drop it.",
                         },
-                        "lat": {
-                            "type": "number",
+                        "lat":             {
+                            "type":        "number",
                             "description": "Required when source is 'new': carry this through unchanged from the search_new_places result, so the place can be saved without a second lookup.",
                         },
-                        "lng": {
-                            "type": "number",
+                        "lng":             {
+                            "type":        "number",
                             "description": "Required when source is 'new': carry this through unchanged from the search_new_places result.",
                         },
-                        "rating": {"type": "number"},
-                        "price_level": {"type": "integer"},
-                        "why_matched": {
-                            "type": "string",
+                        "rating":          {"type": "number"},
+                        "price_level":     {"type": "integer"},
+                        "why_matched":     {
+                            "type":        "string",
                             "description": (
                                 "One short phrase, e.g. 'on NYC Tacos, rated "
                                 "4.6' or 'found near you, rated 4.3, $$'."
                             ),
                         },
                     },
-                    "required": ["source", "name", "why_matched"],
+                    "required":   ["source", "name", "why_matched"],
                 },
             },
         },
-        "required": ["summary", "results"],
+        "required":   ["summary", "results"],
     },
 }
+
 
 
 # ========================================================================
@@ -233,24 +235,25 @@ def run_search_saved_places(conn, tool_input, location=None):
     Returns:
         dict: {"results": [...]} of compact place dicts, never the raw search_places() rows, so the tool_result stays small
     """
+
     filters = {
-        "text": tool_input.get("text") or "",
+        "text":       tool_input.get("text") or "",
         "place_type": tool_input.get("place_type"),
-        "price_max": tool_input.get("price_max"),
-        "vibes": tool_input.get("vibes") or [],
-        "dish": tool_input.get("dish"),
+        "price_max":  tool_input.get("price_max"),
+        "vibes":      tool_input.get("vibes") or [],
+        "dish":       tool_input.get("dish"),
     }
 
-    limit = min(int(tool_input.get("limit") or SAVED_SEARCH_DEFAULT), SAVED_SEARCH_MAX)
+    limit   = min(int(tool_input.get("limit") or SAVED_SEARCH_DEFAULT), SAVED_SEARCH_MAX)
     sort_by = tool_input.get("sort_by") or None
 
     rows = search.search_places(
         conn, filters=filters, tag_slugs=tool_input.get("tag_slugs"),
         sort_by=sort_by, limit=limit,
-        box=geo.box_for(location) if location else None,
-        states=geo.states_for(location) if location else None,
-        exclude_states=geo.excluded_states_for(location) if location else None,
-        cities=geo.cities_for(location) if location else None,
+        box            = geo.box_for(location) if location else None,
+        states         = geo.states_for(location) if location else None,
+        exclude_states = geo.excluded_states_for(location) if location else None,
+        cities         = geo.cities_for(location) if location else None,
     )
 
     return {"results": [_compact_saved_row(row) for row in rows[:limit]]}
@@ -266,18 +269,19 @@ def _compact_saved_row(row):
     Returns:
         dict: A compact projection
     """
+
     return {
-        "place_id": row["id"],
-        "slug": row.get("slug"),
-        "name": row["name"],
-        "address": row.get("address"),
-        "rating": row.get("rating"),
+        "place_id":     row["id"],
+        "slug":         row.get("slug"),
+        "name":         row["name"],
+        "address":      row.get("address"),
+        "rating":       row.get("rating"),
         "price_amount": row.get("price_amount"),
-        "price_level": row.get("price_level"),
-        "lists": row.get("lists") or [],
-        "tags": row.get("tags") or [],
-        "note": (row.get("note") or "")[:200] or None,
-        "unverified": row.get("unverified", False),
+        "price_level":  row.get("price_level"),
+        "lists":        row.get("lists") or [],
+        "tags":         row.get("tags") or [],
+        "note":         (row.get("note") or "")[:200] or None,
+        "unverified":   row.get("unverified", False),
     }
 
 
@@ -294,6 +298,7 @@ def run_search_new_places(session, key, tool_input, location=None):
     Returns:
         dict: {"results": [...]} on success, or {"error": "..."} when the lookup failed, so Claude sees the error and can fall back to search_saved_places or say it could not find anything
     """
+
     from services import resolver
 
     query = (tool_input.get("query") or "").strip()
@@ -306,8 +311,8 @@ def run_search_new_places(session, key, tool_input, location=None):
 
     result = resolver.text_search_candidates(
         session, key, query, limit=limit,
-        bias_to_nyc=location is None,
-        restriction=restriction,
+        bias_to_nyc = location is None,
+        restriction = restriction,
     )
 
     if result["status"] != "ok":
@@ -334,6 +339,7 @@ def drop_already_saved(conn, result):
     Returns:
         dict: The same shape, with saved candidates filtered out. An error result passes through untouched
     """
+
     candidates = result.get("results")
     if not candidates:
         return result
@@ -343,7 +349,7 @@ def drop_already_saved(conn, result):
         return result
 
     placeholders = ",".join("?" * len(google_ids))
-    saved = {
+    saved        = {
         row["place_id"] for row in conn.execute(
             f"SELECT place_id FROM places WHERE place_id IN ({placeholders})",
             google_ids,
@@ -352,7 +358,7 @@ def drop_already_saved(conn, result):
 
     kept = [c for c in candidates if c.get("google_place_id") not in saved]
 
-    trimmed = dict(result)
+    trimmed            = dict(result)
     trimmed["results"] = kept
     if len(kept) < len(candidates):
         trimmed["already_saved_count"] = len(candidates) - len(kept)
@@ -369,14 +375,15 @@ def _compact_new_candidate(candidate):
     Returns:
         dict: A compact projection
     """
+
     return {
         "google_place_id": candidate.get("place_id"),
-        "name": candidate.get("name"),
-        "address": candidate.get("address"),
-        "lat": candidate.get("lat"),
-        "lng": candidate.get("lng"),
-        "rating": candidate.get("rating"),
-        "price_level": candidate.get("price_level"),
-        "description": candidate.get("description"),
+        "name":            candidate.get("name"),
+        "address":         candidate.get("address"),
+        "lat":             candidate.get("lat"),
+        "lng":             candidate.get("lng"),
+        "rating":          candidate.get("rating"),
+        "price_level":     candidate.get("price_level"),
+        "description":     candidate.get("description"),
         "business_status": candidate.get("business_status"),
     }

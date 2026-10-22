@@ -40,6 +40,7 @@ def export_local(out_path):
     Returns:
         int: How many places it holds
     """
+
     subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "export_places.py"),
          "--all", "-o", str(out_path)],
@@ -59,7 +60,8 @@ def export_remote(env, out_path):
     Returns:
         int: How many places it holds
     """
-    app_dir = sync.ENVIRONMENTS[env]["app_dir"]
+
+    app_dir     = sync.ENVIRONMENTS[env]["app_dir"]
     remote_file = f"/tmp/library-{env}.json"
 
     sync.ssh(
@@ -82,6 +84,7 @@ def import_local(bundle_path, dry_run):
     Returns:
         str: The merge's own summary line
     """
+
     argv = [sys.executable, str(ROOT / "scripts" / "import_places.py"), str(bundle_path)]
     if dry_run:
         argv.append("--dry-run")
@@ -102,7 +105,8 @@ def import_remote(env, bundle_path, dry_run):
     Returns:
         str: The merge's own summary line
     """
-    app_dir = sync.ENVIRONMENTS[env]["app_dir"]
+
+    app_dir     = sync.ENVIRONMENTS[env]["app_dir"]
     remote_file = f"/tmp/incoming-{env}.json"
 
     sync.scp_up(bundle_path, remote_file)
@@ -134,6 +138,7 @@ def _summary_line(output):
     Returns:
         str: Its summary
     """
+
     for line in reversed((output or "").splitlines()):
         if line.startswith("Done.") or "would be added" in line:
             return line.strip()
@@ -150,12 +155,13 @@ def main() -> int:
     Returns:
         int: 0 on success, 1 when fewer than two libraries could be read
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true",
                         help="Report what would move and write nothing")
     parser.add_argument("--skip", action="append", default=[],
-                        choices=sorted(sync.ENVIRONMENTS),
-                        help="Leave an environment out of this run")
+                        choices = sorted(sync.ENVIRONMENTS),
+                        help    = "Leave an environment out of this run")
     args = parser.parse_args()
 
     targets = [e for e in sync.ENVIRONMENTS if e not in args.skip]
@@ -177,11 +183,11 @@ def main() -> int:
             print(f"  {env}: unreachable, leaving it out ({error})")
             bundles.pop(env)
             continue
-        places = sync.read_bundle(bundles[env])
-        holdings[env] = sync.place_ids(places)
+        places         = sync.read_bundle(bundles[env])
+        holdings[env]  = sync.place_ids(places)
         deletions[env] = sync.tombstone_ids(bundles[env])
-        detailed[env] = sync.detail_ids(places)
-        note = f", {len(deletions[env])} deletions" if deletions[env] else ""
+        detailed[env]  = sync.detail_ids(places)
+        note           = f", {len(deletions[env])} deletions" if deletions[env] else ""
         print(f"  {sync.ENVIRONMENTS[env]['label']:11} {count} places{note}")
 
     if len(holdings) < 2:
@@ -190,7 +196,7 @@ def main() -> int:
 
     missing = sync.plan_transfers(holdings)
     unheard = sync.plan_deletions({e: deletions[e] for e in holdings})
-    stale = sync.plan_detail_gaps(holdings, detailed)
+    stale   = sync.plan_detail_gaps(holdings, detailed)
 
     print("\nWhat each is missing")
     for line in sync.describe_plan(holdings, missing):

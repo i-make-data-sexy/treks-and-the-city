@@ -24,13 +24,14 @@ def main() -> None:
     Returns:
         None
     """
+
     role = sys.argv[1]
-    app = create_app()
+    app  = create_app()
     with app.test_request_context():
         from flask import session
 
         session["role"] = role
-        serializer = app.session_interface.get_signing_serializer(app)
+        serializer      = app.session_interface.get_signing_serializer(app)
         print(serializer.dumps(dict(session)))
 
 

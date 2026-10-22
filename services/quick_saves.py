@@ -40,13 +40,14 @@ def pack_list_hints(hints):
     Returns:
         str: The names joined by newlines, or None when there are none
     """
+
     if hints is None:
         hints = []
     elif isinstance(hints, str):
         hints = hints.split("\n")
 
     cleaned = []
-    seen = set()
+    seen    = set()
     for hint in hints:
         name = (hint or "").strip()
         if name and name.casefold() not in seen:
@@ -66,6 +67,7 @@ def unpack_list_hints(packed):
     Returns:
         list: The names, in the order they were typed
     """
+
     return [n.strip() for n in (packed or "").split("\n") if n.strip()]
 
 
@@ -101,9 +103,10 @@ def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
     Returns:
         int: The new quick_saves row id
     """
+
     preview_name = ((preview or {}).get("name") or "").strip()
-    name = (preview_name or (resolved_name or "").strip()
-           or importers.parse_maps_url(maps_url)["name"])
+    name         = (preview_name or (resolved_name or "").strip()
+                   or importers.parse_maps_url(maps_url)["name"])
 
     cursor = conn.execute(
         "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name,"
@@ -136,16 +139,17 @@ def fetch_preview(maps_url, api_key, session=None):
             "ok", "no_link" (nothing in the pasted text at all),
             "no_key", "not_found", "rate_limited", or "error"
     """
+
     from services import resolver
 
     parsed, resolved_url = resolver.resolve_maps_url(maps_url)
 
     preview = {
-        "status": "no_link",
-        "name": parsed["name"],
-        "place_id": parsed["place_id"],
-        "lat": parsed["lat"],
-        "lng": parsed["lng"],
+        "status":       "no_link",
+        "name":         parsed["name"],
+        "place_id":     parsed["place_id"],
+        "lat":          parsed["lat"],
+        "lng":          parsed["lng"],
         "resolved_url": resolved_url,
     }
 
@@ -162,7 +166,7 @@ def fetch_preview(maps_url, api_key, session=None):
 
         session = requests.Session()
 
-    result = None
+    result   = None
     final_id = parsed["place_id"]
 
     if parsed["place_id"]:
@@ -172,7 +176,7 @@ def fetch_preview(maps_url, api_key, session=None):
         )
 
     if (not result or result.get("status") != "ok") and parsed["name"]:
-        result = resolver.lookup(session, api_key, parsed["name"])
+        result   = resolver.lookup(session, api_key, parsed["name"])
         final_id = (result or {}).get("place_id") or final_id
 
     if not result:
@@ -184,11 +188,11 @@ def fetch_preview(maps_url, api_key, session=None):
         return preview
 
     preview.update(result)
-    preview["status"] = "ok"
+    preview["status"]   = "ok"
     preview["place_id"] = final_id
-    preview["name"] = result.get("name") or parsed["name"]
-    preview["lat"] = result.get("lat") if result.get("lat") is not None else parsed["lat"]
-    preview["lng"] = result.get("lng") if result.get("lng") is not None else parsed["lng"]
+    preview["name"]     = result.get("name") or parsed["name"]
+    preview["lat"]      = result.get("lat") if result.get("lat") is not None else parsed["lat"]
+    preview["lng"]      = result.get("lng") if result.get("lng") is not None else parsed["lng"]
 
     return preview
 
@@ -207,6 +211,7 @@ def parse_preview(row):
             cached (an older row from before this existed, or a lookup
             that never ran) or the cached lookup did not come back "ok"
     """
+
     raw = row.get("preview_json")
     if not raw:
         return None
@@ -237,6 +242,7 @@ def preview_from_place(place_row):
             rating/address/etc. are still blank, and there is nothing
             worth rendering)
     """
+
     return place_row if place_row.get("details_fetched_at") else None
 
 
@@ -256,6 +262,7 @@ def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, n
     Returns:
         int: The new quick_saves row id
     """
+
     cursor = conn.execute(
         "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name, added_place_id) "
         "VALUES (?, ?, ?, ?, ?)",
@@ -277,6 +284,7 @@ def pending_count(conn):
     Returns:
         int: How many are pending
     """
+
     return conn.execute(
         "SELECT COUNT(*) FROM quick_saves WHERE status = 'pending'"
     ).fetchone()[0]
@@ -292,6 +300,7 @@ def pending_saves(conn):
     Returns:
         list: quick_saves rows
     """
+
     rows = conn.execute(
         "SELECT * FROM quick_saves WHERE status = 'pending' ORDER BY created_at DESC"
     ).fetchall()
@@ -398,7 +407,8 @@ def _inside_outline(lat, lng, outline):
     Returns:
         bool: True when the point is inside
     """
-    inside = False
+
+    inside   = False
     previous = len(outline) - 1
 
     for current in range(len(outline)):
@@ -426,6 +436,7 @@ def pending_location(maps_url):
         tuple: (lat, lng), either of which may be None when nothing
             could be found for free
     """
+
     from services import resolver
 
     parsed, _ = resolver.resolve_maps_url(maps_url)
@@ -444,6 +455,7 @@ def location_hint(lat, lng):
         dict: {"lat", "lng", "in_manhattan"}, or None when there is no
             coordinate to show anything from
     """
+
     if lat is None or lng is None:
         return None
 
@@ -474,6 +486,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
             "no_match", or an error status, and duplicate_of names the
             place already holding this Google id, when there is one
     """
+
     from services import resolver
 
     # Free: the link's own coordinates become the confirmed pin
@@ -495,8 +508,8 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
         session = requests.Session()
 
     google_id = row["place_id"]
-    result = None
-    final_id = google_id
+    result    = None
+    final_id  = google_id
 
     if google_id:
         result, final_id = resolver.fetch_richest_details(
@@ -504,7 +517,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
             name=row["name"], lat=row["lat"], lng=row["lng"],
         )
         if (not result or result.get("status") != "ok") and row["name"]:
-            result = resolver.lookup(session, api_key, row["name"])
+            result   = resolver.lookup(session, api_key, row["name"])
             final_id = google_id
     elif row["name"]:
         result = resolver.lookup(session, api_key, row["name"])
@@ -581,6 +594,7 @@ def discard(conn, save_id):
     Returns:
         None
     """
+
     conn.execute(
         "DELETE FROM quick_saves WHERE id = ? AND status = 'pending'", (save_id,)
     )
@@ -612,6 +626,7 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
             to match one the library already held, or
             {"status": "error", "detail": "..."}
     """
+
     from services import resolver
 
     row = conn.execute(
@@ -634,11 +649,11 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     final_note = (note or row["note"] or "").strip() or ""
 
     record = importers.build_record(
-        name=resolved_name or "Untitled place",
-        note=final_note,
-        maps_url=resolved_url,
-        lat=parsed["lat"],
-        lng=parsed["lng"],
+        name     = resolved_name or "Untitled place",
+        note     = final_note,
+        maps_url = resolved_url,
+        lat      = parsed["lat"],
+        lng      = parsed["lng"],
     )
 
     if isinstance(list_ids, int):

@@ -44,7 +44,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from config import get_config
+from config      import get_config
 from services.db import get_db
 
 
@@ -120,6 +120,7 @@ def sync_stale_local_notes(conn, dry_run=False):
         tuple[int, list[str]]: How many places were written, and the
             slugs that couldn't be found
     """
+
     changed = 0
     missing = []
 
@@ -163,6 +164,7 @@ def main():
     Returns:
         None
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", help="Database path (defaults to the app's own config)")
     parser.add_argument("--dry-run", action="store_true", help="Report changes without writing them")

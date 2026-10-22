@@ -43,14 +43,14 @@ assert not TEST_DATABASE_PATH.startswith(str(REPO_ROOT / "data")), (
 
 build_fixture_database(TEST_DATABASE_PATH)
 
-os.environ["DATABASE_PATH"] = TEST_DATABASE_PATH
+os.environ["DATABASE_PATH"]        = TEST_DATABASE_PATH
 
 # Left empty so chat_db.py derives it from DATABASE_PATH, not pinned here
-os.environ["CHAT_DB_PATH"] = ""
-os.environ["SECRET_KEY"] = "test-secret-key-not-for-production"
-os.environ["FLASK_ENV"] = "testing"
+os.environ["CHAT_DB_PATH"]         = ""
+os.environ["SECRET_KEY"]           = "test-secret-key-not-for-production"
+os.environ["FLASK_ENV"]            = "testing"
 
-os.environ["GOOGLE_CLIENT_ID"] = ""
+os.environ["GOOGLE_CLIENT_ID"]     = ""
 os.environ["GOOGLE_CLIENT_SECRET"] = ""
-os.environ["ANTHROPIC_API_KEY"] = "sk-test-not-a-real-key"
-os.environ["GOOGLE_MAPS_API_KEY"] = "test-not-a-real-key"
+os.environ["ANTHROPIC_API_KEY"]    = "sk-test-not-a-real-key"
+os.environ["GOOGLE_MAPS_API_KEY"]  = "test-not-a-real-key"

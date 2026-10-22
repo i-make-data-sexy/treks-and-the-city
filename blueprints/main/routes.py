@@ -6,19 +6,20 @@ small JSON endpoints the front end calls. Blueprint stays thin, with the
 real work living in the services package.
 """
 
-from pathlib import Path
+from pathlib      import Path
 from urllib.parse import urlparse
 
 from flask import (Blueprint, abort, current_app, jsonify, redirect,
                    render_template, request, url_for)
 
-from services import importers, search, seo, tags
-from services.auth import admin_required, is_logged_in
-from services.db import get_db
+from services                import importers, search, seo, tags
+from services.auth           import admin_required, is_logged_in
+from services.db             import get_db
 from services.google_details import display_fields
-from services.security import csrf
+from services.security       import csrf
 
 main_bp = Blueprint("main", __name__, template_folder="templates")
+
 
 
 # ========================================================================
@@ -35,7 +36,8 @@ def lowercase_slug_redirect():
     Returns:
         Response: The redirect, or None when the URL is already lowercase
     """
-    args = request.args.to_dict(flat=False)
+
+    args    = request.args.to_dict(flat=False)
     changed = False
 
     for key in ("list", "tag", "source"):
@@ -43,7 +45,7 @@ def lowercase_slug_redirect():
             lowered = [v.lower() for v in args[key]]
             if lowered != args[key]:
                 args[key] = lowered
-                changed = True
+                changed   = True
 
     if changed:
         return redirect(url_for(request.endpoint, **args))
@@ -61,7 +63,9 @@ def slug_params(key):
     Returns:
         list: The cleaned values, possibly empty
     """
+
     return [v.lower() for v in request.args.getlist(key) if v.strip()]
+
 
 
 # ========================================================================
@@ -79,6 +83,7 @@ def index():
     Returns:
         str: Rendered HTML for the map screen
     """
+
     from blueprints.main.tagging import render_map
 
     return render_map()
@@ -98,6 +103,7 @@ def legacy_filter_paths(list_path=None, tag_path=None):
     Returns:
         Response: Redirect to the query-parameter form
     """
+
     args = request.args.to_dict(flat=False)
 
     if list_path:
@@ -118,6 +124,7 @@ def _is_search_path(path):
     Returns:
         bool: Whether the path is a search / card-listing route
     """
+
     if path == url_for("main.index"):
         return True
     return path.startswith("/list/") or path.startswith("/tag/")
@@ -133,8 +140,9 @@ def _place_detail_back_link():
     Returns:
         dict: {"url": str, "label": str} for the template
     """
-    ref = request.referrer or ""
-    parsed = urlparse(ref)
+
+    ref       = request.referrer or ""
+    parsed    = urlparse(ref)
     same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
     if ref and same_site and _is_search_path(parsed.path):
         return {"url": ref, "label": "search results"}
@@ -154,20 +162,21 @@ def place_detail(slug):
             See app.py's register_error_pages for why this is a true
             404 rather than a redirect to search
     """
-    conn = get_db()
+
+    conn  = get_db()
     place = search.place_by_slug(conn, slug)
 
     if not place:
         abort(404)
 
-    details = display_fields(place)
+    details   = display_fields(place)
     canonical = url_for("main.place_detail", slug=slug, _external=True,
                          _scheme="http" if current_app.debug else "https")
 
     return render_template(
         "main/place.html", place=place, back=_place_detail_back_link(),
-        seo_description=seo.place_meta_description(place, details),
-        place_json_ld=seo.place_structured_data(place, details, canonical),
+        seo_description = seo.place_meta_description(place, details),
+        place_json_ld   = seo.place_structured_data(place, details, canonical),
     )
 
 
@@ -182,6 +191,7 @@ def legacy_place_path(slug):
     Returns:
         Response: Permanent redirect to the /listing/ URL
     """
+
     return redirect(url_for("main.place_detail", slug=slug), 301)
 
 
@@ -197,7 +207,8 @@ def import_screen():
     Returns:
         str: Rendered HTML for the import screen
     """
-    conn = get_db()
+
+    conn       = get_db()
     import_dir = Path(current_app.config["IMPORT_DIR"])
     import_dir.mkdir(parents=True, exist_ok=True)
 
@@ -206,16 +217,17 @@ def import_screen():
         results = importers.import_directory(conn, import_dir)
 
     patterns = ("*.csv", "*.json", "*.geojson", "*.kml", "*.kmz")
-    waiting = sorted(p.name for pattern in patterns for p in import_dir.glob(pattern))
+    waiting  = sorted(p.name for pattern in patterns for p in import_dir.glob(pattern))
 
     return render_template(
         "main/import.html",
-        import_dir=str(import_dir),
-        waiting=waiting,
-        results=results,
-        lists=search.all_lists(conn),
-        stats=search.library_stats(conn),
+        import_dir = str(import_dir),
+        waiting    = waiting,
+        results    = results,
+        lists      = search.all_lists(conn),
+        stats      = search.library_stats(conn),
     )
+
 
 
 # ========================================================================
@@ -234,6 +246,7 @@ def log_visit(place_id):
     Returns:
         Response: Redirect back to where the request came from
     """
+
     conn = get_db()
     conn.execute(
         "INSERT INTO visits (place_id, visited_on, note) "
@@ -259,9 +272,10 @@ def capture():
     Returns:
         str: Rendered confirmation screen, or a redirect to login
     """
-    payload = request.form if request.method == "POST" else request.args
-    shared_url = (payload.get("url") or "").strip()
-    shared_text = (payload.get("text") or "").strip()
+
+    payload      = request.form if request.method == "POST" else request.args
+    shared_url   = (payload.get("url") or "").strip()
+    shared_text  = (payload.get("text") or "").strip()
     shared_title = (payload.get("title") or "").strip()
 
     # Android often puts the link inside the text field rather than url
@@ -281,12 +295,12 @@ def capture():
     saved = None
     if shared_url:
         record = importers.build_record(
-            name=shared_title or "Untitled capture",
-            note=shared_text or shared_url,
+            name = shared_title or "Untitled capture",
+            note = shared_text or shared_url,
         )
 
         # The shared link is the media source, not a Google Maps link
-        record["media_url"] = shared_url
+        record["media_url"]  = shared_url
         record["media_kind"] = importers.classify_media_url(shared_url)
 
         list_id = importers.upsert_list(conn, "Inbox", "saved_list", "share sheet")
@@ -295,6 +309,7 @@ def capture():
 
     return render_template("main/capture.html", saved=saved,
                            shared_url=shared_url)
+
 
 
 # ========================================================================
@@ -312,7 +327,8 @@ def sitemap():
     Returns:
         Response: The sitemap, as application/xml
     """
-    conn = get_db()
+
+    conn   = get_db()
     scheme = "http" if current_app.debug else "https"
 
     urls = []
@@ -338,6 +354,7 @@ def sitemap():
     return current_app.response_class(xml, mimetype="application/xml")
 
 
+
 # ========================================================================
 #   JSON endpoints
 # ========================================================================
@@ -353,4 +370,5 @@ def api_stats():
     Returns:
         Response: JSON stats payload
     """
+
     return jsonify(search.library_stats(get_db()))

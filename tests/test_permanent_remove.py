@@ -27,8 +27,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import db
 
 
@@ -37,8 +37,8 @@ class TestingConfig(Config):
     Provides config for an isolated, throwaway database per test run.
     """
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
+    TESTING       = True
+    DATABASE_PATH = None    # Set per-test, before create_app() runs
 
     WTF_CSRF_ENABLED = False
 
@@ -57,8 +57,9 @@ def _seed_place(conn, name, list_id, excluded=False, business_status=None):
     Returns:
         int: The new place's id
     """
+
     slug = name.lower().replace(" ", "-")
-    cur = conn.execute(
+    cur  = conn.execute(
         """
         INSERT INTO places (name, slug, excluded, business_status, review_status)
         VALUES (?, ?, ?, ?, 'accepted')
@@ -89,13 +90,14 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -104,7 +106,7 @@ class PermanentRemoveTest(unittest.TestCase):
 
         with self.app.app_context():
             conn = db.connect_standalone(path)
-            cur = conn.execute(
+            cur  = conn.execute(
                 "INSERT INTO lists (name, kind) VALUES ('Test List', 'saved_list')"
             )
             self.list_id = cur.lastrowid
@@ -121,6 +123,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -135,7 +138,8 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             int: The new place's id
         """
-        conn = db.connect_standalone(self.db_path)
+
+        conn     = db.connect_standalone(self.db_path)
         place_id = _seed_place(conn, name, self.list_id, **kwargs)
         conn.close()
         return place_id
@@ -150,8 +154,9 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             sqlite3.Row: The matching row, or None when it does not exist
         """
+
         conn = db.connect_standalone(self.db_path)
-        row = conn.execute(
+        row  = conn.execute(
             "SELECT * FROM places WHERE id = ?", (place_id,)
         ).fetchone()
         conn.close()
@@ -167,6 +172,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             bool: True when the row exists
         """
+
         return self._place_row(place_id) is not None
 
     def test_exclude_place_deletes_the_row(self) -> None:
@@ -179,6 +185,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Gone For Good")
 
         resp = self.client.post(
@@ -198,6 +205,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Old Style Removed", excluded=True)
 
         resp = self.client.post(
@@ -219,6 +227,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed(
             "Shuttered Diner", business_status="CLOSED_PERMANENTLY"
         )
@@ -240,6 +249,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         permanent_id = self._seed(
             "Gone Permanently", business_status="CLOSED_PERMANENTLY"
         )
@@ -263,6 +273,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Sent Back To The Map")
 
         resp = self.client.post(
@@ -284,6 +295,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Still Reversible")
 
         resp = self.client.post(
@@ -305,7 +317,8 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
-        first = self._seed("Bulk Remove One")
+
+        first  = self._seed("Bulk Remove One")
         second = self._seed("Bulk Remove Two")
 
         resp = self.client.post(
@@ -327,7 +340,8 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
-        checked = self._seed("Checked For Removal")
+
+        checked   = self._seed("Checked For Removal")
         untouched = self._seed("Never Selected")
 
         self.client.post(
@@ -347,6 +361,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Nothing Ticked")
 
         resp = self.client.post("/places/remove-selected/", data={})
@@ -364,6 +379,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Valid Alongside Garbage")
 
         resp = self.client.post(
@@ -384,6 +400,7 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Bulk Removed From No Pin")
 
         resp = self.client.post(
@@ -404,10 +421,11 @@ class PermanentRemoveTest(unittest.TestCase):
         Returns:
             None
         """
+
         place_id = self._seed("Should Stay Protected")
 
         anonymous = self.app.test_client()
-        resp = anonymous.post(
+        resp      = anonymous.post(
             "/places/remove-selected/", data={"place_id": [str(place_id)]}
         )
 

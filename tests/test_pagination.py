@@ -36,6 +36,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             list: Place dicts named Place 0 onward
         """
+
         return [{"name": "Place %d" % i} for i in range(count)]
 
     def test_defaults_to_the_first_page(self):
@@ -48,6 +49,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places(self._places(25))
 
         self.assertEqual(result["page"], 1)
@@ -67,6 +69,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places(self._places(25), page=2)
 
         self.assertEqual(result["page"], 2)
@@ -85,6 +88,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places(self._places(25), page=3)
 
         self.assertEqual(len(result["places"]), 5)
@@ -103,6 +107,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places(self._places(25), page=1)
 
         self.assertEqual(result["total"], 25)
@@ -118,6 +123,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places(self._places(12), page=99)
 
         self.assertEqual(result["page"], 2)
@@ -133,6 +139,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places(self._places(12), page=0)
         self.assertEqual(result["page"], 1)
 
@@ -149,6 +156,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places(self._places(7))
 
         self.assertEqual(result["total_pages"], 1)
@@ -164,6 +172,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places([])
 
         self.assertEqual(result["places"], [])
@@ -181,6 +190,7 @@ class PaginatePlacesTest(unittest.TestCase):
         Returns:
             None
         """
+
         result = mapview.paginate_places(self._places(mapview.CARD_PAGE_SIZE))
         self.assertEqual(result["total_pages"], 1)
 

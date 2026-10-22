@@ -32,6 +32,7 @@ def _today():
     Returns:
         str: ISO date, e.g. "2026-09-03"
     """
+
     return datetime.now(timezone.utc).date().isoformat()
 
 
@@ -45,6 +46,7 @@ def should_show_today(conn):
     Returns:
         bool: True when today has not been recorded as shown
     """
+
     row = conn.execute(
         "SELECT value FROM app_state WHERE key = ?", (SHOWN_KEY,)
     ).fetchone()
@@ -62,6 +64,7 @@ def mark_shown_today(conn):
     Returns:
         None
     """
+
     conn.execute(
         "INSERT INTO app_state (key, value) VALUES (?, ?)"
         " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -82,6 +85,7 @@ def undone_tasks(conn):
             bucket that actually has something waiting, and empty when
             nothing does
     """
+
     from flask import url_for
 
     from services import closures, mapview, quick_saves, resolver, tags

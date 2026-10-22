@@ -12,8 +12,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import enrich
+from config      import get_config
+from services    import enrich
 from services.db import connect_standalone, init_schema
 
 
@@ -27,8 +27,9 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     config = get_config()
-    args = set(sys.argv[1:])
+    args   = set(sys.argv[1:])
 
     if not args:
         args = {"--local"}

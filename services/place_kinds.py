@@ -38,6 +38,7 @@ def _rows(conn, sql, params=()):
     Returns:
         list: One dict per result row
     """
+
     return [dict(row) for row in conn.execute(sql, params)]
 
 
@@ -51,6 +52,7 @@ def find_libraries(conn):
     Returns:
         list: Place rows, each tagged kind="library"
     """
+
     rows = _rows(
         conn,
         "SELECT * FROM places"
@@ -73,8 +75,9 @@ def find_parks(conn):
     Returns:
         list: Place rows, each tagged kind="park"
     """
+
     placeholders = ",".join("?" for _ in PARK_TYPES)
-    rows = _rows(
+    rows         = _rows(
         conn,
         f"SELECT * FROM places WHERE primary_type_label IN ({placeholders})",
         PARK_TYPES,
@@ -102,8 +105,9 @@ def find_pools(conn):
     Returns:
         list: Place rows, each tagged kind="pool"
     """
+
     placeholders = ",".join("?" for _ in POOL_TYPES)
-    rows = _rows(
+    rows         = _rows(
         conn,
         f"SELECT * FROM places WHERE primary_type_label IN ({placeholders})",
         POOL_TYPES,
@@ -128,6 +132,7 @@ def is_amusement_park(row):
     Returns:
         bool: True when the place is an amusement park
     """
+
     if row.get("primary_type_label") == "Amusement Park":
         return True
 

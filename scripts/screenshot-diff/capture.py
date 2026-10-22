@@ -16,7 +16,7 @@ import hashlib
 import json
 import os
 import sys
-from pathlib import Path
+from pathlib      import Path
 from urllib.parse import urlparse
 
 from playwright.sync_api import Browser, Page, Route, sync_playwright
@@ -24,19 +24,19 @@ from playwright.sync_api import Browser, Page, Route, sync_playwright
 BASE, OUT = sys.argv[1], Path(sys.argv[2])
 HEIGHT, CLOCK_MS, ADMIN_COOKIE = int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 
-WIDTHS = [375, 768, 1024, 1440]
+WIDTHS        = [375, 768, 1024, 1440]
 
-LOCAL_HOSTS = {"127.0.0.1", "localhost"}
+LOCAL_HOSTS   = {"127.0.0.1", "localhost"}
 ALLOWED_HOSTS = LOCAL_HOSTS | {
     "fonts.googleapis.com", "fonts.gstatic.com",
     "cdnjs.cloudflare.com", "server.arcgisonline.com",
 }
 
 # Fixture places and lists, seeded by tests/fixtures/seed.py
-PLACE_SLUG = "fixture-brooklyn-roastery"
+PLACE_SLUG     = "fixture-brooklyn-roastery"
 EDIT_LIST_SLUG = "fixture-coffee-shops"
 
-PUBLIC_PAGES = [
+PUBLIC_PAGES   = [
     ("home", "/"),
     ("map", "/map/"),
     ("listing", f"/listing/{PLACE_SLUG}/"),
@@ -64,8 +64,8 @@ ADMIN_PAGES = [
 ]
 
 # Freezes motion and the caret for matching renders
-FREEZE_CSS = ("*,*::before,*::after{transition:none!important;"
-              "animation:none!important;caret-color:transparent!important}")
+FREEZE_CSS    = ("*,*::before,*::after{transition:none!important;"
+                 "animation:none!important;caret-color:transparent!important}")
 
 OPEN_SECTIONS = ("document.querySelectorAll('details:not(.nav-manage)')"
                  ".forEach(d => d.open = true)")
@@ -99,7 +99,8 @@ def route_filter(route: Route) -> None:
     Returns:
         None
     """
-    url = route.request.url
+
+    url  = route.request.url
     host = urlparse(url).hostname or ""
     if host in LOCAL_HOSTS:
         if urlparse(url).path == "/sw.js":
@@ -120,7 +121,7 @@ def route_filter(route: Route) -> None:
             return
         body_path.write_bytes(resp.body())
         meta_path.write_text(json.dumps({"status": resp.status, "headers": resp.headers}))
-    meta = json.loads(meta_path.read_text())
+    meta    = json.loads(meta_path.read_text())
     headers = {k: v for k, v in meta["headers"].items()
                if k.lower() not in ("content-encoding", "content-length", "transfer-encoding")}
     route.fulfill(status=meta["status"], headers=headers, body=body_path.read_bytes())
@@ -140,6 +141,7 @@ def capture(browser: Browser, cookie: str | None, key: str, path: str, width: in
     Returns:
         tuple: The note for the capture, and its footer metrics or None
     """
+
     # The policy (once step 10 adds one) blocks the freeze CSS, so bypass it
     ctx = browser.new_context(viewport={"width": width, "height": HEIGHT},
                               device_scale_factor=1, reduced_motion="reduce",
@@ -184,6 +186,7 @@ def main() -> None:
     Returns:
         None
     """
+
     OUT.mkdir(parents=True, exist_ok=True)
     CDN_CACHE.mkdir(exist_ok=True)
 

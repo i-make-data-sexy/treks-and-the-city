@@ -72,6 +72,7 @@ def _same_spot(stone_name, stone_lat, stone_lng, name, lat, lng):
     Returns:
         bool: True when the names match and the pins are the same spot
     """
+
     from services.resolver import miles_between
 
     if not stone_name or not name:
@@ -96,6 +97,7 @@ def _location_matches(conn, name, lat, lng):
     Returns:
         list: Matching rows, each with rowid, name, lat, lng, deleted_at
     """
+
     if not name or lat is None or lng is None:
         return []
 
@@ -122,6 +124,7 @@ def _matches(conn, place_id, cid):
     Returns:
         list: Matching rows, each with place_id, cid, name, deleted_at
     """
+
     if not place_id and not cid:
         return []
 
@@ -159,6 +162,7 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
     Returns:
         bool: Whether a tombstone was actually written
     """
+
     from services.importers import cid_from_place_id
 
     if place_id and not cid and derive_cid:
@@ -185,8 +189,8 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
 
     for row in existing:
         place_id = place_id or row["place_id"]
-        cid = cid or row["cid"]
-        name = name or row["name"]
+        cid      = cid or row["cid"]
+        name     = name or row["name"]
         conn.execute("DELETE FROM deleted_places WHERE rowid = ?",
                      (row["rowid"],))
 
@@ -214,6 +218,7 @@ def forget(conn, place_id=None, cid=None, name=None, lat=None, lng=None):
     Returns:
         None
     """
+
     rows = (_matches(conn, place_id, cid)
             or _location_matches(conn, name, lat, lng))
     for row in rows:
@@ -231,6 +236,7 @@ def all_tombstones(conn):
     Returns:
         list: Dicts of place_id, cid, name, lat, lng and deleted_at
     """
+
     return [dict(row) for row in conn.execute(
         "SELECT place_id, cid, name, lat, lng, deleted_at"
         "  FROM deleted_places ORDER BY deleted_at"
@@ -253,6 +259,7 @@ def is_deleted(conn, place_id, cid=None, name=None, lat=None, lng=None):
     Returns:
         bool: True when a tombstone exists for it
     """
+
     if place_id or cid:
         return bool(_matches(conn, place_id, cid))
     return bool(_location_matches(conn, name, lat, lng))
@@ -268,6 +275,7 @@ def reconcile(conn):
     Returns:
         int: How many tombstones were dropped
     """
+
     stale = conn.execute(
         "SELECT DISTINCT d.place_id AS place_id, d.cid AS cid"
         "  FROM deleted_places d JOIN places p"
@@ -280,7 +288,7 @@ def reconcile(conn):
         forget(conn, row["place_id"], row["cid"])
 
     dropped = len(stale)
-    stones = conn.execute(
+    stones  = conn.execute(
         "SELECT rowid, name, lat, lng, deleted_at FROM deleted_places"
         " WHERE place_id IS NULL AND cid IS NULL AND lat IS NOT NULL"
     ).fetchall()
@@ -317,6 +325,7 @@ def heal(conn):
     Returns:
         int: How many tombstones were filled in or merged
     """
+
     from services.importers import cid_from_place_id
 
     healed = 0
@@ -347,16 +356,17 @@ def _identity_of(place):
     Returns:
         tuple: (place_id, cid), either or both possibly None
     """
+
     from services.importers import cid_from_place_id, parse_maps_url
 
     place_id = place.get("place_id")
-    cid = place.get("cid")
+    cid      = place.get("cid")
 
     if not place_id and not cid:
         for url in (place.get("maps_url_override"), place.get("maps_url")):
-            parsed = parse_maps_url(url)
+            parsed   = parse_maps_url(url)
             place_id = parsed["place_id"]
-            cid = parsed["cid"]
+            cid      = parsed["cid"]
             if place_id or cid:
                 break
 
@@ -377,6 +387,7 @@ def blocks(conn, place):
     Returns:
         bool: True when the tombstone stands and the place stays out
     """
+
     place_id, cid = _identity_of(place)
 
     rows = _matches(conn, place_id, cid)
@@ -410,15 +421,16 @@ def apply(conn, incoming):
             how many were dropped because the place had been saved again
             since
     """
-    from services import resolver
+
+    from services           import resolver
     from services.importers import cid_from_place_id
 
     counts = {"filed": 0, "removed": 0, "outranked": 0}
 
     for stone in incoming or []:
-        place_id = stone.get("place_id")
-        cid = stone.get("cid") or (cid_from_place_id(place_id)
-                                   if place_id else None)
+        place_id   = stone.get("place_id")
+        cid        = stone.get("cid") or (cid_from_place_id(place_id)
+                                          if place_id else None)
         deleted_at = stone.get("deleted_at")
         if not deleted_at:
             continue

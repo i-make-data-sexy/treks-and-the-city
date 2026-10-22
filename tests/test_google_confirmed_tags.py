@@ -12,14 +12,14 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
-from services import resolver
+from app         import create_app
+from config      import Config
+from services    import resolver
 from services.db import get_db
 
 
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
 
@@ -35,17 +35,18 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        config   = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
         self.app = create_app(config)
         self.app.config["TESTING"] = True
 
         with self.app.app_context():
-            conn = get_db()
+            conn          = get_db()
             self.place_id = conn.execute(
                 "INSERT INTO places (name, slug) VALUES ('Ramp Cafe', 'ramp-cafe')"
             ).lastrowid
@@ -61,6 +62,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -74,6 +76,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         Returns:
             set: The applied tag slugs
         """
+
         return {
             row["slug"] for row in conn.execute(
                 "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
@@ -91,6 +94,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             resolver.save_place_details(conn, self.place_id, {
@@ -109,6 +113,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             resolver.save_place_details(conn, self.place_id, {
@@ -132,6 +137,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             resolver.save_place_details(conn, self.place_id, {
@@ -150,6 +156,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             resolver.save_place_details(conn, self.place_id, {"status": "ok"})
@@ -166,6 +173,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             resolver.save_place_details(conn, self.place_id, {

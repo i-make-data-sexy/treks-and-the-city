@@ -23,6 +23,7 @@ def register_security(app):
     Returns:
         None
     """
+
     csrf.init_app(app)
     _register_headers(app)
 
@@ -49,6 +50,7 @@ def _register_headers(app):
         Returns:
             Response: The same response, headers added
         """
+
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")

@@ -20,21 +20,21 @@ from urllib.parse import urlparse
 
 from markupsafe import Markup, escape
 
-URL_PATTERN = r"https?://[^\s<>\"']+"
+URL_PATTERN           = r"https?://[^\s<>\"']+"
 
-MENTION_PATTERN = r"@[A-Za-z0-9_.]{1,30}"
+MENTION_PATTERN       = r"@[A-Za-z0-9_.]{1,30}"
 
 MARKDOWN_LINK_PATTERN = r"\[([^\[\]]{1,300})\]\((https?://[^\s()<>\"']+)\)"
 
-COMBINED_PATTERN = re.compile(
+COMBINED_PATTERN      = re.compile(
     f"{MARKDOWN_LINK_PATTERN}|({URL_PATTERN})|({MENTION_PATTERN})"
 )
 
 BARE_URL_TRAILING = ".,;:!?)"
 
-LABEL_PATTERN = re.compile(r"(?:^|[\s(])([A-Za-z][\w /&'-]{0,39}):[ \t]*$")
+LABEL_PATTERN     = re.compile(r"(?:^|[\s(])([A-Za-z][\w /&'-]{0,39}):[ \t]*$")
 
-REEL_DOMAINS = ("instagram.com", "facebook.com", "fb.com", "tiktok.com")
+REEL_DOMAINS      = ("instagram.com", "facebook.com", "fb.com", "tiktok.com")
 
 TRAILING_LINK_NO_PUNCTUATION = re.compile(
     r"(\]\([^()]+\))[ \t]*(?=\r?\n\r?\n|\s*$)"
@@ -42,8 +42,8 @@ TRAILING_LINK_NO_PUNCTUATION = re.compile(
 
 LABEL_ENDING_IN_HERE = re.compile(r"\bhere$", re.IGNORECASE)
 
-_REEL_SEGMENT = r"Reel \[here\]\(([^()]+)\)\.?"
-REEL_RUN_PATTERN = re.compile(
+_REEL_SEGMENT        = r"Reel \[here\]\(([^()]+)\)\.?"
+REEL_RUN_PATTERN     = re.compile(
     r"(?P<label>(?:(?<=^)|(?<=\n))[A-Za-z][\w /&'-]{0,39}:[ \t]*\r?\n+)?"
     rf"(?P<segments>(?:{_REEL_SEGMENT}\s+)*{_REEL_SEGMENT})"
 )
@@ -61,6 +61,7 @@ def _merge_reel_runs(text):
     Returns:
         str: The text with any such run collapsed
     """
+
     def replace(match):
         urls = re.findall(r"Reel \[here\]\(([^()]+)\)", match.group("segments"))
         if len(urls) < 2 and not match.group("label"):
@@ -80,6 +81,7 @@ def _is_reel_domain(url):
     Returns:
         bool: Whether the address's domain is in REEL_DOMAINS
     """
+
     netloc = urlparse(url).netloc.lower().removeprefix("www.")
     return any(netloc == d or netloc.endswith("." + d) for d in REEL_DOMAINS)
 
@@ -94,10 +96,11 @@ def linkify(value):
     Returns:
         Markup: Safe HTML with links in place
     """
+
     if not value:
         return Markup("")
 
-    out = []
+    out    = []
     cursor = 0
 
     for match in COMBINED_PATTERN.finditer(value):
@@ -105,7 +108,7 @@ def linkify(value):
 
         if match.group(1) is not None:
             label = match.group(1)
-            url = match.group(2)
+            url   = match.group(2)
 
             out.append(
                 '<a href="%s" target="_blank" rel="noopener" class="note-link">%s</a>'
@@ -125,7 +128,7 @@ def linkify(value):
             )
             cursor = match.start() + len(url)
         else:
-            handle = match.group(4).rstrip(".,;:!?")
+            handle      = match.group(4).rstrip(".,;:!?")
             profile_url = "https://www.instagram.com/%s/" % handle[1:]
 
             out.append(
@@ -151,43 +154,44 @@ def propose_link_sweep(text):
             actually changed, and the bare addresses it found, in the
             order they appeared
     """
+
     if not text:
         return text or "", False, []
 
-    out = []
+    out    = []
     cursor = 0
-    urls = []
+    urls   = []
 
     for match in COMBINED_PATTERN.finditer(text):
         if match.group(3) is None:
             continue
 
         raw_url = match.group(3)
-        url = raw_url.rstrip(BARE_URL_TRAILING)
+        url     = raw_url.rstrip(BARE_URL_TRAILING)
         if not url:
             continue
         urls.append(url)
 
-        line_start = text.rfind("\n", 0, match.start()) + 1
+        line_start   = text.rfind("\n", 0, match.start()) + 1
         label_source = text[line_start:match.start()]
-        label_match = LABEL_PATTERN.search(label_source)
+        label_match  = LABEL_PATTERN.search(label_source)
 
         if label_match:
-            label_text = label_match.group(1).rstrip()
+            label_text    = label_match.group(1).rstrip()
             replace_start = line_start + label_match.start(1)
 
             here_match = LABEL_ENDING_IN_HERE.search(label_text)
             if here_match:
-                prefix = label_text[:here_match.start()]
+                prefix      = label_text[:here_match.start()]
                 replacement = "%s[here](%s)" % (prefix, url)
             else:
                 replacement = "%s [here](%s)" % (label_text, url)
         elif _is_reel_domain(url):
             replace_start = match.start()
-            replacement = "Reel [here](%s)" % url
+            replacement   = "Reel [here](%s)" % url
         else:
             replace_start = match.start()
-            replacement = "[here](%s)" % url
+            replacement   = "[here](%s)" % url
 
         out.append(text[cursor:replace_start])
         out.append(replacement)

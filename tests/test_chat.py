@@ -15,11 +15,11 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime, timedelta
-from types import SimpleNamespace
+from types    import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
+from app    import create_app
 from config import Config
 from services import (chat_db, chat_sessions, chat_tools, chatbot, geo,
                       quick_saves, resolver, search)
@@ -31,9 +31,9 @@ class TestingConfig(Config):
     Config for an isolated, throwaway database per test run.
     """
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
-    ANTHROPIC_API_KEY = "sk-test-not-a-real-key"
+    TESTING             = True
+    DATABASE_PATH       = None    # Set per-test, before create_app() runs
+    ANTHROPIC_API_KEY   = "sk-test-not-a-real-key"
     GOOGLE_MAPS_API_KEY = "test-not-a-real-key"
 
     WTF_CSRF_ENABLED = False
@@ -54,13 +54,14 @@ class ChatTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -87,7 +88,7 @@ class ChatTestBase(unittest.TestCase):
             )
             conn.commit()
 
-            self.list_id = list_id
+            self.list_id  = list_id
             self.place_id = place_id
 
     def tearDown(self):
@@ -100,6 +101,7 @@ class ChatTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -113,8 +115,10 @@ class ChatTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
+
 
 
 # ========================================================================
@@ -133,6 +137,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         resp = self.client.get("/chat/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -147,6 +152,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         resp = self.client.post("/api/chat/", json={"message": "hi"})
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.get_json(), {"error": "login required"})
@@ -161,6 +167,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.get("/chat/")
         self.assertEqual(resp.status_code, 200)
@@ -175,6 +182,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         resp = self.client.get("/manage/chat-usage/")
         self.assertEqual(resp.status_code, 302)
 
@@ -188,6 +196,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("chat-fab", html)
@@ -203,6 +212,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         html = self.client.get("/manage/chat-usage/").get_data(as_text=True)
         self.assertIn("nav-chat", html)
@@ -218,6 +228,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         for url in ("/chat/", "/chat/history/"):
             html = self.client.get(url).get_data(as_text=True)
@@ -235,9 +246,10 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         filtered = "/?near=40.793937%2C-73.973675&exclude=outside-nyc"
-        html = self.client.get(
+        html     = self.client.get(
             "/chat/", headers={"Referer": "http://localhost" + filtered}
         ).get_data(as_text=True)
         self.assertIn("near=40.793937", html)
@@ -253,6 +265,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         html = self.client.get(
             "/chat/", headers={"Referer": "http://localhost/manage/chat-usage/"}
@@ -269,6 +282,7 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         for url in ("/chat/", "/chat/history/"):
             html = self.client.get(url).get_data(as_text=True)
@@ -285,10 +299,12 @@ class ChatAuthTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.get("/ask/")
         self.assertEqual(resp.status_code, 301)
         self.assertIn("/chat/", resp.headers["Location"])
+
 
 
 # ========================================================================
@@ -309,8 +325,9 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = chat_db.get_chat_db()
+            conn  = chat_db.get_chat_db()
             stamp = (datetime.utcnow() - timedelta(minutes=minutes_ago)).strftime(
                 "%Y-%m-%d %H:%M:%S"
             )
@@ -332,6 +349,7 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(20, minutes_ago=5)
@@ -347,6 +365,7 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(19, minutes_ago=5)
@@ -362,6 +381,7 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(20, minutes_ago=90)  # More than an hour ago
@@ -377,6 +397,7 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(1, cost_cents=500.0)
@@ -392,6 +413,7 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = chat_db.get_chat_db()
             self._seed_usage(1, cost_cents=100.0)
@@ -407,6 +429,7 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         with self.app.app_context():
             conn = chat_db.get_chat_db()
@@ -431,10 +454,11 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = chat_db.get_chat_db()
+            conn   = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
-            row = conn.execute(
+            row    = conn.execute(
                 "SELECT model, scope, cost_cents FROM chat_usage WHERE id = ?", (row_id,)
             ).fetchone()
             self.assertEqual(row["model"], "claude-sonnet-5")
@@ -451,12 +475,13 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = chat_db.get_chat_db()
+            conn   = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
-            usage = SimpleNamespace(input_tokens=1000, output_tokens=500,
-                                    cache_read_input_tokens=0, cache_creation_input_tokens=0)
-            cost = chatbot.finalize_usage_row(conn, row_id, usage=usage)
+            usage  = SimpleNamespace(input_tokens=1000, output_tokens=500,
+                                     cache_read_input_tokens=0, cache_creation_input_tokens=0)
+            cost   = chatbot.finalize_usage_row(conn, row_id, usage=usage)
             self.assertGreater(cost, 0)
             row = conn.execute(
                 "SELECT cost_cents, input_tokens, output_tokens FROM chat_usage WHERE id = ?",
@@ -475,8 +500,9 @@ class ChatCapsTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = chat_db.get_chat_db()
+            conn   = chat_db.get_chat_db()
             row_id = chatbot.reserve_usage_row(
                 conn, "claude-sonnet-5", "saved", "hi", source_env="staging",
             )
@@ -484,6 +510,7 @@ class ChatCapsTest(ChatTestBase):
                 "SELECT source_env FROM chat_usage WHERE id = ?", (row_id,)
             ).fetchone()
             self.assertEqual(row["source_env"], "staging")
+
 
 
 # ========================================================================
@@ -502,6 +529,7 @@ class SharedLedgerTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, self.staging_places = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(self.staging_places)
@@ -525,14 +553,15 @@ class SharedLedgerTest(unittest.TestCase):
             Returns:
                 type: A TestingConfig subclass
             """
+
             return type("SharedLedgerConfig", (TestingConfig,), {
                 "DATABASE_PATH": database_path,
-                "CHAT_DB_PATH": self.shared_chat_db,
-                "APP_ENV": app_env,
+                "CHAT_DB_PATH":  self.shared_chat_db,
+                "APP_ENV":       app_env,
             })
 
         self.staging_app = create_app(make_config(self.staging_places, "staging"))
-        self.prod_app = create_app(make_config(self.prod_places, "production"))
+        self.prod_app    = create_app(make_config(self.prod_places, "production"))
 
     def tearDown(self):
         """
@@ -544,6 +573,7 @@ class SharedLedgerTest(unittest.TestCase):
         Returns:
             None
         """
+
         for path in (self.staging_places, self.prod_places, self.shared_chat_db):
             if os.path.exists(path):
                 os.remove(path)
@@ -561,6 +591,7 @@ class SharedLedgerTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.staging_app.app_context():
             conn = chat_db.get_chat_db()
             chatbot.reserve_usage_row(
@@ -587,6 +618,7 @@ class SharedLedgerTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.staging_app.app_context():
             conn = chat_db.get_chat_db()
             chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi", source_env="staging")
@@ -611,6 +643,7 @@ class SharedLedgerTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.staging_app.app_context():
             conn = chat_db.get_chat_db()
             chatbot.reserve_usage_row(conn, "claude-sonnet-5", "saved", "hi")
@@ -622,6 +655,7 @@ class SharedLedgerTest(unittest.TestCase):
                 "SELECT COUNT(*) FROM chat_usage"
             ).fetchone()[0]
             self.assertEqual(count, 1)
+
 
 
 # ========================================================================
@@ -640,10 +674,11 @@ class SearchToolTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn   = get_db()
             result = chat_tools.run_search_saved_places(conn, {"dish": "birria"})
-            names = [r["name"] for r in result["results"]]
+            names  = [r["name"] for r in result["results"]]
             self.assertIn("Birria-Landia", names)
 
     def test_run_search_saved_places_includes_the_slug(self) -> None:
@@ -656,10 +691,11 @@ class SearchToolTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn   = get_db()
             result = chat_tools.run_search_saved_places(conn, {"dish": "birria"})
-            row = next(r for r in result["results"] if r["name"] == "Birria-Landia")
+            row    = next(r for r in result["results"] if r["name"] == "Birria-Landia")
             self.assertEqual(row["slug"], "birria-landia")
 
     def test_run_search_saved_places_caps_at_ten(self) -> None:
@@ -672,6 +708,7 @@ class SearchToolTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             for i in range(15):
@@ -693,13 +730,14 @@ class SearchToolTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             conn.execute(
                 "INSERT INTO places (name, slug, rating) VALUES ('Low Rated', 'low-rated', 3.0)"
             )
             conn.commit()
-            rows = search.search_places(conn, sort_by="rating")
+            rows  = search.search_places(conn, sort_by="rating")
             rated = [r for r in rows if r["rating"] is not None]
             self.assertEqual(rated, sorted(rated, key=lambda r: -r["rating"]))
 
@@ -713,6 +751,7 @@ class SearchToolTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             conn.execute(
@@ -725,7 +764,7 @@ class SearchToolTest(ChatTestBase):
                 "INSERT INTO enrichment (place_id, price_amount) VALUES (?, 5)", (place_id,)
             )
             conn.commit()
-            rows = search.search_places(conn, sort_by="price")
+            rows   = search.search_places(conn, sort_by="price")
             priced = [r for r in rows if r["price_amount"] is not None]
             self.assertEqual(priced, sorted(priced, key=lambda r: r["price_amount"]))
 
@@ -739,11 +778,13 @@ class SearchToolTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
-            default_order = [r["id"] for r in search.search_places(conn)]
+            conn               = get_db()
+            default_order      = [r["id"] for r in search.search_places(conn)]
             explicit_relevance = [r["id"] for r in search.search_places(conn, sort_by="relevance")]
             self.assertEqual(default_order, explicit_relevance)
+
 
 
 # ========================================================================
@@ -763,9 +804,10 @@ class FakeToolUseBlock:
         Returns:
             None
         """
-        self.type = "tool_use"
-        self.id = id
-        self.name = name
+
+        self.type  = "tool_use"
+        self.id    = id
+        self.name  = name
         self.input = input
 
 
@@ -782,9 +824,10 @@ class FakeResponse:
         Returns:
             None
         """
-        self.content = content
+
+        self.content     = content
         self.stop_reason = stop_reason
-        self.usage = usage
+        self.usage       = usage
 
 
 class FakeStreamEvent:
@@ -803,6 +846,7 @@ class FakeStreamEvent:
         Returns:
             None
         """
+
         self.type = type
         for name, value in fields.items():
             setattr(self, name, value)
@@ -822,9 +866,10 @@ class FakeStream:
         Returns:
             None
         """
-        self._response = response
-        self._events = events or []
-        self.text_stream = iter(())  # No incidental text in these tests
+
+        self._response   = response
+        self._events     = events or []
+        self.text_stream = iter(())    # No incidental text in these tests
 
     def __iter__(self):
         """
@@ -836,6 +881,7 @@ class FakeStream:
         Returns:
             iterator: An iterator over the stored events
         """
+
         return iter(self._events)
 
     def __enter__(self):
@@ -848,6 +894,7 @@ class FakeStream:
         Returns:
             FakeStream: This stream
         """
+
         return self
 
     def __exit__(self, *exc_info):
@@ -860,6 +907,7 @@ class FakeStream:
         Returns:
             bool: Always False
         """
+
         return False
 
     def get_final_message(self):
@@ -872,6 +920,7 @@ class FakeStream:
         Returns:
             FakeResponse: The response given at construction
         """
+
         return self._response
 
 
@@ -891,9 +940,10 @@ class FakeMessages:
         Returns:
             None
         """
+
         self._responses = responses if isinstance(responses, list) else [responses]
-        self._events = events
-        self._calls = 0
+        self._events    = events
+        self._calls     = 0
 
     def stream(self, **kwargs):
         """
@@ -905,6 +955,7 @@ class FakeMessages:
         Returns:
             FakeStream: A stream wrapping the next response
         """
+
         response = self._responses[min(self._calls, len(self._responses) - 1)]
         self._calls += 1
         return FakeStream(response, self._events)
@@ -923,6 +974,7 @@ class FakeAnthropicClient:
         Returns:
             None
         """
+
         self.messages = FakeMessages(responses, events)
 
 
@@ -938,8 +990,9 @@ class ChatTurnTest(ChatTestBase):
         Returns:
             None
         """
-        usage = SimpleNamespace(input_tokens=200, output_tokens=80,
-                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+
+        usage    = SimpleNamespace(input_tokens=200, output_tokens=80,
+                                   cache_read_input_tokens=0, cache_creation_input_tokens=0)
         response = FakeResponse(
             content=[FakeToolUseBlock(
                 "tool_1", "present_results",
@@ -951,16 +1004,16 @@ class ChatTurnTest(ChatTestBase):
                     }],
                 },
             )],
-            stop_reason="tool_use",
-            usage=usage,
+            stop_reason = "tool_use",
+            usage       = usage,
         )
 
         with self.app.app_context():
-            conn = get_db()
+            conn      = get_db()
             chat_conn = chat_db.get_chat_db()
-            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "saved", "birria tacos")
+            row_id    = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "saved", "birria tacos")
 
-            original_client_cls = chatbot.anthropic.Anthropic
+            original_client_cls         = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(response)
             try:
                 events = list(chatbot.run_chat_turn(
@@ -992,23 +1045,24 @@ class ChatTurnTest(ChatTestBase):
         Returns:
             None
         """
-        usage = SimpleNamespace(input_tokens=150, output_tokens=60,
-                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+
+        usage    = SimpleNamespace(input_tokens=150, output_tokens=60,
+                                   cache_read_input_tokens=0, cache_creation_input_tokens=0)
         response = FakeResponse(
             content=[FakeToolUseBlock(
                 "tool_1", "present_results",
                 {"summary": "Top-rated spots.", "results": "not actually a list"},
             )],
-            stop_reason="tool_use",
-            usage=usage,
+            stop_reason = "tool_use",
+            usage       = usage,
         )
 
         with self.app.app_context():
-            conn = get_db()
+            conn      = get_db()
             chat_conn = chat_db.get_chat_db()
-            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "all", "top rated")
+            row_id    = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "all", "top rated")
 
-            original_client_cls = chatbot.anthropic.Anthropic
+            original_client_cls         = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(response)
             try:
                 events = list(chatbot.run_chat_turn(
@@ -1034,28 +1088,29 @@ class ChatTurnTest(ChatTestBase):
         Returns:
             None
         """
-        usage = SimpleNamespace(input_tokens=100, output_tokens=40,
-                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+
+        usage       = SimpleNamespace(input_tokens=100, output_tokens=40,
+                                      cache_read_input_tokens=0, cache_creation_input_tokens=0)
         search_turn = FakeResponse(
-            content=[FakeToolUseBlock("tool_1", "search_saved_places", {"dish": "birria"})],
-            stop_reason="tool_use",
-            usage=usage,
+            content     = [FakeToolUseBlock("tool_1", "search_saved_places", {"dish": "birria"})],
+            stop_reason = "tool_use",
+            usage       = usage,
         )
         present_turn = FakeResponse(
             content=[FakeToolUseBlock(
                 "tool_2", "present_results",
                 {"summary": "Found it.", "results": []},
             )],
-            stop_reason="tool_use",
-            usage=usage,
+            stop_reason = "tool_use",
+            usage       = usage,
         )
 
         with self.app.app_context():
-            conn = get_db()
+            conn      = get_db()
             chat_conn = chat_db.get_chat_db()
-            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "saved", "birria tacos")
+            row_id    = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "saved", "birria tacos")
 
-            original_client_cls = chatbot.anthropic.Anthropic
+            original_client_cls         = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(
                 [search_turn, present_turn]
             )
@@ -1071,6 +1126,7 @@ class ChatTurnTest(ChatTestBase):
             done_events = [e for e in events if '"type": "done"' in e]
             self.assertEqual(len(done_events), 1)
             self.assertIn('"tools_used": ["search_saved_places"]', done_events[0])
+
 
 
 # ========================================================================
@@ -1092,6 +1148,7 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             str: The note text, or None when the place has none
         """
+
         with self.app.app_context():
             return get_db().execute(
                 "SELECT note FROM places WHERE id = ?", (self.place_id,)
@@ -1107,12 +1164,13 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":         [{"source": "saved", "place_id": self.place_id}],
             "new_list_name": "Weekend",
-            "note": "Cash only, closes at 9",
+            "note":          "Cash only, closes at 9",
         })
 
         self.assertEqual(resp.status_code, 200)
@@ -1129,12 +1187,13 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":         [{"source": "saved", "place_id": self.place_id}],
             "new_list_name": "Weekend",
-            "note": "Cash only",
+            "note":          "Cash only",
         })
 
         merged = resp.get_json()["merged"]
@@ -1153,6 +1212,7 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         with self.app.app_context():
@@ -1161,9 +1221,9 @@ class NoteMergeTest(ChatTestBase):
             conn.commit()
 
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":         [{"source": "saved", "place_id": self.place_id}],
             "new_list_name": "Weekend",
-            "note": "Cash only",
+            "note":          "Cash only",
         })
 
         self.assertEqual(resp.get_json()["merged"], [])
@@ -1179,13 +1239,14 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         for _ in range(2):
             self.client.post("/api/chat/add/", json={
-                "items": [{"source": "saved", "place_id": self.place_id}],
+                "items":         [{"source": "saved", "place_id": self.place_id}],
                 "new_list_name": "Weekend",
-                "note": "Cash only",
+                "note":          "Cash only",
             })
 
         self.assertEqual(self._note(), "Great birria tacos\n\nCash only")
@@ -1200,10 +1261,11 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":         [{"source": "saved", "place_id": self.place_id}],
             "new_list_name": "Weekend",
         })
 
@@ -1220,9 +1282,10 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
-        fake_details = {"status": "ok", "address": "123 Fake St"}
+        fake_details   = {"status": "ok", "address": "123 Fake St"}
         original_fetch = resolver.fetch_place_details
         resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
@@ -1232,7 +1295,7 @@ class NoteMergeTest(ChatTestBase):
                     "name": "Birria-Landia", "lat": 40.7, "lng": -73.9,
                 }],
                 "new_list_name": "Weekend",
-                "note": "Cash only",
+                "note":          "Cash only",
             })
         finally:
             resolver.fetch_place_details = original_fetch
@@ -1251,11 +1314,12 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         resp = self.client.post("/api/chat/note/", json={
             "place_id": self.place_id,
-            "note": "Great birria tacos. Cash only, closes at 9.",
+            "note":     "Great birria tacos. Cash only, closes at 9.",
         })
 
         self.assertEqual(resp.status_code, 200)
@@ -1272,6 +1336,7 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post("/api/chat/note/", json={
             "place_id": 9999, "note": "Nowhere"})
@@ -1287,6 +1352,7 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post("/api/chat/note/", json={"note": "Nowhere"})
         self.assertEqual(resp.status_code, 400)
@@ -1301,6 +1367,7 @@ class NoteMergeTest(ChatTestBase):
         Returns:
             None
         """
+
         resp = self.client.post("/api/chat/note/", json={
             "place_id": self.place_id, "note": "Nowhere"})
         self.assertEqual(resp.status_code, 401)
@@ -1318,6 +1385,7 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         with self.app.app_context():
@@ -1331,7 +1399,7 @@ class AddResultsTest(ChatTestBase):
             conn.commit()
 
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":   [{"source": "saved", "place_id": self.place_id}],
             "list_id": new_list_id,
         })
         self.assertEqual(resp.status_code, 200)
@@ -1355,13 +1423,14 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         fake_details = {
             "status": "ok", "address": "123 Fake St", "rating": 4.5,
             "price_level": 2, "business_status": "OPERATIONAL",
         }
-        original_fetch = resolver.fetch_place_details
+        original_fetch               = resolver.fetch_place_details
         resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
@@ -1398,6 +1467,7 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         fake_details = {
@@ -1405,7 +1475,7 @@ class AddResultsTest(ChatTestBase):
             "outdoor_seating": True, "wheelchair_accessible": False,
             "delivery": True,
         }
-        original_fetch = resolver.fetch_place_details
+        original_fetch               = resolver.fetch_place_details
         resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
@@ -1443,9 +1513,10 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
-        fake_details = {"status": "ok", "address": "1 Confirmed Way"}
+        fake_details   = {"status": "ok", "address": "1 Confirmed Way"}
         original_fetch = resolver.fetch_place_details
         resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
@@ -1481,10 +1552,11 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
-        fake_details = {"status": "ok", "address": "1 Amenity Ave",
-                        "outdoor_seating": True}
+        fake_details   = {"status": "ok", "address": "1 Amenity Ave",
+                          "outdoor_seating": True}
         original_fetch = resolver.fetch_place_details
         resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
@@ -1519,6 +1591,7 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         with self.app.app_context():
@@ -1530,7 +1603,7 @@ class AddResultsTest(ChatTestBase):
             conn.commit()
 
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":   [{"source": "saved", "place_id": self.place_id}],
             "list_id": self.list_id,
         })
         self.assertEqual(resp.status_code, 200)
@@ -1555,9 +1628,10 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
-        fake_details = {"status": "ok", "address": "1 Adrenaline Way"}
+        fake_details   = {"status": "ok", "address": "1 Adrenaline Way"}
         original_fetch = resolver.fetch_place_details
         resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
@@ -1591,7 +1665,7 @@ class AddResultsTest(ChatTestBase):
             conn.commit()
 
         self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":   [{"source": "saved", "place_id": self.place_id}],
             "list_id": coffee_list_id,
         })
 
@@ -1608,9 +1682,10 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
-        fake_details = {"status": "ok", "address": "1 Loop Rd"}
+        fake_details   = {"status": "ok", "address": "1 Loop Rd"}
         original_fetch = resolver.fetch_place_details
         resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
@@ -1641,8 +1716,9 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":   [{"source": "saved", "place_id": self.place_id}],
             "list_id": self.list_id,
         })
         self.assertEqual(resp.status_code, 401)
@@ -1657,15 +1733,16 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         with self.app.app_context():
             some_slug = get_db().execute("SELECT slug FROM tags LIMIT 1").fetchone()["slug"]
 
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
+            "items":   [{"source": "saved", "place_id": self.place_id}],
             "list_id": self.list_id,
-            "tags": [some_slug],
+            "tags":    [some_slug],
         })
         self.assertEqual(resp.status_code, 200)
 
@@ -1687,12 +1764,13 @@ class AddResultsTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         with self.app.app_context():
             some_slug = get_db().execute("SELECT slug FROM tags LIMIT 1").fetchone()["slug"]
 
-        fake_details = {"status": "ok", "address": "1 Tag St"}
+        fake_details   = {"status": "ok", "address": "1 Tag St"}
         original_fetch = resolver.fetch_place_details
         resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
@@ -1702,7 +1780,7 @@ class AddResultsTest(ChatTestBase):
                     "name": "Tagged Spot", "lat": 3.0, "lng": 4.0,
                 }],
                 "new_list_name": "Tag Test List",
-                "tags": [some_slug],
+                "tags":          [some_slug],
             })
         finally:
             resolver.fetch_place_details = original_fetch
@@ -1712,13 +1790,14 @@ class AddResultsTest(ChatTestBase):
         self.assertEqual(len(body["added"]), 1)
 
         with self.app.app_context():
-            new_id = body["added"][0]
+            new_id  = body["added"][0]
             applied = get_db().execute(
                 "SELECT 1 FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
                 " WHERE pt.place_id = ? AND t.slug = ?",
                 (new_id, some_slug),
             ).fetchone()
             self.assertIsNotNone(applied)
+
 
 
 # ========================================================================
@@ -1738,6 +1817,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             FakeResponse: The stubbed response
         """
+
         usage = SimpleNamespace(input_tokens=100, output_tokens=40,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         return FakeResponse(
@@ -1745,8 +1825,8 @@ class ChatSessionTest(ChatTestBase):
                 "summary": summary,
                 "results": results if results is not None else [],
             })],
-            stop_reason="tool_use",
-            usage=usage,
+            stop_reason = "tool_use",
+            usage       = usage,
         )
 
     def _ask(self, message, scope="saved", token=None, summary="Found one taco spot."):
@@ -1762,7 +1842,8 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             tuple: The response object and its body text
         """
-        original = chatbot.anthropic.Anthropic
+
+        original                    = chatbot.anthropic.Anthropic
         chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(
             self._present_response(summary=summary)
         )
@@ -1786,6 +1867,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             Row: The newest chat session row
         """
+
         with self.app.app_context():
             return chat_sessions.recent_sessions(get_db())[0]
 
@@ -1799,6 +1881,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         resp, body = self._ask("where can I get birria tacos")
 
@@ -1820,13 +1903,14 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos", summary="Birria-Landia is your spot.")
 
         with self.app.app_context():
-            conn = get_db()
+            conn       = get_db()
             session_id = chat_sessions.recent_sessions(conn)[0]["id"]
-            messages = chat_sessions.messages_for_render(conn, session_id)
+            messages   = chat_sessions.messages_for_render(conn, session_id)
 
         self.assertEqual([m["role"] for m in messages], ["user", "assistant"])
         self.assertEqual(messages[0]["content"], "birria tacos")
@@ -1842,12 +1926,13 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
 
         session = self._latest()
 
-        seen = {}
+        seen     = {}
         original = chatbot.run_chat_turn
 
         def spy(conn, message, history, scope, *args, **kwargs):
@@ -1865,6 +1950,7 @@ class ChatSessionTest(ChatTestBase):
             Returns:
                 generator: The real run_chat_turn result
             """
+
             seen["history"] = history
             return original(conn, message, history, scope, *args, **kwargs)
 
@@ -1889,6 +1975,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
 
@@ -1910,6 +1997,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos", scope="saved")
 
@@ -1928,15 +2016,17 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos", summary="Birria-Landia is your spot.")
 
         session = self._latest()
-        url = f"/chat/{session['token']}/"
+        url     = f"/chat/{session['token']}/"
 
         html = self.client.get(url).get_data(as_text=True)
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertIn("Birria-Landia is your spot.", html)
+
         # The thread's own title takes the heading over the generic one
         self.assertIn("birria tacos", html)
 
@@ -1950,6 +2040,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.get("/chat/deadbeefdeadbeef/")
         self.assertEqual(resp.status_code, 302)
@@ -1965,6 +2056,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self.app.config["CHAT_MONTHLY_BUDGET_CENTS"] = 0
 
@@ -1984,6 +2076,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self.client.get("/chat/")
 
@@ -2000,11 +2093,13 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
 
         html = self.client.get("/chat/history/").get_data(as_text=True)
         self.assertIn("birria tacos", html)
+
         # Both menus a thread was asked under show on its row
         self.assertIn("Saved only", html)
         self.assertIn("All of NYC", html)
@@ -2019,14 +2114,15 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
 
         session = self._latest()
 
         resp = self.client.post("/api/chat/add/", json={
-            "items": [{"source": "saved", "place_id": self.place_id}],
-            "list_id": self.list_id,
+            "items":         [{"source": "saved", "place_id": self.place_id}],
+            "list_id":       self.list_id,
             "session_token": session["token"],
         })
         self.assertEqual(resp.status_code, 200)
@@ -2043,6 +2139,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         long_question = (
             "where can I find somewhere quiet to read on a rainy afternoon "
             "without paying too much for coffee"
@@ -2050,6 +2147,7 @@ class ChatSessionTest(ChatTestBase):
         title = chat_sessions.derive_title(long_question)
         self.assertLessEqual(len(title), chat_sessions.MAX_TITLE_LENGTH + 1)
         self.assertTrue(title.endswith("\u2026"))
+
         # Cut on a word boundary, never mid-word
         self.assertNotIn("afterno\u2026", title)
 
@@ -2063,6 +2161,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
 
@@ -2084,6 +2183,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
         self._ask("tortas")
@@ -2102,6 +2202,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
         session = self._latest()
@@ -2120,6 +2221,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             conn.execute(
@@ -2146,6 +2248,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
         session = self._latest()
@@ -2171,6 +2274,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self._ask("birria tacos")
         session = self._latest()
@@ -2188,6 +2292,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         fresh = self.client.get("/chat/").get_data(as_text=True)
         self.assertNotIn("chat-title-editor", fresh)
@@ -2208,6 +2313,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             prompt = chatbot.build_system_prompt(get_db(), "all", "nyc")
         self.assertIn("never about your own search", prompt)
@@ -2223,6 +2329,7 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         self.assertEqual(chat_sessions.derive_title("any good tacos?"), "any good tacos?")
 
     def test_the_model_window_always_starts_with_a_question(self) -> None:
@@ -2235,8 +2342,9 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn       = get_db()
             session_id = chat_sessions.create_session(conn, "first question", "saved")
 
             for n in range(chat_sessions.MODEL_HISTORY_TURNS):
@@ -2259,8 +2367,9 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn       = get_db()
             session_id = chat_sessions.create_session(conn, "first question", "saved")
             chat_sessions.append_message(conn, session_id, "user", "first question")
             chat_sessions.append_message(conn, session_id, "assistant", "first answer")
@@ -2281,12 +2390,14 @@ class ChatSessionTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn       = get_db()
             session_id = chat_sessions.create_session(conn, "only question", "saved")
             chat_sessions.append_message(conn, session_id, "user", "only question")
 
             self.assertEqual(chat_sessions.history_for_model(conn, session_id), [])
+
 
 
 # ========================================================================
@@ -2305,8 +2416,10 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
+
             # The place gplace-1 is the seeded Birria-Landia; gplace-new is not on file
             result = chat_tools.drop_already_saved(conn, {"results": [
                 {"google_place_id": "gplace-1", "name": "Birria-Landia"},
@@ -2326,6 +2439,7 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             result = chat_tools.drop_already_saved(get_db(), {"results": [
                 {"name": "No Id Here"},
@@ -2342,6 +2456,7 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             result = chat_tools.drop_already_saved(get_db(), {"error": "lookup failed"})
         self.assertEqual(result, {"error": "lookup failed"})
@@ -2356,6 +2471,7 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             list: The tool names passed to the Anthropic client
         """
+
         captured = {}
 
         class CapturingMessages(FakeMessages):
@@ -2369,11 +2485,12 @@ class NewOnlyScopeTest(ChatTestBase):
                 Returns:
                     FakeStream: A stream wrapping the next response
                 """
+
                 captured["tools"] = [t["name"] for t in kwargs.get("tools", [])]
                 return super().stream(**kwargs)
 
-        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
-                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        usage    = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                   cache_read_input_tokens=0, cache_creation_input_tokens=0)
         response = FakeResponse(
             content=[FakeToolUseBlock("t1", "present_results", {"summary": "none", "results": []})],
             stop_reason="tool_use", usage=usage,
@@ -2390,14 +2507,15 @@ class NewOnlyScopeTest(ChatTestBase):
                 Returns:
                     None
                 """
+
                 self.messages = CapturingMessages(response)
 
         with self.app.app_context():
-            conn = get_db()
+            conn      = get_db()
             chat_conn = chat_db.get_chat_db()
-            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", scope, "a question")
+            row_id    = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", scope, "a question")
 
-            original = chatbot.anthropic.Anthropic
+            original                    = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: CapturingClient(**kw)
             try:
                 list(chatbot.run_chat_turn(
@@ -2420,6 +2538,7 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         tools = self._tools_offered_for("new")
         self.assertIn("search_new_places", tools)
         self.assertNotIn("search_saved_places", tools)
@@ -2434,6 +2553,7 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         tools = self._tools_offered_for("saved")
         self.assertIn("search_saved_places", tools)
         self.assertNotIn("search_new_places", tools)
@@ -2448,6 +2568,7 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         tools = self._tools_offered_for("all")
         self.assertIn("search_saved_places", tools)
         self.assertIn("search_new_places", tools)
@@ -2462,6 +2583,7 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             prompt = chatbot.build_system_prompt(get_db(), "new")
         self.assertIn("discovery ONLY", prompt)
@@ -2477,9 +2599,10 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
         self.app.config["GOOGLE_MAPS_API_KEY"] = ""
-        resp = self.client.post("/api/chat/", json={"message": "hi", "scope": "new"})
+        resp                                   = self.client.post("/api/chat/", json={"message": "hi", "scope": "new"})
         self.assertEqual(resp.status_code, 400)
         self.assertIn("GOOGLE_MAPS_API_KEY", resp.get_json()["error"])
 
@@ -2493,9 +2616,11 @@ class NewOnlyScopeTest(ChatTestBase):
         Returns:
             None
         """
+
         self.assertEqual(chat_sessions.normalize_scope("nonsense"), "new")
         self.assertEqual(chat_sessions.normalize_scope(None), "new")
         self.assertEqual(chat_sessions.normalize_scope("all"), "all")
+
 
 
 # ========================================================================
@@ -2504,9 +2629,9 @@ class NewOnlyScopeTest(ChatTestBase):
 
 class LocationTest(ChatTestBase):
 
-    MANHATTAN = (40.7580, -73.9855, "1 Times Sq, New York, NY 10036, USA")
-    BROOKLYN = (40.6680, -73.9630, "990 Washington Ave, Brooklyn, NY 11225, USA")
-    CATSKILLS = (42.0300, -74.3000, "Phoenicia, NY 12464, USA")
+    MANHATTAN  = (40.7580, -73.9855, "1 Times Sq, New York, NY 10036, USA")
+    BROOKLYN   = (40.6680, -73.9630, "990 Washington Ave, Brooklyn, NY 11225, USA")
+    CATSKILLS  = (42.0300, -74.3000, "Phoenicia, NY 12464, USA")
     NEW_JERSEY = (40.7280, -74.0780, "1 Exchange Pl, Jersey City, NJ 07302, USA")
 
     def _seed(self, name, lat, lng, address=None):
@@ -2522,8 +2647,9 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn   = get_db()
             cursor = conn.execute(
                 "INSERT INTO places (name, slug, lat, lng, address) VALUES (?, ?, ?, ?, ?)",
                 (name, name.lower().replace(" ", "-"), lat, lng, address),
@@ -2544,13 +2670,14 @@ class LocationTest(ChatTestBase):
         Returns:
             set: Matching place names
         """
+
         with self.app.app_context():
             rows = search.search_places(
                 get_db(),
-                box=geo.box_for(location),
-                states=geo.states_for(location),
-                exclude_states=geo.excluded_states_for(location),
-                cities=geo.cities_for(location),
+                box            = geo.box_for(location),
+                states         = geo.states_for(location),
+                exclude_states = geo.excluded_states_for(location),
+                cities         = geo.cities_for(location),
             )
         return {row["name"] for row in rows}
 
@@ -2564,6 +2691,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         super().setUp()
         self._seed("Times Square", *self.MANHATTAN)
         self._seed("Botanic Garden", *self.BROOKLYN)
@@ -2580,6 +2708,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         names = self._names_within("manhattan")
         self.assertIn("Times Square", names)
         self.assertNotIn("Botanic Garden", names)
@@ -2595,6 +2724,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         names = self._names_within("nyc")
         self.assertIn("Times Square", names)
         self.assertIn("Botanic Garden", names)
@@ -2610,6 +2740,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         names = self._names_within("ny")
         self.assertIn("Catskills Trail", names)
         self.assertIn("Times Square", names)
@@ -2625,6 +2756,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         names = self._names_within("outside_ny")
         self.assertIn("Jersey Spot", names)
         self.assertNotIn("Times Square", names)
@@ -2640,6 +2772,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         for location in ("nyc", "manhattan", "ny"):
             self.assertNotIn("Jersey Spot", self._names_within(location), location)
 
@@ -2656,6 +2789,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         candidates = [
             {"name": "Manhattan Spot", "address": "5 Ave, New York, NY 10011, USA"},
             {"name": "Hoboken Spot", "address": "1 Hudson St, Hoboken, NJ 07030, USA"},
@@ -2673,6 +2807,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         self._seed("Unaddressed Spot", 40.7580, -73.9855, None)
         self.assertIn("Unaddressed Spot", self._names_within("outside_ny"))
         self.assertTrue(geo.address_allowed("outside_ny", None))
@@ -2688,6 +2823,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         self._seed("Coordinateless Midtown", None, None,
                    "1 W 34th St, New York, NY 10001, USA")
         self._seed("Coordinateless Hoboken", None, None,
@@ -2710,6 +2846,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         self._seed("Brooklyn Bridge Park", 40.7003, -73.9967,
                    "334 Furman St, Brooklyn, NY 11201, USA")
         self._seed("Yankee Stadium", 40.8296, -73.9262,
@@ -2737,6 +2874,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         sent = {}
 
         class FakeResponse:
@@ -2753,6 +2891,7 @@ class LocationTest(ChatTestBase):
                 Returns:
                     dict: A payload with no places
                 """
+
                 return {"places": []}
 
         class FakeSession:
@@ -2769,6 +2908,7 @@ class LocationTest(ChatTestBase):
                 Returns:
                     FakeResponse: A stubbed 200 response
                 """
+
                 sent.update(json or {})
                 return FakeResponse()
 
@@ -2792,6 +2932,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         sent = {}
 
         class FakeResponse:
@@ -2808,6 +2949,7 @@ class LocationTest(ChatTestBase):
                 Returns:
                     dict: A payload with no places
                 """
+
                 return {"places": []}
 
         class FakeSession:
@@ -2824,6 +2966,7 @@ class LocationTest(ChatTestBase):
                 Returns:
                     FakeResponse: A stubbed 200 response
                 """
+
                 sent.update(json or {})
                 return FakeResponse()
 
@@ -2844,6 +2987,7 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             prompt = chatbot.build_system_prompt(get_db(), "new", "manhattan")
         self.assertIn("Manhattan", prompt)
@@ -2859,11 +3003,12 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         self._login()
 
         original = chatbot.anthropic.Anthropic
-        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
-                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        usage    = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                   cache_read_input_tokens=0, cache_creation_input_tokens=0)
         response = FakeResponse(
             content=[FakeToolUseBlock("t1", "present_results", {"summary": "ok", "results": []})],
             stop_reason="tool_use", usage=usage,
@@ -2893,9 +3038,11 @@ class LocationTest(ChatTestBase):
         Returns:
             None
         """
+
         self.assertEqual(geo.normalize("mars"), "nyc")
         self.assertEqual(geo.normalize(None), "nyc")
         self.assertEqual(geo.normalize("manhattan"), "manhattan")
+
 
 
 # ========================================================================
@@ -2914,11 +3061,12 @@ class ResultStreamingTest(ChatTestBase):
         Returns:
             None
         """
+
         snapshot = {"summary": "Two spots", "results": [
             {"source": "new", "name": "First Place", "address": "1 Main St"},
             {"source": "new", "name": "Second Pl"},   # Still being written
         ]}
-        ready = chatbot.stream_ready_results(snapshot, already_seen=0)
+        ready    = chatbot.stream_ready_results(snapshot, already_seen=0)
         self.assertEqual([r["name"] for r in ready], ["First Place"])
 
     def test_nothing_is_released_twice(self) -> None:
@@ -2931,8 +3079,9 @@ class ResultStreamingTest(ChatTestBase):
         Returns:
             None
         """
+
         snapshot = {"results": [{"name": "A"}, {"name": "B"}, {"name": "C"}]}
-        first = chatbot.stream_ready_results(snapshot, already_seen=0)
+        first    = chatbot.stream_ready_results(snapshot, already_seen=0)
         self.assertEqual([r["name"] for r in first], ["A", "B"])
         self.assertEqual(chatbot.stream_ready_results(snapshot, already_seen=2), [])
 
@@ -2946,6 +3095,7 @@ class ResultStreamingTest(ChatTestBase):
         Returns:
             None
         """
+
         self.assertEqual(
             chatbot.stream_ready_results({"text": "birria", "vibes": ["cozy"]}, 0), []
         )
@@ -2962,6 +3112,7 @@ class ResultStreamingTest(ChatTestBase):
         Returns:
             None
         """
+
         usage = SimpleNamespace(input_tokens=10, output_tokens=5,
                                 cache_read_input_tokens=0, cache_creation_input_tokens=0)
         final = FakeResponse(
@@ -2983,11 +3134,11 @@ class ResultStreamingTest(ChatTestBase):
         ]
 
         with self.app.app_context():
-            conn = get_db()
+            conn      = get_db()
             chat_conn = chat_db.get_chat_db()
-            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "new", "q")
+            row_id    = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "new", "q")
 
-            original = chatbot.anthropic.Anthropic
+            original                    = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(final, events)
             try:
                 stream = list(chatbot.run_chat_turn(
@@ -3006,6 +3157,7 @@ class ResultStreamingTest(ChatTestBase):
         self.assertEqual([r["name"] for r in done["results"]], ["One", "Two", "Three"])
 
 
+
 # ========================================================================
 #   How many results come back
 # ========================================================================
@@ -3022,6 +3174,7 @@ class ResultCountTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             for n in range(count):
@@ -3044,6 +3197,7 @@ class ResultCountTest(ChatTestBase):
         Returns:
             None
         """
+
         self._seed_many(40)
         with self.app.app_context():
             found = chat_tools.run_search_saved_places(
@@ -3061,6 +3215,7 @@ class ResultCountTest(ChatTestBase):
         Returns:
             None
         """
+
         self._seed_many(60)
         with self.app.app_context():
             found = chat_tools.run_search_saved_places(
@@ -3078,6 +3233,7 @@ class ResultCountTest(ChatTestBase):
         Returns:
             None
         """
+
         schema = chat_tools.PRESENT_RESULTS_TOOL["input_schema"]
         self.assertNotIn("maxItems", schema["properties"]["results"])
 
@@ -3091,6 +3247,7 @@ class ResultCountTest(ChatTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             prompt = chatbot.build_system_prompt(get_db(), "all", "nyc")
         self.assertNotIn("Cap every result list", prompt)
@@ -3106,21 +3263,22 @@ class ResultCountTest(ChatTestBase):
         Returns:
             None
         """
+
         results = [{"source": "new", "name": f"Bridge {n}"} for n in range(25)]
-        usage = SimpleNamespace(input_tokens=10, output_tokens=5,
-                                cache_read_input_tokens=0, cache_creation_input_tokens=0)
-        final = FakeResponse(
+        usage   = SimpleNamespace(input_tokens=10, output_tokens=5,
+                                  cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        final   = FakeResponse(
             content=[FakeToolUseBlock("t1", "present_results",
                                       {"summary": "Twenty-five.", "results": results})],
             stop_reason="tool_use", usage=usage,
         )
 
         with self.app.app_context():
-            conn = get_db()
+            conn      = get_db()
             chat_conn = chat_db.get_chat_db()
-            row_id = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "new", "bridges")
+            row_id    = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "new", "bridges")
 
-            original = chatbot.anthropic.Anthropic
+            original                    = chatbot.anthropic.Anthropic
             chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(final)
             try:
                 events = list(chatbot.run_chat_turn(

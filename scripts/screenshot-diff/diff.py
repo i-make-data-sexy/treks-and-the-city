@@ -25,6 +25,7 @@ def prepare_output(out: Path) -> None:
     Returns:
         None
     """
+
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -42,8 +43,9 @@ def compare_images(a: Path, b: Path, out: Path) -> tuple:
     Returns:
         tuple: The image names compared, and each differing name with why
     """
+
     names = sorted({p.name for p in a.glob("*.png")} | {p.name for p in b.glob("*.png")})
-    bad = []
+    bad   = []
     for n in names:
         pa, pb = a / n, b / n
         if not pa.exists() or not pb.exists():
@@ -53,10 +55,10 @@ def compare_images(a: Path, b: Path, out: Path) -> tuple:
         if ia.size != ib.size:
             bad.append((n, f"size {ia.size} vs {ib.size}"))
             continue
-        d = ImageChops.difference(ia, ib)
+        d   = ImageChops.difference(ia, ib)
         box = d.getbbox()
         if box:
-            mask = d.convert("L").point(lambda v: 255 if v else 0)
+            mask  = d.convert("L").point(lambda v: 255 if v else 0)
             count = mask.histogram()[255]
             bad.append((n, f"{count} px differ in box {box}"))
             hl = ia.copy()
@@ -76,11 +78,12 @@ def compare_notes(a: Path, b: Path) -> tuple:
     Returns:
         tuple: Both sides' notes, the keys whose status differs, and the capture errors
     """
-    na = json.loads((a / "_notes.json").read_text()) if (a / "_notes.json").exists() else {}
-    nb = json.loads((b / "_notes.json").read_text()) if (b / "_notes.json").exists() else {}
+
+    na         = json.loads((a / "_notes.json").read_text()) if (a / "_notes.json").exists() else {}
+    nb         = json.loads((b / "_notes.json").read_text()) if (b / "_notes.json").exists() else {}
     note_diffs = [k for k in set(na) | set(nb)
                   if na.get(k, "").split(" ")[0] != nb.get(k, "").split(" ")[0]]
-    errors = [k for k, v in {**na, **nb}.items() if v.startswith("ERROR")]
+    errors     = [k for k, v in {**na, **nb}.items() if v.startswith("ERROR")]
     return na, nb, note_diffs, errors
 
 
@@ -94,6 +97,7 @@ def main() -> None:
     Returns:
         None
     """
+
     a, b, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
     prepare_output(out)
     names, bad = compare_images(a, b, out)

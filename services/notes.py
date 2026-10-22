@@ -40,6 +40,7 @@ def merge(existing, incoming):
             either side and for a repeat, which is what tells the caller
             whether there is anything worth offering to edit.
     """
+
     existing = (existing or "").strip()
     incoming = (incoming or "").strip()
 
@@ -66,6 +67,7 @@ def save(conn, place_id, text):
     Returns:
         bool: Whether the place existed to be written to
     """
+
     text = (text or "").strip() or None
 
     row = conn.execute("SELECT name FROM places WHERE id = ?", (place_id,)).fetchone()

@@ -28,7 +28,8 @@ from services import chat_tools, llm, tags
 
 MAX_ITERATIONS = 4
 
-MAX_RESULTS = 60
+MAX_RESULTS    = 60
+
 
 
 # ========================================================================
@@ -47,8 +48,9 @@ def check_rate_limit(conn, limit_per_hour):
     Returns:
         bool: True when under the cap
     """
+
     cutoff = (datetime.utcnow() - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
-    count = conn.execute(
+    count  = conn.execute(
         "SELECT COUNT(*) FROM chat_usage WHERE created_at > ?", (cutoff,)
     ).fetchone()[0]
     return count < limit_per_hour
@@ -65,8 +67,9 @@ def month_spend_cents(conn):
     Returns:
         float: Cents spent since the 1st of the current month
     """
+
     month_start = datetime.utcnow().strftime("%Y-%m-01")
-    total = conn.execute(
+    total       = conn.execute(
         "SELECT COALESCE(SUM(cost_cents), 0) FROM chat_usage WHERE created_at >= ?",
         (month_start,),
     ).fetchone()[0]
@@ -85,6 +88,7 @@ def check_budget(conn, monthly_budget_cents):
     Returns:
         bool: True when there's budget left
     """
+
     return month_spend_cents(conn) < monthly_budget_cents
 
 
@@ -105,6 +109,7 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
     Returns:
         int: The new chat_usage row id, to pass to finalize_usage_row()
     """
+
     cursor = conn.execute(
         "INSERT INTO chat_usage (model, scope, user_message, source_env) "
         "VALUES (?, ?, ?, ?)",
@@ -130,6 +135,7 @@ def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
     Returns:
         float: The cost recorded, in cents
     """
+
     model = conn.execute(
         "SELECT model FROM chat_usage WHERE id = ?", (row_id,)
     ).fetchone()["model"]
@@ -154,6 +160,7 @@ def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
     conn.commit()
 
     return cost
+
 
 
 # ========================================================================
@@ -216,6 +223,7 @@ def build_system_prompt(conn, scope, location=None):
     Returns:
         str: The system prompt
     """
+
     if scope == "new":
         tag_section = ""
     else:
@@ -288,6 +296,7 @@ copy them through unchanged, since the app uses them to link each result
 to its own page or to Google Maps."""
 
 
+
 # ========================================================================
 #   The turn
 # ========================================================================
@@ -308,6 +317,7 @@ def stream_ready_results(snapshot, already_seen):
             the caller's index in step with the snapshot's; filtering
             here would let the two drift and re-send a result.
     """
+
     if not isinstance(snapshot, dict):
         return []
 
@@ -350,7 +360,8 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     Returns:
         Generator: Yields SSE-formatted event lines as str
     """
-    model = llm.SONNET_MODEL
+
+    model  = llm.SONNET_MODEL
     client = anthropic.Anthropic(api_key=config["anthropic_key"], max_retries=3)
 
     system_prompt = build_system_prompt(conn, scope, location)
@@ -373,6 +384,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
         Returns:
             None
         """
+
         if on_complete is None:
             return
         try:
@@ -383,19 +395,19 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     messages = list(history) + [{"role": "user", "content": message}]
 
     import requests
-    session = requests.Session()
+    session        = requests.Session()
     places_lookups = 0
-    final_usage = None
-    tools_called = set()
+    final_usage    = None
+    tools_called   = set()
 
     try:
         for iteration in range(MAX_ITERATIONS):
             force_present = iteration == MAX_ITERATIONS - 1
             stream_kwargs = {
-                "model": model,
-                "max_tokens": 4096,
-                "system": system_prompt,
-                "tools": tools,
+                "model":         model,
+                "max_tokens":    4096,
+                "system":        system_prompt,
+                "tools":         tools,
                 "output_config": {"effort": "low"},
             }
             if force_present:
@@ -421,7 +433,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                 text = "".join(
                     b.text for b in response.content if getattr(b, "type", "") == "text"
                 )
-                cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
+                cost    = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
                 summary = text or "I could not find an answer."
                 finish(summary, [], sorted(tools_called))
                 yield f"data: {json.dumps({'type': 'done', 'summary': summary, 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
@@ -436,7 +448,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                 payload = present.input or {}
 
                 raw_results = payload.get("results")
-                results = raw_results[:MAX_RESULTS] if isinstance(raw_results, list) else []
+                results     = raw_results[:MAX_RESULTS] if isinstance(raw_results, list) else []
 
                 streamed_text = "".join(
                     b.text for b in response.content if getattr(b, "type", "") == "text"
@@ -482,10 +494,10 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                 yield f"data: {json.dumps({'type': 'tool_status', 'tool': block.name, 'status': 'done'})}\n\n"
 
                 tool_results.append({
-                    "type": "tool_result",
+                    "type":        "tool_result",
                     "tool_use_id": block.id,
-                    "content": json.dumps(result),
-                    "is_error": bool(result.get("error")),
+                    "content":     json.dumps(result),
+                    "is_error":    bool(result.get("error")),
                 })
 
             messages = messages + [
@@ -493,8 +505,8 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
                 {"role": "user", "content": tool_results},
             ]
 
-        cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups,
-                                  error="no present_results after max iterations")
+        cost      = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups,
+                                       error="no present_results after max iterations")
         exhausted = ("That took more searching than expected. Try asking again, "
                      "maybe more specifically.")
         finish(exhausted, [], sorted(tools_called))

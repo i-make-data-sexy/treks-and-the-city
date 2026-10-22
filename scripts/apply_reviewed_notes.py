@@ -23,8 +23,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from config import get_config
-from services import notes
+from config      import get_config
+from services    import notes
 from services.db import get_db
 
 
@@ -463,6 +463,7 @@ def apply_reviewed_notes(conn, dry_run=False):
             slugs that couldn't be found (so a typo doesn't silently
             do nothing)
     """
+
     changed = 0
     missing = []
 
@@ -497,6 +498,7 @@ def main():
     Returns:
         None
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", help="Database path (defaults to the app's own config)")
     parser.add_argument("--dry-run", action="store_true", help="Report changes without writing them")

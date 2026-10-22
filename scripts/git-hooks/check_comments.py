@@ -25,10 +25,10 @@ import sys
 # ========================================================================
 
 # Lines that are part of a banner
-BANNER = re.compile(r"^\s*(\{#|/\*|#)?\s*={20,}")
+BANNER  = re.compile(r"^\s*(\{#|/\*|#)?\s*={20,}")
 
 # Block comment openers and closers
-PAIRS = [("{#", "#}"), ("/*", "*/"), ("<!--", "-->")]
+PAIRS   = [("{#", "#}"), ("/*", "*/"), ("<!--", "-->")]
 
 # File types the check covers
 CHECKED = (".py", ".js", ".css", ".html")
@@ -159,8 +159,8 @@ def staged_files() -> list:
     names = subprocess.run(
         ["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"],
         capture_output = True,
-        text           = True,
-        check          = True,
+        text  = True,
+        check = True,
     ).stdout.split()
 
     return [n for n in names if n.endswith(CHECKED) and "/vendor/" not in n and ".min." not in n]

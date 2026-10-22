@@ -16,16 +16,16 @@ The read-only map and search screens check none of this, and never call
 anything in this file.
 """
 
-from functools import wraps
+from functools    import wraps
 from urllib.parse import urlparse
 
 from flask import current_app, jsonify, redirect, request, session, url_for
 
-SESSION_ROLE_KEY = "role"
+SESSION_ROLE_KEY  = "role"
 SESSION_EMAIL_KEY = "email"
 
-ROLE_ADMIN = "admin"
-ROLE_CHAT = "chat"
+ROLE_ADMIN        = "admin"
+ROLE_CHAT         = "chat"
 
 
 def is_logged_in():
@@ -39,6 +39,7 @@ def is_logged_in():
         bool: True once start_session has run this session, for either
             ROLE_ADMIN or ROLE_CHAT
     """
+
     return bool(session.get(SESSION_ROLE_KEY))
 
 
@@ -53,6 +54,7 @@ def is_admin():
         bool: True only for ROLE_ADMIN, since a chat-only session or no
             session at all both return False
     """
+
     return session.get(SESSION_ROLE_KEY) == ROLE_ADMIN
 
 
@@ -66,6 +68,7 @@ def current_email():
     Returns:
         str: The email start_session recorded this session, or None
     """
+
     return session.get(SESSION_EMAIL_KEY)
 
 
@@ -81,6 +84,7 @@ def resolve_role_for_email(email):
         str: ROLE_ADMIN or ROLE_CHAT, or None when the address is on
             neither allowlist
     """
+
     normalized = (email or "").strip().lower()
     if not normalized:
         return None
@@ -103,10 +107,11 @@ def start_session(email, role):
     Returns:
         None
     """
+
     session.clear()
-    session[SESSION_ROLE_KEY] = role
+    session[SESSION_ROLE_KEY]  = role
     session[SESSION_EMAIL_KEY] = email
-    session.permanent = True
+    session.permanent          = True
 
 
 def next_url_for_login():
@@ -119,9 +124,10 @@ def next_url_for_login():
     Returns:
         str: The path (plus query string, if any) to send login back to
     """
+
     if request.method != "GET":
-        ref = request.referrer or ""
-        parsed = urlparse(ref)
+        ref         = request.referrer or ""
+        parsed      = urlparse(ref)
         same_origin = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
         if ref and same_origin:
             return parsed.path + (("?" + parsed.query) if parsed.query else "")
@@ -154,6 +160,7 @@ def login_required(view):
         Returns:
             Response: A login redirect, or whatever the wrapped view returns
         """
+
         if not is_logged_in():
             return redirect(url_for("auth.login", next=next_url_for_login()))
         return view(*args, **kwargs)
@@ -184,6 +191,7 @@ def admin_required(view):
         Returns:
             Response: A redirect, or whatever the wrapped view returns
         """
+
         if not is_logged_in():
             return redirect(url_for("auth.login", next=next_url_for_login()))
         if not is_admin():
@@ -208,6 +216,7 @@ def require_admin(json_error="login required"):
             from the caller's before_request, or None to let the
             request through
     """
+
     if is_admin():
         return None
 

@@ -28,16 +28,16 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import db, mapview
 
 
 class TestingConfig(Config):
     """Config for an isolated, throwaway database per test run."""
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
+    TESTING       = True
+    DATABASE_PATH = None    # Set per-test, before create_app() runs
 
 
 class SortOptionsTest(unittest.TestCase):
@@ -55,13 +55,14 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -120,6 +121,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -133,8 +135,9 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             list: Place names in card order
         """
+
         response = self.client.get("/" + query_string)
-        html = response.get_data(as_text=True)
+        html     = response.get_data(as_text=True)
         return re.findall(r'data-place-name="([^"]*)"', html)
 
     # -- Route-level ordering, every key x direction --------------------
@@ -149,6 +152,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self._card_order(), ["Apple", "Banana", "Cherry"])
 
     def test_sort_name_asc(self):
@@ -161,6 +165,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             self._card_order("?sort-by=name&sort-dir=asc"),
             ["Apple", "Banana", "Cherry"],
@@ -176,6 +181,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             self._card_order("?sort-by=name&sort-dir=desc"),
             ["Cherry", "Banana", "Apple"],
@@ -191,6 +197,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             self._card_order("?sort-by=date&sort-dir=desc"),
             ["Apple", "Cherry", "Banana"],
@@ -206,6 +213,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             self._card_order("?sort-by=date&sort-dir=asc"),
             ["Banana", "Cherry", "Apple"],
@@ -221,6 +229,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             self._card_order("?sort-by=count&sort-dir=desc"),
             ["Banana", "Apple", "Cherry"],
@@ -236,6 +245,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             self._card_order("?sort-by=count&sort-dir=asc"),
             ["Cherry", "Apple", "Banana"],
@@ -253,6 +263,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self._card_order("?sort-by=date"), ["Apple", "Banana", "Cherry"])
 
     def test_sort_dir_without_sort_by_falls_back_to_default(self):
@@ -265,6 +276,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self._card_order("?sort-dir=desc"), ["Apple", "Banana", "Cherry"])
 
     def test_unrecognized_sort_by_falls_back_to_default(self):
@@ -277,6 +289,7 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             self._card_order("?sort-by=bogus&sort-dir=desc"),
             ["Apple", "Banana", "Cherry"],
@@ -294,10 +307,11 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self.client.get("/?sort-by=date&sort-dir=asc").get_data(as_text=True)
 
-        enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
-        fields = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
+        enable    = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+        fields    = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
         by_select = re.search(
             r'<select id="sort-by-select".*?</select>', html, re.DOTALL
         ).group(0)
@@ -322,10 +336,11 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self.client.get("/").get_data(as_text=True)
 
-        enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
-        fields = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
+        enable    = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+        fields    = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
         by_select = re.search(
             r'<select id="sort-by-select".*?</select>', html, re.DOTALL
         ).group(0)
@@ -350,7 +365,8 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
-        html = self.client.get("/?sort-by=count&sort-dir=desc").get_data(as_text=True)
+
+        html   = self.client.get("/?sort-by=count&sort-dir=desc").get_data(as_text=True)
         enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
 
         self.assertIn("data-chip-no-count", enable)
@@ -365,7 +381,8 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
-        html = self.client.get("/?sort-by=date&sort-dir=asc").get_data(as_text=True)
+
+        html   = self.client.get("/?sort-by=date&sort-dir=asc").get_data(as_text=True)
         enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
 
         self.assertIn('data-chip-label="sorted by date added (asc)"', enable)
@@ -382,15 +399,16 @@ class SortOptionsTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = db.connect_standalone(self.db_path)
 
             def order(**kwargs):
                 return [p["name"] for p in mapview.filtered_places(conn, **kwargs)]
 
-            default = order()
+            default       = order()
             by_count_desc = order(sort_by="count", sort_dir="desc")
-            by_date_asc = order(sort_by="date", sort_dir="asc")
+            by_date_asc   = order(sort_by="date", sort_dir="asc")
 
             conn.close()
 

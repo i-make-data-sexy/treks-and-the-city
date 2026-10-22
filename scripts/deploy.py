@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 from services import library_sync as sync
 
 SERVICES = {
-    "staging": "treks-and-the-city-staging",
+    "staging":    "treks-and-the-city-staging",
     "production": "treks-and-the-city",
 }
 
@@ -43,6 +43,7 @@ def deploy(env, branch):
     Returns:
         str: The commit now checked out there
     """
+
     app_dir = sync.ENVIRONMENTS[env]["app_dir"]
     service = SERVICES[env]
 
@@ -91,6 +92,7 @@ def smoke_test(env):
     Returns:
         str: The HTTP status of the home page
     """
+
     service = SERVICES[env]
     return sync.ssh(
         f"port=$(sudo grep -oE '127\\.0\\.0\\.1:[0-9]+'"
@@ -110,6 +112,7 @@ def main():
     Returns:
         int: 0 on success
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["staging", "production", "both"])
     parser.add_argument("--branch", default="main", help="Defaults to main")

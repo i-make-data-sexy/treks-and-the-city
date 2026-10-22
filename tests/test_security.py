@@ -14,8 +14,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config, _DEFAULT_ADMIN_EMAILS, _DEFAULT_CHAT_EMAILS, _parse_email_list
+from app         import create_app
+from config      import Config, _DEFAULT_ADMIN_EMAILS, _DEFAULT_CHAT_EMAILS, _parse_email_list
 from services.db import connect_standalone
 
 
@@ -24,7 +24,7 @@ class TestingConfig(Config):
     A throwaway database per test, same pattern as test_auth.py.
     """
 
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
 
@@ -43,13 +43,14 @@ class CaptureLoginGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -63,6 +64,7 @@ class CaptureLoginGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -76,7 +78,8 @@ class CaptureLoginGateTest(unittest.TestCase):
         Returns:
             int: The current row count
         """
-        conn = connect_standalone(self.db_path)
+
+        conn  = connect_standalone(self.db_path)
         count = conn.execute("SELECT COUNT(*) FROM places").fetchone()[0]
         conn.close()
         return count
@@ -91,10 +94,11 @@ class CaptureLoginGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.post("/capture/", data={
             "title": "A reel",
-            "text": "Check this out",
-            "url": "https://example.com/reel/1",
+            "text":  "Check this out",
+            "url":   "https://example.com/reel/1",
         })
 
         location = resp.headers["Location"]
@@ -112,16 +116,17 @@ class CaptureLoginGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
-            sess["role"] = "chat"
+            sess["role"]  = "chat"
             sess["email"] = "chat@example.com"
 
         before = self._place_count()
 
         resp = self.client.post("/capture/", data={
             "title": "A reel",
-            "text": "Check this out",
-            "url": "https://example.com/reel/1",
+            "text":  "Check this out",
+            "url":   "https://example.com/reel/1",
         })
 
         self.assertEqual(resp.status_code, 200)
@@ -143,6 +148,7 @@ class SecretKeyGuardTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._saved_env = os.environ.get("FLASK_ENV")
         self._saved_key = os.environ.get("SECRET_KEY")
 
@@ -156,6 +162,7 @@ class SecretKeyGuardTest(unittest.TestCase):
         Returns:
             None
         """
+
         for name, value in (("FLASK_ENV", self._saved_env), ("SECRET_KEY", self._saved_key)):
             if value is None:
                 os.environ.pop(name, None)
@@ -172,6 +179,7 @@ class SecretKeyGuardTest(unittest.TestCase):
         Returns:
             None
         """
+
         from config import get_config
 
         os.environ["FLASK_ENV"] = "production"
@@ -190,9 +198,10 @@ class SecretKeyGuardTest(unittest.TestCase):
         Returns:
             None
         """
+
         from config import get_config
 
-        os.environ["FLASK_ENV"] = "production"
+        os.environ["FLASK_ENV"]  = "production"
         os.environ["SECRET_KEY"] = "dev-only-change-me"
 
         with self.assertRaises(RuntimeError):
@@ -208,9 +217,10 @@ class SecretKeyGuardTest(unittest.TestCase):
         Returns:
             None
         """
+
         from config import ProdConfig, get_config
 
-        os.environ["FLASK_ENV"] = "production"
+        os.environ["FLASK_ENV"]  = "production"
         os.environ["SECRET_KEY"] = "a-real-generated-value"
 
         self.assertIs(get_config(), ProdConfig)
@@ -231,6 +241,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._saved_env = os.environ.get("FLASK_ENV")
         self._saved_key = os.environ.get("SECRET_KEY")
 
@@ -244,6 +255,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
         Returns:
             None
         """
+
         for name, value in (("FLASK_ENV", self._saved_env), ("SECRET_KEY", self._saved_key)):
             if value is None:
                 os.environ.pop(name, None)
@@ -260,6 +272,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
         Returns:
             None
         """
+
         from config import ProdConfig, get_config
 
         os.environ.pop("FLASK_ENV", None)
@@ -277,6 +290,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
         Returns:
             None
         """
+
         from config import DevConfig, get_config
 
         os.environ["FLASK_ENV"] = "development"
@@ -299,6 +313,7 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
         Returns:
             None
         """
+
         admins = _parse_email_list(_DEFAULT_ADMIN_EMAILS)
         self.assertEqual(admins, {"annie.cushing@gmail.com", "annie@annielytics.com"})
 
@@ -312,6 +327,7 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
         Returns:
             None
         """
+
         chat = _parse_email_list(_DEFAULT_CHAT_EMAILS)
         self.assertEqual(chat, {"destineeryan118@gmail.com"})
 
@@ -325,6 +341,7 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
         Returns:
             None
         """
+
         resolved = _parse_email_list(
             os.environ.get("ADMIN_EMAILS_NOT_SET_IN_THIS_PROCESS", _DEFAULT_ADMIN_EMAILS)
         )
@@ -337,9 +354,9 @@ class CSRFEnabledConfig(Config):
     Throwaway database with CSRF protection left on
     """
 
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
-    ADMIN_EMAILS = {"admin@example.com"}
+    ADMIN_EMAILS  = {"admin@example.com"}
 
 
 class CSRFProtectionTest(unittest.TestCase):
@@ -357,12 +374,13 @@ class CSRFProtectionTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (CSRFEnabledConfig,), {"DATABASE_PATH": path})
+        config   = type("TestConfigInstance", (CSRFEnabledConfig,), {"DATABASE_PATH": path})
         self.app = create_app(config)
         self.app.config["TESTING"] = True
 
@@ -371,7 +389,7 @@ class CSRFProtectionTest(unittest.TestCase):
 
         self.client = self.app.test_client()
         with self.client.session_transaction() as sess:
-            sess["role"] = "admin"
+            sess["role"]  = "admin"
             sess["email"] = "admin@example.com"
 
     def tearDown(self):
@@ -384,6 +402,7 @@ class CSRFProtectionTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -397,6 +416,7 @@ class CSRFProtectionTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.post("/tags/new/", data={"name": "rooftop", "group_slug": "vibe"})
         self.assertEqual(resp.status_code, 400)
 
@@ -410,6 +430,7 @@ class CSRFProtectionTest(unittest.TestCase):
         Returns:
             None
         """
+
         token = self.client.get("/__test_csrf_token__").get_data(as_text=True)
 
         resp = self.client.post("/tags/new/", data={
@@ -427,6 +448,7 @@ class CSRFProtectionTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.post("/api/tags/toggle/", json={"place_id": 1, "slug": "rooftop"})
         self.assertEqual(resp.status_code, 400)
 
@@ -440,6 +462,7 @@ class CSRFProtectionTest(unittest.TestCase):
         Returns:
             None
         """
+
         token = self.client.get("/__test_csrf_token__").get_data(as_text=True)
 
         resp = self.client.post("/api/tags/toggle/", json={"place_id": 1, "slug": "rooftop"},
@@ -464,13 +487,14 @@ class SecurityHeadersTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -484,6 +508,7 @@ class SecurityHeadersTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -497,6 +522,7 @@ class SecurityHeadersTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get(path)
         for name in self._HEADERS:
             with self.subTest(path=path, header=name):
@@ -512,6 +538,7 @@ class SecurityHeadersTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._assert_headers_present("/")
 
     def test_headers_on_a_signed_in_page(self):
@@ -524,8 +551,9 @@ class SecurityHeadersTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
-            sess["role"] = "admin"
+            sess["role"]  = "admin"
             sess["email"] = "admin@example.com"
         self._assert_headers_present("/tags/")
 
@@ -539,6 +567,7 @@ class SecurityHeadersTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._assert_headers_present("/no-such-page/")
 
 

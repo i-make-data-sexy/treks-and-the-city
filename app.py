@@ -11,7 +11,7 @@ from pathlib import Path
 
 from flask import Flask, request, send_from_directory
 
-from config import get_config
+from config   import get_config
 from services import chat_db, db, google_oauth, slugs
 from services.security import register_security
 
@@ -26,6 +26,7 @@ def create_app(config_class=None):
     Returns:
         Flask: The configured application instance
     """
+
     app = Flask(__name__)
     app.config.from_object(config_class or get_config())
 
@@ -45,7 +46,7 @@ def create_app(config_class=None):
         chat_db.init_schema(chat_conn)
         chat_conn.close()
 
-        from pathlib import Path
+        from pathlib  import Path
         from services import tags as tag_service
 
         taxonomy = Path(app.root_path) / "taxonomy.json"
@@ -57,11 +58,11 @@ def create_app(config_class=None):
 
         conn.close()
 
-    from blueprints.auth.routes import auth_bp
-    from blueprints.chat.routes import chat_bp
+    from blueprints.auth.routes    import auth_bp
+    from blueprints.chat.routes    import chat_bp
     from blueprints.main.quick_add import quick_add_bp
-    from blueprints.main.routes import main_bp
-    from blueprints.main.tagging import tagging_bp
+    from blueprints.main.routes    import main_bp
+    from blueprints.main.tagging   import tagging_bp
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(tagging_bp)
@@ -108,6 +109,7 @@ def register_number_filters(app):
         Returns:
             str: The count with thousands separators, "0" for None
         """
+
         return "{:,}".format(value or 0)
 
     @app.template_filter("relative_time")
@@ -121,6 +123,7 @@ def register_number_filters(app):
         Returns:
             str: A short relative phrase, or "" when there's no timestamp
         """
+
         from datetime import datetime
 
         if not value:
@@ -161,6 +164,7 @@ def register_google_details_filter(app):
     Returns:
         None
     """
+
     from services.google_details import display_fields
 
     app.template_filter("google_details")(display_fields)
@@ -189,6 +193,7 @@ def register_seo_helpers(app):
             dict: The two callables, plus the site name and the
                 fallback description every page can fall back to
         """
+
         from flask import url_for
 
         from services.seo import DEFAULT_DESCRIPTION
@@ -205,11 +210,12 @@ def register_seo_helpers(app):
             Returns:
                 str: The absolute canonical URL
             """
+
             scheme = "http" if app.debug else "https"
 
             if not request.endpoint:
                 return url_for("main.index", _external=True, _scheme=scheme)
-            view_args = dict(request.view_args or {})
+            view_args   = dict(request.view_args or {})
             clean_query = {k: v for k, v in query.items() if v}
             return url_for(request.endpoint, _external=True, _scheme=scheme,
                             **view_args, **clean_query)
@@ -224,6 +230,7 @@ def register_seo_helpers(app):
             Returns:
                 str: The absolute URL of the fallback image
             """
+
             scheme = "http" if app.debug else "https"
             return url_for("static", filename="img/social/treks-and-the-city-1200x630.png",
                             _external=True, _scheme=scheme)
@@ -238,20 +245,21 @@ def register_seo_helpers(app):
             Returns:
                 dict: A JSON-LD document, ready for |tojson
             """
+
             from services.seo import website_structured_data
 
-            scheme = "http" if app.debug else "https"
+            scheme   = "http" if app.debug else "https"
             home_url = url_for("main.index", _external=True, _scheme=scheme)
             return website_structured_data(home_url)
 
         return {
-            "canonical_url": canonical_url,
-            "og_image_url": og_image_url,
-            "og_image_width": 1200,
+            "canonical_url":   canonical_url,
+            "og_image_url":    og_image_url,
+            "og_image_width":  1200,
             "og_image_height": 630,
-            "og_image_type": "image/png",
+            "og_image_type":   "image/png",
             "website_json_ld": website_json_ld,
-            "site_name": "Treks and the City",
+            "site_name":       "Treks and the City",
             "default_meta_description": DEFAULT_DESCRIPTION,
         }
 
@@ -279,6 +287,7 @@ def register_error_pages(app):
         Returns:
             tuple: The rendered HTML (str) and a 404 status (int)
         """
+
         from flask import render_template
 
         suggestion = None
@@ -302,6 +311,7 @@ def register_text_filters(app):
     Returns:
         None
     """
+
     from services.link_text import linkify
     app.template_filter("linkify")(linkify)
 
@@ -337,11 +347,12 @@ def register_membership_helpers(app):
         Returns:
             dict: place_lists and addable_lists callables
         """
-        from services import membership
+
+        from services    import membership
         from services.db import get_db
 
         return {
-            "place_lists": lambda pid: membership.lists_for_place(get_db(), pid),
+            "place_lists":   lambda pid: membership.lists_for_place(get_db(), pid),
             "addable_lists": lambda pid: membership.addable_lists(get_db(), pid),
         }
 
@@ -379,6 +390,7 @@ def register_maps_links(app):
             Returns:
                 str: A Google Maps URL, or None when there is nothing to link
             """
+
             from services.importers import google_maps_search_url
 
             override = place.get("maps_url_override")
@@ -416,6 +428,7 @@ def register_filter_url_helper(app):
     Returns:
         None
     """
+
     from flask import url_for
 
     @app.template_global("filter_url")
@@ -433,6 +446,7 @@ def register_filter_url_helper(app):
         Returns:
             str: The built URL
         """
+
         if list_slugs:
             query["list"] = [s.lower() for s in list_slugs]
         if tag_slugs:
@@ -452,6 +466,7 @@ def register_static_versioning(app):
     Returns:
         None
     """
+
     from flask import url_for
 
     @app.context_processor
@@ -476,6 +491,7 @@ def register_static_versioning(app):
             Returns:
                 str: The URL, with a version query when the file exists
             """
+
             path = Path(app.static_folder) / filename
 
             try:
@@ -510,22 +526,23 @@ def register_review_banner(app):
         Returns:
             dict: One *_count value per badge for the templates
         """
+
         from services.db import get_db
 
         try:
-            from services.closures import closed_count
-            from services.mapview import no_pin_count
+            from services.closures    import closed_count
+            from services.mapview     import no_pin_count
             from services.quick_saves import pending_count
-            from services.resolver import review_count as count_reviews
-            from services.tags import needs_tag_review_count
+            from services.resolver    import review_count as count_reviews
+            from services.tags        import needs_tag_review_count
 
             conn = get_db()
 
             return {"review_count": count_reviews(conn),
-                    "closed_count": closed_count(conn),
+                    "closed_count":     closed_count(conn),
                     "quick_save_count": pending_count(conn),
                     "tag_review_count": needs_tag_review_count(conn),
-                    "no_pin_count": no_pin_count(conn)}
+                    "no_pin_count":     no_pin_count(conn)}
         except Exception:
             # A banner is never worth breaking a page over
             return {"review_count": 0, "closed_count": 0, "quick_save_count": 0,
@@ -554,6 +571,7 @@ def register_login_helper(app):
         Returns:
             dict: A login_url callable for the templates
         """
+
         from flask import url_for
 
         from services.auth import next_url_for_login
@@ -568,6 +586,7 @@ def register_login_helper(app):
             Returns:
                 str: The URL for the login screen
             """
+
             return url_for("auth.login", next=next_url_for_login())
 
         return {"login_url": login_url}
@@ -595,13 +614,15 @@ def register_daily_review(app):
         Returns:
             dict: A show_daily_review value for the templates
         """
+
         from services.daily_review import should_show_today
-        from services.db import get_db
+        from services.db           import get_db
 
         try:
             return {"show_daily_review": should_show_today(get_db())}
         except Exception:
             return {"show_daily_review": False}
+
 
 
 # ========================================================================
@@ -630,7 +651,8 @@ def register_pwa_routes(app):
         Returns:
             Response: The service worker JavaScript file
         """
-        response = send_from_directory(app.static_folder, "js/sw.js")
+
+        response                         = send_from_directory(app.static_folder, "js/sw.js")
         response.headers["Content-Type"] = "application/javascript"
 
         response.headers["Service-Worker-Allowed"] = request.script_root + "/"
@@ -650,7 +672,8 @@ def register_pwa_routes(app):
         Returns:
             Response: The manifest JSON file
         """
-        response = send_from_directory(app.static_folder, "manifest.webmanifest")
+
+        response                         = send_from_directory(app.static_folder, "manifest.webmanifest")
         response.headers["Content-Type"] = "application/manifest+json"
         return response
 
@@ -677,6 +700,7 @@ def register_no_cache_pages(app):
         Returns:
             Response: The same response, header added
         """
+
         if not request.path.startswith("/static/"):
             response.headers.setdefault("Cache-Control", "no-store")
 

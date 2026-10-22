@@ -8,4 +8,4 @@ application object without triggering the development run block.
 from app import create_app
 
 application = create_app()
-app = application
+app         = application

@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
+from config      import get_config
 from services.db import connect_standalone, init_schema
 from services.place_kinds import find_libraries, find_parks, find_pools
 
@@ -43,10 +43,11 @@ def main() -> int:
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     seen = {}
@@ -55,7 +56,7 @@ def main() -> int:
     matches = list(seen.values())
 
     already_yes = [row for row in matches if row["good_for_children"] == 1]
-    to_change = [row for row in matches if row["good_for_children"] != 1]
+    to_change   = [row for row in matches if row["good_for_children"] != 1]
 
     print(f"{len(matches)} places count as a library, park, or pool "
           f"({len(already_yes)} already marked Yes, {len(to_change)} to update)\n")

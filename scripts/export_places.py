@@ -30,12 +30,12 @@ import argparse
 import json
 import sys
 from datetime import datetime
-from pathlib import Path
+from pathlib  import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services.db import connect_standalone
+from config            import get_config
+from services.db       import connect_standalone
 from services.resolver import PLACE_DETAIL_FIELDS
 
 _DETAIL_COLUMNS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address") + (
@@ -55,8 +55,9 @@ def fetch_places(conn, since=None, list_name=None):
     Returns:
         list: Place dicts ready to serialize
     """
+
     clauses = ["p.excluded = 0", "p.duplicate_of IS NULL"]
-    params = []
+    params  = []
 
     if since:
         clauses.append("date(p.created_at) >= date(?)")
@@ -96,7 +97,7 @@ def fetch_places(conn, since=None, list_name=None):
 
     places = []
     for row in rows:
-        place = dict(row)
+        place    = dict(row)
         place_id = place.pop("id")
 
         place["lists"] = [
@@ -128,9 +129,10 @@ def summarize(places):
     Returns:
         None
     """
+
     identified = sum(1 for p in places if p["place_id"])
-    lists = sorted({name for p in places for name in p["lists"]})
-    tags = sorted({slug for p in places for slug in p["tags"]})
+    lists      = sorted({name for p in places for name in p["lists"]})
+    tags       = sorted({slug for p in places for slug in p["tags"]})
 
     print(f"  {len(places)} places")
     print(f"      {identified} carry a Google place id (the key the merge dedups on)")
@@ -154,6 +156,7 @@ def main():
     Returns:
         None
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--since", help="Only places created on or after this date (YYYY-MM-DD)")
     parser.add_argument("--list", dest="list_name", help="Only places on this list")
@@ -171,8 +174,8 @@ def main():
                      "is easy to do by accident, so it has to be asked for by name")
 
     config = get_config()
-    path = args.database or config.DATABASE_PATH
-    conn = connect_standalone(path)
+    path   = args.database or config.DATABASE_PATH
+    conn   = connect_standalone(path)
 
     print(f"Reading {path}")
     places = fetch_places(conn, since=args.since, list_name=args.list_name)
@@ -201,10 +204,10 @@ def main():
 
     bundle = {
         "exported_at": datetime.utcnow().isoformat(timespec="seconds") + "Z",
-        "source": str(path),
-        "filters": {"since": args.since, "list": args.list_name},
-        "places": places,
-        "deleted": stones,
+        "source":      str(path),
+        "filters":     {"since": args.since, "list": args.list_name},
+        "places":      places,
+        "deleted":     stones,
     }
 
     Path(args.out).write_text(json.dumps(bundle, indent=2, ensure_ascii=False) + "\n")

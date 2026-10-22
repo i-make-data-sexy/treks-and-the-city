@@ -14,8 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import closures
+from config      import get_config
+from services    import closures
 from services.db import connect_standalone, init_schema
 
 
@@ -29,6 +29,7 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     config = get_config()
 
     if not config.GOOGLE_MAPS_API_KEY:
@@ -59,6 +60,7 @@ def main():
         Returns:
             None
         """
+
         if result.get("error"):
             print(f"    error   {row['name'][:44]}: {result['error']}")
             return

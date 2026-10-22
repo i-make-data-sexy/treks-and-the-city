@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from config import get_config
 
-ENDPOINT = "https://places.googleapis.com/v1/places:searchText"
+ENDPOINT   = "https://places.googleapis.com/v1/places:searchText"
 
 FIELD_MASK = "places.id,places.displayName,places.formattedAddress,places.location"
 
@@ -34,9 +34,10 @@ def diagnose(status, payload):
     Returns:
         str: What to do about it, in plain terms
     """
-    error = payload.get("error", {}) or {}
+
+    error   = payload.get("error", {}) or {}
     message = (error.get("message") or "").lower()
-    reason = ""
+    reason  = ""
 
     for detail in error.get("details", []) or []:
         reason = (detail.get("reason") or reason)
@@ -83,6 +84,7 @@ def main():
     Returns:
         int: Process exit code, 0 when the key works
     """
+
     try:
         import requests
     except ImportError:
@@ -106,13 +108,13 @@ def main():
     try:
         response = requests.post(
             ENDPOINT,
-            headers={
-                "Content-Type": "application/json",
-                "X-Goog-Api-Key": key,
+            headers = {
+                "Content-Type":     "application/json",
+                "X-Goog-Api-Key":   key,
                 "X-Goog-FieldMask": FIELD_MASK,
             },
-            json={"textQuery": "Mmuseumm New York"},
-            timeout=20,
+            json    = {"textQuery": "Mmuseumm New York"},
+            timeout = 20,
         )
     except Exception as error:
         print(f"Could not reach Google at all: {error}")
@@ -136,7 +138,7 @@ def main():
         print("  The key works, but that search returned nothing, which is odd.")
         return 0
 
-    first = places[0]
+    first    = places[0]
     location = first.get("location", {}) or {}
 
     print("  Working.\n")

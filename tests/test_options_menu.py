@@ -31,11 +31,12 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        self.client = _app(path).test_client()
+        self.client  = _app(path).test_client()
 
     def tearDown(self):
         """
@@ -47,6 +48,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -60,6 +62,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             str: The rendered page
         """
+
         resp = self.client.get("/?" + query_string)
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)
@@ -74,6 +77,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1")
 
         self.assertIn("data-options-menu", html)
@@ -91,6 +95,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1")
 
         self.assertRegex(html, r'data-side="in"\s+\n?\s*>')
@@ -107,6 +112,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1&open=out")
 
         self.assertRegex(html, r'data-side="in"\s+hidden')
@@ -123,6 +129,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("q=tech&case=1&open=opts")
 
         self.assertRegex(html, r'<details class="options-menu"[^>]*\bopen\b')
@@ -140,7 +147,8 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
-        on = self._html("near=40.741100,-73.989700")
+
+        on  = self._html("near=40.741100,-73.989700")
         off = self._html("all=1")
 
         self.assertRegex(on, r"data-near-me-toggle\s+checked")
@@ -156,6 +164,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
@@ -173,6 +182,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("q=tech")
 
         self.assertNotRegex(html, r"data-advanced-toggle\s+checked")
@@ -188,6 +198,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("q=tech&word=1")
 
         self.assertRegex(html, r"data-advanced-toggle\s+checked")
@@ -203,6 +214,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1")
 
         # Four tabs (All, Lists, Tags, Preferences) on each of two panels
@@ -220,6 +232,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1")
 
         self.assertEqual(html.count("data-cost-unit"), 2)

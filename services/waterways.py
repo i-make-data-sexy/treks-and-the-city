@@ -20,12 +20,12 @@ reach of these lines, and this module makes no claim about anywhere else.
 
 import math
 
-_REF_LAT = 40.758
+_REF_LAT               = 40.758
 
 _METERS_PER_DEGREE_LAT = 110_540
 _METERS_PER_DEGREE_LNG = 111_320 * math.cos(math.radians(_REF_LAT))
 
-WATERWAYS = {
+WATERWAYS              = {
     "Hudson River": [
         (-73.913, 41.087), (-73.907, 40.933), (-73.953, 40.850),
         (-73.982, 40.792), (-74.008, 40.746), (-74.017, 40.703),
@@ -61,6 +61,7 @@ def _to_xy(lng, lat):
     Returns:
         tuple: The x and y position in meters
     """
+
     return (lng * _METERS_PER_DEGREE_LNG, lat * _METERS_PER_DEGREE_LAT)
 
 
@@ -79,6 +80,7 @@ def _point_to_segment_meters(px, py, ax, ay, bx, by):
     Returns:
         float: Distance in meters
     """
+
     dx, dy = bx - ax, by - ay
 
     if dx == 0 and dy == 0:
@@ -102,6 +104,7 @@ def distance_to_water_meters(lat, lng):
     Returns:
         float: Meters to the nearest plotted waterway, or None when the coordinate is missing
     """
+
     if lat is None or lng is None:
         return None
 

@@ -20,8 +20,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import db
 
 
@@ -30,8 +30,8 @@ class TestingConfig(Config):
     Configures an isolated, throwaway database per test run.
     """
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
+    TESTING       = True
+    DATABASE_PATH = None    # Set per-test, before create_app() runs
 
 
 def _seed_place(conn, name, lat, lng, excluded, list_id):
@@ -51,8 +51,9 @@ def _seed_place(conn, name, lat, lng, excluded, list_id):
     Returns:
         int: The new place's id
     """
+
     slug = name.lower().replace(" ", "-")
-    cur = conn.execute(
+    cur  = conn.execute(
         """
         INSERT INTO places (name, lat, lng, excluded, review_status, slug)
         VALUES (?, ?, ?, ?, 'accepted', ?)
@@ -83,19 +84,20 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
         with self.app.app_context():
             conn = db.connect_standalone(path)
-            cur = conn.execute(
+            cur  = conn.execute(
                 "INSERT INTO lists (name, kind) VALUES ('Test List', 'saved_list')"
             )
             self.list_id = cur.lastrowid
@@ -121,6 +123,7 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -134,6 +137,7 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             str: The rendered page HTML
         """
+
         resp = self.client.get("/?all=1")
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)
@@ -148,6 +152,7 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._markers()
         self.assertIn("Kept Diner", html)
         self.assertNotIn("Removed Outlier", html)
@@ -162,6 +167,7 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/?all=1&show_removed=1")
         html = resp.get_data(as_text=True)
         self.assertIn("Kept Diner", html)

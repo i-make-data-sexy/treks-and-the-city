@@ -22,9 +22,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
-from services import importers, resolver
+from app         import create_app
+from config      import Config
+from services    import importers, resolver
 from services.db import get_db
 
 GREAT_HILL_URL = (
@@ -33,13 +33,13 @@ GREAT_HILL_URL = (
     "!8m2!3d40.7968924!4d-73.9589429!16s%2Fg%2F1v2kyc38"
 )
 GREAT_HILL_PLACE_ID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
-GREAT_HILL_CID = "2434801393441025143"
+GREAT_HILL_CID      = "2434801393441025143"
 
-WRONG_PLACE_ID = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
+WRONG_PLACE_ID      = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
 
 
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
     WTF_CSRF_ENABLED = False
@@ -57,15 +57,16 @@ def fake_details(**overrides):
     Returns:
         dict: The fake details answer
     """
+
     result = {
-        "status": "ok",
-        "name": "Great Hill",
-        "address": "Central Park, New York, NY 10025, USA",
-        "business_status": "OPERATIONAL",
+        "status":             "ok",
+        "name":               "Great Hill",
+        "address":            "Central Park, New York, NY 10025, USA",
+        "business_status":    "OPERATIONAL",
         "primary_type_label": "Park",
-        "rating": 4.7,
-        "rating_count": 673,
-        "description": "A grassy hilltop lawn in Central Park.",
+        "rating":             4.7,
+        "rating_count":       673,
+        "description":        "A grassy hilltop lawn in Central Park.",
     }
     result.update(overrides)
     return result
@@ -83,6 +84,7 @@ class ParseFtidTest(unittest.TestCase):
         Returns:
             None
         """
+
         parsed = importers.parse_maps_url(GREAT_HILL_URL)
         self.assertEqual(parsed["place_id"], GREAT_HILL_PLACE_ID)
         self.assertEqual(parsed["cid"], GREAT_HILL_CID)
@@ -98,8 +100,9 @@ class ParseFtidTest(unittest.TestCase):
         Returns:
             None
         """
-        url = ("https://www.google.com/maps/search/?api=1&query=Great+Hill"
-               "&query_place_id=" + GREAT_HILL_PLACE_ID)
+
+        url    = ("https://www.google.com/maps/search/?api=1&query=Great+Hill"
+                  "&query_place_id=" + GREAT_HILL_PLACE_ID)
         parsed = importers.parse_maps_url(url)
         self.assertEqual(parsed["place_id"], GREAT_HILL_PLACE_ID)
 
@@ -113,6 +116,7 @@ class ParseFtidTest(unittest.TestCase):
         Returns:
             None
         """
+
         built = importers.place_id_from_ftid(
             "0x89c2f62206f96295:0x21ca26f79aadac77"
         )
@@ -129,6 +133,7 @@ class ParseFtidTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(importers.place_id_from_ftid("not-a-pair"))
         self.assertIsNone(importers.place_id_from_ftid("0x1:0xzz"))
 
@@ -142,6 +147,7 @@ class ParseFtidTest(unittest.TestCase):
         Returns:
             None
         """
+
         parsed = importers.parse_maps_url(
             "https://www.google.com/maps/@40.79,-73.96,15z"
         )
@@ -161,13 +167,14 @@ class RefreshTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -181,6 +188,7 @@ class RefreshTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -194,6 +202,7 @@ class RefreshTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
@@ -208,19 +217,20 @@ class RefreshTestBase(unittest.TestCase):
         Returns:
             int: The new place row id
         """
+
         fields = {
-            "name": "Great Hill",
-            "slug": "great-hill",
-            "place_id": WRONG_PLACE_ID,
-            "cid": GREAT_HILL_CID,
+            "name":               "Great Hill",
+            "slug":               "great-hill",
+            "place_id":           WRONG_PLACE_ID,
+            "cid":                GREAT_HILL_CID,
             "details_fetched_at": "2026-08-30 04:44:39",
-            "resolved_name": "Great Hill",
-            "address": "Great Hill, New York, NY 10025, USA",
+            "resolved_name":      "Great Hill",
+            "address":            "Great Hill, New York, NY 10025, USA",
         }
         fields.update(columns)
-        keys = ", ".join(fields)
+        keys  = ", ".join(fields)
         marks = ", ".join("?" for _ in fields)
-        cur = conn.execute(
+        cur   = conn.execute(
             f"INSERT INTO places ({keys}) VALUES ({marks})",
             tuple(fields.values()),
         )
@@ -240,9 +250,10 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
-            pid = self._seed_great_hill(conn)
+            pid  = self._seed_great_hill(conn)
 
             with patch.object(resolver, "fetch_place_details",
                               return_value=fake_details()) as fetch:
@@ -263,6 +274,7 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             self.assertEqual(row["primary_type_label"], "Park")
             self.assertEqual(row["resolved_name"], "Great Hill")
             self.assertIsNotNone(row["details_fetched_at"])
+
             # The pin came from the link's own !3d/!4d pair
             self.assertAlmostEqual(row["lat"], 40.7968924)
             self.assertEqual(row["review_status"], "accepted")
@@ -277,9 +289,10 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
-            pid = self._seed_great_hill(conn)
+            pid  = self._seed_great_hill(conn)
 
             with patch.object(resolver, "fetch_place_details",
                               return_value={"status": "error", "detail": "boom"}):
@@ -306,8 +319,9 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn  = get_db()
             other = self._seed_great_hill(
                 conn, name="The Park Itself", slug="the-park-itself",
                 place_id=GREAT_HILL_PLACE_ID, cid=None,
@@ -348,9 +362,10 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
-            pid = self._seed_great_hill(conn, lat=None, lng=None)
+            pid  = self._seed_great_hill(conn, lat=None, lng=None)
 
             outcome = resolver.refresh_from_maps_url(
                 conn, pid, GREAT_HILL_URL, api_key=None
@@ -374,16 +389,17 @@ def bare_geocode(**overrides):
     Returns:
         dict: The fake bare details answer
     """
+
     result = {
-        "status": "ok",
-        "name": "Sunset Park",
-        "address": "Sunset Park, Brooklyn, NY, USA",
-        "rating": None,
+        "status":             "ok",
+        "name":               "Sunset Park",
+        "address":            "Sunset Park, Brooklyn, NY, USA",
+        "rating":             None,
         "primary_type_label": None,
-        "opening_hours": None,
-        "website_url": None,
-        "phone": None,
-        "description": None,
+        "opening_hours":      None,
+        "website_url":        None,
+        "phone":              None,
+        "description":        None,
         "generative_summary": None,
     }
     result.update(overrides)
@@ -391,16 +407,16 @@ def bare_geocode(**overrides):
 
 
 # The park's real listing, as the upgrade search would answer it
-PARK_PID = "ChIJT2vDkG5awokRcPYJdVIS_Sk"
+PARK_PID    = "ChIJT2vDkG5awokRcPYJdVIS_Sk"
 PARK_RESULT = {
-    "status": "ok",
-    "place_id": PARK_PID,
-    "name": "Sunset Park",
-    "address": "41st to 44th St, Brooklyn, NY 11232",
-    "lat": 40.6539,
-    "lng": -74.0057,
-    "rating": 4.7,
-    "rating_count": 8100,
+    "status":             "ok",
+    "place_id":           PARK_PID,
+    "name":               "Sunset Park",
+    "address":            "41st to 44th St, Brooklyn, NY 11232",
+    "lat":                40.6539,
+    "lng":                -74.0057,
+    "rating":             4.7,
+    "rating_count":       8100,
     "primary_type_label": "Park",
 }
 
@@ -423,6 +439,7 @@ class RichestDetailsTest(unittest.TestCase):
         Returns:
             tuple: The details result and the final place id
         """
+
         with patch.object(resolver, "fetch_place_details",
                           return_value=direct), \
              patch.object(resolver, "lookup", return_value=candidate):
@@ -442,6 +459,7 @@ class RichestDetailsTest(unittest.TestCase):
         Returns:
             None
         """
+
         result, final_id = self._run(bare_geocode(), dict(PARK_RESULT))
         self.assertEqual(final_id, PARK_PID)
         self.assertEqual(result["rating"], 4.7)
@@ -456,6 +474,7 @@ class RichestDetailsTest(unittest.TestCase):
         Returns:
             None
         """
+
         direct = bare_geocode(rating=4.2, primary_type_label="Park")
         with patch.object(resolver, "fetch_place_details",
                           return_value=direct), \
@@ -478,6 +497,7 @@ class RichestDetailsTest(unittest.TestCase):
         Returns:
             None
         """
+
         far = dict(PARK_RESULT, lat=40.85, lng=-73.85)
         result, final_id = self._run(bare_geocode(), far)
         self.assertEqual(final_id, self.SHELL_PID)
@@ -493,6 +513,7 @@ class RichestDetailsTest(unittest.TestCase):
         Returns:
             None
         """
+
         wrong = dict(PARK_RESULT, name="Industry City",
                      address="220 36th St, Brooklyn, NY")
         result, final_id = self._run(bare_geocode(), wrong)
@@ -508,6 +529,7 @@ class RichestDetailsTest(unittest.TestCase):
         Returns:
             None
         """
+
         result, final_id = self._run(
             bare_geocode(),
             dict(PARK_RESULT, rating=None, rating_count=None,
@@ -525,11 +547,12 @@ class RichestDetailsTest(unittest.TestCase):
         Returns:
             None
         """
+
         park_candidate = {k: v for k, v in PARK_RESULT.items()
                           if k != "status"}
-        hotel = dict(park_candidate, place_id="ChIJhotel",
-                     name="Wyndham Garden Brooklyn Sunset Park",
-                     rating=4.1, primary_type_label="Hotel")
+        hotel          = dict(park_candidate, place_id="ChIJhotel",
+                              name="Wyndham Garden Brooklyn Sunset Park",
+                              rating=4.1, primary_type_label="Hotel")
         with patch.object(resolver, "fetch_place_details",
                           return_value=bare_geocode()), \
              patch.object(resolver, "lookup",
@@ -557,6 +580,7 @@ class RichestDetailsTest(unittest.TestCase):
         Returns:
             None
         """
+
         with patch.object(resolver, "fetch_place_details",
                           return_value=bare_geocode()), \
              patch.object(resolver, "lookup") as search:
@@ -591,13 +615,14 @@ class QuickAddRefreshTest(RefreshTestBase):
         Returns:
             None
         """
+
         from services import importers, quick_saves
 
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
 
         with self.app.app_context():
             conn = get_db()
-            pid = self._seed_great_hill(
+            pid  = self._seed_great_hill(
                 conn, name="Sunset Park", slug="sunset-park",
                 place_id=self.SHELL_PID, cid=self.SHELL_CID,
                 resolved_name=None, address="Sunset Park, Brooklyn, NY",
@@ -645,12 +670,13 @@ class EditMapLinkRouteTest(RefreshTestBase):
         Returns:
             None
         """
+
         self._login()
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
 
         with self.app.app_context():
             conn = get_db()
-            pid = self._seed_great_hill(conn)
+            pid  = self._seed_great_hill(conn)
 
         with patch.object(resolver, "fetch_place_details",
                           return_value=fake_details()):
@@ -679,12 +705,13 @@ class EditMapLinkRouteTest(RefreshTestBase):
         Returns:
             None
         """
+
         self._login()
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
 
         with self.app.app_context():
             conn = get_db()
-            pid = self._seed_great_hill(
+            pid  = self._seed_great_hill(
                 conn, maps_url_override=GREAT_HILL_URL
             )
 

@@ -23,9 +23,9 @@ the same definition of where.
 
 import re
 
-MANHATTAN_BOX = (40.6795, -74.0479, 40.8820, -73.9067)
-NYC_BOX = (40.4774, -74.2591, 40.9176, -73.7002)
-NY_STATE_BOX = (40.4774, -79.7624, 45.0159, -71.7774)
+MANHATTAN_BOX    = (40.6795, -74.0479, 40.8820, -73.9067)
+NYC_BOX          = (40.4774, -74.2591, 40.9176, -73.7002)
+NY_STATE_BOX     = (40.4774, -79.7624, 45.0159, -71.7774)
 
 MANHATTAN_CITIES = ("New York",)
 
@@ -41,7 +41,7 @@ LOCATION_OPTIONS = [
      "exclude_states": ("NY",), "phrase": "outside New York State"},
 ]
 
-LOCATIONS = {option["value"]: option for option in LOCATION_OPTIONS}
+LOCATIONS        = {option["value"]: option for option in LOCATION_OPTIONS}
 
 DEFAULT_LOCATION = "nyc"
 
@@ -56,6 +56,7 @@ def normalize(value):
     Returns:
         str: A key of LOCATIONS, defaulting to DEFAULT_LOCATION
     """
+
     return value if value in LOCATIONS else DEFAULT_LOCATION
 
 
@@ -69,6 +70,7 @@ def label_for(value):
     Returns:
         str: Its label
     """
+
     return LOCATIONS[normalize(value)]["label"]
 
 
@@ -82,6 +84,7 @@ def phrase_for(value):
     Returns:
         str: A phrase such as "Manhattan" or "outside New York State"
     """
+
     return LOCATIONS[normalize(value)]["phrase"]
 
 
@@ -96,6 +99,7 @@ def box_for(value):
         tuple: (south, west, north, east), or None when the option
             doesn't confine anything geographically (Outside NY)
     """
+
     return LOCATIONS[normalize(value)]["box"]
 
 
@@ -109,6 +113,7 @@ def states_for(value):
     Returns:
         tuple: State codes such as ("NY",), or None
     """
+
     return LOCATIONS[normalize(value)].get("states")
 
 
@@ -122,6 +127,7 @@ def cities_for(value):
     Returns:
         tuple: City names such as ("New York",), or None
     """
+
     return LOCATIONS[normalize(value)].get("cities")
 
 
@@ -135,11 +141,12 @@ def excluded_states_for(value):
     Returns:
         tuple: State codes such as ("NY",), or None
     """
+
     return LOCATIONS[normalize(value)].get("exclude_states")
 
 
-_STATE_WITH_ZIP = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
-_STATE_AT_END = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
+_STATE_WITH_ZIP    = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
+_STATE_AT_END      = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
 
 # The component immediately before the state is the city
 _CITY_BEFORE_STATE = re.compile(
@@ -158,6 +165,7 @@ def state_from_address(address):
         str: A two-letter state code, or None when there isn't one to
             read (a missing address, or somewhere outside the US)
     """
+
     if not address:
         return None
 
@@ -175,6 +183,7 @@ def city_from_address(address):
     Returns:
         str: The city component, or None when there isn't one to read
     """
+
     if not address:
         return None
 
@@ -193,6 +202,7 @@ def address_allowed(value, address):
     Returns:
         bool: True when this address is allowed under that location
     """
+
     state = state_from_address(address)
     if state is not None:
         required = states_for(value)
@@ -224,6 +234,7 @@ def contains(box, lat, lng):
     Returns:
         bool: True when the point falls within the box
     """
+
     if box is None or lat is None or lng is None:
         return False
 
@@ -248,6 +259,7 @@ def google_restriction(value):
         dict: A locationRestriction rectangle, or None when the option
             restricts nothing
     """
+
     box = box_for(value)
     if box is None:
         return None
@@ -255,7 +267,7 @@ def google_restriction(value):
     south, west, north, east = box
     return {
         "rectangle": {
-            "low": {"latitude": south, "longitude": west},
+            "low":  {"latitude": south, "longitude": west},
             "high": {"latitude": north, "longitude": east},
         }
     }

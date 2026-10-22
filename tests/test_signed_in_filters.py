@@ -34,11 +34,12 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        self.client = _app(path).test_client()
+        self.client  = _app(path).test_client()
 
     def tearDown(self):
         """
@@ -50,6 +51,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -63,6 +65,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
@@ -76,6 +79,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             str: The rendered page
         """
+
         resp = self.client.get("/?" + query_string)
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)
@@ -90,6 +94,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("tag=eat")
 
         for label in SWITCH_LABELS:
@@ -106,6 +111,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             dict: visited_only, unvisited_only, and missing_google_info
         """
+
         from services import mapview
 
         seen = {}
@@ -122,6 +128,7 @@ class SignedInFiltersTest(unittest.TestCase):
             Returns:
                 list: Whatever the real filtered_places returns
             """
+
             if "visited_only" in kwargs:
                 for key in ("visited_only", "unvisited_only", "missing_google_info"):
                     seen[key] = kwargs.get(key)
@@ -142,6 +149,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         flags = self._filter_flags("visited=1&unvisited=1&missing_info=1")
 
         self.assertEqual(
@@ -160,6 +168,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._sign_in("chat")
         flags = self._filter_flags("visited=1&unvisited=1&missing_info=1")
 
@@ -179,6 +188,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         for role in ("admin", "chat"):
             with self.subTest(role=role):
                 self._sign_in(role)

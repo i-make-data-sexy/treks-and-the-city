@@ -16,10 +16,10 @@ TYPE_HINTS = {
                "planetarium", "aquarium", "zoo", "observatory"],
     "restaurant": ["restaurant", "eat", "food", "dinner", "lunch", "brunch",
                    "marrow", "taco", "pizza", "ramen", "bbq", "brasserie"],
-    "bar": ["bar", "cocktail", "drinks", "speakeasy", "wine", "brewery"],
-    "cafe": ["cafe", "coffee", "bakery", "pastry", "dessert", "ice cream"],
-    "park": ["park", "garden", "trail", "outdoor", "hike", "beach"],
-    "shop": ["shop", "store", "bookstore", "vintage", "thrift", "market"],
+    "bar":     ["bar", "cocktail", "drinks", "speakeasy", "wine", "brewery"],
+    "cafe":    ["cafe", "coffee", "bakery", "pastry", "dessert", "ice cream"],
+    "park":    ["park", "garden", "trail", "outdoor", "hike", "beach"],
+    "shop":    ["shop", "store", "bookstore", "vintage", "thrift", "market"],
     "theater": ["theater", "theatre", "comedy", "improv", "concert", "show",
                 "cinema", "film"],
 }
@@ -32,7 +32,8 @@ VIBE_HINTS = [
 
 # Prices written into your own notes, such as "$15 suggested" or "around $12"
 PRICE_IN_NOTE_RE = re.compile(r"\$\s?(\d{1,3})(?:\.\d\d)?")
-FREE_IN_NOTE_RE = re.compile(r"\bfree\b", re.I)
+FREE_IN_NOTE_RE  = re.compile(r"\bfree\b", re.I)
+
 
 
 # ========================================================================
@@ -49,6 +50,7 @@ def infer_from_text(blob):
     Returns:
         dict: Keys primary_type, vibe_tags, and price_amount, any of which may be None
     """
+
     lowered = (blob or "").lower()
 
     primary_type = None
@@ -68,7 +70,7 @@ def infer_from_text(blob):
 
     return {
         "primary_type": primary_type,
-        "vibe_tags": ",".join(vibes) or None,
+        "vibe_tags":    ",".join(vibes) or None,
         "price_amount": price,
     }
 
@@ -84,6 +86,7 @@ def enrich_locally(conn, overwrite=False):
     Returns:
         dict: Counts of rows written and rows considered
     """
+
     where = "" if overwrite else (
         " WHERE p.id NOT IN (SELECT place_id FROM enrichment"
         " WHERE primary_type IS NOT NULL)"
@@ -101,7 +104,7 @@ def enrich_locally(conn, overwrite=False):
 
     written = 0
     for row in rows:
-        blob = " ".join(filter(None, [row["name"], row["note"], row["list_names"]]))
+        blob  = " ".join(filter(None, [row["name"], row["note"], row["list_names"]]))
         guess = infer_from_text(blob)
 
         if not any(guess.values()):
@@ -125,6 +128,7 @@ def enrich_locally(conn, overwrite=False):
 
     conn.commit()
     return {"written": written, "considered": len(rows)}
+
 
 
 # ========================================================================
@@ -161,6 +165,7 @@ def enrich_with_claude(conn, api_key, model, limit=40):
     Returns:
         dict: Counts of rows updated, plus any error message
     """
+
     try:
         import anthropic
     except ImportError:
@@ -187,15 +192,15 @@ def enrich_with_claude(conn, api_key, model, limit=40):
     ]
 
     try:
-        client = anthropic.Anthropic(api_key=api_key)
+        client   = anthropic.Anthropic(api_key=api_key)
         response = client.messages.create(
-            model=model,
-            max_tokens=4000,
-            system=BATCH_PROMPT,
-            messages=[{"role": "user", "content": json.dumps(payload, indent=1)}],
+            model      = model,
+            max_tokens = 4000,
+            system     = BATCH_PROMPT,
+            messages   = [{"role": "user", "content": json.dumps(payload, indent=1)}],
         )
-        raw = "".join(b.text for b in response.content
-                      if getattr(b, "type", "") == "text")
+        raw   = "".join(b.text for b in response.content
+                        if getattr(b, "type", "") == "text")
         match = re.search(r"\[.*\]", raw, re.S)
         if not match:
             return {"error": "Model did not return a JSON array", "updated": 0}

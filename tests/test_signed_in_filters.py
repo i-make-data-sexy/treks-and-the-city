@@ -1,18 +1,35 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests for the filters only signed-in accounts see.
 
-2026-10-03: Visited, Never visited, and Missing Google info are for the
-signed-in accounts (the admin and chat roles) only. A signed-out
-visitor gets no switch for any of the three, and render_map() ignores
-the three query parameters for them, so a shared link can't narrow
-their map by a filter they can't see or turn off.
+Visited, Never visited, and Missing Google info are for the signed-in
+accounts (the admin and chat roles) only. A signed-out visitor gets no
+switch for any of the three, and render_map() ignores the three query
+parameters for them, so a shared link can't narrow their map by a
+filter they can't see or turn off.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from unittest import mock
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -20,6 +37,11 @@ from tests.test_keyword_search import _app
 
 SWITCH_LABELS = ("Visited</span>", "Never visited</span>", "Missing Google info</span>")
 
+
+
+# ========================================================================
+#   Signed-In Filters
+# ========================================================================
 
 class SignedInFiltersTest(unittest.TestCase):
     """Renders the search screen against a throwaway, empty database."""
@@ -34,11 +56,12 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        self.client = _app(path).test_client()
+        self.client  = _app(path).test_client()
 
     def tearDown(self):
         """
@@ -50,6 +73,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -63,6 +87,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
@@ -76,6 +101,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             str: The rendered page
         """
+
         resp = self.client.get("/?" + query_string)
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)
@@ -90,6 +116,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("tag=eat")
 
         for label in SWITCH_LABELS:
@@ -106,6 +133,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             dict: visited_only, unvisited_only, and missing_google_info
         """
+
         from services import mapview
 
         seen = {}
@@ -122,6 +150,7 @@ class SignedInFiltersTest(unittest.TestCase):
             Returns:
                 list: Whatever the real filtered_places returns
             """
+
             if "visited_only" in kwargs:
                 for key in ("visited_only", "unvisited_only", "missing_google_info"):
                     seen[key] = kwargs.get(key)
@@ -142,6 +171,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         flags = self._filter_flags("visited=1&unvisited=1&missing_info=1")
 
         self.assertEqual(
@@ -160,6 +190,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._sign_in("chat")
         flags = self._filter_flags("visited=1&unvisited=1&missing_info=1")
 
@@ -179,6 +210,7 @@ class SignedInFiltersTest(unittest.TestCase):
         Returns:
             None
         """
+
         for role in ("admin", "chat"):
             with self.subTest(role=role):
                 self._sign_in(role)
@@ -187,6 +219,11 @@ class SignedInFiltersTest(unittest.TestCase):
                 for label in SWITCH_LABELS:
                     self.assertIn(label, html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

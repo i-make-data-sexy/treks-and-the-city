@@ -1,24 +1,41 @@
-"""
-The holes that let a deleted listing come back, each closed.
+# ========================================================================
+#   About This File
+# ========================================================================
 
-A tombstone used to hold exactly one identifier (whichever the
-deleted row happened to store), and matching checked the place id
-first with the cid only as a fallback. So a deletion keyed one way
-sailed straight past a copy keyed the other, and the union sync handed
-the place back. On top of that, consolidating a duplicate deleted its
-row with no tombstone at all, and re-importing a Takeout file happily
-resurrected anything it predated deleting.
+"""
+What keeps a deleted listing from coming back through a gap in
+identity matching.
+
+A tombstone can be keyed by place id or by cid, so matching has to
+check both, not just one with the other as a fallback, or a deletion
+keyed one way misses a copy keyed the other and the union sync hands
+the place back. Consolidating a duplicate removes a row too, so a
+tombstone must be written even when the row holds no place id, and an
+import must skip anything a tombstone already covers.
 
 These tests run the real export and import scripts between two
 libraries, the same way tests/test_tombstones.py does, so the whole
 door is exercised, not just the lock.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -26,16 +43,21 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from test_tombstones import TombstoneTestBase  # noqa: E402
 
-from services import importers, resolver, tombstones  # noqa: E402
-from services.db import get_db  # noqa: E402
+from services    import importers, resolver, tombstones    # noqa: E402
+from services.db import get_db                             # noqa: E402
 
 PID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
 CID = importers.cid_from_place_id(PID)
 
-# A desktop URL carrying that same identity only as its hex ftid pair
+# Same identity, as a desktop URL's hex ftid pair
 URL = ("https://www.google.com/maps/place/Great+Hill/"
        "data=!4m2!3m1!1s0x89c2f62206f96295:0x21ca26f79aadac77")
 
+
+
+# ========================================================================
+#   Deletions Travel by Either Key
+# ========================================================================
 
 class CrossKeyDeletionTest(TombstoneTestBase):
     """One deletion, two spellings of the identity."""
@@ -50,12 +72,13 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[0], "Great Hill", PID)
         self.add(self.apps[1], "Great Hill", None, cid=CID)
 
         with self.apps[0].app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
             resolver.delete_place(conn, row["id"])
@@ -63,7 +86,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         self.sync(0, 1)
         self.assertNotIn("Great Hill", self.names(self.apps[1]))
 
-        # And B does not hand its (now gone) copy back either way
+        # B does not hand the deleted copy back either
         self.sync(1, 0)
         self.assertNotIn("Great Hill", self.names(self.apps[0]))
 
@@ -77,12 +100,13 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[0], "Great Hill", None, cid=CID)
         self.add(self.apps[1], "Great Hill", PID)
 
         with self.apps[0].app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT id FROM places WHERE cid = ?", (CID,)
             ).fetchone()
             resolver.delete_place(conn, row["id"])
@@ -103,6 +127,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[0], "Great Hill", PID)
 
         with self.apps[1].app_context():
@@ -116,7 +141,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
 
         with self.apps[0].app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
             resolver.delete_place(conn, row["id"])
@@ -134,11 +159,12 @@ class CrossKeyDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[1], "Great Hill", PID,
                  created_at="2020-01-01 00:00:00")
 
         with self.apps[0].app_context():
-            conn = get_db()
+            conn   = get_db()
             cursor = conn.execute(
                 "INSERT INTO places (name, slug, maps_url, review_status)"
                 " VALUES ('Great Hill', 'great-hill', ?, 'accepted')",
@@ -171,8 +197,9 @@ class CustomPinDeletionTest(TombstoneTestBase):
         Returns:
             int: The new place id
         """
+
         with app.app_context():
-            conn = get_db()
+            conn   = get_db()
             cursor = conn.execute(
                 "INSERT INTO places (name, slug, lat, lng, review_status,"
                 "                    created_at)"
@@ -194,6 +221,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self._seed_pin(self.apps[1], "Governors Island Grassy Hill",
                        40.6863298, -74.0238538,
                        created_at="2020-01-01 00:00:00")
@@ -209,12 +237,12 @@ class CustomPinDeletionTest(TombstoneTestBase):
                 lat=40.6863298, lng=-74.0238538,
             ))
 
-        # The deletion travels and removes the other library's copy...
+        # Deletion travels and removes the other copy
         self.sync(0, 1)
         self.assertNotIn("Governors Island Grassy Hill",
                          self.names(self.apps[1]))
 
-        # ...and neither library hands it back, in either direction
+        # Neither library hands it back, in either direction
         self.sync(1, 0)
         self.sync(0, 1)
         self.assertNotIn("Governors Island Grassy Hill",
@@ -232,9 +260,10 @@ class CustomPinDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
-        far = self._seed_pin(self.apps[1], "Sledding Hill",
-                             40.8656, -73.8807,
-                             created_at="2020-01-01 00:00:00")
+
+        far  = self._seed_pin(self.apps[1], "Sledding Hill",
+                              40.8656, -73.8807,
+                              created_at="2020-01-01 00:00:00")
         near = self._seed_pin(self.apps[0], "Sledding Hill",
                               40.6863, -74.0238,
                               created_at="2020-01-01 00:00:00")
@@ -256,6 +285,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
         Returns:
             None
         """
+
         pin = self._seed_pin(self.apps[0], "Picnic Rock",
                              40.7, -74.0, created_at="2020-01-01 00:00:00")
         with self.apps[0].app_context():
@@ -265,7 +295,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
                          " '2020-06-01 00:00:00'")
             conn.commit()
 
-        # Re-created deliberately, later, in the other library
+        # Re-created later, in the other library
         self._seed_pin(self.apps[1], "Picnic Rock", 40.7, -74.0)
 
         self.sync(0, 1)
@@ -274,6 +304,11 @@ class CustomPinDeletionTest(TombstoneTestBase):
         self.sync(1, 0)
         self.assertIn("Picnic Rock", self.names(self.apps[0]))
 
+
+
+# ========================================================================
+#   Consolidation and Reimport
+# ========================================================================
 
 class ConsolidateTombstoneTest(TombstoneTestBase):
 
@@ -293,7 +328,8 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
         Returns:
             tuple: (duplicate id, primary id)
         """
-        dup_id = self.add(app, dup_name, dup_pid)
+
+        dup_id     = self.add(app, dup_name, dup_pid)
         primary_id = self.add(app, primary_name, primary_pid, cid=primary_cid)
         with app.app_context():
             conn = get_db()
@@ -314,6 +350,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
         Returns:
             None
         """
+
         other_pid = "ChIJc9lk6Rj2wokR0xEyHyhjF0c"
         dup_id, _ = self._flag_duplicate(
             self.apps[0], "Great Hill copy", other_pid, "Great Hill", PID
@@ -341,6 +378,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
         Returns:
             None
         """
+
         dup_id, _ = self._flag_duplicate(
             self.apps[0], "Great Hill dup", PID, "Great Hill", None,
             primary_cid=CID,
@@ -368,6 +406,7 @@ class TakeoutReimportTest(TombstoneTestBase):
         Returns:
             Path: Location of the temporary CSV file
         """
+
         fd, path = tempfile.mkstemp(suffix=".csv")
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write("Title,Note,URL\n")
@@ -385,30 +424,36 @@ class TakeoutReimportTest(TombstoneTestBase):
         Returns:
             None
         """
+
         self.add(self.apps[0], "Great Hill", PID)
         with self.apps[0].app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
             resolver.delete_place(conn, row["id"])
 
         keeper_url = ("https://www.google.com/maps/place/Sheep+Meadow/"
                       "data=!4m2!3m1!1s0x89c2f618e964d973:0x471763281f3211d3")
-        csv_path = self._csv_with(("Great Hill", URL),
-                                  ("Sheep Meadow", keeper_url))
+        csv_path   = self._csv_with(("Great Hill", URL),
+                                    ("Sheep Meadow", keeper_url))
         try:
             with self.apps[0].app_context():
                 stats = importers.import_file(get_db(), csv_path)
         finally:
             os.remove(csv_path)
 
-        # The deleted place stayed deleted; the other row imported fine
+        # Deleted place stays gone; other row imports fine
         self.assertEqual(stats["skipped_deleted"], 1)
         self.assertEqual(stats["created"], 1)
         self.assertNotIn("Great Hill", self.names(self.apps[0]))
         self.assertIn("Sheep Meadow", self.names(self.apps[0]))
 
+
+
+# ========================================================================
+#   Identity Repair
+# ========================================================================
 
 class CorrectedIdentityTravelsTest(TombstoneTestBase):
 
@@ -422,6 +467,7 @@ class CorrectedIdentityTravelsTest(TombstoneTestBase):
         Returns:
             None
         """
+
         stale_pid = "EjJzb21lLXN0YWxlLWdlb2NvZGUtaWQ"
         stale_url = ("https://www.google.com/maps/search/?api=1"
                      "&query=Great+Hill&query_place_id=" + stale_pid)
@@ -458,9 +504,11 @@ class HealTest(TombstoneTestBase):
         Returns:
             None
         """
+
         with self.apps[0].app_context():
             conn = get_db()
-            # An old-style stone, exactly as pre-fix code wrote it
+
+            # A stone holding only place_id and name, no cid
             conn.execute(
                 "INSERT INTO deleted_places (place_id, name) VALUES (?, ?)",
                 (PID, "Great Hill"),
@@ -487,6 +535,7 @@ class HealTest(TombstoneTestBase):
         Returns:
             None
         """
+
         with self.apps[0].app_context():
             conn = get_db()
             conn.execute(
@@ -506,6 +555,11 @@ class HealTest(TombstoneTestBase):
             ).fetchone()
             self.assertEqual(stones["n"], 1)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

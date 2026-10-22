@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests the three-way library reconcile.
 
@@ -7,19 +11,37 @@ here; that is exercised by running scripts/sync_library.py --dry-run,
 which reads all three libraries without writing to any of them.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import create_app
-from config import Config
-from services import library_sync
+from app         import create_app
+from config      import Config
+from services    import library_sync
 from services.db import get_db
 
+
+
+# ========================================================================
+#   Planning the Sync
+# ========================================================================
 
 class PlanTest(unittest.TestCase):
     """What a union says each environment still needs."""
@@ -34,9 +56,10 @@ class PlanTest(unittest.TestCase):
         Returns:
             None
         """
+
         holdings = {
-            "local": {"a", "b"},
-            "staging": {"b", "c"},
+            "local":      {"a", "b"},
+            "staging":    {"b", "c"},
             "production": {"a"},
         }
         missing = library_sync.plan_transfers(holdings)
@@ -55,8 +78,9 @@ class PlanTest(unittest.TestCase):
         Returns:
             None
         """
+
         holdings = {"local": {"a", "b"}, "staging": {"a", "b"}}
-        missing = library_sync.plan_transfers(holdings)
+        missing  = library_sync.plan_transfers(holdings)
 
         self.assertFalse(any(missing.values()))
 
@@ -70,6 +94,7 @@ class PlanTest(unittest.TestCase):
         Returns:
             None
         """
+
         holdings = {"local": {"a", "b", "c"}, "production": set()}
         self.assertEqual(library_sync.plan_transfers(holdings)["production"],
                          {"a", "b", "c"})
@@ -84,6 +109,7 @@ class PlanTest(unittest.TestCase):
         Returns:
             None
         """
+
         places = [
             {"place_id": "gp-1", "name": "The Met"},
             {"place_id": None, "name": "Untitled place"},
@@ -101,7 +127,8 @@ class PlanTest(unittest.TestCase):
         Returns:
             None
         """
-        here = [{"place_id": "gp-old", "cid": "42", "name": "Great Hill"}]
+
+        here  = [{"place_id": "gp-old", "cid": "42", "name": "Great Hill"}]
         there = [{"place_id": "gp-new", "cid": "42", "name": "Great Hill"}]
         self.assertEqual(library_sync.place_ids(here),
                          library_sync.place_ids(there))
@@ -122,6 +149,7 @@ class DetailGapTest(unittest.TestCase):
         Returns:
             None
         """
+
         places = [{"place_id": "gp-1", "details_fetched_at": "2026-09-06 12:00:00"}]
         self.assertEqual(library_sync.detail_ids(places), {"pid:gp-1"})
 
@@ -135,6 +163,7 @@ class DetailGapTest(unittest.TestCase):
         Returns:
             None
         """
+
         places = [{"place_id": "gp-1", "details_fetched_at": None}]
         self.assertEqual(library_sync.detail_ids(places), set())
 
@@ -148,6 +177,7 @@ class DetailGapTest(unittest.TestCase):
         Returns:
             None
         """
+
         holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1"}}
         detailed = {"local": set(), "staging": {"pid:gp-1"}}
 
@@ -166,6 +196,7 @@ class DetailGapTest(unittest.TestCase):
         Returns:
             None
         """
+
         holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1"}}
         detailed = {"local": set(), "staging": set()}
 
@@ -183,6 +214,7 @@ class DetailGapTest(unittest.TestCase):
         Returns:
             None
         """
+
         holdings = {"local": {"pid:gp-1"}, "staging": {"pid:gp-1", "pid:gp-2"}}
         detailed = {"local": set(), "staging": {"pid:gp-1", "pid:gp-2"}}
 
@@ -200,18 +232,29 @@ class DetailGapTest(unittest.TestCase):
         Returns:
             None
         """
+
         holdings = {"local": {"a"}, "staging": set()}
-        lines = library_sync.describe_plan(holdings, library_sync.plan_transfers(holdings))
+        lines    = library_sync.describe_plan(holdings, library_sync.plan_transfers(holdings))
 
         self.assertEqual(len(lines), 2)
         self.assertIn("already has everything", lines[0])
         self.assertIn("1 to add", lines[1])
 
 
+
+# ========================================================================
+#   Fakes
+# ========================================================================
+
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
+
+
+# ========================================================================
+#   Export and Import Round Trip
+# ========================================================================
 
 class RoundTripTest(unittest.TestCase):
     """
@@ -228,8 +271,9 @@ class RoundTripTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.paths = []
-        self.apps = []
+        self.apps  = []
         for _ in range(2):
             fd, path = tempfile.mkstemp(suffix=".db")
             os.close(fd)
@@ -248,6 +292,7 @@ class RoundTripTest(unittest.TestCase):
         Returns:
             None
         """
+
         for path in self.paths:
             if os.path.exists(path):
                 os.remove(path)
@@ -266,12 +311,13 @@ class RoundTripTest(unittest.TestCase):
         Returns:
             None
         """
+
         with app.app_context():
             conn = get_db()
             conn.execute("INSERT INTO lists (name, slug, kind) VALUES (?, ?, 'saved_list')",
                          (f"{name} List", f"{name.lower()}-list"))
             list_id = conn.execute("SELECT id FROM lists ORDER BY id DESC LIMIT 1").fetchone()["id"]
-            cursor = conn.execute(
+            cursor  = conn.execute(
                 "INSERT INTO places (name, slug, place_id, review_status, match_score,"
                 "                    rating, details_fetched_at)"
                 " VALUES (?, ?, ?, 'accepted', 1.0, ?, ?)",
@@ -292,6 +338,7 @@ class RoundTripTest(unittest.TestCase):
         Returns:
             set: The non-null place ids
         """
+
         with app.app_context():
             return {r["place_id"] for r in get_db().execute(
                 "SELECT place_id FROM places WHERE place_id IS NOT NULL")}
@@ -307,6 +354,7 @@ class RoundTripTest(unittest.TestCase):
         Returns:
             tuple: (rating, details_fetched_at)
         """
+
         with app.app_context():
             row = get_db().execute(
                 "SELECT rating, details_fetched_at FROM places WHERE place_id = ?",
@@ -324,6 +372,7 @@ class RoundTripTest(unittest.TestCase):
         Returns:
             None
         """
+
         import subprocess
 
         root = Path(__file__).resolve().parent.parent
@@ -342,8 +391,9 @@ class RoundTripTest(unittest.TestCase):
             check=True, capture_output=True,
         )
 
-        # The second library now holds both, and kept its own
+        # Both places now sit in the second library
         self.assertEqual(self._library(self.apps[1]), {"gp-met", "gp-frick"})
+
         # ...and the first was not touched by the export
         self.assertEqual(self._library(self.apps[0]), {"gp-met"})
 
@@ -357,6 +407,7 @@ class RoundTripTest(unittest.TestCase):
         Returns:
             None
         """
+
         import subprocess
 
         root = Path(__file__).resolve().parent.parent
@@ -390,6 +441,7 @@ class RoundTripTest(unittest.TestCase):
         Returns:
             None
         """
+
         import subprocess
 
         root = Path(__file__).resolve().parent.parent
@@ -414,6 +466,11 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(rating, 3.1)
         self.assertEqual(fetched_at, "2026-09-05 09:00:00")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

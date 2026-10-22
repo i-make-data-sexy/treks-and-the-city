@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Classifies places into the venue kinds the one-off bulk scripts key off
 of (library, park, pool) so mark_library_restrooms.py,
@@ -18,13 +22,31 @@ name containing "parking" never counts, since "park" is a literal
 substring of it.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Local
 from services.suggest import NOT_ACTUALLY_FREE
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 PARK_TYPES = ("Park", "State Park", "City Park", "Amusement Park", "Water Park")
 POOL_TYPES = ("Swimming Pool",)
 
 NOT_ACTUALLY_A_PARK = ["fitness park"]
 
+
+
+# ========================================================================
+#   Classifying Places
+# ========================================================================
 
 def _rows(conn, sql, params=()):
     """
@@ -38,6 +60,7 @@ def _rows(conn, sql, params=()):
     Returns:
         list: One dict per result row
     """
+
     return [dict(row) for row in conn.execute(sql, params)]
 
 
@@ -51,6 +74,7 @@ def find_libraries(conn):
     Returns:
         list: Place rows, each tagged kind="library"
     """
+
     rows = _rows(
         conn,
         "SELECT * FROM places"
@@ -73,8 +97,9 @@ def find_parks(conn):
     Returns:
         list: Place rows, each tagged kind="park"
     """
+
     placeholders = ",".join("?" for _ in PARK_TYPES)
-    rows = _rows(
+    rows         = _rows(
         conn,
         f"SELECT * FROM places WHERE primary_type_label IN ({placeholders})",
         PARK_TYPES,
@@ -102,8 +127,9 @@ def find_pools(conn):
     Returns:
         list: Place rows, each tagged kind="pool"
     """
+
     placeholders = ",".join("?" for _ in POOL_TYPES)
-    rows = _rows(
+    rows         = _rows(
         conn,
         f"SELECT * FROM places WHERE primary_type_label IN ({placeholders})",
         POOL_TYPES,
@@ -128,6 +154,7 @@ def is_amusement_park(row):
     Returns:
         bool: True when the place is an amusement park
     """
+
     if row.get("primary_type_label") == "Amusement Park":
         return True
 

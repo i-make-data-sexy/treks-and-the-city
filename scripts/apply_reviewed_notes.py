@@ -1,11 +1,15 @@
-"""
-Applies Annie's hand-reviewed corrections from the Link Sweep dashboard.
+# ========================================================================
+#   About This File
+# ========================================================================
 
-These aren't the Link Sweep's own mechanical [label](url) proposals --
-they're specific notes she read on the review screen, rewrote by hand
+"""
+Applies your hand-reviewed corrections from the Link Sweep dashboard.
+
+These aren't the Link Sweep's own mechanical [label](url) proposals.
+They're specific notes you read on the review screen, rewrote by hand
 (sometimes dropping a sentence, moving a URL, swapping in an updated
-one, or writing the Markdown link herself), and handed back verbatim.
-This is a one-off record of exactly what she approved and where, run
+one, or writing the Markdown link yourself), and handed back verbatim.
+This is a one-off record of exactly what you approved and where, run
 once and kept in git as the audit trail for that batch.
 
 Usage:
@@ -16,17 +20,29 @@ itself, so running it with no arguments on the server applies it to
 whichever database that environment actually points at.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from config import get_config
-from services import notes
+from config      import get_config
+from services    import notes
 from services.db import get_db
-
 
 REVIEWED_NOTES = {
     "6bc-botanical-garden": (
@@ -238,7 +254,6 @@ REVIEWED_NOTES = {
         "you right at your seat.\n\n"
         "Reel [here](https://www.instagram.com/p/C2xHSXUrBx6/)."
     ),
-    # A bare address with no surrounding prose at all -- "Reel here."
     "terina": (
         "Reel [here](https://www.facebook.com/share/v/1AtWYjDp9U/)."
     ),
@@ -285,7 +300,6 @@ REVIEWED_NOTES = {
         "[here](https://www.timeout.com/newyork/bars/the-best-speakeasies-in-nyc)."
     ),
 
-    # --- Batch 4, 2026-10-04 ---------------------------------------------
     "hou-yi-hot-pot": (
         "YouTuber highly recommended it "
         "[here](https://youtu.be/3zbrbNCdn_U?t=926). One of the best hot "
@@ -318,7 +332,6 @@ REVIEWED_NOTES = {
         "Reel [here](https://www.facebook.com/share/r/1NEmFXviaq/)."
     ),
 
-    # --- Batch 5, 2026-10-04 ---------------------------------------------
     "katzs-delicatessen": (
         "One of NYC's original Jewish delis. Was in the movie Harry "
         "Meets Sally (orgasm scene). Meat is really tender. Charming "
@@ -333,7 +346,6 @@ REVIEWED_NOTES = {
         "Looks amazing. He said the smaller version is crispier."
     ),
 
-    # --- Batch 6, 2026-10-04 ---------------------------------------------
     "stavros-niarchos-foundation-library": (
         "Free rooftop on the 7th floor.\n\n"
         "YouTube short [here](https://www.youtube.com/watch?v=SepRZiBhX5M)."
@@ -427,7 +439,6 @@ REVIEWED_NOTES = {
         "code-breaking, lie-detection, and a laser-tunnel challenge "
         "(SPYSCAPE from age 8, the active SPYGAMES from age 6)."
     ),
-    # Three single-newline-separated lines become three paragraphs
     "230-fifth-rooftop-bar": (
         "Happy Hour: M-F 2-7\n\n"
         "View of Empire State Building AND Chrysler Building\n\n"
@@ -450,6 +461,11 @@ REVIEWED_NOTES = {
 }
 
 
+
+# ========================================================================
+#   Applying Reviewed Notes
+# ========================================================================
+
 def apply_reviewed_notes(conn, dry_run=False):
     """
     Writes every reviewed note, reporting what changed and what didn't
@@ -459,10 +475,9 @@ def apply_reviewed_notes(conn, dry_run=False):
         dry_run (bool): Report what would change without writing it
 
     Returns:
-        tuple[int, list[str]]: How many notes were written, and the
-            slugs that couldn't be found (so a typo doesn't silently
-            do nothing)
+        tuple[int, list[str]]: How many notes were written, and the slugs that couldn't be found (so a typo doesn't silently do nothing)
     """
+
     changed = 0
     missing = []
 
@@ -497,6 +512,7 @@ def main():
     Returns:
         None
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", help="Database path (defaults to the app's own config)")
     parser.add_argument("--dry-run", action="store_true", help="Report changes without writing them")
@@ -519,6 +535,11 @@ def main():
         for slug in missing:
             print(f"  - {slug}")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

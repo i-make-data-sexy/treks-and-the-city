@@ -1,0 +1,3 @@
+# Comment and docstring openers the checker can't otherwise tell are real
+# names, not sentences. One bare word per line, "label: Name" for a banner.
+gplace-1

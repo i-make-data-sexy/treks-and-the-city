@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the "near water" tag using three signals the distance check misses
 
@@ -31,21 +35,39 @@ Usage:
     python3 scripts/mark_near_water_extra.py --dry-run      (list only)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import tags
-from services.db import connect_standalone, init_schema
+from config           import get_config
+from services         import tags
+from services.db      import connect_standalone, init_schema
 from services.suggest import matches_keyword
 
 GOVERNORS_ISLAND_BOX = {"min_lat": 40.686, "max_lat": 40.698,
                         "min_lng": -74.022, "max_lng": -74.010}
 
-TEXT_FIELDS = ("name", "note", "description", "generative_summary")
+TEXT_FIELDS          = ("name", "note", "description", "generative_summary")
 
+
+
+# ========================================================================
+#   Finding Water-Adjacent Places
+# ========================================================================
 
 def find_lake_mentions(conn):
     """
@@ -57,6 +79,7 @@ def find_lake_mentions(conn):
     Returns:
         list: Place rows, each tagged reason="mentions a lake"
     """
+
     rows = [
         dict(row) for row in conn.execute(
             "SELECT id, name, note, description, generative_summary FROM places"
@@ -86,7 +109,8 @@ def find_governors_island(conn):
     Returns:
         list: Place rows, each tagged reason="on Governors Island"
     """
-    box = GOVERNORS_ISLAND_BOX
+
+    box  = GOVERNORS_ISLAND_BOX
     rows = [
         dict(row) for row in conn.execute(
             "SELECT id, name FROM places"
@@ -109,6 +133,7 @@ def find_roosevelt_island(conn):
     Returns:
         list: Place rows, each tagged reason="on Roosevelt Island"
     """
+
     rows = [
         dict(row) for row in conn.execute(
             "SELECT id, name FROM places WHERE"
@@ -131,10 +156,11 @@ def main():
     Returns:
         int: Process exit code, 0 on success, 1 when the near-water tag is missing
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     if not conn.execute("SELECT id FROM tags WHERE slug = 'near-water'").fetchone():
@@ -177,6 +203,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Implements the Quick Add queue: paste a Google Maps link and see the real
 place, its name, rating, review count, and address, right away, then pick a
@@ -10,293 +14,31 @@ place immediately from a phone's share sheet. This is for the times
 you're just pasting a link by hand and want to decide the list, or add
 several at once.
 
-2026-09-08: this used to be a two-stage queue on purpose: log the link
-for free, decide everything else later, and only ever spend a Google
-lookup on a save that survives to Add time. In practice that meant a
-freshly pasted link sat under an "Untitled" placeholder that told you to
-open the link to see what it was (a short share link carries no name in
-its own text) until you came
-back, filled in a second form, and only THEN found out what you'd
-actually saved. The fix is to pull the real name, rating, review count,
-and address the moment the link lands (see fetch_preview()), cached on
-the row so the page never re-spends the lookup on every reload. It is
-still a two-request round trip under the hood (paste, then Add to my
-library) but reads as one continuous screen: paste, see the place, fill
-in the list and tags right there, done.
+The real name, rating, review count, and address are pulled the moment
+a link lands (see fetch_preview()), cached on the row so the page never
+re-spends the lookup on every reload. It is still a two-request round
+trip under the hood (paste, then Add to my library) but reads as one
+continuous screen: paste, see the place, fill in the list and tags
+right there, done.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 
+# Local
 from services import importers
 
 
-def pack_list_hints(hints):
-    """
-    Normalizes one or several typed list names into a single column
 
-    Args:
-        hints (str|list): One name, several names, or None
-
-    Returns:
-        str: The names joined by newlines, or None when there are none
-    """
-    if hints is None:
-        hints = []
-    elif isinstance(hints, str):
-        hints = hints.split("\n")
-
-    cleaned = []
-    seen = set()
-    for hint in hints:
-        name = (hint or "").strip()
-        if name and name.casefold() not in seen:
-            seen.add(name.casefold())
-            cleaned.append(name)
-
-    return "\n".join(cleaned) or None
-
-
-def unpack_list_hints(packed):
-    """
-    Reads pack_list_hints() back into a plain list of names
-
-    Args:
-        packed (str): The stored list_hint value, or None
-
-    Returns:
-        list: The names, in the order they were typed
-    """
-    return [n.strip() for n in (packed or "").split("\n") if n.strip()]
-
-
-def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
-            preview=None):
-    """
-    Records one pasted Google Maps link as pending
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        maps_url (str): The pasted Google Maps URL
-        list_hint (str|list): The list name (or names) typed alongside
-            it, if any. Several are stored one per line. A list name
-            comes from a single-line input, so a newline is the one
-            character it can never contain, which makes it a safer
-            separator here than a comma.
-        note (str): An optional note
-        resolved_name (str): The place's name, when the caller already
-            knows it (e.g. the chatbot's "Send to Quick Add", which is
-            queuing a result it already has a name for), which skips
-            guessing a name entirely rather than round-tripping one back
-            out of the very link that was just built from it. Ignored
-            when `preview` carries its own name (a real lookup beats
-            anything the caller already had).
-        preview (dict): fetch_preview()'s result, when the caller has
-            already run it (the ordinary paste-a-link route always has;
-            log_already_added() below never does). Cached as-is so the
-            Waiting screen can show the real name, rating, review count,
-            and address without spending a second lookup on every
-            reload. None leaves the row with only a name guess, same as
-            before fetch_preview() existed.
-
-    Returns:
-        int: The new quick_saves row id
-    """
-    preview_name = ((preview or {}).get("name") or "").strip()
-    name = (preview_name or (resolved_name or "").strip()
-           or importers.parse_maps_url(maps_url)["name"])
-
-    cursor = conn.execute(
-        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name,"
-        "                         preview_json) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (maps_url.strip(), pack_list_hints(list_hint),
-         (note or "").strip() or None, name,
-         json.dumps(preview) if preview else None),
-    )
-    conn.commit()
-
-    return cursor.lastrowid
-
-
-def fetch_preview(maps_url, api_key, session=None):
-    """
-    Looks up a pasted link's real name, rating, review count, and business facts at paste time
-
-    Args:
-        maps_url (str): The pasted Google Maps URL
-        api_key (str): Google Maps API key, or falsy to stop after the
-            free step
-        session (requests.Session): Reused connection, or None to make one
-
-    Returns:
-        dict: {"status", "name", "place_id", "lat", "lng", "rating",
-            "rating_count", "address", "primary_type_label", "phone",
-            "price_level", "opening_hours", ...every other
-            resolver.parse_place_fields() key}, where status is one of
-            "ok", "no_link" (nothing in the pasted text at all),
-            "no_key", "not_found", "rate_limited", or "error"
-    """
-    from services import resolver
-
-    parsed, resolved_url = resolver.resolve_maps_url(maps_url)
-
-    preview = {
-        "status": "no_link",
-        "name": parsed["name"],
-        "place_id": parsed["place_id"],
-        "lat": parsed["lat"],
-        "lng": parsed["lng"],
-        "resolved_url": resolved_url,
-    }
-
-    if (parsed["place_id"] is None and parsed["cid"] is None
-            and parsed["lat"] is None and not parsed["name"]):
-        return preview
-
-    if not api_key:
-        preview["status"] = "no_key"
-        return preview
-
-    if session is None:
-        import requests
-
-        session = requests.Session()
-
-    result = None
-    final_id = parsed["place_id"]
-
-    if parsed["place_id"]:
-        result, final_id = resolver.fetch_richest_details(
-            session, api_key, parsed["place_id"],
-            name=parsed["name"], lat=parsed["lat"], lng=parsed["lng"],
-        )
-
-    if (not result or result.get("status") != "ok") and parsed["name"]:
-        result = resolver.lookup(session, api_key, parsed["name"])
-        final_id = (result or {}).get("place_id") or final_id
-
-    if not result:
-        preview["status"] = "not_found"
-        return preview
-
-    if result.get("status") != "ok":
-        preview["status"] = result.get("status") or "error"
-        return preview
-
-    preview.update(result)
-    preview["status"] = "ok"
-    preview["place_id"] = final_id
-    preview["name"] = result.get("name") or parsed["name"]
-    preview["lat"] = result.get("lat") if result.get("lat") is not None else parsed["lat"]
-    preview["lng"] = result.get("lng") if result.get("lng") is not None else parsed["lng"]
-
-    return preview
-
-
-def parse_preview(row):
-    """
-    Reads a quick_saves row's cached preview_json back into a place-like dict
-
-    Args:
-        row (dict): A quick_saves row
-
-    Returns:
-        dict: fetch_preview()'s own shape, with details_fetched_at
-            stamped so |google_details reads it the way it would an
-            already-enriched place, or None when nothing was ever
-            cached (an older row from before this existed, or a lookup
-            that never ran) or the cached lookup did not come back "ok"
-    """
-    raw = row.get("preview_json")
-    if not raw:
-        return None
-
-    try:
-        preview = json.loads(raw)
-    except (TypeError, ValueError):
-        return None
-
-    if preview.get("status") != "ok":
-        return None
-
-    preview["details_fetched_at"] = "preview"
-
-    return preview
-
-
-def preview_from_place(place_row):
-    """
-    Hands a real places row back as-is for the still-needs-saving-on-Google-Maps cards
-
-    Args:
-        place_row (dict): A places row
-
-    Returns:
-        dict: place_row itself, or None when Google has never actually
-            answered for this place (no details_fetched_at means
-            rating/address/etc. are still blank, and there is nothing
-            worth rendering)
-    """
-    return place_row if place_row.get("details_fetched_at") else None
-
-
-def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, note=None):
-    """
-    Queues a reminder for a place already in the library that still needs saving on Google Maps
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        maps_url (str): A Google Maps link for the place
-        place_id (int): The places.id this reminder is already linked to
-        resolved_name (str): The place's name, already known, so never
-            worth a guess here
-        list_hint (str): The list it was filed under, for display only
-        note (str): The note carried over from the add, if any
-
-    Returns:
-        int: The new quick_saves row id
-    """
-    cursor = conn.execute(
-        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name, added_place_id) "
-        "VALUES (?, ?, ?, ?, ?)",
-        (maps_url.strip(), (list_hint or "").strip() or None,
-         (note or "").strip() or None, (resolved_name or "").strip() or None, place_id),
-    )
-    conn.commit()
-
-    return cursor.lastrowid
-
-
-def pending_count(conn):
-    """
-    Counts saves still waiting, for the header badge
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-
-    Returns:
-        int: How many are pending
-    """
-    return conn.execute(
-        "SELECT COUNT(*) FROM quick_saves WHERE status = 'pending'"
-    ).fetchone()[0]
-
-
-def pending_saves(conn):
-    """
-    Returns every save still waiting to be added, newest first
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-
-    Returns:
-        list: quick_saves rows
-    """
-    rows = conn.execute(
-        "SELECT * FROM quick_saves WHERE status = 'pending' ORDER BY created_at DESC"
-    ).fetchall()
-    return [dict(row) for row in rows]
-
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 MANHATTAN_OUTLINE = [
     (40.7010, -74.0195),  # The Battery, south tip
@@ -386,6 +128,278 @@ MANHATTAN_PARTS = (
 )
 
 
+
+# ========================================================================
+#   List Hints
+# ========================================================================
+
+def pack_list_hints(hints):
+    """
+    Normalizes one or several typed list names into a single column
+
+    Args:
+        hints (str|list): One name, several names, or None
+
+    Returns:
+        str: The names joined by newlines, or None when there are none
+    """
+
+    if hints is None:
+        hints = []
+    elif isinstance(hints, str):
+        hints = hints.split("\n")
+
+    cleaned = []
+    seen    = set()
+    for hint in hints:
+        name = (hint or "").strip()
+        if name and name.casefold() not in seen:
+            seen.add(name.casefold())
+            cleaned.append(name)
+
+    return "\n".join(cleaned) or None
+
+
+def unpack_list_hints(packed):
+    """
+    Reads pack_list_hints() back into a plain list of names
+
+    Args:
+        packed (str): The stored list_hint value, or None
+
+    Returns:
+        list: The names, in the order they were typed
+    """
+
+    return [n.strip() for n in (packed or "").split("\n") if n.strip()]
+
+
+
+# ========================================================================
+#   Saving to the Queue
+# ========================================================================
+
+def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
+            preview=None):
+    """
+    Records one pasted Google Maps link as pending
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        maps_url (str): The pasted Google Maps URL
+        list_hint (str|list): The list name (or names) typed alongside it, if any, several stored one per line, newline-separated since a list name comes from a single-line input and can never contain one itself
+        note (str): An optional note
+        resolved_name (str): The place's name, when the caller already knows it (e.g. the chatbot's "Send to Quick Add"), which skips guessing a name from the link; ignored when `preview` carries its own name
+        preview (dict): fetch_preview()'s result, when the caller has already run it (the ordinary paste-a-link route always has; log_already_added() below never does), cached as-is so the Waiting screen can show the real name, rating, review count, and address without a second lookup on every reload
+
+    Returns:
+        int: The new quick_saves row id
+    """
+
+    preview_name = ((preview or {}).get("name") or "").strip()
+    name         = (preview_name or (resolved_name or "").strip()
+                   or importers.parse_maps_url(maps_url)["name"])
+
+    cursor = conn.execute(
+        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name,"
+        "                         preview_json) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (maps_url.strip(), pack_list_hints(list_hint),
+         (note or "").strip() or None, name,
+         json.dumps(preview) if preview else None),
+    )
+    conn.commit()
+
+    return cursor.lastrowid
+
+
+def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, note=None):
+    """
+    Queues a reminder for a place already in the library that still needs saving on Google Maps
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        maps_url (str): A Google Maps link for the place
+        place_id (int): The places.id this reminder is already linked to
+        resolved_name (str): The place's name, already known, so never worth a guess here
+        list_hint (str): The list it was filed under, for display only
+        note (str): The note carried over from the add, if any
+
+    Returns:
+        int: The new quick_saves row id
+    """
+
+    cursor = conn.execute(
+        "INSERT INTO quick_saves (maps_url, list_hint, note, resolved_name, added_place_id) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (maps_url.strip(), (list_hint or "").strip() or None,
+         (note or "").strip() or None, (resolved_name or "").strip() or None, place_id),
+    )
+    conn.commit()
+
+    return cursor.lastrowid
+
+
+
+# ========================================================================
+#   Previews
+# ========================================================================
+
+def fetch_preview(maps_url, api_key, session=None):
+    """
+    Looks up a pasted link's real name, rating, review count, and business facts at paste time
+
+    Args:
+        maps_url (str): The pasted Google Maps URL
+        api_key (str): Google Maps API key, or falsy to stop after the free step
+        session (requests.Session): Reused connection, or None to make one
+
+    Returns:
+        dict: {"status", "name", "place_id", "lat", "lng", "rating", "rating_count", "address", "primary_type_label", "phone", "price_level", "opening_hours", ...every other resolver.parse_place_fields() key}, where status is one of "ok", "no_link" (nothing in the pasted text at all), "no_key", "not_found", "rate_limited", or "error"
+    """
+
+    from services import resolver
+
+    parsed, resolved_url = resolver.resolve_maps_url(maps_url)
+
+    preview = {
+        "status":       "no_link",
+        "name":         parsed["name"],
+        "place_id":     parsed["place_id"],
+        "lat":          parsed["lat"],
+        "lng":          parsed["lng"],
+        "resolved_url": resolved_url,
+    }
+
+    if (parsed["place_id"] is None and parsed["cid"] is None
+            and parsed["lat"] is None and not parsed["name"]):
+        return preview
+
+    if not api_key:
+        preview["status"] = "no_key"
+        return preview
+
+    if session is None:
+        import requests
+
+        session = requests.Session()
+
+    result   = None
+    final_id = parsed["place_id"]
+
+    if parsed["place_id"]:
+        result, final_id = resolver.fetch_richest_details(
+            session, api_key, parsed["place_id"],
+            name=parsed["name"], lat=parsed["lat"], lng=parsed["lng"],
+        )
+
+    if (not result or result.get("status") != "ok") and parsed["name"]:
+        result   = resolver.lookup(session, api_key, parsed["name"])
+        final_id = (result or {}).get("place_id") or final_id
+
+    if not result:
+        preview["status"] = "not_found"
+        return preview
+
+    if result.get("status") != "ok":
+        preview["status"] = result.get("status") or "error"
+        return preview
+
+    preview.update(result)
+    preview["status"]   = "ok"
+    preview["place_id"] = final_id
+    preview["name"]     = result.get("name") or parsed["name"]
+    preview["lat"]      = result.get("lat") if result.get("lat") is not None else parsed["lat"]
+    preview["lng"]      = result.get("lng") if result.get("lng") is not None else parsed["lng"]
+
+    return preview
+
+
+def parse_preview(row):
+    """
+    Reads a quick_saves row's cached preview_json back into a place-like dict
+
+    Args:
+        row (dict): A quick_saves row
+
+    Returns:
+        dict: fetch_preview()'s own shape, with details_fetched_at stamped so |google_details reads it the way it would an already-enriched place, or None when nothing was ever cached (an older row, or a lookup that never ran) or the cached lookup did not come back "ok"
+    """
+
+    raw = row.get("preview_json")
+    if not raw:
+        return None
+
+    try:
+        preview = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+    if preview.get("status") != "ok":
+        return None
+
+    preview["details_fetched_at"] = "preview"
+
+    return preview
+
+
+def preview_from_place(place_row):
+    """
+    Hands a real places row back as-is for the still-needs-saving-on-Google-Maps cards
+
+    Args:
+        place_row (dict): A places row
+
+    Returns:
+        dict: place_row itself, or None when Google has never actually answered for this place (no details_fetched_at means rating/address/etc. are still blank, and there is nothing worth rendering)
+    """
+
+    return place_row if place_row.get("details_fetched_at") else None
+
+
+
+# ========================================================================
+#   The Pending Queue
+# ========================================================================
+
+def pending_count(conn):
+    """
+    Counts saves still waiting, for the header badge
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many are pending
+    """
+
+    return conn.execute(
+        "SELECT COUNT(*) FROM quick_saves WHERE status = 'pending'"
+    ).fetchone()[0]
+
+
+def pending_saves(conn):
+    """
+    Returns every save still waiting to be added, newest first
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list: quick_saves rows
+    """
+
+    rows = conn.execute(
+        "SELECT * FROM quick_saves WHERE status = 'pending' ORDER BY created_at DESC"
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+
+# ========================================================================
+#   Location Hints
+# ========================================================================
+
 def _inside_outline(lat, lng, outline):
     """
     Reports whether a coordinate falls inside a polygon, by ray casting
@@ -398,7 +412,8 @@ def _inside_outline(lat, lng, outline):
     Returns:
         bool: True when the point is inside
     """
-    inside = False
+
+    inside   = False
     previous = len(outline) - 1
 
     for current in range(len(outline)):
@@ -423,9 +438,9 @@ def pending_location(maps_url):
         maps_url (str): The pasted Google Maps link
 
     Returns:
-        tuple: (lat, lng), either of which may be None when nothing
-            could be found for free
+        tuple: (lat, lng), either of which may be None when nothing could be found for free
     """
+
     from services import resolver
 
     parsed, _ = resolver.resolve_maps_url(maps_url)
@@ -441,9 +456,9 @@ def location_hint(lat, lng):
         lng (float): Longitude, or None when nothing is known yet
 
     Returns:
-        dict: {"lat", "lng", "in_manhattan"}, or None when there is no
-            coordinate to show anything from
+        dict: {"lat", "lng", "in_manhattan"}, or None when there is no coordinate to show anything from
     """
+
     if lat is None or lng is None:
         return None
 
@@ -455,6 +470,11 @@ def location_hint(lat, lng):
     }
 
 
+
+# ========================================================================
+#   Enriching a Saved Place
+# ========================================================================
+
 def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     """
     Fills in everything Google knows about a place the moment it is added
@@ -463,20 +483,16 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local places row id, freshly written
         maps_url (str): The resolved Google Maps link for the place
-        api_key (str): Google Maps API key, or None to stop after the
-            free step, since a clone with no key configured still gets its
-            pin, just none of Google's own facts
+        api_key (str): Google Maps API key, or None to stop after the free step, since a clone with no key configured still gets its pin, just none of Google's own facts
         session (requests.Session): Reused connection, or None to make one
 
     Returns:
-        dict: {"pinned": bool, "details": str, "duplicate_of": str|None}
-            where details is one of "saved", "not_found", "no_key",
-            "no_match", or an error status, and duplicate_of names the
-            place already holding this Google id, when there is one
+        dict: {"pinned": bool, "details": str, "duplicate_of": str|None} where details is one of "saved", "not_found", "no_key", "no_match", or an error status, and duplicate_of names the place already holding this Google id, when there is one
     """
+
     from services import resolver
 
-    # Free: the link's own coordinates become the confirmed pin
+    # Free: pin adopted from the link's own coordinates
     pinned = resolver.adopt_pin_from_maps_url(conn, place_id, maps_url)
 
     if not api_key:
@@ -495,8 +511,8 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
         session = requests.Session()
 
     google_id = row["place_id"]
-    result = None
-    final_id = google_id
+    result    = None
+    final_id  = google_id
 
     if google_id:
         result, final_id = resolver.fetch_richest_details(
@@ -504,7 +520,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
             name=row["name"], lat=row["lat"], lng=row["lng"],
         )
         if (not result or result.get("status") != "ok") and row["name"]:
-            result = resolver.lookup(session, api_key, row["name"])
+            result   = resolver.lookup(session, api_key, row["name"])
             final_id = google_id
     elif row["name"]:
         result = resolver.lookup(session, api_key, row["name"])
@@ -570,6 +586,11 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
     return {"pinned": pinned, "details": "saved", "duplicate_of": duplicate_of}
 
 
+
+# ========================================================================
+#   Resolving the Queue
+# ========================================================================
+
 def discard(conn, save_id):
     """
     Drops a pending save without adding it, whether a mis-paste or a place you decided against
@@ -581,6 +602,7 @@ def discard(conn, save_id):
     Returns:
         None
     """
+
     conn.execute(
         "DELETE FROM quick_saves WHERE id = ? AND status = 'pending'", (save_id,)
     )
@@ -594,24 +616,14 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     Args:
         conn (sqlite3.Connection): Open database connection
         save_id (int): The quick_saves row id
-        list_ids (list): The lists to file the place under, in the order
-            they were named. A place can sit on several at once (a
-            sledding hill is both "NYC Sledding" and "NYC for Kids"),
-            the same as one imported from two Google lists. A bare int
-            is accepted as a list of one.
-        note (str): A note to attach. The one typed at Add time wins
-            over the one typed at capture, when both exist
-        api_key (str): Google Maps API key, passed to
-            enrich_added_place() so a place arrives with its address,
-            rating, hours, and pin already filled in. None still adds
-            the place, just without Google's own facts.
+        list_ids (list): The lists to file the place under, in the order they were named, same as one imported from two Google lists (a sledding hill is both "NYC Sledding" and "NYC for Kids"); a bare int is accepted as a list of one
+        note (str): A note to attach, the one typed at Add time winning over the one typed at capture, when both exist
+        api_key (str): Google Maps API key, passed to enrich_added_place() so a place arrives with its address, rating, hours, and pin already filled in; None still adds the place, just without Google's own facts
 
     Returns:
-        dict: {"status": "ok", "place_id": int, "already_had_it": str|None}
-            where already_had_it names the place when the link turned out
-            to match one the library already held, or
-            {"status": "error", "detail": "..."}
+        dict: {"status": "ok", "place_id": int, "already_had_it": str|None} where already_had_it names the place when the link turned out to match one the library already held, or {"status": "error", "detail": "..."}
     """
+
     from services import resolver
 
     row = conn.execute(
@@ -634,11 +646,11 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
     final_note = (note or row["note"] or "").strip() or ""
 
     record = importers.build_record(
-        name=resolved_name or "Untitled place",
-        note=final_note,
-        maps_url=resolved_url,
-        lat=parsed["lat"],
-        lng=parsed["lng"],
+        name     = resolved_name or "Untitled place",
+        note     = final_note,
+        maps_url = resolved_url,
+        lat      = parsed["lat"],
+        lng      = parsed["lng"],
     )
 
     if isinstance(list_ids, int):

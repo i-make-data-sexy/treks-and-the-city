@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Importers that turn Google exports into rows in the local database.
 
@@ -7,42 +11,61 @@ normalized to the same place record so the rest of the app never has to
 care where a place came from.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import base64
 import csv
 import json
 import re
 import zipfile
-from pathlib import Path
+from pathlib      import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
-from xml.etree import ElementTree
+from xml.etree    import ElementTree
+
 
 
 # ========================================================================
-#   URL parsing
+#   Global Variables
 # ========================================================================
 
-URL_RE = re.compile(r"https?://[^\s<>\"')]+")
+URL_RE         = re.compile(r"https?://[^\s<>\"')]+")
 
-# Google place ids always start with ChI and are base64-ish after that
-PLACE_ID_RE = re.compile(r"\b(ChI[A-Za-z0-9_\-]{10,})\b")
+# Place ids always start with ChI
+PLACE_ID_RE    = re.compile(r"\b(ChI[A-Za-z0-9_\-]{10,})\b")
 
-AT_COORDS_RE = re.compile(r"@(-?\d+\.\d+),(-?\d+\.\d+)")
+AT_COORDS_RE   = re.compile(r"@(-?\d+\.\d+),(-?\d+\.\d+)")
 BANG_COORDS_RE = re.compile(r"!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)")
 
-HEX_FTID_RE = re.compile(r"!1s(0x[0-9a-f]+):(0x[0-9a-f]+)", re.I)
+HEX_FTID_RE    = re.compile(r"!1s(0x[0-9a-f]+):(0x[0-9a-f]+)", re.I)
 
-
-MEDIA_DOMAINS = {
-    "youtube.com": "youtube",       # Full watch links
-    "youtu.be": "youtube",          # Shortened share links
-    "instagram.com": "instagram",   # Reels and posts
-    "tiktok.com": "tiktok",         # Short video
-    "facebook.com": "facebook",     # Reels and video posts
-    "fb.watch": "facebook",         # Shortened Facebook video
-    "x.com": "x",                   # Formerly Twitter
-    "twitter.com": "x",
+MEDIA_DOMAINS  = {
+    "youtube.com":   "youtube",      # Full watch links
+    "youtu.be":      "youtube",      # Shortened share links
+    "instagram.com": "instagram",    # Reels and posts
+    "tiktok.com":    "tiktok",       # Short video
+    "facebook.com":  "facebook",     # Reels and video posts
+    "fb.watch":      "facebook",     # Shortened Facebook video
+    "x.com":         "x",
+    "twitter.com":   "x",
 }
 
+SKIP_NAMES = {
+    "archive_browser.html",
+    "user_generated_content.json",
+    "settings.json",
+    "metadata.json",
+}
+
+
+
+# ========================================================================
+#   URL Parsing
+# ========================================================================
 
 def classify_media_url(url):
     """
@@ -54,6 +77,7 @@ def classify_media_url(url):
     Returns:
         str: A platform slug, or "other" when the domain is unrecognized
     """
+
     host = (urlparse(url).netloc or "").lower()
     host = host[4:] if host.startswith("www.") else host
 
@@ -74,6 +98,7 @@ def extract_media_from_note(note):
     Returns:
         tuple: (media_url, media_kind), both None when the note has no link
     """
+
     if not note:
         return None, None
 
@@ -93,18 +118,17 @@ def all_media_from_note(note):
         note (str): The note text saved alongside a place
 
     Returns:
-        list: Dicts with kind and url, one per distinct platform, in the
-            order they first appear. Two links to the same platform (two
-            Instagram posts, say) collapse to the first one.
+        list: Dicts with kind and url, one per distinct platform, in the order they first appear. Two links to the same platform (two Instagram posts, say) collapse to the first one
     """
+
     if not note:
         return []
 
-    sources = []
+    sources    = []
     seen_kinds = set()
 
     for match in URL_RE.finditer(note):
-        url = match.group(0).rstrip(".,;)")
+        url  = match.group(0).rstrip(".,;)")
         kind = classify_media_url(url)
 
         if kind in seen_kinds:
@@ -126,6 +150,7 @@ def place_id_from_ftid(pair):
     Returns:
         str: The Google place id, or None when the pair does not parse
     """
+
     try:
         first, second = pair.split(":")
         body = (int(first, 16).to_bytes(8, "little") + b"\x11"
@@ -146,12 +171,13 @@ def cid_from_place_id(google_place_id):
     Returns:
         str: The cid, or None when the id is not the decodable shape
     """
+
     if not google_place_id or not google_place_id.startswith("ChIJ"):
         return None
 
     try:
         body = google_place_id[4:]
-        raw = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
+        raw  = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4))
         if len(raw) != 17 or raw[8] != 0x11:
             return None
         return str(int.from_bytes(raw[-8:], "little"))
@@ -170,6 +196,7 @@ def last_in_data_blob(pattern, url):
     Returns:
         re.Match: The last match, or None when the pattern never matches
     """
+
     match = None
     for match in pattern.finditer(url):
         pass
@@ -187,15 +214,16 @@ def parse_maps_url(url):
     Returns:
         dict: Keys place_id, cid, lat, lng, name, any of which may be None
     """
+
     result = {"place_id": None, "cid": None, "lat": None, "lng": None, "name": None}
 
     if not url:
         return result
 
     parsed = urlparse(url)
-    query = parse_qs(parsed.query)
+    query  = parse_qs(parsed.query)
 
-    # Newer share links put the place id straight in the query string
+    # Newer links carry the place id in the query
     for key in ("query_place_id", "place_id"):
         if key in query and query[key]:
             result["place_id"] = query[key][0]
@@ -206,7 +234,7 @@ def parse_maps_url(url):
         if found:
             result["place_id"] = found.group(1)
 
-    # Older saves used a numeric cid instead of a place id
+    # Older saves used cid instead of place_id
     if "cid" in query and query["cid"]:
         result["cid"] = query["cid"][0]
 
@@ -239,7 +267,7 @@ def parse_maps_url(url):
         result["lat"] = float(coords.group(1))
         result["lng"] = float(coords.group(2))
 
-    # /maps/place/Some+Name/ carries a human readable name we can fall back on
+    # /maps/place/ path carries a fallback name
     path_match = re.search(r"/maps/place/([^/@]+)", parsed.path)
     if path_match:
         result["name"] = unquote(path_match.group(1)).replace("+", " ")
@@ -262,12 +290,14 @@ def google_maps_search_url(name, place_id):
     Returns:
         str: A Google Maps URL
     """
+
     return ("https://www.google.com/maps/search/?api=1&query="
             + quote(name or "") + "&query_place_id=" + quote(place_id))
 
 
+
 # ========================================================================
-#   Format readers
+#   Format Readers
 # ========================================================================
 
 def read_takeout_csv(path):
@@ -280,6 +310,7 @@ def read_takeout_csv(path):
     Returns:
         list: Normalized place dicts
     """
+
     records = []
 
     with open(path, newline="", encoding="utf-8-sig") as handle:
@@ -296,13 +327,13 @@ def read_takeout_csv(path):
 
     reader = csv.DictReader(lines[header_index:])
 
-    # Map lowercase header names back to whatever casing this file used
+    # Map lowercase headers back to the file's casing
     headers = {(h or "").strip().lower(): h for h in (reader.fieldnames or [])}
 
     title_key = headers.get("title")
-    note_key = headers.get("note")
-    url_key = headers.get("url")
-    tags_key = headers.get("tags")
+    note_key  = headers.get("note")
+    url_key   = headers.get("url")
+    tags_key  = headers.get("tags")
 
     if not title_key and not url_key:
         return records
@@ -310,9 +341,9 @@ def read_takeout_csv(path):
     for row in reader:
         name = (row.get(title_key) or "").strip() if title_key else ""
         note = (row.get(note_key) or "").strip() if note_key else ""
-        url = (row.get(url_key) or "").strip() if url_key else ""
+        url  = (row.get(url_key) or "").strip() if url_key else ""
 
-        # Exports with a preamble also carry a blank spacer row
+        # Skip the blank spacer row a preamble leaves behind
         if not name and not url:
             continue
 
@@ -337,6 +368,7 @@ def read_takeout_geojson(path):
     Returns:
         list: Normalized place dicts
     """
+
     records = []
 
     with open(path, encoding="utf-8") as handle:
@@ -346,20 +378,20 @@ def read_takeout_geojson(path):
             return records
 
     for feature in payload.get("features", []):
-        props = feature.get("properties", {}) or {}
+        props    = feature.get("properties", {}) or {}
         location = props.get("location", {}) or {}
         geometry = feature.get("geometry", {}) or {}
-        coords = geometry.get("coordinates") or [None, None]
+        coords   = geometry.get("coordinates") or [None, None]
 
         records.append(
             build_record(
-                name=(location.get("name") or "").strip(),
-                note=(props.get("comment") or "").strip(),
-                maps_url=(props.get("google_maps_url") or "").strip(),
-                address=(location.get("address") or "").strip(),
-                lng=coords[0],
-                lat=coords[1],
-                saved_at=props.get("date"),
+                name     = (location.get("name") or "").strip(),
+                note     = (props.get("comment") or "").strip(),
+                maps_url = (props.get("google_maps_url") or "").strip(),
+                address  = (location.get("address") or "").strip(),
+                lng      = coords[0],
+                lat      = coords[1],
+                saved_at = props.get("date"),
             )
         )
 
@@ -376,6 +408,7 @@ def read_kml(path):
     Returns:
         list: Normalized place dicts
     """
+
     if path.suffix.lower() == ".kmz":
         with zipfile.ZipFile(path) as archive:
             kml_names = [n for n in archive.namelist() if n.lower().endswith(".kml")]
@@ -391,11 +424,11 @@ def read_kml(path):
         return []
 
     namespace = {"kml": "http://www.opengis.net/kml/2.2"}
-    records = []
+    records   = []
 
     for placemark in root.iterfind(".//kml:Placemark", namespace):
-        name_el = placemark.find("kml:name", namespace)
-        desc_el = placemark.find("kml:description", namespace)
+        name_el  = placemark.find("kml:name", namespace)
+        desc_el  = placemark.find("kml:description", namespace)
         coord_el = placemark.find(".//kml:Point/kml:coordinates", namespace)
 
         lat = lng = None
@@ -409,20 +442,21 @@ def read_kml(path):
 
         description = (desc_el.text or "") if desc_el is not None else ""
 
-        # My Maps descriptions are HTML, so strip tags before storing
+        # Strip HTML tags from My Maps descriptions
         description = re.sub(r"<[^>]+>", " ", description)
         description = re.sub(r"\s+", " ", description).strip()
 
         records.append(
             build_record(
-                name=(name_el.text or "").strip() if name_el is not None else "",
-                note=description,
-                lat=lat,
-                lng=lng,
+                name = (name_el.text or "").strip() if name_el is not None else "",
+                note = description,
+                lat  = lat,
+                lng  = lng,
             )
         )
 
     return records
+
 
 
 # ========================================================================
@@ -445,27 +479,29 @@ def build_record(name, note="", maps_url="", address="", lat=None, lng=None, sav
     Returns:
         dict: A record ready to hand to the database writer
     """
+
     parsed = parse_maps_url(maps_url)
     media_url, media_kind = extract_media_from_note(note)
 
     return {
-        "name": name or parsed["name"] or "Untitled place",
-        "note": note or None,
-        "maps_url": maps_url or None,
-        "media_url": media_url,
-        "media_kind": media_kind,
-        "address": address or None,
-        "place_id": parsed["place_id"],
-        "cid": parsed["cid"],
-        "lat": lat if lat is not None else parsed["lat"],
-        "lng": lng if lng is not None else parsed["lng"],
-        "saved_at": saved_at,
+        "name":        name or parsed["name"] or "Untitled place",
+        "note":        note or None,
+        "maps_url":    maps_url or None,
+        "media_url":   media_url,
+        "media_kind":  media_kind,
+        "address":     address or None,
+        "place_id":    parsed["place_id"],
+        "cid":         parsed["cid"],
+        "lat":         lat if lat is not None else parsed["lat"],
+        "lng":         lng if lng is not None else parsed["lng"],
+        "saved_at":    saved_at,
         "source_tags": None,
     }
 
 
+
 # ========================================================================
-#   Writing to the database
+#   Writing to the Database
 # ========================================================================
 
 def list_description_from_preamble(path):
@@ -478,6 +514,7 @@ def list_description_from_preamble(path):
     Returns:
         str: The description, or None when the file has no preamble
     """
+
     try:
         with open(path, newline="", encoding="utf-8-sig") as handle:
             for line in handle:
@@ -503,9 +540,10 @@ def list_name_from_filename(path):
     Returns:
         str: A cleaned up list name
     """
+
     stem = path.stem
 
-    # Takeout appends nothing useful, but My Maps often adds a suffix
+    # Strip the suffix My Maps appends to filenames
     stem = re.sub(r"\s*\(\d+\)$", "", stem)
     return stem.replace("_", " ").strip() or "Unnamed list"
 
@@ -524,6 +562,7 @@ def upsert_list(conn, name, kind, source_file, description=None):
     Returns:
         int: The list row id
     """
+
     conn.execute(
         "INSERT OR IGNORE INTO lists (name, kind, source_file, description)"
         " VALUES (?, ?, ?, ?)",
@@ -557,6 +596,7 @@ def find_existing_place(conn, record):
     Returns:
         int: The existing place id, or None when it is new
     """
+
     if record["place_id"]:
         row = conn.execute(
             "SELECT id FROM places WHERE place_id = ?", (record["place_id"],)
@@ -596,13 +636,14 @@ def write_records(conn, records, list_id):
     Returns:
         dict: Counts of created, updated, and linked rows
     """
+
     stats = {"created": 0, "updated": 0, "linked": 0}
 
     for record in records:
         existing_id = find_existing_place(conn, record)
 
         if existing_id:
-            # Fill in blanks without clobbering data we already have
+            # Fill blanks without clobbering existing data
             conn.execute(
                 """
                 UPDATE places SET
@@ -660,6 +701,11 @@ def write_records(conn, records, list_id):
     return stats
 
 
+
+# ========================================================================
+#   Running an Import
+# ========================================================================
+
 def import_file(conn, path):
     """
     Imports a single export file of any supported format
@@ -671,7 +717,8 @@ def import_file(conn, path):
     Returns:
         dict: Import stats plus the list name and detected format
     """
-    path = Path(path)
+
+    path   = Path(path)
     suffix = path.suffix.lower()
 
     if suffix == ".csv":
@@ -688,26 +735,18 @@ def import_file(conn, path):
 
     from services import tombstones
 
-    kept = [r for r in records if not tombstones.blocks(conn, r)]
+    kept            = [r for r in records if not tombstones.blocks(conn, r)]
     skipped_deleted = len(records) - len(kept)
 
-    list_name = list_name_from_filename(path)
+    list_name   = list_name_from_filename(path)
     description = (list_description_from_preamble(path) if suffix == ".csv"
                    else None)
-    list_id = upsert_list(conn, list_name, kind, path.name, description)
-    stats = write_records(conn, kept, list_id)
+    list_id     = upsert_list(conn, list_name, kind, path.name, description)
+    stats       = write_records(conn, kept, list_id)
 
     stats.update({"file": path.name, "list": list_name, "kind": kind,
                   "found": len(records), "skipped_deleted": skipped_deleted})
     return stats
-
-
-SKIP_NAMES = {
-    "archive_browser.html",
-    "user_generated_content.json",
-    "settings.json",
-    "metadata.json",
-}
 
 
 def looks_skippable(path):
@@ -720,10 +759,11 @@ def looks_skippable(path):
     Returns:
         bool: True when the file should be passed over quietly
     """
+
     if path.name.lower() in SKIP_NAMES:
         return True
 
-    # Takeout hides review and profile exports in the same tree
+    # Skip review and profile exports in the same tree
     lowered = path.stem.lower()
     return lowered in {"reviews", "profile", "photos"}
 
@@ -740,11 +780,12 @@ def import_directory(conn, directory, dry_run=False):
     Returns:
         list: One stats dict per file processed
     """
+
     directory = Path(directory)
     if not directory.exists():
         return []
 
-    results = []
+    results  = []
     patterns = ("*.csv", "*.json", "*.geojson", "*.kml", "*.kmz")
 
     found = []
@@ -771,7 +812,8 @@ def preview_file(path):
     Returns:
         dict: Summary of what an import would create
     """
-    path = Path(path)
+
+    path   = Path(path)
     suffix = path.suffix.lower()
 
     if suffix == ".csv":
@@ -788,11 +830,11 @@ def preview_file(path):
                 "file": path.name}
 
     return {
-        "file": path.name,
-        "list": list_name_from_filename(path),
-        "kind": kind,
-        "found": len(records),
-        "with_media": sum(1 for r in records if r["media_url"]),
+        "file":        path.name,
+        "list":        list_name_from_filename(path),
+        "kind":        kind,
+        "found":       len(records),
+        "with_media":  sum(1 for r in records if r["media_url"]),
         "with_coords": sum(1 for r in records if r["lat"] is not None),
-        "sample": records[0]["name"],
+        "sample":      records[0]["name"],
     }

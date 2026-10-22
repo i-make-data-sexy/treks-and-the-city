@@ -1,30 +1,57 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests the link-sweep admin screen: proposing, reviewing, and applying
 the rewrite of a note's bare address into a [label](url) link.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app import create_app
-from config import Config
-from services.db import get_db
+from app                 import create_app
+from config              import Config
+from services.db         import get_db
 from services.link_sweep import apply_link_sweep, find_sweep_candidates
-from services.link_text import propose_link_sweep
+from services.link_text  import propose_link_sweep
 
+
+
+# ========================================================================
+#   Fakes
+# ========================================================================
 
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
     WTF_CSRF_ENABLED = False
 
+
+
+# ========================================================================
+#   Proposing Link Rewrites
+# ========================================================================
 
 class ProposeLinkSweepTest(unittest.TestCase):
     """propose_link_sweep() is a pure function, so these need no database."""
@@ -39,6 +66,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, urls = propose_link_sweep("Reel: https://example.com/x")
         self.assertTrue(changed)
         self.assertEqual(after, "Reel [here](https://example.com/x).")
@@ -54,6 +82,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep(
             "Great spot (pic: https://example.com/x).")
         self.assertTrue(changed)
@@ -69,6 +98,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep("https://example.com/x")
         self.assertTrue(changed)
         self.assertEqual(after, "[here](https://example.com/x).")
@@ -83,6 +113,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         for url in (
             "https://www.instagram.com/reel/abc123/",
             "https://www.facebook.com/share/r/abc123/",
@@ -101,6 +132,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep("https://www.timeout.com/x")
         self.assertTrue(changed)
         self.assertEqual(after, "[here](https://www.timeout.com/x).")
@@ -115,6 +147,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep(
             "Reel: https://example.com/x and more to say after it")
         self.assertEqual(
@@ -130,6 +163,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, urls = propose_link_sweep("[Video](https://example.com/y)")
         self.assertTrue(changed)
         self.assertEqual(after, "[Video](https://example.com/y).")
@@ -137,7 +171,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
 
     def test_a_label_already_ending_in_here_is_not_doubled(self):
         """
-        "Instructions here: url" links the label's own "here" instead of adding another
+        A label already ending in "here" links that word instead of adding another
 
         Args:
             None
@@ -145,6 +179,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep("Instructions here: https://example.com/x")
         self.assertEqual(after, "Instructions [here](https://example.com/x).")
 
@@ -158,6 +193,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep(
             "Friend highly recommended this cafe by Bryant Park"
             " (pic: https://example.com/x).")
@@ -178,6 +214,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, urls = propose_link_sweep("Video: https://example.com/x.")
         self.assertEqual(after, "Video [here](https://example.com/x).")
         self.assertEqual(urls, ["https://example.com/x"])
@@ -192,6 +229,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, urls = propose_link_sweep(
             "Mango sticky rice: https://a.example.com/x\n\nhttps://b.example.com/y")
         self.assertTrue(changed)
@@ -212,6 +250,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep(
             "Reels:\nhttps://www.instagram.com/reel/aaa/"
             "\n\nhttps://www.instagram.com/reel/bbb/")
@@ -231,6 +270,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep(
             "Reel:\nhttps://www.instagram.com/reel/aaa/")
         self.assertEqual(after, "Reel [here](https://www.instagram.com/reel/aaa/).")
@@ -245,6 +285,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep(
             "Fun spot with games and a DJ on Thursdays. \r\n\r\n"
             "Reels: \r\nhttps://www.facebook.com/reel/aaa\r\n"
@@ -266,6 +307,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = "Adapted from [King Arthur](https://example.com/x)."
         after, changed, urls = propose_link_sweep(text)
         self.assertFalse(changed)
@@ -282,6 +324,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, _ = propose_link_sweep("Credit @some.handle for the spot.")
         self.assertFalse(changed)
         self.assertEqual(after, "Credit @some.handle for the spot.")
@@ -296,6 +339,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         for value in (None, ""):
             after, changed, urls = propose_link_sweep(value)
             self.assertFalse(changed)
@@ -311,6 +355,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         after, changed, urls = propose_link_sweep(
             "https://www.instagram.com/reel/C7428OuvqZv/ \n\n"
             "Welcome to Mercer Labs."
@@ -333,6 +378,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         Returns:
             None
         """
+
         text = "Reel: https://www.instagram.com/reel/abc/ Press R in the elevator."
         after, changed, _ = propose_link_sweep(text)
         self.assertEqual(
@@ -340,6 +386,11 @@ class ProposeLinkSweepTest(unittest.TestCase):
             "Reel [here](https://www.instagram.com/reel/abc/) Press R in the elevator.",
         )
 
+
+
+# ========================================================================
+#   Sweeping the Database
+# ========================================================================
 
 class SweepDatabaseTest(unittest.TestCase):
 
@@ -353,12 +404,13 @@ class SweepDatabaseTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
+        config   = type("C", (TestingConfig,), {"DATABASE_PATH": path})
         self.app = create_app(config)
 
         with self.app.app_context():
@@ -385,6 +437,7 @@ class SweepDatabaseTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -398,9 +451,10 @@ class SweepDatabaseTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             candidates = find_sweep_candidates(get_db())
-            slugs = [c["slug"] for c in candidates]
+            slugs      = [c["slug"] for c in candidates]
             self.assertIn("bare-link-spot", slugs)
             self.assertNotIn("already-linked-spot", slugs)
             self.assertNotIn("no-note-spot", slugs)
@@ -415,8 +469,9 @@ class SweepDatabaseTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn    = get_db()
             updated = apply_link_sweep(conn, [self.bare_id])
             self.assertEqual(updated, 1)
 
@@ -434,8 +489,9 @@ class SweepDatabaseTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn   = get_db()
             before = conn.execute(
                 "SELECT note FROM places WHERE id = ?", (self.linked_id,)).fetchone()["note"]
 
@@ -456,12 +512,18 @@ class SweepDatabaseTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             apply_link_sweep(conn, [self.bare_id])
             candidates = find_sweep_candidates(conn)
             self.assertNotIn("bare-link-spot", [c["slug"] for c in candidates])
 
+
+
+# ========================================================================
+#   Link Sweep Route
+# ========================================================================
 
 class LinkSweepRouteTest(unittest.TestCase):
 
@@ -475,13 +537,14 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("C", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.client = self.app.test_client()
 
         with self.app.app_context():
@@ -503,6 +566,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -516,6 +580,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
@@ -529,6 +594,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/admin/link-sweep/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -543,6 +609,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.get("/admin/link-sweep/")
         html = resp.get_data(as_text=True)
@@ -561,6 +628,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post(
             "/admin/link-sweep/apply",
@@ -571,7 +639,7 @@ class LinkSweepRouteTest(unittest.TestCase):
 
         with self.app.app_context():
             conn = get_db()
-            row = conn.execute(
+            row  = conn.execute(
                 "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
             self.assertEqual(row["note"], "Reel [here](https://example.com/x).")
 
@@ -585,6 +653,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post("/admin/link-sweep/apply", data={})
         self.assertEqual(resp.status_code, 302)
@@ -600,6 +669,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login()
         self.client.post("/admin/link-sweep/apply",
                          data={"place_id": [str(self.place_id)]})
@@ -638,6 +708,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login()
         resp = self.client.post("/admin/link-sweep/qa/999999")
         self.assertEqual(resp.status_code, 404)
@@ -653,6 +724,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login()
         self.client.post("/admin/link-sweep/apply",
                          data={"place_id": [str(self.place_id)]})
@@ -662,6 +734,11 @@ class LinkSweepRouteTest(unittest.TestCase):
                 (self.place_id,)).fetchone()
             self.assertEqual(row["link_sweep_before"], "Reel: https://example.com/x")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

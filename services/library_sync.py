@@ -1,23 +1,18 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Converges the library across local, staging and production.
 
-2026-09-05: staging and production now point at the SAME database file
+Staging and production point at the same database file
 (~/apps/shared/treks-and-the-city/places.db, set via DATABASE_PATH in
-each app's .env, the same pattern CHAT_DB_PATH already used). They used
-to each keep their own places.db. Staging existed so a schema change
-could be tried against real-shaped data without that attempt reaching
-the real library, but both had become places where real saving
-happens (a chat run on staging filed a list there, one run at home
-filed it on the laptop), and drift between them was never noticed until
-it was large. Sharing one file makes that pair impossible to drift
-apart. Local is still a genuinely separate machine, so it still needs
-this reconciliation; comparing staging against production below is now
-comparing the same file to itself and will always report nothing to
-add either way, which is expected, not a bug. It's kept as its own
-environment entry rather than collapsed away so that a future config
-change that ever un-shares them again is caught by this script
-immediately, with the script resuming real work rather than silently
-doing nothing.
+each app's .env, the same pattern CHAT_DB_PATH uses), so comparing them
+below always reports nothing to add either way. That is expected, not a
+bug. Staging still gets its own environment entry rather than being
+collapsed away, so a future config change that un-shares the two files
+is caught by this script immediately instead of going unnoticed. Local
+is a genuinely separate machine, so it still needs this reconciliation.
 
 It is a union with one exception. Every environment ends up holding
 what every other one holds, and nothing is removed except where a
@@ -30,37 +25,54 @@ something is as final as removing it.
 
 The writing is all done by scripts/import_places.py's merge, which goes
 through the same importer every Takeout file uses, so a place another
-environment already has is recognised by its Google id (or, since
-2026-09-05, its legacy cid when it has no Google id, see
-tombstones.py) and has its blanks filled rather than being duplicated.
+environment already has is recognised by its Google id, or its cid
+when it has no Google id (see tombstones.py), and has its blanks
+filled rather than being duplicated.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import subprocess
 from pathlib import Path
 
-SSH_HOST = "anniecushing@208.109.215.51"
-SSH_KEY = "~/.ssh/id_ed25519_imds"
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+SSH_HOST     = "anniecushing@208.109.215.51"
+SSH_KEY      = "~/.ssh/id_ed25519_imds"
 
 ENVIRONMENTS = {
     "local": {
-        "label": "local",
-        "remote": False,
-        "app_dir": None,  # Filled in from the repo root at runtime
+        "label":   "local",
+        "remote":  False,
+        "app_dir": None,    # Filled in from the repo root at runtime
     },
     "staging": {
-        "label": "staging",
-        "remote": True,
+        "label":   "staging",
+        "remote":  True,
         "app_dir": "~/apps/staging/treks-and-the-city",
     },
     "production": {
-        "label": "production",
-        "remote": True,
+        "label":   "production",
+        "remote":  True,
         "app_dir": "~/apps/treks-and-the-city",
     },
 }
 
 
+
+# ========================================================================
+#   Remote Access
+# ========================================================================
 
 def ssh(command, capture=True):
     """
@@ -76,6 +88,7 @@ def ssh(command, capture=True):
     Raises:
         RuntimeError: When the command fails
     """
+
     argv = ["ssh", "-o", "ConnectTimeout=20", "-o", "BatchMode=yes",
             "-i", str(Path(SSH_KEY).expanduser()), SSH_HOST, command]
 
@@ -101,6 +114,7 @@ def scp_down(remote_path, local_path):
     Raises:
         RuntimeError: When the copy fails
     """
+
     argv = ["scp", "-q", "-o", "ConnectTimeout=20", "-o", "BatchMode=yes",
             "-i", str(Path(SSH_KEY).expanduser()),
             f"{SSH_HOST}:{remote_path}", str(local_path)]
@@ -123,6 +137,7 @@ def scp_up(local_path, remote_path):
     Raises:
         RuntimeError: When the copy fails
     """
+
     argv = ["scp", "-q", "-o", "ConnectTimeout=20", "-o", "BatchMode=yes",
             "-i", str(Path(SSH_KEY).expanduser()),
             str(local_path), f"{SSH_HOST}:{remote_path}"]
@@ -130,6 +145,11 @@ def scp_up(local_path, remote_path):
     if subprocess.run(argv).returncode != 0:
         raise RuntimeError(f"could not copy {local_path} up")
 
+
+
+# ========================================================================
+#   Planning Place Transfers
+# ========================================================================
 
 def plan_transfers(holdings):
     """
@@ -141,6 +161,7 @@ def plan_transfers(holdings):
     Returns:
         dict: {environment: set of ids it does not have but another does}
     """
+
     everything = set()
     for ids in holdings.values():
         everything |= ids
@@ -159,6 +180,7 @@ def describe_plan(holdings, missing):
     Returns:
         list: Lines to print
     """
+
     lines = []
     for env in ENVIRONMENTS:
         if env not in holdings:
@@ -171,6 +193,11 @@ def describe_plan(holdings, missing):
     return lines
 
 
+
+# ========================================================================
+#   Tombstones
+# ========================================================================
+
 def tombstone_ids(bundle_path):
     """
     Lists the deletions a bundle is carrying, as comparable tokens
@@ -181,6 +208,7 @@ def tombstone_ids(bundle_path):
     Returns:
         set: Tokens ("pid:..." / "cid:...") for every deletion it records
     """
+
     data = json.loads(Path(bundle_path).read_text())
 
     tokens = set()
@@ -210,12 +238,18 @@ def plan_deletions(known):
     Returns:
         dict: {environment: set of deletions it has not seen}
     """
+
     everything = set()
     for ids in known.values():
         everything |= ids
 
     return {env: everything - ids for env, ids in known.items()}
 
+
+
+# ========================================================================
+#   Reading Bundles
+# ========================================================================
 
 def read_bundle(path):
     """
@@ -227,6 +261,7 @@ def read_bundle(path):
     Returns:
         list: Its places
     """
+
     return json.loads(Path(path).read_text()).get("places") or []
 
 
@@ -238,9 +273,9 @@ def detail_ids(places):
         places (list): Places from a bundle
 
     Returns:
-        set: One identity token (the same shape place_ids() uses) per
-            place that has been fetched (details_fetched_at is set)
+        set: One identity token (the same shape place_ids() uses) per place that has been fetched (details_fetched_at is set)
     """
+
     tokens = set()
     for place in places:
         if not place.get("details_fetched_at"):
@@ -258,13 +293,12 @@ def plan_detail_gaps(holdings, detailed):
 
     Args:
         holdings (dict): {environment: set of identity tokens it holds}
-        detailed (dict): {environment: set of identity tokens with
-            Google details already on file}
+        detailed (dict): {environment: set of identity tokens with Google details already on file}
 
     Returns:
-        dict: {environment: set of identity tokens it holds but has no
-            details for, that some other environment already does}
+        dict: {environment: set of identity tokens it holds but has no details for, that some other environment already does}
     """
+
     everything_detailed = set()
     for ids in detailed.values():
         everything_detailed |= ids
@@ -285,6 +319,7 @@ def place_ids(places):
     Returns:
         set: One identity token per identifiable place
     """
+
     tokens = set()
     for place in places:
         if place.get("cid"):

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Session-based login for the accounts that can use this library.
 
@@ -16,17 +20,36 @@ The read-only map and search screens check none of this, and never call
 anything in this file.
 """
 
-from functools import wraps
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
+from functools    import wraps
 from urllib.parse import urlparse
 
+# Third party
 from flask import current_app, jsonify, redirect, request, session, url_for
 
-SESSION_ROLE_KEY = "role"
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+SESSION_ROLE_KEY  = "role"
 SESSION_EMAIL_KEY = "email"
 
-ROLE_ADMIN = "admin"
-ROLE_CHAT = "chat"
+ROLE_ADMIN        = "admin"
+ROLE_CHAT         = "chat"
 
+
+
+# ========================================================================
+#   Session State
+# ========================================================================
 
 def is_logged_in():
     """
@@ -36,9 +59,9 @@ def is_logged_in():
         None
 
     Returns:
-        bool: True once start_session has run this session, for either
-            ROLE_ADMIN or ROLE_CHAT
+        bool: True once start_session has run this session, for either ROLE_ADMIN or ROLE_CHAT
     """
+
     return bool(session.get(SESSION_ROLE_KEY))
 
 
@@ -50,9 +73,9 @@ def is_admin():
         None
 
     Returns:
-        bool: True only for ROLE_ADMIN, since a chat-only session or no
-            session at all both return False
+        bool: True only for ROLE_ADMIN, since a chat-only session or no session at all both return False
     """
+
     return session.get(SESSION_ROLE_KEY) == ROLE_ADMIN
 
 
@@ -66,6 +89,7 @@ def current_email():
     Returns:
         str: The email start_session recorded this session, or None
     """
+
     return session.get(SESSION_EMAIL_KEY)
 
 
@@ -74,13 +98,12 @@ def resolve_role_for_email(email):
     Looks up which role, if any, a Google account may hold
 
     Args:
-        email (str): The Google account's own email address, exactly as
-            the ID token returned it (see blueprints/auth/routes.py)
+        email (str): The Google account's own email address, exactly as the ID token returned it (see blueprints/auth/routes.py)
 
     Returns:
-        str: ROLE_ADMIN or ROLE_CHAT, or None when the address is on
-            neither allowlist
+        str: ROLE_ADMIN or ROLE_CHAT, or None when the address is on neither allowlist
     """
+
     normalized = (email or "").strip().lower()
     if not normalized:
         return None
@@ -103,10 +126,11 @@ def start_session(email, role):
     Returns:
         None
     """
+
     session.clear()
-    session[SESSION_ROLE_KEY] = role
+    session[SESSION_ROLE_KEY]  = role
     session[SESSION_EMAIL_KEY] = email
-    session.permanent = True
+    session.permanent          = True
 
 
 def next_url_for_login():
@@ -119,9 +143,10 @@ def next_url_for_login():
     Returns:
         str: The path (plus query string, if any) to send login back to
     """
+
     if request.method != "GET":
-        ref = request.referrer or ""
-        parsed = urlparse(ref)
+        ref         = request.referrer or ""
+        parsed      = urlparse(ref)
         same_origin = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
         if ref and same_origin:
             return parsed.path + (("?" + parsed.query) if parsed.query else "")
@@ -130,6 +155,11 @@ def next_url_for_login():
     path = request.full_path if request.query_string else request.path
     return request.script_root + path
 
+
+
+# ========================================================================
+#   Guarding Routes
+# ========================================================================
 
 def login_required(view):
     """
@@ -154,6 +184,7 @@ def login_required(view):
         Returns:
             Response: A login redirect, or whatever the wrapped view returns
         """
+
         if not is_logged_in():
             return redirect(url_for("auth.login", next=next_url_for_login()))
         return view(*args, **kwargs)
@@ -184,6 +215,7 @@ def admin_required(view):
         Returns:
             Response: A redirect, or whatever the wrapped view returns
         """
+
         if not is_logged_in():
             return redirect(url_for("auth.login", next=next_url_for_login()))
         if not is_admin():
@@ -198,16 +230,12 @@ def require_admin(json_error="login required"):
     Gates a whole Manage blueprint behind the admin role, as the shared before_request body
 
     Args:
-        json_error (str): The message returned when reporting an unmet
-            login requirement on an /api/ path (a chat-only session
-            reaching an admin route gets its own fixed "forbidden"
-            message instead, regardless of this argument)
+        json_error (str): The message returned when reporting an unmet login requirement on an /api/ path (a chat-only session reaching an admin route gets its own fixed "forbidden" message instead, regardless of this argument)
 
     Returns:
-        Response: A redirect or JSON error response to return directly
-            from the caller's before_request, or None to let the
-            request through
+        Response: A redirect or JSON error response to return directly from the caller's before_request, or None to let the request through
     """
+
     if is_admin():
         return None
 

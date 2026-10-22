@@ -1,45 +1,64 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Covers every URL rule the rest of the suite never requests directly.
 
-Found by instrumenting werkzeug's MapAdapter.match while the full
-suite ran: 30 of the app's 71 registered rules were never hit. Most
-share one of three contracts, so this file asserts the contract rather
-than each route's own business logic: a public page never redirects to
-the login screen, an admin-only page refuses an anonymous visitor (sent
-to login) and the chat role (sent to Chat, since that session is
-already signed in and a second login screen would be a dead end for
-it), and the two JSON admin endpoints answer 401/403 instead of
-redirecting. /capture/ gets its own test locking down the contract the
-security step put in place (docs/standards-cleanup/02-security.md,
-decision 4a): a signed-out visit is sent to login and saves nothing.
-tests/test_security.py covers that same route in more depth (the
-shared fields riding along on the next= URL, a signed-in share still
-saving).
+Most of the app's registered rules fall under one of three contracts,
+so this file asserts the contract rather than each route's own
+business logic: a public page never redirects to the login screen, an
+admin-only page refuses an anonymous visitor (sent to login) and the
+chat role (sent to Chat, since that session is already signed in and
+a second login screen would be a dead end for it), and the two JSON
+admin endpoints answer 401/403 instead of redirecting. /capture/ gets
+its own test locking down its contract: a signed-out visit is sent to
+login and saves nothing. tests/test_security.py covers that same
+route in more depth (the shared fields riding along on the next= URL,
+a signed-in share still saving).
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app         import create_app
+from config      import Config
 from services.db import get_db
 
+
+
+# ========================================================================
+#   Fixtures
+# ========================================================================
 
 class TestingConfig(Config):
     """
     Configures an isolated, throwaway database per test run.
     """
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
-    ANTHROPIC_API_KEY = ""
+    TESTING             = True
+    DATABASE_PATH       = None    # Set per-test, before create_app() runs
+    ANTHROPIC_API_KEY   = ""
     GOOGLE_MAPS_API_KEY = ""
-    ADMIN_EMAILS = {"admin@example.com"}
-    CHAT_EMAILS = {"chat@example.com"}
+    ADMIN_EMAILS        = {"admin@example.com"}
+    CHAT_EMAILS         = {"chat@example.com"}
 
     WTF_CSRF_ENABLED = False
 
@@ -59,18 +78,19 @@ class RouteCoverageTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
         with self.app.app_context():
-            conn = get_db()
+            conn         = get_db()
             self.list_id = conn.execute(
                 "INSERT INTO lists (name, slug, kind) VALUES ('My List', 'my-list', 'saved_list')"
             ).lastrowid
@@ -93,6 +113,7 @@ class RouteCoverageTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -106,9 +127,15 @@ class RouteCoverageTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
+
+
+# ========================================================================
+#   Public Routes
+# ========================================================================
 
 class PublicRouteTest(RouteCoverageTestBase):
     """
@@ -125,6 +152,7 @@ class PublicRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         self.assertEqual(self.client.get("/api/stats/").status_code, 200)
 
     def test_manifest_is_public(self) -> None:
@@ -137,6 +165,7 @@ class PublicRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         self.assertEqual(self.client.get("/manifest.webmanifest").status_code, 200)
 
     def test_sitemap_is_public(self) -> None:
@@ -149,6 +178,7 @@ class PublicRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         self.assertEqual(self.client.get("/sitemap.xml").status_code, 200)
 
     def test_service_worker_is_public(self) -> None:
@@ -161,6 +191,7 @@ class PublicRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         self.assertEqual(self.client.get("/sw.js").status_code, 200)
 
     def test_legacy_filter_paths_redirect_with_no_login_gate(self) -> None:
@@ -173,10 +204,11 @@ class PublicRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         cases = {
             "/list/my-list/": "/?list=my-list",
             "/list/my-list/tag/water/": "/?list=my-list&tag=water",
-            "/tag/water/": "/?tag=water",
+            "/tag/water/":    "/?tag=water",
         }
         for path, target in cases.items():
             with self.subTest(path=path):
@@ -194,8 +226,9 @@ class PublicRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         cases = {
-            "/map/tag/water/": "/?tag=water",
+            "/map/tag/water/":              "/?tag=water",
             "/map/list/my-list/tag/water/": "/?list=my-list&tag=water",
         }
         for path, target in cases.items():
@@ -214,10 +247,16 @@ class PublicRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         resp = self.client.get("/place/my-place/")
         self.assertEqual(resp.status_code, 301)
         self.assertTrue(resp.headers["Location"].endswith("/listing/my-place/"))
 
+
+
+# ========================================================================
+#   Capture Lock-In
+# ========================================================================
 
 class CaptureLockInTest(RouteCoverageTestBase):
     """
@@ -234,16 +273,17 @@ class CaptureLockInTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         resp = self.client.post("/capture/", data={
-            "url": "https://example.com/some-spot",
-            "text": "Check out this place",
+            "url":   "https://example.com/some-spot",
+            "text":  "Check out this place",
             "title": "Cool Spot",
         })
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
 
         with self.app.app_context():
-            conn = get_db()
+            conn  = get_db()
             place = conn.execute(
                 "SELECT 1 FROM places WHERE name = 'Cool Spot'"
             ).fetchone()
@@ -259,6 +299,7 @@ class CaptureLockInTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         resp = self.client.post("/capture/", data={
             "text": "Check this out https://example.com/from-text",
         })
@@ -266,7 +307,7 @@ class CaptureLockInTest(RouteCoverageTestBase):
         self.assertIn("/login/", resp.headers["Location"])
 
         with self.app.app_context():
-            conn = get_db()
+            conn  = get_db()
             place = conn.execute(
                 "SELECT 1 FROM places WHERE media_url = 'https://example.com/from-text'"
             ).fetchone()
@@ -282,15 +323,21 @@ class CaptureLockInTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         resp = self.client.get("/capture/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
 
         with self.app.app_context():
-            conn = get_db()
+            conn  = get_db()
             count = conn.execute("SELECT COUNT(*) FROM places").fetchone()[0]
         self.assertEqual(count, 1)  # Only the one place seeded in setUp
 
+
+
+# ========================================================================
+#   Admin-Only Routes
+# ========================================================================
 
 class AdminOnlyPageRouteTest(RouteCoverageTestBase):
     """
@@ -307,6 +354,7 @@ class AdminOnlyPageRouteTest(RouteCoverageTestBase):
         Returns:
             list: (method, path) pairs, with real ids from setUp filled in
         """
+
         return [
             ("GET", "/closures/"),
             ("GET", "/lists/"),
@@ -337,6 +385,7 @@ class AdminOnlyPageRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         for method, path in self._admin_only_page_routes():
             with self.subTest(method=method, path=path):
                 resp = self.client.open(path, method=method)
@@ -353,6 +402,7 @@ class AdminOnlyPageRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         self._login("chat")
         for method, path in self._admin_only_page_routes():
             with self.subTest(method=method, path=path):
@@ -376,6 +426,7 @@ class AdminOnlyJsonRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         for path in ("/api/places/restore-filtered/", "/api/tags/apply/"):
             with self.subTest(path=path):
                 resp = self.client.post(path)
@@ -391,12 +442,18 @@ class AdminOnlyJsonRouteTest(RouteCoverageTestBase):
         Returns:
             None
         """
+
         self._login("chat")
         for path in ("/api/places/restore-filtered/", "/api/tags/apply/"):
             with self.subTest(path=path):
                 resp = self.client.post(path)
                 self.assertEqual(resp.status_code, 403)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,37 +1,62 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Covers the branded 404 page for a URL that matches no route.
 
-2026-09-21: an unmatched URL used to crash instead of rendering the 404
-page. base.html builds a canonical link with canonical_url(), which calls
+base.html builds a canonical link with canonical_url(), which calls
 url_for(request.endpoint), and a request that matched no route has no
-endpoint, so Flask raised a TypeError and the visitor got a bare 500. The
-only 404 that ever rendered was place_detail()'s stale-slug case, since
-that request had matched a route. Run this before touching
-canonical_url(), register_error_pages(), or the page_heading and
-canonical_link blocks in base.html.
+endpoint, so Flask would otherwise raise a TypeError and the visitor
+would get a bare 500. Run this before touching canonical_url(),
+register_error_pages(), or the page_heading and canonical_link blocks
+in base.html.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from unittest import mock
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import db, slugs
 
+
+
+# ========================================================================
+#   Fakes
+# ========================================================================
 
 class TestingConfig(Config):
     """
     Config for an isolated, throwaway database per test run
     """
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
+    TESTING       = True
+    DATABASE_PATH = None    # Set per-test, before create_app() runs
 
+
+
+# ========================================================================
+#   The 404 Page
+# ========================================================================
 
 class NotFoundPageTest(unittest.TestCase):
     """
@@ -48,13 +73,14 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -68,6 +94,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -81,6 +108,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             str: The response body
         """
+
         return self.client.get(path).get_data(as_text=True)
 
     def test_an_unmatched_url_returns_a_404_and_not_a_crash(self) -> None:
@@ -93,6 +121,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/no-such-page-anywhere/")
         self.assertEqual(resp.status_code, 404)
         self.assertIn("You've wandered off the trail.", resp.get_data(as_text=True))
@@ -107,6 +136,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("/no-such-page-anywhere/")
         self.assertEqual(html.count("<h1"), 1)
         self.assertIn('class="off-trail-title"', html)
@@ -121,6 +151,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("/no-such-page-anywhere/")
         self.assertIn("noindex", html)
         self.assertNotIn('rel="canonical"', html)
@@ -135,6 +166,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("/no-such-page-anywhere/")
         self.assertIn('method="get"', html)
         self.assertIn('name="q"', html)
@@ -151,7 +183,8 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
-        html = self._html("/no-such-page-anywhere/")
+
+        html    = self._html("/no-such-page-anywhere/")
         actions = html.split('class="off-trail-actions"', 1)[1].split("</div>", 1)[0]
         self.assertEqual(actions.count("<a "), 1)
         self.assertIn("Back to the trailhead", actions)
@@ -166,7 +199,8 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
-        html = self._html("/no-such-page-anywhere/")
+
+        html    = self._html("/no-such-page-anywhere/")
         actions = html.split('class="off-trail-actions"', 1)[1].split("</a>", 1)[0]
         self.assertIn("img/hiker.svg", actions)
         self.assertIn('alt=""', actions)
@@ -183,6 +217,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/static/img/hiker.svg")
         self.assertEqual(resp.status_code, 200)
         self.assertIn("svg", resp.content_type)
@@ -198,6 +233,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("/no-such-page-anywhere/")
         self.assertIn('role="img"', html)
         self.assertIn("A topographic map.", html)
@@ -212,6 +248,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/listing/a-place-that-was-removed/")
         self.assertEqual(resp.status_code, 404)
         self.assertIn("You've wandered off the trail.", resp.get_data(as_text=True))
@@ -226,6 +263,7 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.test_request_context("/no-such-page-anywhere/"):
             context = {}
             self.app.update_template_context(context)
@@ -243,12 +281,18 @@ class NotFoundPageTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.app.test_request_context("/auth/login/"):
             context = {}
             self.app.update_template_context(context)
             url = context["canonical_url"]()
         self.assertTrue(url.endswith("/auth/login/"))
 
+
+
+# ========================================================================
+#   Did You Mean Suggestions
+# ========================================================================
 
 class DidYouMeanTest(unittest.TestCase):
     """
@@ -273,13 +317,14 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -304,6 +349,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -317,6 +363,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             str: The response body
         """
+
         return self.client.get(path).get_data(as_text=True)
 
     def test_a_mistyped_slug_is_matched_to_the_place_it_meant(self) -> None:
@@ -329,6 +376,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/listing/liz-book-bar/")
         html = resp.get_data(as_text=True)
         self.assertEqual(resp.status_code, 404)
@@ -346,6 +394,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(self.client.get("/listing/lizs-book-bar/").status_code, 200)
 
     def test_a_slug_that_fits_several_places_offers_nothing(self) -> None:
@@ -358,6 +407,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("/listing/street-library/")
         self.assertNotIn("Did you mean", html)
 
@@ -371,6 +421,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("/listing/removed-cafes/")
         self.assertNotIn("Did you mean", html)
         self.assertNotIn("Removed Cafe", html)
@@ -385,6 +436,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertNotIn("Did you mean", self._html("/listing/wp-admin/"))
 
     def test_a_404_that_is_not_a_listing_offers_nothing(self) -> None:
@@ -397,6 +449,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertNotIn("Did you mean", self._html("/no-such-page-anywhere/"))
 
     def test_a_failing_lookup_still_serves_the_404(self) -> None:
@@ -409,6 +462,7 @@ class DidYouMeanTest(unittest.TestCase):
         Returns:
             None
         """
+
         with mock.patch.object(slugs, "suggest_place", side_effect=RuntimeError("boom")):
             resp = self.client.get("/listing/liz-book-bar/")
         self.assertEqual(resp.status_code, 404)
@@ -431,6 +485,7 @@ class SlugSimilarityTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(slugs.slug_similarity("the-grand-feast", "the-grand-feast"), 1.0)
 
     def test_a_numeric_suffix_does_not_count_as_a_word(self) -> None:
@@ -443,6 +498,7 @@ class SlugSimilarityTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(slugs._slug_tokens("the-grand-feast-2"), {"the", "grand", "feast"})
 
     def test_a_renamed_place_still_scores_high_on_shared_words(self) -> None:
@@ -455,6 +511,7 @@ class SlugSimilarityTest(unittest.TestCase):
         Returns:
             None
         """
+
         score = slugs.slug_similarity("union-square-greenmarket", "union-square-greenmarket-market")
         self.assertGreaterEqual(score, slugs.SUGGEST_CUTOFF)
 
@@ -468,8 +525,14 @@ class SlugSimilarityTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertLess(slugs.slug_similarity("wp-admin", "the-grand-feast"), slugs.SUGGEST_CUTOFF)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

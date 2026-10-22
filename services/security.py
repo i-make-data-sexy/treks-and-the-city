@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Security headers and CSRF protection applied to every response.
 
@@ -8,10 +12,28 @@ happens to put app-level setup, so a later reorganization of app.py
 code of its own to go hunt down and move.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Third party
 from flask_wtf import CSRFProtect
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 csrf = CSRFProtect()
 
+
+
+# ========================================================================
+#   Security Headers
+# ========================================================================
 
 def register_security(app):
     """
@@ -23,6 +45,7 @@ def register_security(app):
     Returns:
         None
     """
+
     csrf.init_app(app)
     _register_headers(app)
 
@@ -49,6 +72,7 @@ def _register_headers(app):
         Returns:
             Response: The same response, headers added
         """
+
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")

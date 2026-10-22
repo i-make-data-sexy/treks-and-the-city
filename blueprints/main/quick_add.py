@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Routes for Quick Add. Paste a Google Maps link and see the real place
 (its name, rating, review count, and address) right away, then file it
@@ -14,15 +18,34 @@ step within this screen itself (see quick_add()'s show_tag_suggestions
 below).
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Third party
 from flask import (Blueprint, current_app, redirect, render_template, request,
                    url_for)
 
-from services import importers, quick_saves, search, suggest, tags
+# Local
+from services      import importers, quick_saves, search, suggest, tags
 from services.auth import is_admin, is_logged_in, next_url_for_login
-from services.db import get_db
+from services.db   import get_db
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
 
+
+
+# ========================================================================
+#   Request Hooks
+# ========================================================================
 
 @quick_add_bp.before_request
 def _require_login():
@@ -35,11 +58,17 @@ def _require_login():
     Returns:
         Response: A redirect when logged out, otherwise None
     """
+
     if is_logged_in():
         return None
 
     return redirect(url_for("auth.login", next=next_url_for_login()))
 
+
+
+# ========================================================================
+#   Confirmation Messages
+# ========================================================================
 
 def _added_notice(conn, place_id):
     """
@@ -52,6 +81,7 @@ def _added_notice(conn, place_id):
     Returns:
         str: The notice text
     """
+
     place = conn.execute(
         "SELECT name, rating, rating_count, primary_type_label"
         " FROM places WHERE id = ?", (place_id,),
@@ -76,6 +106,11 @@ def _added_notice(conn, place_id):
     return notice + " to your library."
 
 
+
+# ========================================================================
+#   Routes
+# ========================================================================
+
 @quick_add_bp.route("/manage/quick-add/", methods=["GET", "POST"])
 def quick_add():
     """
@@ -87,20 +122,21 @@ def quick_add():
     Returns:
         str: Rendered HTML, or a redirect after logging a save
     """
+
     conn = get_db()
 
     if request.method == "POST":
         maps_url = (request.form.get("maps_url") or "").strip()
-        save_id = None
+        save_id  = None
         if maps_url:
             preview = quick_saves.fetch_preview(
                 maps_url, current_app.config.get("GOOGLE_MAPS_API_KEY")
             )
             save_id = quick_saves.log_save(
                 conn, maps_url,
-                list_hint=request.form.getlist("list_hint"),
-                note=request.form.get("note"),
-                preview=preview,
+                list_hint = request.form.getlist("list_hint"),
+                note      = request.form.get("note"),
+                preview   = preview,
             )
         return redirect(url_for(
             "quick_add.quick_add", added=save_id if save_id else None,
@@ -110,14 +146,14 @@ def quick_add():
 
     show_tag_suggestions = is_admin()
 
-    to_file = []
+    to_file   = []
     to_resave = []
     for row in quick_saves.pending_saves(conn):
         (to_resave if row["added_place_id"] else to_file).append(row)
 
     for row in to_file:
         row["list_hints"] = quick_saves.unpack_list_hints(row.get("list_hint"))
-        row["list_hint"] = ", ".join(row["list_hints"])
+        row["list_hint"]  = ", ".join(row["list_hints"])
 
         row["preview"] = quick_saves.parse_preview(row)
 
@@ -126,7 +162,7 @@ def quick_add():
 
         if not show_tag_suggestions:
             row["suggested_tags"] = []
-            row["tag_groups"] = []
+            row["tag_groups"]     = []
             continue
 
         row["suggested_tags"] = suggest.suggest_from_text(
@@ -142,8 +178,8 @@ def quick_add():
             "SELECT * FROM places WHERE id = ?", (row["added_place_id"],)
         ).fetchone()
 
-        row["preview"] = quick_saves.preview_from_place(dict(place_row)) if place_row else None
-        row["address"] = place_row["address"] if place_row else None
+        row["preview"]       = quick_saves.preview_from_place(dict(place_row)) if place_row else None
+        row["address"]       = place_row["address"] if place_row else None
         row["location_hint"] = (
             None if row["address"] or not place_row
             else quick_saves.location_hint(place_row["lat"], place_row["lng"])
@@ -151,7 +187,7 @@ def quick_add():
 
         if not show_tag_suggestions:
             row["suggested_tags"] = []
-            row["tag_groups"] = []
+            row["tag_groups"]     = []
             continue
 
         row["suggested_tags"] = suggest.suggest_for_place(conn, dict(place_row)) if place_row else []
@@ -177,10 +213,11 @@ def add(save_id):
     Returns:
         Response: Redirect back to Quick Add, carrying any error
     """
+
     conn = get_db()
 
     list_names = []
-    seen = set()
+    seen       = set()
     for raw in request.form.getlist("list_name"):
         name = (raw or "").strip()
         if name and name.casefold() not in seen:
@@ -208,9 +245,9 @@ def add(save_id):
     already_had_it = result.get("already_had_it")
     if already_had_it:
         refreshed = (result.get("enriched") or {}).get("details") == "saved"
-        notice = ('Already in your library as "%s", so the list and note'
-                  " went onto that one rather than adding a second copy."
-                  % already_had_it)
+        notice    = ('Already in your library as "%s", so the list and note'
+                     " went onto that one rather than adding a second copy."
+                     % already_had_it)
         if refreshed:
             notice += (" Its pin and Google details were refreshed from"
                        " your link.")
@@ -241,6 +278,7 @@ def apply_tags(save_id):
     Returns:
         Response: Redirect back to Quick Add
     """
+
     conn = get_db()
 
     row = conn.execute(
@@ -266,5 +304,6 @@ def discard(save_id):
     Returns:
         Response: Redirect back to Quick Add
     """
+
     quick_saves.discard(get_db(), save_id)
     return redirect(url_for("quick_add.quick_add"))

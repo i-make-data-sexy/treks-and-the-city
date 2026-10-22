@@ -1,23 +1,45 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests the daily "Undone tasks" modal, covering services/daily_review.py and
 the /api/daily-review/ route. Follows tests/test_quick_add.py's pattern.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
-from services import daily_review, quick_saves
+from app         import create_app
+from config      import Config
+from services    import daily_review, quick_saves
 from services.db import get_db
 
 
+
+# ========================================================================
+#   Shared Test Setup
+# ========================================================================
+
 class TestingConfig(Config):
-    TESTING = True
+    TESTING       = True
     DATABASE_PATH = None
 
 
@@ -33,13 +55,14 @@ class DailyReviewTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -53,6 +76,7 @@ class DailyReviewTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -66,9 +90,15 @@ class DailyReviewTestBase(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
+
+
+# ========================================================================
+#   Should Show Today
+# ========================================================================
 
 class ShouldShowTodayTest(DailyReviewTestBase):
     """
@@ -85,6 +115,7 @@ class ShouldShowTodayTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             self.assertTrue(daily_review.should_show_today(get_db()))
 
@@ -98,6 +129,7 @@ class ShouldShowTodayTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             daily_review.mark_shown_today(conn)
@@ -113,12 +145,18 @@ class ShouldShowTodayTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
             conn = get_db()
             daily_review.mark_shown_today(conn)
             daily_review.mark_shown_today(conn)
             self.assertFalse(daily_review.should_show_today(conn))
 
+
+
+# ========================================================================
+#   Undone Tasks
+# ========================================================================
 
 class UndoneTasksTest(DailyReviewTestBase):
     """
@@ -135,6 +173,7 @@ class UndoneTasksTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         with self.app.test_request_context():
             self.assertEqual(daily_review.undone_tasks(get_db()), [])
 
@@ -148,6 +187,7 @@ class UndoneTasksTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         with self.app.test_request_context():
             conn = get_db()
             quick_saves.log_save(conn, "https://maps.google.com/?q=Test+Place")
@@ -170,8 +210,9 @@ class UndoneTasksTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         with self.app.test_request_context():
-            conn = get_db()
+            conn    = get_db()
             list_id = conn.execute(
                 "INSERT INTO lists (name, slug, kind) VALUES ('Test List', 'test-list', 'saved_list')"
             ).lastrowid
@@ -205,8 +246,9 @@ class UndoneTasksTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         with self.app.test_request_context():
-            conn = get_db()
+            conn    = get_db()
             list_id = conn.execute(
                 "INSERT INTO lists (name, slug, kind) VALUES ('Test List', 'test-list', 'saved_list')"
             ).lastrowid
@@ -224,10 +266,15 @@ class UndoneTasksTest(DailyReviewTestBase):
             )
             conn.commit()
 
-            tasks = daily_review.undone_tasks(conn)
+            tasks    = daily_review.undone_tasks(conn)
             tag_task = next((t for t in tasks if t["label"] == "Tags"), None)
             self.assertIsNone(tag_task)
 
+
+
+# ========================================================================
+#   API Route
+# ========================================================================
 
 class ApiDailyReviewTest(DailyReviewTestBase):
     """
@@ -244,6 +291,7 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         resp = self.client.get("/api/daily-review/")
         self.assertEqual(resp.status_code, 401)
 
@@ -257,6 +305,7 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         self._login()
 
         with self.app.app_context():
@@ -280,6 +329,7 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         self._login()
 
         with self.app.app_context():
@@ -291,6 +341,11 @@ class ApiDailyReviewTest(DailyReviewTestBase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(second.get_json()["tasks"], [])
 
+
+
+# ========================================================================
+#   Nav Badges
+# ========================================================================
 
 class NavBadgesTest(DailyReviewTestBase):
     """
@@ -307,8 +362,9 @@ class NavBadgesTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         with self.app.app_context():
-            conn = get_db()
+            conn    = get_db()
             list_id = conn.execute(
                 "INSERT INTO lists (name, slug, kind) VALUES ('Test List', 'test-list', 'saved_list')"
             ).lastrowid
@@ -333,6 +389,7 @@ class NavBadgesTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         self._login()
         html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("nav-badge", html)
@@ -347,6 +404,7 @@ class NavBadgesTest(DailyReviewTestBase):
         Returns:
             None
         """
+
         self._login()
         self._seed_untagged_place("Bare Cafe")
 
@@ -364,6 +422,12 @@ class NavBadgesTest(DailyReviewTestBase):
                   r"<span class=\"nav-badge\">1</span>"
         )
         self.assertRegex(html, r"Manage\s*<span class=\"nav-badge\">2</span>")
+
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Defines how the Chat screen's Location filter decides where to look.
 
@@ -21,15 +25,28 @@ and both halves of a search (Google's and the library's) answer to
 the same definition of where.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import re
 
-MANHATTAN_BOX = (40.6795, -74.0479, 40.8820, -73.9067)
-NYC_BOX = (40.4774, -74.2591, 40.9176, -73.7002)
-NY_STATE_BOX = (40.4774, -79.7624, 45.0159, -71.7774)
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+MANHATTAN_BOX    = (40.6795, -74.0479, 40.8820, -73.9067)
+NYC_BOX          = (40.4774, -74.2591, 40.9176, -73.7002)
+NY_STATE_BOX     = (40.4774, -79.7624, 45.0159, -71.7774)
 
 MANHATTAN_CITIES = ("New York",)
 
-# Order is the order they render in the menu, narrowest outward
+# Menu order, narrowest outward
 LOCATION_OPTIONS = [
     {"value": "nyc", "label": "All of NYC", "box": NYC_BOX,
      "states": ("NY",), "phrase": "New York City"},
@@ -41,10 +58,23 @@ LOCATION_OPTIONS = [
      "exclude_states": ("NY",), "phrase": "outside New York State"},
 ]
 
-LOCATIONS = {option["value"]: option for option in LOCATION_OPTIONS}
+LOCATIONS          = {option["value"]: option for option in LOCATION_OPTIONS}
 
-DEFAULT_LOCATION = "nyc"
+DEFAULT_LOCATION   = "nyc"
 
+_STATE_WITH_ZIP    = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
+_STATE_AT_END      = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
+
+# The city sits right before the state
+_CITY_BEFORE_STATE = re.compile(
+    r",\s*([^,]+?),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,\s*USA\.?)?\s*$"
+)
+
+
+
+# ========================================================================
+#   Location Lookups
+# ========================================================================
 
 def normalize(value):
     """
@@ -56,6 +86,7 @@ def normalize(value):
     Returns:
         str: A key of LOCATIONS, defaulting to DEFAULT_LOCATION
     """
+
     return value if value in LOCATIONS else DEFAULT_LOCATION
 
 
@@ -69,6 +100,7 @@ def label_for(value):
     Returns:
         str: Its label
     """
+
     return LOCATIONS[normalize(value)]["label"]
 
 
@@ -82,6 +114,7 @@ def phrase_for(value):
     Returns:
         str: A phrase such as "Manhattan" or "outside New York State"
     """
+
     return LOCATIONS[normalize(value)]["phrase"]
 
 
@@ -93,9 +126,9 @@ def box_for(value):
         value (str): A location value
 
     Returns:
-        tuple: (south, west, north, east), or None when the option
-            doesn't confine anything geographically (Outside NY)
+        tuple: (south, west, north, east), or None when the option doesn't confine anything geographically (Outside NY)
     """
+
     return LOCATIONS[normalize(value)]["box"]
 
 
@@ -109,6 +142,7 @@ def states_for(value):
     Returns:
         tuple: State codes such as ("NY",), or None
     """
+
     return LOCATIONS[normalize(value)].get("states")
 
 
@@ -122,6 +156,7 @@ def cities_for(value):
     Returns:
         tuple: City names such as ("New York",), or None
     """
+
     return LOCATIONS[normalize(value)].get("cities")
 
 
@@ -135,17 +170,14 @@ def excluded_states_for(value):
     Returns:
         tuple: State codes such as ("NY",), or None
     """
+
     return LOCATIONS[normalize(value)].get("exclude_states")
 
 
-_STATE_WITH_ZIP = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
-_STATE_AT_END = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
 
-# The component immediately before the state is the city
-_CITY_BEFORE_STATE = re.compile(
-    r",\s*([^,]+?),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,\s*USA\.?)?\s*$"
-)
-
+# ========================================================================
+#   Reading an Address
+# ========================================================================
 
 def state_from_address(address):
     """
@@ -155,9 +187,9 @@ def state_from_address(address):
         address (str): A formatted address, or None
 
     Returns:
-        str: A two-letter state code, or None when there isn't one to
-            read (a missing address, or somewhere outside the US)
+        str: A two-letter state code, or None when there isn't one to read (a missing address, or somewhere outside the US)
     """
+
     if not address:
         return None
 
@@ -175,6 +207,7 @@ def city_from_address(address):
     Returns:
         str: The city component, or None when there isn't one to read
     """
+
     if not address:
         return None
 
@@ -193,6 +226,7 @@ def address_allowed(value, address):
     Returns:
         bool: True when this address is allowed under that location
     """
+
     state = state_from_address(address)
     if state is not None:
         required = states_for(value)
@@ -212,6 +246,11 @@ def address_allowed(value, address):
     return True
 
 
+
+# ========================================================================
+#   Boxes and Restrictions
+# ========================================================================
+
 def contains(box, lat, lng):
     """
     Reports whether a point sits inside a box
@@ -224,6 +263,7 @@ def contains(box, lat, lng):
     Returns:
         bool: True when the point falls within the box
     """
+
     if box is None or lat is None or lng is None:
         return False
 
@@ -245,9 +285,9 @@ def google_restriction(value):
         value (str): A location value
 
     Returns:
-        dict: A locationRestriction rectangle, or None when the option
-            restricts nothing
+        dict: A locationRestriction rectangle, or None when the option restricts nothing
     """
+
     box = box_for(value)
     if box is None:
         return None
@@ -255,7 +295,7 @@ def google_restriction(value):
     south, west, north, east = box
     return {
         "rectangle": {
-            "low": {"latitude": south, "longitude": west},
+            "low":  {"latitude": south, "longitude": west},
             "high": {"latitude": north, "longitude": east},
         }
     }

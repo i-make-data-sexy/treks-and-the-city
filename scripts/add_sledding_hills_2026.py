@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Adds the outer-borough and Governors Island sledding spots from
 @littlekidbigcity_newyork's Instagram post to the "NYC Sledding" list.
@@ -46,24 +50,37 @@ Usage:
     python3 scripts/add_sledding_hills_2026.py --dry-run       (list only)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import tags
-from services.db import connect_standalone, init_schema
+from config         import get_config
+from services       import tags
+from services.db    import connect_standalone, init_schema
 from services.slugs import ensure_slug
 
 LIST_NAME = "NYC Sledding"
 
-NOTE = (
+NOTE      = (
     "This hill was identified as Instagrammer @littlekidbigcity_newyork "
     "as good for sledding. Post: https://www.instagram.com/p/C3RJ3ebrI-8/"
 )
-MEDIA_URL = "https://www.instagram.com/p/C3RJ3ebrI-8/?img_index=1"
-MEDIA_KIND = "instagram"
+MEDIA_URL     = "https://www.instagram.com/p/C3RJ3ebrI-8/?img_index=1"
+MEDIA_KIND    = "instagram"
 
 GI_VIDEO_NOTE = (
     "This 2-minute video provides a great overview of each of the hills "
@@ -81,143 +98,143 @@ EXISTING_PLACE_IDS = {
 
 NEW_PLACES = [
     {
-        # 113 St & 122 St and Morningside Ave, so the range's midpoint
-        "name": "Morningside Park hill",
-        "address": "Morningside Ave & W 116th St, New York, NY 10026, USA",
-        "lat": 40.8056042,
-        "lng": -73.9581597,
+        "name":     "Morningside Park hill",    # Midpoint of 113th to 122nd St
+        "address":  "Morningside Ave & W 116th St, New York, NY 10026, USA",
+        "lat":      40.8056042,
+        "lng":      -73.9581597,
         "place_id": (
             "EjVNb3JuaW5nc2lkZSBBdmUgJiBXIDExNnRoIFN0LCBOZXcgWW9yaywgTlkg"
             "MTAwMjYsIFVTQSJmImQKFAoSCbfkggsW9sKJEe6wkmI61k_gEhQKEgm35IIL"
             "FvbCiRHusJJiOtZP4BoUChIJdR5EWBT2wokRMBd4PhaWypsaFAoSCQ_RM4kW"
             "9sKJEfiFKMf_d4PBIgoN6nBSGBVj4erT"
         ),
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Colonial Road & 68 St
-        "name": "Owl's Head Park hill",
-        "address": "Colonial Rd & 68th St, Brooklyn, NY 11220, USA",
-        "lat": 40.6382877,
-        "lng": -74.0308993,
+        "name":     "Owl's Head Park hill",    # Colonial Road & 68 St
+        "address":  "Colonial Rd & 68th St, Brooklyn, NY 11220, USA",
+        "lat":      40.6382877,
+        "lng":      -74.0308993,
         "place_id": (
             "Ei5Db2xvbmlhbCBSZCAmIDY4dGggU3QsIEJyb29rbHluLCBOWSAxMTIyMCwg"
             "VVNBImYiZAoUChIJfwMvTf9PwokRwUPB2Is4VD8SFAoSCX8DL03_T8KJEcFD"
             "wdiLOFQ_GhQKEglVuMn69k_CiREwNXNAZioleBoUChIJ1bXqoThFwokRj3oP"
             "mn3-xcwiCg0d6TgYFf_H39M"
         ),
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        "name": "Prospect Park hill",
-        "address": "Prospect Park W & 9th St, Brooklyn, NY 11215, USA",
-        "lat": 40.6646355,
-        "lng": -73.9768391,
+        "name":     "Prospect Park hill",
+        "address":  "Prospect Park W & 9th St, Brooklyn, NY 11215, USA",
+        "lat":      40.6646355,
+        "lng":      -73.9768391,
         "place_id": (
             "EjFQcm9zcGVjdCBQYXJrIFcgJiA5dGggU3QsIEJyb29rbHluLCBOWSAxMTIx"
             "NSwgVVNBImYiZAoUChIJe6TZWRtbwokR2H8OlXuYT3cSFAoSCXuk2VkbW8KJ"
             "Edh_DpV7mE93GhQKEgklE0dWG1vCiRHhtBSYA-b9ehoUChIJR-8MXfxawokR"
             "7mlImYf-84QiCg1T7jwYFbkH6NM"
         ),
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        # In park between 42nd & 43rd St
-        "name": "Sunset Park hill",
-        "address": "5th Ave & 42nd St, Brooklyn, NY 11232, USA",
-        "lat": 40.649596,
-        "lng": -74.0056621,
+        "name":     "Sunset Park hill",    # In park between 42nd & 43rd St
+        "address":  "5th Ave & 42nd St, Brooklyn, NY 11232, USA",
+        "lat":      40.649596,
+        "lng":      -74.0056621,
         "place_id": (
             "Eio1dGggQXZlICYgNDJuZCBTdCwgQnJvb2tseW4sIE5ZIDExMjMyLCBVU0Ei"
             "ZiJkChQKEgmnTZHix1rCiRFtyxisILPiuRIUChIJp02R4sdawokRbcsYrCCz"
             "4rkaFAoSCVu-yyzGWsKJETuXsLDUSbIvGhQKEgl1MiBmzlrCiRH_bU-ht1IQ"
             "jSIKDdiiOhgV06Hj0w"
         ),
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        # 172nd St between Teller Ave & Clay Ave
-        "name": "Claremont Park hill",
-        "address": "Teller Ave & E 172nd St, Bronx, NY 10456, USA",
-        "lat": 40.839849,
-        "lng": -73.9090484,
+        "name":     "Claremont Park hill",    # 172nd St between Teller Ave & Clay Ave
+        "address":  "Teller Ave & E 172nd St, Bronx, NY 10456, USA",
+        "lat":      40.839849,
+        "lng":      -73.9090484,
         "place_id": (
             "Ei1UZWxsZXIgQXZlICYgRSAxNzJuZCBTdCwgQnJvbngsIE5ZIDEwNDU2LCBV"
             "U0EiZiJkChQKEgn_Z94bQfTCiRGIZGBwPE32kRIUChIJ_2feG0H0wokRiGRg"
             "cDxN9pEaFAoSCbu_wwJI9MKJER4CSaeE1tayGhQKEglHs0OQ8fTCiRFPFo8i"
             "lIhd6CIKDZqqVxgVzF_y0w"
         ),
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        "name": "Crotona Park hill",
-        "address": "Crotona Park, Bronx, NY 10457, USA",
-        "lat": 40.8416957,
-        "lng": -73.8967071,
+        "name":     "Crotona Park hill",
+        "address":  "Crotona Park, Bronx, NY 10457, USA",
+        "lat":      40.8416957,
+        "lng":      -73.8967071,
         "place_id": "ChIJ7W4pY2f0wokR72O-kEqvJK0",
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        "name": "Shoelace Park hill",
-        "address": "E 225th St, Bronx, NY 10466, USA",
-        "lat": 40.8857173,
-        "lng": -73.85388,
+        "name":     "Shoelace Park hill",
+        "address":  "E 225th St, Bronx, NY 10466, USA",
+        "lat":      40.8857173,
+        "lng":      -73.85388,
         "place_id": "ChIJN01wWSXzwokRf55_Xoa-NwM",
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        "name": "Astoria Park hill",
-        "address": (
+        "name":     "Astoria Park hill",
+        "address":  (
             "19th St bet. Astoria Park S. and Ditmars Blvd, "
             "Astoria, NY 11105, USA"
         ),
-        "lat": 40.7785364,
-        "lng": -73.9228336,
+        "lat":      40.7785364,
+        "lng":      -73.9228336,
         "place_id": "ChIJhTKnW1pfwokRybwkvof4QWs",
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        # Playground at 79th St & Park Lane South
-        "name": "Forest Park hill",
-        "address": "Park Ln S & 79th St, Queens, NY 11421, USA",
-        "lat": 40.6955223,
-        "lng": -73.8645512,
+        "name":     "Forest Park hill",    # Playground at 79th St & Park Lane South
+        "address":  "Park Ln S & 79th St, Queens, NY 11421, USA",
+        "lat":      40.6955223,
+        "lng":      -73.8645512,
         "place_id": (
             "EipQYXJrIExuIFMgJiA3OXRoIFN0LCBRdWVlbnMsIE5ZIDExNDIxLCBVU0Ei"
             "ZiJkChQKEgnHKkaQ4F3CiREje3e0stCJdxIUChIJxypGkOBdwokRI3t3tLLQ"
             "iXcaFAoSCV0TJc4FXsKJEXKrXwCVqq2TGhQKEgm7iFu2Z17CiRHUqYiy9lPA"
             "-yIKDdekQRgV-Cn50w"
         ),
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        "name": "Lower Highland Playground",
-        "address": "Jamaica Avenue &, Elton St, Brooklyn, NY 11208, USA",
-        "lat": 40.68377650000001,
-        "lng": -73.8860101,
+        "name":     "Lower Highland Playground",
+        "address":  "Jamaica Avenue &, Elton St, Brooklyn, NY 11208, USA",
+        "lat":      40.68377650000001,
+        "lng":      -73.8860101,
         "place_id": "ChIJlfXg98pdwokRrJ3eoo07tBE",
-        "tags": ["sledding-hill", "outside-manhattan"],
+        "tags":     ["sledding-hill", "outside-manhattan"],
     },
     {
-        "name": "Governors Island Grassy Hill",
-        "address": None,
-        "lat": 40.6863298,
-        "lng": -74.0238538,
+        "name":     "Governors Island Grassy Hill",
+        "address":  None,
+        "lat":      40.6863298,
+        "lng":      -74.0238538,
         "place_id": None,
         "maps_url_override": "https://www.google.com/maps/@40.6863298,-74.0238538,19z",
-        "tags": ["sledding-hill", "nyc"],
+        "tags":     ["sledding-hill", "nyc"],
     },
     {
-        "name": "Governors Island Discovery Hill",
-        "address": None,
-        "lat": 40.68622184786983,
-        "lng": -74.0256066149732,
+        "name":     "Governors Island Discovery Hill",
+        "address":  None,
+        "lat":      40.68622184786983,
+        "lng":      -74.0256066149732,
         "place_id": None,
         "maps_url_override": "https://www.google.com/maps/@40.68622184786983,-74.0256066149732,19z",
-        "tags": ["sledding-hill", "nyc"],
+        "tags":     ["sledding-hill", "nyc"],
     },
 ]
 
+
+
+# ========================================================================
+#   Adding the Sledding Hills
+# ========================================================================
 
 def build_maps_url(name, place_id):
     """
@@ -230,6 +247,7 @@ def build_maps_url(name, place_id):
     Returns:
         str: A Google Maps search URL that opens the real listing
     """
+
     from urllib.parse import quote
 
     return (
@@ -250,6 +268,7 @@ def get_or_create_list(conn, name, dry_run):
     Returns:
         int: The list's row id, or None in a dry run with no existing list
     """
+
     row = conn.execute("SELECT id FROM lists WHERE name = ?", (name,)).fetchone()
     if row:
         return row["id"]
@@ -283,6 +302,7 @@ def link_to_list(conn, place_id, list_id, dry_run):
     Returns:
         bool: True when a new link was created
     """
+
     if dry_run:
         return True
 
@@ -306,7 +326,8 @@ def ensure_gi_video_note(conn, place_id, dry_run):
     Returns:
         bool: True when the note was appended
     """
-    row = conn.execute("SELECT note FROM places WHERE id = ?", (place_id,)).fetchone()
+
+    row  = conn.execute("SELECT note FROM places WHERE id = ?", (place_id,)).fetchone()
     note = (row["note"] or "") if row else ""
 
     if GI_VIDEO_NOTE in note:
@@ -334,6 +355,7 @@ def apply_tags(conn, place_id, tag_slugs, dry_run):
     Returns:
         None
     """
+
     if dry_run:
         return
 
@@ -351,10 +373,11 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     list_id = get_or_create_list(conn, LIST_NAME, dry_run)
@@ -384,11 +407,11 @@ def main():
         if row["name"] in GI_PLACE_NAMES and ensure_gi_video_note(conn, row["id"], dry_run):
             print("  -> added the Governors Island video note")
 
-    # New rows, matched by slug so a second run does not duplicate them
+    # New rows, deduped by slug
     for entry in NEW_PLACES:
         from services.slugs import base_slug
 
-        stem = base_slug(entry["name"])
+        stem     = base_slug(entry["name"])
         existing = conn.execute(
             "SELECT id FROM places WHERE slug = ? OR (place_id IS NOT NULL AND place_id = ?)",
             (stem, entry["place_id"]),
@@ -444,6 +467,11 @@ def main():
     print(f"\n{verb} {created} new place(s), linked {linked}, tagged {tagged}.")
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

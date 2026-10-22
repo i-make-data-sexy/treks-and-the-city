@@ -1,19 +1,34 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Finds and applies the one-time cleanup of every bare address in a note.
 
-Before the note editor's Ctrl-K shortcut existed, a saved link was just
-pasted in plain, which linkify() already turns into a clickable address
-at display time -- but the address itself still shows as the link text
+linkify() turns a bare address into a clickable link at display time,
+but the address itself still shows as the link text
 ("Reel: facebook.com/reel/..."), where a [label](url) link reads far
 better ("Reel here"). This is the admin screen that proposes the
-rewrite for every note that still has one, so Annie can review each
-before/after side by side and only apply the ones that read right. See
+rewrite for every note that still has a bare address, for review
+before/after side by side, applying only the ones that read right. See
 services/link_text.py's propose_link_sweep() for the rewrite itself.
 """
 
-from services import notes
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Local
+from services           import notes
 from services.link_text import propose_link_sweep
 
+
+
+# ========================================================================
+#   Finding and Applying the Sweep
+# ========================================================================
 
 def find_sweep_candidates(conn):
     """
@@ -23,9 +38,9 @@ def find_sweep_candidates(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        list[dict]: One row per place needing a rewrite, each holding
-            id, slug, name, before, after, and urls, ordered by name
+        list[dict]: One row per place needing a rewrite, each holding id, slug, name, before, after, and urls, ordered by name
     """
+
     rows = conn.execute(
         "SELECT id, slug, name, note FROM places"
         " WHERE note IS NOT NULL AND note LIKE '%http%'"
@@ -39,12 +54,12 @@ def find_sweep_candidates(conn):
         if not changed:
             continue
         candidates.append({
-            "id": row["id"],
-            "slug": row["slug"],
-            "name": row["name"],
+            "id":     row["id"],
+            "slug":   row["slug"],
+            "name":   row["name"],
             "before": row["note"],
-            "after": after,
-            "urls": urls,
+            "after":  after,
+            "urls":   urls,
         })
     return candidates
 
@@ -55,12 +70,12 @@ def apply_link_sweep(conn, place_ids):
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        place_ids (list[int]): The place ids that were checked on the
-            review screen
+        place_ids (list[int]): The place ids that were checked on the review screen
 
     Returns:
         int: How many notes were actually rewritten
     """
+
     updated = 0
 
     for place_id in place_ids:
@@ -83,6 +98,11 @@ def apply_link_sweep(conn, place_ids):
     return updated
 
 
+
+# ========================================================================
+#   Reviewing and Verifying
+# ========================================================================
+
 def find_applied_for_qa(conn):
     """
     Finds every note the sweep already rewrote that isn't verified yet
@@ -91,10 +111,9 @@ def find_applied_for_qa(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        list[dict]: One row per place, each holding id, slug, name,
-            before (the note before the sweep), and after (the note as
-            it reads now), ordered by name
+        list[dict]: One row per place, each holding id, slug, name, before (the note before the sweep), and after (the note as it reads now), ordered by name
     """
+
     rows = conn.execute(
         "SELECT id, slug, name, note, link_sweep_before FROM places"
         " WHERE link_sweep_before IS NOT NULL AND link_qa_at IS NULL"
@@ -103,11 +122,11 @@ def find_applied_for_qa(conn):
 
     return [
         {
-            "id": r["id"],
-            "slug": r["slug"],
-            "name": r["name"],
+            "id":     r["id"],
+            "slug":   r["slug"],
+            "name":   r["name"],
             "before": r["link_sweep_before"],
-            "after": r["note"] or "",
+            "after":  r["note"] or "",
         }
         for r in rows
     ]
@@ -123,6 +142,7 @@ def count_verified(conn):
     Returns:
         int: How many places have been marked verified
     """
+
     return conn.execute(
         "SELECT COUNT(*) FROM places WHERE link_qa_at IS NOT NULL"
     ).fetchone()[0]
@@ -139,6 +159,7 @@ def mark_verified(conn, place_id):
     Returns:
         bool: Whether a place was found to mark
     """
+
     cur = conn.execute(
         "UPDATE places SET link_qa_at = datetime('now') WHERE id = ?",
         (place_id,),
@@ -157,6 +178,7 @@ def unhide_all(conn):
     Returns:
         int: How many places were unhidden
     """
+
     cur = conn.execute(
         "UPDATE places SET link_qa_at = NULL WHERE link_qa_at IS NOT NULL"
     )

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Writes search-engine facing text: meta descriptions, structured data, and the
 sitemap.
@@ -11,10 +15,23 @@ could read as the same boilerplate on every page, which is exactly what
 a search snippet and a share-link preview are supposed to avoid.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import re
 
-_PRICE_LEVEL_WORDS = {0: "free", 1: "budget-friendly", 2: "mid-range",
-                       3: "upscale", 4: "high-end"}
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+_PRICE_LEVEL_WORDS  = {0: "free", 1: "budget-friendly", 2: "mid-range",
+                        3: "upscale", 4: "high-end"}
 
 DEFAULT_DESCRIPTION = (
     "Search and filter your saved Google Maps places by price, vibe, and "
@@ -25,6 +42,11 @@ DEFAULT_DESCRIPTION = (
 HOME_TITLE = "Treks and the City - The hottest spots to visit in NYC"
 
 
+
+# ========================================================================
+#   Place Descriptions
+# ========================================================================
+
 def short_address(value):
     """
     Drops the trailing country from a display address
@@ -33,9 +55,9 @@ def short_address(value):
         value (str): A formatted address, or None
 
     Returns:
-        str: The address without its trailing ", USA" /
-            ", United States", or the value untouched when empty
+        str: The address without its trailing ", USA" / ", United States", or the value untouched when empty
     """
+
     if not value:
         return value
     return re.sub(r",\s*(?:USA|United States)\s*$", "", value.strip())
@@ -52,6 +74,7 @@ def _clip(text, limit=157):
     Returns:
         str: The clipped text, or "" when given nothing
     """
+
     text = " ".join((text or "").split())
     if not text:
         return ""
@@ -66,13 +89,12 @@ def place_meta_description(place, details):
 
     Args:
         place (dict): A place row, as returned by search.place_by_slug
-        details (dict): That same place run through
-            google_details.display_fields, passed in rather than
-            recomputed, since every caller already has one
+        details (dict): That same place run through google_details.display_fields, passed in rather than recomputed, since every caller already has one
 
     Returns:
         str: A clipped, single-line description
     """
+
     for text in (
         place.get("summary"),
         details.get("about"),
@@ -85,9 +107,9 @@ def place_meta_description(place, details):
         if text:
             return _clip(text)
 
-    name = place.get("name") or "This place"
+    name       = place.get("name") or "This place"
     type_label = (details.get("type_label") or "").strip()
-    address = short_address(place.get("address")) if place.get("address") else None
+    address    = short_address(place.get("address")) if place.get("address") else None
     price_word = _PRICE_LEVEL_WORDS.get(place.get("price_level"))
 
     bits = []
@@ -104,24 +126,29 @@ def place_meta_description(place, details):
                  f"your own saved places the way Google Maps can't.")
 
 
+
+# ========================================================================
+#   Structured Data
+# ========================================================================
+
 def place_structured_data(place, details, canonical_url):
     """
     Builds the schema.org JSON-LD block for a place's listing page
 
     Args:
         place (dict): A place row, as returned by search.place_by_slug
-        details (dict): That place run through
-            google_details.display_fields
+        details (dict): That place run through google_details.display_fields
         canonical_url (str): The listing page's own absolute URL
 
     Returns:
         dict: A JSON-LD document, ready for |tojson in the template
     """
+
     data = {
         "@context": "https://schema.org",
-        "@type": "Place",
-        "name": place.get("name"),
-        "url": canonical_url,
+        "@type":    "Place",
+        "name":     place.get("name"),
+        "url":      canonical_url,
     }
 
     description = place_meta_description(place, details)
@@ -130,14 +157,14 @@ def place_structured_data(place, details, canonical_url):
 
     if place.get("address"):
         data["address"] = {
-            "@type": "PostalAddress",
+            "@type":         "PostalAddress",
             "streetAddress": short_address(place["address"]),
         }
 
     if place.get("trusted") and place.get("lat") is not None:
         data["geo"] = {
-            "@type": "GeoCoordinates",
-            "latitude": place["lat"],
+            "@type":     "GeoCoordinates",
+            "latitude":  place["lat"],
             "longitude": place["lng"],
         }
 
@@ -149,7 +176,7 @@ def place_structured_data(place, details, canonical_url):
 
     if place.get("rating") is not None and place.get("rating_count"):
         data["aggregateRating"] = {
-            "@type": "AggregateRating",
+            "@type":       "AggregateRating",
             "ratingValue": place["rating"],
             "reviewCount": place["rating_count"],
         }
@@ -167,18 +194,24 @@ def website_structured_data(home_url):
     Returns:
         dict: A JSON-LD document, ready for |tojson in the template
     """
+
     return {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "name": "Treks and the City",
-        "url": home_url,
+        "@context":        "https://schema.org",
+        "@type":           "WebSite",
+        "name":            "Treks and the City",
+        "url":             home_url,
         "potentialAction": {
-            "@type": "SearchAction",
-            "target": f"{home_url}?q={{search_term_string}}",
+            "@type":       "SearchAction",
+            "target":      f"{home_url}?q={{search_term_string}}",
             "query-input": "required name=search_term_string",
         },
     }
 
+
+
+# ========================================================================
+#   Search Page
+# ========================================================================
 
 def _join_names(names):
     """
@@ -190,6 +223,7 @@ def _join_names(names):
     Returns:
         str: "A", "A and B", or "A, B, and C"
     """
+
     names = [n for n in names if n]
     if not names:
         return ""
@@ -208,12 +242,12 @@ def search_page_seo(conn, list_slugs, tag_slugs, result_count):
         conn (sqlite3.Connection): Open database connection
         list_slugs (list): Selected list slugs, already lowercased
         tag_slugs (list): Selected tag slugs, already lowercased
-        result_count (int): How many places this combination matches,
-            before any near-me/viewport/pagination narrowing
+        result_count (int): How many places this combination matches, before any near-me/viewport/pagination narrowing
 
     Returns:
         tuple: (title, description)
     """
+
     facets = []
 
     if list_slugs:
@@ -241,14 +275,19 @@ def search_page_seo(conn, list_slugs, tag_slugs, result_count):
     if not subject:
         return HOME_TITLE, DEFAULT_DESCRIPTION
 
-    title = f"{subject} · Treks and the City"
-    noun = "place" if result_count == 1 else "places"
+    title       = f"{subject} · Treks and the City"
+    noun        = "place" if result_count == 1 else "places"
     description = _clip(
         f"{result_count} saved {noun} on {subject} -- search and filter "
         f"them by price, vibe, and type on Treks and the City."
     )
     return title, description
 
+
+
+# ========================================================================
+#   Sitemap
+# ========================================================================
 
 def sitemap_rows(conn):
     """
@@ -258,9 +297,9 @@ def sitemap_rows(conn):
         conn (sqlite3.Connection): Open database connection
 
     Returns:
-        list: Dicts with kind ("place" or "list"), slug, and lastmod
-            (a "YYYY-MM-DD" string, or None)
+        list: Dicts with kind ("place" or "list"), slug, and lastmod (a "YYYY-MM-DD" string, or None)
     """
+
     rows = []
 
     for place in conn.execute(
@@ -269,8 +308,8 @@ def sitemap_rows(conn):
         " ORDER BY slug"
     ).fetchall():
         rows.append({
-            "kind": "place",
-            "slug": place["slug"],
+            "kind":    "place",
+            "slug":    place["slug"],
             "lastmod": (place["updated_at"] or "")[:10] or None,
         })
 
@@ -280,8 +319,8 @@ def sitemap_rows(conn):
         " ORDER BY slug"
     ).fetchall():
         rows.append({
-            "kind": "list",
-            "slug": lst["slug"],
+            "kind":    "list",
+            "slug":    lst["slug"],
             "lastmod": (lst["created_at"] or "")[:10] or None,
         })
 

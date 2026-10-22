@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Turns a place's name into a stable, keyword-based URL, instead of a bare
 numeric id or a search query string.
@@ -8,9 +12,31 @@ colliding, so every place ends up with exactly one permanent, readable
 path.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import difflib
 import re
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+SUGGEST_CUTOFF = 0.72
+
+SUGGEST_MARGIN = 0.03
+
+
+
+# ========================================================================
+#   Slugs
+# ========================================================================
 
 def base_slug(name):
     """
@@ -22,6 +48,7 @@ def base_slug(name):
     Returns:
         str: Lowercase and hyphenated, with no leading or trailing hyphen
     """
+
     text = (name or "").strip().lower()
     text = text.replace("'", "").replace("’", "")
     text = re.sub(r"[^a-z0-9]+", "-", text)
@@ -40,9 +67,10 @@ def unique_slug(conn, name, place_id=None):
     Returns:
         str: A slug no other place currently holds
     """
-    stem = base_slug(name)
+
+    stem      = base_slug(name)
     candidate = stem
-    suffix = 1
+    suffix    = 1
 
     while True:
         owner = conn.execute(
@@ -69,6 +97,7 @@ def ensure_slug(conn, place_id, name):
     Returns:
         str: The slug that was assigned
     """
+
     slug = unique_slug(conn, name, place_id)
     conn.execute("UPDATE places SET slug = ? WHERE id = ?", (slug, place_id))
     return slug
@@ -84,6 +113,7 @@ def backfill_slugs(conn):
     Returns:
         int: How many places were assigned a slug
     """
+
     rows = conn.execute(
         "SELECT id, name FROM places WHERE slug IS NULL ORDER BY id"
     ).fetchall()
@@ -97,14 +127,10 @@ def backfill_slugs(conn):
     return len(rows)
 
 
+
 # ========================================================================
-#   Did you mean
+#   Did You Mean
 # ========================================================================
-
-SUGGEST_CUTOFF = 0.72
-
-SUGGEST_MARGIN = 0.03
-
 
 def _slug_tokens(slug):
     """
@@ -116,6 +142,7 @@ def _slug_tokens(slug):
     Returns:
         set: The hyphen-separated words, without purely numeric ones
     """
+
     return {t for t in (slug or "").split("-") if t and not t.isdigit()}
 
 
@@ -130,6 +157,7 @@ def slug_similarity(stale, candidate):
     Returns:
         float: The similarity score
     """
+
     by_characters = difflib.SequenceMatcher(None, stale, candidate).ratio()
     a, b = _slug_tokens(stale), _slug_tokens(candidate)
     by_words = len(a & b) / len(a | b) if a and b else 0.0
@@ -149,12 +177,13 @@ def suggest_place(conn, stale_slug, cutoff=SUGGEST_CUTOFF, margin=SUGGEST_MARGIN
     Returns:
         dict: {"slug": ..., "name": ...} for the best match, or None
     """
+
     stale = base_slug(stale_slug) if stale_slug else ""
     if not stale or stale == "place":
         return None
 
     scored = []
-    rows = conn.execute(
+    rows   = conn.execute(
         "SELECT slug, name FROM places "
         "WHERE excluded = 0 AND slug IS NOT NULL AND slug != ''"
     ).fetchall()

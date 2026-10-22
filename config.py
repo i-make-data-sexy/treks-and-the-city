@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Environment-based configuration for Treks and the City.
 
@@ -5,21 +9,39 @@ Holds every tunable the app reads at startup, sourced from environment
 variables with local-friendly defaults so the app runs with no setup.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 from pathlib import Path
 
+# Third party
 from dotenv import load_dotenv
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 BASE_DIR = Path(__file__).resolve().parent
 
 load_dotenv(BASE_DIR / ".env")
 
-
 _DEFAULT_ADMIN_EMAILS = "annie.cushing@gmail.com,annie@annielytics.com"
-_DEFAULT_CHAT_EMAILS = "destineeryan118@gmail.com"
+_DEFAULT_CHAT_EMAILS  = "destineeryan118@gmail.com"
 
-_DEV_SECRET_KEY = "dev-only-change-me"
+_DEV_SECRET_KEY       = "dev-only-change-me"
 
+
+
+# ========================================================================
+#   Configuration Classes
+# ========================================================================
 
 def _parse_email_list(raw):
     """
@@ -31,6 +53,7 @@ def _parse_email_list(raw):
     Returns:
         set: The addresses, lowercased and stripped, empty strings dropped
     """
+
     return {address.strip().lower() for address in raw.split(",") if address.strip()}
 
 
@@ -41,7 +64,7 @@ class Config:
 
     SECRET_KEY = os.environ.get("SECRET_KEY", _DEV_SECRET_KEY)
 
-    # SQLite lives beside the app so the whole thing is portable
+    # SQLite lives beside the app
     DATABASE_PATH = os.environ.get(
         "DATABASE_PATH", str(BASE_DIR / "data" / "places.db")
     )
@@ -50,38 +73,40 @@ class Config:
 
     APP_ENV = os.environ.get("APP_ENV", "local")
 
-    # Where Takeout CSVs and My Maps KML files get dropped for import
+    # Drop folder for Takeout CSVs and My Maps KML files
     IMPORT_DIR = os.environ.get("IMPORT_DIR", str(BASE_DIR / "data" / "imports"))
 
     GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "")
-    ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+    ANTHROPIC_API_KEY   = os.environ.get("ANTHROPIC_API_KEY", "")
 
     # Claude model used for query parsing and enrichment
     ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5")
 
     CHAT_MONTHLY_BUDGET_CENTS = float(os.environ.get("CHAT_MONTHLY_BUDGET_CENTS", "500"))
-    CHAT_RATE_LIMIT_PER_HOUR = int(os.environ.get("CHAT_RATE_LIMIT_PER_HOUR", "20"))
+    CHAT_RATE_LIMIT_PER_HOUR  = int(os.environ.get("CHAT_RATE_LIMIT_PER_HOUR", "20"))
 
-    # Home coordinates, used as the default center for distance sorting
+    # Default center for distance sorting
     HOME_LAT = float(os.environ.get("HOME_LAT", "40.7580"))
     HOME_LNG = float(os.environ.get("HOME_LNG", "-73.9855"))
 
     APPLICATION_ROOT = os.environ.get("APPLICATION_ROOT", "/")
 
+
+
     # ========================================================================
     #   Google Sign-In
     # ========================================================================
 
-    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+    GOOGLE_CLIENT_ID     = os.environ.get("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
-    ADMIN_EMAILS = _parse_email_list(os.environ.get("ADMIN_EMAILS", _DEFAULT_ADMIN_EMAILS))
-    CHAT_EMAILS = _parse_email_list(os.environ.get("CHAT_EMAILS", _DEFAULT_CHAT_EMAILS))
+    ADMIN_EMAILS         = _parse_email_list(os.environ.get("ADMIN_EMAILS", _DEFAULT_ADMIN_EMAILS))
+    CHAT_EMAILS          = _parse_email_list(os.environ.get("CHAT_EMAILS", _DEFAULT_CHAT_EMAILS))
 
     PERMANENT_SESSION_LIFETIME = 60 * 60 * 24 * 30
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = False
+    SESSION_COOKIE_SECURE   = False
 
 
 class DevConfig(Config):
@@ -97,9 +122,14 @@ class ProdConfig(Config):
     Production settings for the server deploy.
     """
 
-    DEBUG = False
+    DEBUG                 = False
     SESSION_COOKIE_SECURE = True
 
+
+
+# ========================================================================
+#   Choosing the Config
+# ========================================================================
 
 def _require_real_secret_key():
     """
@@ -111,6 +141,7 @@ def _require_real_secret_key():
     Returns:
         None
     """
+
     key = os.environ.get("SECRET_KEY", "")
     if not key or key == _DEV_SECRET_KEY:
         raise RuntimeError(
@@ -131,9 +162,9 @@ def get_config():
         type: The configuration class to hand to Flask
 
     Raises:
-        RuntimeError: When FLASK_ENV resolves to production and
-            SECRET_KEY is unset or still the development placeholder
+        RuntimeError: When FLASK_ENV resolves to production and SECRET_KEY is unset or still the development placeholder
     """
+
     env = os.environ.get("FLASK_ENV", "production").lower()
 
     if env.startswith("prod"):

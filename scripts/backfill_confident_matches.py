@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Marks every unreviewed place with an unambiguous Google identity as reviewed
 
@@ -34,15 +38,33 @@ Usage:
     python3 scripts/backfill_confident_matches.py --dry-run      (list only)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import resolver
+from config      import get_config
+from services    import resolver
 from services.db import connect_standalone, init_schema
 
+
+
+# ========================================================================
+#   Backfilling Confident Matches
+# ========================================================================
 
 def main():
     """
@@ -54,10 +76,11 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     to_accept = conn.execute(
@@ -84,6 +107,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

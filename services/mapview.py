@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 The filtered map view, and place-level include or exclude.
 
@@ -8,83 +12,119 @@ in Phoenix sitting on a New York list is obvious as a pin and invisible as
 a row of text.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import math
 import re
 
-# Earth's mean radius in miles, for the haversine distance "Near me" uses
-EARTH_RADIUS_MI = 3958.8
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+# Earth's mean radius in miles
+EARTH_RADIUS_MI  = 3958.8
 
 DEFAULT_MAP_VIEW = [40.7128, -73.9700, 10]
 
-
-EXCLUSIONS = [
+EXCLUSIONS       = [
     {
         "slug": "outside-manhattan",
         "name": "Outside Manhattan",
         "kind": "geo",
-        "tip": "Drops anything not on Manhattan island, decided from its "
-               "coordinates rather than its tags. Places with no confirmed "
-               "location are kept, since we cannot tell.",
+        "tip":  "Drops anything not on Manhattan island, decided from its "
+                "coordinates rather than its tags. Places with no confirmed "
+                "location are kept, since we cannot tell.",
     },
     {
         "slug": "outside-nyc",
         "name": "Outside NYC",
         "kind": "geo",
-        "tip": "Drops anything outside the five boroughs, decided from its "
-               "coordinates. Places with no confirmed location are kept.",
+        "tip":  "Drops anything outside the five boroughs, decided from its "
+                "coordinates. Places with no confirmed location are kept.",
     },
     {
         "slug": "outside-ny",
         "name": "Outside NY",
         "kind": "geo",
-        "tip": "Drops anything outside New York State entirely. Places "
-               "with no confirmed location are kept.",
+        "tip":  "Drops anything outside New York State entirely. Places "
+                "with no confirmed location are kept.",
     },
     {
         "slug": "all-of-ny",
         "name": "All NY listings",
         "kind": "geo",
-        "tip": "Drops all listings in NY.",
+        "tip":  "Drops all listings in NY.",
     },
 ]
-
 
 LOCATIONS = [
     {
         "slug": "manhattan",
         "name": "Manhattan only",
-        "tip": "Keeps only places on Manhattan island, decided from "
-               "coordinates rather than tags. Places with no confirmed "
-               "location are kept, since we cannot tell.",
+        "tip":  "Keeps only places on Manhattan island, decided from "
+                "coordinates rather than tags. Places with no confirmed "
+                "location are kept, since we cannot tell.",
     },
     {
         "slug": "nyc",
         "name": "All of NYC",
-        "tip": "Keeps only places within the five boroughs. Places with "
-               "no confirmed location are kept.",
+        "tip":  "Keeps only places within the five boroughs. Places with "
+                "no confirmed location are kept.",
     },
     {
         "slug": "ny",
         "name": "All NY listings",
-        "tip": "Keeps only places within New York State -- broader than "
-               "the five boroughs, Long Island and Upstate included. "
-               "Places with no confirmed location are kept.",
+        "tip":  "Keeps only places within New York State -- broader than "
+                "the five boroughs, Long Island and Upstate included. "
+                "Places with no confirmed location are kept.",
     },
     {
         "slug": "nj",
         "name": "NJ only",
-        "tip": "Keeps only places in New Jersey. Places with no confirmed "
-               "location are kept.",
+        "tip":  "Keeps only places in New Jersey. Places with no confirmed "
+                "location are kept.",
     },
 ]
 
+NYC_LOCALITIES          = ["new york", "brooklyn", "bronx", "queens", "staten island",
+                           "astoria", "flushing", "long island city", "jamaica",
+                           "ridgewood", "sunnyside", "woodside", "forest hills",
+                           "jackson heights", "elmhurst", "corona", "rego park",
+                           "far rockaway", "rockaway"]
 
-NYC_LOCALITIES = ["new york", "brooklyn", "bronx", "queens", "staten island",
-                  "astoria", "flushing", "long island city", "jamaica",
-                  "ridgewood", "sunnyside", "woodside", "forest hills",
-                  "jackson heights", "elmhurst", "corona", "rego park",
-                  "far rockaway", "rockaway"]
+MILES_PER_LAT_DEGREE    = math.pi * EARTH_RADIUS_MI / 180
 
+NEAR_ME_START_RADIUS_MI = 0.75
+NEAR_ME_MAX_RADIUS_MI   = 12
+
+NEAR_ME_FALLBACK_COUNT  = 10
+
+SORT_BY_SQL             = {
+    "count": "(SELECT COUNT(*) FROM place_lists plc WHERE plc.place_id = p.id)",
+    "name":  "p.name COLLATE NOCASE",
+    "date":  "p.created_at",
+}
+SORT_DIR_SQL   = {"asc": "ASC", "desc": "DESC"}
+
+CARD_PAGE_SIZE = 10
+
+LITERAL_FIELDS = ("name", "original_name", "address", "note", "description",
+                  "review_summary", "generative_summary")
+
+PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
+
+
+
+# ========================================================================
+#   Geography From an Address
+# ========================================================================
 
 def state_from_address(address):
     """
@@ -96,6 +136,7 @@ def state_from_address(address):
     Returns:
         str: The state code in lowercase, or None
     """
+
     import re
 
     match = re.search(r",\s*([A-Z]{2})\s+\d{5}", address or "")
@@ -112,6 +153,7 @@ def locality_from_address(address):
     Returns:
         str: The locality in lowercase, or None
     """
+
     parts = [p.strip() for p in (address or "").split(",")]
 
     for index, part in enumerate(parts):
@@ -134,10 +176,11 @@ def in_manhattan(place):
     Returns:
         bool: True when inside, False when outside, None when unknown
     """
+
     from services.suggest import in_manhattan_shape
 
     address = place.get("address") or ""
-    state = state_from_address(address)
+    state   = state_from_address(address)
 
     if state and state != "ny":
         return False
@@ -162,10 +205,11 @@ def in_nyc(place):
     Returns:
         bool: True when inside, False when outside, None when unknown
     """
+
     from services.suggest import geography_tags
 
     address = place.get("address") or ""
-    state = state_from_address(address)
+    state   = state_from_address(address)
 
     if state and state != "ny":
         return False
@@ -192,6 +236,7 @@ def in_ny_state(place):
     Returns:
         bool: True when inside, False when outside, None when unknown
     """
+
     state = state_from_address(place.get("address") or "")
 
     if state:
@@ -213,9 +258,15 @@ def in_nj(place):
     Returns:
         bool: True when inside, False when outside, None when unknown
     """
+
     state = state_from_address(place.get("address") or "")
     return state == "nj" if state else None
 
+
+
+# ========================================================================
+#   Locations and Exclusions
+# ========================================================================
 
 def apply_locations(places, location_slugs):
     """
@@ -228,15 +279,16 @@ def apply_locations(places, location_slugs):
     Returns:
         list: The places that survived
     """
+
     if not location_slugs:
         return places
 
     wanted = set(location_slugs)
     checks = {
         "manhattan": in_manhattan,
-        "nyc": in_nyc,
-        "ny": in_ny_state,
-        "nj": in_nj,
+        "nyc":       in_nyc,
+        "ny":        in_ny_state,
+        "nj":        in_nj,
     }
     active = [checks[slug] for slug in wanted if slug in checks]
 
@@ -260,13 +312,14 @@ def apply_exclusions(places, exclude_slugs):
     Returns:
         list: The places that survived
     """
+
     if not exclude_slugs:
         return places
 
-    wanted = set(exclude_slugs)
+    wanted    = set(exclude_slugs)
     lists_out = {s.split(".", 1)[1] for s in wanted if s.startswith("list.")}
-    tags_out = {s.split(".", 1)[1] for s in wanted if s.startswith("tag.")}
-    kept = []
+    tags_out  = {s.split(".", 1)[1] for s in wanted if s.startswith("tag.")}
+    kept      = []
 
     for place in places:
         if "outside-manhattan" in wanted and in_manhattan(place) is False:
@@ -296,8 +349,9 @@ def apply_exclusions(places, exclude_slugs):
     return kept
 
 
+
 # ========================================================================
-#   Near me
+#   Near Me and the Viewport
 # ========================================================================
 
 def parse_near(raw):
@@ -310,6 +364,7 @@ def parse_near(raw):
     Returns:
         tuple: (lat, lng) as floats, or None when raw is missing or does not parse to a real coordinate pair
     """
+
     if not raw or "," not in raw:
         return None
 
@@ -336,6 +391,7 @@ def parse_viewport(raw):
     Returns:
         tuple: (south, west, north, east) as floats, or None when raw is missing or does not parse to four real coordinates with the box the right way up (south at or below north)
     """
+
     if not raw:
         return None
 
@@ -368,6 +424,7 @@ def parse_map_view(raw):
     Returns:
         tuple: (lat, lng, zoom) with lat and lng as floats and zoom as an int, or None when raw is missing or does not parse to a real camera. Zoom is bounded loosely (0 to 24) just to catch garbage, since Leaflet clamps to whatever the tile layer can serve on its own
     """
+
     if not raw:
         return None
 
@@ -402,6 +459,7 @@ def _distance_miles(lat1, lng1, lat2, lng2):
     Returns:
         float: The distance in miles
     """
+
     lat1_r, lng1_r, lat2_r, lng2_r = (
         math.radians(v) for v in (lat1, lng1, lat2, lng2)
     )
@@ -426,6 +484,7 @@ def sort_by_distance(places, lat, lng):
     Returns:
         list: The same places, sorted nearest first
     """
+
     for place in places:
         if place.get("lat") is None or place.get("lng") is None:
             place["distance_mi"] = None
@@ -453,6 +512,7 @@ def nearest_matches(places, lat, lng):
     Returns:
         dict: Holds "places" (every match, nearest first, each carrying distance_mi) and "total" (how many placeable places matched)
     """
+
     placeable = [
         place for place in places
         if place.get("lat") is not None and place.get("lng") is not None
@@ -476,6 +536,7 @@ def within_bounds(places, south, west, north, east):
     Returns:
         list: The places sitting inside the box
     """
+
     return [
         place for place in places
         if place.get("lat") is not None and place.get("lng") is not None
@@ -494,20 +555,13 @@ def viewport_matches(places, bounds):
     Returns:
         dict: Same shape as nearest_matches(), with "places" (nearest the box's center first, each carrying distance_mi) and "total"
     """
+
     south, west, north, east = bounds
-    inside = within_bounds(places, south, west, north, east)
+    inside     = within_bounds(places, south, west, north, east)
     center_lat = (south + north) / 2
     center_lng = (west + east) / 2
 
     return nearest_matches(inside, center_lat, center_lng)
-
-
-MILES_PER_LAT_DEGREE = math.pi * EARTH_RADIUS_MI / 180
-
-NEAR_ME_START_RADIUS_MI = 0.75
-NEAR_ME_MAX_RADIUS_MI = 12
-
-NEAR_ME_FALLBACK_COUNT = 10
 
 
 def _radius_box(lat, lng, radius_mi):
@@ -522,6 +576,7 @@ def _radius_box(lat, lng, radius_mi):
     Returns:
         tuple: (south, west, north, east), clamped to real coordinate range in case a large enough radius would otherwise push past the poles or the antimeridian
     """
+
     lat_delta = radius_mi / MILES_PER_LAT_DEGREE
     miles_per_lng_degree = MILES_PER_LAT_DEGREE * math.cos(math.radians(lat))
     lng_delta = radius_mi / max(miles_per_lng_degree, 0.0001)
@@ -544,6 +599,7 @@ def near_me_matches(places, lat, lng):
     Returns:
         dict: Same shape as nearest_matches(), with "places" (nearest first, each carrying distance_mi) and "total"
     """
+
     radius = NEAR_ME_START_RADIUS_MI
 
     while radius <= NEAR_ME_MAX_RADIUS_MI:
@@ -552,20 +608,17 @@ def near_me_matches(places, lat, lng):
             return result
         radius *= 2
 
-    fallback = nearest_matches(places, lat, lng)
+    fallback           = nearest_matches(places, lat, lng)
     fallback["places"] = fallback["places"][:NEAR_ME_FALLBACK_COUNT]
-    fallback["total"] = len(fallback["places"])
+    fallback["total"]  = len(fallback["places"])
 
     return fallback
 
 
-SORT_BY_SQL = {
-    "count": "(SELECT COUNT(*) FROM place_lists plc WHERE plc.place_id = p.id)",
-    "name": "p.name COLLATE NOCASE",
-    "date": "p.created_at",
-}
-SORT_DIR_SQL = {"asc": "ASC", "desc": "DESC"}
 
+# ========================================================================
+#   Querying Places
+# ========================================================================
 
 def _place_order_clause(sort_by, sort_dir):
     """
@@ -578,7 +631,8 @@ def _place_order_clause(sort_by, sort_dir):
     Returns:
         str: A SQL ORDER BY clause
     """
-    column = SORT_BY_SQL.get(sort_by)
+
+    column    = SORT_BY_SQL.get(sort_by)
     direction = SORT_DIR_SQL.get(sort_dir)
 
     if not column or not direction:
@@ -625,8 +679,9 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
     Returns:
         list: Place dicts ready to render as cards and pins
     """
+
+    # A place stays visible while any list is included
     clauses = [
-        # A place stays visible while any list it sits on is still included
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"
     ]
@@ -730,18 +785,18 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
         from services.search import matches_source
 
         wanted = {k.lower() for k in source_kinds}
-        rows = [r for r in rows if matches_source(r, wanted)]
+        rows   = [r for r in rows if matches_source(r, wanted)]
 
     from services.search import split_ref_pairs
 
     for row in rows:
-        row["lists"] = [n for n in (row["list_names"] or "").split(" | ") if n]
+        row["lists"]        = [n for n in (row["list_names"] or "").split(" | ") if n]
         row["hidden_lists"] = [
             n for n in (row["hidden_list_names"] or "").split(" | ") if n
         ]
-        row["tags"] = [t for t in (row["tag_names"] or "").split(", ") if t]
+        row["tags"]      = [t for t in (row["tag_names"] or "").split(", ") if t]
         row["list_refs"] = split_ref_pairs(row.get("list_pairs"))
-        row["tag_refs"] = split_ref_pairs(row.get("tag_pairs"))
+        row["tag_refs"]  = split_ref_pairs(row.get("tag_pairs"))
 
         row["trusted"] = (
             row["lat"] is not None
@@ -762,6 +817,7 @@ def no_pin_count(conn):
     Returns:
         int: How many in-scope places still need your attention
     """
+
     return sum(
         1 for place in filtered_places(conn)
         if not place["trusted"] and place["review_status"] != "accepted"
@@ -780,10 +836,11 @@ def set_excluded(conn, place_ids, excluded):
     Returns:
         int: How many rows changed
     """
+
     if not place_ids:
         return 0
 
-    marks = ",".join("?" for _ in place_ids)
+    marks  = ",".join("?" for _ in place_ids)
     cursor = conn.execute(
         f"UPDATE places SET excluded = ?, updated_at = datetime('now')"
         f" WHERE id IN ({marks})",
@@ -804,15 +861,13 @@ def map_stats(conn, places):
     Returns:
         dict: Counts of what is shown, drawn, excluded, and unmapped
     """
+
     return {
-        "total": len(places),
-        "drawn": sum(1 for p in places if p["trusted"] and not p["excluded"]),
+        "total":    len(places),
+        "drawn":    sum(1 for p in places if p["trusted"] and not p["excluded"]),
         "excluded": sum(1 for p in places if p["excluded"]),
         "unmapped": sum(1 for p in places if not p["trusted"]),
     }
-
-
-CARD_PAGE_SIZE = 10
 
 
 def paginate_places(places, page=1):
@@ -826,16 +881,17 @@ def paginate_places(places, page=1):
     Returns:
         dict: Holds "places" (this page's places), "page" (the page actually returned, after clamping), "total_pages" (how many pages exist, at least 1), and "total" (how many places were paginated over)
     """
-    total = len(places)
+
+    total       = len(places)
     total_pages = max(1, math.ceil(total / CARD_PAGE_SIZE))
-    page = min(max(page, 1), total_pages)
-    start = (page - 1) * CARD_PAGE_SIZE
+    page        = min(max(page, 1), total_pages)
+    start       = (page - 1) * CARD_PAGE_SIZE
 
     return {
-        "places": places[start:start + CARD_PAGE_SIZE],
-        "page": page,
+        "places":      places[start:start + CARD_PAGE_SIZE],
+        "page":        page,
         "total_pages": total_pages,
-        "total": total,
+        "total":       total,
     }
 
 
@@ -849,6 +905,7 @@ def removed_count(conn):
     Returns:
         int: How many in-scope places you have removed
     """
+
     return conn.execute(
         """
         SELECT COUNT(*) FROM places p
@@ -859,9 +916,10 @@ def removed_count(conn):
     ).fetchone()[0]
 
 
-LITERAL_FIELDS = ("name", "original_name", "address", "note", "description",
-                  "review_summary", "generative_summary")
 
+# ========================================================================
+#   Keyword Search
+# ========================================================================
 
 def _search_corpus(conn):
     """
@@ -873,8 +931,9 @@ def _search_corpus(conn):
     Returns:
         list: (place id, list of text fields) pairs, empty fields dropped
     """
+
     columns = ", ".join(f"p.{field}" for field in LITERAL_FIELDS)
-    rows = conn.execute(
+    rows    = conn.execute(
         f"""
         SELECT p.id, {columns},
                (SELECT f.google_text FROM places_fts f WHERE f.rowid = p.id)
@@ -911,12 +970,14 @@ def literal_matcher(query, match_case=False, whole_word=False, regex=False):
     Raises:
         re.error: When regex is on and the query does not compile
     """
+
     pattern = query if regex else re.escape(query)
 
     if whole_word:
         pattern = r"\b(?:" + pattern + r")\b"
 
     return re.compile(pattern, 0 if match_case else re.IGNORECASE)
+
 
 def literal_match_ids(conn, query, match_case=False, whole_word=False,
                       regex=False):
@@ -933,6 +994,7 @@ def literal_match_ids(conn, query, match_case=False, whole_word=False,
     Returns:
         list: Matching place ids, or None when the pattern is invalid, which the caller shows as an error rather than as no results
     """
+
     try:
         rx = literal_matcher(query, match_case, whole_word, regex)
     except re.error:
@@ -954,7 +1016,8 @@ def keyword_terms(query):
     Returns:
         list: Distinct keywords, longest first so a longer term wins over a word inside it when the highlighter walks them in order
     """
-    seen = set()
+
+    seen  = set()
     terms = []
 
     for word in (query or "").split():
@@ -978,6 +1041,7 @@ def keyword_match_ids(conn, query):
     Returns:
         list: Matching place ids
     """
+
     terms = keyword_terms(query)
 
     if not terms:
@@ -995,9 +1059,6 @@ def keyword_match_ids(conn, query):
     return matches
 
 
-PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
-
-
 def _find_term_hit(term, lowered_text):
     """
     Finds where a search term hits in already-lowercased text
@@ -1009,8 +1070,9 @@ def _find_term_hit(term, lowered_text):
     Returns:
         int: The index to center an excerpt on, or -1 when no match
     """
+
     term = term.lower()
-    hit = lowered_text.find(term)
+    hit  = lowered_text.find(term)
     if hit != -1:
         return hit
 
@@ -1035,6 +1097,7 @@ def match_preview(place, terms, width=260, matcher=None):
     Returns:
         str: The excerpt, elided at each end where it was cut, or an empty string when no field contains any of the terms
     """
+
     if not terms and not matcher:
         return ""
 
@@ -1048,7 +1111,7 @@ def match_preview(place, terms, width=260, matcher=None):
 
         if matcher:
             found = matcher.search(text)
-            hit = found.start() if found else -1
+            hit   = found.start() if found else -1
         else:
             lowered = text.lower()
 
@@ -1061,7 +1124,7 @@ def match_preview(place, terms, width=260, matcher=None):
             continue
 
         start = max(0, hit - width // 2)
-        end = min(len(text), start + width)
+        end   = min(len(text), start + width)
 
         if start:
             space = text.find(" ", start)
@@ -1069,7 +1132,7 @@ def match_preview(place, terms, width=260, matcher=None):
 
         if end < len(text):
             space = text.rfind(" ", hit, end)
-            end = space if space > hit else end
+            end   = space if space > hit else end
 
         excerpt = text[start:end].strip()
 
@@ -1090,6 +1153,7 @@ def _google_fact_preview(place, terms, matcher):
     Returns:
         str: The matching fact as-is, or an empty string when nothing here matches either (the search matched on the name alone, say)
     """
+
     from services.google_details import display_fields
 
     fields = display_fields(place)
@@ -1129,10 +1193,11 @@ def available_filters(conn, exclude_slugs=None, query=None, only_ids=None):
     Returns:
         dict: Keys lists, tags, and total, with lists and tags each mapping slug to a count
     """
-    places = filtered_places(conn, None, None, query, show_excluded=False,
-                             only_ids=only_ids)
+
+    places    = filtered_places(conn, None, None, query, show_excluded=False,
+                                only_ids=only_ids)
     survivors = apply_exclusions(places, exclude_slugs)
-    ids = [p["id"] for p in survivors]
+    ids       = [p["id"] for p in survivors]
 
     if not ids:
         return {"lists": {}, "tags": {}, "total": 0}

@@ -1,16 +1,19 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies every tag Google has already confirmed for a place, wherever
 that confirmation is sitting on the row unapplied.
 
-resolver.save_place_details() now calls suggest.apply_google_confirmed_
+resolver.save_place_details() calls suggest.apply_google_confirmed_
 tags() itself the moment Google detail data is written, because a
 confirmed Google fact is never a suggestion and so should never wait to
-be shown as a chip on the tagging screen. That
-fix only runs going forward, on the NEXT Place Details fetch. A place
-whose details were already saved before it existed (from an earlier
-run of resolver.backfill_place_details(), which used to skip the
-auto-apply step entirely) has the confirmed field sitting right there
-on the row (wheelchair_accessible, outdoor_seating, and the rest of
+be shown as a chip on the tagging screen. That only covers the
+NEXT Place Details fetch going forward. A place whose details were
+saved by an earlier resolver.backfill_place_details() run, before that
+call existed, has the confirmed field sitting right there on the row
+(wheelchair_accessible, outdoor_seating, and the rest of
 suggest.google_tag_overrides()) with no tag to show for it, so it still
 surfaces as an unconfirmed suggestion on the tagging screen even though
 Google already answered. This is that one-time catch-up.
@@ -18,9 +21,9 @@ Google already answered. This is that one-time catch-up.
 Reads every place with details_fetched_at set (the marker that a Place
 Details call was actually made for it) and applies whatever
 google_tag_overrides() finds, via suggest.apply_google_confirmed_tags,
-the exact same function save_place_details() now calls, so a place
-caught up here is indistinguishable from one that went through the
-fixed path from the start.
+the exact same function save_place_details() calls, so a place
+caught up here is indistinguishable from one applied through that
+path from the start.
 
 Safe to re-run. apply_tag()'s INSERT OR IGNORE means a tag already
 applied is simply skipped, so running this again after another
@@ -31,15 +34,33 @@ Usage:
     python3 scripts/backfill_google_confirmed_tags.py --dry-run      (list only)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import suggest
+from config      import get_config
+from services    import suggest
 from services.db import connect_standalone, init_schema
 
+
+
+# ========================================================================
+#   Backfilling Tags
+# ========================================================================
 
 def main() -> int:
     """
@@ -51,10 +72,11 @@ def main() -> int:
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     rows = conn.execute(
@@ -62,7 +84,7 @@ def main() -> int:
     ).fetchall()
 
     total_places = 0
-    total_tags = 0
+    total_tags   = 0
 
     for row in rows:
         place = dict(row)
@@ -101,6 +123,11 @@ def main() -> int:
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

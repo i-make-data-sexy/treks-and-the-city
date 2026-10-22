@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Starts the app on a given port for the screenshot-diff harness.
 
@@ -7,10 +11,23 @@ reloader forks a second process, and a filesystem watch has no reason
 to fire inside a detached worktree the harness never edits.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 
+# Local
 from app import create_app
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 def main() -> None:
     """
@@ -22,8 +39,9 @@ def main() -> None:
     Returns:
         None
     """
+
     port = int(sys.argv[1])
-    app = create_app()
+    app  = create_app()
     app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False)
 
 

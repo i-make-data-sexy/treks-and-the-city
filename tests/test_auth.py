@@ -1,54 +1,80 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Guards against regressions in the login gate.
 
-2026-09-01: Manage (lists, tags, review, closures, no pin, plus
-Import, gated on its own route) went from wide open to behind one
-account. 2026-09-04: that one account/password login was replaced by
-Google Sign-In, restricted to a fixed allowlist of Google accounts and
-split into two roles: admin (Manage and Chat) and chat (Chat only).
+Every Manage route (lists, tags, review, closures, no pin, plus
+Import, gated on its own route) sits behind Google Sign-In, restricted
+to a fixed allowlist of Google accounts and split into two roles:
+admin (Manage and Chat) and chat (Chat only).
 
-This suite pins down the same things the original did: a route on the
-tagging blueprint added later with no opt-out, the header nav rendering
-Manage before a session is actually logged in, a JSON endpoint returning
-a redirect instead of a 401, an open next= redirect, the three tagging.py
-routes that must stay public. It also covers what's new: that only an allowlisted
-Google account ever gets a session at all, that a chat-only session
-genuinely cannot reach Manage (redirect on a normal page, 403 on a JSON
-one), and that the OAuth callback itself does the right thing with a
-mocked Google response.
+This suite pins down: a route on the tagging blueprint added later
+with no opt-out, the header nav rendering Manage before a session is
+actually logged in, a JSON endpoint returning a redirect instead of a
+401, an open next= redirect, the three tagging.py routes that must
+stay public, that only an allowlisted Google account ever gets a
+session at all, that a chat-only session genuinely cannot reach
+Manage (redirect on a normal page, 403 on a JSON one), and that the
+OAuth callback itself does the right thing with a mocked Google
+response.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from flask import redirect as flask_redirect
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import db
 from services.google_oauth import oauth as google_oauth_client
 
+
+
+# ========================================================================
+#   Fakes
+# ========================================================================
 
 class TestingConfig(Config):
     """
     Throwaway database, fixed allowlist, and fake OAuth credentials
     """
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
+    TESTING       = True
+    DATABASE_PATH = None    # Set per-test, before create_app() runs
 
     WTF_CSRF_ENABLED = False
 
-    GOOGLE_CLIENT_ID = "test-client-id"
+    GOOGLE_CLIENT_ID     = "test-client-id"
     GOOGLE_CLIENT_SECRET = "test-client-secret"
-    ADMIN_EMAILS = {"admin@example.com"}
-    CHAT_EMAILS = {"chat@example.com"}
+    ADMIN_EMAILS         = {"admin@example.com"}
+    CHAT_EMAILS          = {"chat@example.com"}
 
+
+
+# ========================================================================
+#   Auth Gate
+# ========================================================================
 
 class AuthGateTest(unittest.TestCase):
     """
@@ -65,13 +91,14 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -94,6 +121,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -108,11 +136,13 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
-            sess["role"] = role
+            sess["role"]  = role
             sess["email"] = email or (
                 "admin@example.com" if role == "admin" else "chat@example.com"
             )
+
 
     # ===============================
     #   The gate itself
@@ -128,6 +158,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/tags/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -143,6 +174,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="admin")
         resp = self.client.get("/tags/")
         self.assertEqual(resp.status_code, 200)
@@ -157,6 +189,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="chat")
         resp = self.client.get("/tags/")
         self.assertEqual(resp.status_code, 302)
@@ -172,6 +205,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.post("/api/tags/toggle/", json={})
         self.assertEqual(resp.status_code, 401)
         self.assertEqual(resp.get_json(), {"error": "login required"})
@@ -186,6 +220,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="chat")
         resp = self.client.post("/api/tags/toggle/", json={})
         self.assertEqual(resp.status_code, 403)
@@ -201,6 +236,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/import/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -223,6 +259,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         for path in ("/map/", "/lists/test-list/", "/map/list/test-list/"):
             with self.subTest(path=path):
                 resp = self.client.get(path)
@@ -239,6 +276,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         for role in ("admin", "chat"):
             with self.subTest(role=role):
                 self._login(role=role)
@@ -254,6 +292,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         for role in ("admin", "chat"):
             with self.subTest(role=role):
                 self._login(role=role)
@@ -262,7 +301,7 @@ class AuthGateTest(unittest.TestCase):
                 )
 
     def test_quick_add_capture_works_for_the_chat_role(self):
-        # Not just the screen, but the actual paste-a-link write path
+        # Exercises the paste-a-link write path
         """
         Checks that a chat-role session can paste a Maps link into Quick Add and see the saved note
 
@@ -272,15 +311,17 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="chat")
         resp = self.client.post("/manage/quick-add/", data={
-            "maps_url": "https://maps.google.com/?q=Test+Spot",
+            "maps_url":  "https://maps.google.com/?q=Test+Spot",
             "list_hint": "Test List",
-            "note": "from the chat role",
+            "note":      "from the chat role",
         })
         self.assertEqual(resp.status_code, 302)
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
         self.assertIn("from the chat role", html)
+
 
     # ===============================
     #   The header nav
@@ -296,6 +337,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("nav-manage", html)
         self.assertNotIn("nav-chat", html)
@@ -310,6 +352,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="admin")
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("nav-manage", html)
@@ -325,6 +368,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="chat")
         html = self.client.get("/").get_data(as_text=True)
         self.assertIn("nav-manage", html)
@@ -349,9 +393,11 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="admin")
         html = self.client.get("/").get_data(as_text=True)
         self.assertEqual(html.count("Add a listing"), 1)
+
 
     # ===============================
     #   The allowlist
@@ -367,6 +413,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.auth import ROLE_ADMIN, resolve_role_for_email
 
         with self.app.app_context():
@@ -383,6 +430,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.auth import ROLE_CHAT, resolve_role_for_email
 
         with self.app.app_context():
@@ -398,12 +446,14 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         from services.auth import resolve_role_for_email
 
         with self.app.app_context():
             self.assertIsNone(resolve_role_for_email("stranger@example.com"))
             self.assertIsNone(resolve_role_for_email(""))
             self.assertIsNone(resolve_role_for_email(None))
+
 
     # ===============================
     #   Google Sign-In
@@ -419,6 +469,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self.client.get("/auth/login/").get_data(as_text=True)
         self.assertIn("Sign in with Google", html)
         self.assertIn("/auth/google/", html)
@@ -433,6 +484,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         with patch.object(
             google_oauth_client.google, "authorize_redirect",
             return_value=flask_redirect("https://accounts.google.com/mock"),
@@ -454,6 +506,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         with patch.object(
             google_oauth_client.google, "authorize_redirect",
             return_value=flask_redirect("https://accounts.google.com/mock"),
@@ -473,6 +526,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         with self.client.session_transaction() as sess:
             sess["oauth_next"] = "/tags/"
 
@@ -489,7 +543,8 @@ class AuthGateTest(unittest.TestCase):
         with self.client.session_transaction() as sess:
             self.assertEqual(sess.get("role"), "admin")
             self.assertEqual(sess.get("email"), "admin@example.com")
-        # oauth_next is popped, not left behind for the next login
+
+        # oauth_next is popped, not left for the next login
         with self.client.session_transaction() as sess:
             self.assertNotIn("oauth_next", sess)
 
@@ -503,6 +558,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         with patch.object(
             google_oauth_client.google, "authorize_access_token",
             return_value={"userinfo": {
@@ -524,6 +580,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         with patch.object(
             google_oauth_client.google, "authorize_access_token",
             return_value={"userinfo": {
@@ -538,7 +595,7 @@ class AuthGateTest(unittest.TestCase):
         with self.client.session_transaction() as sess:
             self.assertNotIn("role", sess)
 
-        # And the denial shows on the login screen it lands on
+        # The denial shows on the login screen it lands on
         html = self.client.get(resp.headers["Location"]).get_data(as_text=True)
         self.assertIn("isn't on the list", html)
 
@@ -552,6 +609,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         with patch.object(
             google_oauth_client.google, "authorize_access_token",
             return_value={"userinfo": {
@@ -574,10 +632,12 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="admin")
         resp = self.client.get("/auth/login/?next=/tags/")
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp.headers["Location"], "/tags/")
+
 
     # ===============================
     #   Logout
@@ -593,6 +653,7 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="admin")
         self.assertEqual(self.client.get("/tags/").status_code, 200)
 
@@ -610,10 +671,16 @@ class AuthGateTest(unittest.TestCase):
         Returns:
             None
         """
+
         self._login(role="admin")
         resp = self.client.get("/auth/logout/")
         self.assertEqual(resp.status_code, 405)
 
+
+
+# ========================================================================
+#   Unconfigured Google Auth
+# ========================================================================
 
 class UnconfiguredGoogleAuthTest(unittest.TestCase):
     """
@@ -630,16 +697,17 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
 
-        config = type("UnconfiguredConfigInstance", (Config,), {
+        config      = type("UnconfiguredConfigInstance", (Config,), {
             "TESTING": True, "DATABASE_PATH": path,
             "GOOGLE_CLIENT_ID": "", "GOOGLE_CLIENT_SECRET": "",
         })
-        self.app = create_app(config)
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
@@ -653,6 +721,7 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -666,6 +735,7 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/auth/login/")
         self.assertEqual(resp.status_code, 200)
 
@@ -679,6 +749,7 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/auth/google/")
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
@@ -693,10 +764,16 @@ class UnconfiguredGoogleAuthTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self.client.get("/auth/login/").get_data(as_text=True)
         self.assertIn("isn't set up yet", html)
         self.assertNotIn("Sign in with Google", html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

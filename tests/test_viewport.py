@@ -1,26 +1,46 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Covers "Update" (search this area) and "near me", the map's two
 box-narrowed views.
 
 mapview.viewport_matches() anchors to whatever box the map's own
 current bounds describe; mapview.near_me_matches() below builds a box
-of its own around the device instead, widening it until something's
-inside, rather than anchoring to a fixed headcount of the closest
-matches regardless of distance the way it used to. Neither one caps
-or pages a real box match. Zooming the map, or how far near me's own search
-radius reaches, is what controls how much comes back. Pure functions
-over plain dicts, so no app context or database is needed to pin them
-down.
+of its own around the device, widening it until something's inside.
+Neither one caps or pages a real box match. Zooming the map, or how far
+near me's own search radius reaches, is what controls how much comes
+back. Pure functions over plain dicts, so no app context or database is
+needed to pin them down.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from services import mapview
 
+
+
+# ========================================================================
+#   Parsing Query Values
+# ========================================================================
 
 class ParseViewportTest(unittest.TestCase):
     """
@@ -37,6 +57,7 @@ class ParseViewportTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             mapview.parse_viewport("40.70,-74.02,40.78,-73.94"),
             (40.70, -74.02, 40.78, -73.94),
@@ -52,6 +73,7 @@ class ParseViewportTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_viewport(None))
         self.assertIsNone(mapview.parse_viewport(""))
 
@@ -65,6 +87,7 @@ class ParseViewportTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_viewport("40.70,-74.02,40.78"))
 
     def test_unparseable_number_is_none(self) -> None:
@@ -77,6 +100,7 @@ class ParseViewportTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_viewport("a,b,c,d"))
 
     def test_out_of_range_coordinate_is_none(self) -> None:
@@ -89,6 +113,7 @@ class ParseViewportTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_viewport("200,-74.02,40.78,-73.94"))
 
     def test_upside_down_box_is_none(self) -> None:
@@ -101,6 +126,7 @@ class ParseViewportTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_viewport("40.78,-74.02,40.70,-73.94"))
 
 
@@ -119,6 +145,7 @@ class ParseMapViewTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             mapview.parse_map_view("40.751000,-73.981000,14"),
             (40.751, -73.981, 14),
@@ -134,6 +161,7 @@ class ParseMapViewTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(
             mapview.parse_map_view("40.75,-73.98,14.6"),
             (40.75, -73.98, 15),
@@ -149,6 +177,7 @@ class ParseMapViewTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_map_view(None))
         self.assertIsNone(mapview.parse_map_view(""))
 
@@ -162,6 +191,7 @@ class ParseMapViewTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98"))
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,14,1"))
 
@@ -175,6 +205,7 @@ class ParseMapViewTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_map_view("a,b,c"))
 
     def test_out_of_range_coordinate_is_none(self) -> None:
@@ -187,6 +218,7 @@ class ParseMapViewTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_map_view("200,-73.98,14"))
 
     def test_out_of_range_zoom_is_none(self) -> None:
@@ -199,9 +231,15 @@ class ParseMapViewTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,-1"))
         self.assertIsNone(mapview.parse_map_view("40.75,-73.98,25"))
 
+
+
+# ========================================================================
+#   Matching Within a Box
+# ========================================================================
 
 class NearMeMatchesTest(unittest.TestCase):
     """
@@ -222,6 +260,7 @@ class NearMeMatchesTest(unittest.TestCase):
         Returns:
             dict: A place with name, lat, and lng keys
         """
+
         lat = self.CENTER[0] + lat_offset_mi / mapview.MILES_PER_LAT_DEGREE
         return {"name": name, "lat": lat, "lng": self.CENTER[1] + lng_offset_mi}
 
@@ -235,6 +274,7 @@ class NearMeMatchesTest(unittest.TestCase):
         Returns:
             None
         """
+
         places = [
             self._place("Place %d" % i, lat_offset_mi=0.3)
             for i in range(15)
@@ -255,8 +295,9 @@ class NearMeMatchesTest(unittest.TestCase):
         Returns:
             None
         """
-        close = self._place("Close", lat_offset_mi=0.3)
-        far = self._place("Far", lat_offset_mi=8)
+
+        close  = self._place("Close", lat_offset_mi=0.3)
+        far    = self._place("Far", lat_offset_mi=8)
         result = mapview.near_me_matches([close, far], *self.CENTER)
 
         self.assertEqual([p["name"] for p in result["places"]], ["Close"])
@@ -271,6 +312,7 @@ class NearMeMatchesTest(unittest.TestCase):
         Returns:
             None
         """
+
         place = self._place("A mile and change out", lat_offset_mi=1.3)
 
         result = mapview.near_me_matches([place], *self.CENTER)
@@ -288,6 +330,7 @@ class NearMeMatchesTest(unittest.TestCase):
         Returns:
             None
         """
+
         place = self._place("Fifteen miles out", lat_offset_mi=15)
 
         result = mapview.near_me_matches([place], *self.CENTER)
@@ -305,6 +348,7 @@ class NearMeMatchesTest(unittest.TestCase):
         Returns:
             None
         """
+
         places = [
             self._place("Place %d" % i, lat_offset_mi=15 + i)
             for i in range(15)
@@ -324,7 +368,8 @@ class NearMeMatchesTest(unittest.TestCase):
         Returns:
             None
         """
-        placed = self._place("Placed", lat_offset_mi=0.3)
+
+        placed   = self._place("Placed", lat_offset_mi=0.3)
         unplaced = {"name": "Unplaced", "lat": None, "lng": None}
 
         result = mapview.near_me_matches([placed, unplaced], *self.CENTER)
@@ -347,6 +392,7 @@ class WithinBoundsTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.places = [
             {"name": "Inside", "lat": 40.75, "lng": -73.98},
             {"name": "North of the box", "lat": 40.90, "lng": -73.98},
@@ -364,6 +410,7 @@ class WithinBoundsTest(unittest.TestCase):
         Returns:
             None
         """
+
         kept = mapview.within_bounds(self.places, 40.70, -74.02, 40.78, -73.94)
         self.assertEqual([p["name"] for p in kept], ["Inside"])
 
@@ -383,6 +430,7 @@ class ViewportMatchesTest(unittest.TestCase):
         Returns:
             None
         """
+
         places = [
             {"name": "Near the center", "lat": 40.751, "lng": -73.981},
             {"name": "Near an edge", "lat": 40.77, "lng": -73.98},
@@ -409,6 +457,7 @@ class ViewportMatchesTest(unittest.TestCase):
         Returns:
             None
         """
+
         places = [
             {"name": "Place %d" % i, "lat": 40.75, "lng": -73.98 + i * 0.001}
             for i in range(15)
@@ -421,6 +470,11 @@ class ViewportMatchesTest(unittest.TestCase):
         self.assertEqual(result["total"], 15)
         self.assertEqual(len(result["places"]), 15)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

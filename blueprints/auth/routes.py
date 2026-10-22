@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Handles Google Sign-In for the two roles this app knows about.
 
@@ -9,18 +13,38 @@ decision runs against, and services/google_oauth.py for the client the
 handshake below runs on.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 from urllib.parse import urlparse
 
+# Third party
 from flask import Blueprint, redirect, render_template, request, session, url_for
 
+# Local
 from services.auth import (is_logged_in, next_url_for_login,
                            resolve_role_for_email, start_session)
 from services.google_oauth import is_configured, oauth
 
-auth_bp = Blueprint("auth", __name__, url_prefix="/auth", template_folder="templates")
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+auth_bp           = Blueprint("auth", __name__, url_prefix="/auth", template_folder="templates")
 
 _NEXT_SESSION_KEY = "oauth_next"
 
+
+
+# ========================================================================
+#   Safe Redirects
+# ========================================================================
 
 def _safe_next(candidate):
     """
@@ -32,6 +56,7 @@ def _safe_next(candidate):
     Returns:
         str: The candidate, or None when it is not a safe local path
     """
+
     if not candidate or not candidate.startswith("/"):
         return None
 
@@ -41,6 +66,11 @@ def _safe_next(candidate):
 
     return candidate
 
+
+
+# ========================================================================
+#   Routes
+# ========================================================================
 
 @auth_bp.route("/login/")
 def login():
@@ -53,6 +83,7 @@ def login():
     Returns:
         str: Rendered HTML, or a redirect once already logged in
     """
+
     next_url = _safe_next(request.args.get("next"))
 
     if is_logged_in():
@@ -60,9 +91,9 @@ def login():
 
     return render_template(
         "auth/login.html",
-        next=next_url or "",
-        denied=bool(request.args.get("denied")),
-        configured=is_configured(),
+        next       = next_url or "",
+        denied     = bool(request.args.get("denied")),
+        configured = is_configured(),
     )
 
 
@@ -75,15 +106,14 @@ def google_login():
         None
 
     Returns:
-        Response: Redirect to Google's own sign-in screen, or back to
-            /auth/login/ when this app has no Google credentials
-            configured
+        Response: Redirect to Google's own sign-in screen, or back to /auth/login/ when this app has no Google credentials configured
     """
+
     if not is_configured():
         return redirect(url_for("auth.login"))
 
     session[_NEXT_SESSION_KEY] = _safe_next(request.args.get("next")) or ""
-    redirect_uri = url_for("auth.google_callback", _external=True)
+    redirect_uri               = url_for("auth.google_callback", _external=True)
     return oauth.google.authorize_redirect(redirect_uri)
 
 
@@ -96,16 +126,16 @@ def google_callback():
         None
 
     Returns:
-        Response: Redirect to wherever the visit was headed, or back to
-            a "you're not on the list" login screen
+        Response: Redirect to wherever the visit was headed, or back to a "you're not on the list" login screen
     """
-    token = oauth.google.authorize_access_token()
+
+    token    = oauth.google.authorize_access_token()
     userinfo = token.get("userinfo") or {}
 
     next_url = _safe_next(session.pop(_NEXT_SESSION_KEY, ""))
 
     email = (userinfo.get("email") or "").strip().lower()
-    role = resolve_role_for_email(email) if userinfo.get("email_verified") else None
+    role  = resolve_role_for_email(email) if userinfo.get("email_verified") else None
 
     if not role:
         return redirect(url_for("auth.login", denied="1"))
@@ -125,5 +155,6 @@ def logout():
     Returns:
         Response: Redirect to the home screen
     """
+
     session.clear()
     return redirect(url_for("main.index"))

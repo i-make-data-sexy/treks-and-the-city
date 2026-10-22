@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the "visited" tag to every place with a logged visit that lacks it.
 
@@ -23,15 +27,33 @@ Usage:
     python3 scripts/backfill_visited_tag.py --dry-run      (list only)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import tags
+from config      import get_config
+from services    import tags
 from services.db import connect_standalone, init_schema
 
+
+
+# ========================================================================
+#   Backfilling the Visited Tag
+# ========================================================================
 
 def main():
     """
@@ -43,10 +65,11 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     if not conn.execute("SELECT id FROM tags WHERE slug = 'visited'").fetchone():
@@ -80,6 +103,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

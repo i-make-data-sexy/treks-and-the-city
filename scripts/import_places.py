@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Merges a bundle from scripts/export_places.py into this app's database.
 
@@ -13,18 +17,14 @@ upserted by name, tags applied by slug. So running it twice changes
 nothing the second time, and a place that already exists in the target
 keeps its own notes, visits and tags.
 
-2026-09-07: the Google enrichment (ratings, hours, descriptions, and the
-rest of resolver.PLACE_DETAIL_FIELDS) now travels too, filled in the same
-blanks-only way as everything else here. It used to be deliberately left
-out on the theory that re-fetching per environment was cheaper than
-trusting a snapshot that might be stale by the time it landed, but a
-place already enriched on one environment has no blanks for
-resolver.backfill_place_details() to skip on another, so that "cheaper"
-re-fetch was a second paid Enterprise + Atmosphere call for data already
-on file, discovered when a same-day backfill on one environment silently
-never reached another. Filling the blanks here is free; a place still
-missing details everywhere is untouched by this and picked up normally by
-the next backfill run.
+Google enrichment (ratings, hours, descriptions, and the rest of
+resolver.PLACE_DETAIL_FIELDS) travels too, filled in the same blanks-only
+way as everything else here. A place already enriched on one environment
+has no blanks for resolver.backfill_place_details() to skip on another,
+so merging the details here is the only way they reach it; re-fetching
+them per environment instead is a paid Enterprise + Atmosphere call for
+data already on file. A place still missing details everywhere is
+untouched by this and picked up normally by the next backfill run.
 
 Usage:
 
@@ -35,20 +35,38 @@ Usage:
     python3 scripts/import_places.py finds.json
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import json
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import importers, tags, tombstones
-from services.db import connect_standalone, init_schema
+from config            import get_config
+from services          import importers, tags, tombstones
+from services.db       import connect_standalone, init_schema
 from services.resolver import PLACE_DETAIL_FIELDS
 
 DETAIL_FIELDS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address")
 
+
+
+# ========================================================================
+#   Merging a Bundle
+# ========================================================================
 
 def plan(conn, places):
     """
@@ -61,6 +79,7 @@ def plan(conn, places):
     Returns:
         dict: {"new": [...], "existing": [...], "missing_lists": [...], "missing_tags": [...]}
     """
+
     new, existing = [], []
 
     for place in places:
@@ -73,11 +92,11 @@ def plan(conn, places):
     have_lists = {
         row["name"].lower() for row in conn.execute("SELECT name FROM lists")
     }
-    want_lists = {name for p in places for name in p.get("lists") or []}
+    want_lists    = {name for p in places for name in p.get("lists") or []}
     missing_lists = sorted(n for n in want_lists if n.lower() not in have_lists)
 
-    have_tags = {row["slug"] for row in conn.execute("SELECT slug FROM tags")}
-    want_tags = {slug for p in places for slug in p.get("tags") or []}
+    have_tags    = {row["slug"] for row in conn.execute("SELECT slug FROM tags")}
+    want_tags    = {slug for p in places for slug in p.get("tags") or []}
     missing_tags = sorted(want_tags - have_tags)
 
     return {"new": new, "existing": existing,
@@ -94,18 +113,19 @@ def _record_for(place):
     Returns:
         dict: A record importers.write_records understands
     """
+
     record = importers.build_record(
-        name=place.get("name") or "Untitled place",
-        note=place.get("note") or "",
-        maps_url=place.get("maps_url") or "",
-        address=place.get("address") or "",
-        lat=place.get("lat"),
-        lng=place.get("lng"),
-        saved_at=place.get("saved_at"),
+        name     = place.get("name") or "Untitled place",
+        note     = place.get("note") or "",
+        maps_url = place.get("maps_url") or "",
+        address  = place.get("address") or "",
+        lat      = place.get("lat"),
+        lng      = place.get("lng"),
+        saved_at = place.get("saved_at"),
     )
 
     record["place_id"] = place.get("place_id") or record["place_id"]
-    record["cid"] = place.get("cid") or record["cid"]
+    record["cid"]      = place.get("cid") or record["cid"]
     return record
 
 
@@ -120,6 +140,7 @@ def merge(conn, places):
     Returns:
         dict: Counts of what happened
     """
+
     counts = {"created": 0, "updated": 0, "linked": 0, "tagged": 0,
               "lists_made": 0, "vouched": 0, "details_filled": 0}
 
@@ -141,7 +162,7 @@ def merge(conn, places):
             counts["lists_made"] += 1
 
         list_id = importers.upsert_list(conn, list_name, "saved_list", "merge")
-        stats = importers.write_records(
+        stats   = importers.write_records(
             conn, [_record_for(p) for p in members], list_id,
         )
         counts["created"] += stats["created"]
@@ -196,7 +217,7 @@ def merge(conn, places):
         if not already_had:
             counts["details_filled"] += 1
 
-    # Tags after the places exist, since a tag needs something to hang on
+    # Tags after the places exist
     for place in places:
         slugs = place.get("tags") or []
         if not slugs:
@@ -224,6 +245,7 @@ def main():
     Returns:
         None
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", help="The JSON file scripts/export_places.py wrote")
     parser.add_argument("--database", help="Target database, defaults to this app's own")
@@ -231,7 +253,7 @@ def main():
                         help="Report what would happen and write nothing")
     args = parser.parse_args()
 
-    data = json.loads(Path(args.bundle).read_text())
+    data   = json.loads(Path(args.bundle).read_text())
     places = data.get("places") or []
     stones = data.get("deleted") or []
     if not places and not stones:
@@ -239,8 +261,8 @@ def main():
         return
 
     config = get_config()
-    path = args.database or config.DATABASE_PATH
-    conn = connect_standalone(path)
+    path   = args.database or config.DATABASE_PATH
+    conn   = connect_standalone(path)
     init_schema(conn)
 
     print(f"Bundle : {args.bundle} ({len(places)} places, exported {data.get('exported_at')})")
@@ -293,6 +315,11 @@ def main():
           " after this -- because no environment had fetched them yet -- is"
           " picked up normally by scripts/resolve_places.py or the backfill.")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

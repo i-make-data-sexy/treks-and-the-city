@@ -1,22 +1,44 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests for the options menu beside the search button.
 
-2026-10-03: the search switches (Aa, ab, .*), the Near me pin, and the
-side-by-side Include and Exclude dropdowns all moved behind one sliders
-button. The page renders the menu's starting state server-side: which
-filter side shows, whether the menu comes back open after a tick, the
-dot that marks a search switch as on, and whether Use my location is on.
+The search switches (Aa, ab, .*), the Near me pin, and the Include and
+Exclude filters live behind one sliders button. The page renders the
+menu's starting state server-side: which filter side shows, whether the
+menu comes back open after a tick, the dot that marks a search switch as
+on, and whether Use my location is on.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.test_keyword_search import _app
 
+
+
+# ========================================================================
+#   Options Menu
+# ========================================================================
 
 class OptionsMenuTest(unittest.TestCase):
     """Renders the search screen against a throwaway, empty database."""
@@ -31,11 +53,12 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         self.db_path = path
-        self.client = _app(path).test_client()
+        self.client  = _app(path).test_client()
 
     def tearDown(self):
         """
@@ -47,6 +70,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -60,6 +84,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             str: The rendered page
         """
+
         resp = self.client.get("/?" + query_string)
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)
@@ -74,6 +99,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1")
 
         self.assertIn("data-options-menu", html)
@@ -91,6 +117,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1")
 
         self.assertRegex(html, r'data-side="in"\s+\n?\s*>')
@@ -107,6 +134,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1&open=out")
 
         self.assertRegex(html, r'data-side="in"\s+hidden')
@@ -123,6 +151,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("q=tech&case=1&open=opts")
 
         self.assertRegex(html, r'<details class="options-menu"[^>]*\bopen\b')
@@ -140,7 +169,8 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
-        on = self._html("near=40.741100,-73.989700")
+
+        on  = self._html("near=40.741100,-73.989700")
         off = self._html("all=1")
 
         self.assertRegex(on, r"data-near-me-toggle\s+checked")
@@ -148,7 +178,7 @@ class OptionsMenuTest(unittest.TestCase):
 
     def test_a_cold_open_excludes_nothing(self):
         """
-        Checks that a bare visit no longer pre-ticks Outside NYC under Exclude
+        Checks that a cold open leaves Outside NYC unchecked under Exclude
 
         Args:
             None
@@ -156,6 +186,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
         html = resp.get_data(as_text=True)
@@ -173,6 +204,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("q=tech")
 
         self.assertNotRegex(html, r"data-advanced-toggle\s+checked")
@@ -188,6 +220,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("q=tech&word=1")
 
         self.assertRegex(html, r"data-advanced-toggle\s+checked")
@@ -203,9 +236,10 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1")
 
-        # Four tabs (All, Lists, Tags, Preferences) on each of two panels
+        # Four tabs on each of two panels = eight pills
         self.assertEqual(html.count("data-tab-count"), 8)
         self.assertEqual(html.count("data-active-area"), 2)
         self.assertEqual(html.count('data-active-group="other"'), 2)
@@ -220,6 +254,7 @@ class OptionsMenuTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._html("all=1")
 
         self.assertEqual(html.count("data-cost-unit"), 2)
@@ -227,6 +262,11 @@ class OptionsMenuTest(unittest.TestCase):
             html, r"data-cost-unit>\s*<p class=\"dropdown-group\"[^>]*>Cost</p>"
         )
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

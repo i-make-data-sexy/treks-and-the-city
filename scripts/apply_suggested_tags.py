@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the tag suggestions across the library, in one pass.
 
@@ -26,9 +30,22 @@ an ordinary suggested chip on the tagging screen, to be judged by hand
 one place at a time rather than applied across the library sight unseen.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from collections import Counter
-from pathlib import Path
+from pathlib     import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -38,6 +55,11 @@ from services import suggest, tags  # noqa: E402
 
 SKIP_TAGS = {"seasonal"}
 
+
+
+# ========================================================================
+#   Applying Suggestions
+# ========================================================================
 
 def tag_counts(conn):
     """
@@ -49,6 +71,7 @@ def tag_counts(conn):
     Returns:
         dict: Tag slug to the number of places carrying it
     """
+
     return {
         row["slug"]: row["n"]
         for row in conn.execute(
@@ -68,19 +91,20 @@ def main():
     Returns:
         int: Process exit code, 0 on success, 1 when no database path was given
     """
+
     if len(sys.argv) < 2:
         print(__doc__)
         return 1
 
     db_path = sys.argv[1]
-    commit = "--commit" in sys.argv
+    commit  = "--commit" in sys.argv
 
-    conn = sqlite3.connect(db_path)
+    conn             = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
 
     before = tag_counts(conn)
 
-    places = conn.execute("SELECT * FROM places WHERE excluded = 0").fetchall()
+    places  = conn.execute("SELECT * FROM places WHERE excluded = 0").fetchall()
     skipped = Counter()
     touched = set()
 
@@ -124,6 +148,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

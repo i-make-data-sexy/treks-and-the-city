@@ -1,35 +1,45 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Provides the connection and schema for the chat usage ledger.
 
-Split out of services/db.py's places.db on 2026-09-04. Staging and
-production each run their own places.db (deliberately, since one is a real
-library, the other is a scratch copy for testing changes before they
-reach the real one), but they spend from the same Anthropic API key, so
-a dollar spent on staging is a dollar spent on the real monthly budget.
-Two separate chat_usage tables meant the Chat Usage page, the monthly
-budget cap, and the hourly rate cap all silently only saw half the
-picture depending on which environment you asked.
-
-The fix is to give the ledger its own file (see resolve_chat_db_path)
-that both environments can be pointed at via CHAT_DB_PATH, so there is
-one row-per-turn ledger and one true total, no matter which environment
-placed the call. A local clone or a test run never sets CHAT_DB_PATH, so
-it falls back to a file that sits beside places.db, exactly as
-self-contained as before the split.
+Staging and production each run their own places.db (deliberately,
+since one is a real library, the other is a scratch copy for testing
+changes before they reach the real one), but they spend from the same
+Anthropic API key, so a dollar spent on staging is a dollar spent on
+the real monthly budget. The ledger lives in its own file (see
+resolve_chat_db_path) that both environments point at via
+CHAT_DB_PATH, so there is one row-per-turn ledger and one true total
+for the Chat Usage page, the monthly budget cap, and the hourly rate
+cap, no matter which environment placed the call. A local clone or a
+test run never sets CHAT_DB_PATH, so it falls back to a file that sits
+beside places.db.
 
 Mirrors get_db()/close_db()/connect_standalone() in services/db.py.
 """
 
-import sqlite3
-from pathlib import Path
-
-from flask import current_app, g
-
-from services.db import apply_pragmas
 
 
 # ========================================================================
-#   Schema
+#   Imports
+# ========================================================================
+
+# Python built-ins
+import sqlite3
+from pathlib import Path
+
+# Third party
+from flask import current_app, g
+
+# Local
+from services.db import apply_pragmas
+
+
+
+# ========================================================================
+#   Global Variables
 # ========================================================================
 
 CHAT_SCHEMA = """
@@ -61,8 +71,9 @@ CREATE INDEX IF NOT EXISTS idx_chat_usage_created ON chat_usage(created_at);
 """
 
 
+
 # ========================================================================
-#   Connection handling
+#   Connection Handling
 # ========================================================================
 
 def resolve_chat_db_path(config):
@@ -75,6 +86,7 @@ def resolve_chat_db_path(config):
     Returns:
         str: Filesystem path to the chat usage database
     """
+
     explicit = config.get("CHAT_DB_PATH")
     if explicit:
         return explicit
@@ -93,10 +105,11 @@ def get_chat_db():
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
+
     if "chat_db" not in g:
         path = Path(resolve_chat_db_path(current_app.config))
         path.parent.mkdir(parents=True, exist_ok=True)
-        g.chat_db = sqlite3.connect(str(path), timeout=15)
+        g.chat_db             = sqlite3.connect(str(path), timeout=15)
         g.chat_db.row_factory = sqlite3.Row
 
         apply_pragmas(g.chat_db)
@@ -114,6 +127,7 @@ def close_chat_db(exc=None):
     Returns:
         None
     """
+
     db = g.pop("chat_db", None)
     if db is not None:
         db.close()
@@ -129,9 +143,10 @@ def connect_standalone(chat_db_path):
     Returns:
         sqlite3.Connection: Connection with row access by column name
     """
+
     path = Path(chat_db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), timeout=15)
+    conn             = sqlite3.connect(str(path), timeout=15)
     conn.row_factory = sqlite3.Row
     apply_pragmas(conn)
     return conn
@@ -147,6 +162,7 @@ def init_schema(conn):
     Returns:
         None
     """
+
     conn.executescript(CHAT_SCHEMA)
     conn.commit()
 
@@ -166,4 +182,5 @@ def init_app(app):
     Returns:
         None
     """
+
     app.teardown_appcontext(close_chat_db)

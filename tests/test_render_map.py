@@ -1,37 +1,57 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Guards against regressions in the map view's marker set.
 
-2026-08-31: a change that plotted removed places on the map too (grey,
-so the polygon-select tool could catch and restore them) shipped and
-broke a live demo within hours. A place is often removed BECAUSE its
-pin is bad (a wrong-city geocode, a closed location), so putting it
-back on the map, even greyed, both looked like the delete had silently
-undone itself and dragged the map's auto-zoom out to fit a bad
-coordinate states away from everything else. This test pins down the
-one invariant that matters: a removed place must never appear in the
-map's marker set by default. Run it before changing render_map()'s
-handling of `excluded` again.
+A place is often removed BECAUSE its pin is bad (a wrong-city geocode,
+a closed location), so plotting it on the map at all, even greyed out
+for a restore tool, both looks like the delete silently undid itself
+and drags the map's auto-zoom out to fit a bad coordinate states away
+from everything else. This test pins down the one invariant that
+matters: a removed place must never appear in the map's marker set by
+default. Run it before changing render_map()'s handling of `excluded`
+again.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import create_app
-from config import Config
+from app      import create_app
+from config   import Config
 from services import db
 
+
+
+# ========================================================================
+#   Map Marker Visibility
+# ========================================================================
 
 class TestingConfig(Config):
     """
     Configures an isolated, throwaway database per test run.
     """
 
-    TESTING = True
-    DATABASE_PATH = None  # Set per-test, before create_app() runs
+    TESTING       = True
+    DATABASE_PATH = None    # Set per-test, before create_app() runs
 
 
 def _seed_place(conn, name, lat, lng, excluded, list_id):
@@ -44,15 +64,14 @@ def _seed_place(conn, name, lat, lng, excluded, list_id):
         lat (float): Latitude
         lng (float): Longitude
         excluded (bool): Whether this place has been removed
-        list_id (int): The list row to attach it to, so it clears the
-            "on at least one non-archived list" clause every place
-            needs to be considered for the map at all
+        list_id (int): The list row to attach it to, so it clears the "on at least one non-archived list" clause every place needs to be considered for the map at all
 
     Returns:
         int: The new place's id
     """
+
     slug = name.lower().replace(" ", "-")
-    cur = conn.execute(
+    cur  = conn.execute(
         """
         INSERT INTO places (name, lat, lng, excluded, review_status, slug)
         VALUES (?, ?, ?, ?, 'accepted', ?)
@@ -83,19 +102,20 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)  # Let sqlite create it fresh
         self.db_path = path
 
-        config = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
-        self.app = create_app(config)
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
         with self.app.app_context():
             conn = db.connect_standalone(path)
-            cur = conn.execute(
+            cur  = conn.execute(
                 "INSERT INTO lists (name, kind) VALUES ('Test List', 'saved_list')"
             )
             self.list_id = cur.lastrowid
@@ -121,6 +141,7 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
@@ -134,6 +155,7 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             str: The rendered page HTML
         """
+
         resp = self.client.get("/?all=1")
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)
@@ -148,6 +170,7 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = self._markers()
         self.assertIn("Kept Diner", html)
         self.assertNotIn("Removed Outlier", html)
@@ -162,11 +185,17 @@ class RenderMapMarkersTest(unittest.TestCase):
         Returns:
             None
         """
+
         resp = self.client.get("/?all=1&show_removed=1")
         html = resp.get_data(as_text=True)
         self.assertIn("Kept Diner", html)
         self.assertIn("Removed Outlier", html)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

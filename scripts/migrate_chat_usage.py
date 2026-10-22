@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Backfills chat_usage rows one time, copying them out of an old places.db (from
 before the ledger became its own database, see services/chat_db.py) into
@@ -29,15 +33,33 @@ Usage:
     (drop --dry-run to actually copy)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import sqlite3
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from services import chat_db
 
+
+
+# ========================================================================
+#   Migrating Chat Usage
+# ========================================================================
 
 def _old_chat_usage_rows(source_path):
     """
@@ -49,7 +71,8 @@ def _old_chat_usage_rows(source_path):
     Returns:
         list: sqlite3.Row objects, oldest first, or an empty list if that database has no chat_usage table (a fresh install, or one already migrated and cleaned up)
     """
-    conn = sqlite3.connect(source_path)
+
+    conn             = sqlite3.connect(source_path)
     conn.row_factory = sqlite3.Row
     try:
         has_table = conn.execute(
@@ -72,6 +95,7 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", required=True, help="Path to the old places.db")
     parser.add_argument(
@@ -131,6 +155,11 @@ def main():
           "up by hand once you've confirmed the shared ledger looks right.")
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     sys.exit(main())

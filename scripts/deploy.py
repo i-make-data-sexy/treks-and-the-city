@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Deploys to staging or production, then makes the libraries agree.
 
@@ -16,10 +20,23 @@ Usage:
     python3 scripts/deploy.py both --no-sync
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import subprocess
 import sys
 from pathlib import Path
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -27,10 +44,15 @@ sys.path.insert(0, str(ROOT))
 from services import library_sync as sync
 
 SERVICES = {
-    "staging": "treks-and-the-city-staging",
+    "staging":    "treks-and-the-city-staging",
     "production": "treks-and-the-city",
 }
 
+
+
+# ========================================================================
+#   Deploying
+# ========================================================================
 
 def deploy(env, branch):
     """
@@ -43,6 +65,7 @@ def deploy(env, branch):
     Returns:
         str: The commit now checked out there
     """
+
     app_dir = sync.ENVIRONMENTS[env]["app_dir"]
     service = SERVICES[env]
 
@@ -91,6 +114,7 @@ def smoke_test(env):
     Returns:
         str: The HTTP status of the home page
     """
+
     service = SERVICES[env]
     return sync.ssh(
         f"port=$(sudo grep -oE '127\\.0\\.0\\.1:[0-9]+'"
@@ -99,6 +123,11 @@ def smoke_test(env):
         f"   http://127.0.0.1:$port/tools/treks-and-the-city/"
     ).strip()
 
+
+
+# ========================================================================
+#   Running the Deploy
+# ========================================================================
 
 def main():
     """
@@ -110,6 +139,7 @@ def main():
     Returns:
         int: 0 on success
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["staging", "production", "both"])
     parser.add_argument("--branch", default="main", help="Defaults to main")
@@ -138,6 +168,11 @@ def main():
         [sys.executable, str(ROOT / "scripts" / "sync_library.py")]
     ).returncode
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Coverage for the location filters, which read a place's formatted
 address before its coordinates.
@@ -15,14 +19,32 @@ a No read Forest Park, in Woodhaven, as outside New York City. Pure
 functions over plain dicts, so no app context or database is needed.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import unittest
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from services import mapview
 
+
+
+# ========================================================================
+#   In New York City
+# ========================================================================
 
 class InNycTest(unittest.TestCase):
 
@@ -36,6 +58,7 @@ class InNycTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertTrue(mapview.in_nyc({
             "address": "123 Fake St, Brooklyn, NY 11201, USA",
             "lat": 40.6928, "lng": -73.9903,
@@ -51,6 +74,7 @@ class InNycTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertFalse(mapview.in_nyc({
             "address": "210 14th St, Hoboken, NJ 07030, USA",
             "lat": 40.7509, "lng": -74.0286,
@@ -66,6 +90,7 @@ class InNycTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertTrue(mapview.in_nyc({
             "address": "P535+M5, Woodhaven, NY 11421, USA",
             "lat": 40.7041875, "lng": -73.8420625,
@@ -81,6 +106,7 @@ class InNycTest(unittest.TestCase):
         Returns:
             None
         """
+
         for address, lat, lng in [
             ("Myrtle Av, Freedom Dr, Richmond Hill, NY 11418, USA", 40.7023875, -73.8507008),
             ("Douglaston Pkwy, Little Neck, NY 11362, USA", 40.7626, -73.7326),
@@ -101,6 +127,7 @@ class InNycTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertFalse(mapview.in_nyc({
             "address": "1 Larkin Plaza, Yonkers, NY 10701, USA",
             "lat": 40.9312, "lng": -73.8988,
@@ -116,6 +143,7 @@ class InNycTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertTrue(mapview.in_nyc(
             {"address": None, "lat": 40.7041875, "lng": -73.8420625}
         ))
@@ -130,10 +158,16 @@ class InNycTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertIsNone(mapview.in_nyc(
             {"address": None, "lat": None, "lng": None}
         ))
 
+
+
+# ========================================================================
+#   In Manhattan
+# ========================================================================
 
 class InManhattanTest(unittest.TestCase):
     """
@@ -150,6 +184,7 @@ class InManhattanTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertTrue(mapview.in_manhattan({
             "address": "350 5th Ave, New York, NY 10118, USA",
             "lat": 40.7484, "lng": -73.9857,
@@ -165,11 +200,17 @@ class InManhattanTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertFalse(mapview.in_manhattan({
             "address": "1 Brooklyn Way, Brooklyn, NY 11201, USA",
             "lat": 40.6928, "lng": -73.9903,
         }))
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

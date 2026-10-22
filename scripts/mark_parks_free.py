@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the "free" tag to every park, except amusement parks.
 
@@ -25,18 +29,36 @@ Usage:
     python3 scripts/mark_parks_free.py --dry-run      (list only)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import tags
+from config      import get_config
+from services    import tags
 from services.db import connect_standalone, init_schema
 from services.place_kinds import find_parks, is_amusement_park
 
 PAID_TAG_SLUGS = ("price-1", "price-2", "price-3", "price-4")
 
+
+
+# ========================================================================
+#   Marking Free Parks
+# ========================================================================
 
 def main():
     """
@@ -48,10 +70,11 @@ def main():
     Returns:
         int: Process exit code, 0 on success and 1 when the free tag is missing
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     if not conn.execute("SELECT id FROM tags WHERE slug = 'free'").fetchone():
@@ -61,7 +84,7 @@ def main():
 
     all_parks = find_parks(conn)
     amusement = [row for row in all_parks if is_amusement_park(row)]
-    parks = [row for row in all_parks if not is_amusement_park(row)]
+    parks     = [row for row in all_parks if not is_amusement_park(row)]
 
     already_free = {
         row["id"] for row in conn.execute(
@@ -109,6 +132,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

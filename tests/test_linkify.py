@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests the linkify filter.
 
@@ -7,18 +11,36 @@ written by the note editor's Ctrl-K / Command-K shortcut. Everything
 else in a note has to stay plain, escaped text.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app import create_app
+from app    import create_app
 from config import Config
 
+
+
+# ========================================================================
+#   Linkify
+# ========================================================================
 
 class LinkifyTest(unittest.TestCase):
 
@@ -33,16 +55,17 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
         cls.db_path = path
 
         class TestingConfig(Config):
-            TESTING = True
+            TESTING       = True
             DATABASE_PATH = path
 
-        app = create_app(TestingConfig)
+        app         = create_app(TestingConfig)
         cls.linkify = staticmethod(app.jinja_env.filters["linkify"])
 
     @classmethod
@@ -56,6 +79,7 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         if os.path.exists(cls.db_path):
             os.remove(cls.db_path)
 
@@ -69,6 +93,7 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = str(self.linkify(
             "Great pics from [Ian NYC](https://www.facebook.com/watch/?v=108)."))
         self.assertIn(
@@ -76,7 +101,7 @@ class LinkifyTest(unittest.TestCase):
             'rel="noopener" class="note-link">Ian NYC</a>',
             html,
         )
-        # The closing period belongs to the sentence, not the link
+        # The period belongs to the sentence, not the link
         self.assertTrue(html.endswith("</a>."))
 
     def test_a_bare_address_links_without_its_closing_punctuation(self):
@@ -89,6 +114,7 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = str(self.linkify("Video at https://youtu.be/abc."))
         self.assertIn('<a href="https://youtu.be/abc" target="_blank"', html)
         self.assertTrue(html.endswith("</a>."))
@@ -103,7 +129,8 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
-        url = "https://www.example.com/some/really/long/path/that/keeps/going/and/going"
+
+        url  = "https://www.example.com/some/really/long/path/that/keeps/going/and/going"
         html = str(self.linkify("Reel: %s" % url))
         self.assertIn('href="%s"' % url, html)
         self.assertIn(">example.com</a>", html)
@@ -118,6 +145,7 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = str(self.linkify("Spot from @some.handle"))
         self.assertIn(
             '<a href="https://www.instagram.com/some.handle/" target="_blank" '
@@ -135,6 +163,7 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = str(self.linkify("<b>salt</b> [click](javascript:alert(1)) & pepper"))
         self.assertNotIn("<b>", html)
         self.assertIn("&lt;b&gt;", html)
@@ -151,6 +180,7 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = str(self.linkify(
             "[This restaurant](https://example.com/a?x=1&y=2) was great."))
         self.assertIn('href="https://example.com/a?x=1&amp;y=2"', html)
@@ -165,6 +195,7 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         html = str(self.linkify("First paragraph.\n\nSecond paragraph."))
         self.assertIn("\n\n", html)
 
@@ -178,9 +209,15 @@ class LinkifyTest(unittest.TestCase):
         Returns:
             None
         """
+
         self.assertEqual(str(self.linkify(None)), "")
         self.assertEqual(str(self.linkify("")), "")
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

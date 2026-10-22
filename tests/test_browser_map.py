@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 An opt-in browser check: loads the map signed in and signed out,
 opens a card, applies a filter, and fails on any console error.
@@ -10,6 +14,13 @@ client the rest of the suite uses, since a console error can only be
 observed from an actual browser.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import os
 import subprocess
 import sys
@@ -19,9 +30,16 @@ import unittest
 import urllib.request
 from pathlib import Path
 
+# Third party
 import pytest
 
-sync_api = pytest.importorskip("playwright.sync_api")
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+sync_api  = pytest.importorskip("playwright.sync_api")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
@@ -31,6 +49,11 @@ from seed import build_fixture_database  # noqa: E402
 
 PORT = 5799
 
+
+
+# ========================================================================
+#   Browser Map Checks
+# ========================================================================
 
 def _wait_until_up(port: int, seconds: int = 30) -> None:
     """
@@ -43,6 +66,7 @@ def _wait_until_up(port: int, seconds: int = 30) -> None:
     Returns:
         None
     """
+
     deadline = time.time() + seconds
     while time.time() < deadline:
         try:
@@ -70,6 +94,7 @@ class MapBrowserTest(unittest.TestCase):
         Returns:
             None
         """
+
         fd, path = tempfile.mkstemp(suffix=".db")
         os.close(fd)
         os.remove(path)
@@ -77,17 +102,17 @@ class MapBrowserTest(unittest.TestCase):
         build_fixture_database(path)
 
         env = {
-            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "PATH":                    os.environ.get("PATH", "/usr/bin:/bin"),
             "PYTHONDONTWRITEBYTECODE": "1",
-            "PYTHONPATH": str(REPO_ROOT),
-            "FLASK_ENV": "testing",
-            "SECRET_KEY": "browser-test-throwaway-secret",
-            "DATABASE_PATH": path,
-            "CHAT_DB_PATH": "",
-            "ANTHROPIC_API_KEY": "fake",
-            "GOOGLE_MAPS_API_KEY": "fake",
-            "GOOGLE_CLIENT_ID": "",
-            "GOOGLE_CLIENT_SECRET": "",
+            "PYTHONPATH":              str(REPO_ROOT),
+            "FLASK_ENV":               "testing",
+            "SECRET_KEY":              "browser-test-throwaway-secret",
+            "DATABASE_PATH":           path,
+            "CHAT_DB_PATH":            "",
+            "ANTHROPIC_API_KEY":       "fake",
+            "GOOGLE_MAPS_API_KEY":     "fake",
+            "GOOGLE_CLIENT_ID":        "",
+            "GOOGLE_CLIENT_SECRET":    "",
         }
         cls.server = subprocess.Popen(
             [sys.executable, str(REPO_ROOT / "scripts" / "screenshot-diff" / "serve.py"), str(PORT)],
@@ -98,13 +123,13 @@ class MapBrowserTest(unittest.TestCase):
 
         from app import create_app
 
-        cls.app = create_app()
+        cls.app            = create_app()
         cls.app.secret_key = env["SECRET_KEY"]
         with cls.app.test_request_context():
             from flask import session
 
-            session["role"] = "admin"
-            serializer = cls.app.session_interface.get_signing_serializer(cls.app)
+            session["role"]  = "admin"
+            serializer       = cls.app.session_interface.get_signing_serializer(cls.app)
             cls.admin_cookie = serializer.dumps(dict(session))
 
     @classmethod
@@ -118,6 +143,7 @@ class MapBrowserTest(unittest.TestCase):
         Returns:
             None
         """
+
         cls.server.terminate()
         cls.server.wait(timeout=10)
         if os.path.exists(cls.db_path):
@@ -133,6 +159,7 @@ class MapBrowserTest(unittest.TestCase):
         Returns:
             list: Every console error text observed during the walk
         """
+
         errors: list = []
 
         def _on_console(message: sync_api.ConsoleMessage) -> None:
@@ -145,6 +172,7 @@ class MapBrowserTest(unittest.TestCase):
             Returns:
                 None
             """
+
             if message.type == "error":
                 errors.append(message.text)
 
@@ -176,10 +204,11 @@ class MapBrowserTest(unittest.TestCase):
         Returns:
             None
         """
+
         with sync_api.sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             try:
-                page = browser.new_context().new_page()
+                page   = browser.new_context().new_page()
                 errors = self._walk_the_map(page)
             finally:
                 browser.close()
@@ -195,14 +224,15 @@ class MapBrowserTest(unittest.TestCase):
         Returns:
             None
         """
+
         with sync_api.sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             try:
                 ctx = browser.new_context()
                 ctx.add_cookies([{"name": "session", "value": self.admin_cookie,
                                   "domain": "127.0.0.1", "path": "/"}])
-                page = ctx.new_page()
-                errors = self._walk_the_map(page)
+                page        = ctx.new_page()
+                errors      = self._walk_the_map(page)
                 tags_status = page.goto(f"http://127.0.0.1:{PORT}/tags/").status
             finally:
                 browser.close()
@@ -219,6 +249,7 @@ class MapBrowserTest(unittest.TestCase):
         Returns:
             None
         """
+
         url = f"http://127.0.0.1:{PORT}/listing/fixture-brooklyn-roastery/edit"
 
         with sync_api.sync_playwright() as p:
@@ -247,6 +278,11 @@ class MapBrowserTest(unittest.TestCase):
         self.assertNotEqual(note_status, 400)
         self.assertLess(note_status, 400)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Command line entry point for the enrichment passes.
 
@@ -7,15 +11,33 @@ Usage:
     python3 scripts/enrich.py --local --claude Run both, local first
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import enrich
+from config      import get_config
+from services    import enrich
 from services.db import connect_standalone, init_schema
 
+
+
+# ========================================================================
+#   Running the Enrichment Passes
+# ========================================================================
 
 def main():
     """
@@ -27,8 +49,9 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     config = get_config()
-    args = set(sys.argv[1:])
+    args   = set(sys.argv[1:])
 
     if not args:
         args = {"--local"}
@@ -57,6 +80,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

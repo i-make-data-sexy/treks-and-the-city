@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Asks Google which of your saved places have closed.
 
@@ -9,15 +13,33 @@ Usage:
     python3 scripts/check_closures.py
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import closures
+from config      import get_config
+from services    import closures
 from services.db import connect_standalone, init_schema
 
+
+
+# ========================================================================
+#   Checking for Closures
+# ========================================================================
 
 def main():
     """
@@ -29,6 +51,7 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     config = get_config()
 
     if not config.GOOGLE_MAPS_API_KEY:
@@ -59,6 +82,7 @@ def main():
         Returns:
             None
         """
+
         if result.get("error"):
             print(f"    error   {row['name'][:44]}: {result['error']}")
             return
@@ -84,6 +108,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

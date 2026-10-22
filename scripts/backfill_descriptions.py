@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Fetches Google's full Place Details for places resolved before it covered
 more than the "About" summary: description, rating, hours, website, phone,
@@ -16,42 +20,60 @@ Usage:
     python3 scripts/backfill_descriptions.py                (everything missing)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import resolver
+from config      import get_config
+from services    import resolver
 from services.db import connect_standalone, init_schema
 
 FIELD_LABELS = {
-    "address": "address",
-    "primary_type_label": "type / cuisine",
-    "description": "description (About)",
-    "rating": "rating",
-    "rating_count": "rating count",
-    "opening_hours": "opening hours",
-    "website_url": "website",
-    "phone": "phone number",
+    "address":               "address",
+    "primary_type_label":    "type / cuisine",
+    "description":           "description (About)",
+    "rating":                "rating",
+    "rating_count":          "rating count",
+    "opening_hours":         "opening hours",
+    "website_url":           "website",
+    "phone":                 "phone number",
     "wheelchair_accessible": "wheelchair accessible entrance",
-    "serves_coffee": "serves coffee",
-    "serves_alcohol": "serves alcohol",
-    "good_for_children": "good for children",
-    "price_level": "price level ($)",
-    "generative_summary": "AI-written summary",
-    "review_summary": "review summary",
-    "restroom": "restroom",
-    "outdoor_seating": "outdoor seating",
-    "delivery": "delivery",
-    "takeout": "takeout",
-    "dine_in": "dine-in",
-    "reservable": "reservable",
-    "allows_dogs": "allows dogs",
-    "parking_options": "parking options",
-    "payment_options": "payment options",
+    "serves_coffee":         "serves coffee",
+    "serves_alcohol":        "serves alcohol",
+    "good_for_children":     "good for children",
+    "price_level":           "price level ($)",
+    "generative_summary":    "AI-written summary",
+    "review_summary":        "review summary",
+    "restroom":              "restroom",
+    "outdoor_seating":       "outdoor seating",
+    "delivery":              "delivery",
+    "takeout":               "takeout",
+    "dine_in":               "dine-in",
+    "reservable":            "reservable",
+    "allows_dogs":           "allows dogs",
+    "parking_options":       "parking options",
+    "payment_options":       "payment options",
 }
 
+
+
+# ========================================================================
+#   Command-Line Options
+# ========================================================================
 
 def parse_args(argv):
     """
@@ -63,6 +85,7 @@ def parse_args(argv):
     Returns:
         dict: Keys limit (None for everything missing) and only_tagged
     """
+
     options = {"limit": None, "only_tagged": False}
 
     for index, arg in enumerate(argv):
@@ -77,6 +100,11 @@ def parse_args(argv):
     return options
 
 
+
+# ========================================================================
+#   Running the Backfill
+# ========================================================================
+
 def main():
     """
     Runs a backfill pass and reports what happened
@@ -87,6 +115,7 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     config = get_config()
 
     if not config.GOOGLE_MAPS_API_KEY:
@@ -94,7 +123,7 @@ def main():
         return 1
 
     options = parse_args(sys.argv[1:])
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn    = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     count_sql = ("SELECT COUNT(*) FROM places"
@@ -105,7 +134,7 @@ def main():
                       "              WHERE pt.place_id = places.id)")
     pending = conn.execute(count_sql).fetchone()[0]
 
-    scope = f"up to {options['limit']}" if options["limit"] else "every"
+    scope       = f"up to {options['limit']}" if options["limit"] else "every"
     tagged_note = ", tagged places only," if options["only_tagged"] else ""
     print(f"Backfilling Place Details for {scope} place still missing it{tagged_note}")
     print(f"  {pending} places qualify, one API call each, "
@@ -122,6 +151,7 @@ def main():
         Returns:
             None
         """
+
         if result["status"] != "ok":
             detail = result.get("detail", "")
             print(f"    {result['status']:<12} {row['name'][:36]:<38}{detail[:40]}")
@@ -145,12 +175,17 @@ def main():
         print(f"\n  Field population across {answered} places answered:")
         for field, count in stats["field_counts"].items():
             label = FIELD_LABELS.get(field, field)
-            pct = round(100 * count / answered) if answered else 0
+            pct   = round(100 * count / answered) if answered else 0
             print(f"    {count:>4} / {answered:<4} ({pct:>3}%)  {label}")
 
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

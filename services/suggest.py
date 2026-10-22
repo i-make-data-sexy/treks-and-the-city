@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Proposes tags for a place from data you already have.
 
@@ -10,8 +14,22 @@ already sorted it by hand. The wording of the name and your own note is
 next. Coordinates give the geography tags for free.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import re
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+# Keywords that suggest each tag
 KEYWORD_TAGS = {
     "caffeine":        ["coffee", "cafe", "café", "espresso", "latte", "roaster",
                         "cappuccino", "tea house"],
@@ -36,52 +54,78 @@ KEYWORD_TAGS = {
                         "suggested donation", "library"],
     "shop":            ["shop", "store", "boutique", "emporium", "bookstore",
                         "bookshop", "shopping", "merchandise"],
-    "secondhand":      ["thrift", "secondhand", "second-hand", "consignment", "used"],
-    "vintage":         ["vintage", "antique", "retro", "midcentury", "mid-century",
-                        "speakeasy"],
-    "marketplace":     ["market", "bazaar", "flea", "night market"],
-    "historical":      ["historic", "heritage", "colonial", "century", "landmark"],
-    "landmark":        ["landmark", "monument", "memorial", "iconic", "statue"],
-    "near water":      ["waterfront", "river", "harbor", "hudson", "east river",
-                        "bay", "pier", "seaport", "waterside", "ferry", "lake"],
-    "city view":       ["skyline", "rooftop", "observation deck", "cityscape",
-                        "observatory"],
-    "thrill":          ["roller", "thrill", "zip line", "coaster", "haunted",
-                        "escape room", "climbing"],
-    "kid friendly":    ["kid", "child", "children", "family friendly",
-                        "playground", "toddler"],
-    "price-4":         ["michelin", "tasting menu", "upscale", "fine dining",
-                        "prix fixe", "jacket required"],
-    "fast food":       ["burger", "fries", "taco", "slice", "hot dog", "deli",
-                        "sandwich shop", "counter service"],
-    "tech":            ["tech", "robot", "virtual reality", "science",
-                        "interactive", "arcade", "maker", "vr"],
-    "treat":           ["ice cream", "dessert", "bakery", "candy", "donut",
-                        "doughnut", "pastry", "chocolate", "gelato"],
-    "viral":           ["tiktok", "reel", "viral", "went viral", "instagram famous"],
-    "ephemeral":       ["pop-up", "popup", "pop up", "closing", "limited run",
-                        "temporary", "through january", "last chance"],
-    "seasonal":        ["holiday", "christmas", "halloween", "thanksgiving",
-                        "easter", "hanukkah", "lunar new year", "pumpkin",
-                        "seasonal", "summer only", "winter only", "in season",
-                        "spring", "summer", "autumn", "fall foliage"],
-    "has restrooms":   ["restroom", "bathroom", "toilet"],
-    "price-1":         ["cheap", "budget", "under $", "affordable", "inexpensive"],
+    "secondhand":    ["thrift", "secondhand", "second-hand", "consignment", "used"],
+    "vintage":       ["vintage", "antique", "retro", "midcentury", "mid-century",
+                      "speakeasy"],
+    "marketplace":   ["market", "bazaar", "flea", "night market"],
+    "historical":    ["historic", "heritage", "colonial", "century", "landmark"],
+    "landmark":      ["landmark", "monument", "memorial", "iconic", "statue"],
+    "near water":    ["waterfront", "river", "harbor", "hudson", "east river",
+                      "bay", "pier", "seaport", "waterside", "ferry", "lake"],
+    "city view":     ["skyline", "rooftop", "observation deck", "cityscape",
+                      "observatory"],
+    "thrill":        ["roller", "thrill", "zip line", "coaster", "haunted",
+                      "escape room", "climbing"],
+    "kid friendly":  ["kid", "child", "children", "family friendly",
+                      "playground", "toddler"],
+    "price-4":       ["michelin", "tasting menu", "upscale", "fine dining",
+                      "prix fixe", "jacket required"],
+    "fast food":     ["burger", "fries", "taco", "slice", "hot dog", "deli",
+                      "sandwich shop", "counter service"],
+    "tech":          ["tech", "robot", "virtual reality", "science",
+                      "interactive", "arcade", "maker", "vr"],
+    "treat":         ["ice cream", "dessert", "bakery", "candy", "donut",
+                      "doughnut", "pastry", "chocolate", "gelato"],
+    "viral":         ["tiktok", "reel", "viral", "went viral", "instagram famous"],
+    "ephemeral":     ["pop-up", "popup", "pop up", "closing", "limited run",
+                      "temporary", "through january", "last chance"],
+    "seasonal":      ["holiday", "christmas", "halloween", "thanksgiving",
+                      "easter", "hanukkah", "lunar new year", "pumpkin",
+                      "seasonal", "summer only", "winter only", "in season",
+                      "spring", "summer", "autumn", "fall foliage"],
+    "has restrooms": ["restroom", "bathroom", "toilet"],
+    "price-1":       ["cheap", "budget", "under $", "affordable", "inexpensive"],
 
-    "nyc":             ["nyc", "new york"],
-    "nj":              ["nj", "new jersey"],
-    "manhattan":       ["manhattan"],
+    "nyc":           ["nyc", "new york"],
+    "nj":            ["nj", "new jersey"],
+    "manhattan":     ["manhattan"],
 }
 
-NOT_ACTUALLY_FREE = ["morgan library", "library shop"]
+# Exceptions to the keyword matches
+NOT_ACTUALLY_FREE  = ["morgan library", "library shop"]
 
-COMBO_VENUE_WORDS = ["museum", "bookstore", "bookshop", "gallery", "gift shop"]
+COMBO_VENUE_WORDS  = ["museum", "bookstore", "bookshop", "gallery", "gift shop"]
 
+# Google's price-level labels
 PRICE_LEVEL_LABELS = {0: "free", 1: "$", 2: "$$", 3: "$$$", 4: "$$$$"}
-PRICE_LEVEL_TAG = {0: "free", 1: "price-1", 2: "price-2",
-                   3: "price-3", 4: "price-4"}
-COST_TAG_SLUGS = ("free", "price-1", "price-2", "price-3", "price-4")
+PRICE_LEVEL_TAG    = {0: "free", 1: "price-1", 2: "price-2",
+                      3: "price-3", 4: "price-4"}
+COST_TAG_SLUGS     = ("free", "price-1", "price-2", "price-3", "price-4")
 
+# Borough outlines, as lng, lat polygons
+MANHATTAN_OUTLINE  = [
+    (-74.021, 40.700), (-74.017, 40.729), (-74.011, 40.756),
+    (-73.995, 40.780), (-73.972, 40.800), (-73.947, 40.830),
+    (-73.928, 40.855), (-73.911, 40.874), (-73.906, 40.878),
+    (-73.918, 40.879), (-73.934, 40.862), (-73.930, 40.836),
+    (-73.934, 40.804), (-73.960, 40.780), (-73.971, 40.752),
+    (-73.972, 40.732), (-73.998, 40.709), (-74.014, 40.701),
+]
+
+GOVERNORS_ISLAND_OUTLINE = [
+    (-74.0265821, 40.6857417), (-74.0255044, 40.6842448),
+    (-74.0230247, 40.6841812), (-74.0131836, 40.6881761),
+    (-74.0122101, 40.6911294), (-74.0142199, 40.6928301),
+    (-74.0196564, 40.6931678),
+]
+
+STATEN_ISLAND_BOX = (-74.27, 40.487, -74.049, 40.652)   # W, S, E, N
+
+
+
+# ========================================================================
+#   Google-Confirmed Tags
+# ========================================================================
 
 def _price_level_reason(level):
     """
@@ -93,6 +137,7 @@ def _price_level_reason(level):
     Returns:
         str: The reason shown on the suggestion chip
     """
+
     if level == 0:
         return "Google reports this is free"
     return f"Google prices this at {PRICE_LEVEL_LABELS[level]}"
@@ -106,11 +151,10 @@ def google_tag_overrides(place):
         place (dict): A place row carrying the Google detail columns
 
     Returns:
-        tuple: (overrides, suppressed). overrides maps a tag slug to the
-            Google-sourced reason to show on its chip; suppressed is every
-            slug Google's data rules out, which gets no suggestion at all
+        tuple: (overrides, suppressed). overrides maps a tag slug to the Google-sourced reason to show on its chip; suppressed is every slug Google's data rules out, which gets no suggestion at all
     """
-    overrides = {}
+
+    overrides  = {}
     suppressed = set()
 
     def apply(slug, value, reason) -> None:
@@ -125,6 +169,7 @@ def google_tag_overrides(place):
         Returns:
             None
         """
+
         if value is None:
             return
         if value:
@@ -158,7 +203,7 @@ def google_tag_overrides(place):
     level = place.get("price_level")
     if level is not None:
         confirmed_slug = PRICE_LEVEL_TAG.get(level)
-        reason = _price_level_reason(level)
+        reason         = _price_level_reason(level)
 
         for slug in COST_TAG_SLUGS:
             if slug == confirmed_slug:
@@ -176,14 +221,12 @@ def apply_google_confirmed_tags(conn, place_id, google_data):
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place to tag
-        google_data (dict): Any dict carrying the Google detail fields
-            google_tag_overrides() reads. A fetch_place_details()
-            result and a places-table row both work, since they share
-            the same field names
+        google_data (dict): Any dict carrying the Google detail fields google_tag_overrides() reads. A fetch_place_details() result and a places-table row both work, since they share the same field names
 
     Returns:
         list: The tag slugs actually applied
     """
+
     from services import tags as tags_service
 
     overrides, _suppressed = google_tag_overrides(google_data)
@@ -196,28 +239,10 @@ def apply_google_confirmed_tags(conn, place_id, google_data):
     return applied
 
 
+
 # ========================================================================
 #   Geography
 # ========================================================================
-
-MANHATTAN_OUTLINE = [
-    (-74.021, 40.700), (-74.017, 40.729), (-74.011, 40.756),
-    (-73.995, 40.780), (-73.972, 40.800), (-73.947, 40.830),
-    (-73.928, 40.855), (-73.911, 40.874), (-73.906, 40.878),
-    (-73.918, 40.879), (-73.934, 40.862), (-73.930, 40.836),
-    (-73.934, 40.804), (-73.960, 40.780), (-73.971, 40.752),
-    (-73.972, 40.732), (-73.998, 40.709), (-74.014, 40.701),
-]
-
-GOVERNORS_ISLAND_OUTLINE = [
-    (-74.0265821, 40.6857417), (-74.0255044, 40.6842448),
-    (-74.0230247, 40.6841812), (-74.0131836, 40.6881761),
-    (-74.0122101, 40.6911294), (-74.0142199, 40.6928301),
-    (-74.0196564, 40.6931678),
-]
-
-STATEN_ISLAND_BOX = (-74.27, 40.487, -74.049, 40.652)   # W, S, E, N
-
 
 def matches_keyword(text, word):
     """
@@ -230,7 +255,8 @@ def matches_keyword(text, word):
     Returns:
         bool: True when the keyword appears as a whole word
     """
-    word = word.strip()
+
+    word    = word.strip()
     pattern = r"\b" + re.escape(word)
 
     if word[-1].isalnum():
@@ -251,14 +277,15 @@ def point_in_polygon(lng, lat, polygon):
     Returns:
         bool: True when the point is inside
     """
+
     inside = False
-    count = len(polygon)
+    count  = len(polygon)
 
     for i in range(count):
         x1, y1 = polygon[i]
         x2, y2 = polygon[(i + 1) % count]
 
-        # Does a horizontal ray from the point cross this edge
+        # Horizontal ray crosses this edge
         if (y1 > lat) != (y2 > lat):
             crossing_x = x1 + (lat - y1) / (y2 - y1) * (x2 - x1)
             if lng < crossing_x:
@@ -278,6 +305,7 @@ def in_manhattan_shape(lng, lat):
     Returns:
         bool: True when the point falls inside either outline
     """
+
     return (point_in_polygon(lng, lat, MANHATTAN_OUTLINE)
             or point_in_polygon(lng, lat, GOVERNORS_ISLAND_OUTLINE))
 
@@ -293,6 +321,7 @@ def geography_tags(lat, lng):
     Returns:
         list: Tag slugs, empty when the coordinate is missing or far away
     """
+
     if lat is None or lng is None:
         return []
 
@@ -303,7 +332,7 @@ def geography_tags(lat, lng):
     if west <= lng <= east and south <= lat <= north:
         return ["outside-manhattan", "nyc"]
 
-    # West of the Hudson and north of Staten Island reads as New Jersey
+    # West of the Hudson reads as New Jersey
     if lng < -74.035 and lat >= 40.655:
         return ["nj"]
 
@@ -324,11 +353,12 @@ def location_tags_for(place):
     Returns:
         list: Tag slugs, empty when nothing can be determined
     """
+
     from services.mapview import (NYC_LOCALITIES, locality_from_address,
                                   state_from_address)
 
-    address = place.get("address") or ""
-    state = state_from_address(address)
+    address  = place.get("address") or ""
+    state    = state_from_address(address)
     locality = locality_from_address(address)
 
     if locality and state == "ny":
@@ -343,8 +373,9 @@ def location_tags_for(place):
     return geography_tags(place.get("lat"), place.get("lng"))
 
 
+
 # ========================================================================
-#   Putting it together
+#   Putting It Together
 # ========================================================================
 
 def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
@@ -359,10 +390,11 @@ def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
     Returns:
         bool: True when the match should be ignored
     """
+
     if tag_name != "shop" or hit != "shop":
         return False
 
-    has_caffeine = any(matches_keyword(text_blob, w) for w in KEYWORD_TAGS["caffeine"])
+    has_caffeine    = any(matches_keyword(text_blob, w) for w in KEYWORD_TAGS["caffeine"])
     has_combo_venue = any(matches_keyword(text_blob, w) for w in COMBO_VENUE_WORDS)
     return has_caffeine and not has_combo_venue
 
@@ -374,15 +406,13 @@ def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
     Args:
         known (dict): slug -> tag name, every tag in the vocabulary
         haystacks (dict): source label -> lowercased text to search
-        place_name (str): The lowercased name alone, for the
-            NOT_ACTUALLY_FREE "library" exception, which only reads the
-            name and not the note or list
-        locked (set): Slugs to skip outright. suggest_for_place() locks
-            out whatever google_tag_overrides() already answered
+        place_name (str): The lowercased name alone, for the NOT_ACTUALLY_FREE "library" exception, which only reads the name and not the note or list
+        locked (set): Slugs to skip outright. suggest_for_place() locks out whatever google_tag_overrides() already answered
 
     Returns:
         dict: slug -> the reason text for its suggestion chip
     """
+
     reasons = {}
 
     for slug, tag_name in known.items():
@@ -427,6 +457,7 @@ def suggest_for_place(conn, place):
     Returns:
         list: Dicts with slug, name, and the reason the tag was suggested
     """
+
     list_names = " ".join(
         row["name"] for row in conn.execute(
             "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
@@ -435,10 +466,10 @@ def suggest_for_place(conn, place):
     )
 
     haystacks = {
-        "your list name": list_names.lower(),
-        "the name": (place.get("name") or "").lower(),
-        "your note": (place.get("note") or "").lower(),
-        "the description": (place.get("description") or "").lower(),
+        "your list name":      list_names.lower(),
+        "the name":            (place.get("name") or "").lower(),
+        "your note":           (place.get("note") or "").lower(),
+        "the description":     (place.get("description") or "").lower(),
         "Google's AI summary": (place.get("generative_summary") or "").lower(),
     }
 
@@ -456,7 +487,7 @@ def suggest_for_place(conn, place):
         known, haystacks, place_name=(place.get("name") or "").lower(), locked=locked,
     ))
 
-    # A place you saved off a reel or a video is a viral one by definition
+    # Saved from a video counts as viral
     if place.get("media_url"):
         from services.media_labels import media_label
         reasons.setdefault(
@@ -466,7 +497,7 @@ def suggest_for_place(conn, place):
     for slug in location_tags_for(place):
         reasons.setdefault(slug, "from its location")
 
-    # Drop anything already on the place, and anything not in the vocabulary
+    # Drop tags already applied or out of vocabulary
     applied = {
         row["slug"] for row in conn.execute(
             "SELECT t.slug FROM place_tags pt JOIN tags t ON t.id = pt.tag_id"
@@ -494,10 +525,11 @@ def suggest_from_text(conn, name=None, note=None, list_hint=None):
     Returns:
         list: Dicts with slug, name, and the reason the tag was suggested
     """
+
     haystacks = {
         "your list name": (list_hint or "").lower(),
-        "the name": (name or "").lower(),
-        "your note": (note or "").lower(),
+        "the name":       (name or "").lower(),
+        "your note":      (note or "").lower(),
     }
 
     known = {
@@ -523,6 +555,7 @@ def suggest_for_list(conn, list_id):
     Returns:
         list: Dicts with slug, name, and how many places back it up
     """
+
     places = [
         dict(row) for row in conn.execute(
             "SELECT p.* FROM places p JOIN place_lists pl ON pl.place_id = p.id"
@@ -543,7 +576,7 @@ def suggest_for_list(conn, list_id):
             entry["count"] += 1
 
     threshold = max(1, min(len(places), len(places) // 2 or 1))
-    winners = [c for c in counts.values() if c["count"] >= threshold]
+    winners   = [c for c in counts.values() if c["count"] >= threshold]
     winners.sort(key=lambda c: -c["count"])
 
     for winner in winners:

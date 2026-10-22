@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Command line importer for Google exports.
 
@@ -10,15 +14,33 @@ it straight at an unzipped Takeout folder. Usage:
     python3 scripts/import_takeout.py "path/to/Want to go.csv"
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import importers
+from config      import get_config
+from services    import importers
 from services.db import connect_standalone, init_schema
 
+
+
+# ========================================================================
+#   Importing Takeout Exports
+# ========================================================================
 
 def report_preview(result):
     """
@@ -30,6 +52,7 @@ def report_preview(result):
     Returns:
         None
     """
+
     extras = []
     if result["with_media"]:
         extras.append(f"{result['with_media']} with a video link")
@@ -52,6 +75,7 @@ def report_import(result):
     Returns:
         None
     """
+
     name = result["list"]
     print(f"  {result['file']} -> {name}")
     print(f"      {result['found']} found, {result['created']} new, "
@@ -68,8 +92,9 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
-    config = get_config()
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+
+    config  = get_config()
+    args    = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry_run = "--dry-run" in sys.argv
 
     target = Path(args[0]).expanduser() if args else Path(config.IMPORT_DIR)
@@ -95,7 +120,7 @@ def main():
 
     print(f"{'Preview of' if dry_run else 'Imported from'} {target}\n")
 
-    total = 0
+    total    = 0
     imported = 0
 
     for result in results:
@@ -116,6 +141,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Routes for the tagging dashboard.
 
@@ -7,29 +11,47 @@ into a confirm rather than a decision, and toggles save over fetch so the
 page never reloads mid-pass.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 from urllib.parse import quote, urlparse
 
+# Third party
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, url_for)
 
+# Local
 from services import (ai_lookup, closures, link_sweep, lists, mapview,
                       membership, notes, resolver, search, seo, suggest, tags)
 from services.auth import is_logged_in, require_admin
-from services.db import get_db
-
-tagging_bp = Blueprint("tagging", __name__, template_folder="templates")
+from services.db   import get_db
 
 
-DEFAULT_LISTS = []
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+tagging_bp         = Blueprint("tagging", __name__, template_folder="templates")
+
+DEFAULT_LISTS      = []
 DEFAULT_EXCLUSIONS = []
 
-
-_PUBLIC_ENDPOINTS = {
+_PUBLIC_ENDPOINTS  = {
     "tagging.list_detail",
     "tagging.map_view",
     "tagging.legacy_map_filter_paths",
 }
 
+
+
+# ========================================================================
+#   Access Control
+# ========================================================================
 
 @tagging_bp.before_request
 def _require_login_for_management():
@@ -40,57 +62,19 @@ def _require_login_for_management():
         None
 
     Returns:
-        Response: A redirect or JSON error response, otherwise None
-            (Flask treats a before_request returning None as "carry on")
+        Response: A redirect or JSON error response, otherwise None (Flask treats a before_request returning None as "carry on")
     """
+
     if request.endpoint in _PUBLIC_ENDPOINTS:
         return None
 
     return require_admin()
 
 
+
 # ========================================================================
-#   Screens
+#   Back Link Helpers
 # ========================================================================
-
-@tagging_bp.route("/tags/")
-def dashboard():
-    """
-    Shows tagging progress and the queue of places still waiting on a keyword-tag pass
-
-    Args:
-        None
-
-    Returns:
-        str: Rendered HTML for the tagging dashboard
-    """
-    conn = get_db()
-
-    queue = [
-        dict(row) for row in conn.execute(
-            f"""
-            SELECT p.id, p.slug, p.name, p.note, p.media_kind,
-                   (SELECT GROUP_CONCAT(l.name, ' | ')
-                      FROM place_lists pl JOIN lists l ON l.id = pl.list_id
-                     WHERE pl.place_id = p.id AND l.archived = 0) AS list_names
-              FROM places p
-             WHERE {tags.NEEDS_TAG_REVIEW_SCOPE}
-             ORDER BY p.name COLLATE NOCASE, p.id
-             LIMIT 60
-            """
-        )
-    ]
-
-    return render_template(
-        "main/tags.html",
-        tag_added=request.args.get("tag_added"),
-        tag_error=request.args.get("tag_error"),
-        progress=tags.tagging_progress(conn),
-        groups=tags.grouped_tags(conn),
-        vocabulary=tags.all_tags(conn),
-        queue=queue,
-    )
-
 
 def _is_search_path(path):
     """
@@ -102,6 +86,7 @@ def _is_search_path(path):
     Returns:
         bool: Whether the path is a search / card-listing route
     """
+
     if path == url_for("main.index"):
         return True
     return path.startswith("/list/") or path.startswith("/tag/")
@@ -117,229 +102,19 @@ def _tagging_back_link(slug):
     Returns:
         dict: {"url": str, "label": str} for the template
     """
-    ref = request.referrer or ""
-    parsed = urlparse(ref)
+
+    ref       = request.referrer or ""
+    parsed    = urlparse(ref)
     same_site = (not parsed.netloc) or parsed.netloc == urlparse(request.host_url).netloc
     if ref and same_site and _is_search_path(parsed.path):
         return {"url": ref, "label": "search"}
     return {"url": url_for("main.place_detail", slug=slug), "label": "listing"}
 
 
-@tagging_bp.route("/listing/<slug>/edit")
-def tag_place(slug):
-    """
-    Renders the edit screen for one place
-
-    Args:
-        slug (str): The place's keyword slug
-
-    Returns:
-        str: Rendered HTML, or a redirect when the place is gone
-    """
-    conn = get_db()
-
-    row = conn.execute("SELECT * FROM places WHERE slug = ?", (slug,)).fetchone()
-    if not row:
-        return redirect(url_for("tagging.dashboard"))
-
-    place = dict(row)
-    place_id = place["id"]
-    place["lists"] = [
-        r["name"] for r in conn.execute(
-            "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
-            " WHERE pl.place_id = ? AND l.archived = 0", (place_id,)
-        )
-    ]
-
-    next_url = url_for("main.index")
-
-    return render_template(
-        "main/tag_place.html",
-        place=place,
-        next_url=next_url,
-        groups=tags.grouped_tags(conn, place_id),
-        suggestions=suggest.suggest_for_place(conn, place),
-        applied=tags.tags_for_place(conn, place_id),
-        progress=tags.tagging_progress(conn),
-        back=_tagging_back_link(slug),
-    )
-
 
 # ========================================================================
-#   Actions
+#   A List's Places on a Map
 # ========================================================================
-
-@tagging_bp.route("/api/daily-review/")
-def api_daily_review():
-    """
-    Builds today's undone-tasks checklist, and marks today as shown
-
-    Args:
-        None
-
-    Returns:
-        Response: JSON {"tasks": [...]}
-    """
-    from services import daily_review
-
-    conn = get_db()
-
-    if not daily_review.should_show_today(conn):
-        return jsonify({"tasks": []})
-
-    tasks = daily_review.undone_tasks(conn)
-    daily_review.mark_shown_today(conn)
-
-    return jsonify({"tasks": tasks})
-
-
-@tagging_bp.route("/api/tags/toggle/", methods=["POST"])
-def api_toggle():
-    """
-    Turns one tag on or off for one place, saving immediately
-
-    Args:
-        None
-
-    Returns:
-        Response: JSON carrying the new state and any implied tags
-    """
-    payload = request.get_json(silent=True) or request.form
-
-    try:
-        place_id = int(payload.get("place_id"))
-    except (TypeError, ValueError):
-        return jsonify({"error": "A place id is required"}), 400
-
-    slug = (payload.get("slug") or "").strip()
-    if not slug:
-        return jsonify({"error": "A tag slug is required"}), 400
-
-    conn = get_db()
-    result = tags.toggle_tag(conn, place_id, slug)
-    result["progress"] = tags.tagging_progress(conn)
-
-    return jsonify(result)
-
-
-@tagging_bp.route("/api/tags/apply/", methods=["POST"])
-def api_apply_many():
-    """
-    Applies several tags to one place in a single request
-
-    Args:
-        None
-
-    Returns:
-        Response: JSON listing what was applied, including implied tags
-    """
-    payload = request.get_json(silent=True) or request.form
-
-    try:
-        place_id = int(payload.get("place_id"))
-    except (TypeError, ValueError):
-        return jsonify({"error": "A place id is required"}), 400
-
-    slugs = payload.get("slugs") or []
-    if isinstance(slugs, str):
-        slugs = [slugs]
-
-    conn = get_db()
-    applied = []
-
-    for slug in slugs:
-        applied.extend(tags.apply_tag(conn, place_id, slug))
-
-    return jsonify({
-        "applied": sorted(set(applied)),
-        "progress": tags.tagging_progress(conn),
-    })
-
-
-@tagging_bp.route("/tags/bulk/", methods=["POST"])
-def bulk():
-    """
-    Applies or removes a set of tags across every place on a list
-
-    Args:
-        None
-
-    Returns:
-        Response: Redirect back to the dashboard
-    """
-    conn = get_db()
-
-    try:
-        list_id = int(request.form.get("list_id"))
-    except (TypeError, ValueError):
-        return redirect(url_for("tagging.dashboard"))
-
-    slugs = [s for s in request.form.getlist("slug") if s]
-
-    if request.form.get("undo"):
-        tags.undo_bulk(conn, list_id, slugs)
-    else:
-        tags.bulk_apply(conn, list_id, slugs)
-
-    return redirect(url_for("tagging.dashboard"))
-
-
-@tagging_bp.route("/lists/", methods=["GET", "POST"])
-def list_picker():
-    """
-    Shows the screen for choosing which lists the app pays attention to
-
-    Args:
-        None
-
-    Returns:
-        str: Rendered HTML, or a redirect after saving
-    """
-    conn = get_db()
-
-    if request.method == "POST":
-        included = {int(v) for v in request.form.getlist("include") if v.isdigit()}
-        lists.save_picks(conn, included)
-        return redirect(url_for("tagging.dashboard"))
-
-    buckets = lists.picker_buckets(conn)
-
-    starting = [entry for bucket in buckets for entry in bucket["lists"]
-                if entry["included"]]
-
-    # Count each place once, even when it sits on several ticked lists
-    start_places = set()
-    for entry in starting:
-        start_places.update(i for i in entry["place_ids"].split(",") if i)
-
-    return render_template(
-        "main/lists.html",
-        buckets=buckets,
-        stats=lists.inclusion_stats(conn),
-        start_lists=len(starting),
-        start_places=len(start_places),
-    )
-
-
-@tagging_bp.route("/lists/<slug>/")
-def list_detail(slug):
-    """
-    Redirects one list into the map view, pre-filtered to it
-
-    Args:
-        slug (str): The list's keyword URL
-
-    Returns:
-        Response: Redirect into the map view filtered to this list
-    """
-    conn = get_db()
-
-    row = conn.execute("SELECT slug FROM lists WHERE slug = ?", (slug,)).fetchone()
-    if not row:
-        return redirect(url_for("tagging.list_picker"))
-
-    return redirect(url_for("main.index", **{"list": row["slug"]}))
-
 
 def _old_list_detail(list_id):
     """
@@ -351,6 +126,7 @@ def _old_list_detail(list_id):
     Returns:
         str: Rendered HTML, or a redirect when the list is gone
     """
+
     conn = get_db()
 
     row = conn.execute("SELECT * FROM lists WHERE id = ?", (list_id,)).fetchone()
@@ -384,52 +160,44 @@ def _old_list_detail(list_id):
         Returns:
             bool: True when it has coordinates and is accepted or scores at least 0.6
         """
+
         return (place["lat"] is not None
                 and (place["review_status"] == "accepted"
                      or (place["match_score"] or 0) >= 0.6))
 
-    mapped = [p for p in places if is_trusted(p)]
+    mapped   = [p for p in places if is_trusted(p)]
     unmapped = [p for p in places if not is_trusted(p)]
 
-    # Everything the map needs, kept out of the template's markup
+    # Build the map markers
     markers = [
         {
-            "name": p["name"],
-            "lat": p["lat"],
-            "lng": p["lng"],
-            "note": (p["note"] or "")[:180],
+            "name":    p["name"],
+            "lat":     p["lat"],
+            "lng":     p["lng"],
+            "note":    (p["note"] or "")[:180],
             "address": p["address"] or "",
-            "tags": p["tag_names"] or "",
-            "media": p["media_url"] or "",
-            "maps": p["maps_url"] or "",
-            "score": p["match_score"],
+            "tags":    p["tag_names"] or "",
+            "media":   p["media_url"] or "",
+            "maps":    p["maps_url"] or "",
+            "score":   p["match_score"],
         }
         for p in mapped
     ]
 
     return render_template(
         "main/list_detail.html",
-        list_row=dict(row),
-        places=places,
-        mapped=mapped,
-        unmapped=unmapped,
-        markers=markers,
+        list_row = dict(row),
+        places   = places,
+        mapped   = mapped,
+        unmapped = unmapped,
+        markers  = markers,
     )
 
 
-@tagging_bp.route("/map/")
-def map_view():
-    """
-    Redirects the old map URL to the home screen it became
 
-    Args:
-        None
-
-    Returns:
-        Response: Permanent redirect to the home screen
-    """
-    return redirect(url_for("main.index", **request.args.to_dict(flat=False)), 301)
-
+# ========================================================================
+#   Building the Map Screen
+# ========================================================================
 
 def render_map():
     """
@@ -441,6 +209,7 @@ def render_map():
     Returns:
         str: Rendered HTML for the map screen
     """
+
     from blueprints.main.routes import lowercase_slug_redirect, slug_params
 
     canonical = lowercase_slug_redirect()
@@ -449,15 +218,15 @@ def render_map():
 
     conn = get_db()
 
-    list_slugs = slug_params("list")
-    tag_slugs = slug_params("tag")
-    source_slugs = slug_params("source")
+    list_slugs     = slug_params("list")
+    tag_slugs      = slug_params("tag")
+    source_slugs   = slug_params("source")
     location_slugs = slug_params("location")
 
-    near = mapview.parse_near(request.args.get("near"))
+    near       = mapview.parse_near(request.args.get("near"))
     near_value = request.args.get("near") if near else ""
 
-    viewport = mapview.parse_viewport(request.args.get("viewport"))
+    viewport       = mapview.parse_viewport(request.args.get("viewport"))
     viewport_value = request.args.get("viewport") if viewport else ""
 
     map_view = mapview.parse_map_view(request.args.get("view"))
@@ -469,11 +238,11 @@ def render_map():
 
     query = (request.args.get("q") or "").strip() or None
 
-    sort_by = request.args.get("sort-by")
+    sort_by  = request.args.get("sort-by")
     sort_dir = request.args.get("sort-dir")
 
     if sort_by not in mapview.SORT_BY_SQL or sort_dir not in mapview.SORT_DIR_SQL:
-        sort_by = None
+        sort_by  = None
         sort_dir = None
 
     show_excluded = request.args.get("show_removed") == "1"
@@ -483,16 +252,16 @@ def render_map():
     all_lists = search.all_lists(conn)
 
     if not request.args:
-        known = {row["slug"] for row in all_lists}
+        known      = {row["slug"] for row in all_lists}
         list_slugs = [slug for slug in DEFAULT_LISTS if slug in known]
-        exclude = list(DEFAULT_EXCLUSIONS)
+        exclude    = list(DEFAULT_EXCLUSIONS)
 
-    has_media = request.args.get("media") == "1"
+    has_media    = request.args.get("media") == "1"
     include_free = request.args.get("include_free") == "1"
 
     signed_in = is_logged_in()
     unvisited = signed_in and request.args.get("unvisited") == "1"
-    visited = signed_in and request.args.get("visited") == "1"
+    visited   = signed_in and request.args.get("visited") == "1"
     missing_google_info = signed_in and request.args.get("missing_info") == "1"
 
     def parsed_price_bound(name):
@@ -505,6 +274,7 @@ def render_map():
         Returns:
             int: The price level, or None when missing or out of range
         """
+
         raw = request.args.get(name)
         if raw and raw.isdigit() and 1 <= int(raw) <= 4:
             return int(raw)
@@ -515,11 +285,11 @@ def render_map():
 
     match_case = request.args.get("case") == "1"
     whole_word = request.args.get("word") == "1"
-    use_regex = request.args.get("re") == "1"
-    literal = match_case or whole_word or use_regex
+    use_regex  = request.args.get("re") == "1"
+    literal    = match_case or whole_word or use_regex
 
-    only_ids = None
-    bad_pattern = False
+    only_ids        = None
+    bad_pattern     = False
     preview_matcher = None
 
     if query and literal:
@@ -535,7 +305,7 @@ def render_map():
 
         if only_ids is None:
             bad_pattern = True
-            only_ids = []
+            only_ids    = []
     elif query:
         only_ids = mapview.keyword_match_ids(conn, query)
 
@@ -545,12 +315,12 @@ def render_map():
         conn, list_slugs, tag_slugs, query, show_excluded,
         has_media=has_media, unvisited_only=unvisited, visited_only=visited,
         price_level_min=price_min, price_level_max=price_max,
-        include_free=include_free,
-        source_kinds=source_slugs or None,
-        only_ids=only_ids,
-        missing_google_info=missing_google_info,
-        sort_by=sort_by,
-        sort_dir=sort_dir,
+        include_free        = include_free,
+        source_kinds        = source_slugs or None,
+        only_ids            = only_ids,
+        missing_google_info = missing_google_info,
+        sort_by             = sort_by,
+        sort_dir            = sort_dir,
     )
     places = mapview.apply_locations(places, location_slugs)
     before = len(places)
@@ -561,10 +331,10 @@ def render_map():
     near_result = None
     if near:
         near_result = mapview.near_me_matches(places, *near)
-        places = near_result["places"]
+        places      = near_result["places"]
     elif viewport:
         near_result = mapview.viewport_matches(places, viewport)
-        places = near_result["places"]
+        places      = near_result["places"]
 
     viewport_empty = bool(viewport) and not places
 
@@ -584,65 +354,344 @@ def render_map():
         )
 
     canonical_lists = sorted(set(list_slugs))
-    canonical_tags = sorted(set(tag_slugs))
+    canonical_tags  = sorted(set(tag_slugs))
     seo_title, seo_description = seo.search_page_seo(
         conn, canonical_lists, canonical_tags, seo_count
     )
 
     return render_template(
         "main/map.html",
-        seo_title=seo_title,
-        seo_description=seo_description,
-        canonical_lists=canonical_lists,
-        canonical_tags=canonical_tags,
-        places=places,
-        page_places=page_places,
-        page=page_result["page"],
-        total_pages=page_result["total_pages"],
-        card_page_size=mapview.CARD_PAGE_SIZE,
-        exclusions=mapview.EXCLUSIONS,
-        locations=mapview.LOCATIONS,
-        selected_locations=location_slugs,
-        sort_by=sort_by,
-        sort_dir=sort_dir,
-        near_value=near_value,
-        near_point=list(near) if near else None,
-        viewport_value=viewport_value,
-        map_view=resolved_map_view,
-        viewport_empty=viewport_empty,
-        near_total=near_result["total"] if near_result else 0,
-        removed_count=mapview.removed_count(conn),
-        available=mapview.available_filters(conn, exclude, query, only_ids),
-        selected_exclusions=exclude,
-        hit_cap=before >= 5000,
-        stats=mapview.map_stats(conn, places),
-        markers=[
+        seo_title           = seo_title,
+        seo_description     = seo_description,
+        canonical_lists     = canonical_lists,
+        canonical_tags      = canonical_tags,
+        places              = places,
+        page_places         = page_places,
+        page                = page_result["page"],
+        total_pages         = page_result["total_pages"],
+        card_page_size      = mapview.CARD_PAGE_SIZE,
+        exclusions          = mapview.EXCLUSIONS,
+        locations           = mapview.LOCATIONS,
+        selected_locations  = location_slugs,
+        sort_by             = sort_by,
+        sort_dir            = sort_dir,
+        near_value          = near_value,
+        near_point          = list(near) if near else None,
+        viewport_value      = viewport_value,
+        map_view            = resolved_map_view,
+        viewport_empty      = viewport_empty,
+        near_total          = near_result["total"] if near_result else 0,
+        removed_count       = mapview.removed_count(conn),
+        available           = mapview.available_filters(conn, exclude, query, only_ids),
+        selected_exclusions = exclude,
+        hit_cap             = before >= 5000,
+        stats               = mapview.map_stats(conn, places),
+        markers             = [
             {"id": p["id"], "name": p["name"], "lat": p["lat"], "lng": p["lng"],
              "excluded": bool(p["excluded"]), "lists": ", ".join(p["lists"]),
              "tags": ", ".join(p["tags"]), "address": p["address"] or "",
              "note": (p["note"] or "")[:160], "slug": p["slug"]}
             for p in places if p["trusted"]
         ],
-        all_lists=all_lists,
-        tag_groups=tags.grouped_tags(conn),
-        selected_lists=list_slugs,
-        selected_tags=tag_slugs,
-        selected_sources=source_slugs,
-        query=query or "",
-        search_terms=terms,
-        match_case=match_case,
-        whole_word=whole_word,
-        use_regex=use_regex,
-        bad_pattern=bad_pattern,
-        show_excluded=show_excluded,
-        has_media=has_media,
-        unvisited=unvisited,
-        visited=visited,
-        price_min=price_min,
-        price_max=price_max,
-        include_free=include_free,
-        missing_google_info=missing_google_info,
+        all_lists           = all_lists,
+        tag_groups          = tags.grouped_tags(conn),
+        selected_lists      = list_slugs,
+        selected_tags       = tag_slugs,
+        selected_sources    = source_slugs,
+        query               = query or "",
+        search_terms        = terms,
+        match_case          = match_case,
+        whole_word          = whole_word,
+        use_regex           = use_regex,
+        bad_pattern         = bad_pattern,
+        show_excluded       = show_excluded,
+        has_media           = has_media,
+        unvisited           = unvisited,
+        visited             = visited,
+        price_min           = price_min,
+        price_max           = price_max,
+        include_free        = include_free,
+        missing_google_info = missing_google_info,
     )
+
+
+
+# ========================================================================
+#   Routes
+# ========================================================================
+
+@tagging_bp.route("/tags/")
+def dashboard():
+    """
+    Shows tagging progress and the queue of places still waiting on a keyword-tag pass
+
+    Args:
+        None
+
+    Returns:
+        str: Rendered HTML for the tagging dashboard
+    """
+
+    conn = get_db()
+
+    queue = [
+        dict(row) for row in conn.execute(
+            f"""
+            SELECT p.id, p.slug, p.name, p.note, p.media_kind,
+                   (SELECT GROUP_CONCAT(l.name, ' | ')
+                      FROM place_lists pl JOIN lists l ON l.id = pl.list_id
+                     WHERE pl.place_id = p.id AND l.archived = 0) AS list_names
+              FROM places p
+             WHERE {tags.NEEDS_TAG_REVIEW_SCOPE}
+             ORDER BY p.name COLLATE NOCASE, p.id
+             LIMIT 60
+            """
+        )
+    ]
+
+    return render_template(
+        "main/tags.html",
+        tag_added  = request.args.get("tag_added"),
+        tag_error  = request.args.get("tag_error"),
+        progress   = tags.tagging_progress(conn),
+        groups     = tags.grouped_tags(conn),
+        vocabulary = tags.all_tags(conn),
+        queue      = queue,
+    )
+
+
+@tagging_bp.route("/listing/<slug>/edit")
+def tag_place(slug):
+    """
+    Renders the edit screen for one place
+
+    Args:
+        slug (str): The place's keyword slug
+
+    Returns:
+        str: Rendered HTML, or a redirect when the place is gone
+    """
+
+    conn = get_db()
+
+    row = conn.execute("SELECT * FROM places WHERE slug = ?", (slug,)).fetchone()
+    if not row:
+        return redirect(url_for("tagging.dashboard"))
+
+    place          = dict(row)
+    place_id       = place["id"]
+    place["lists"] = [
+        r["name"] for r in conn.execute(
+            "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+            " WHERE pl.place_id = ? AND l.archived = 0", (place_id,)
+        )
+    ]
+
+    next_url = url_for("main.index")
+
+    return render_template(
+        "main/tag_place.html",
+        place       = place,
+        next_url    = next_url,
+        groups      = tags.grouped_tags(conn, place_id),
+        suggestions = suggest.suggest_for_place(conn, place),
+        applied     = tags.tags_for_place(conn, place_id),
+        progress    = tags.tagging_progress(conn),
+        back        = _tagging_back_link(slug),
+    )
+
+
+@tagging_bp.route("/api/daily-review/")
+def api_daily_review():
+    """
+    Builds today's undone-tasks checklist, and marks today as shown
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON {"tasks": [...]}
+    """
+
+    from services import daily_review
+
+    conn = get_db()
+
+    if not daily_review.should_show_today(conn):
+        return jsonify({"tasks": []})
+
+    tasks = daily_review.undone_tasks(conn)
+    daily_review.mark_shown_today(conn)
+
+    return jsonify({"tasks": tasks})
+
+
+@tagging_bp.route("/api/tags/toggle/", methods=["POST"])
+def api_toggle():
+    """
+    Turns one tag on or off for one place, saving immediately
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON carrying the new state and any implied tags
+    """
+
+    payload = request.get_json(silent=True) or request.form
+
+    try:
+        place_id = int(payload.get("place_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "A place id is required"}), 400
+
+    slug = (payload.get("slug") or "").strip()
+    if not slug:
+        return jsonify({"error": "A tag slug is required"}), 400
+
+    conn   = get_db()
+    result = tags.toggle_tag(conn, place_id, slug)
+    result["progress"] = tags.tagging_progress(conn)
+
+    return jsonify(result)
+
+
+@tagging_bp.route("/api/tags/apply/", methods=["POST"])
+def api_apply_many():
+    """
+    Applies several tags to one place in a single request
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON listing what was applied, including implied tags
+    """
+
+    payload = request.get_json(silent=True) or request.form
+
+    try:
+        place_id = int(payload.get("place_id"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "A place id is required"}), 400
+
+    slugs = payload.get("slugs") or []
+    if isinstance(slugs, str):
+        slugs = [slugs]
+
+    conn    = get_db()
+    applied = []
+
+    for slug in slugs:
+        applied.extend(tags.apply_tag(conn, place_id, slug))
+
+    return jsonify({
+        "applied":  sorted(set(applied)),
+        "progress": tags.tagging_progress(conn),
+    })
+
+
+@tagging_bp.route("/tags/bulk/", methods=["POST"])
+def bulk():
+    """
+    Applies or removes a set of tags across every place on a list
+
+    Args:
+        None
+
+    Returns:
+        Response: Redirect back to the dashboard
+    """
+
+    conn = get_db()
+
+    try:
+        list_id = int(request.form.get("list_id"))
+    except (TypeError, ValueError):
+        return redirect(url_for("tagging.dashboard"))
+
+    slugs = [s for s in request.form.getlist("slug") if s]
+
+    if request.form.get("undo"):
+        tags.undo_bulk(conn, list_id, slugs)
+    else:
+        tags.bulk_apply(conn, list_id, slugs)
+
+    return redirect(url_for("tagging.dashboard"))
+
+
+@tagging_bp.route("/lists/", methods=["GET", "POST"])
+def list_picker():
+    """
+    Shows the screen for choosing which lists the app pays attention to
+
+    Args:
+        None
+
+    Returns:
+        str: Rendered HTML, or a redirect after saving
+    """
+
+    conn = get_db()
+
+    if request.method == "POST":
+        included = {int(v) for v in request.form.getlist("include") if v.isdigit()}
+        lists.save_picks(conn, included)
+        return redirect(url_for("tagging.dashboard"))
+
+    buckets = lists.picker_buckets(conn)
+
+    starting = [entry for bucket in buckets for entry in bucket["lists"]
+                if entry["included"]]
+
+    # Dedupe places across ticked lists
+    start_places = set()
+    for entry in starting:
+        start_places.update(i for i in entry["place_ids"].split(",") if i)
+
+    return render_template(
+        "main/lists.html",
+        buckets      = buckets,
+        stats        = lists.inclusion_stats(conn),
+        start_lists  = len(starting),
+        start_places = len(start_places),
+    )
+
+
+@tagging_bp.route("/lists/<slug>/")
+def list_detail(slug):
+    """
+    Redirects one list into the map view, pre-filtered to it
+
+    Args:
+        slug (str): The list's keyword URL
+
+    Returns:
+        Response: Redirect into the map view filtered to this list
+    """
+
+    conn = get_db()
+
+    row = conn.execute("SELECT slug FROM lists WHERE slug = ?", (slug,)).fetchone()
+    if not row:
+        return redirect(url_for("tagging.list_picker"))
+
+    return redirect(url_for("main.index", **{"list": row["slug"]}))
+
+
+@tagging_bp.route("/map/")
+def map_view():
+    """
+    Redirects the old map URL to the home screen it became
+
+    Args:
+        None
+
+    Returns:
+        Response: Permanent redirect to the home screen
+    """
+
+    return redirect(url_for("main.index", **request.args.to_dict(flat=False)), 301)
 
 
 @tagging_bp.route("/admin/no-pin/")
@@ -656,7 +705,8 @@ def no_pin_view():
     Returns:
         str: Rendered HTML for the no-pin admin screen
     """
-    conn = get_db()
+
+    conn   = get_db()
     places = mapview.filtered_places(conn)
     no_pin = [
         p for p in places
@@ -685,16 +735,17 @@ def link_sweep_view():
     Returns:
         str: Rendered HTML for the link-sweep review screen
     """
-    conn = get_db()
+
+    conn       = get_db()
     candidates = link_sweep.find_sweep_candidates(conn)
-    applied = link_sweep.find_applied_for_qa(conn)
+    applied    = link_sweep.find_applied_for_qa(conn)
     return render_template(
         "main/link_sweep.html",
-        candidates=candidates,
-        applied=applied,
-        verified_count=link_sweep.count_verified(conn),
-        updated=request.args.get("updated", type=int),
-        unhidden=request.args.get("unhidden", type=int),
+        candidates     = candidates,
+        applied        = applied,
+        verified_count = link_sweep.count_verified(conn),
+        updated        = request.args.get("updated", type=int),
+        unhidden       = request.args.get("unhidden", type=int),
     )
 
 
@@ -707,11 +758,11 @@ def link_sweep_apply():
         None
 
     Returns:
-        Response: Redirect back to the sweep screen, reporting how many
-            notes were rewritten
+        Response: Redirect back to the sweep screen, reporting how many notes were rewritten
     """
+
     place_ids = [int(v) for v in request.form.getlist("place_id") if v.isdigit()]
-    updated = link_sweep.apply_link_sweep(get_db(), place_ids)
+    updated   = link_sweep.apply_link_sweep(get_db(), place_ids)
     return redirect(url_for("tagging.link_sweep_view", updated=updated))
 
 
@@ -726,6 +777,7 @@ def link_sweep_qa(place_id):
     Returns:
         Response: JSON {"ok": bool}
     """
+
     ok = link_sweep.mark_verified(get_db(), place_id)
     return jsonify({"ok": ok}), (200 if ok else 404)
 
@@ -741,6 +793,7 @@ def link_sweep_unhide():
     Returns:
         Response: Redirect back to the sweep screen
     """
+
     unhidden = link_sweep.unhide_all(get_db())
     return redirect(url_for("tagging.link_sweep_view", unhidden=unhidden))
 
@@ -759,6 +812,7 @@ def legacy_map_filter_paths(list_path=None, tag_path=None):
     Returns:
         Response: Redirect to the query-parameter form
     """
+
     args = request.args.to_dict(flat=False)
 
     if list_path:
@@ -780,6 +834,7 @@ def api_exclude():
     Returns:
         Response: JSON carrying the new state and updated counts
     """
+
     payload = request.get_json(silent=True) or request.form
 
     ids = payload.get("ids") or []
@@ -792,8 +847,8 @@ def api_exclude():
         return jsonify({"error": "Place ids must be numbers"}), 400
 
     excluded = bool(payload.get("excluded"))
-    conn = get_db()
-    changed = mapview.set_excluded(conn, ids, excluded)
+    conn     = get_db()
+    changed  = mapview.set_excluded(conn, ids, excluded)
 
     return jsonify({"changed": changed, "excluded": excluded, "ids": ids})
 
@@ -809,20 +864,21 @@ def api_restore_filtered():
     Returns:
         Response: JSON carrying how many rows changed
     """
+
     from blueprints.main.routes import slug_params
 
-    list_slugs = slug_params("list")
-    tag_slugs = slug_params("tag")
+    list_slugs   = slug_params("list")
+    tag_slugs    = slug_params("tag")
     source_slugs = slug_params("source")
-    exclude = [e for e in request.args.getlist("exclude") if e]
+    exclude      = [e for e in request.args.getlist("exclude") if e]
 
-    conn = get_db()
+    conn   = get_db()
     places = mapview.filtered_places(
         conn, list_slugs, tag_slugs, None, show_excluded=True,
         source_kinds=source_slugs or None,
     )
     places = mapview.apply_exclusions(places, exclude)
-    ids = [p["id"] for p in places]
+    ids    = [p["id"] for p in places]
 
     changed = mapview.set_excluded(conn, ids, False)
 
@@ -840,6 +896,7 @@ def edit_list(slug):
     Returns:
         str: Rendered HTML, or a redirect after saving
     """
+
     conn = get_db()
 
     row = conn.execute("SELECT * FROM lists WHERE slug = ?", (slug,)).fetchone()
@@ -848,7 +905,7 @@ def edit_list(slug):
         return redirect(url_for("tagging.list_picker"))
 
     list_id = row["id"]
-    error = None
+    error   = None
 
     if request.method == "POST":
         result = lists.rename_list(
@@ -881,14 +938,15 @@ def closures_view():
     Returns:
         str: Rendered HTML for the closures screen
     """
-    conn = get_db()
+
+    conn   = get_db()
     places = closures.closed_places(conn)
 
     return render_template(
         "main/closures.html",
-        places=places,
-        permanent=[p for p in places if p["business_status"] == "CLOSED_PERMANENTLY"],
-        temporary=[p for p in places if p["business_status"] == "CLOSED_TEMPORARILY"],
+        places    = places,
+        permanent = [p for p in places if p["business_status"] == "CLOSED_PERMANENTLY"],
+        temporary = [p for p in places if p["business_status"] == "CLOSED_TEMPORARILY"],
     )
 
 
@@ -903,14 +961,15 @@ def remove_closed():
     Returns:
         Response: Redirect back to the closures screen
     """
-    conn = get_db()
+
+    conn  = get_db()
     scope = request.form.get("scope")
 
     if scope in ("permanent", "temporary", "all"):
         wanted = {
             "permanent": ("CLOSED_PERMANENTLY",),
             "temporary": ("CLOSED_TEMPORARILY",),
-            "all": ("CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY"),
+            "all":       ("CLOSED_PERMANENTLY", "CLOSED_TEMPORARILY"),
         }[scope]
 
         ids = [p["id"] for p in closures.closed_places(conn)
@@ -938,6 +997,7 @@ def edit_note(place_id):
     Returns:
         Response: Redirect back to where you came from
     """
+
     notes.save(get_db(), place_id, request.form.get("note"))
     return redirect(request.referrer or url_for("tagging.review"))
 
@@ -953,6 +1013,7 @@ def delete_ai_guess(place_id):
     Returns:
         Response: Redirect back to where you came from
     """
+
     conn = get_db()
     conn.execute(
         """
@@ -965,7 +1026,7 @@ def delete_ai_guess(place_id):
         (place_id,),
     )
 
-    # The deleted guess was searchable text, so drop it from the index too
+    # Re-sync search text; the AI guess was indexed too
     from services.google_details import sync_place_search_text
     sync_place_search_text(conn, place_id)
 
@@ -985,7 +1046,8 @@ def edit_address(place_id):
     Returns:
         Response: Redirect back to where you came from
     """
-    conn = get_db()
+
+    conn    = get_db()
     address = (request.form.get("address") or "").strip() or None
 
     conn.execute(
@@ -1015,9 +1077,10 @@ def edit_place_lists(place_id):
     Returns:
         Response: Redirect back, carrying any error to display
     """
-    conn = get_db()
+
+    conn   = get_db()
     action = request.form.get("action")
-    error = None
+    error  = None
 
     if action == "add":
         try:
@@ -1060,7 +1123,8 @@ def edit_map_link(place_id):
     Returns:
         Response: Redirect back to where you came from
     """
-    conn = get_db()
+
+    conn     = get_db()
     override = (None if request.form.get("clear")
                 else (request.form.get("maps_url_override") or "").strip() or None)
 
@@ -1091,10 +1155,11 @@ def edit_restroom(place_id):
     Returns:
         Response: Redirect back to where you came from
     """
-    conn = get_db()
-    choice = request.form.get("restroom")
-    restroom = {"yes": 1, "no": 0}.get(choice)  # None for "unknown" or anything else
-    source = "user_confirmed" if restroom is not None else None
+
+    conn     = get_db()
+    choice   = request.form.get("restroom")
+    restroom = {"yes": 1, "no": 0}.get(choice)    # None for "unknown" or anything else
+    source   = "user_confirmed" if restroom is not None else None
 
     conn.execute(
         "UPDATE places SET restroom = ?, restroom_source = ?,"
@@ -1121,7 +1186,8 @@ def search_restroom_ai(place_id):
     Returns:
         Response: JSON {status, verdict, note, applied}
     """
-    conn = get_db()
+
+    conn  = get_db()
     place = conn.execute(
         "SELECT name, address FROM places WHERE id = ?", (place_id,)
     ).fetchone()
@@ -1148,9 +1214,9 @@ def search_restroom_ai(place_id):
         applied = True
 
     return jsonify({
-        "status": "ok",
+        "status":  "ok",
         "verdict": result["verdict"],
-        "note": result["note"],
+        "note":    result["note"],
         "applied": applied,
     })
 
@@ -1166,7 +1232,8 @@ def rename_place(place_id):
     Returns:
         Response: Redirect back to where you came from
     """
-    conn = get_db()
+
+    conn     = get_db()
     new_name = (request.form.get("name") or "").strip()
 
     if new_name:
@@ -1198,11 +1265,10 @@ def exclude_place(place_id):
         place_id (int): The place row id
 
     Returns:
-        Response: Redirect to the next untagged place (when removing),
-            back to where you came from (when restoring), or the
-            dashboard when nothing is left to tag
+        Response: Redirect to the next untagged place (when removing), back to where you came from (when restoring), or the dashboard when nothing is left to tag
     """
-    conn = get_db()
+
+    conn     = get_db()
     excluded = request.form.get("excluded") == "1"
 
     if excluded:
@@ -1244,9 +1310,9 @@ def remove_selected():
         None
 
     Returns:
-        Response: Redirect back to where the selection was made, with
-            how many were removed appended as a query param
+        Response: Redirect back to where the selection was made, with how many were removed appended as a query param
     """
+
     conn = get_db()
 
     ids = []
@@ -1278,6 +1344,7 @@ def adopt_resolved_name(place_id):
     Returns:
         Response: Redirect back to where you came from
     """
+
     conn = get_db()
     resolver.rename_to_match(conn, place_id)
 
@@ -1295,6 +1362,7 @@ def review():
     Returns:
         str: Rendered HTML for the review screen
     """
+
     conn = get_db()
     return render_template(
         "main/review.html",
@@ -1315,6 +1383,7 @@ def review_action(place_id, action):
     Returns:
         Response: Redirect back to the review screen
     """
+
     conn = get_db()
 
     if action == "accept":
@@ -1328,14 +1397,14 @@ def review_action(place_id, action):
         name = request.form.get("name")
         resolver.consolidate(
             conn, place_id,
-            note=note if note else None,
-            name=name if name else None,
+            note = note if note else None,
+            name = name if name else None,
         )
     elif action == "mark_okay":
         result = resolver.mark_okay(
             conn, place_id,
-            name=request.form.get("name"),
-            address=request.form.get("address"),
+            name    = request.form.get("name"),
+            address = request.form.get("address"),
         )
         if result.get("error"):
             return redirect(url_for("tagging.review", label_error=result["error"]))
@@ -1356,6 +1425,7 @@ def consolidate_group():
     Returns:
         Response: Redirect back to the review screen
     """
+
     conn = get_db()
 
     ids = [
@@ -1368,8 +1438,8 @@ def consolidate_group():
     if ids:
         resolver.consolidate_many(
             conn, ids,
-            note=note if note else None,
-            name=name if name else None,
+            note = note if note else None,
+            name = name if name else None,
         )
 
     return redirect(url_for("tagging.review"))
@@ -1386,6 +1456,7 @@ def archive():
     Returns:
         Response: Redirect back to the dashboard
     """
+
     conn = get_db()
 
     try:
@@ -1427,9 +1498,10 @@ def new_tag():
     Returns:
         Response: Redirect back, carrying any error to display
     """
+
     from pathlib import Path
 
-    conn = get_db()
+    conn   = get_db()
     result = tags.add_tag(
         conn,
         request.form.get("name"),
@@ -1454,6 +1526,7 @@ def reseed():
     Returns:
         Response: Redirect back to the dashboard
     """
+
     from pathlib import Path
 
     conn = get_db()

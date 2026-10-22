@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Provides search and filtering over the local place index.
 
@@ -7,29 +11,38 @@ box's own keyword matching lives in services/mapview.py
 (keyword_match_ids); search_places here serves Chat's tools.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import math
 import re
 
 
+
 # ========================================================================
-#   Place types
+#   Global Variables
 # ========================================================================
 
 GOOGLE_TYPE_LABELS = {
-    "museum": ["museum", "gallery", "aquarium", "zoo", "planetarium"],
+    "museum":     ["museum", "gallery", "aquarium", "zoo", "planetarium"],
     "restaurant": ["restaurant", "diner", "bistro", "steak house", "deli",
                    "food court", "izakaya", "hot dog stand", "caterer"],
-    "bar": ["bar", "pub", "brewery", "winery", "lounge", "izakaya"],
-    "cafe": ["cafe", "coffee", "bakery", "tea house", "pastry", "juice",
-             "dessert", "ice cream", "candy", "chocolate", "confectionery"],
-    "park": ["park", "garden", "hiking", "trail", "playground", "beach",
-             "nature preserve", "natural feature", "island", "plaza",
-             "scenic spot", "observation deck", "marina"],
-    "shop": ["store", "boutique", "market", "mall", "hypermarket",
-             "supermarket", "gift shop", "bicycle shop", "butcher shop"],
+    "bar":     ["bar", "pub", "brewery", "winery", "lounge", "izakaya"],
+    "cafe":    ["cafe", "coffee", "bakery", "tea house", "pastry", "juice",
+                "dessert", "ice cream", "candy", "chocolate", "confectionery"],
+    "park":    ["park", "garden", "hiking", "trail", "playground", "beach",
+                "nature preserve", "natural feature", "island", "plaza",
+                "scenic spot", "observation deck", "marina"],
+    "shop":    ["store", "boutique", "market", "mall", "hypermarket",
+                "supermarket", "gift shop", "bicycle shop", "butcher shop"],
     "theater": ["theater", "theatre", "cinema", "movie", "concert",
                 "comedy", "performing arts", "live music", "event venue"],
 }
+
 
 
 # ========================================================================
@@ -49,12 +62,13 @@ def haversine_miles(lat1, lng1, lat2, lng2):
     Returns:
         float: Distance in miles, or None when any coordinate is missing
     """
+
     if None in (lat1, lng1, lat2, lng2):
         return None
 
     radius = 3958.8
-    d_lat = math.radians(lat2 - lat1)
-    d_lng = math.radians(lng2 - lng1)
+    d_lat  = math.radians(lat2 - lat1)
+    d_lng  = math.radians(lng2 - lng1)
 
     a = (math.sin(d_lat / 2) ** 2
          + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2))
@@ -63,8 +77,9 @@ def haversine_miles(lat1, lng1, lat2, lng2):
     return radius * 2 * math.asin(math.sqrt(a))
 
 
+
 # ========================================================================
-#   The search itself
+#   The Search Itself
 # ========================================================================
 
 def split_ref_pairs(raw):
@@ -77,6 +92,7 @@ def split_ref_pairs(raw):
     Returns:
         list: Dicts with slug and name, in the stored order
     """
+
     pairs = []
 
     for chunk in (raw or "").split("\x1e"):
@@ -99,6 +115,7 @@ def matches_source(row, source_kinds):
     Returns:
         bool: True when any of the note's links match
     """
+
     from services.importers import all_media_from_note
 
     found = {src["kind"] for src in all_media_from_note(row.get("note"))}
@@ -115,8 +132,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        filters (dict): Structured filters (text, dish, place_type, vibes,
-            price_max), or None for no text filtering
+        filters (dict): Structured filters (text, dish, place_type, vibes, price_max), or None for no text filtering
         list_slugs (list): Restrict to these lists, or None for all lists
         has_media (bool): Only places whose note carried a reel or video link
         media_kind (str): Restrict to one platform such as youtube
@@ -124,34 +140,21 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         min_lists (int): Only places appearing on at least this many lists
         origin (tuple): (lat, lng) to measure distance from, or None
         tag_slugs (list): Require every one of these tags, or None for any
-        source_kinds (list): Only places saved from any of these platforms
-            (e.g., instagram, youtube), or None for no source filter
+        source_kinds (list): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
         limit (int): Maximum rows to return
-        sort_by (str): "rating" (highest first, unrated last), "price"
-            (cheapest first, unpriced last), or None/"relevance" for the
-            existing distance/vibe/name ordering below. An explicit ask
-            (e.g. "sort by rating") wins over that default, but distance
-            still wins over an explicit sort_by, since "near me" is itself
-            a request to sort a particular way
-        box (tuple): (south, west, north, east) to confine results to, or
-            None for anywhere. See services/geo.py. The Chat screen's
-            Location filter is the only caller so far
-        states (list): Only places whose address names one of these state
-            codes, e.g. ("NY",). A place with no address still passes:
-            see geo.address_allowed for why that is the right side to
-            err on
-        exclude_states (list): The mirror image, which drops places whose address
-            names one of these ("Outside NY")
-        cities (list): Only places whose address names one of these
-            cities. Manhattan is the only caller: a box cannot separate
-            it from Brooklyn, and neither can a state (see services/geo.py)
+        sort_by (str): "rating" (highest first, unrated last), "price" (cheapest first, unpriced last), or None/"relevance" for the existing distance/vibe/name ordering below. An explicit ask (e.g. "sort by rating") wins over that default, but distance still wins over an explicit sort_by, since "near me" is itself a request to sort a particular way
+        box (tuple): (south, west, north, east) to confine results to, or None for anywhere. See services/geo.py. The Chat screen's Location filter is the only caller so far
+        states (list): Only places whose address names one of these state codes, e.g. ("NY",). A place with no address still passes: see geo.address_allowed for why that is the right side to err on
+        exclude_states (list): The mirror image, which drops places whose address names one of these ("Outside NY")
+        cities (list): Only places whose address names one of these cities. Manhattan is the only caller: a box cannot separate it from Brooklyn, and neither can a state (see services/geo.py)
 
     Returns:
         list: Result dicts ready to render, each carrying its own provenance
     """
+
     filters = filters or {}
     clauses = []
-    params = []
+    params  = []
 
     sql = """
         SELECT
@@ -191,12 +194,12 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     dish = (filters.get("dish") or "").strip()
 
     needle = (dish or text).strip()
-    terms = [t for t in re.split(r"\W+", needle) if len(t) > 1]
+    terms  = [t for t in re.split(r"\W+", needle) if len(t) > 1]
 
     if terms:
         fts_expr = " AND ".join(f'"{t}"' for t in terms)
 
-        per_term = []
+        per_term    = []
         term_params = []
         for term in terms:
             per_term.append(
@@ -215,7 +218,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     place_type = filters.get("place_type")
 
     if place_type:
-        needles = GOOGLE_TYPE_LABELS.get(place_type, [place_type])
+        needles     = GOOGLE_TYPE_LABELS.get(place_type, [place_type])
         label_match = " OR ".join(
             "LOWER(p.primary_type_label) LIKE ?" for _ in needles
         )
@@ -248,6 +251,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         Returns:
             list: Patterns for a code followed by a ZIP, a comma, or the end of the string
         """
+
         return [f"%, {code} %", f"%, {code},%", f"%, {code}"]
 
     if states:
@@ -284,9 +288,9 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         clauses.append("(e.price_amount IS NULL OR e.price_amount <= ?)")
         params.append(filters["price_max"])
 
-    price_level_min = filters.get("price_level_min")
-    price_level_max = filters.get("price_level_max")
-    include_free = filters.get("include_free")
+    price_level_min    = filters.get("price_level_min")
+    price_level_max    = filters.get("price_level_max")
+    include_free       = filters.get("include_free")
     price_level_active = bool(
         price_level_min is not None or price_level_max is not None or include_free
     )
@@ -309,7 +313,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         )
         params.extend(list_slugs)
 
-    # Tags are an AND, since picking free and kid friendly means both
+    # Tags combine with AND
     for slug in (tag_slugs or []):
         clauses.append(
             "p.id IN (SELECT pt.place_id FROM place_tags pt"
@@ -317,10 +321,10 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         )
         params.append(slug)
 
-    # A place you dropped on the map stays dropped everywhere
+    # Dropped places stay excluded everywhere
     clauses.append("p.excluded = 0")
 
-    # A place stays visible if any list it sits on is still included
+    # Visible while any of its lists is active
     clauses.append(
         "EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
         "         WHERE pl.place_id = p.id AND l.archived = 0)"
@@ -349,7 +353,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
 
     if source_kinds:
         wanted = {k.lower() for k in source_kinds}
-        rows = [r for r in rows if matches_source(r, wanted)]
+        rows   = [r for r in rows if matches_source(r, wanted)]
 
     enrichment_filtered = bool(
         filters.get("place_type") or filters.get("price_max") is not None
@@ -358,25 +362,25 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     wanted_vibes = [v.lower() for v in (filters.get("vibes") or [])]
 
     for row in rows:
-        row["lists"] = [n for n in (row.get("list_names") or "").split(" | ") if n]
-        row["tags"] = [t for t in (row.get("tag_names") or "").split(",") if t]
-        row["list_refs"] = split_ref_pairs(row.get("list_pairs"))
-        row["tag_refs"] = split_ref_pairs(row.get("tag_pairs"))
+        row["lists"]          = [n for n in (row.get("list_names") or "").split(" | ") if n]
+        row["tags"]           = [t for t in (row.get("tag_names") or "").split(",") if t]
+        row["list_refs"]      = split_ref_pairs(row.get("list_pairs"))
+        row["tag_refs"]       = split_ref_pairs(row.get("tag_pairs"))
         row["distance_miles"] = None
 
-        missing_type = (filters.get("place_type")
-                        and row.get("primary_type") is None)
-        missing_price = (filters.get("price_max") is not None
-                         and row.get("price_amount") is None)
-        missing_price_level = price_level_active and row.get("price_level") is None
-        row["unverified"] = bool(missing_type or missing_price or missing_price_level)
-        row["missing_type"] = bool(missing_type)
-        row["missing_price"] = bool(missing_price)
+        missing_type               = (filters.get("place_type")
+                                      and row.get("primary_type") is None)
+        missing_price              = (filters.get("price_max") is not None
+                                      and row.get("price_amount") is None)
+        missing_price_level        = price_level_active and row.get("price_level") is None
+        row["unverified"]          = bool(missing_type or missing_price or missing_price_level)
+        row["missing_type"]        = bool(missing_type)
+        row["missing_price"]       = bool(missing_price)
         row["missing_price_level"] = bool(missing_price_level)
 
-        # Score how many of the requested vibes this place actually carries
-        have = (row.get("vibe_tags") or "").lower()
-        row["vibe_hits"] = [v for v in wanted_vibes if v in have]
+        # Score matched vibes
+        have              = (row.get("vibe_tags") or "").lower()
+        row["vibe_hits"]  = [v for v in wanted_vibes if v in have]
         row["vibe_score"] = len(row["vibe_hits"])
 
         if origin:
@@ -396,11 +400,11 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         rows.sort(key=lambda r: (r["price_amount"] is None,
                                  r["price_amount"] or 0, r["name"].lower()))
     elif wanted_vibes:
-        # Best vibe match first, then confirmed before unverified
+        # Best vibe match first, confirmed before unverified
         rows.sort(key=lambda r: (-r["vibe_score"], r["unverified"],
                                  r["name"].lower()))
     elif enrichment_filtered:
-        # Confirmed matches first, unverified guesses after them
+        # Confirmed before unverified
         rows.sort(key=lambda r: (r["unverified"], r["name"].lower()))
 
     return rows
@@ -417,6 +421,7 @@ def build_provenance(row, filters):
     Returns:
         str: A short human readable explanation
     """
+
     parts = []
 
     lists = row.get("lists") or []
@@ -474,9 +479,9 @@ def place_by_slug(conn, slug):
         slug (str): The place's keyword slug
 
     Returns:
-        dict: The place, ready for _place_card.html, or None if no place
-            holds this slug (or it has been removed)
+        dict: The place, ready for _place_card.html, or None if no place holds this slug (or it has been removed)
     """
+
     row = conn.execute(
         """
         SELECT p.*, e.primary_type, e.price_amount, e.vibe_tags, e.summary,
@@ -509,14 +514,14 @@ def place_by_slug(conn, slug):
     if not row:
         return None
 
-    place = dict(row)
-    place["lists"] = [n for n in (place.get("list_names") or "").split(" | ") if n]
+    place                 = dict(row)
+    place["lists"]        = [n for n in (place.get("list_names") or "").split(" | ") if n]
     place["hidden_lists"] = [
         n for n in (place.get("hidden_list_names") or "").split(" | ") if n
     ]
-    place["tags"] = [t for t in (place.get("tag_names") or "").split(",") if t]
+    place["tags"]      = [t for t in (place.get("tag_names") or "").split(",") if t]
     place["list_refs"] = split_ref_pairs(place.get("list_pairs"))
-    place["tag_refs"] = split_ref_pairs(place.get("tag_pairs"))
+    place["tag_refs"]  = split_ref_pairs(place.get("tag_pairs"))
 
     place["trusted"] = (
         place["lat"] is not None
@@ -524,13 +529,14 @@ def place_by_slug(conn, slug):
              or (place["match_score"] or 0) >= 0.6)
     )
     place["distance_miles"] = None
-    place["why"] = build_provenance(place, {})
+    place["why"]            = build_provenance(place, {})
 
     return place
 
 
+
 # ========================================================================
-#   Supporting lookups
+#   Supporting Lookups
 # ========================================================================
 
 def all_lists(conn):
@@ -543,6 +549,7 @@ def all_lists(conn):
     Returns:
         list: List rows with an added place_count field
     """
+
     rows = conn.execute(
         """
         SELECT l.*, COUNT(pl.place_id) AS place_count
@@ -566,6 +573,7 @@ def library_stats(conn):
     Returns:
         dict: Counts of places, lists, places with media, and unvisited places
     """
+
     def scalar(sql):
         """
         Runs a single-value count query
@@ -576,6 +584,7 @@ def library_stats(conn):
         Returns:
             int: The first column of the first row, or 0 when there is no row
         """
+
         row = conn.execute(sql).fetchone()
         return row[0] if row else 0
 
@@ -587,14 +596,14 @@ def library_stats(conn):
     )
 
     return {
-        "places": scalar(f"SELECT COUNT(*) FROM places p{included}"),
-        "lists": scalar("SELECT COUNT(*) FROM lists WHERE archived = 0"),
+        "places":     scalar(f"SELECT COUNT(*) FROM places p{included}"),
+        "lists":      scalar("SELECT COUNT(*) FROM lists WHERE archived = 0"),
         "with_media": scalar(
             f"SELECT COUNT(*) FROM places p{included} AND media_url IS NOT NULL"
         ),
-        "unvisited": scalar(
+        "unvisited":  scalar(
             "SELECT COUNT(*) FROM places p "
             "WHERE NOT EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)"
         ),
-        "enriched": scalar("SELECT COUNT(*) FROM enrichment"),
+        "enriched":   scalar("SELECT COUNT(*) FROM enrichment"),
     }

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Screenshots every page once signed out and once signed in as admin.
 
@@ -12,31 +16,45 @@ image it records the footer's bottom edge and the window height, for
 the pinned-footer check.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import hashlib
 import json
 import os
 import sys
-from pathlib import Path
+from pathlib      import Path
 from urllib.parse import urlparse
 
+# Third party
 from playwright.sync_api import Browser, Page, Route, sync_playwright
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 BASE, OUT = sys.argv[1], Path(sys.argv[2])
 HEIGHT, CLOCK_MS, ADMIN_COOKIE = int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 
-WIDTHS = [375, 768, 1024, 1440]
+WIDTHS        = [375, 768, 1024, 1440]
 
-LOCAL_HOSTS = {"127.0.0.1", "localhost"}
+LOCAL_HOSTS   = {"127.0.0.1", "localhost"}
 ALLOWED_HOSTS = LOCAL_HOSTS | {
     "fonts.googleapis.com", "fonts.gstatic.com",
     "cdnjs.cloudflare.com", "server.arcgisonline.com",
 }
 
-# Fixture places and lists, seeded by tests/fixtures/seed.py
-PLACE_SLUG = "fixture-brooklyn-roastery"
+# Seeded by tests/fixtures/seed.py
+PLACE_SLUG     = "fixture-brooklyn-roastery"
 EDIT_LIST_SLUG = "fixture-coffee-shops"
 
-PUBLIC_PAGES = [
+PUBLIC_PAGES   = [
     ("home", "/"),
     ("map", "/map/"),
     ("listing", f"/listing/{PLACE_SLUG}/"),
@@ -46,7 +64,7 @@ PUBLIC_PAGES = [
     ("404", "/no-such-page/"),
 ]
 
-# Manage-only pages, reachable with the admin cookie alone
+# Manage-only pages, admin cookie only
 ADMIN_PAGES = [
     ("lists", "/lists/"),
     ("edit-list", f"/lists/{EDIT_LIST_SLUG}/edit/"),
@@ -64,13 +82,13 @@ ADMIN_PAGES = [
 ]
 
 # Freezes motion and the caret for matching renders
-FREEZE_CSS = ("*,*::before,*::after{transition:none!important;"
-              "animation:none!important;caret-color:transparent!important}")
+FREEZE_CSS    = ("*,*::before,*::after{transition:none!important;"
+                 "animation:none!important;caret-color:transparent!important}")
 
 OPEN_SECTIONS = ("document.querySelectorAll('details:not(.nav-manage)')"
                  ".forEach(d => d.open = true)")
 
-# Waits up to 3s for every image, including a map's tiles, to finish loading
+# Waits up to 3s for every image to load
 DECODE_IMAGES = """() => Promise.race([
     Promise.all([...document.images].map((img) => img.decode().catch(() => null))),
     new Promise((resolve) => setTimeout(resolve, 3000)),
@@ -89,6 +107,11 @@ FOOTER_METRICS = """() => {
 CDN_CACHE = OUT.parent / "cdn-cache"
 
 
+
+# ========================================================================
+#   Capturing a Page
+# ========================================================================
+
 def route_filter(route: Route) -> None:
     """
     Serves local requests, replays cached CDN responses, and aborts the rest
@@ -99,7 +122,8 @@ def route_filter(route: Route) -> None:
     Returns:
         None
     """
-    url = route.request.url
+
+    url  = route.request.url
     host = urlparse(url).hostname or ""
     if host in LOCAL_HOSTS:
         if urlparse(url).path == "/sw.js":
@@ -120,7 +144,7 @@ def route_filter(route: Route) -> None:
             return
         body_path.write_bytes(resp.body())
         meta_path.write_text(json.dumps({"status": resp.status, "headers": resp.headers}))
-    meta = json.loads(meta_path.read_text())
+    meta    = json.loads(meta_path.read_text())
     headers = {k: v for k, v in meta["headers"].items()
                if k.lower() not in ("content-encoding", "content-length", "transfer-encoding")}
     route.fulfill(status=meta["status"], headers=headers, body=body_path.read_bytes())
@@ -140,7 +164,8 @@ def capture(browser: Browser, cookie: str | None, key: str, path: str, width: in
     Returns:
         tuple: The note for the capture, and its footer metrics or None
     """
-    # The policy (once step 10 adds one) blocks the freeze CSS, so bypass it
+
+    # Bypasses CSP so the freeze CSS isn't blocked
     ctx = browser.new_context(viewport={"width": width, "height": HEIGHT},
                               device_scale_factor=1, reduced_motion="reduce",
                               timezone_id="UTC", locale="en-US",
@@ -160,7 +185,7 @@ def capture(browser: Browser, cookie: str | None, key: str, path: str, width: in
         page.evaluate(OPEN_SECTIONS)
         page.wait_for_timeout(1500)
 
-        # Half-drawn images, map tiles included, differ between runs
+        # Half-drawn images differ between runs
         page.evaluate(DECODE_IMAGES)
         page.wait_for_timeout(500)
         metrics = page.evaluate(FOOTER_METRICS)
@@ -174,6 +199,11 @@ def capture(browser: Browser, cookie: str | None, key: str, path: str, width: in
     return note, metrics
 
 
+
+# ========================================================================
+#   Running the Capture
+# ========================================================================
+
 def main() -> None:
     """
     Captures every page, signed out then signed in, into the output directory
@@ -184,6 +214,7 @@ def main() -> None:
     Returns:
         None
     """
+
     OUT.mkdir(parents=True, exist_ok=True)
     CDN_CACHE.mkdir(exist_ok=True)
 
@@ -212,6 +243,11 @@ def main() -> None:
     # Exit hard, as Chrome can hang on shutdown
     os._exit(0)
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     main()

@@ -1,14 +1,15 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Points a listing at a different Google place.
 
-A /maps/place/ link can name several things, and until 2026-09-06 the
-app read the first rather than the one you picked (see
-importers.last_in_data_blob). That filed a couple of listings under a
-neighbouring entity: a Fairfield hotel under "325 W 33rd St", the
-address it stands on, and Astoria Park under "South Hill", a hill
-inside it. The parsing is fixed, but a row already written keeps the
-wrong identity, and with it the wrong name, type and facts. The hotel
-had no rating or hours at all, because a street address has none.
+A /maps/place/ link can name several things, so a row can end up saved
+under the wrong one, such as a hotel filed under the street address it
+stands on, or a park filed under a hill inside it. A row with the
+wrong identity carries the wrong name, type and facts, or none at all
+(a street address has no rating or hours).
 
 This re-points one row. It replaces the Google identity, clears the
 fields that described the old entity, and re-fetches, so the listing
@@ -22,29 +23,47 @@ build it out of the hex pair in a /data= blob.
 
 Usage:
 
-    # what it would change, and who Google says the new id is
+    # Dry run, by place id
     python3 scripts/repoint_place.py 574 --to ChIJ8yCgBrJZwokRL09ISkkQwBs
 
-    # the same, building the id from a data-blob ftid pair
+    # Dry run, by ftid pair
     python3 scripts/repoint_place.py 574 --from-ftid 0x89c259b206a020f3:0x1bc010494a484f2f
 
     python3 scripts/repoint_place.py 574 --to ChIJ... --apply
     python3 scripts/repoint_place.py 574 --to ChIJ... --apply --remote
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import argparse
 import sqlite3
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from services.importers import cid_from_place_id, place_id_from_ftid  # noqa: E402
-from services.resolver import ENTITY_FIELDS  # noqa: E402
+from services.importers import cid_from_place_id, place_id_from_ftid    # noqa: E402
+from services.resolver  import ENTITY_FIELDS                            # noqa: E402
 
 REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
 
+
+
+# ========================================================================
+#   Looking Up Google
+# ========================================================================
 
 def google_display_name(session, key, google_place_id, timeout=20):
     """
@@ -59,16 +78,22 @@ def google_display_name(session, key, google_place_id, timeout=20):
     Returns:
         str: The display name, or None
     """
+
     try:
         response = session.get(
             "https://places.googleapis.com/v1/places/" + google_place_id,
-            headers={"X-Goog-Api-Key": key, "X-Goog-FieldMask": "displayName"},
-            timeout=timeout,
+            headers = {"X-Goog-Api-Key": key, "X-Goog-FieldMask": "displayName"},
+            timeout = timeout,
         )
         return ((response.json() or {}).get("displayName") or {}).get("text")
     except Exception:
         return None
 
+
+
+# ========================================================================
+#   Reading the Row
+# ========================================================================
 
 def describe(conn, place_id):
     """
@@ -81,6 +106,7 @@ def describe(conn, place_id):
     Returns:
         sqlite3.Row: The row, or None
     """
+
     return conn.execute(
         "SELECT id, name, place_id, cid, resolved_name, primary_type_label,"
         "       rating, website_url, phone, address"
@@ -99,12 +125,18 @@ def show(label, row) -> None:
     Returns:
         None
     """
+
     print("  %s:" % label)
     for key in row.keys():
         if key == "id":
             continue
         print("    %-20s %s" % (key, row[key]))
 
+
+
+# ========================================================================
+#   Re-Pointing
+# ========================================================================
 
 def main() -> int:
     """
@@ -116,6 +148,7 @@ def main() -> int:
     Returns:
         int: Process exit code, 0 on success
     """
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("place_id", type=int, help="the local places.id to re-point")
     parser.add_argument("--to", help="the Google place id to point it at")
@@ -139,11 +172,11 @@ def main() -> int:
 
     import requests
 
-    from config import Config
+    from config   import Config
     from services import resolver
 
     db_path = args.db or str(ROOT / "data" / "places.db")
-    conn = sqlite3.connect(db_path)
+    conn    = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
 
     before = describe(conn, args.place_id)
@@ -158,7 +191,7 @@ def main() -> int:
         return 1
 
     session = requests.Session()
-    result = resolver.fetch_place_details(session, key, google_place_id)
+    result  = resolver.fetch_place_details(session, key, google_place_id)
 
     if not result or result.get("status") != "ok":
         print("Google would not answer for %s (%s)"
@@ -208,6 +241,11 @@ def main() -> int:
     return 0
 
 
+
+# ========================================================================
+#   Running Remotely
+# ========================================================================
+
 def run_remote(args) -> int:
     """
     Runs the same re-point against the shared server database over ssh
@@ -218,6 +256,7 @@ def run_remote(args) -> int:
     Returns:
         int: The remote exit status
     """
+
     import subprocess
 
     from services.library_sync import SSH_HOST, SSH_KEY
@@ -248,6 +287,11 @@ def run_remote(args) -> int:
         ["ssh", "-i", str(Path(SSH_KEY).expanduser()), SSH_HOST, command]
     ).returncode
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Turns every Google-confirmed amenity fact into a real, filterable tag.
 
@@ -25,13 +29,26 @@ Usage:
     python3 scripts/mark_amenity_tags.py --dry-run      (list only)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import tags
+from config      import get_config
+from services    import tags
 from services.db import connect_standalone, init_schema
 
 # Maps column -> (tag slug, label for the report)
@@ -50,6 +67,11 @@ AMENITY_TAG_MAP = {
 }
 
 
+
+# ========================================================================
+#   Applying the Tags
+# ========================================================================
+
 def main():
     """
     Applies every amenity tag to every place Google confirms it for and reports what changed
@@ -60,10 +82,11 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     missing_tags = [
@@ -109,6 +132,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Fills in the structured fields Google never gave you.
 
@@ -8,18 +12,31 @@ types, vibes, and a short summary. Run the local pass first, then the model
 pass over whatever is left.
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import json
 import re
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
 
 TYPE_HINTS = {
     "museum": ["museum", "gallery", "exhibit", "art", "library", "archive",
                "planetarium", "aquarium", "zoo", "observatory"],
     "restaurant": ["restaurant", "eat", "food", "dinner", "lunch", "brunch",
                    "marrow", "taco", "pizza", "ramen", "bbq", "brasserie"],
-    "bar": ["bar", "cocktail", "drinks", "speakeasy", "wine", "brewery"],
-    "cafe": ["cafe", "coffee", "bakery", "pastry", "dessert", "ice cream"],
-    "park": ["park", "garden", "trail", "outdoor", "hike", "beach"],
-    "shop": ["shop", "store", "bookstore", "vintage", "thrift", "market"],
+    "bar":     ["bar", "cocktail", "drinks", "speakeasy", "wine", "brewery"],
+    "cafe":    ["cafe", "coffee", "bakery", "pastry", "dessert", "ice cream"],
+    "park":    ["park", "garden", "trail", "outdoor", "hike", "beach"],
+    "shop":    ["shop", "store", "bookstore", "vintage", "thrift", "market"],
     "theater": ["theater", "theatre", "comedy", "improv", "concert", "show",
                 "cinema", "film"],
 }
@@ -30,13 +47,30 @@ VIBE_HINTS = [
     "kid", "late night", "free",
 ]
 
-# Prices written into your own notes, such as "$15 suggested" or "around $12"
+# Matches a dollar amount in a note
 PRICE_IN_NOTE_RE = re.compile(r"\$\s?(\d{1,3})(?:\.\d\d)?")
-FREE_IN_NOTE_RE = re.compile(r"\bfree\b", re.I)
+FREE_IN_NOTE_RE  = re.compile(r"\bfree\b", re.I)
+
+BATCH_PROMPT = """You are enriching a personal index of places in New York City.
+
+For each place below, return what you can establish. Use null wherever you
+are not reasonably confident. Never invent a price you do not know.
+
+Return only a JSON array, one object per place, in the same order, each with:
+  id            the id given to you, unchanged
+  primary_type  one of museum, restaurant, bar, cafe, park, shop, theater, other
+  price_amount  typical cost per person in US dollars as a number, or null
+  vibe_tags     up to four short lowercase adjectives, comma separated
+  indoor        1 for indoor, 0 for outdoor, null if mixed or unknown
+  time_needed   typical visit length in minutes, or null
+  kid_friendly  1 or 0, or null
+  summary       one sentence, under 20 words, plain and factual
+"""
+
 
 
 # ========================================================================
-#   Local pass
+#   Local Pass
 # ========================================================================
 
 def infer_from_text(blob):
@@ -49,6 +83,7 @@ def infer_from_text(blob):
     Returns:
         dict: Keys primary_type, vibe_tags, and price_amount, any of which may be None
     """
+
     lowered = (blob or "").lower()
 
     primary_type = None
@@ -68,7 +103,7 @@ def infer_from_text(blob):
 
     return {
         "primary_type": primary_type,
-        "vibe_tags": ",".join(vibes) or None,
+        "vibe_tags":    ",".join(vibes) or None,
         "price_amount": price,
     }
 
@@ -84,6 +119,7 @@ def enrich_locally(conn, overwrite=False):
     Returns:
         dict: Counts of rows written and rows considered
     """
+
     where = "" if overwrite else (
         " WHERE p.id NOT IN (SELECT place_id FROM enrichment"
         " WHERE primary_type IS NOT NULL)"
@@ -101,7 +137,7 @@ def enrich_locally(conn, overwrite=False):
 
     written = 0
     for row in rows:
-        blob = " ".join(filter(None, [row["name"], row["note"], row["list_names"]]))
+        blob  = " ".join(filter(None, [row["name"], row["note"], row["list_names"]]))
         guess = infer_from_text(blob)
 
         if not any(guess.values()):
@@ -127,26 +163,10 @@ def enrich_locally(conn, overwrite=False):
     return {"written": written, "considered": len(rows)}
 
 
+
 # ========================================================================
-#   Model pass
+#   Model Pass
 # ========================================================================
-
-BATCH_PROMPT = """You are enriching a personal index of places in New York City.
-
-For each place below, return what you can establish. Use null wherever you
-are not reasonably confident. Never invent a price you do not know.
-
-Return only a JSON array, one object per place, in the same order, each with:
-  id            the id given to you, unchanged
-  primary_type  one of museum, restaurant, bar, cafe, park, shop, theater, other
-  price_amount  typical cost per person in US dollars as a number, or null
-  vibe_tags     up to four short lowercase adjectives, comma separated
-  indoor        1 for indoor, 0 for outdoor, null if mixed or unknown
-  time_needed   typical visit length in minutes, or null
-  kid_friendly  1 or 0, or null
-  summary       one sentence, under 20 words, plain and factual
-"""
-
 
 def enrich_with_claude(conn, api_key, model, limit=40):
     """
@@ -161,6 +181,7 @@ def enrich_with_claude(conn, api_key, model, limit=40):
     Returns:
         dict: Counts of rows updated, plus any error message
     """
+
     try:
         import anthropic
     except ImportError:
@@ -187,15 +208,15 @@ def enrich_with_claude(conn, api_key, model, limit=40):
     ]
 
     try:
-        client = anthropic.Anthropic(api_key=api_key)
+        client   = anthropic.Anthropic(api_key=api_key)
         response = client.messages.create(
-            model=model,
-            max_tokens=4000,
-            system=BATCH_PROMPT,
-            messages=[{"role": "user", "content": json.dumps(payload, indent=1)}],
+            model      = model,
+            max_tokens = 4000,
+            system     = BATCH_PROMPT,
+            messages   = [{"role": "user", "content": json.dumps(payload, indent=1)}],
         )
-        raw = "".join(b.text for b in response.content
-                      if getattr(b, "type", "") == "text")
+        raw   = "".join(b.text for b in response.content
+                        if getattr(b, "type", "") == "text")
         match = re.search(r"\[.*\]", raw, re.S)
         if not match:
             return {"error": "Model did not return a JSON array", "updated": 0}
@@ -227,7 +248,7 @@ def enrich_with_claude(conn, api_key, model, limit=40):
              item.get("kid_friendly"), item.get("summary")),
         )
 
-        # Keep the search index carrying the new summary text
+        # Keep the search index in sync with the summary
         if item.get("summary"):
             conn.execute(
                 "UPDATE places_fts SET summary = ? WHERE rowid = ?",

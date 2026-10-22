@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the "near water" tag to every place within THRESHOLD_METERS of
 one of the hand-plotted waterways in services/waterways.py.
@@ -26,20 +30,38 @@ Usage:
     python3 scripts/mark_near_water.py --dry-run       (list only)
 """
 
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
 import sys
 from pathlib import Path
 
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
-from services import tags
-from services.db import connect_standalone, init_schema
-from services.resolver import distance_from_nyc
+from config             import get_config
+from services           import tags
+from services.db        import connect_standalone, init_schema
+from services.resolver  import distance_from_nyc
 from services.waterways import distance_to_water_meters
 
-THRESHOLD_METERS = 480
+THRESHOLD_METERS   = 480
 LOCAL_RADIUS_MILES = 50
 
+
+
+# ========================================================================
+#   Marking Places Near Water
+# ========================================================================
 
 def main():
     """
@@ -51,10 +73,11 @@ def main():
     Returns:
         int: Process exit code, 0 on success
     """
+
     dry_run = "--dry-run" in sys.argv[1:]
 
     config = get_config()
-    conn = connect_standalone(config.DATABASE_PATH)
+    conn   = connect_standalone(config.DATABASE_PATH)
     init_schema(conn)
 
     if not conn.execute("SELECT id FROM tags WHERE slug = 'near-water'").fetchone():
@@ -109,6 +132,11 @@ def main():
     conn.close()
     return 0
 
+
+
+# ========================================================================
+#   Entry Point
+# ========================================================================
 
 if __name__ == "__main__":
     raise SystemExit(main())

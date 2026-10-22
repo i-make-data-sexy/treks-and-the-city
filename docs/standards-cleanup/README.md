@@ -155,7 +155,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 13. A gate that keeps the formatting from drifting back (step F1). a) A pre-commit hook under `scripts/git-hooks/` running `~/.claude/formatting-tools/check_format.py` on the staged files of each finished language, per `format-gate.md`, with step 8 adding its raw-value check (recommended). b) The per-step "done when" check only.
     Decision: a (recorded 2026-10-20)
 14. The CSS main column (step F1). a) Cap it at 17 characters (`background-color:`), as Model Safety does, in `scripts/git-hooks/format-css-cap` (recommended). b) The default of 20, as the apps swept before 2026-10-17 use.
-    Decision: a (recorded 2026-10-20)
+    Decision: a (recorded 2026-10-20), changed 2026-10-21 to a fixed main column at 21 in `scripts/git-hooks/format-css-column`, one tab further out than 17, as Daybell Case Search uses
 15. The tracked `data/list_selections.json` (step F5). a) Untrack it since each machine keeps its own beside its database, and save production's uncommitted edit to the scratchpad before resetting that copy (recommended). b) Keep it tracked and formatted, and reset production's copy before the deploy.
     Decision: a (recorded 2026-10-20)
 16. The second app `wsgi.py` builds (step F7). a) Reuse the app `app.py` builds, so each worker boots once (recommended). b) Leave it.

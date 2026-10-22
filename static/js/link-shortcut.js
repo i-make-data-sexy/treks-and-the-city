@@ -1,4 +1,13 @@
 /* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* A small popover that turns selected text into a markdown link, wired to
+   Ctrl-K. */
+
+
+
+/* ========================================================================
      Link Shortcut
    ======================================================================== */
 
@@ -28,7 +37,7 @@
     var textInput = popover.querySelector(".link-popover-text");
     var urlInput  = popover.querySelector(".link-popover-url");
 
-    // The box and selection the popover will write back into
+    // The box and selection to write the link back into
     var target = null;
     var start  = 0;
     var end    = 0;
@@ -50,7 +59,7 @@
         end = box.selectionEnd;
         var selected = box.value.slice(start, end);
 
-        // A selected address is the link itself, so ask for the words instead
+        // A selected address is already the link
         if (looksLikeUrl(selected)) {
             textInput.value = "";
             urlInput.value = selected.trim();
@@ -80,7 +89,7 @@
             return;
         }
 
-        // Brackets inside the words would break the [words](address) form
+        // Brackets in the words would break the link syntax
         var words = textInput.value.replace(/[\[\]\n]/g, " ").trim();
         var link  = words ? "[" + words + "](" + url + ")" : url;
 
@@ -99,14 +108,14 @@
     popover.querySelector(".link-popover-add").addEventListener("click", insert);
     popover.querySelector(".link-popover-cancel").addEventListener("click", close);
 
-    // Typing in the popover isn't an edit to the note until the link is added
+    // Typing here isn't a note edit until added
     popover.addEventListener("input", function (event) {
         event.stopPropagation();
     });
 
     popover.addEventListener("keydown", function (event) {
         if (event.key === "Enter") {
-            // Enter adds the link rather than submitting the form underneath
+            // Enter adds the link, not the form underneath
             event.preventDefault();
             insert();
         } else if (event.key === "Escape") {
@@ -115,7 +124,7 @@
         }
     });
 
-    // Clicking anywhere else closes the popover without adding anything
+    // Clicking elsewhere closes it, adding nothing
     document.addEventListener("mousedown", function (event) {
         if (!popover.hidden && !popover.contains(event.target)) {
             popover.hidden = true;
@@ -130,7 +139,7 @@
         if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
         if (!event.key || event.key.toLowerCase() !== "k") return;
 
-        // Takes the place of the browser's own Ctrl-K, which jumps to its search bar
+        // Replaces the browser's own Ctrl-K search shortcut
         event.preventDefault();
         open(box);
     });

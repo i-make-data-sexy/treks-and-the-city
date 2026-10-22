@@ -344,7 +344,7 @@
         };
     }
 
-    // The gold ring that spins while an answer is on its way
+    // The gold ring that spins while an answer loads
     function buildSpinner() {
         var spinner = document.createElement("span");
         spinner.className = "chat-spinner";

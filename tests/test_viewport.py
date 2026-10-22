@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Covers "Update" (search this area) and "near me", the map's two
 box-narrowed views.
@@ -12,6 +16,8 @@ radius reaches, is what controls how much comes back. Pure functions
 over plain dicts, so no app context or database is needed to pin them
 down.
 """
+
+
 
 import os
 import sys

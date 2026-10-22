@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Starts the app on a given port for the screenshot-diff harness.
 
@@ -6,6 +10,8 @@ the scratch database. Debug and the reloader are both off: the
 reloader forks a second process, and a filesystem watch has no reason
 to fire inside a detached worktree the harness never edits.
 """
+
+
 
 import sys
 

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Guards against regressions in every shape of "zero results" on the map screen.
 
@@ -20,6 +24,8 @@ even render" switch. Run this before touching viewport_empty,
 DEFAULT_MAP_VIEW, resolved_map_view, the show_map/map_view setup in
 map.html, or the map-init guard in app.js again.
 """
+
+
 
 import os
 import sys

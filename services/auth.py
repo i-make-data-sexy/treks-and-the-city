@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Session-based login for the accounts that can use this library.
 
@@ -15,6 +19,8 @@ gets a session at all, no matter what they sign in with.
 The read-only map and search screens check none of this, and never call
 anything in this file.
 """
+
+
 
 from functools    import wraps
 from urllib.parse import urlparse

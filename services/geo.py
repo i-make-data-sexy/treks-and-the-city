@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Defines how the Chat screen's Location filter decides where to look.
 
@@ -20,6 +24,8 @@ So each option carries a box (where one is meaningful) AND a state rule,
 and both halves of a search (Google's and the library's) answer to
 the same definition of where.
 """
+
+
 
 import re
 

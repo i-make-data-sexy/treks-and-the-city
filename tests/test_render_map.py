@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Guards against regressions in the map view's marker set.
 
@@ -12,6 +16,8 @@ one invariant that matters: a removed place must never appear in the
 map's marker set by default. Run it before changing render_map()'s
 handling of `excluded` again.
 """
+
+
 
 import os
 import sys

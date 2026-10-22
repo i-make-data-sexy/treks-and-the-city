@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Makes the library the same in all three environments.
 
@@ -17,6 +21,8 @@ Usage:
     python3 scripts/sync_library.py                # move it
     python3 scripts/sync_library.py --skip local   # server side only
 """
+
+
 
 import argparse
 import subprocess

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Turns the raw Google Place Details columns into what the templates render.
 
@@ -14,6 +18,8 @@ the rest. A field Google reports true, false, or never answers at all are
 three different, visible states (yes / no / unknown), not "shown" versus
 "hidden".
 """
+
+
 
 import json
 

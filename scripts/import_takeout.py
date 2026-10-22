@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Command line importer for Google exports.
 
@@ -9,6 +13,8 @@ it straight at an unzipped Takeout folder. Usage:
     python3 scripts/import_takeout.py ~/Downloads/Takeout
     python3 scripts/import_takeout.py "path/to/Want to go.csv"
 """
+
+
 
 import sys
 from pathlib import Path

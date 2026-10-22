@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Marks every library, park, and pool as good for children.
 
@@ -22,6 +26,8 @@ Usage:
     python3 scripts/mark_kid_friendly.py               (apply)
     python3 scripts/mark_kid_friendly.py --dry-run      (list only)
 """
+
+
 
 import sys
 from pathlib import Path

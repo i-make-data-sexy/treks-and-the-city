@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the "free" tag to every park, except amusement parks.
 
@@ -24,6 +28,8 @@ Usage:
     python3 scripts/mark_parks_free.py               (apply)
     python3 scripts/mark_parks_free.py --dry-run      (list only)
 """
+
+
 
 import sys
 from pathlib import Path

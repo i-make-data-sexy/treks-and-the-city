@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Human-readable labels for the media_kind column.
 
@@ -7,6 +11,8 @@ none of those. "other" reads fine as a database value but confusing as
 a label shown back to you, since every place that lands there was
 actually saved from a plain website rather than a social platform.
 """
+
+
 
 _LABELS = {
     "other": "website",

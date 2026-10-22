@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Implements the Quick Add queue: paste a Google Maps link and see the real
 place, its name, rating, review count, and address, right away, then pick a
@@ -24,6 +28,8 @@ still a two-request round trip under the hood (paste, then Add to my
 library) but reads as one continuous screen: paste, see the place, fill
 in the list and tags right there, done.
 """
+
+
 
 import json
 

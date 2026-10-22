@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Guards against regressions in the "remove a listing" flow.
 
@@ -19,6 +23,8 @@ listing/detail cards, so it goes through the exact POST + redirect
 that /closures/ already proved reliable. This pins the whole split
 down so a future change can't quietly blur it back together.
 """
+
+
 
 import os
 import sys

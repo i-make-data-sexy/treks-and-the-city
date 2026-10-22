@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Google OAuth client setup for Sign in with Google.
 
@@ -11,6 +15,8 @@ blueprints/auth/routes.py drives the actual sign-in handshake and checks
 the result against the app's allowlist (services/auth.py); this module
 only builds the client that handshake runs on.
 """
+
+
 
 from authlib.integrations.flask_client import OAuth
 from flask                             import current_app

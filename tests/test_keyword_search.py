@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests for the search box's keyword search.
 
@@ -12,6 +16,8 @@ on, every word typed has to appear somewhere in a place's text, matched
 partially and without regard to case. Whole-word matching belongs to the
 ab switch alone.
 """
+
+
 
 import os
 import sys

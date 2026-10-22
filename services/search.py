@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Provides search and filtering over the local place index.
 
@@ -6,6 +10,8 @@ rather than depending on a similarity score nobody can audit. The search
 box's own keyword matching lives in services/mapview.py
 (keyword_match_ids); search_places here serves Chat's tools.
 """
+
+
 
 import math
 import re

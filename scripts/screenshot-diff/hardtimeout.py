@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Runs a command and kills its whole process group after a number of
 seconds.
@@ -7,6 +11,8 @@ command, and a hung headless browser or dev server must never hold the
 harness open. A SIGTERM sent to this wrapper reaches the whole group,
 so stopping the wrapper stops the server too.
 """
+
+
 
 import os
 import signal

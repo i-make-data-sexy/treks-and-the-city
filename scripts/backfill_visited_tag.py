@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the "visited" tag to every place with a logged visit that lacks it.
 
@@ -22,6 +26,8 @@ Usage:
     python3 scripts/backfill_visited_tag.py               (apply)
     python3 scripts/backfill_visited_tag.py --dry-run      (list only)
 """
+
+
 
 import sys
 from pathlib import Path

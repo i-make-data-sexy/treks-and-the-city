@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests for the chatbot: the login gate, the budget and rate-limit caps
 that guard every call before it happens, the search tool's own filters
@@ -8,6 +12,8 @@ Follows tests/test_auth.py's pattern: a temp SQLite db per test, a
 TestingConfig subclass, and create_app() run against it exactly like a
 real boot. No real Anthropic or Google Places calls happen anywhere here.
 """
+
+
 
 import json
 import os

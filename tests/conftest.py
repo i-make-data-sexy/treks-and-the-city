@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Points every test at a disposable database before anything can import
 app or config.
@@ -17,6 +21,8 @@ purpose: a fixture does not run until a test actually asks for it, by
 which point collection, and the import this is guarding against, has
 already happened.
 """
+
+
 
 import atexit
 import os

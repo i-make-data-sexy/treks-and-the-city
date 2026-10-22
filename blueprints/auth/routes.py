@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Handles Google Sign-In for the two roles this app knows about.
 
@@ -8,6 +12,8 @@ services/auth.py's resolve_role_for_email for the allowlists that
 decision runs against, and services/google_oauth.py for the client the
 handshake below runs on.
 """
+
+
 
 from urllib.parse import urlparse
 

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Fills in the structured fields Google never gave you.
 
@@ -7,6 +11,8 @@ The model pass sends places to Claude in batches and fills in real prices,
 types, vibes, and a short summary. Run the local pass first, then the model
 pass over whatever is left.
 """
+
+
 
 import json
 import re

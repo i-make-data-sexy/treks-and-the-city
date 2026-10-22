@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 The filtered map view, and place-level include or exclude.
 
@@ -7,6 +11,8 @@ far easier to judge by seeing it on a map than by reading its name. A place
 in Phoenix sitting on a New York list is obvious as a pin and invisible as
 a row of text.
 """
+
+
 
 import math
 import re

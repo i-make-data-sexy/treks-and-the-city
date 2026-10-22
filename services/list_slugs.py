@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Turns a list's name into a stable, keyword-based URL, the same way
 services/slugs.py does for a place.
@@ -8,6 +12,8 @@ is never re-derived after that, so a link to /lists/nyc-sledding/ you
 have already bookmarked or shared keeps working even after the list is
 renamed.
 """
+
+
 
 from services.slugs import base_slug
 

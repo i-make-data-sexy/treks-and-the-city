@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Provides the connection and schema for the chat usage ledger.
 
@@ -19,6 +23,8 @@ self-contained as before the split.
 
 Mirrors get_db()/close_db()/connect_standalone() in services/db.py.
 """
+
+
 
 import sqlite3
 from pathlib import Path

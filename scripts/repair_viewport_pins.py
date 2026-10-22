@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Repairs the pins and search rows that Quick Add damaged before 2026-09-06.
 
@@ -31,6 +35,8 @@ Usage:
     python3 scripts/repair_viewport_pins.py --remote --dry-run
     python3 scripts/repair_viewport_pins.py --remote
 """
+
+
 
 import argparse
 import math

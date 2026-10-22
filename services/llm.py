@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Shared Anthropic client and pricing helpers.
 
@@ -8,6 +12,8 @@ read/write rates aren't separately published for every model, so they're
 computed from Anthropic's standard ~0.1x read / ~1.25x write multipliers
 on the input rate, the same relationship every current model follows.
 """
+
+
 
 import anthropic
 

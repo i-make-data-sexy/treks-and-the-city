@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Adds the outer-borough and Governors Island sledding spots from
 @littlekidbigcity_newyork's Instagram post to the "NYC Sledding" list.
@@ -45,6 +49,8 @@ Usage:
     python3 scripts/add_sledding_hills_2026.py                (apply)
     python3 scripts/add_sledding_hills_2026.py --dry-run       (list only)
 """
+
+
 
 import sys
 from pathlib import Path

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Compares two screenshot sets pixel for pixel.
 
@@ -6,6 +10,8 @@ image whose size or pixels differ, writes a red-highlight image for
 each, and exits 1 when anything differs. Needs Pillow, which the app's
 venv lacks, so run.sh calls it with a Python that has it.
 """
+
+
 
 import json
 import shutil

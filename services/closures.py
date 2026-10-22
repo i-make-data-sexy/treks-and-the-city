@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Finds saved places that have closed, and lets you clear them out.
 
@@ -10,6 +14,8 @@ resolved to a place id. That is a Place Details lookup rather than a
 search, which is the cheaper call and the right one when you already know
 which place you mean.
 """
+
+
 
 import time
 

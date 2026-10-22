@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 The one place a note is joined to another and written.
 
@@ -22,6 +26,8 @@ from turning notes into a pile:
     here writes prose; it only makes sure both halves survive long
     enough for a person to.
 """
+
+
 
 SEPARATOR = "\n\n"
 

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests for making Google Place Details content searchable.
 
@@ -20,6 +24,8 @@ note/description/review_summary/generative_summary, none of which
 hold an amenity label. A wheelchair or parking search returned real
 results with no preview to show for them.
 """
+
+
 
 import os
 import sys

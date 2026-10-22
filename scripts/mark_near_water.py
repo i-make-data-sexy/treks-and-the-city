@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the "near water" tag to every place within THRESHOLD_METERS of
 one of the hand-plotted waterways in services/waterways.py.
@@ -25,6 +29,8 @@ Usage:
     python3 scripts/mark_near_water.py                (apply)
     python3 scripts/mark_near_water.py --dry-run       (list only)
 """
+
+
 
 import sys
 from pathlib import Path

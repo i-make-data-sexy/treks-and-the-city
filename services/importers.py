@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Importers that turn Google exports into rows in the local database.
 
@@ -6,6 +10,8 @@ CSV or GeoJSON, and custom My Maps arrive as KML or KMZ. Everything is
 normalized to the same place record so the rest of the app never has to
 care where a place came from.
 """
+
+
 
 import base64
 import csv

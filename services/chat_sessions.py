@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Handles saved Chat conversations, creating them, appending turns, and
 reading them back so a thread can be picked up where it was left.
@@ -19,6 +23,8 @@ Two windows matter here and they are not the same size:
   * `messages_for_render` is what the person sees, so it is the whole
     thread, result cards included.
 """
+
+
 
 import json
 import re

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 App factory and entry point for Treks and the City.
 
@@ -6,6 +10,8 @@ locally, so you can search and filter them the way Google will not. It is
 served as a progressive web app, which means it installs to a phone home
 screen from the browser with no app store involved.
 """
+
+
 
 from pathlib import Path
 

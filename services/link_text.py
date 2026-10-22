@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Turns the links in a note's text into something clickable.
 
@@ -14,6 +18,8 @@ Both functions parse off the same COMBINED_PATTERN, so a link the
 sweep already wrote correctly reads as "already a link" to the renderer
 too, and the two never drift out of step with each other.
 """
+
+
 
 import re
 from urllib.parse import urlparse

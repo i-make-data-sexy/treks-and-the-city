@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Writes search-engine facing text: meta descriptions, structured data, and the
 sitemap.
@@ -10,6 +14,8 @@ data already on the place or the request, never a templated line that
 could read as the same boilerplate on every page, which is exactly what
 a search snippet and a share-link preview are supposed to avoid.
 """
+
+
 
 import re
 

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Routes for the main app surface.
 
@@ -5,6 +9,8 @@ Covers the search screen, the list browser, the import screen, and the
 small JSON endpoints the front end calls. Blueprint stays thin, with the
 real work living in the services package.
 """
+
+
 
 from pathlib      import Path
 from urllib.parse import urlparse

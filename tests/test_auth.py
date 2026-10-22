@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Guards against regressions in the login gate.
 
@@ -17,6 +21,8 @@ genuinely cannot reach Manage (redirect on a normal page, 403 on a JSON
 one), and that the OAuth callback itself does the right thing with a
 mocked Google response.
 """
+
+
 
 import os
 import sys

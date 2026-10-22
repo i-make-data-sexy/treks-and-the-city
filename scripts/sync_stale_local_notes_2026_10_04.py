@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 One-time catch-up: pulls Annie's own live-UI edits on the shared
 database down to local.
@@ -36,6 +40,8 @@ another pass later.
 Usage:
     python3 scripts/sync_stale_local_notes_2026_10_04.py [--db PATH] [--dry-run]
 """
+
+
 
 import argparse
 import sys

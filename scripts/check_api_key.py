@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Checks that the Google Maps key is set up correctly, before anything
 depends on it.
@@ -9,6 +13,8 @@ phrased for someone who already knows the console, so this translates them.
 Usage:
     python3 scripts/check_api_key.py
 """
+
+
 
 import json
 import sys

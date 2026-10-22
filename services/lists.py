@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 List inclusion, and the guesswork behind the list picker.
 
@@ -7,6 +11,8 @@ checkbox you can override, and nothing is ever deleted. Excluding a list
 hides it from the filter chips, keeps its places out of the tagging queue,
 and drops them from search results, while leaving every row intact.
 """
+
+
 
 import json
 import re

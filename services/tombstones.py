@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Deletions, recorded so they can travel between environments.
 
@@ -52,6 +56,7 @@ the right deletion slip through:
     than the place. Without this, re-adding somewhere a deletion had
     not yet reached would leave the two fighting on every sync.
 """
+
 
 
 LOCATION_MATCH_MAX_MILES = 0.1

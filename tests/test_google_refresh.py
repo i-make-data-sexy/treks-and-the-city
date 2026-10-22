@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests the fix that makes a listing actually match the Google Maps
 link attached to it.
@@ -13,6 +17,8 @@ matter how many corrected links got pasted in.
 Follows tests/test_quick_add.py's pattern: temp database, blank Google
 key by default, and the paid fetch stubbed rather than called.
 """
+
+
 
 import os
 import sys

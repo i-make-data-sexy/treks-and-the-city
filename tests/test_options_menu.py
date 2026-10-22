@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests for the options menu beside the search button.
 
@@ -7,6 +11,8 @@ button. The page renders the menu's starting state server-side: which
 filter side shows, whether the menu comes back open after a tick, the
 dot that marks a search switch as on, and whether Use my location is on.
 """
+
+
 
 import os
 import sys

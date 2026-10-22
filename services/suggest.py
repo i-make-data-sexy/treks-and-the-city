@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Proposes tags for a place from data you already have.
 
@@ -9,6 +13,8 @@ Three signals feed it. The list a place sits on is the strongest, since you
 already sorted it by hand. The wording of the name and your own note is
 next. Coordinates give the geography tags for free.
 """
+
+
 
 import re
 

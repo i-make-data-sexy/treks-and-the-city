@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests for the filters only signed-in accounts see.
 
@@ -7,6 +11,8 @@ visitor gets no switch for any of the three, and render_map() ignores
 the three query parameters for them, so a shared link can't narrow
 their map by a filter they can't see or turn off.
 """
+
+
 
 import os
 import sys

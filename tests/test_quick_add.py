@@ -1,8 +1,14 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Covers Quick Add, which logs a pasted Google Maps link and then resolves
 and files it later, distinct from capture()'s immediate share-sheet
 write. Follows tests/test_auth.py's pattern.
 """
+
+
 
 import os
 import sys

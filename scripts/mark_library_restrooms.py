@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Marks every library in the library as having a restroom.
 
@@ -27,6 +31,8 @@ Usage:
     python3 scripts/mark_library_restrooms.py               (apply)
     python3 scripts/mark_library_restrooms.py --dry-run      (list only)
 """
+
+
 
 import sys
 from pathlib import Path

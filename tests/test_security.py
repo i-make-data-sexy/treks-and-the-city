@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Covers the fixes in docs/standards-cleanup/02-security.md: the capture
 share-target login gate (2a), the production secret-key guard (2c), the
@@ -6,6 +10,8 @@ Follows tests/test_auth.py's pattern. CSRF (2b) and the response
 headers (2e) each get their own test module alongside the code that
 adds them.
 """
+
+
 
 import os
 import sys

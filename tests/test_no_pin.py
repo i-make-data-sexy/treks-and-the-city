@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Regression guard for the No Pin screen's "confirmed location" rule.
 
@@ -11,6 +15,8 @@ does for the Review screen, and no_pin_view()/no_pin_count() honor that
 status even with no lat/lng to draw a pin from. This pins the fix down
 so a future change can't quietly require a literal pin again.
 """
+
+
 
 import os
 import sys

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Exports saved places to a JSON bundle, to be merged into another copy of
 the library.
@@ -25,6 +29,8 @@ Usage:
     # Look before you leap
     python3 scripts/export_places.py --since 2026-09-01 --dry-run
 """
+
+
 
 import argparse
 import json

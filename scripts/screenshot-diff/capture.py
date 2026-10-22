@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Screenshots every page once signed out and once signed in as admin.
 
@@ -11,6 +15,8 @@ chat thread's "2 hours ago") draws the same both times. Next to each
 image it records the footer's bottom edge and the window height, for
 the pinned-footer check.
 """
+
+
 
 import hashlib
 import json

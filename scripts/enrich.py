@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Command line entry point for the enrichment passes.
 
@@ -6,6 +10,8 @@ Usage:
     python3 scripts/enrich.py --claude         Fill the rest in with Claude
     python3 scripts/enrich.py --local --claude Run both, local first
 """
+
+
 
 import sys
 from pathlib import Path

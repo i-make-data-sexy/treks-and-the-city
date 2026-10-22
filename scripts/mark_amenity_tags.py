@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Turns every Google-confirmed amenity fact into a real, filterable tag.
 
@@ -24,6 +28,8 @@ Usage:
     python3 scripts/mark_amenity_tags.py               (apply)
     python3 scripts/mark_amenity_tags.py --dry-run      (list only)
 """
+
+
 
 import sys
 from pathlib import Path

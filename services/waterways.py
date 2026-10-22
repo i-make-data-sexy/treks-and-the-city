@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Distance from a coordinate to the nearest of a handful of hand-plotted
 waterways, for the "near water" tag.
@@ -17,6 +21,8 @@ cover the NYC metro area and the immediate New Jersey waterfront.
 The mark_near_water.py script gates evaluation to places actually within
 reach of these lines, and this module makes no claim about anywhere else.
 """
+
+
 
 import math
 

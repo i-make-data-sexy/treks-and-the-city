@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 SQLite data layer for Treks and the City.
 
@@ -6,6 +10,8 @@ Postgres so the whole app is a single portable file with no server to
 run. Every query lives behind a function here or in search.py, so the
 storage engine can be swapped later without touching the blueprints.
 """
+
+
 
 import sqlite3
 from datetime import datetime

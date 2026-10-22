@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Covers the card gallery's pagination.
 
@@ -11,6 +15,8 @@ template/route wiring concern, not something a pure function over a
 plain list can assert. Pure function over a plain list, so no app
 context or database is needed to pin it down.
 """
+
+
 
 import os
 import sys

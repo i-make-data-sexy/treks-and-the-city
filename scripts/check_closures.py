@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Asks Google which of your saved places have closed.
 
@@ -8,6 +12,8 @@ Usage:
     python3 scripts/check_closures.py --limit 50
     python3 scripts/check_closures.py
 """
+
+
 
 import sys
 from pathlib import Path

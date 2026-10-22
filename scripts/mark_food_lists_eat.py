@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the "eat" tag to every place on the food lists.
 
@@ -19,6 +23,8 @@ Usage:
     python3 scripts/mark_food_lists_eat.py               (apply)
     python3 scripts/mark_food_lists_eat.py --dry-run      (list only)
 """
+
+
 
 import sys
 import unicodedata

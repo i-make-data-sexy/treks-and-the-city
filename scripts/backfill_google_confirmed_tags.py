@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies every tag Google has already confirmed for a place, wherever
 that confirmation is sitting on the row unapplied.
@@ -30,6 +34,8 @@ Usage:
     python3 scripts/backfill_google_confirmed_tags.py               (apply)
     python3 scripts/backfill_google_confirmed_tags.py --dry-run      (list only)
 """
+
+
 
 import sys
 from pathlib import Path

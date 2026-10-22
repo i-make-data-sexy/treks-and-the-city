@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 An opt-in browser check: loads the map signed in and signed out,
 opens a card, applies a filter, and fails on any console error.
@@ -9,6 +13,8 @@ the same way scripts/screenshot-diff/ does, rather than the Flask test
 client the rest of the suite uses, since a console error can only be
 observed from an actual browser.
 """
+
+
 
 import os
 import subprocess

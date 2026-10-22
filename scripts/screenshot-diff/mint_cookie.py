@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Mints a signed session cookie for a role, with no browser involved.
 
@@ -8,6 +12,8 @@ with, which is what makes a cookie minted here pass that server's own
 signature check. Prints the cookie value alone, so a caller can read
 it straight off stdout.
 """
+
+
 
 import sys
 

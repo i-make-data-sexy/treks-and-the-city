@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Security headers and CSRF protection applied to every response.
 
@@ -7,6 +11,8 @@ happens to put app-level setup, so a later reorganization of app.py
 (see docs/standards-cleanup/f7-python-structure.md) finds no security
 code of its own to go hunt down and move.
 """
+
+
 
 from flask_wtf import CSRFProtect
 

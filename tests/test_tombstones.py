@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Deletions travelling between environments.
 
@@ -6,6 +10,8 @@ never sticks: remove a place in one library and the next sync hands it
 back from another. These cover that it now sticks, and the two rules
 that stop it deleting the wrong thing.
 """
+
+
 
 import os
 import subprocess

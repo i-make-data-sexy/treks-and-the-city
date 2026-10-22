@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Resolves saved places to real coordinates using Places API (New).
 
@@ -9,6 +13,8 @@ Usage:
     python3 scripts/resolve_places.py --limit 50
     python3 scripts/resolve_places.py            (everything still missing)
 """
+
+
 
 import sys
 from pathlib import Path

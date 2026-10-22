@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Runs one chatbot turn: a Sonnet tool-use loop over the saved library and,
 when the person has switched discovery on, real Google Places results,
@@ -18,6 +22,8 @@ card, or joined late, ends up with all of them either way:
     {"type": "done", "summary": "...", "results": [...], "usage": {...}}
     {"type": "error", "text": "..."}
 """
+
+
 
 import json
 from datetime import datetime, timedelta

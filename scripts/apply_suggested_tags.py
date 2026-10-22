@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Applies the tag suggestions across the library, in one pass.
 
@@ -25,6 +29,8 @@ merely mentions summer come through it the same way, so it still shows as
 an ordinary suggested chip on the tagging screen, to be judged by hand
 one place at a time rather than applied across the library sight unseen.
 """
+
+
 
 import sys
 from collections import Counter

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Tests joining and writing notes.
 
@@ -5,6 +9,8 @@ The note is the one thing in the library written entirely by hand, so
 these cover the two ways an automatic write could damage one: losing
 what was just typed, and piling up the same words on every repeat.
 """
+
+
 
 import os
 import sys

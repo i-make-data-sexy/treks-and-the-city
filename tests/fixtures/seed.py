@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Builds a small, disposable library for the test suite to boot against.
 
@@ -10,6 +14,8 @@ screenshot harness can load real-looking pages against. Kept small on
 purpose, both so it reads easily and so rebuilding it on every test run
 costs nothing.
 """
+
+
 
 import sys
 from pathlib import Path

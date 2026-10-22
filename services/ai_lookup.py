@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Asks Claude, with live web search, a narrow factual question about a
 place, currently just whether it has a restroom. A plain model call
@@ -10,6 +14,8 @@ from Claude's own knowledge, no search) and services/search.py's
 _parse_with_claude (turns a typed query into filters, also no search).
 This is the one place in the app that gives Claude a tool.
 """
+
+
 
 import json
 import re

@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Merges a bundle from scripts/export_places.py into this app's database.
 
@@ -34,6 +38,8 @@ Usage:
     # Then merge
     python3 scripts/import_places.py finds.json
 """
+
+
 
 import argparse
 import json

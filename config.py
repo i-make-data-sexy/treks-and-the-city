@@ -1,9 +1,15 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Environment-based configuration for Treks and the City.
 
 Holds every tunable the app reads at startup, sourced from environment
 variables with local-friendly defaults so the app runs with no setup.
 """
+
+
 
 import os
 from pathlib import Path

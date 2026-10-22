@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Deploys to staging or production, then makes the libraries agree.
 
@@ -15,6 +19,8 @@ Usage:
     python3 scripts/deploy.py staging --branch feat/something
     python3 scripts/deploy.py both --no-sync
 """
+
+
 
 import argparse
 import subprocess

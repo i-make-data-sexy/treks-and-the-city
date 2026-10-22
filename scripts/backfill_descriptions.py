@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Fetches Google's full Place Details for places resolved before it covered
 more than the "About" summary: description, rating, hours, website, phone,
@@ -15,6 +19,8 @@ Usage:
     python3 scripts/backfill_descriptions.py --tagged-only  (only what you have tagged)
     python3 scripts/backfill_descriptions.py                (everything missing)
 """
+
+
 
 import sys
 from pathlib import Path

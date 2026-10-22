@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Backfills chat_usage rows one time, copying them out of an old places.db (from
 before the ledger became its own database, see services/chat_db.py) into
@@ -28,6 +32,8 @@ Usage:
 
     (drop --dry-run to actually copy)
 """
+
+
 
 import argparse
 import sqlite3

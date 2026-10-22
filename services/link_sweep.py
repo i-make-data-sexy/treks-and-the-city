@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Finds and applies the one-time cleanup of every bare address in a note.
 
@@ -10,6 +14,8 @@ rewrite for every note that still has one, so Annie can review each
 before/after side by side and only apply the ones that read right. See
 services/link_text.py's propose_link_sweep() for the rewrite itself.
 """
+
+
 
 from services           import notes
 from services.link_text import propose_link_sweep

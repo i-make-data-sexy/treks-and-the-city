@@ -1,9 +1,15 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Verifies resolver.save_place_details()'s auto-apply of Google-confirmed
 tags, the fix that makes a confirmed Google fact a real tag the
 moment it's saved, rather than a suggestion waiting on a click.
 Follows tests/test_render_map.py's pattern.
 """
+
+
 
 import os
 import sys

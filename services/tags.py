@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 The tag vocabulary and everything that reads or writes it.
 
@@ -7,6 +11,8 @@ one undifferentiated wall. Implications let a child tag pull in its parent,
 so picking "near water" also records "view" and the broad filter keeps
 working without you having to remember to tick both.
 """
+
+
 
 import json
 import re

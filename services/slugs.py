@@ -1,3 +1,7 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
 """
 Turns a place's name into a stable, keyword-based URL, instead of a bare
 numeric id or a search query string.
@@ -7,6 +11,8 @@ of the same chain, say) get a numeric suffix on the second one rather than
 colliding, so every place ends up with exactly one permanent, readable
 path.
 """
+
+
 
 import difflib
 import re

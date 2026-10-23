@@ -31,9 +31,9 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app         import create_app
-from config      import Config, _DEFAULT_ADMIN_EMAILS, _DEFAULT_CHAT_EMAILS, _parse_email_list
-from services.db import connect_standalone
+from app             import create_app
+from services.config import Config, _DEFAULT_ADMIN_EMAILS, _DEFAULT_CHAT_EMAILS, _parse_email_list
+from services.db     import connect_standalone
 
 
 
@@ -222,7 +222,7 @@ class SecretKeyGuardTest(unittest.TestCase):
             None
         """
 
-        from config import get_config
+        from services.config import get_config
 
         os.environ["FLASK_ENV"] = "production"
         os.environ.pop("SECRET_KEY", None)
@@ -241,7 +241,7 @@ class SecretKeyGuardTest(unittest.TestCase):
             None
         """
 
-        from config import get_config
+        from services.config import get_config
 
         os.environ["FLASK_ENV"]  = "production"
         os.environ["SECRET_KEY"] = "dev-only-change-me"
@@ -260,7 +260,7 @@ class SecretKeyGuardTest(unittest.TestCase):
             None
         """
 
-        from config import ProdConfig, get_config
+        from services.config import ProdConfig, get_config
 
         os.environ["FLASK_ENV"]  = "production"
         os.environ["SECRET_KEY"] = "a-real-generated-value"
@@ -320,7 +320,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
             None
         """
 
-        from config import ProdConfig, get_config
+        from services.config import ProdConfig, get_config
 
         os.environ.pop("FLASK_ENV", None)
         os.environ["SECRET_KEY"] = "a-real-generated-value"
@@ -338,7 +338,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
             None
         """
 
-        from config import DevConfig, get_config
+        from services.config import DevConfig, get_config
 
         os.environ["FLASK_ENV"] = "development"
 

@@ -41,9 +41,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from config      import get_config
-from services    import notes
-from services.db import get_db
+from services.config import get_config
+from services        import notes
+from services.db     import get_db
 
 REVIEWED_NOTES = {
     "6bc-botanical-garden": (

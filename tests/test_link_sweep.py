@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from app                 import create_app
-from config              import Config
+from services.config     import Config
 from services.db         import get_db
 from services.link_sweep import apply_link_sweep, find_sweep_candidates
 from services.link_text  import propose_link_sweep

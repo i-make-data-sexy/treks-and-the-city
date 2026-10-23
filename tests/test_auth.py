@@ -44,9 +44,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from flask import redirect as flask_redirect
 
-from app      import create_app
-from config   import Config
-from services import db
+from app                   import create_app
+from services.config       import Config
+from services              import db
 from services.google_oauth import oauth as google_oauth_client
 
 

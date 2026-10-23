@@ -37,10 +37,10 @@ from flask import Flask
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app         import create_app
-from config      import Config
-from services    import resolver, tombstones
-from services.db import get_db
+from app             import create_app
+from services.config import Config
+from services        import resolver, tombstones
+from services.db     import get_db
 
 
 

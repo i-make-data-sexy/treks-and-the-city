@@ -39,9 +39,9 @@ from types           import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app    import create_app
-from config import Config
-from services import (chat_db, chat_sessions, chat_tools, chatbot, geo,
+from app             import create_app
+from services.config import Config
+from services        import (chat_db, chat_sessions, chat_tools, chatbot, geo,
                       quick_saves, resolver, search)
 from services.db import get_db
 

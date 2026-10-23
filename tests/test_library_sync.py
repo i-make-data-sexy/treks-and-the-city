@@ -35,10 +35,10 @@ from flask import Flask
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app         import create_app
-from config      import Config
-from services    import library_sync
-from services.db import get_db
+from app             import create_app
+from services.config import Config
+from services        import library_sync
+from services.db     import get_db
 
 
 

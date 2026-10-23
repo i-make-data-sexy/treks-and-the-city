@@ -24,6 +24,9 @@ a search snippet and a share-link preview are supposed to avoid.
 # Python built-ins
 import re
 
+# Third party
+from flask import request, url_for
+
 
 
 # ========================================================================
@@ -325,3 +328,93 @@ def sitemap_rows(conn):
         })
 
     return rows
+
+
+
+# ========================================================================
+#   Flask Context Processor
+# ========================================================================
+
+def register_seo_helpers(app):
+    """
+    Gives templates the pieces a page needs to describe itself to a crawler
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def seo_helpers():
+        """
+        Exposes canonical_url() and og_image_url() to the templates
+
+        Args:
+            None
+
+        Returns:
+            dict: The two callables, plus the site name and the fallback description every page can fall back to
+        """
+
+        def canonical_url(**query):
+            """
+            Builds the canonical absolute URL for the current request
+
+            Args:
+                **query: Query params to add, e.g. list=[...], tag=[...]. A falsy value (None, "", []) is dropped rather than rendered as an empty param.
+
+            Returns:
+                str: The absolute canonical URL
+            """
+
+            scheme = "http" if app.debug else "https"
+
+            if not request.endpoint:
+                return url_for("main.index", _external=True, _scheme=scheme)
+            view_args   = dict(request.view_args or {})
+            clean_query = {k: v for k, v in query.items() if v}
+            return url_for(request.endpoint, _external=True, _scheme=scheme,
+                            **view_args, **clean_query)
+
+        def og_image_url():
+            """
+            Returns the image a link-sharing preview falls back to
+
+            Args:
+                None
+
+            Returns:
+                str: The absolute URL of the fallback image
+            """
+
+            scheme = "http" if app.debug else "https"
+            return url_for("static", filename="img/social/treks-and-the-city-1200x630.png",
+                            _external=True, _scheme=scheme)
+
+        def website_json_ld():
+            """
+            Builds the home screen's own WebSite + SearchAction JSON-LD block
+
+            Args:
+                None
+
+            Returns:
+                dict: A JSON-LD document, ready for |tojson
+            """
+
+            scheme   = "http" if app.debug else "https"
+            home_url = url_for("main.index", _external=True, _scheme=scheme)
+            return website_structured_data(home_url)
+
+        return {
+            "canonical_url":   canonical_url,
+            "og_image_url":    og_image_url,
+            "og_image_width":  1200,
+            "og_image_height": 630,
+            "og_image_type":   "image/png",
+            "website_json_ld": website_json_ld,
+            "site_name":       "Treks and the City",
+            "default_meta_description": DEFAULT_DESCRIPTION,
+        }

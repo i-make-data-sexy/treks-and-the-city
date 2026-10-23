@@ -7,6 +7,8 @@ Gunicorn entry point for Treks and the City.
 
 Kept separate from app.py so the production server imports a plain
 application object without triggering the development run block.
+Reuses the app app.py already built, rather than building a second
+one, so each gunicorn worker boots once.
 """
 
 
@@ -16,7 +18,7 @@ application object without triggering the development run block.
 # ========================================================================
 
 # Local
-from app import create_app
+from app import app
 
 
 
@@ -24,5 +26,4 @@ from app import create_app
 #   Create the App
 # ========================================================================
 
-application = create_app()
-app         = application
+application = app

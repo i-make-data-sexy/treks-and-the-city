@@ -1,0 +1,350 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
+"""
+The template context helpers every page can reach: list membership,
+Google Maps links, a filtered-screen URL builder, versioned static
+URLs, the Manage-menu review banner, the login link, and today's
+daily-review flag. Wired in with one register_context(app) call from
+create_app().
+"""
+
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
+from pathlib import Path
+
+# Third party
+from flask import url_for
+
+
+
+# ========================================================================
+#   Context Processors
+# ========================================================================
+
+def register_membership_helpers(app):
+    """
+    Gives templates the list-membership lookups the editor needs
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def membership_helpers():
+        """
+        Exposes the per-place list lookups to the templates
+
+        Args:
+            None
+
+        Returns:
+            dict: place_lists and addable_lists callables
+        """
+
+        from services    import membership
+        from services.db import get_db
+
+        return {
+            "place_lists":   lambda pid: membership.lists_for_place(get_db(), pid),
+            "addable_lists": lambda pid: membership.addable_lists(get_db(), pid),
+        }
+
+
+def register_maps_links(app):
+    """
+    Gives templates a helper that links to a real place, not a pin
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def maps_helper():
+        """
+        Exposes the Maps link builder to the templates
+
+        Args:
+            None
+
+        Returns:
+            dict: A maps_link callable for the templates
+        """
+
+        def maps_link(place):
+            """
+            Builds the best available Google Maps URL for a place
+
+            Args:
+                place (dict): A place row
+
+            Returns:
+                str: A Google Maps URL, or None when there is nothing to link
+            """
+
+            from services.importers import google_maps_search_url
+
+            override = place.get("maps_url_override")
+            if override:
+                return override
+
+            place_id = place.get("place_id")
+            if place_id:
+                return google_maps_search_url(place.get("name"), place_id)
+
+            cid = place.get("cid")
+            if cid:
+                return "https://www.google.com/maps?cid=" + str(cid)
+
+            saved = place.get("maps_url")
+            if saved:
+                return saved
+
+            if place.get("lat") is not None:
+                return ("https://www.google.com/maps/search/?api=1&query="
+                        + str(place["lat"]) + "," + str(place["lng"]))
+
+            return None
+
+        return {"maps_link": maps_link}
+
+
+def register_static_versioning(app):
+    """
+    Appends a file's modification time to its static URL
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def static_helper():
+        """
+        Exposes a versioned static URL builder to the templates
+
+        Args:
+            None
+
+        Returns:
+            dict: A static_url callable for the templates
+        """
+
+        def static_url(filename):
+            """
+            Builds a static URL carrying the file's modification time
+
+            Args:
+                filename (str): Path under the static folder
+
+            Returns:
+                str: The URL, with a version query when the file exists
+            """
+
+            path = Path(app.static_folder) / filename
+
+            try:
+                stamp = int(path.stat().st_mtime)
+            except OSError:
+                return url_for("static", filename=filename)
+
+            return url_for("static", filename=filename, v=stamp)
+
+        return {"static_url": static_url}
+
+
+def register_review_banner(app):
+    """
+    Makes every Manage-menu badge count available to every template
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def review_count():
+        """
+        Counts every Manage-menu bucket for its nav badge
+
+        Args:
+            None
+
+        Returns:
+            dict: One *_count value per badge for the templates
+        """
+
+        from services.db import get_db
+
+        try:
+            from services.closures    import closed_count
+            from services.mapview     import no_pin_count
+            from services.quick_saves import pending_count
+            from services.resolver    import review_count as count_reviews
+            from services.tags        import needs_tag_review_count
+
+            conn = get_db()
+
+            return {"review_count": count_reviews(conn),
+                    "closed_count":     closed_count(conn),
+                    "quick_save_count": pending_count(conn),
+                    "tag_review_count": needs_tag_review_count(conn),
+                    "no_pin_count":     no_pin_count(conn)}
+        except Exception:
+            # A banner is never worth breaking a page over
+            return {"review_count": 0, "closed_count": 0, "quick_save_count": 0,
+                    "tag_review_count": 0, "no_pin_count": 0}
+
+
+def register_login_helper(app):
+    """
+    Gives templates a link back into the login screen
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def login_helper():
+        """
+        Exposes a login_url callable that returns to wherever you were
+
+        Args:
+            None
+
+        Returns:
+            dict: A login_url callable for the templates
+        """
+
+        from services.auth import next_url_for_login
+
+        def login_url():
+            """
+            Builds a login link carrying the current page as ?next=
+
+            Args:
+                None
+
+            Returns:
+                str: The URL for the login screen
+            """
+
+            return url_for("auth.login", next=next_url_for_login())
+
+        return {"login_url": login_url}
+
+
+def register_daily_review(app):
+    """
+    Makes the "has today's daily review modal already shown" flag available
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def daily_review_flag():
+        """
+        Checks whether today's modal still needs to show
+
+        Args:
+            None
+
+        Returns:
+            dict: A show_daily_review value for the templates
+        """
+
+        from services.daily_review import should_show_today
+        from services.db           import get_db
+
+        try:
+            return {"show_daily_review": should_show_today(get_db())}
+        except Exception:
+            return {"show_daily_review": False}
+
+
+
+# ========================================================================
+#   Template Global
+# ========================================================================
+
+def register_filter_url_helper(app):
+    """
+    Gives templates one helper for building a filtered search/map URL
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.template_global("filter_url")
+    def filter_url(endpoint, list_slugs=None, tag_slugs=None, **query):
+        """
+        Builds a URL for a filtered screen
+
+        Args:
+            endpoint (str): The Flask endpoint, e.g. "tagging.map_view"
+            list_slugs (list): List slugs to filter by, or None/[] for none
+            tag_slugs (list): Tag slugs to filter by, or None/[] for none
+            **query: Everything else, passed straight through as query parameters (a None value is dropped, same as url_for)
+
+        Returns:
+            str: The built URL
+        """
+
+        if list_slugs:
+            query["list"] = [s.lower() for s in list_slugs]
+        if tag_slugs:
+            query["tag"] = [t.lower() for t in tag_slugs]
+        if query.get("source"):
+            query["source"] = [s.lower() for s in query["source"]]
+        return url_for(endpoint, **query)
+
+
+
+# ========================================================================
+#   Registration
+# ========================================================================
+
+def register_context(app):
+    """
+    Attaches every template context helper and global to the app
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    register_membership_helpers(app)
+    register_maps_links(app)
+    register_static_versioning(app)
+    register_review_banner(app)
+    register_login_helper(app)
+    register_daily_review(app)
+    register_filter_url_helper(app)

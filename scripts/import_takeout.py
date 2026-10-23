@@ -42,7 +42,7 @@ from services.db import connect_standalone, init_schema
 #   Importing Takeout Exports
 # ========================================================================
 
-def report_preview(result):
+def report_preview(result: dict) -> None:
     """
     Prints one file's dry run summary
 
@@ -65,7 +65,7 @@ def report_preview(result):
     print(f"      first entry: {result['sample']}")
 
 
-def report_import(result):
+def report_import(result: dict) -> None:
     """
     Prints one file's import result
 
@@ -82,7 +82,7 @@ def report_import(result):
           f"{result['updated']} merged, {result['linked']} linked")
 
 
-def main():
+def main() -> int:
     """
     Imports or previews whatever path was given on the command line
 

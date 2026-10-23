@@ -45,7 +45,7 @@ FIELD_MASK = "places.id,places.displayName,places.formattedAddress,places.locati
 #   Checking the Key
 # ========================================================================
 
-def diagnose(status, payload):
+def diagnose(status: int, payload: dict) -> str:
     """
     Turns a Google error response into the action that fixes it
 
@@ -96,7 +96,7 @@ def diagnose(status, payload):
     return f"Unrecognized response. Google said: {error.get('message') or payload}"
 
 
-def main():
+def main() -> int:
     """
     Runs the check and prints what to do next
 

@@ -42,6 +42,7 @@ Usage:
 # ========================================================================
 
 # Python built-ins
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -69,7 +70,7 @@ TEXT_FIELDS          = ("name", "note", "description", "generative_summary")
 #   Finding Water-Adjacent Places
 # ========================================================================
 
-def find_lake_mentions(conn):
+def find_lake_mentions(conn: sqlite3.Connection) -> list:
     """
     Finds every place whose name, note, description, or AI summary mentions a lake as a whole word
 
@@ -99,7 +100,7 @@ def find_lake_mentions(conn):
     return matches
 
 
-def find_governors_island(conn):
+def find_governors_island(conn: sqlite3.Connection) -> list:
     """
     Finds every place inside the hand-checked Governors Island box
 
@@ -123,7 +124,7 @@ def find_governors_island(conn):
     return rows
 
 
-def find_roosevelt_island(conn):
+def find_roosevelt_island(conn: sqlite3.Connection) -> list:
     """
     Finds every place whose address (or, failing that, name) says Roosevelt Island
 
@@ -146,7 +147,7 @@ def find_roosevelt_island(conn):
     return rows
 
 
-def main():
+def main() -> int:
     """
     Applies "near water" for the three signals above, and reports what changed
 

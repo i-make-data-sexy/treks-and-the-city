@@ -39,6 +39,7 @@ Usage:
 # ========================================================================
 
 # Python built-ins
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -67,7 +68,7 @@ CANDIDATE_SQL = """
 #   Marking Libraries
 # ========================================================================
 
-def find_libraries(conn):
+def find_libraries(conn: sqlite3.Connection) -> list:
     """
     Returns every place that counts as a library, minus the named exceptions that only share the word in their name
 

@@ -28,6 +28,7 @@ whichever database that environment actually points at.
 
 # Python built-ins
 import argparse
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -466,7 +467,7 @@ REVIEWED_NOTES = {
 #   Applying Reviewed Notes
 # ========================================================================
 
-def apply_reviewed_notes(conn, dry_run=False):
+def apply_reviewed_notes(conn: sqlite3.Connection, dry_run: bool = False) -> tuple[int, list[str]]:
     """
     Writes every reviewed note, reporting what changed and what didn't
 
@@ -502,7 +503,7 @@ def apply_reviewed_notes(conn, dry_run=False):
     return changed, missing
 
 
-def main():
+def main() -> None:
     """
     Parses arguments and runs the batch against the chosen database
 

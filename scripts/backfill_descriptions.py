@@ -75,7 +75,7 @@ FIELD_LABELS = {
 #   Command-Line Options
 # ========================================================================
 
-def parse_args(argv):
+def parse_args(argv: list) -> dict:
     """
     Reads the command line into options
 
@@ -105,7 +105,7 @@ def parse_args(argv):
 #   Running the Backfill
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Runs a backfill pass and reports what happened
 
@@ -140,7 +140,7 @@ def main():
     print(f"  {pending} places qualify, one API call each, "
           f"at the Enterprise + Atmosphere rate (~$0.04/call)\n")
 
-    def progress(row, result):
+    def progress(row: dict, result: dict) -> None:
         """
         Prints one line per place as it is looked up
 

@@ -41,7 +41,7 @@ from services.db import connect_standalone, init_schema
 #   Checking for Closures
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Runs a closure check and reports what it found
 
@@ -71,7 +71,7 @@ def main():
     todo = closures.pending_checks(conn, limit)
     print(f"Checking {len(todo)} places, one API call each\n")
 
-    def progress(row, result):
+    def progress(row: dict, result: dict) -> None:
         """
         Prints a line only for places that turn out to be closed, or that errored
 

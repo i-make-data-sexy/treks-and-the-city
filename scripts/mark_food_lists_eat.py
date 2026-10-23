@@ -67,7 +67,7 @@ LIST_NAMES = [
 #   Tagging the Food Lists
 # ========================================================================
 
-def fold(name):
+def fold(name: str) -> str:
     """
     Reduces a list name to a form that ignores accents and case
 
@@ -83,7 +83,7 @@ def fold(name):
     return bare.casefold().strip()
 
 
-def main():
+def main() -> int:
     """
     Tags every place on the food lists eat and reports the changes
 

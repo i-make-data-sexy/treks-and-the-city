@@ -57,6 +57,7 @@ Usage:
 # ========================================================================
 
 # Python built-ins
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -236,7 +237,7 @@ NEW_PLACES = [
 #   Adding the Sledding Hills
 # ========================================================================
 
-def build_maps_url(name, place_id):
+def build_maps_url(name: str, place_id: str) -> str:
     """
     Builds a working Google Maps link from a place id
 
@@ -256,7 +257,7 @@ def build_maps_url(name, place_id):
     )
 
 
-def get_or_create_list(conn, name, dry_run):
+def get_or_create_list(conn: sqlite3.Connection, name: str, dry_run: bool) -> int | None:
     """
     Finds the target list, creating it if this is somehow the first place ever added to it
 
@@ -266,7 +267,7 @@ def get_or_create_list(conn, name, dry_run):
         dry_run (bool): When true, never writes
 
     Returns:
-        int: The list's row id, or None in a dry run with no existing list
+        int | None: The list's row id, or None in a dry run with no existing list
     """
 
     row = conn.execute("SELECT id FROM lists WHERE name = ?", (name,)).fetchone()
@@ -289,7 +290,7 @@ def get_or_create_list(conn, name, dry_run):
     return cursor.lastrowid
 
 
-def link_to_list(conn, place_id, list_id, dry_run):
+def link_to_list(conn: sqlite3.Connection, place_id: int, list_id: int, dry_run: bool) -> bool:
     """
     Adds a place to a list if it is not already on it
 
@@ -314,7 +315,7 @@ def link_to_list(conn, place_id, list_id, dry_run):
     return bool(cursor.rowcount)
 
 
-def ensure_gi_video_note(conn, place_id, dry_run):
+def ensure_gi_video_note(conn: sqlite3.Connection, place_id: int, dry_run: bool) -> bool:
     """
     Appends GI_VIDEO_NOTE to a place's note as its own paragraph, once
 
@@ -342,7 +343,7 @@ def ensure_gi_video_note(conn, place_id, dry_run):
     return True
 
 
-def apply_tags(conn, place_id, tag_slugs, dry_run):
+def apply_tags(conn: sqlite3.Connection, place_id: int, tag_slugs: list, dry_run: bool) -> None:
     """
     Applies every tag in tag_slugs to a place, skipping ones it already carries
 
@@ -363,7 +364,7 @@ def apply_tags(conn, place_id, tag_slugs, dry_run):
         tags.apply_tag(conn, place_id, slug, source="manual")
 
 
-def main():
+def main() -> int:
     """
     Adds every location in NEW_PLACES and EXISTING_PLACE_IDS to the NYC Sledding list
 

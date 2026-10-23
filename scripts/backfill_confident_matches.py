@@ -66,7 +66,7 @@ from services.db import connect_standalone, init_schema
 #   Backfilling Confident Matches
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Marks every unambiguously identified, never-reviewed place as reviewed and reports what changed
 

@@ -54,7 +54,7 @@ SERVICES = {
 #   Deploying
 # ========================================================================
 
-def deploy(env, branch):
+def deploy(env: str, branch: str) -> str:
     """
     Pulls and restarts one environment
 
@@ -104,7 +104,7 @@ def deploy(env, branch):
     return commit
 
 
-def smoke_test(env):
+def smoke_test(env: str) -> str:
     """
     Asks the running app for a page, through its own prefix
 
@@ -129,7 +129,7 @@ def smoke_test(env):
 #   Running the Deploy
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Runs the deploy, then the sync
 

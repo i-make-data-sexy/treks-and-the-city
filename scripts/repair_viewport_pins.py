@@ -74,7 +74,7 @@ WORTH_MOVING_M = 50.0
 #   Distance
 # ========================================================================
 
-def metres_between(lat_a, lng_a, lat_b, lng_b):
+def metres_between(lat_a: float, lng_a: float, lat_b: float, lng_b: float) -> float:
     """
     Computes the approximate ground distance between two coordinates
 
@@ -99,15 +99,20 @@ def metres_between(lat_a, lng_a, lat_b, lng_b):
 #   Finding What Needs Repair
 # ========================================================================
 
-def links_for(conn, place_id, maps_url, maps_url_override):
+def links_for(
+    conn:               sqlite3.Connection,
+    place_id:           int,
+    maps_url:           str | None,
+    maps_url_override:  str | None,
+) -> list:
     """
     Gathers every Google Maps link this place has been written from
 
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
-        maps_url (str): The place's maps_url column, or None
-        maps_url_override (str): Its maps_url_override column, or None
+        maps_url (str | None): The place's maps_url column, or None
+        maps_url_override (str | None): Its maps_url_override column, or None
 
     Returns:
         list: The URLs, without blanks
@@ -126,7 +131,7 @@ def links_for(conn, place_id, maps_url, maps_url_override):
     return [url for url in urls if url]
 
 
-def find_repairs(conn):
+def find_repairs(conn: sqlite3.Connection) -> list:
     """
     Collects every pin sitting on a map viewport instead of its place
 
@@ -178,7 +183,7 @@ def find_repairs(conn):
     return repairs
 
 
-def find_wrong_identities(conn):
+def find_wrong_identities(conn: sqlite3.Connection) -> list:
     """
     Collects every place filed under a cid its own link disagrees with
 
@@ -213,7 +218,7 @@ def find_wrong_identities(conn):
     return wrong
 
 
-def find_stale_index_rows(conn):
+def find_stale_index_rows(conn: sqlite3.Connection) -> list:
     """
     Collects every search row whose name no longer matches its place
 
@@ -239,7 +244,7 @@ def find_stale_index_rows(conn):
 #   Applying and Reporting
 # ========================================================================
 
-def apply_repairs(conn, repairs, stale):
+def apply_repairs(conn: sqlite3.Connection, repairs: list, stale: list) -> None:
     """
     Writes the corrections back
 
@@ -268,7 +273,7 @@ def apply_repairs(conn, repairs, stale):
     conn.commit()
 
 
-def report(repairs, stale, wrong):
+def report(repairs: list, stale: list, wrong: list) -> None:
     """
     Prints what was found
 
@@ -305,7 +310,7 @@ def report(repairs, stale, wrong):
 #   Command Line
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Parses the command line, then reports on and optionally repairs the pins and search index
 
@@ -357,7 +362,7 @@ def main():
     return 0
 
 
-def run_remote(dry_run):
+def run_remote(dry_run: bool) -> int:
     """
     Runs the same pass against the shared server database over ssh
 

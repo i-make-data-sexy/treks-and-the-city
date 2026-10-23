@@ -44,6 +44,7 @@ Usage:
 # Python built-ins
 import argparse
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -68,7 +69,7 @@ DETAIL_FIELDS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address")
 #   Merging a Bundle
 # ========================================================================
 
-def plan(conn, places):
+def plan(conn: sqlite3.Connection, places: list) -> dict:
     """
     Works out what the merge would do, without doing any of it
 
@@ -103,7 +104,7 @@ def plan(conn, places):
             "missing_lists": missing_lists, "missing_tags": missing_tags}
 
 
-def _record_for(place):
+def _record_for(place: dict) -> dict:
     """
     Turns one bundled place into a normalized importer record
 
@@ -129,7 +130,7 @@ def _record_for(place):
     return record
 
 
-def merge(conn, places):
+def merge(conn: sqlite3.Connection, places: list) -> dict:
     """
     Writes the bundle into the target database
 
@@ -235,7 +236,7 @@ def merge(conn, places):
     return counts
 
 
-def main():
+def main() -> None:
     """
     Parses the arguments and runs the merge
 

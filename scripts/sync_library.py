@@ -52,7 +52,7 @@ from services import library_sync as sync
 #   Exporting Each Library
 # ========================================================================
 
-def export_local(out_path):
+def export_local(out_path: Path) -> int:
     """
     Writes this machine's whole library to a bundle
 
@@ -71,7 +71,7 @@ def export_local(out_path):
     return len(sync.read_bundle(out_path))
 
 
-def export_remote(env, out_path):
+def export_remote(env: str, out_path: Path) -> int:
     """
     Writes one server environment's library to a bundle and fetches it
 
@@ -100,7 +100,7 @@ def export_remote(env, out_path):
 #   Importing Each Bundle
 # ========================================================================
 
-def import_local(bundle_path, dry_run):
+def import_local(bundle_path: Path, dry_run: bool) -> str:
     """
     Merges a bundle into this machine's library
 
@@ -120,7 +120,7 @@ def import_local(bundle_path, dry_run):
     return _summary_line(out)
 
 
-def import_remote(env, bundle_path, dry_run):
+def import_remote(env: str, bundle_path: Path, dry_run: bool) -> str:
     """
     Merges a bundle into one server environment's library
 
@@ -155,7 +155,7 @@ def import_remote(env, bundle_path, dry_run):
     return _summary_line(out)
 
 
-def _summary_line(output):
+def _summary_line(output: str) -> str:
     """
     Pulls the one line worth repeating out of a merge's output
 

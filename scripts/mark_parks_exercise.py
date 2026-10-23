@@ -50,7 +50,7 @@ from services.place_kinds import find_parks
 #   Applying the Tag
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Applies the exercise tag to every park and reports what changed
 

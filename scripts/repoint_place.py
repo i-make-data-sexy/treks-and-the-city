@@ -45,6 +45,9 @@ import sqlite3
 import sys
 from pathlib import Path
 
+# Third party
+import requests
+
 
 
 # ========================================================================
@@ -65,7 +68,12 @@ REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
 #   Looking Up Google
 # ========================================================================
 
-def google_display_name(session, key, google_place_id, timeout=20):
+def google_display_name(
+    session:         requests.Session,
+    key:             str,
+    google_place_id: str,
+    timeout:         int = 20,
+) -> str | None:
     """
     Asks Google what it calls a place
 
@@ -76,7 +84,7 @@ def google_display_name(session, key, google_place_id, timeout=20):
         timeout (int): Seconds to wait
 
     Returns:
-        str: The display name, or None
+        str | None: The display name, or None
     """
 
     try:
@@ -95,7 +103,7 @@ def google_display_name(session, key, google_place_id, timeout=20):
 #   Reading the Row
 # ========================================================================
 
-def describe(conn, place_id):
+def describe(conn: sqlite3.Connection, place_id: int) -> sqlite3.Row | None:
     """
     Reads the columns this script talks about, for the before and after views
 
@@ -104,7 +112,7 @@ def describe(conn, place_id):
         place_id (int): The local place row id
 
     Returns:
-        sqlite3.Row: The row, or None
+        sqlite3.Row | None: The row, or None
     """
 
     return conn.execute(
@@ -114,7 +122,7 @@ def describe(conn, place_id):
     ).fetchone()
 
 
-def show(label, row) -> None:
+def show(label: str, row: sqlite3.Row) -> None:
     """
     Prints one before or after block
 
@@ -246,7 +254,7 @@ def main() -> int:
 #   Running Remotely
 # ========================================================================
 
-def run_remote(args) -> int:
+def run_remote(args: argparse.Namespace) -> int:
     """
     Runs the same re-point against the shared server database over ssh
 

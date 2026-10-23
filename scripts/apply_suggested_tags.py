@@ -61,7 +61,7 @@ SKIP_TAGS = {"seasonal"}
 #   Applying Suggestions
 # ========================================================================
 
-def tag_counts(conn):
+def tag_counts(conn: sqlite3.Connection) -> dict:
     """
     Counts how many places carry each tag
 
@@ -81,7 +81,7 @@ def tag_counts(conn):
     }
 
 
-def main():
+def main() -> int:
     """
     Applies every suggestion outside SKIP_TAGS, and reports what changed
 

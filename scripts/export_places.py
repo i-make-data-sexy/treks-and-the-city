@@ -39,6 +39,7 @@ Usage:
 # Python built-ins
 import argparse
 import json
+import sqlite3
 import sys
 from datetime import datetime
 from pathlib  import Path
@@ -65,14 +66,18 @@ _DETAIL_COLUMNS = tuple(f for f in PLACE_DETAIL_FIELDS if f != "address") + (
 #   Exporting Places
 # ========================================================================
 
-def fetch_places(conn, since=None, list_name=None):
+def fetch_places(
+    conn:      sqlite3.Connection,
+    since:     str | None = None,
+    list_name: str | None = None,
+) -> list:
     """
     Reads the places to export, with everything needed to rebuild them
 
     Args:
         conn (sqlite3.Connection): Open connection to the source database
-        since (str): Only places created on or after this date, or None
-        list_name (str): Only places on this list, or None
+        since (str | None): Only places created on or after this date, or None
+        list_name (str | None): Only places on this list, or None
 
     Returns:
         list: Place dicts ready to serialize
@@ -141,7 +146,7 @@ def fetch_places(conn, since=None, list_name=None):
     return places
 
 
-def summarize(places):
+def summarize(places: list) -> None:
     """
     Prints what a bundle holds, so it can be read before it is moved
 
@@ -168,7 +173,7 @@ def summarize(places):
         print(f"        ... and {len(places) - 8} more")
 
 
-def main():
+def main() -> None:
     """
     Parses the arguments and writes the bundle
 

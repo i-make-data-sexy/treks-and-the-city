@@ -26,6 +26,7 @@ Usage:
 
 # Python built-ins
 import argparse
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -106,7 +107,7 @@ AUTHORITATIVE = {
 #   Syncing Stale Notes
 # ========================================================================
 
-def sync_stale_local_notes(conn, dry_run=False):
+def sync_stale_local_notes(conn: sqlite3.Connection, dry_run: bool = False) -> tuple[int, list[str]]:
     """
     Overwrites each place's name and note to match the shared database
 
@@ -151,7 +152,7 @@ def sync_stale_local_notes(conn, dry_run=False):
     return changed, missing
 
 
-def main():
+def main() -> None:
     """
     Parses arguments and runs the catch-up against the chosen database
 

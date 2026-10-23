@@ -55,7 +55,7 @@ from services.db import connect_standalone, init_schema
 #   Backfilling the Visited Tag
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Applies the "visited" tag to every visited-but-untagged place, and reports what changed
 

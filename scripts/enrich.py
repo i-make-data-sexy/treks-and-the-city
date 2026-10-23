@@ -39,7 +39,7 @@ from services.db import connect_standalone, init_schema
 #   Running the Enrichment Passes
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Runs whichever enrichment passes were requested on the command line
 

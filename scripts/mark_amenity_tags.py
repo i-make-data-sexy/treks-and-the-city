@@ -72,7 +72,7 @@ AMENITY_TAG_MAP = {
 #   Applying the Tags
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Applies every amenity tag to every place Google confirms it for and reports what changed
 

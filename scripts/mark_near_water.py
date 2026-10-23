@@ -63,7 +63,7 @@ LOCAL_RADIUS_MILES = 50
 #   Marking Places Near Water
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Applies the "near water" tag to every qualifying place, and reports what changed
 

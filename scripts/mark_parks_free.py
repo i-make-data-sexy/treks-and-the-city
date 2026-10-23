@@ -60,7 +60,7 @@ PAID_TAG_SLUGS = ("price-1", "price-2", "price-3", "price-4")
 #   Marking Free Parks
 # ========================================================================
 
-def main():
+def main() -> int:
     """
     Applies the "free" tag to every non-amusement park and reports what changed
 

@@ -42,7 +42,7 @@ from services.db import connect_standalone, init_schema
 #   Resolving Places
 # ========================================================================
 
-def parse_args(argv):
+def parse_args(argv: list) -> dict:
     """
     Reads the command line into options
 
@@ -67,7 +67,7 @@ def parse_args(argv):
     return options
 
 
-def main():
+def main() -> int:
     """
     Runs a resolve pass and reports what happened
 
@@ -108,7 +108,7 @@ def main():
     pending = resolver.pending_places(conn, list_id, options["limit"])
     print(f"  {len(pending)} to look up, one API call each\n")
 
-    def progress(row, result, confidence):
+    def progress(row: dict, result: dict, confidence: float) -> None:
         """
         Prints one line per place as it is resolved
 

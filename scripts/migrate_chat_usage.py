@@ -61,7 +61,7 @@ from services import chat_db
 #   Migrating Chat Usage
 # ========================================================================
 
-def _old_chat_usage_rows(source_path):
+def _old_chat_usage_rows(source_path: str) -> list:
     """
     Reads every chat_usage row out of a pre-split places.db
 
@@ -85,7 +85,7 @@ def _old_chat_usage_rows(source_path):
         conn.close()
 
 
-def main():
+def main() -> int:
     """
     Copies one source places.db's chat_usage rows into the shared ledger
 

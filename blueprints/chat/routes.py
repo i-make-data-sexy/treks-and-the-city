@@ -467,8 +467,9 @@ def api_chat() -> Response:
             None
         """
 
+        # Reopened: the one above is already closed
         chat_sessions.append_message(
-            conn, session_id, "assistant", summary,
+            get_db(), session_id, "assistant", summary,
             results=results, tools=tools_used,
         )
 
@@ -498,8 +499,9 @@ def api_chat() -> Response:
             })
             + "\n\n"
         )
+        # Reopened: outer conn/chat_conn already closed
         yield from chatbot.run_chat_turn(
-            conn, message, history, scope, run_config, usage_row_id, chat_conn,
+            get_db(), message, history, scope, run_config, usage_row_id, chat_db.get_chat_db(),
             on_complete=save_answer, location=location,
         )
 

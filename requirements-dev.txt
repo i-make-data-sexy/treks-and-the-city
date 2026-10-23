@@ -1,0 +1,11 @@
+# Development and test dependencies, on top of the runtime set
+-r requirements.txt
+
+# The full suite
+pytest       ==9.1.1
+
+# The browser test (-m browser)
+playwright   ==1.62.0
+
+# Vulnerability scan
+pip-audit    ==2.10.1

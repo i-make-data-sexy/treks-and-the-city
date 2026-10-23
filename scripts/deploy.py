@@ -48,9 +48,6 @@ SERVICES = {
     "production": "treks-and-the-city",
 }
 
-# How many pre-deploy backups each checkout keeps
-KEEP_BACKUPS = 5
-
 
 
 # ========================================================================
@@ -81,15 +78,7 @@ def deploy(env: str, branch: str) -> str:
         f" && git pull --quiet origin {branch}"
     )
 
-    # Backs up the database, then prunes old backups
-    sync.ssh(
-        f"cd {app_dir} && db_path=$(grep '^DATABASE_PATH=' .env | cut -d= -f2-);"
-        f" db_path=${{db_path:-data/places.db}};"
-        f" mkdir -p data/backups && cp \"$db_path\""
-        f" data/backups/places-$(date +%Y%m%d-%H%M%S)-pre-deploy.db"
-        f" && cd data/backups && ls -1t places-*-pre-deploy.db 2>/dev/null"
-        f" | tail -n +{KEEP_BACKUPS + 1} | while read -r f; do rm -f \"$f\"; done"
-    )
+    sync.backup_remote_database(env, "pre-deploy")
 
     print("  restarting")
     sync.ssh(f"sudo systemctl restart {service}", capture=False)

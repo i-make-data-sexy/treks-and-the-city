@@ -59,6 +59,9 @@ data/places.db-*
 data/backups/
 data/imports/
 
+# Each machine keeps its own copy beside its database, never tracked here
+data/list_selections.json
+
 # The chat usage ledger (services/chat_db.py). Locally it defaults to
 # sitting beside places.db, named after it (places.db -> places-chat.db)
 # -- see chat_db.resolve_chat_db_path(). Matches any *-chat.db so a

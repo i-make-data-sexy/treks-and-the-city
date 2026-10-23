@@ -1,199 +1,112 @@
 {
-  "_comment": "Your tag vocabulary. Groups are a UI affordance only, so tags stay flat in the data. Edit this file and restart to change the vocabulary. 'implies' auto-applies a parent tag when you pick the child, which is why manhattan and outside manhattan both roll up into nyc.",
-  "groups": [
-    {
-      "name": "What it is",
-      "slug": "kind",
-      "color": "blue",
-      "tags": [
+    "_comment": "Your tag vocabulary. Groups are a UI affordance only, so tags stay flat in the data. Edit this file and restart to change the vocabulary. 'implies' auto-applies a parent tag when you pick the child, which is why manhattan and outside manhattan both roll up into nyc.",
+
+    "groups": [
         {
-          "name": "art"
+            "name":  "What it is",
+            "slug":  "kind",
+            "color": "blue",
+
+            "tags": [
+                { "name": "art" },
+                { "name": "shop" },
+                { "name": "marketplace" },
+                { "name": "secondhand" },
+                { "name": "vintage" },
+                { "name": "landmark" },
+                { "name": "nature" },
+                { "name": "tech" },
+                { "name": "fast food" }
+            ]
         },
+
         {
-          "name": "shop"
+            "name":  "What you do",
+            "slug":  "activity",
+            "color": "green",
+
+            "tags": [
+                { "name": "learn" },
+                { "name": "exercise" },
+                { "name": "thrill" },
+                { "name": "eat" },
+                { "name": "treat" },
+                { "name": "caffeine" },
+                { "name": "alcohol" },
+                { "name": "sledding hill" }
+            ]
         },
+
         {
-          "name": "marketplace"
+            "name":  "Cost",
+            "slug":  "cost",
+            "color": "amber",
+
+            "tags": [
+                { "name": "free" },
+                { "name": "$",    "slug": "price-1" },
+                { "name": "$$",   "slug": "price-2" },
+                { "name": "$$$",  "slug": "price-3" },
+                { "name": "$$$$", "slug": "price-4" }
+            ]
         },
+
         {
-          "name": "secondhand"
+            "name":  "Character",
+            "slug":  "character",
+            "color": "rose",
+
+            "tags": [
+                { "name": "weird" },
+                { "name": "viral" },
+                { "name": "fave" },
+                { "name": "visited" },
+                { "name": "historical" },
+                { "name": "ephemeral" },
+                { "name": "seasonal" }
+            ]
         },
+
         {
-          "name": "vintage"
+            "name":  "View",
+            "slug":  "view",
+            "color": "blue",
+
+            "tags": [
+                { "name": "near water" },
+                { "name": "city view" }
+            ]
         },
+
         {
-          "name": "landmark"
+            "name":  "Practical",
+            "slug":  "practical",
+            "color": "green",
+
+            "tags": [
+                { "name": "kid friendly" },
+                { "name": "has restrooms" },
+                { "name": "outdoor seating" },
+                { "name": "delivery" },
+                { "name": "takeout" },
+                { "name": "dine in" },
+                { "name": "reservations" },
+                { "name": "dog friendly" },
+                { "name": "wheelchair accessible" }
+            ]
         },
+
         {
-          "name": "nature"
-        },
-        {
-          "name": "tech"
-        },
-        {
-          "name": "fast food"
+            "name":  "Where",
+            "slug":  "where",
+            "color": "amber",
+
+            "tags": [
+                { "name": "all of nyc", "slug": "nyc" },
+                { "name": "only manhattan", "slug": "manhattan", "implies": ["nyc"] },
+                { "name": "nyc -manhattan", "slug": "outside-manhattan", "implies": ["nyc"] },
+                { "name": "nj" }
+            ]
         }
-      ]
-    },
-    {
-      "name": "What you do",
-      "slug": "activity",
-      "color": "green",
-      "tags": [
-        {
-          "name": "learn"
-        },
-        {
-          "name": "exercise"
-        },
-        {
-          "name": "thrill"
-        },
-        {
-          "name": "eat"
-        },
-        {
-          "name": "treat"
-        },
-        {
-          "name": "caffeine"
-        },
-        {
-          "name": "alcohol"
-        },
-        {
-          "name": "sledding hill"
-        }
-      ]
-    },
-    {
-      "name": "Cost",
-      "slug": "cost",
-      "color": "amber",
-      "tags": [
-        {
-          "name": "free"
-        },
-        {
-          "name": "$",
-          "slug": "price-1"
-        },
-        {
-          "name": "$$",
-          "slug": "price-2"
-        },
-        {
-          "name": "$$$",
-          "slug": "price-3"
-        },
-        {
-          "name": "$$$$",
-          "slug": "price-4"
-        }
-      ]
-    },
-    {
-      "name": "Character",
-      "slug": "character",
-      "color": "rose",
-      "tags": [
-        {
-          "name": "weird"
-        },
-        {
-          "name": "viral"
-        },
-        {
-          "name": "fave"
-        },
-        {
-          "name": "visited"
-        },
-        {
-          "name": "historical"
-        },
-        {
-          "name": "ephemeral"
-        },
-        {
-          "name": "seasonal"
-        }
-      ]
-    },
-    {
-      "name": "View",
-      "slug": "view",
-      "color": "blue",
-      "tags": [
-        {
-          "name": "near water"
-        },
-        {
-          "name": "city view"
-        }
-      ]
-    },
-    {
-      "name": "Practical",
-      "slug": "practical",
-      "color": "green",
-      "tags": [
-        {
-          "name": "kid friendly"
-        },
-        {
-          "name": "has restrooms"
-        },
-        {
-          "name": "outdoor seating"
-        },
-        {
-          "name": "delivery"
-        },
-        {
-          "name": "takeout"
-        },
-        {
-          "name": "dine in"
-        },
-        {
-          "name": "reservations"
-        },
-        {
-          "name": "dog friendly"
-        },
-        {
-          "name": "wheelchair accessible"
-        }
-      ]
-    },
-    {
-      "name": "Where",
-      "slug": "where",
-      "color": "amber",
-      "tags": [
-        {
-          "name": "all of nyc",
-          "slug": "nyc"
-        },
-        {
-          "name": "only manhattan",
-          "slug": "manhattan",
-          "implies": [
-            "nyc"
-          ]
-        },
-        {
-          "name": "nyc -manhattan",
-          "slug": "outside-manhattan",
-          "implies": [
-            "nyc"
-          ]
-        },
-        {
-          "name": "nj"
-        }
-      ]
-    }
-  ]
+    ]
 }

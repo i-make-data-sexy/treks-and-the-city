@@ -22,7 +22,7 @@ DEFAULT_MAP_VIEW fallback otherwise). Only the modal's copy still varies
 by cause. The viewport_empty flag is a wording switch now, not a "does the map
 even render" switch. Run this before touching viewport_empty,
 DEFAULT_MAP_VIEW, resolved_map_view, the show_map/map_view setup in
-map.html, or the map-init guard in app.js again.
+map.html, or the map-init guard in map.js again.
 """
 
 

@@ -11,7 +11,7 @@
      Service worker
    ======================================================================== */
 
-const CACHE_NAME = "treks-v9";
+const CACHE_NAME = "treks-v10";
 
 const SCOPE = self.registration.scope;
 
@@ -28,7 +28,14 @@ const SHELL_ASSETS = [
     SCOPE + "static/css/detail.css",
     SCOPE + "static/css/header.css",
     SCOPE + "static/css/pages.css",
-    SCOPE + "static/js/app.js",
+    SCOPE + "static/js/search-controls.js",
+    SCOPE + "static/js/filters.js",
+    SCOPE + "static/js/tagging.js",
+    SCOPE + "static/js/map-tiles.js",
+    SCOPE + "static/js/map.js",
+    SCOPE + "static/js/options-panel.js",
+    SCOPE + "static/js/filter-chips.js",
+    SCOPE + "static/js/manage.js",
     SCOPE + "static/img/logo-v5.png",
     SCOPE + "manifest.webmanifest"
 ];

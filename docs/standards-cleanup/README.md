@@ -211,7 +211,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 | F4 | [f4-html.md](f4-html.md) | 47 templates to AI Strategy's format. | Medium | Done 2026-10-22, merge c0ff8fe |
 | F5 | [f5-other-files.md](f5-other-files.md) | JSON, requirements, and editor settings. | Small | Done 2026-10-22, merge 6e093cf |
 | F6 | [f6-quotes.md](f6-quotes.md) | The remaining single quotes. | Small | Done 2026-10-22, merge 4cf0726 |
-| F7 | [f7-python-structure.md](f7-python-structure.md) | `app.py` split by concern, the double boot, 833 functions without hints. Formerly step 5. | Large | Not started |
+| F7 | [f7-python-structure.md](f7-python-structure.md) | `app.py` split by concern, the double boot, 833 functions without hints. Formerly step 5. | Large | Done 2026-10-23, merge 7262c6b |
 | 3 | [03-requirements.md](03-requirements.md) | 4 vulnerabilities, unpinned second-level packages, a broken local venv. | Small | Not started |
 | 4 | [04-root-files.md](04-root-files.md) | Root clutter, templates inside packages, the runtime-written taxonomy, server clutter, an unrotated log. | Medium | Not started |
 | 5 | Moved to [f7-python-structure.md](f7-python-structure.md) | Now step F7. | | Moved 2026-10-20 |

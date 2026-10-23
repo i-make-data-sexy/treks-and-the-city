@@ -13,14 +13,14 @@
    ======================================================================== #}
 
 <details class="rename-box restroom-editor">
-    <summary>{{ 'Edit restroom setting' if google.restroom_is_guess or google.restroom_state else 'Set restroom availability' }}</summary>
+    <summary>{{ "Edit restroom setting" if google.restroom_is_guess or google.restroom_state else "Set restroom availability" }}</summary>
 
     <form class="rename-form" method="post" id="restroom-form-{{ place.id }}" action="{{ url_for('tagging.edit_restroom', place_id=place.id) }}">
         {% include "main/_csrf_field.html" %}
         <select class="search-input" name="restroom">
-            <option value="unknown" {{ 'selected' if not google.restroom_state or google.restroom_state == 'unknown' }}>Unknown</option>
-            <option value="yes" {{ 'selected' if google.restroom_state == 'yes' }}>Yes, has a restroom</option>
-            <option value="no" {{ 'selected' if google.restroom_state == 'no' }}>No restroom</option>
+            <option value="unknown" {{ "selected" if not google.restroom_state or google.restroom_state == "unknown" }}>Unknown</option>
+            <option value="yes" {{ "selected" if google.restroom_state == "yes" }}>Yes, has a restroom</option>
+            <option value="no" {{ "selected" if google.restroom_state == "no" }}>No restroom</option>
         </select>
     </form>
 

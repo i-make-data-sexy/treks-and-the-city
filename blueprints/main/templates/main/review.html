@@ -80,7 +80,7 @@
                     {% endif %}
 
                     <p class="why">
-                        {{ place.address|short_address or 'no address returned' }}
+                        {{ place.address|short_address or "no address returned" }}
                         {%- if place.miles_from_nyc and place.miles_from_nyc > 30 %}
                             <span class="{{ 'far-flag' if place.miles_from_nyc > 150 else '' }}">
                                 &middot; {{ place.miles_from_nyc|round|int }} miles from midtown
@@ -97,7 +97,7 @@
 
                     {% if place.list_names or place.tags %}
                         <div class="badges">
-                            {% for name in (place.list_names or '').split(', ') if name %}
+                            {% for name in (place.list_names or "").split(", ") if name %}
                                 <span class="badge list">{{ name }}</span>
                             {% endfor %}
                             {% for tag in place.tags %}
@@ -166,10 +166,10 @@
                 <article class="card">
                     <h3>{{ group.primary_name }}</h3>
                     <p class="match-line">
-                        {{ group.rows|length|commas }} more listing{{ '' if group.rows|length == 1 else 's' }}
+                        {{ group.rows|length|commas }} more listing{{ "" if group.rows|length == 1 else "s" }}
                         saved as this same place
                     </p>
-                    <p class="why">{{ group.address|short_address or 'no address returned' }}</p>
+                    <p class="why">{{ group.address|short_address or "no address returned" }}</p>
 
                     {% if group.primary_resolved_name and group.primary_resolved_name|lower != group.primary_name|lower %}
                         <p class="google-name">Google calls this <strong>{{ group.primary_resolved_name }}</strong></p>
@@ -199,7 +199,7 @@
 
                             {% if item.list_names or item.tags %}
                                 <div class="badges">
-                                    {% for name in (item.list_names or '').split(', ') if name %}
+                                    {% for name in (item.list_names or "").split(", ") if name %}
                                         <span class="badge list">{{ name }}</span>
                                     {% endfor %}
                                     {% for tag in item.tags %}
@@ -222,7 +222,7 @@
                     {% endfor %}
 
                     {% set single            = group.rows|length == 1                                                                             %}
-                    {% set consolidate_label = 'Consolidate listing' if single else 'Consolidate all ' ~ (group.rows|length|commas) ~ ' listings' %}
+                    {% set consolidate_label = "Consolidate listing" if single else "Consolidate all " ~ (group.rows|length|commas) ~ " listings" %}
 
                     {% set show_name_picker = group.name_options|length > 1 %}
 
@@ -238,13 +238,13 @@
                                             <label class="field-label" for="name-{{ group.primary_id }}">Name</label>
                                             <select class="search-input" id="name-{{ group.primary_id }}" name="name">
                                                 {% for option in group.name_options %}
-                                                    <option value="{{ option }}" {{ 'selected' if option == group.primary_name else '' }}>{{ option }}</option>
+                                                    <option value="{{ option }}" {{ "selected" if option == group.primary_name else "" }}>{{ option }}</option>
                                                 {% endfor %}
                                             </select>
                                         </div>
                                     {% endif %}
                                     <textarea class="search-input" name="note" rows="3" maxlength="2000">{{ group.merge_default }}</textarea>
-                                    <button class="action primary" type="submit">{{ 'Save note and consolidate' if single else 'Save note and consolidate all' }}</button>
+                                    <button class="action primary" type="submit">{{ "Save note and consolidate" if single else "Save note and consolidate all" }}</button>
                                 </form>
                             </details>
                         {% else %}
@@ -256,7 +256,7 @@
                                         <label class="field-label" for="name-{{ group.primary_id }}">Name</label>
                                         <select class="search-input" id="name-{{ group.primary_id }}" name="name">
                                             {% for option in group.name_options %}
-                                                <option value="{{ option }}" {{ 'selected' if option == group.primary_name else '' }}>{{ option }}</option>
+                                                <option value="{{ option }}" {{ "selected" if option == group.primary_name else "" }}>{{ option }}</option>
                                             {% endfor %}
                                         </select>
                                     </div>
@@ -279,7 +279,7 @@
                 <article class="card">
                     <h3>{{ place.name }}</h3>
                     <p class="why">nothing came back for that name</p>
-                    <p class="why">{{ place.address|short_address or 'no address on file' }}</p>
+                    <p class="why">{{ place.address|short_address or "no address on file" }}</p>
                     {% if place.note %}
                         <blockquote class="your-note">
                             <span class="note-label">Your note</span>
@@ -288,7 +288,7 @@
                     {% endif %}
                     {% if place.list_names %}
                         <div class="badges">
-                            {% for name in (place.list_names or '').split(', ') if name %}
+                            {% for name in (place.list_names or "").split(", ") if name %}
                                 <span class="badge list">{{ name }}</span>
                             {% endfor %}
                         </div>

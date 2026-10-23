@@ -22,9 +22,9 @@
 {% block content %}
     <main class="wrap" data-mapview>
 
-        {% if request.args.get('removed') %}
-            <p class="note added-note">Removed {{ request.args.get('removed')|int|commas }}
-                {{ 'place' if request.args.get('removed') == '1' else 'places' }} for
+        {% if request.args.get("removed") %}
+            <p class="note added-note">Removed {{ request.args.get("removed")|int|commas }}
+                {{ "place" if request.args.get("removed") == "1" else "places" }} for
                 good. There is no undo.</p>
         {% endif %}
 
@@ -77,7 +77,7 @@
                     </div>
                 </div>
 
-                <p class="why">{{ place.address|short_address or 'no confirmed location yet' }}</p>
+                <p class="why">{{ place.address|short_address or "no confirmed location yet" }}</p>
 
                 {% include "main/_address_editor.html" %}
 

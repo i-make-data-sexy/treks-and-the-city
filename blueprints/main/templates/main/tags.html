@@ -39,7 +39,7 @@
                 {% for place in queue %}
                     <a class="queue-row" href="{{ url_for('tagging.tag_place', slug=place.slug) }}">
                         <span class="queue-name">{{ place.name }}</span>
-                        <span class="queue-meta">{{ place.list_names or 'no list' }}</span>
+                        <span class="queue-meta">{{ place.list_names or "no list" }}</span>
                     </a>
                 {% endfor %}
             </div>

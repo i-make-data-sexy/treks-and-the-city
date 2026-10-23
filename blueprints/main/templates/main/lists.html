@@ -21,8 +21,8 @@
     <form class="wrap" method="post" data-list-picker>
         {% include "main/_csrf_field.html" %}
 
-        {% if request.args.get('renamed') %}
-            <p class="note added-note">Renamed to <strong>{{ request.args.get('renamed') }}</strong>.</p>
+        {% if request.args.get("renamed") %}
+            <p class="note added-note">Renamed to <strong>{{ request.args.get("renamed") }}</strong>.</p>
         {% endif %}
 
         <div class="picker-intro">
@@ -51,10 +51,10 @@
                 <div class="picker-grid">
                     {% for lst in bucket.lists %}
                         <label class="picker-row {{ 'is-on' if lst.included else '' }}" data-place-ids="{{ lst.place_ids }}">
-                            <input type="checkbox" name="include" value="{{ lst.id }}" {{ 'checked' if lst.included else '' }}>
+                            <input type="checkbox" name="include" value="{{ lst.id }}" {{ "checked" if lst.included else "" }}>
                             <span class="picker-body">
                                 <span class="picker-name">{{ lst.name }}</span>
-                                <span class="picker-state">{{ 'in the app' if lst.included else 'hidden' }}</span>
+                                <span class="picker-state">{{ "in the app" if lst.included else "hidden" }}</span>
                             </span>
                             <span class="picker-count">{{ lst.place_count|commas }}</span>
                             <a class="picker-peek" href="{{ url_for('tagging.edit_list', slug=lst.slug) }}">edit</a>

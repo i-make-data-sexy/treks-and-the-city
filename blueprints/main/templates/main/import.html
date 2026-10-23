@@ -72,7 +72,7 @@
             <ul>
                 {% for lst in lists %}
                     <li><a href="{{ url_for('main.index', **{'list': lst.slug}) }}">{{ lst.name }}</a>
-                        &middot; {{ lst.place_count|commas }} places &middot; {{ lst.kind.replace('_', ' ') }}</li>
+                        &middot; {{ lst.place_count|commas }} places &middot; {{ lst.kind.replace("_", " ") }}</li>
                 {% endfor %}
             </ul>
         {% endif %}

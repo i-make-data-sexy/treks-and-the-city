@@ -339,7 +339,7 @@ class SortOptionsTest(unittest.TestCase):
 
         html = self.client.get("/?sort-by=date&sort-dir=asc").get_data(as_text=True)
 
-        enable    = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+        enable    = re.search(r"<input[^>]*data-sort-enable[^>]*>", html).group(0)
         fields    = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
         by_select = re.search(
             r'<select id="sort-by-select".*?</select>', html, re.DOTALL
@@ -368,7 +368,7 @@ class SortOptionsTest(unittest.TestCase):
 
         html = self.client.get("/").get_data(as_text=True)
 
-        enable    = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+        enable    = re.search(r"<input[^>]*data-sort-enable[^>]*>", html).group(0)
         fields    = re.search(r'<div class="sort-fields"[^>]*>', html).group(0)
         by_select = re.search(
             r'<select id="sort-by-select".*?</select>', html, re.DOTALL
@@ -396,7 +396,7 @@ class SortOptionsTest(unittest.TestCase):
         """
 
         html   = self.client.get("/?sort-by=count&sort-dir=desc").get_data(as_text=True)
-        enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+        enable = re.search(r"<input[^>]*data-sort-enable[^>]*>", html).group(0)
 
         self.assertIn("data-chip-no-count", enable)
 
@@ -412,7 +412,7 @@ class SortOptionsTest(unittest.TestCase):
         """
 
         html   = self.client.get("/?sort-by=date&sort-dir=asc").get_data(as_text=True)
-        enable = re.search(r'<input[^>]*data-sort-enable[^>]*>', html).group(0)
+        enable = re.search(r"<input[^>]*data-sort-enable[^>]*>", html).group(0)
 
         self.assertIn('data-chip-label="sorted by date added (asc)"', enable)
 

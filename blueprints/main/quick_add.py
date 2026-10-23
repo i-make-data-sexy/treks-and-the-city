@@ -258,7 +258,7 @@ def add(save_id):
         return redirect(url_for(
             "quick_add.quick_add",
             add_notice='Added. Heads up: Google matches this to "%s", which is'
-                       ' already in your library, so you may now have it twice.'
+                       " already in your library, so you may now have it twice."
                        % duplicate_of,
         ))
 

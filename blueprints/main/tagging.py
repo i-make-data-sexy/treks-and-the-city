@@ -1499,14 +1499,12 @@ def new_tag() -> Response:
         Response: Redirect back, carrying any error to display
     """
 
-    from pathlib import Path
-
     conn   = get_db()
     result = tags.add_tag(
         conn,
         request.form.get("name"),
         request.form.get("group_slug"),
-        Path(current_app.root_path) / "taxonomy.json",
+        tags.taxonomy_path(conn),
     )
 
     if result.get("error"):
@@ -1527,9 +1525,7 @@ def reseed() -> Response:
         Response: Redirect back to the dashboard
     """
 
-    from pathlib import Path
-
     conn = get_db()
-    tags.seed_tags(conn, Path(current_app.root_path) / "taxonomy.json")
+    tags.seed_tags(conn, tags.taxonomy_path(conn))
 
     return redirect(url_for("tagging.dashboard"))

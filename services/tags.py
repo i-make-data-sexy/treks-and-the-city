@@ -66,6 +66,43 @@ def slugify(name: str) -> str:
 #   Seeding
 # ========================================================================
 
+def taxonomy_path(conn: sqlite3.Connection) -> Path:
+    """
+    Works out where the live taxonomy lives, beside the database
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        Path: Location of the live taxonomy file
+    """
+
+    row     = conn.execute("PRAGMA database_list").fetchone()
+    db_path = Path(row[2]) if row and row[2] else Path("data/places.db")
+    return db_path.parent / "taxonomy.json"
+
+
+def ensure_taxonomy_file(conn: sqlite3.Connection, seed_path: Path) -> Path:
+    """
+    Returns the live taxonomy path, seeding it from the tracked file on first boot
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        seed_path (Path): The tracked seed file, data/taxonomy.json
+
+    Returns:
+        Path: The live taxonomy file, beside the database
+    """
+
+    live = taxonomy_path(conn)
+
+    if not live.exists() and seed_path.exists():
+        live.parent.mkdir(parents=True, exist_ok=True)
+        live.write_text(seed_path.read_text(encoding="utf-8"), encoding="utf-8")
+
+    return live
+
+
 def load_taxonomy(path: Path) -> list:
     """
     Reads the tag vocabulary from its JSON file

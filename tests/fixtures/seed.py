@@ -126,7 +126,7 @@ def build_fixture_database(path: str) -> None:
 
     conn = db.connect_standalone(str(target))
     db.init_schema(conn)
-    tag_service.seed_tags(conn, REPO_ROOT / "taxonomy.json")
+    tag_service.seed_tags(conn, REPO_ROOT / "data" / "taxonomy.json")
 
     first_tag_id = conn.execute(
         "SELECT id FROM tags ORDER BY sort_order, id LIMIT 1"

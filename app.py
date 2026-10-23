@@ -70,7 +70,8 @@ def create_app(config_class: type | None = None) -> Flask:
 
         from services import tags as tag_service
 
-        taxonomy = Path(app.root_path) / "taxonomy.json"
+        seed_taxonomy = Path(app.root_path) / "data" / "taxonomy.json"
+        taxonomy      = tag_service.ensure_taxonomy_file(conn, seed_taxonomy)
         if taxonomy.exists():
             tag_service.seed_tags(conn, taxonomy)
 

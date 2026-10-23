@@ -46,7 +46,7 @@ from services.db   import get_db
 #   Global Variables
 # ========================================================================
 
-chat_bp       = Blueprint("chat", __name__, template_folder="templates")
+chat_bp       = Blueprint("chat", __name__)
 
 SCOPE_OPTIONS = [
     {"value": "new", "label": "New only",

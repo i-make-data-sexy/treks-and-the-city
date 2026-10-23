@@ -32,7 +32,7 @@ from flask import Response
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app              import create_app
-from config           import Config
+from services.config  import Config
 from services         import quick_saves
 from services.db      import get_db
 from services.suggest import suggest_from_text

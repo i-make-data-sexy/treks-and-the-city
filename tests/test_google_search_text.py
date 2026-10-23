@@ -49,10 +49,10 @@ from flask import Flask
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app         import create_app
-from config      import Config
-from services    import mapview, resolver, search
-from services.db import connect_standalone, init_schema
+from app                     import create_app
+from services.config         import Config
+from services                import mapview, resolver, search
+from services.db             import connect_standalone, init_schema
 from services.google_details import google_search_text, sync_place_search_text
 
 

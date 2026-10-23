@@ -42,7 +42,7 @@ from services.db   import get_db
 #   Global Variables
 # ========================================================================
 
-quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
+quick_add_bp = Blueprint("quick_add", __name__)
 
 
 

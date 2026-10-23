@@ -68,6 +68,9 @@ ENVIRONMENTS = {
     },
 }
 
+# How many backups each checkout keeps
+KEEP_BACKUPS = 5
+
 
 
 # ========================================================================
@@ -98,6 +101,29 @@ def ssh(command: str, capture: bool = True) -> str:
             f"ssh failed ({result.returncode}): {(result.stderr or '').strip()[:400]}"
         )
     return result.stdout if capture else ""
+
+
+def backup_remote_database(env: str, suffix: str) -> None:
+    """
+    Backs up a remote environment's database, then prunes old backups
+
+    Args:
+        env (str): "staging" or "production"
+        suffix (str): A short tag for why, e.g. "pre-deploy" or "pre-sync"
+
+    Returns:
+        None
+    """
+
+    app_dir = ENVIRONMENTS[env]["app_dir"]
+    ssh(
+        f"cd {app_dir} && db_path=$(grep '^DATABASE_PATH=' .env | cut -d= -f2-);"
+        f" db_path=${{db_path:-data/places.db}};"
+        f" mkdir -p data/backups && cp \"$db_path\""
+        f" data/backups/places-$(date +%Y%m%d-%H%M%S)-{suffix}.db"
+        f" && cd data/backups && ls -1t places-*.db 2>/dev/null"
+        f" | tail -n +{KEEP_BACKUPS + 1} | while read -r f; do rm -f \"$f\"; done"
+    )
 
 
 def scp_down(remote_path: str, local_path: Path) -> None:

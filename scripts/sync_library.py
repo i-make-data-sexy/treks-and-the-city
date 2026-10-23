@@ -140,12 +140,7 @@ def import_remote(env: str, bundle_path: Path, dry_run: bool) -> str:
 
     flag = " --dry-run" if dry_run else ""
     if not dry_run:
-        sync.ssh(
-            f"cd {app_dir} && db_path=$(grep '^DATABASE_PATH=' .env | cut -d= -f2-);"
-            f" db_path=${{db_path:-data/places.db}};"
-            f" mkdir -p data/backups && cp \"$db_path\""
-            f" data/backups/places-$(date +%Y%m%d-%H%M%S)-pre-sync.db"
-        )
+        sync.backup_remote_database(env, "pre-sync")
 
     out = sync.ssh(
         f"cd {app_dir} && venv/bin/python3 scripts/import_places.py"

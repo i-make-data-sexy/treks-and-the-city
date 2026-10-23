@@ -35,9 +35,9 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app      import create_app
-from config   import Config
-from services import db, mapview
+from app             import create_app
+from services.config import Config
+from services        import db, mapview
 
 
 

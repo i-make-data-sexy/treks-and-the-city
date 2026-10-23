@@ -25,8 +25,8 @@ from flask               import Flask, Response, request, send_from_directory
 from werkzeug.exceptions import NotFound
 
 # Local
-from config             import get_config
 from services           import chat_db, db, google_oauth, slugs
+from services.config    import get_config
 from services.context   import register_context
 from services.filters   import register_filters
 from services.seo       import register_seo_helpers
@@ -49,7 +49,7 @@ def create_app(config_class: type | None = None) -> Flask:
         Flask: The configured application instance
     """
 
-    app = Flask(__name__)
+    app = Flask(__name__, template_folder="templates")
     app.config.from_object(config_class or get_config())
 
     db.init_app(app)
@@ -70,7 +70,8 @@ def create_app(config_class: type | None = None) -> Flask:
 
         from services import tags as tag_service
 
-        taxonomy = Path(app.root_path) / "taxonomy.json"
+        seed_taxonomy = Path(app.root_path) / "data" / "taxonomy.json"
+        taxonomy      = tag_service.ensure_taxonomy_file(conn, seed_taxonomy)
         if taxonomy.exists():
             tag_service.seed_tags(conn, taxonomy)
 

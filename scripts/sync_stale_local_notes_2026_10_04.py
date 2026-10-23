@@ -39,8 +39,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from config      import get_config
-from services.db import get_db
+from services.config import get_config
+from services.db     import get_db
 
 AUTHORITATIVE = {
     "brooklyn-flea": (

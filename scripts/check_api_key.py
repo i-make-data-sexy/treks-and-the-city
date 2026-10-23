@@ -33,7 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from config import get_config
+from services.config import get_config
 
 ENDPOINT   = "https://places.googleapis.com/v1/places:searchText"
 

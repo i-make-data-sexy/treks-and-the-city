@@ -28,7 +28,8 @@ from dotenv import load_dotenv
 #   Global Variables
 # ========================================================================
 
-BASE_DIR = Path(__file__).resolve().parent
+# Repo root, two levels up from services/
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 

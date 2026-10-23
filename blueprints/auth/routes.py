@@ -36,7 +36,7 @@ from services.google_oauth import is_configured, oauth
 #   Global Variables
 # ========================================================================
 
-auth_bp           = Blueprint("auth", __name__, url_prefix="/auth", template_folder="templates")
+auth_bp           = Blueprint("auth", __name__, url_prefix="/auth")
 
 _NEXT_SESSION_KEY = "oauth_next"
 

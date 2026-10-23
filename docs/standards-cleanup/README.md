@@ -215,7 +215,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 | 3 | [03-requirements.md](03-requirements.md) | 4 vulnerabilities, unpinned second-level packages, a broken local venv. | Small | Done 2026-10-23, merge 1e9755a |
 | 4 | [04-root-files.md](04-root-files.md) | Root clutter, templates inside packages, the runtime-written taxonomy, server clutter, an unrotated log. | Medium | Done 2026-10-23, merge b69eb81 |
 | 5 | Moved to [f7-python-structure.md](f7-python-structure.md) | Now step F7. | | Moved 2026-10-20 |
-| 6 | [06-comment-style.md](06-comment-style.md) | Confirms `check_style.py` stays at 0 after F3. | Tiny | Not started |
+| 6 | [06-comment-style.md](06-comment-style.md) | Confirms `check_style.py` stays at 0 after F3. | Tiny | Done 2026-10-23, no changes needed |
 | 7 | [07-split-css.md](07-split-css.md) | 2 CSS files of more than 800 lines. | Medium | Not started |
 | 7B | [07b-split-javascript.md](07b-split-javascript.md) | 2 scripts of more than 1,000 lines. Not in the baseline. | Medium | Not started |
 | 8 | [08-design-tokens.md](08-design-tokens.md) | 298 raw color and type values, no raw-value gate. | Medium | Not started |

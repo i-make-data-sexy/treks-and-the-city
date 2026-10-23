@@ -26,6 +26,7 @@ key by default, and the paid fetch stubbed rather than called.
 
 # Python built-ins
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -83,7 +84,7 @@ class TestingConfig(Config):
     GOOGLE_MAPS_API_KEY = ""
 
 
-def fake_details(**overrides):
+def fake_details(**overrides: object) -> dict:
     """
     Builds a fetch_place_details() result shaped like the real park's answer
 
@@ -145,7 +146,7 @@ class RefreshTestBase(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _login(self, role="admin"):
+    def _login(self, role: str = "admin") -> None:
         """
         Signs the test client in by setting a role in the session
 
@@ -159,7 +160,7 @@ class RefreshTestBase(unittest.TestCase):
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
-    def _seed_great_hill(self, conn, **columns):
+    def _seed_great_hill(self, conn: sqlite3.Connection, **columns: object) -> int:
         """
         Inserts a row in the wrong-entity state the bug produced
 
@@ -191,7 +192,7 @@ class RefreshTestBase(unittest.TestCase):
         return cur.lastrowid
 
 
-def bare_geocode(**overrides):
+def bare_geocode(**overrides: object) -> dict:
     """
     Builds a details answer with no listing substance
 
@@ -464,7 +465,7 @@ class RichestDetailsTest(unittest.TestCase):
 
     SHELL_PID = "ChIJfWVm5LNawokRMvYNqC6zPgg"
 
-    def _run(self, direct, candidate):
+    def _run(self, direct: dict, candidate: dict) -> tuple:
         """
         Runs fetch_richest_details() with a stubbed direct answer and search candidate
 

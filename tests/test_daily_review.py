@@ -352,7 +352,7 @@ class NavBadgesTest(DailyReviewTestBase):
     The Manage menu's per-queue badges and their summed total
     """
 
-    def _seed_untagged_place(self, name) -> None:
+    def _seed_untagged_place(self, name: str) -> None:
         """
         Seeds a trusted, listed place that has no tag at all
 

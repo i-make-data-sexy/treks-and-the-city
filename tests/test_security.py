@@ -70,7 +70,7 @@ class CaptureLoginGateTest(unittest.TestCase):
     A refused share survives login and saves once signed in
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Creates a fresh temporary database and boots the app against it
 
@@ -91,7 +91,7 @@ class CaptureLoginGateTest(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
 
@@ -105,7 +105,7 @@ class CaptureLoginGateTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _place_count(self):
+    def _place_count(self) -> int:
         """
         Counts the rows in places, to confirm a refused share saved nothing
 
@@ -121,7 +121,7 @@ class CaptureLoginGateTest(unittest.TestCase):
         conn.close()
         return count
 
-    def test_anonymous_post_keeps_the_shared_fields_in_next(self):
+    def test_anonymous_post_keeps_the_shared_fields_in_next(self) -> None:
         """
         Checks that the refused share's fields ride along on the next= URL
 
@@ -143,7 +143,7 @@ class CaptureLoginGateTest(unittest.TestCase):
         self.assertIn("title", location)
         self.assertIn("url", location)
 
-    def test_signed_in_post_still_saves_the_share(self):
+    def test_signed_in_post_still_saves_the_share(self) -> None:
         """
         Checks that a signed-in POST still saves the shared link
 
@@ -180,7 +180,7 @@ class SecretKeyGuardTest(unittest.TestCase):
     Production refuses to start without a real secret key
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Remembers the ambient FLASK_ENV/SECRET_KEY before each test changes them
 
@@ -194,7 +194,7 @@ class SecretKeyGuardTest(unittest.TestCase):
         self._saved_env = os.environ.get("FLASK_ENV")
         self._saved_key = os.environ.get("SECRET_KEY")
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Restores whatever FLASK_ENV/SECRET_KEY the rest of the suite expects
 
@@ -211,7 +211,7 @@ class SecretKeyGuardTest(unittest.TestCase):
             else:
                 os.environ[name] = value
 
-    def test_production_with_no_secret_key_raises(self):
+    def test_production_with_no_secret_key_raises(self) -> None:
         """
         Checks that an unset SECRET_KEY under FLASK_ENV=production raises
 
@@ -230,7 +230,7 @@ class SecretKeyGuardTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             get_config()
 
-    def test_production_with_the_development_default_raises(self):
+    def test_production_with_the_development_default_raises(self) -> None:
         """
         Checks that SECRET_KEY left at the dev-only default also raises in production
 
@@ -249,7 +249,7 @@ class SecretKeyGuardTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             get_config()
 
-    def test_production_with_a_real_secret_key_does_not_raise(self):
+    def test_production_with_a_real_secret_key_does_not_raise(self) -> None:
         """
         Checks that a real, non-default SECRET_KEY boots fine in production
 
@@ -278,7 +278,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
     An unset FLASK_ENV resolves to production
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Remembers the ambient FLASK_ENV/SECRET_KEY before each test changes them
 
@@ -292,7 +292,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
         self._saved_env = os.environ.get("FLASK_ENV")
         self._saved_key = os.environ.get("SECRET_KEY")
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Restores whatever FLASK_ENV/SECRET_KEY the rest of the suite expects
 
@@ -309,7 +309,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
             else:
                 os.environ[name] = value
 
-    def test_an_unset_flask_env_resolves_to_production(self):
+    def test_an_unset_flask_env_resolves_to_production(self) -> None:
         """
         Checks that no FLASK_ENV at all now means production, not development
 
@@ -327,7 +327,7 @@ class DefaultEnvironmentTest(unittest.TestCase):
 
         self.assertIs(get_config(), ProdConfig)
 
-    def test_flask_env_development_still_resolves_to_development(self):
+    def test_flask_env_development_still_resolves_to_development(self) -> None:
         """
         Checks that an explicit FLASK_ENV=development still resolves to development
 
@@ -355,7 +355,7 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
     Missing allowlist variables still keep strangers out
     """
 
-    def test_default_admin_list_is_the_real_fixed_roster(self):
+    def test_default_admin_list_is_the_real_fixed_roster(self) -> None:
         """
         Checks that the hardcoded admin default is a specific, fixed roster, not a wildcard
 
@@ -369,7 +369,7 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
         admins = _parse_email_list(_DEFAULT_ADMIN_EMAILS)
         self.assertEqual(admins, {"annie.cushing@gmail.com", "annie@annielytics.com"})
 
-    def test_default_chat_list_is_the_real_fixed_roster(self):
+    def test_default_chat_list_is_the_real_fixed_roster(self) -> None:
         """
         Checks that the hardcoded chat default is a specific, fixed roster, not a wildcard
 
@@ -383,7 +383,7 @@ class AllowlistDefaultsClosedTest(unittest.TestCase):
         chat = _parse_email_list(_DEFAULT_CHAT_EMAILS)
         self.assertEqual(chat, {"destineeryan118@gmail.com"})
 
-    def test_a_missing_admin_emails_env_var_still_excludes_a_stranger(self):
+    def test_a_missing_admin_emails_env_var_still_excludes_a_stranger(self) -> None:
         """
         Checks that os.environ.get's own fallback for a missing allowlist variable still excludes a stranger's email
 
@@ -411,7 +411,7 @@ class CSRFProtectionTest(unittest.TestCase):
     A POST without a CSRF token is refused, and one with a token goes through
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Boots the app with CSRF enabled and a token-generating test route
 
@@ -439,7 +439,7 @@ class CSRFProtectionTest(unittest.TestCase):
             sess["role"]  = "admin"
             sess["email"] = "admin@example.com"
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
 
@@ -453,7 +453,7 @@ class CSRFProtectionTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def test_a_post_with_no_token_is_refused_with_400(self):
+    def test_a_post_with_no_token_is_refused_with_400(self) -> None:
         """
         Checks that a signed-in POST with no CSRF token is refused with 400
 
@@ -467,7 +467,7 @@ class CSRFProtectionTest(unittest.TestCase):
         resp = self.client.post("/tags/new/", data={"name": "rooftop", "group_slug": "vibe"})
         self.assertEqual(resp.status_code, 400)
 
-    def test_a_post_with_a_real_token_goes_through(self):
+    def test_a_post_with_a_real_token_goes_through(self) -> None:
         """
         Checks that the same POST succeeds once a valid CSRF token rides along
 
@@ -485,7 +485,7 @@ class CSRFProtectionTest(unittest.TestCase):
         })
         self.assertNotEqual(resp.status_code, 400)
 
-    def test_a_script_post_without_the_header_is_refused(self):
+    def test_a_script_post_without_the_header_is_refused(self) -> None:
         """
         Checks that a JSON POST with no X-CSRFToken header is refused with 400
 
@@ -499,7 +499,7 @@ class CSRFProtectionTest(unittest.TestCase):
         resp = self.client.post("/api/tags/toggle/", json={"place_id": 1, "slug": "rooftop"})
         self.assertEqual(resp.status_code, 400)
 
-    def test_a_script_post_with_the_header_goes_through(self):
+    def test_a_script_post_with_the_header_goes_through(self) -> None:
         """
         Checks that the same JSON POST passes the CSRF check once the header rides along
 
@@ -529,7 +529,7 @@ class SecurityHeadersTest(unittest.TestCase):
 
     _HEADERS = ("X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy")
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Creates a fresh temporary database and boots the app against it
 
@@ -550,7 +550,7 @@ class SecurityHeadersTest(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.client = self.app.test_client()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
 
@@ -564,7 +564,7 @@ class SecurityHeadersTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _assert_headers_present(self, path):
+    def _assert_headers_present(self, path: str) -> None:
         """
         Fetches a path and asserts all three security headers are set
 
@@ -580,7 +580,7 @@ class SecurityHeadersTest(unittest.TestCase):
             with self.subTest(path=path, header=name):
                 self.assertIsNotNone(resp.headers.get(name))
 
-    def test_headers_on_a_public_page(self):
+    def test_headers_on_a_public_page(self) -> None:
         """
         Checks that the home page carries all three headers
 
@@ -593,7 +593,7 @@ class SecurityHeadersTest(unittest.TestCase):
 
         self._assert_headers_present("/")
 
-    def test_headers_on_a_signed_in_page(self):
+    def test_headers_on_a_signed_in_page(self) -> None:
         """
         Checks that a Manage page carries all three headers once signed in
 
@@ -609,7 +609,7 @@ class SecurityHeadersTest(unittest.TestCase):
             sess["email"] = "admin@example.com"
         self._assert_headers_present("/tags/")
 
-    def test_headers_on_the_404(self):
+    def test_headers_on_the_404(self) -> None:
         """
         Checks that the not-found page carries all three headers
 

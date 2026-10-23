@@ -65,7 +65,7 @@ class SortOptionsTest(unittest.TestCase):
     Every sort option against three places whose orders all disagree
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Builds a throwaway app with three lists and three mismatched places
 
@@ -131,7 +131,7 @@ class SortOptionsTest(unittest.TestCase):
             conn.commit()
             conn.close()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Deletes the throwaway database file
 
@@ -145,7 +145,7 @@ class SortOptionsTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _card_order(self, query_string=""):
+    def _card_order(self, query_string: str = "") -> list:
         """
         Reads the place names off the map screen in card order
 
@@ -165,7 +165,7 @@ class SortOptionsTest(unittest.TestCase):
     #   Route-level Ordering
     # ===============================
 
-    def test_default_order_is_alphabetical(self):
+    def test_default_order_is_alphabetical(self) -> None:
         """
         Checks that a plain visit, with no sort params at all, is A to Z
 
@@ -178,7 +178,7 @@ class SortOptionsTest(unittest.TestCase):
 
         self.assertEqual(self._card_order(), ["Apple", "Banana", "Cherry"])
 
-    def test_sort_name_asc(self):
+    def test_sort_name_asc(self) -> None:
         """
         Checks By=Alphabetical, Order=Asc, same order as the default
 
@@ -194,7 +194,7 @@ class SortOptionsTest(unittest.TestCase):
             ["Apple", "Banana", "Cherry"],
         )
 
-    def test_sort_name_desc(self):
+    def test_sort_name_desc(self) -> None:
         """
         Checks By=Alphabetical, Order=Desc flips the default to Z to A
 
@@ -210,7 +210,7 @@ class SortOptionsTest(unittest.TestCase):
             ["Cherry", "Banana", "Apple"],
         )
 
-    def test_sort_date_desc_is_newest_first(self):
+    def test_sort_date_desc_is_newest_first(self) -> None:
         """
         Checks By=Date added, Order=Desc puts the newest created_at first
 
@@ -226,7 +226,7 @@ class SortOptionsTest(unittest.TestCase):
             ["Apple", "Cherry", "Banana"],
         )
 
-    def test_sort_date_asc_is_oldest_first(self):
+    def test_sort_date_asc_is_oldest_first(self) -> None:
         """
         Checks By=Date added, Order=Asc puts the oldest created_at first
 
@@ -242,7 +242,7 @@ class SortOptionsTest(unittest.TestCase):
             ["Banana", "Cherry", "Apple"],
         )
 
-    def test_sort_count_desc_is_most_lists_first(self):
+    def test_sort_count_desc_is_most_lists_first(self) -> None:
         """
         Checks By=Count, Order=Desc puts the place on the most lists first
 
@@ -258,7 +258,7 @@ class SortOptionsTest(unittest.TestCase):
             ["Banana", "Apple", "Cherry"],
         )
 
-    def test_sort_count_asc_is_fewest_lists_first(self):
+    def test_sort_count_asc_is_fewest_lists_first(self) -> None:
         """
         Checks By=Count, Order=Asc puts the place on the fewest lists first
 
@@ -279,7 +279,7 @@ class SortOptionsTest(unittest.TestCase):
     #   Falling Back to the Default
     # ===============================
 
-    def test_sort_by_without_sort_dir_falls_back_to_default(self):
+    def test_sort_by_without_sort_dir_falls_back_to_default(self) -> None:
         """
         A sort_by with no sort_dir means sort is off
 
@@ -292,7 +292,7 @@ class SortOptionsTest(unittest.TestCase):
 
         self.assertEqual(self._card_order("?sort-by=date"), ["Apple", "Banana", "Cherry"])
 
-    def test_sort_dir_without_sort_by_falls_back_to_default(self):
+    def test_sort_dir_without_sort_by_falls_back_to_default(self) -> None:
         """
         Checks the same, the other way around
 
@@ -305,7 +305,7 @@ class SortOptionsTest(unittest.TestCase):
 
         self.assertEqual(self._card_order("?sort-dir=desc"), ["Apple", "Banana", "Cherry"])
 
-    def test_unrecognized_sort_by_falls_back_to_default(self):
+    def test_unrecognized_sort_by_falls_back_to_default(self) -> None:
         """
         A nonsense sort_by means no sort, not an error
 
@@ -326,7 +326,7 @@ class SortOptionsTest(unittest.TestCase):
     #   The Switch and Selects
     # ===============================
 
-    def test_switch_and_selects_reflect_the_url(self):
+    def test_switch_and_selects_reflect_the_url(self) -> None:
         """
         The Sort switch and selects reflect a valid sort in the URL
 
@@ -355,7 +355,7 @@ class SortOptionsTest(unittest.TestCase):
         self.assertIn('value="date" selected', by_select)
         self.assertIn('value="asc" selected', dir_select)
 
-    def test_switch_and_selects_default_state_when_off(self):
+    def test_switch_and_selects_default_state_when_off(self) -> None:
         """
         A plain visit leaves the Sort switch off and its selects disabled
 
@@ -384,7 +384,7 @@ class SortOptionsTest(unittest.TestCase):
         self.assertIn('value="count" selected', by_select)
         self.assertIn('value="desc" selected', dir_select)
 
-    def test_sort_switch_is_exempt_from_the_filter_count(self):
+    def test_sort_switch_is_exempt_from_the_filter_count(self) -> None:
         """
         The Sort switch is left out of the filter-count badges
 
@@ -400,7 +400,7 @@ class SortOptionsTest(unittest.TestCase):
 
         self.assertIn("data-chip-no-count", enable)
 
-    def test_chip_label_puts_direction_in_parentheses(self):
+    def test_chip_label_puts_direction_in_parentheses(self) -> None:
         """
         The sort chip puts the direction in parentheses
 
@@ -421,7 +421,7 @@ class SortOptionsTest(unittest.TestCase):
     #   filtered_places() Directly
     # ===============================
 
-    def test_filtered_places_sort_arguments_directly(self):
+    def test_filtered_places_sort_arguments_directly(self) -> None:
         """
         filtered_places() sorts correctly when called directly
 
@@ -435,7 +435,7 @@ class SortOptionsTest(unittest.TestCase):
         with self.app.app_context():
             conn = db.connect_standalone(self.db_path)
 
-            def order(**kwargs):
+            def order(**kwargs: object) -> list:
                 """
                 Returns the filtered places' names, in the order they come back
 

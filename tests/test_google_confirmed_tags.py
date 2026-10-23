@@ -17,6 +17,7 @@ Follows tests/test_render_map.py's pattern.
 
 # Python built-ins
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -88,7 +89,7 @@ class SavePlaceDetailsAutoTagTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _applied_slugs(self, conn):
+    def _applied_slugs(self, conn: sqlite3.Connection) -> set:
         """
         Lists the tag slugs applied to the test place
 

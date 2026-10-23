@@ -154,7 +154,7 @@ class MapBrowserTest(unittest.TestCase):
         Opens a card, then opens and applies one filter, watching the console throughout
 
         Args:
-            page (Page): A fresh page, not yet navigated anywhere
+            page (sync_api.Page): A fresh page, not yet navigated anywhere
 
         Returns:
             list: Every console error text observed during the walk
@@ -167,7 +167,7 @@ class MapBrowserTest(unittest.TestCase):
             Records an error-level console message
 
             Args:
-                message (ConsoleMessage): The message the page logged
+                message (sync_api.ConsoleMessage): The message the page logged
 
             Returns:
                 None

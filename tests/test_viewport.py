@@ -248,7 +248,7 @@ class NearMeMatchesTest(unittest.TestCase):
 
     CENTER = (40.751, -73.981)
 
-    def _place(self, name, lat_offset_mi=0, lng_offset_mi=0) -> dict:
+    def _place(self, name: str, lat_offset_mi: float = 0, lng_offset_mi: float = 0) -> dict:
         """
         Builds a place dict offset from the test center by a number of miles
 

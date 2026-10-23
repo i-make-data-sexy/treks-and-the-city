@@ -48,7 +48,7 @@ from services import mapview
 
 class InNycTest(unittest.TestCase):
 
-    def test_a_borough_named_in_the_address_is_enough(self):
+    def test_a_borough_named_in_the_address_is_enough(self) -> None:
         """
         Checks that a borough named in the address is enough to count as New York City
 
@@ -64,7 +64,7 @@ class InNycTest(unittest.TestCase):
             "lat": 40.6928, "lng": -73.9903,
         }))
 
-    def test_new_jersey_is_out_on_the_address_alone(self):
+    def test_new_jersey_is_out_on_the_address_alone(self) -> None:
         """
         Checks that a New Jersey address is outside the city even when its coordinates fall in a naive bounding box
 
@@ -80,7 +80,7 @@ class InNycTest(unittest.TestCase):
             "lat": 40.7509, "lng": -74.0286,
         }))
 
-    def test_a_queens_neighbourhood_the_list_never_heard_of_is_still_nyc(self):
+    def test_a_queens_neighbourhood_the_list_never_heard_of_is_still_nyc(self) -> None:
         """
         Checks that a Queens neighbourhood missing from the locality list still counts as New York City
 
@@ -96,7 +96,7 @@ class InNycTest(unittest.TestCase):
             "lat": 40.7041875, "lng": -73.8420625,
         }))
 
-    def test_more_queens_neighbourhoods_off_the_list(self):
+    def test_more_queens_neighbourhoods_off_the_list(self) -> None:
         """
         Checks that several more Queens neighbourhoods off the locality list count as New York City
 
@@ -117,7 +117,7 @@ class InNycTest(unittest.TestCase):
                     {"address": address, "lat": lat, "lng": lng}
                 ))
 
-    def test_new_york_state_outside_the_city_is_still_out(self):
+    def test_new_york_state_outside_the_city_is_still_out(self) -> None:
         """
         Checks that a New York State address outside the city is not in New York City
 
@@ -133,7 +133,7 @@ class InNycTest(unittest.TestCase):
             "lat": 40.9312, "lng": -73.8988,
         }))
 
-    def test_no_address_falls_back_to_the_outline(self):
+    def test_no_address_falls_back_to_the_outline(self) -> None:
         """
         Checks that a place with no address falls back to the city outline by coordinates
 
@@ -148,7 +148,7 @@ class InNycTest(unittest.TestCase):
             {"address": None, "lat": 40.7041875, "lng": -73.8420625}
         ))
 
-    def test_nothing_to_go_on_is_unknown_not_no(self):
+    def test_nothing_to_go_on_is_unknown_not_no(self) -> None:
         """
         Checks that a place with no address and no coordinates gives an unknown answer rather than no
 
@@ -174,7 +174,7 @@ class InManhattanTest(unittest.TestCase):
     Manhattan keeps the stricter address rule
     """
 
-    def test_manhattan_reads_as_new_york(self):
+    def test_manhattan_reads_as_new_york(self) -> None:
         """
         Checks that a Manhattan address counts as Manhattan
 
@@ -190,7 +190,7 @@ class InManhattanTest(unittest.TestCase):
             "lat": 40.7484, "lng": -73.9857,
         }))
 
-    def test_another_borough_in_the_address_is_a_no(self):
+    def test_another_borough_in_the_address_is_a_no(self) -> None:
         """
         Checks that an address in another borough is not Manhattan
 

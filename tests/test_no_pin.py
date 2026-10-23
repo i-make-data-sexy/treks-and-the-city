@@ -22,6 +22,7 @@ draw a pin from.
 
 # Python built-ins
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -107,17 +108,23 @@ class NoPinTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _seed(self, name, lat=None, review_status=None, address=None,
-              match_score=None):
+    def _seed(
+        self,
+        name:          str,
+        lat:           float | None = None,
+        review_status: str | None   = None,
+        address:       str | None   = None,
+        match_score:   float | None = None,
+    ) -> int:
         """
         Inserts one place attached to the test list
 
         Args:
             name (str): Place name
-            lat (float): Confirmed coordinate, or None to leave unpinned
-            review_status (str): "accepted" or "rejected", or None for a place nobody has looked at yet
-            address (str): A saved address (full or cross-street), or None to leave it blank
-            match_score (float): The resolver's confidence, or None
+            lat (float | None): Confirmed coordinate, or None to leave unpinned
+            review_status (str | None): "accepted" or "rejected", or None for a place nobody has looked at yet
+            address (str | None): A saved address (full or cross-street), or None to leave it blank
+            match_score (float | None): The resolver's confidence, or None
 
         Returns:
             int: The new place's id
@@ -141,7 +148,7 @@ class NoPinTest(unittest.TestCase):
         conn.close()
         return place_id
 
-    def _place_row(self, place_id):
+    def _place_row(self, place_id: int) -> sqlite3.Row:
         """
         Reads one place row straight from the test database
 
@@ -159,7 +166,7 @@ class NoPinTest(unittest.TestCase):
         conn.close()
         return row
 
-    def _no_pin_count(self):
+    def _no_pin_count(self) -> int:
         """
         Counts the places the No Pin screen would list
 

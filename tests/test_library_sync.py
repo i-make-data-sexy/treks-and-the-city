@@ -24,6 +24,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+# Third party
+from flask import Flask
+
 
 
 # ========================================================================
@@ -46,7 +49,7 @@ from services.db import get_db
 class PlanTest(unittest.TestCase):
     """What a union says each environment still needs."""
 
-    def test_each_environment_is_told_what_the_others_have(self):
+    def test_each_environment_is_told_what_the_others_have(self) -> None:
         """
         Checks that each environment is told which places the other environments hold that it lacks
 
@@ -68,7 +71,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(missing["staging"], {"a"})
         self.assertEqual(missing["production"], {"b", "c"})
 
-    def test_libraries_that_already_agree_need_nothing(self):
+    def test_libraries_that_already_agree_need_nothing(self) -> None:
         """
         Checks that libraries holding identical places produce an empty transfer plan
 
@@ -84,7 +87,7 @@ class PlanTest(unittest.TestCase):
 
         self.assertFalse(any(missing.values()))
 
-    def test_an_empty_environment_is_given_everything(self):
+    def test_an_empty_environment_is_given_everything(self) -> None:
         """
         Checks that an empty environment is planned to receive every place from the others
 
@@ -99,7 +102,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(library_sync.plan_transfers(holdings)["production"],
                          {"a", "b", "c"})
 
-    def test_a_place_with_no_google_id_is_left_out_of_the_comparison(self):
+    def test_a_place_with_no_google_id_is_left_out_of_the_comparison(self) -> None:
         """
         Leaves a place with no Google identifier out of the cross-database comparison
 
@@ -117,7 +120,7 @@ class PlanTest(unittest.TestCase):
         ]
         self.assertEqual(library_sync.place_ids(places), {"pid:gp-1"})
 
-    def test_two_spellings_of_one_identity_compare_as_one_place(self):
+    def test_two_spellings_of_one_identity_compare_as_one_place(self) -> None:
         """
         Treats two place ids that share a cid as one place in the comparison
 
@@ -139,7 +142,7 @@ class DetailGapTest(unittest.TestCase):
     Spots a place whose Google details are filled in on one side only
     """
 
-    def test_a_fetched_place_is_not_flagged_where_it_was_fetched(self):
+    def test_a_fetched_place_is_not_flagged_where_it_was_fetched(self) -> None:
         """
         Checks that a place with a fetch timestamp yields a detail token
 
@@ -153,7 +156,7 @@ class DetailGapTest(unittest.TestCase):
         places = [{"place_id": "gp-1", "details_fetched_at": "2026-09-06 12:00:00"}]
         self.assertEqual(library_sync.detail_ids(places), {"pid:gp-1"})
 
-    def test_an_unfetched_place_carries_no_detail_token(self):
+    def test_an_unfetched_place_carries_no_detail_token(self) -> None:
         """
         Checks that a place with no fetch timestamp yields no detail token
 
@@ -167,7 +170,7 @@ class DetailGapTest(unittest.TestCase):
         places = [{"place_id": "gp-1", "details_fetched_at": None}]
         self.assertEqual(library_sync.detail_ids(places), set())
 
-    def test_an_environment_missing_details_another_already_fetched_is_flagged(self):
+    def test_an_environment_missing_details_another_already_fetched_is_flagged(self) -> None:
         """
         Checks that an environment lacking details another has already fetched is flagged with a gap
 
@@ -186,7 +189,7 @@ class DetailGapTest(unittest.TestCase):
         self.assertEqual(gaps["local"], {"pid:gp-1"})
         self.assertEqual(gaps["staging"], set())
 
-    def test_a_place_neither_environment_has_fetched_flags_nobody(self):
+    def test_a_place_neither_environment_has_fetched_flags_nobody(self) -> None:
         """
         Checks that a place no environment has fetched details for produces no gap
 
@@ -204,7 +207,7 @@ class DetailGapTest(unittest.TestCase):
 
         self.assertFalse(any(gaps.values()))
 
-    def test_a_detail_gap_never_flags_a_place_this_environment_lacks_entirely(self):
+    def test_a_detail_gap_never_flags_a_place_this_environment_lacks_entirely(self) -> None:
         """
         Checks that a detail gap never flags a place the environment does not hold at all
 
@@ -222,7 +225,7 @@ class DetailGapTest(unittest.TestCase):
 
         self.assertEqual(gaps["local"], {"pid:gp-1"})
 
-    def test_the_summary_names_every_environment(self):
+    def test_the_summary_names_every_environment(self) -> None:
         """
         Checks that the plan summary has one line per environment with the right wording
 
@@ -261,7 +264,7 @@ class RoundTripTest(unittest.TestCase):
     A bundle exported from one library imports cleanly into another
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Creates two temporary databases and an app bound to each
 
@@ -282,7 +285,7 @@ class RoundTripTest(unittest.TestCase):
             config = type("C", (TestingConfig,), {"DATABASE_PATH": path})
             self.apps.append(create_app(config))
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database files after each test
 
@@ -297,7 +300,14 @@ class RoundTripTest(unittest.TestCase):
             if os.path.exists(path):
                 os.remove(path)
 
-    def _add_place(self, app, name, google_id, rating=None, details_fetched_at=None):
+    def _add_place(
+        self,
+        app:                Flask,
+        name:               str,
+        google_id:          str,
+        rating:             float | None = None,
+        details_fetched_at: str | None   = None,
+    ) -> None:
         """
         Inserts a list and an accepted place linked to it into one app's database
 
@@ -305,8 +315,8 @@ class RoundTripTest(unittest.TestCase):
             app (Flask): The app whose database receives the place
             name (str): Place name, also used to build the list name and slugs
             google_id (str): Google place id to store
-            rating (float): Optional rating to store
-            details_fetched_at (str): Optional timestamp marking details as fetched
+            rating (float | None): Optional rating to store
+            details_fetched_at (str | None): Optional timestamp marking details as fetched
 
         Returns:
             None
@@ -328,7 +338,7 @@ class RoundTripTest(unittest.TestCase):
                          (cursor.lastrowid, list_id))
             conn.commit()
 
-    def _library(self, app):
+    def _library(self, app: Flask) -> set:
         """
         Collects every Google place id held in one app's database
 
@@ -343,7 +353,7 @@ class RoundTripTest(unittest.TestCase):
             return {r["place_id"] for r in get_db().execute(
                 "SELECT place_id FROM places WHERE place_id IS NOT NULL")}
 
-    def _rating(self, app, google_id):
+    def _rating(self, app: Flask, google_id: str) -> tuple:
         """
         Reads the rating and fetch timestamp stored for one Google place id
 
@@ -362,7 +372,7 @@ class RoundTripTest(unittest.TestCase):
             ).fetchone()
             return (row["rating"], row["details_fetched_at"])
 
-    def test_a_place_saved_in_one_library_reaches_the_other(self):
+    def test_a_place_saved_in_one_library_reaches_the_other(self) -> None:
         """
         Checks that exporting one library and importing it into another carries the place across without disturbing either side
 
@@ -397,7 +407,7 @@ class RoundTripTest(unittest.TestCase):
         # ...and the first was not touched by the export
         self.assertEqual(self._library(self.apps[0]), {"gp-met"})
 
-    def test_google_details_fill_a_blank_on_the_other_side(self):
+    def test_google_details_fill_a_blank_on_the_other_side(self) -> None:
         """
         Checks that a fetched rating in one library fills the blank in the other after an export and import
 
@@ -431,7 +441,7 @@ class RoundTripTest(unittest.TestCase):
         self.assertEqual(rating, 4.8)
         self.assertEqual(fetched_at, "2026-09-06 12:00:00")
 
-    def test_google_details_never_overwrite_what_is_already_on_file(self):
+    def test_google_details_never_overwrite_what_is_already_on_file(self) -> None:
         """
         Checks that an import never replaces details the receiving library already holds
 

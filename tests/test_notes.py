@@ -46,7 +46,7 @@ from services.db import get_db
 class MergeTest(unittest.TestCase):
     """Checks merge(), a pure function, so it needs no database."""
 
-    def test_a_first_note_is_written_as_is(self):
+    def test_a_first_note_is_written_as_is(self) -> None:
         """
         Checks that a first note is written unchanged
 
@@ -61,7 +61,7 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
 
-    def test_a_blank_incoming_note_leaves_the_existing_one_alone(self):
+    def test_a_blank_incoming_note_leaves_the_existing_one_alone(self) -> None:
         """
         Checks that a blank incoming note leaves the existing note alone
 
@@ -76,7 +76,7 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
 
-    def test_a_second_note_is_appended_rather_than_dropped(self):
+    def test_a_second_note_is_appended_rather_than_dropped(self) -> None:
         """
         Checks that a second note is appended rather than dropped
 
@@ -91,7 +91,7 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(text, "Great birria tacos\n\nCash only, closes at 9")
         self.assertTrue(appended)
 
-    def test_the_same_note_twice_is_not_appended_twice(self):
+    def test_the_same_note_twice_is_not_appended_twice(self) -> None:
         """
         Checks that the same note is not appended twice
 
@@ -106,7 +106,7 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(text, "Great birria tacos")
         self.assertFalse(appended)
 
-    def test_a_note_already_contained_in_the_existing_one_is_not_appended(self):
+    def test_a_note_already_contained_in_the_existing_one_is_not_appended(self) -> None:
         """
         Checks that a note already contained in the existing one is not appended
 
@@ -122,7 +122,7 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(text, "Great birria tacos\n\nCash only")
         self.assertFalse(appended)
 
-    def test_surrounding_whitespace_does_not_make_a_note_look_new(self):
+    def test_surrounding_whitespace_does_not_make_a_note_look_new(self) -> None:
         """
         Checks that surrounding whitespace does not make a repeated note look new
 
@@ -137,7 +137,7 @@ class MergeTest(unittest.TestCase):
         self.assertFalse(appended)
         self.assertEqual(text, "Great birria tacos")
 
-    def test_two_blanks_stay_blank(self):
+    def test_two_blanks_stay_blank(self) -> None:
         """
         Checks that merging two empty notes gives an empty note
 
@@ -165,7 +165,7 @@ class TestingConfig(Config):
 
 class SaveTest(unittest.TestCase):
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Creates a temporary database with one place and a note before each test
 
@@ -193,7 +193,7 @@ class SaveTest(unittest.TestCase):
                 "SELECT id FROM places WHERE slug = 'birria-landia'").fetchone()["id"]
             conn.commit()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
 
@@ -207,7 +207,7 @@ class SaveTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def test_it_writes_the_note(self):
+    def test_it_writes_the_note(self) -> None:
         """
         Checks that saving writes the note to the place
 
@@ -225,7 +225,7 @@ class SaveTest(unittest.TestCase):
                 "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
             self.assertEqual(row["note"], "Cash only")
 
-    def test_the_search_index_moves_with_the_text(self):
+    def test_the_search_index_moves_with_the_text(self) -> None:
         """
         Checks that the search index follows the saved note text
 
@@ -255,7 +255,7 @@ class SaveTest(unittest.TestCase):
                 "SELECT rowid FROM places_fts WHERE places_fts MATCH 'tacos'"
             ).fetchone())
 
-    def test_an_emptied_note_clears_rather_than_storing_an_empty_string(self):
+    def test_an_emptied_note_clears_rather_than_storing_an_empty_string(self) -> None:
         """
         Checks that an emptied note is cleared rather than stored as an empty string
 
@@ -273,7 +273,7 @@ class SaveTest(unittest.TestCase):
                 "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
             self.assertIsNone(row["note"])
 
-    def test_it_reports_a_place_that_does_not_exist(self):
+    def test_it_reports_a_place_that_does_not_exist(self) -> None:
         """
         Checks that saving a note for a missing place reports failure
 

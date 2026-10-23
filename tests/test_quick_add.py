@@ -20,6 +20,9 @@ import sys
 import tempfile
 import unittest
 
+# Third party
+from flask import Response
+
 
 
 # ========================================================================
@@ -94,7 +97,7 @@ class QuickAddTestBase(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _login(self, role="admin") -> None:
+    def _login(self, role: str = "admin") -> None:
         """
         Puts a role into the test client's session so requests count as logged in
 
@@ -515,7 +518,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         "primary_type_label": "Park",
     }
 
-    def _add(self, url, **form):
+    def _add(self, url: str, **form: object) -> dict:
         """
         Logs a save for a URL, adds it through the add route, and reads back the newest place
 
@@ -747,7 +750,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
             )
             conn.commit()
 
-    def _add(self, url):
+    def _add(self, url: str) -> Response:
         """
         Logs a save for a URL and posts it to the add route
 
@@ -755,7 +758,7 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
             url (str): The Maps URL to log and add
 
         Returns:
-            flask.wrappers.Response: The response from the add post
+            Response: The response from the add post
         """
 
         self._login()
@@ -1225,7 +1228,7 @@ class WholeVocabularyTest(QuickAddTestBase):
 
     URL = "https://www.google.com/maps/place/Blue+Bottle+Coffee/@40.73,-73.99,17z"
 
-    def _log_one(self, **kwargs):
+    def _log_one(self, **kwargs: object) -> int:
         """
         Logs one pending save for the class's test URL
 
@@ -1341,12 +1344,12 @@ class FoldedTagsTest(QuickAddTestBase):
     URL_NO_HINTS = ("https://www.google.com/maps/place/Grand+Central+Terminal/"
                     "@40.7527,-73.9772,17z")
 
-    def _log_one(self, url=None, **kwargs):
+    def _log_one(self, url: str | None = None, **kwargs: object) -> int:
         """
         Logs one pending save for a URL, defaulting to the class's test URL
 
         Args:
-            url (str): The Maps URL to log, or None for the class default
+            url (str | None): The Maps URL to log, or None for the class default
             **kwargs (dict): Extra fields passed through to log_save, such as list_hint or note
 
         Returns:
@@ -2334,7 +2337,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
     WITH_ID_URL = ("https://www.google.com/maps/search/?api=1"
                   "&query=Astoria+Park&query_place_id=ChIJtestplaceid")
 
-    def _paste(self, url):
+    def _paste(self, url: str) -> Response:
         """
         Posts a Maps URL to the capture form with the place lookup stubbed out and the API key set
 
@@ -2342,7 +2345,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
             url (str): The Maps URL to paste
 
         Returns:
-            flask.wrappers.Response: The response from the capture form post
+            Response: The response from the capture form post
         """
 
         from services import resolver
@@ -2695,7 +2698,7 @@ class SeveralListsTest(QuickAddTestBase):
 
     URL = "https://www.google.com/maps/place/Astoria+Park/@40.7794,-73.9229,16z"
 
-    def _pending(self):
+    def _pending(self) -> int:
         """
         Logs one pending save with a list hint
 
@@ -2709,7 +2712,7 @@ class SeveralListsTest(QuickAddTestBase):
         with self.app.app_context():
             return quick_saves.log_save(get_db(), self.URL, list_hint="NYC Sledding")
 
-    def _lists_for_newest_place(self):
+    def _lists_for_newest_place(self) -> list:
         """
         Reads the names of the lists the newest place belongs to
 

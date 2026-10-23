@@ -28,6 +28,7 @@ a future change can't quietly blur it back together.
 
 # Python built-ins
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -66,7 +67,13 @@ class TestingConfig(Config):
 #   Fixtures
 # ========================================================================
 
-def _seed_place(conn, name, list_id, excluded=False, business_status=None):
+def _seed_place(
+    conn:            sqlite3.Connection,
+    name:            str,
+    list_id:         int,
+    excluded:        bool       = False,
+    business_status: str | None = None,
+) -> int:
     """
     Inserts one place attached to a list
 
@@ -75,7 +82,7 @@ def _seed_place(conn, name, list_id, excluded=False, business_status=None):
         name (str): Place name
         list_id (int): The list row to attach it to
         excluded (bool): Whether to seed it already soft-excluded, for the legacy-restore case
-        business_status (str): OPERATIONAL, CLOSED_TEMPORARILY, or CLOSED_PERMANENTLY, for the closures-screen cases
+        business_status (str | None): OPERATIONAL, CLOSED_TEMPORARILY, or CLOSED_PERMANENTLY, for the closures-screen cases
 
     Returns:
         int: The new place's id
@@ -155,7 +162,7 @@ class PermanentRemoveTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _seed(self, name, **kwargs):
+    def _seed(self, name: str, **kwargs: object) -> int:
         """
         Seeds one place on the test list using its own connection
 
@@ -172,7 +179,7 @@ class PermanentRemoveTest(unittest.TestCase):
         conn.close()
         return place_id
 
-    def _place_row(self, place_id):
+    def _place_row(self, place_id: int) -> sqlite3.Row | None:
         """
         Fetches a place row straight from the test database
 
@@ -180,7 +187,7 @@ class PermanentRemoveTest(unittest.TestCase):
             place_id (int): The place to look up
 
         Returns:
-            sqlite3.Row: The matching row, or None when it does not exist
+            sqlite3.Row | None: The matching row, or None when it does not exist
         """
 
         conn = db.connect_standalone(self.db_path)
@@ -190,7 +197,7 @@ class PermanentRemoveTest(unittest.TestCase):
         conn.close()
         return row
 
-    def _place_exists(self, place_id) -> bool:
+    def _place_exists(self, place_id: int) -> bool:
         """
         Checks whether a place row is still in the test database
 

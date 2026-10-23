@@ -23,11 +23,13 @@ real boot. No real Anthropic or Google Places calls happen anywhere here.
 import json
 import os
 import re
+import sqlite3
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timedelta
-from types    import SimpleNamespace
+from collections.abc import Generator, Iterator
+from datetime        import datetime, timedelta
+from types           import SimpleNamespace
 
 
 
@@ -67,7 +69,7 @@ class ChatTestBase(unittest.TestCase):
     Temp database, signed-in client, and one saved place and list
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Builds a throwaway app on a temp database and seeds one list with one place
 
@@ -114,7 +116,7 @@ class ChatTestBase(unittest.TestCase):
             self.list_id  = list_id
             self.place_id = place_id
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file
 
@@ -128,7 +130,7 @@ class ChatTestBase(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _login(self):
+    def _login(self) -> None:
         """
         Marks the test client's session as an admin
 
@@ -336,7 +338,7 @@ class ChatAuthTest(ChatTestBase):
 
 class ChatCapsTest(ChatTestBase):
 
-    def _seed_usage(self, count, cost_cents=0.0, minutes_ago=0):
+    def _seed_usage(self, count: int, cost_cents: float = 0.0, minutes_ago: int = 0) -> None:
         """
         Inserts chat_usage rows stamped a given number of minutes in the past
 
@@ -537,7 +539,7 @@ class ChatCapsTest(ChatTestBase):
 
 class SharedLedgerTest(unittest.TestCase):
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Builds a staging app and a production app that share one chat usage database
 
@@ -560,7 +562,7 @@ class SharedLedgerTest(unittest.TestCase):
         os.close(fd)
         os.remove(self.shared_chat_db)
 
-        def make_config(database_path, app_env):
+        def make_config(database_path: str, app_env: str) -> type:
             """
             Builds a test config class pointed at the given places database and the shared ledger
 
@@ -581,7 +583,7 @@ class SharedLedgerTest(unittest.TestCase):
         self.staging_app = create_app(make_config(self.staging_places, "staging"))
         self.prod_app    = create_app(make_config(self.prod_places, "production"))
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database files and their WAL sidecars
 
@@ -861,7 +863,7 @@ class NewOnlyScopeTest(ChatTestBase):
             result = chat_tools.drop_already_saved(get_db(), {"error": "lookup failed"})
         self.assertEqual(result, {"error": "lookup failed"})
 
-    def _tools_offered_for(self, scope):
+    def _tools_offered_for(self, scope: str) -> list:
         """
         Runs one stubbed turn and reports which tools the model was given
 
@@ -875,7 +877,7 @@ class NewOnlyScopeTest(ChatTestBase):
         captured = {}
 
         class CapturingMessages(FakeMessages):
-            def stream(self, **kwargs):
+            def stream(self, **kwargs: object) -> FakeStream:
                 """
                 Records the tool names in the request, then delegates to the base stream
 
@@ -897,7 +899,7 @@ class NewOnlyScopeTest(ChatTestBase):
         )
 
         class CapturingClient:
-            def __init__(self, **kwargs):
+            def __init__(self, **kwargs: object) -> None:
                 """
                 Builds a client whose messages attribute captures the tools it is given
 
@@ -1029,15 +1031,21 @@ class LocationTest(ChatTestBase):
     CATSKILLS  = (42.0300, -74.3000, "Phoenicia, NY 12464, USA")
     NEW_JERSEY = (40.7280, -74.0780, "1 Exchange Pl, Jersey City, NJ 07302, USA")
 
-    def _seed(self, name, lat, lng, address=None):
+    def _seed(
+        self,
+        name:    str,
+        lat:     float | None,
+        lng:     float | None,
+        address: str | None = None,
+    ) -> None:
         """
         Saves one place on a list
 
         Args:
             name (str): Place name
-            lat (float): Latitude, or None
-            lng (float): Longitude, or None
-            address (str): Address text, or None
+            lat (float | None): Latitude, or None
+            lng (float | None): Longitude, or None
+            address (str | None): Address text, or None
 
         Returns:
             None
@@ -1055,7 +1063,7 @@ class LocationTest(ChatTestBase):
             )
             conn.commit()
 
-    def _names_within(self, location):
+    def _names_within(self, location: str) -> set:
         """
         Returns the names of saved places that pass every rule for a location
 
@@ -1076,7 +1084,7 @@ class LocationTest(ChatTestBase):
             )
         return {row["name"] for row in rows}
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Seeds the base fixtures plus one place in each test region
 
@@ -1276,7 +1284,7 @@ class LocationTest(ChatTestBase):
             status_code = 200
 
             @staticmethod
-            def json():
+            def json() -> dict:
                 """
                 Returns an empty places payload
 
@@ -1290,15 +1298,21 @@ class LocationTest(ChatTestBase):
                 return {"places": []}
 
         class FakeSession:
-            def post(self, url, headers=None, json=None, timeout=None):
+            def post(
+                self,
+                url:     str,
+                headers: dict | None = None,
+                json:    dict | None = None,
+                timeout: int | None  = None,
+            ) -> FakeResponse:
                 """
                 Records the JSON body sent and returns a stubbed response
 
                 Args:
                     url (str): Request URL
-                    headers (dict): Request headers
-                    json (dict): Request body, copied into the sent record
-                    timeout (int): Request timeout
+                    headers (dict | None): Request headers
+                    json (dict | None): Request body, copied into the sent record
+                    timeout (int | None): Request timeout
 
                 Returns:
                     FakeResponse: A stubbed 200 response
@@ -1334,7 +1348,7 @@ class LocationTest(ChatTestBase):
             status_code = 200
 
             @staticmethod
-            def json():
+            def json() -> dict:
                 """
                 Returns an empty places payload
 
@@ -1348,15 +1362,21 @@ class LocationTest(ChatTestBase):
                 return {"places": []}
 
         class FakeSession:
-            def post(self, url, headers=None, json=None, timeout=None):
+            def post(
+                self,
+                url:     str,
+                headers: dict | None = None,
+                json:    dict | None = None,
+                timeout: int | None  = None,
+            ) -> FakeResponse:
                 """
                 Records the JSON body sent and returns a stubbed response
 
                 Args:
                     url (str): Request URL
-                    headers (dict): Request headers
-                    json (dict): Request body, copied into the sent record
-                    timeout (int): Request timeout
+                    headers (dict | None): Request headers
+                    json (dict | None): Request body, copied into the sent record
+                    timeout (int | None): Request timeout
 
                 Returns:
                     FakeResponse: A stubbed 200 response
@@ -1441,7 +1461,7 @@ class LocationTest(ChatTestBase):
 
 class ResultCountTest(ChatTestBase):
 
-    def _seed_many(self, count):
+    def _seed_many(self, count: int) -> None:
         """
         Saves a number of Manhattan bridge places on the seeded list
 
@@ -1576,7 +1596,7 @@ class ResultCountTest(ChatTestBase):
 # ========================================================================
 
 class FakeToolUseBlock:
-    def __init__(self, id, name, input):
+    def __init__(self, id: str, name: str, input: dict) -> None:
         """
         Stores the fields of a stubbed tool_use content block
 
@@ -1596,7 +1616,7 @@ class FakeToolUseBlock:
 
 
 class FakeResponse:
-    def __init__(self, content, stop_reason, usage):
+    def __init__(self, content: list, stop_reason: str, usage: object) -> None:
         """
         Stores the fields of a stubbed final Anthropic message
 
@@ -1619,7 +1639,7 @@ class FakeStreamEvent:
     One stream event in the shape run_chat_turn reads
     """
 
-    def __init__(self, type, **fields):
+    def __init__(self, type: str, **fields: object) -> None:
         """
         Sets the event type and copies each extra field onto the event as an attribute
 
@@ -1639,13 +1659,13 @@ class FakeStreamEvent:
 class FakeStream:
     """A context manager standing in for client.messages.stream(...)."""
 
-    def __init__(self, response, events=None):
+    def __init__(self, response: FakeResponse, events: list | None = None) -> None:
         """
         Stores the final message and the events to emit, with an empty text stream
 
         Args:
             response (FakeResponse): The message returned by get_final_message
-            events (list): Events emitted while iterating, or None for none
+            events (list | None): Events emitted while iterating, or None for none
 
         Returns:
             None
@@ -1655,7 +1675,7 @@ class FakeStream:
         self._events     = events or []
         self.text_stream = iter(())    # No incidental text in these tests
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator:
         """
         Iterates over the stubbed stream events
 
@@ -1663,12 +1683,12 @@ class FakeStream:
             None
 
         Returns:
-            iterator: An iterator over the stored events
+            Iterator: An iterator over the stored events
         """
 
         return iter(self._events)
 
-    def __enter__(self):
+    def __enter__(self) -> "FakeStream":
         """
         Enters the context manager and returns the stream itself
 
@@ -1681,7 +1701,7 @@ class FakeStream:
 
         return self
 
-    def __exit__(self, *exc_info):
+    def __exit__(self, *exc_info: object) -> bool:
         """
         Leaves the context manager without suppressing exceptions
 
@@ -1694,7 +1714,7 @@ class FakeStream:
 
         return False
 
-    def get_final_message(self):
+    def get_final_message(self) -> FakeResponse:
         """
         Returns the stubbed final message
 
@@ -1713,13 +1733,13 @@ class FakeMessages:
     Hands back one FakeResponse per stream() call, in order
     """
 
-    def __init__(self, responses, events=None):
+    def __init__(self, responses: FakeResponse | list, events: list | None = None) -> None:
         """
         Stores the responses to hand back, one per stream call
 
         Args:
             responses (FakeResponse | list): A single response or a list used in order
-            events (list): Events each stream emits before the final message, or None
+            events (list | None): Events each stream emits before the final message, or None
 
         Returns:
             None
@@ -1729,7 +1749,7 @@ class FakeMessages:
         self._events    = events
         self._calls     = 0
 
-    def stream(self, **kwargs):
+    def stream(self, **kwargs: object) -> FakeStream:
         """
         Returns a FakeStream for the next queued response, repeating the last one when the queue runs out
 
@@ -1746,13 +1766,18 @@ class FakeMessages:
 
 
 class FakeAnthropicClient:
-    def __init__(self, responses, events=None, **kwargs):
+    def __init__(
+        self,
+        responses: FakeResponse | list,
+        events:    list | None = None,
+        **kwargs:  object,
+    ) -> None:
         """
         Builds a client whose messages attribute serves the given stubbed responses
 
         Args:
             responses (FakeResponse | list): Responses to serve
-            events (list): Events each stream emits, or None
+            events (list | None): Events each stream emits, or None
             **kwargs (object): Ignored client arguments
 
         Returns:
@@ -1919,13 +1944,17 @@ class ChatTurnTest(ChatTestBase):
 
 class ChatSessionTest(ChatTestBase):
 
-    def _present_response(self, summary="Found one taco spot.", results=None):
+    def _present_response(
+        self,
+        summary: str = "Found one taco spot.",
+        results: list | None = None,
+    ) -> FakeResponse:
         """
         Builds one stubbed turn that goes straight to present_results
 
         Args:
             summary (str): Summary the model reports
-            results (list): Result items to present, or None for an empty list
+            results (list | None): Result items to present, or None for an empty list
 
         Returns:
             FakeResponse: The stubbed response
@@ -1942,14 +1971,20 @@ class ChatSessionTest(ChatTestBase):
             usage       = usage,
         )
 
-    def _ask(self, message, scope="saved", token=None, summary="Found one taco spot."):
+    def _ask(
+        self,
+        message: str,
+        scope:   str = "saved",
+        token:   str | None = None,
+        summary: str = "Found one taco spot.",
+    ) -> tuple:
         """
         Posts one question with the Anthropic client stubbed out
 
         Args:
             message (str): The question to ask
             scope (str): Search scope sent with the question
-            token (str): Session token of an existing thread, or None to start one
+            token (str | None): Session token of an existing thread, or None to start one
             summary (str): Summary the stubbed model returns
 
         Returns:
@@ -1970,7 +2005,7 @@ class ChatSessionTest(ChatTestBase):
             chatbot.anthropic.Anthropic = original
         return resp, body
 
-    def _latest(self):
+    def _latest(self) -> sqlite3.Row:
         """
         Returns the most recent saved conversation
 
@@ -1978,7 +2013,7 @@ class ChatSessionTest(ChatTestBase):
             None
 
         Returns:
-            Row: The newest chat session row
+            sqlite3.Row: The newest chat session row
         """
 
         with self.app.app_context():
@@ -2048,12 +2083,19 @@ class ChatSessionTest(ChatTestBase):
         seen     = {}
         original = chatbot.run_chat_turn
 
-        def spy(conn, message, history, scope, *args, **kwargs):
+        def spy(
+            conn:     sqlite3.Connection,
+            message:  str,
+            history:  list,
+            scope:    str,
+            *args:    object,
+            **kwargs: object,
+        ) -> Generator:
             """
             Records the history handed to run_chat_turn, then delegates to the real function
 
             Args:
-                conn (Connection): Database connection
+                conn (sqlite3.Connection): Database connection
                 message (str): The question being asked
                 history (list): Prior turns passed to the model
                 scope (str): Search scope
@@ -2061,7 +2103,7 @@ class ChatSessionTest(ChatTestBase):
                 **kwargs (object): Passed through unchanged
 
             Returns:
-                generator: The real run_chat_turn result
+                Generator: The real run_chat_turn result
             """
 
             seen["history"] = history
@@ -2630,7 +2672,7 @@ class NoteMergeTest(ChatTestBase):
     A note added to a place that already has one is appended
     """
 
-    def _note(self):
+    def _note(self) -> str | None:
         """
         Reads the seeded place's current note from the database
 
@@ -2638,7 +2680,7 @@ class NoteMergeTest(ChatTestBase):
             None
 
         Returns:
-            str: The note text, or None when the place has none
+            str | None: The note text, or None when the place has none
         """
 
         with self.app.app_context():

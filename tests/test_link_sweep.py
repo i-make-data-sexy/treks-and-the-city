@@ -56,7 +56,7 @@ class TestingConfig(Config):
 class ProposeLinkSweepTest(unittest.TestCase):
     """propose_link_sweep() is a pure function, so these need no database."""
 
-    def test_a_labeled_address_keeps_the_label_and_drops_the_colon(self):
+    def test_a_labeled_address_keeps_the_label_and_drops_the_colon(self) -> None:
         """
         "Reel: https://..." becomes "Reel [here](https://...)." with a period added
 
@@ -72,7 +72,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertEqual(after, "Reel [here](https://example.com/x).")
         self.assertEqual(urls, ["https://example.com/x"])
 
-    def test_a_label_inside_parens_keeps_the_parens(self):
+    def test_a_label_inside_parens_keeps_the_parens(self) -> None:
         """
         "(pic: https://...)" becomes "(pic [here](https://...))"
 
@@ -88,7 +88,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertTrue(changed)
         self.assertEqual(after, "Great spot (pic [here](https://example.com/x)).")
 
-    def test_an_unlabeled_address_is_wrapped_in_place(self):
+    def test_an_unlabeled_address_is_wrapped_in_place(self) -> None:
         """
         A bare address with no "Label: " lead-in just gets wrapped where it stood
 
@@ -103,7 +103,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertTrue(changed)
         self.assertEqual(after, "[here](https://example.com/x).")
 
-    def test_an_unlabeled_reel_domain_address_is_labeled_reel(self):
+    def test_an_unlabeled_reel_domain_address_is_labeled_reel(self) -> None:
         """
         An unlabeled Instagram or Facebook address gets "Reel" as its label
 
@@ -122,7 +122,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
             self.assertTrue(changed)
             self.assertEqual(after, "Reel [here](%s)." % url)
 
-    def test_an_unlabeled_non_reel_domain_address_stays_bare(self):
+    def test_an_unlabeled_non_reel_domain_address_stays_bare(self) -> None:
         """
         An unlabeled address on a platform that isn't clearly reels isn't guessed at
 
@@ -137,7 +137,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertTrue(changed)
         self.assertEqual(after, "[here](https://www.timeout.com/x).")
 
-    def test_a_trailing_link_with_more_text_after_it_gets_no_period(self):
+    def test_a_trailing_link_with_more_text_after_it_gets_no_period(self) -> None:
         """
         A period is only added when the link is the last thing in the note
 
@@ -153,7 +153,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertEqual(
             after, "Reel [here](https://example.com/x) and more to say after it")
 
-    def test_an_already_written_link_missing_its_period_gets_one(self):
+    def test_an_already_written_link_missing_its_period_gets_one(self) -> None:
         """
         Even a note with no bare address at all gets a period if it ends on a bare link
 
@@ -169,7 +169,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertEqual(after, "[Video](https://example.com/y).")
         self.assertEqual(urls, [])
 
-    def test_a_label_already_ending_in_here_is_not_doubled(self):
+    def test_a_label_already_ending_in_here_is_not_doubled(self) -> None:
         """
         A label already ending in "here" links that word instead of adding another
 
@@ -183,7 +183,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         after, changed, _ = propose_link_sweep("Instructions here: https://example.com/x")
         self.assertEqual(after, "Instructions [here](https://example.com/x).")
 
-    def test_a_long_run_of_prose_before_a_colon_is_not_treated_as_a_label(self):
+    def test_a_long_run_of_prose_before_a_colon_is_not_treated_as_a_label(self) -> None:
         """
         A sentence that happens to end in a colon doesn't get swallowed as the label
 
@@ -204,7 +204,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
             " (pic [here](https://example.com/x)).",
         )
 
-    def test_trailing_sentence_punctuation_stays_outside_the_link(self):
+    def test_trailing_sentence_punctuation_stays_outside_the_link(self) -> None:
         """
         The period ending the sentence is not swept into the address
 
@@ -219,7 +219,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertEqual(after, "Video [here](https://example.com/x).")
         self.assertEqual(urls, ["https://example.com/x"])
 
-    def test_multiple_addresses_in_one_note_are_each_rewritten(self):
+    def test_multiple_addresses_in_one_note_are_each_rewritten(self) -> None:
         """
         A note with two bare addresses gets both of them linked
 
@@ -240,7 +240,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         )
         self.assertEqual(urls, ["https://a.example.com/x", "https://b.example.com/y"])
 
-    def test_a_reels_label_with_two_stacked_addresses_merges_into_one_sentence(self):
+    def test_a_reels_label_with_two_stacked_addresses_merges_into_one_sentence(self) -> None:
         """
         Reels plus two stacked addresses becomes one sentence
 
@@ -260,7 +260,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
             "[here](https://www.instagram.com/reel/bbb/).",
         )
 
-    def test_a_redundant_single_address_label_is_dropped(self):
+    def test_a_redundant_single_address_label_is_dropped(self) -> None:
         """
         "Reel:" above a single now-"Reel here."-labeled address is dropped, not doubled
 
@@ -275,7 +275,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
             "Reel:\nhttps://www.instagram.com/reel/aaa/")
         self.assertEqual(after, "Reel [here](https://www.instagram.com/reel/aaa/).")
 
-    def test_a_reel_run_on_windows_line_endings_merges_and_keeps_the_paragraph_break(self):
+    def test_a_reel_run_on_windows_line_endings_merges_and_keeps_the_paragraph_break(self) -> None:
         """
         A note with \\r\\n line endings merges its "Reels:" run and keeps its lead-in sentence
 
@@ -297,7 +297,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
             "[here](https://www.facebook.com/reel/bbb).",
         )
 
-    def test_an_already_written_link_is_left_exactly_as_it_is(self):
+    def test_an_already_written_link_is_left_exactly_as_it_is(self) -> None:
         """
         A [label](url) link the Ctrl-K editor already wrote doesn't get touched
 
@@ -314,7 +314,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertEqual(after, text)
         self.assertEqual(urls, [])
 
-    def test_a_mention_is_left_alone(self):
+    def test_a_mention_is_left_alone(self) -> None:
         """
         An @handle isn't mistaken for something to rewrite
 
@@ -329,7 +329,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         self.assertFalse(changed)
         self.assertEqual(after, "Credit @some.handle for the spot.")
 
-    def test_empty_notes_propose_nothing(self):
+    def test_empty_notes_propose_nothing(self) -> None:
         """
         A blank or missing note has nothing to sweep
 
@@ -345,7 +345,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
             self.assertFalse(changed)
             self.assertEqual(urls, [])
 
-    def test_a_reel_link_before_a_blank_line_gets_a_period_too(self):
+    def test_a_reel_link_before_a_blank_line_gets_a_period_too(self) -> None:
         """
         A link isn't only "trailing" at the very end of the whole note
 
@@ -368,7 +368,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
         )
         self.assertEqual(urls, ["https://www.instagram.com/reel/C7428OuvqZv/"])
 
-    def test_a_link_mid_sentence_does_not_get_a_period(self):
+    def test_a_link_mid_sentence_does_not_get_a_period(self) -> None:
         """
         A link with more text right after it on the same line is untouched
 
@@ -394,7 +394,7 @@ class ProposeLinkSweepTest(unittest.TestCase):
 
 class SweepDatabaseTest(unittest.TestCase):
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Creates a temporary database with a few places before each test
 
@@ -427,7 +427,7 @@ class SweepDatabaseTest(unittest.TestCase):
             self.linked_id = conn.execute(
                 "SELECT id FROM places WHERE slug = 'already-linked-spot'").fetchone()["id"]
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
 
@@ -441,7 +441,7 @@ class SweepDatabaseTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def test_find_sweep_candidates_only_returns_places_with_a_bare_address(self):
+    def test_find_sweep_candidates_only_returns_places_with_a_bare_address(self) -> None:
         """
         A place whose note already has a written link or no note doesn't show up
 
@@ -459,7 +459,7 @@ class SweepDatabaseTest(unittest.TestCase):
             self.assertNotIn("already-linked-spot", slugs)
             self.assertNotIn("no-note-spot", slugs)
 
-    def test_apply_link_sweep_writes_the_rewritten_note(self):
+    def test_apply_link_sweep_writes_the_rewritten_note(self) -> None:
         """
         Checking a row and applying it saves the proposed text, not the original
 
@@ -479,7 +479,7 @@ class SweepDatabaseTest(unittest.TestCase):
                 "SELECT note FROM places WHERE id = ?", (self.bare_id,)).fetchone()
             self.assertEqual(row["note"], "Reel [here](https://example.com/x).")
 
-    def test_apply_link_sweep_skips_a_place_with_nothing_to_rewrite(self):
+    def test_apply_link_sweep_skips_a_place_with_nothing_to_rewrite(self) -> None:
         """
         Checking an already-linked note's place (however it got checked) changes nothing
 
@@ -502,7 +502,7 @@ class SweepDatabaseTest(unittest.TestCase):
                 "SELECT note FROM places WHERE id = ?", (self.linked_id,)).fetchone()["note"]
             self.assertEqual(after, before)
 
-    def test_applying_a_rewritten_note_drops_it_from_the_next_sweep(self):
+    def test_applying_a_rewritten_note_drops_it_from_the_next_sweep(self) -> None:
         """
         A note the sweep just rewrote no longer shows up as a candidate
 
@@ -527,7 +527,7 @@ class SweepDatabaseTest(unittest.TestCase):
 
 class LinkSweepRouteTest(unittest.TestCase):
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Builds a temp database, admin client, and one place with a bare address
 
@@ -556,7 +556,7 @@ class LinkSweepRouteTest(unittest.TestCase):
             self.place_id = conn.execute(
                 "SELECT id FROM places WHERE slug = 'bare-link-spot'").fetchone()["id"]
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
 
@@ -570,7 +570,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _login(self):
+    def _login(self) -> None:
         """
         Puts an admin role into the test client's session
 
@@ -584,7 +584,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
-    def test_the_review_screen_redirects_when_logged_out(self):
+    def test_the_review_screen_redirects_when_logged_out(self) -> None:
         """
         The sweep screen is behind the admin role like every other management route
 
@@ -599,7 +599,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertIn("/login/", resp.headers["Location"])
 
-    def test_the_review_screen_shows_the_proposed_rewrite(self):
+    def test_the_review_screen_shows_the_proposed_rewrite(self) -> None:
         """
         Once signed in, the screen lists the place and its before/after text
 
@@ -618,7 +618,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         self.assertIn("Reel", html)
         self.assertIn("https://example.com/x", html)
 
-    def test_submitting_the_form_rewrites_the_checked_note(self):
+    def test_submitting_the_form_rewrites_the_checked_note(self) -> None:
         """
         Posting the place id actually saves the rewritten note
 
@@ -643,7 +643,7 @@ class LinkSweepRouteTest(unittest.TestCase):
                 "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
             self.assertEqual(row["note"], "Reel [here](https://example.com/x).")
 
-    def test_submitting_with_nothing_checked_changes_nothing(self):
+    def test_submitting_with_nothing_checked_changes_nothing(self) -> None:
         """
         An empty submission is a no-op, not an error
 
@@ -659,7 +659,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 302)
         self.assertIn("updated=0", resp.headers["Location"])
 
-    def test_qa_box_hides_an_applied_note_and_unhide_all_brings_it_back(self):
+    def test_qa_box_hides_an_applied_note_and_unhide_all_brings_it_back(self) -> None:
         """
         Ticking QA hides the row without touching the note; Unhide all restores it
 
@@ -698,7 +698,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         html = self.client.get("/admin/link-sweep/").get_data(as_text=True)
         self.assertIn("Bare Link Spot", html)
 
-    def test_qa_on_a_missing_place_reports_not_found(self):
+    def test_qa_on_a_missing_place_reports_not_found(self) -> None:
         """
         A QA post for a place id that doesn't exist answers 404, not a crash
 
@@ -714,7 +714,7 @@ class LinkSweepRouteTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 404)
         self.assertEqual(resp.get_json(), {"ok": False})
 
-    def test_applied_rows_show_the_pre_sweep_text_as_before(self):
+    def test_applied_rows_show_the_pre_sweep_text_as_before(self) -> None:
         """
         Once applied, the row's Before column is the note as it read pre-sweep
 

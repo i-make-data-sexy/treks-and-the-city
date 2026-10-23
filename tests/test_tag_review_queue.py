@@ -115,13 +115,13 @@ class TagReviewQueueTestBase(unittest.TestCase):
         with self.client.session_transaction() as sess:
             sess["role"] = "admin"
 
-    def _seed_place(self, name, source=None):
+    def _seed_place(self, name: str, source: str | None = None) -> int:
         """
         Adds one listed place, optionally with one tag under the given source ("google", "manual", or None for no tag at all)
 
         Args:
             name (str): The place name
-            source (str): The tag source to record, or None for no tag
+            source (str | None): The tag source to record, or None for no tag
 
         Returns:
             int: The new place id

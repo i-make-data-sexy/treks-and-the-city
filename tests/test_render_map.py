@@ -23,6 +23,7 @@ again.
 
 # Python built-ins
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -54,7 +55,14 @@ class TestingConfig(Config):
     DATABASE_PATH = None    # Set per-test, before create_app() runs
 
 
-def _seed_place(conn, name, lat, lng, excluded, list_id):
+def _seed_place(
+    conn:     sqlite3.Connection,
+    name:     str,
+    lat:      float,
+    lng:      float,
+    excluded: bool,
+    list_id:  int,
+) -> int:
     """
     Inserts one trusted, listed place for the test to look for
 
@@ -145,7 +153,7 @@ class RenderMapMarkersTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _markers(self):
+    def _markers(self) -> str:
         """
         Fetches the home page with every filter off and returns its HTML
 

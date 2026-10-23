@@ -352,7 +352,7 @@ class AdminOnlyPageRouteTest(RouteCoverageTestBase):
             None
 
         Returns:
-            list: (method, path) pairs, with real ids from setUp filled in
+            list[tuple[str, str]]: (method, path) pairs, with real ids from setUp filled in
         """
 
         return [

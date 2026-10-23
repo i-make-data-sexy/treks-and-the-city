@@ -46,7 +46,7 @@ SWITCH_LABELS = ("Visited</span>", "Never visited</span>", "Missing Google info<
 class SignedInFiltersTest(unittest.TestCase):
     """Renders the search screen against a throwaway, empty database."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Creates a temporary database and a test client before each test
 
@@ -63,7 +63,7 @@ class SignedInFiltersTest(unittest.TestCase):
         self.db_path = path
         self.client  = _app(path).test_client()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
 
@@ -77,7 +77,7 @@ class SignedInFiltersTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _sign_in(self, role):
+    def _sign_in(self, role: str) -> None:
         """
         Puts a role in the session, the way a Google sign-in would
 
@@ -91,7 +91,7 @@ class SignedInFiltersTest(unittest.TestCase):
         with self.client.session_transaction() as sess:
             sess["role"] = role
 
-    def _html(self, query_string):
+    def _html(self, query_string: str) -> str:
         """
         Fetches the search screen and returns its HTML
 
@@ -106,7 +106,7 @@ class SignedInFiltersTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         return resp.get_data(as_text=True)
 
-    def test_signed_out_visitors_get_none_of_the_three_switches(self):
+    def test_signed_out_visitors_get_none_of_the_three_switches(self) -> None:
         """
         A signed-out page has none of the three signed-in switches
 
@@ -123,7 +123,7 @@ class SignedInFiltersTest(unittest.TestCase):
             self.assertNotIn(label, html)
         self.assertIn("Includes media link</span>", html)
 
-    def _filter_flags(self, query_string):
+    def _filter_flags(self, query_string: str) -> dict:
         """
         Captures the three flags render_map hands to filtered_places
 
@@ -139,7 +139,7 @@ class SignedInFiltersTest(unittest.TestCase):
         seen = {}
         real = mapview.filtered_places
 
-        def spy(*args, **kwargs):
+        def spy(*args: object, **kwargs: object) -> list:
             """
             Records the three flags from the main query, then runs it
 
@@ -161,7 +161,7 @@ class SignedInFiltersTest(unittest.TestCase):
 
         return seen
 
-    def test_signed_out_visitors_ignore_the_three_parameters(self):
+    def test_signed_out_visitors_ignore_the_three_parameters(self) -> None:
         """
         Checks that the three parameters apply no filter when signed out
 
@@ -180,7 +180,7 @@ class SignedInFiltersTest(unittest.TestCase):
              "missing_google_info": False},
         )
 
-    def test_signed_in_sessions_apply_the_three_parameters(self):
+    def test_signed_in_sessions_apply_the_three_parameters(self) -> None:
         """
         Checks that a signed-in session's parameters still reach the query
 
@@ -200,7 +200,7 @@ class SignedInFiltersTest(unittest.TestCase):
              "missing_google_info": True},
         )
 
-    def test_both_roles_see_the_three_switches(self):
+    def test_both_roles_see_the_three_switches(self) -> None:
         """
         Checks that admin and chat sessions both get all three switches
 

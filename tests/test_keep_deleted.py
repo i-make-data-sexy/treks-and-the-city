@@ -31,6 +31,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+# Third party
+from flask import Flask
+
 
 
 # ========================================================================
@@ -183,7 +186,14 @@ class CustomPinDeletionTest(TombstoneTestBase):
     A hand-placed pin's deletion travels, keyed by name and coordinates
     """
 
-    def _seed_pin(self, app, name, lat, lng, created_at=None):
+    def _seed_pin(
+        self,
+        app:        Flask,
+        name:       str,
+        lat:        float,
+        lng:        float,
+        created_at: str | None = None,
+    ) -> int:
         """
         Inserts one accepted hand-placed pin into the given app's database
 
@@ -192,7 +202,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
             name (str): Pin name
             lat (float): Latitude
             lng (float): Longitude
-            created_at (str): Creation timestamp, or None for now
+            created_at (str | None): Creation timestamp, or None for now
 
         Returns:
             int: The new place id
@@ -312,8 +322,15 @@ class CustomPinDeletionTest(TombstoneTestBase):
 
 class ConsolidateTombstoneTest(TombstoneTestBase):
 
-    def _flag_duplicate(self, app, dup_name, dup_pid, primary_name, primary_pid,
-                        primary_cid=None):
+    def _flag_duplicate(
+        self,
+        app:          Flask,
+        dup_name:     str,
+        dup_pid:      str,
+        primary_name: str,
+        primary_pid:  str,
+        primary_cid:  str | None = None,
+    ) -> tuple:
         """
         Adds a duplicate and its primary place and flags the first as a duplicate of the second
 
@@ -323,7 +340,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
             dup_pid (str): Place id of the duplicate
             primary_name (str): Name of the primary place
             primary_pid (str): Place id of the primary place
-            primary_cid (str): Cid of the primary place, or None
+            primary_cid (str | None): Cid of the primary place, or None
 
         Returns:
             tuple: (duplicate id, primary id)
@@ -396,7 +413,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
 
 class TakeoutReimportTest(TombstoneTestBase):
 
-    def _csv_with(self, *rows):
+    def _csv_with(self, *rows: tuple) -> Path:
         """
         Writes a temporary Takeout style CSV holding the given rows
 

@@ -22,6 +22,9 @@ import sys
 import tempfile
 import unittest
 
+# Third party
+from flask import Flask
+
 
 
 # ========================================================================
@@ -48,7 +51,7 @@ class TestingConfig(Config):
     ANTHROPIC_API_KEY = ""
 
 
-def _app(path):
+def _app(path: str) -> Flask:
     """
     Builds a Flask test app that points at the given database file
 
@@ -73,7 +76,7 @@ def _app(path):
 class KeywordTermsTest(unittest.TestCase):
     """Tests mapview.keyword_terms(), a pure function that needs no database."""
 
-    def test_splits_on_spaces_only(self):
+    def test_splits_on_spaces_only(self) -> None:
         """
         Checks that the box splits on spaces and keeps hyphens and short words
 
@@ -89,7 +92,7 @@ class KeywordTermsTest(unittest.TestCase):
             ["a", "bone", "cash-only", "marrow"],
         )
 
-    def test_no_word_is_dropped_as_a_vibe_or_stopword(self):
+    def test_no_word_is_dropped_as_a_vibe_or_stopword(self) -> None:
         """
         Checks that words the old parser swallowed are kept as keywords
 
@@ -106,7 +109,7 @@ class KeywordTermsTest(unittest.TestCase):
             ["$20", "creative", "museums", "under"],
         )
 
-    def test_duplicates_are_dropped_case_insensitively(self):
+    def test_duplicates_are_dropped_case_insensitively(self) -> None:
         """
         Checks that a repeated word is searched and highlighted once
 
@@ -119,7 +122,7 @@ class KeywordTermsTest(unittest.TestCase):
 
         self.assertEqual(mapview.keyword_terms("Tech tech TECH"), ["Tech"])
 
-    def test_empty_box_has_no_terms(self):
+    def test_empty_box_has_no_terms(self) -> None:
         """
         Checks that a blank box yields no terms
 
@@ -144,7 +147,7 @@ class KeywordSearchTest(unittest.TestCase):
     keyword_match_ids() and the search route on a throwaway database
     """
 
-    def setUp(self):
+    def setUp(self) -> None:
         """
         Creates a temporary database with a handful of listed places
 
@@ -165,7 +168,7 @@ class KeywordSearchTest(unittest.TestCase):
             from services.db import get_db
             conn = get_db()
 
-            def add(name, slug, **fields):
+            def add(name: str, slug: str, **fields: object) -> int:
                 """
                 Inserts one place and returns its id
 
@@ -225,7 +228,7 @@ class KeywordSearchTest(unittest.TestCase):
 
             conn.commit()
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         """
         Removes the temporary database file after each test
 
@@ -239,7 +242,7 @@ class KeywordSearchTest(unittest.TestCase):
         if os.path.exists(self.db_path):
             os.remove(self.db_path)
 
-    def _match(self, query):
+    def _match(self, query: str) -> set:
         """
         Runs keyword_match_ids() and maps the ids back to their fixture keys
 
@@ -256,7 +259,7 @@ class KeywordSearchTest(unittest.TestCase):
 
         return {key for key, place_id in self.ids.items() if place_id in ids}
 
-    def test_tech_matches_partially_and_case_insensitively(self):
+    def test_tech_matches_partially_and_case_insensitively(self) -> None:
         """
         Checks that "tech" finds techno, technical, technology, and Tech
 
@@ -272,7 +275,7 @@ class KeywordSearchTest(unittest.TestCase):
             {"techno", "technical", "tech_name", "summary"},
         )
 
-    def test_a_word_that_matches_nothing_returns_nothing(self):
+    def test_a_word_that_matches_nothing_returns_nothing(self) -> None:
         """
         Checks that an unmatched word returns no places, never the whole library
 
@@ -285,7 +288,7 @@ class KeywordSearchTest(unittest.TestCase):
 
         self.assertEqual(self._match("zzzqqq"), set())
 
-    def test_every_word_has_to_appear(self):
+    def test_every_word_has_to_appear(self) -> None:
         """
         Checks that "bone marrow" skips a place that only mentions bone
 
@@ -298,7 +301,7 @@ class KeywordSearchTest(unittest.TestCase):
 
         self.assertEqual(self._match("bone marrow"), {"marrow"})
 
-    def test_subway_matches_the_subway_map_listing(self):
+    def test_subway_matches_the_subway_map_listing(self) -> None:
         """
         Checks that "subway" finds the Subway Map listing by its name
 
@@ -311,7 +314,7 @@ class KeywordSearchTest(unittest.TestCase):
 
         self.assertEqual(self._match("subway"), {"subway"})
 
-    def test_a_former_vibe_word_is_searched_as_text(self):
+    def test_a_former_vibe_word_is_searched_as_text(self) -> None:
         """
         Checks that "creative" filters by the word instead of returning everything
 
@@ -324,7 +327,7 @@ class KeywordSearchTest(unittest.TestCase):
 
         self.assertEqual(self._match("creative"), {"creative_note"})
 
-    def test_dishes_and_google_text_are_searched(self):
+    def test_dishes_and_google_text_are_searched(self) -> None:
         """
         Checks that a dish and a Google description both count as text
 
@@ -338,7 +341,7 @@ class KeywordSearchTest(unittest.TestCase):
         self.assertEqual(self._match("noodles"), {"dish"})
         self.assertEqual(self._match("cash-only"), {"cash"})
 
-    def test_the_search_route_returns_only_matches_and_highlights_the_keyword(self):
+    def test_the_search_route_returns_only_matches_and_highlights_the_keyword(self) -> None:
         """
         Checks that /?q=tech lists only matching places and passes "tech" to the highlighter
 
@@ -364,7 +367,7 @@ class KeywordSearchTest(unittest.TestCase):
         self.assertIn('data-search-terms="tech"', html)
         self.assertIn('data-mark-word=""', html)
 
-    def test_whole_word_stays_behind_its_switch(self):
+    def test_whole_word_stays_behind_its_switch(self) -> None:
         """
         Checks that ab=on narrows "tech" to the whole word only
 

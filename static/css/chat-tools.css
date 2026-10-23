@@ -1,0 +1,373 @@
+/* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The chat screen's tools and side pages. Covers the add bar, the
+   floating Chat button, the saved conversations, the usage page, and the
+   note merge modal. */
+
+
+
+/* ========================================================================
+     Add Bar
+   ======================================================================== */
+
+.chat-add-bar {
+    margin-top:           4px;
+    padding:              12px 14px;
+    background:           var(--color-navy);
+    color:                #fff;
+    border-radius:        var(--radius);
+    box-shadow:           var(--shadow-sm);
+    animation:            chat-card-in .22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-add-bar {
+        animation:        none;
+    }
+}
+
+/* List picker and button on one row */
+.chat-add-row {
+    display:              flex;
+    align-items:          center;
+    gap:                  10px;
+}
+
+.chat-add-select {
+    flex:                 1 1 auto;
+    min-width:            0;
+    font-family:          inherit;
+    font-size:            14px;
+    padding:              9px 10px;
+    border-radius:        var(--radius-sm);
+    border:               1px solid transparent;
+    background:           var(--color-surface);
+    color:                var(--color-text);
+}
+
+.chat-add-submit {
+    flex:                 0 0 auto;
+    min-height:           40px;
+    padding:              8px 16px;
+    border-radius:        var(--radius-sm);
+    border:               1px solid var(--color-gold);
+    background:           var(--color-gold);
+    color:                var(--color-navy);
+    font-family:          inherit;
+    font-size:            14px;
+    font-weight:          var(--font-weight-bolder);
+    white-space:          nowrap;
+    cursor:               pointer;
+    transition:           filter .15s ease, transform .1s ease;
+}
+
+.chat-add-submit.is-block {
+    display:              block;
+    width:                100%;
+    margin-top:           12px;
+}
+
+.chat-add-submit:hover {
+    filter:               brightness(1.05);
+}
+
+.chat-add-submit:active {
+    transform:            scale(0.97);
+}
+
+.chat-add-submit:disabled {
+    opacity:              .6;
+    cursor:               default;
+    transform:            none;
+}
+
+.chat-add-more {
+    margin-top:           10px;
+    font-size:            14px;
+}
+
+.chat-add-more summary {
+    cursor:               pointer;
+    font-weight:          var(--font-weight-bolder);
+}
+
+.chat-add-more[open] summary {
+    margin-bottom:        10px;
+}
+
+.chat-add-text {
+    display:              block;
+    width:                100%;
+    margin-bottom:        8px;
+    font-family:          inherit;
+    font-size:            14px;
+    padding:              9px 10px;
+    border-radius:        var(--radius-sm);
+    border:               1px solid transparent;
+    background:           var(--color-surface);
+    color:                var(--color-text);
+}
+
+.chat-add-tags {
+    max-height:           40vh;
+    overflow-y:           auto;
+}
+
+.chat-add-tags .tag-shelf {
+    margin:               0 0 12px;
+}
+
+.chat-add-tags .tag-shelf:last-child {
+    margin-bottom:        0;
+}
+
+.chat-add-tags .shelf-title {
+    color:                var(--color-cream);
+}
+
+
+
+/* ========================================================================
+     Floating Chat Button
+   ======================================================================== */
+
+.chat-fab {
+    position:             fixed;
+    right:                18px;
+    bottom:               calc(20px + var(--safe-bottom));
+    z-index:              40;
+    display:              flex;
+    align-items:          center;
+    justify-content:      center;
+    width:                56px;
+    height:               56px;
+    border-radius:        50%;
+    background:           var(--color-navy);
+    color:                #fff;
+    box-shadow:           var(--shadow-lg);
+    transition:           filter .15s ease, transform .12s ease;
+}
+
+.chat-fab svg {
+    width:                25px;
+    height:               25px;
+}
+
+.chat-fab:hover {
+    filter:               brightness(1.1);
+    color:                #fff;
+}
+
+.chat-fab:active {
+    transform:            scale(0.94);
+}
+
+.chat-fab:focus-visible {
+    outline:              2px solid var(--color-navy);
+    outline-offset:       3px;
+}
+
+.chat-fab::after {
+    content:              "";
+    position:             absolute;
+    inset:                -4px;
+    border-radius:        50%;
+    border:               2px solid var(--color-gold);
+    opacity:              .5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-fab {
+        transition:       none;
+    }
+}
+
+
+
+/* ========================================================================
+     History
+   ======================================================================== */
+
+.chat-new-action {
+    margin:               0;
+}
+
+.chat-session-list {
+    list-style:           none;
+    margin:               0;
+    padding:              0;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  10px;
+}
+
+.chat-session-row {
+    display:              flex;
+    align-items:          center;
+    gap:                  12px;
+    padding:              14px 16px;
+    background:           var(--color-surface);
+    border:               1px solid rgba(222, 222, 222, 0.6);
+    border-radius:        var(--radius);
+    box-shadow:           var(--shadow-xs);
+    color:                var(--color-text);
+    transition:           border-color .15s ease, box-shadow .15s ease;
+}
+
+.chat-session-row:hover,
+.chat-session-row:focus-visible {
+    border-color:         var(--color-navy);
+    box-shadow:           var(--shadow-sm);
+}
+
+.chat-session-body {
+    flex:                 1 1 auto;
+    min-width:            0;
+}
+
+.chat-session-title {
+    display:              block;
+    font-family:          var(--font-family-headings);
+    font-size:            18px;
+    margin-bottom:        3px;
+}
+
+.chat-session-snippet {
+    display:              block;
+    font-size:            14px;
+    color:                var(--color-text-muted);
+    overflow:             hidden;
+    text-overflow:        ellipsis;
+    white-space:          nowrap;
+    margin-bottom:        7px;
+}
+
+.chat-session-meta {
+    display:              flex;
+    align-items:          center;
+    flex-wrap:            wrap;
+    gap:                  8px;
+    font-size:            12px;
+    color:                var(--color-text-muted);
+}
+
+.chat-session-badge {
+    padding:              2px 9px;
+    border-radius:        999px;
+    background:           var(--color-surface-sunken);
+    font-size:            11px;
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-navy);
+}
+
+.chat-session-badge.is-added {
+    background:           rgba(29, 53, 87, 0.09);
+}
+
+.chat-session-chevron {
+    flex:                 0 0 auto;
+    display:              inline-flex;
+    color:                var(--color-text-muted);
+}
+
+.chat-session-chevron svg {
+    width:                15px;
+    height:               15px;
+}
+
+
+
+/* ========================================================================
+     Usage Page
+   ======================================================================== */
+
+.usage-tiles {
+    display:              flex;
+    flex-wrap:            wrap;
+    gap:                  12px;
+    margin-bottom:        16px;
+}
+
+.usage-tile {
+    flex:                 1 1 160px;
+    background:           var(--color-surface);
+    border:               1px solid rgba(222, 222, 222, 0.6);
+    border-radius:        var(--radius);
+    padding:              14px 16px;
+    box-shadow:           var(--shadow-xs);
+}
+
+.usage-tile-value {
+    display:              block;
+    font-family:          var(--font-family-headings);
+    font-size:            26px;
+}
+
+.usage-tile-label {
+    font-size:            13px;
+    color:                var(--color-text-muted);
+}
+
+.usage-tile-breakdown {
+    display:              block;
+    margin-top:           4px;
+    font-size:            11px;
+    color:                var(--color-text-muted);
+}
+
+.usage-table {
+    width:                100%;
+    border-collapse:      collapse;
+    font-size:            14px;
+}
+
+.usage-table th,
+.usage-table td {
+    text-align:           left;
+    padding:              8px 10px;
+    border-bottom:        1px solid var(--color-border);
+}
+
+
+
+/* ========================================================================
+     Note Merge Modal
+   ======================================================================== */
+
+.note-merge-modal {
+    max-width:            560px;
+    text-align:           left;
+}
+
+.note-merge-modal h2 {
+    margin:               0 0 6px;
+    text-align:           center;
+}
+
+.note-merge-modal .notice-modal-message {
+    text-align:           center;
+    margin-bottom:        18px;
+}
+
+.note-merge-list {
+    display:              flex;
+    flex-direction:       column;
+    gap:                  18px;
+    max-height:           min(52vh, 460px);
+    overflow-y:           auto;
+    margin-bottom:        20px;
+}
+
+.note-merge-item .detail-label {
+    margin:               0 0 6px;
+}
+
+.note-merge-modal .note-input {
+    width:                100%;
+    box-sizing:           border-box;
+    white-space:          pre-wrap;
+    line-height:          1.5;
+    resize:               vertical;
+}

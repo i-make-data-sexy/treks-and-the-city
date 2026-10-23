@@ -1,0 +1,210 @@
+/* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The site header. Covers the top navigation, the nav links, the page
+   title, and the header on narrow screens. */
+
+
+
+/* ========================================================================
+     Top Navigation
+   ======================================================================== */
+
+.header-inner {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    gap:                  16px;
+    flex-wrap:            nowrap;
+}
+
+.brand {
+    display:              flex;
+    align-items:          center;
+    gap:                  10px;
+    color:                var(--color-text);
+    text-decoration:      none;
+}
+
+.brand-logo {
+    height:               auto;
+    max-height:           70px;
+    width:                auto;
+    max-width:            100%;
+    display:              block;
+}
+
+.brand {
+    min-width:            0;
+}
+
+.brand-sub {
+    font-size:            12.5px;
+    color:                var(--color-text-muted);
+    align-self:           center;
+}
+
+
+/* ================================================
+     Nav Links
+   ================================================ */
+
+.topnav {
+    display:              flex;
+    gap:                  2px;
+    margin-left:          auto;
+    overflow-x:           auto;
+    scrollbar-width:      none;
+    max-width:            100%;
+    flex-shrink:          0;
+}
+
+.topnav::-webkit-scrollbar {
+    display:              none;
+}
+
+.topnav > :last-child {
+    margin-right:         -12px;
+}
+
+.topnav > a,
+.topnav summary {
+    position:             relative;
+    display:              inline-flex;
+    align-items:          center;
+    gap:                  7px;
+    flex:                 0 0 auto;
+    padding:              9px 12px;
+    border-radius:        999px;
+    color:                var(--color-text-muted);
+    text-decoration:      none;
+
+    font-size:            14px;
+    font-weight:          var(--font-weight-bold);
+    white-space:          nowrap;
+    cursor:               pointer;
+    list-style:           none;
+    transition:           color .15s ease, background-color .15s ease;
+}
+
+.topnav summary::-webkit-details-marker {
+    display:              none;
+}
+
+.topnav > a:hover,
+.topnav > a:focus-visible,
+.topnav summary:hover,
+.topnav summary:focus-visible {
+    color:                var(--color-text);
+    background:           var(--color-surface-sunken);
+}
+
+.topnav > a.is-active,
+.nav-manage.is-active > summary {
+    color:                var(--color-navy);
+}
+
+.nav-badge {
+    min-width:            21px;
+    padding:              1px 6px;
+    border-radius:        999px;
+    background:           var(--color-brick);
+    color:                #fff;
+    font-size:            11.5px;
+    line-height:          1.6;
+    text-align:           center;
+    font-variant-numeric: tabular-nums;
+}
+
+.nav-badge.is-warm {
+    background:           var(--color-gold);
+    color:                var(--color-navy);
+}
+
+
+/* ================================================
+     Page Title
+   ================================================ */
+
+.page-heading {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    gap:                  14px;
+
+    padding-top:          30px;
+    padding-bottom:       18px;
+
+    background:           var(--color-surface);
+    box-shadow:           0 0 0 100vmax var(--color-surface);
+    clip-path:            inset(0 -100vmax);
+}
+
+.page-heading h1 {
+    margin:               0;
+    font-size:            clamp(24px, 4.5vw, 32px);
+    font-weight:          var(--font-weight-bold);
+    letter-spacing:       -0.015em;
+    line-height:          1.15;
+    color:                var(--color-text);
+}
+
+body {
+    padding-bottom:       48px;
+}
+
+
+/* ================================================
+     Narrow Screens
+   ================================================ */
+
+@media (max-width: 700px) {
+    .header-inner {
+        gap:              0;
+        flex-wrap:        wrap;
+    }
+
+    .brand {
+        padding-bottom:   8px;
+    }
+
+    .brand-logo {
+        max-height:       64px;
+    }
+
+    .brand-sub {
+        display:          none;
+    }
+
+    .topnav {
+        margin-left:      0;
+        width:            100%;
+        justify-content:  flex-end;
+        padding-bottom:   var(--safe-bottom);
+    }
+
+    .topnav a {
+        padding:          8px 13px;
+        font-size:        14px;
+    }
+
+    .page-heading {
+        padding-top:      20px;
+        padding-bottom:   2px;
+    }
+}
+
+@media (max-width: 500px) {
+    .brand {
+        width:            100%;
+    }
+
+    .brand-logo {
+        width:            100%;
+        max-width:        none;
+        height:           auto;
+        max-height:       none;
+        min-width:        0;
+    }
+}

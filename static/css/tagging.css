@@ -1,0 +1,774 @@
+/* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The tagging screens. Covers the tagging card and its inline edit
+   rows, the shelves and tag chips, the bulk rows and queue, the list and
+   bulk tag pickers, the hide control, the confirm modal, and the scope
+   callout. */
+
+
+
+/* ========================================================================
+     Tagging
+   ======================================================================== */
+
+.progress-bar {
+    height:               6px;
+    border-radius:        999px;
+    background:           var(--color-border);
+    overflow:             hidden;
+    margin:               16px 0 4px;
+}
+
+.progress-bar span {
+    display:              block;
+    height:               100%;
+    background:           var(--color-violet);
+    transition:           width .3s ease;
+}
+
+.tag-subject h2 {
+    margin:               0;
+    font-size:            21px;
+    color:                var(--color-text);
+}
+
+
+/* ================================================
+     Inline Edit Rows (Tagging Card)
+   ================================================ */
+
+.tag-subject {
+    padding:              24px 22px;
+}
+
+.tag-subject .edit-row {
+    display:              flex;
+    align-items:          flex-start;
+    justify-content:      space-between;
+    gap:                  14px;
+    padding:              16px 0;
+    border-top:           1px solid var(--color-border);
+}
+
+.tag-subject .edit-row:first-child {
+    border-top:           none;
+    padding-top:          0;
+}
+
+.tag-subject .edit-row > :first-child {
+    margin:               0;
+    min-width:            0;
+}
+
+/* Pencil stays on the row */
+.tag-subject .edit-row .icon-btn {
+    flex:                 0 0 auto;
+}
+
+.tag-subject > .rename-box {
+    margin:               0;
+}
+
+.tag-subject > .rename-box > summary {
+    display:              none;
+}
+
+.tag-subject > .rename-box[open] {
+    padding:              0 0 18px;
+}
+
+.tag-subject .icon-btn.is-editing {
+    background:           var(--color-surface-sunken);
+    color:                var(--color-violet);
+}
+
+.tag-subject .subject-note {
+    margin:               0;
+    font-size:            14px;
+    color:                var(--color-text-muted);
+    overflow-wrap:        anywhere;
+    white-space:          pre-line;
+}
+
+.tag-subject .exclude-form {
+    margin-top:           4px;
+    padding-top:          16px;
+    border-top:           1px solid var(--color-border);
+}
+
+
+/* ================================================
+     Shelves
+   ================================================ */
+
+.tag-shelf {
+    margin:               22px 0;
+}
+
+.shelf-title {
+    font-size:            12px;
+    font-weight:          var(--font-weight-bolder);
+    letter-spacing:       .09em;
+    text-transform:       uppercase;
+    color:                var(--color-text-muted);
+    margin:               0 0 9px;
+}
+
+.shelf-hint {
+    text-transform:       none;
+    letter-spacing:       0;
+    font-weight:          var(--font-weight-normal);
+    color:                var(--color-brick);
+    margin-left:          6px;
+}
+
+.tag-row {
+    display:              flex;
+    flex-wrap:            wrap;
+    gap:                  8px;
+}
+
+@media (max-width: 500px) {
+    .tag-row {
+        flex-direction:   column;
+        align-items:      stretch;
+    }
+
+    .tag-chip {
+        width:            100%;
+        box-sizing:       border-box;
+    }
+}
+
+
+/* ================================================
+     Tag Chips
+   ================================================ */
+
+.tag-chip {
+    display:              inline-flex;
+    align-items:          baseline;
+    gap:                  6px;
+    min-height:           42px;
+    padding:              9px 15px;
+    border:               1px solid var(--color-border);
+    border-radius:        999px;
+    background:           var(--color-surface);
+    color:                var(--color-text);
+    font-family:          inherit;
+    font-size:            15px;
+    text-transform:       lowercase;
+
+    white-space:          nowrap;
+    cursor:               pointer;
+    transition:           background-color .12s ease, border-color .12s ease,
+                          color .12s ease;
+}
+
+.tag-chip:focus-visible {
+    outline:              2px solid var(--color-navy);
+    outline-offset:       2px;
+}
+
+.tag-chip:not(.is-on):not(.is-suggested):hover {
+    border-color:         var(--color-text-muted);
+}
+
+.tag-chip.is-on,
+.tag-chip.is-checkbox:has(input:checked) {
+    background:           var(--color-navy);
+    border-color:         var(--color-navy);
+    color:                #fff;
+}
+
+.c-green .tag-chip.is-on,
+.c-green .tag-chip.is-checkbox:has(input:checked) {
+    background:           var(--color-violet);
+    border-color:         var(--color-violet);
+}
+
+.c-amber .tag-chip.is-on,
+.c-amber .tag-chip.is-checkbox:has(input:checked) {
+    background:           var(--color-gold);
+    border-color:         var(--color-gold);
+    color:                var(--color-navy);
+}
+
+.c-rose .tag-chip.is-on,
+.c-rose .tag-chip.is-checkbox:has(input:checked) {
+    background:           var(--color-brick);
+    border-color:         var(--color-brick);
+}
+
+/* Dashed suggested chips */
+.tag-chip.is-suggested {
+    border-style:         dashed;
+    border-color:         var(--color-brick);
+    color:                var(--color-brick);
+    background:           var(--color-surface);
+}
+
+.tag-chip.is-static {
+    text-decoration:      none;
+}
+
+.tag-chip.is-checkbox {
+    padding-left:         12px;
+}
+
+.tag-chip.is-checkbox input {
+    margin:               0 2px 0 0;
+}
+
+.chip-reason {
+    font-size:            11.5px;
+    color:                var(--color-text-muted);
+    white-space:          nowrap;
+}
+
+.tag-chip.is-on .chip-reason,
+.tag-chip.is-suggested .chip-reason {
+    color:                inherit;
+    opacity:              .78;
+}
+
+
+/* ================================================
+     Bulk Rows and the Queue
+   ================================================ */
+
+.bulk-row h3 {
+    display:              flex;
+    align-items:          baseline;
+    gap:                  9px;
+}
+
+.bulk-row .count {
+    font-size:            13px;
+    font-weight:          var(--font-weight-normal);
+    color:                var(--color-text-muted);
+}
+
+.bulk-row .tag-row {
+    margin:               10px 0 14px;
+}
+
+.queue {
+    display:              flex;
+    flex-direction:       column;
+    border:               1px solid rgba(222, 222, 222, 0.6);
+    border-radius:        var(--radius-lg);
+    overflow:             hidden;
+    background:           var(--color-surface);
+    box-shadow:           var(--shadow-xs);
+}
+
+.queue-row {
+    display:              flex;
+    justify-content:      space-between;
+    align-items:          baseline;
+    gap:                  12px;
+    padding:              13px 16px;
+    border-bottom:        var(--rule);
+    text-decoration:      none;
+    color:                var(--color-text);
+    transition:           background-color .12s ease;
+}
+
+.queue-row:hover {
+    background:           var(--color-surface-sunken);
+}
+
+.queue-row:last-child {
+    border-bottom:        none;
+}
+
+.queue-name {
+    font-weight:          var(--font-weight-bold);
+}
+
+.queue-meta {
+    font-size:            12.5px;
+    color:                var(--color-text-muted);
+    text-align:           right;
+}
+
+
+/* ================================================
+     Navigation and Hints
+   ================================================ */
+
+.tag-nav {
+    display:              flex;
+    gap:                  9px;
+    flex-wrap:            wrap;
+    margin:               26px 0 10px;
+}
+
+.back-row {
+    padding-top:          10px;
+    padding-bottom:       10px;
+}
+
+.back-link {
+    display:              inline-flex;
+    align-items:          center;
+    gap:                  6px;
+    font-size:            12px;
+    color:                var(--color-text-muted);
+    text-decoration:      none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+    color:                var(--color-navy);
+}
+
+.back-link .back-arrow {
+    transition:           transform .15s ease;
+}
+
+.back-link:hover .back-arrow,
+.back-link:focus-visible .back-arrow {
+    transform:            translateX(-3px);
+}
+
+kbd {
+    font-family:          ui-monospace, Menlo, monospace;
+    font-size:            12px;
+    padding:              2px 6px;
+    border:               1px solid var(--color-border);
+    border-bottom-width:  2px;
+    border-radius:        4px;
+    background:           var(--color-surface);
+}
+
+/* Tag badges on result cards */
+.badge.tag {
+    background:           var(--color-brick);
+    color:                #fff;
+    text-transform:       lowercase;
+}
+
+
+
+/* ========================================================================
+     List Picker
+   ======================================================================== */
+
+.picker-bucket {
+    margin:               26px 0;
+}
+
+.bucket-head {
+    display:              flex;
+    align-items:          baseline;
+    justify-content:      space-between;
+    gap:                  12px;
+    flex-wrap:            wrap;
+}
+
+.bucket-head h2 {
+    margin:               0;
+    font-size:            20px;
+}
+
+.bucket-tools {
+    display:              flex;
+    gap:                  6px;
+}
+
+.bucket-tools .action {
+    min-height:           34px;
+    padding:              5px 12px;
+    font-size:            13px;
+}
+
+.picker-grid {
+    display:               grid;
+    gap:                   6px;
+    margin-top:            12px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+
+.picker-row {
+    display:              flex;
+    align-items:          center;
+    transition:           background-color .12s ease, border-color .12s ease;
+    gap:                  9px;
+    min-height:           44px;
+    padding:              8px 12px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius);
+    background:           var(--color-surface);
+    cursor:               pointer;
+    font-size:            15px;
+}
+
+.picker-row.is-on {
+    border-color:         var(--color-violet);
+    background:           rgba(97, 61, 143, 0.07);
+}
+
+.picker-row input {
+    margin:               0;
+    flex:                 0 0 auto;
+    width:                20px;
+    height:               20px;
+    accent-color:         var(--color-violet);
+}
+
+.picker-body {
+    flex:                 1;
+    min-width:            0;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  1px;
+}
+
+.picker-name {
+    line-height:          1.25;
+    overflow-wrap:        anywhere;
+}
+
+.picker-state {
+    font-size:            11.5px;
+    letter-spacing:       .04em;
+    text-transform:       uppercase;
+    color:                var(--color-text-muted);
+}
+
+.picker-row.is-on .picker-state {
+    color:                var(--color-violet);
+}
+
+.picker-count {
+    font-size:            12.5px;
+    color:                var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.picker-intro {
+    background:           rgba(97, 61, 143, 0.1);
+    border:               none;
+    border-radius:        var(--radius);
+    padding:              14px 16px;
+    margin:               16px 0 6px;
+}
+
+.picker-intro p {
+    margin:               0 0 6px;
+    font-size:            15px;
+}
+
+.picker-intro p:last-child {
+    margin-bottom:        0;
+    color:                var(--color-text-muted);
+}
+
+.sticky-save {
+    position:             sticky;
+    bottom:               calc(64px + var(--safe-bottom));
+    background:           var(--color-surface-sunken);
+    padding:              12px 0;
+    margin-top:           30px;
+    border-top:           1px solid var(--color-border);
+}
+
+.sticky-save .tag-nav {
+    margin:               0;
+}
+
+.save-summary {
+    margin:               0 0 9px;
+    font-size:            15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.save-summary span {
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-violet);
+}
+
+@media (min-width: 700px) {
+    .sticky-save {
+        bottom:           0;
+    }
+}
+
+
+
+/* ========================================================================
+     Bulk Tag Picker
+   ======================================================================== */
+
+.more-tags {
+    margin:               12px 0 14px;
+    border-top:           1px solid var(--color-border);
+    padding-top:          10px;
+}
+
+.more-tags summary {
+    cursor:               pointer;
+    font-size:            14px;
+    color:                var(--color-navy);
+    min-height:           32px;
+    display:              flex;
+    align-items:          center;
+    list-style:           none;
+}
+
+/* Plus and minus in place of the triangle */
+.more-tags summary::-webkit-details-marker {
+    display:              none;
+}
+
+.more-tags summary::before {
+    content:              "+";
+    display:              inline-block;
+    width:                18px;
+    font-size:            17px;
+    line-height:          1;
+}
+
+.more-tags[open] summary::before {
+    content:              "\2212";
+}
+
+.more-tags .shelf-title {
+    margin:               12px 0 7px;
+}
+
+.more-tags .tag-row {
+    margin-bottom:        4px;
+}
+
+.bulk-row .shelf-title {
+    margin:               4px 0 8px;
+}
+
+.tag-chip.is-checkbox.is-suggested {
+    border-style:         dashed;
+    border-color:         var(--color-brick);
+}
+
+
+
+/* ========================================================================
+     Hide Control and Its Undo
+   ======================================================================== */
+
+/* Quieter secondary action */
+.action.is-quiet {
+    margin-left:          auto;
+    color:                var(--color-text-muted);
+    border-color:         transparent;
+}
+
+.action.is-quiet:hover,
+.action.is-quiet:focus-visible {
+    color:                var(--color-brick);
+    border-color:         var(--color-border);
+}
+
+.exclude-form {
+    display:              flex;
+    justify-content:      center;
+}
+
+.sweep-button {
+    position:             relative;
+    overflow:             hidden;
+    color:                #fff;
+}
+
+.sweep-button:hover,
+.sweep-button:focus-visible {
+    color:                #fff;
+}
+
+.sweep-button::before {
+    content:              "";
+    position:             absolute;
+    inset:                0;
+    z-index:              -1;
+    transform:            scaleX(0);
+    transform-origin:     left;
+    transition:           transform .25s ease;
+}
+
+.sweep-button:hover::before,
+.sweep-button:focus-visible::before {
+    transform:            scaleX(1);
+}
+
+.remove-button {
+    background:           var(--color-brick);
+    border-color:         var(--color-brick);
+}
+
+.remove-button:hover,
+.remove-button:focus-visible {
+    background:           var(--color-brick);
+    border-color:         var(--color-brick);
+}
+
+.remove-button::before {
+    background:           #9A360B;
+    background:           color-mix(in srgb, var(--color-brick) 80%, black 20%);
+}
+
+.open-maps-button {
+    display:              flex;
+    width:                fit-content;
+    margin:               0 auto;
+    justify-content:      center;
+    background:           var(--color-gold);
+    border-color:         var(--color-gold);
+}
+
+.open-maps-button:hover,
+.open-maps-button:focus-visible {
+    background:           var(--color-gold);
+    border-color:         var(--color-gold);
+}
+
+.open-maps-button::before {
+    background:           var(--color-navy);
+}
+
+
+
+/* ========================================================================
+     Confirm Modal
+   ======================================================================== */
+
+.confirm-overlay {
+    position:             fixed;
+    inset:                0;
+    z-index:              9500;
+    display:              flex;
+    align-items:          center;
+    justify-content:      center;
+    padding:              20px;
+    background:           rgba(51, 51, 51, 0.55);
+}
+
+.confirm-overlay[hidden] {
+    display:              none;
+}
+
+.confirm-modal {
+    width:                100%;
+    max-width:            380px;
+    background:           var(--color-surface);
+    border:               none;
+    border-radius:        var(--radius-lg);
+    padding:              22px;
+    box-shadow:           var(--shadow-lg);
+}
+
+.confirm-modal-message {
+    margin:               0 0 18px;
+    font-size:            15px;
+    line-height:          1.5;
+    color:                var(--color-text);
+}
+
+.confirm-modal-actions {
+    display:              flex;
+    justify-content:      flex-end;
+    gap:                  8px;
+}
+
+.action.is-danger {
+    background:           var(--color-brick);
+    border-color:         var(--color-brick);
+    color:                #fff;
+}
+
+.undo-banner {
+    display:              flex;
+    align-items:          center;
+    gap:                  12px;
+    flex-wrap:            wrap;
+    background:           rgba(233, 162, 59, 0.11);
+    border:               none;
+    border-radius:        var(--radius);
+    padding:              14px 16px;
+    margin:               16px 0 4px;
+    font-size:            15px;
+}
+
+.undo-banner span {
+    flex:                 1;
+    min-width:            200px;
+}
+
+.undo-banner .action {
+    min-height:           38px;
+}
+
+.bulk-row .card-actions {
+    align-items:          center;
+}
+
+
+
+/* ========================================================================
+     Applied Versus Suggested on the Bulk Card
+   ======================================================================== */
+
+.bulk-row .count.is-done {
+    color:                var(--color-violet);
+}
+
+.tag-chip.is-static.is-on {
+    cursor:               default;
+    background:           var(--color-violet);
+    border-color:         var(--color-violet);
+    color:                #fff;
+}
+
+
+
+/* ========================================================================
+     Scope Callout
+   ======================================================================== */
+
+.scope-callout {
+    display:              flex;
+    align-items:          center;
+    gap:                  14px;
+    padding:              14px 16px;
+    margin:               16px 0 4px;
+    border:               none;
+    border-radius:        var(--radius);
+    background:           rgba(29, 53, 87, 0.07);
+    color:                var(--color-text);
+    text-decoration:      none;
+}
+
+.scope-count {
+    font-size:            26px;
+    line-height:          1;
+    color:                var(--color-navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.scope-text {
+    font-size:            15px;
+}
+
+.scope-cta {
+    display:              block;
+    font-size:            13.5px;
+    color:                var(--color-navy);
+    margin-top:           2px;
+}
+
+.picker-intro .bucket-tools {
+    margin-top:           10px;
+}

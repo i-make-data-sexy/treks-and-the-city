@@ -1,0 +1,503 @@
+/* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The search filters. Covers the filter chips, the price tier slider,
+   the filter dropdown tabs, and the toggle switch. */
+
+
+/* ================================================
+     Filter Chips
+   ================================================ */
+
+/* Scrollable chip row */
+.chips {
+    display:              flex;
+    gap:                  8px;
+    margin-top:           10px;
+    overflow-x:           auto;
+    scrollbar-width:      none;
+    padding:              2px 16px 2px 0;
+}
+
+.chips::-webkit-scrollbar {
+    display:              none;
+}
+
+.chip {
+    flex:                 0 0 auto;
+    display:              inline-flex;
+    align-items:          center;
+    gap:                  6px;
+    min-height:           36px;
+    padding:              6px 14px;
+
+    text-transform:       lowercase;
+    border:               1px solid transparent;
+    border-radius:        999px;
+    background:           var(--color-surface-sunken);
+    color:                var(--color-text);
+    font-size:            14px;
+    white-space:          nowrap;
+    cursor:               pointer;
+    transition:           background-color .15s ease, border-color .15s ease,
+                          color .15s ease;
+}
+
+.chip:hover {
+    border-color:         var(--color-border);
+}
+
+.chip.chip-side-in {
+    background:           color-mix(in srgb, var(--color-navy) 10%, white);
+    border-color:         color-mix(in srgb, var(--color-navy) 28%, white);
+    color:                var(--color-navy);
+}
+
+.chip.chip-side-out {
+    background:           color-mix(in srgb, var(--color-brick) 11%, white);
+    border-color:         color-mix(in srgb, var(--color-brick) 30%, white);
+    color:                var(--color-brick);
+}
+
+
+/* ================================================
+     Price Tier Slider
+   ================================================ */
+
+.price-filter {
+    margin-top:           6px;
+    max-width:            280px;
+}
+
+.price-slider {
+    position:             relative;
+    height:               28px;
+    margin:               10px 11px 4px;
+    touch-action:         none;
+}
+
+.price-slider-track {
+    position:             absolute;
+    top:                  50%;
+    left:                 0;
+    right:                0;
+    height:               4px;
+    transform:            translateY(-50%);
+    background:           var(--color-border);
+    border-radius:        999px;
+}
+
+.price-slider-range {
+    position:             absolute;
+    top:                  50%;
+    height:               4px;
+    transform:            translateY(-50%);
+    background:           var(--color-navy);
+    border-radius:        999px;
+}
+
+.price-slider-handle {
+    position:             absolute;
+    top:                  50%;
+    width:                22px;
+    height:               22px;
+    margin-left:          -11px;
+    transform:            translateY(-50%);
+    border:               2px solid var(--color-navy);
+    border-radius:        999px;
+    background:           var(--color-surface);
+    box-shadow:           0 1px 3px rgba(0, 0, 0, 0.2);
+    cursor:               pointer;
+    padding:              0;
+}
+
+.price-slider-handle:focus-visible {
+    outline:              2px solid var(--color-navy);
+    outline-offset:       2px;
+}
+
+.price-slider-ticks {
+    position:             relative;
+    height:               18px;
+    margin:               0 11px;
+    font-size:            12px;
+    color:                var(--color-text-muted);
+}
+
+.price-slider-ticks span {
+    position:             absolute;
+    transform:            translateX(-50%);
+}
+
+.price-slider-ticks span:nth-child(1) {
+    left:                 0;
+}
+
+.price-slider-ticks span:nth-child(2) {
+    left:                 33.333%;
+}
+
+.price-slider-ticks span:nth-child(3) {
+    left:                 66.667%;
+}
+
+.price-slider-ticks span:nth-child(4) {
+    left:                 100%;
+}
+
+.price-free-toggle {
+    margin-top:           8px;
+    font-size:            14px;
+}
+
+
+/* ================================================
+     Filter Dropdown Tabs (Search Page)
+   ================================================ */
+
+.filter-bar {
+    display:              flex;
+    align-items:          flex-start;
+    gap:                  10px;
+    margin-top:           12px;
+}
+
+.filter-bar > .filter-dropdown {
+    flex:                 1 1 0;
+    min-width:            0;
+}
+
+.filter-bar > .filter-dropdown summary {
+    width:                100%;
+}
+
+.filter-well {
+    display:              flex;
+    flex-wrap:            wrap;
+    align-items:          center;
+    gap:                  8px;
+    margin-top:           12px;
+    padding:              10px 12px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius);
+    background:           var(--color-surface-sunken);
+    box-shadow:           inset 0 1px 2px rgba(0, 0, 0, 0.04);
+    overflow:             visible;
+}
+
+.filter-well[hidden] {
+    display:              none;
+}
+
+.chip-well-clear {
+    display:              inline-flex;
+    align-items:          center;
+    justify-content:      center;
+    flex:                 0 0 auto;
+    margin-left:          auto;
+    width:                30px;
+    height:               30px;
+    color:                var(--color-text-faint);
+    text-decoration:      none;
+    transition:           color 0.2s ease;
+}
+
+.chip-well-clear svg {
+    width:                15px;
+    height:               15px;
+}
+
+.chip-well-clear:hover,
+.chip-well-clear:focus-visible {
+    color:                var(--color-gold);
+}
+
+.chip-mark {
+    flex:                 0 0 auto;
+    width:                14px;
+    height:               14px;
+    margin-right:         2px;
+    background-repeat:    no-repeat;
+    background-position:  center;
+    background-size:      contain;
+}
+
+.chip-side-in .chip-mark {
+    background-image:     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231D3557' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
+}
+
+/* Barred circle on an excluded chip */
+.chip-side-out .chip-mark {
+    background-image:     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23C1440E' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M3.8 12.2L12.2 3.8' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 560px) {
+    .filter-bar > .filter-dropdown {
+        flex:             1 1 0;
+        min-width:        0;
+    }
+
+    .filter-bar > .filter-dropdown summary {
+        min-width:        0;
+        width:            100%;
+        padding:          8px 14px;
+    }
+}
+
+.filter-tabs {
+    display:              flex;
+    gap:                  4px;
+    padding:              4px;
+    margin-bottom:        10px;
+    background:           var(--color-surface-sunken);
+    border-radius:        var(--radius-sm);
+}
+
+.filter-tab {
+    flex:                 1;
+    min-height:           36px;
+    padding:              6px 10px;
+    border:               none;
+    border-radius:        6px;
+    background:           transparent;
+    color:                var(--color-text-muted);
+    font-family:          inherit;
+    font-size:            14px;
+    font-weight:          var(--font-weight-bold);
+    cursor:               pointer;
+    transition:           background-color .15s ease, color .15s ease,
+                          box-shadow .15s ease;
+}
+
+.filter-tab.is-active {
+    background:           var(--color-surface);
+    color:                var(--color-navy);
+    box-shadow:           var(--shadow-xs);
+}
+
+/* Toggle rows in the Other tab */
+.filter-toggle-row {
+    display:              flex;
+    width:                100%;
+    min-height:           44px;
+    padding:              4px 8px;
+    font-size:            15px;
+}
+
+.match-preview {
+    margin:               4px 0 10px;
+}
+
+.match-preview summary {
+    display:              inline-flex;
+    align-items:          center;
+    gap:                  6px;
+    list-style:           none;
+    cursor:               pointer;
+    font-size:            12px;
+    font-weight:          var(--font-weight-bolder);
+    letter-spacing:       .06em;
+    text-transform:       uppercase;
+    color:                var(--color-text-muted);
+    transition:           color .15s ease;
+}
+
+.match-preview summary::-webkit-details-marker {
+    display:              none;
+}
+
+.match-preview summary:hover,
+.match-preview summary:focus-visible {
+    color:                var(--color-navy);
+}
+
+.match-arrow {
+    display:              inline-block;
+    font-size:            10px;
+    transition:           transform .2s ease;
+}
+
+.match-preview[open] .match-arrow {
+    transform:            rotate(90deg);
+}
+
+.match-text {
+    margin:               8px 0 0;
+    padding-left:         12px;
+    border-left:          var(--rule);
+    font-size:            14px;
+    line-height:          1.55;
+    color:                var(--color-text);
+    overflow-wrap:        anywhere;
+}
+
+mark {
+    background:                none;
+    color:                     inherit;
+    font-weight:               var(--font-weight-bold);
+    text-decoration:           underline;
+    text-decoration-style:     dotted;
+    text-decoration-color:     var(--color-gold);
+    text-decoration-thickness: 2px;
+    text-underline-offset:     3px;
+}
+
+
+.dropdown-sort {
+    display:              flex;
+    align-items:          center;
+    flex-wrap:            wrap;
+    gap:                  8px;
+    margin:               10px 2px 0;
+    padding-top:          10px;
+    border-top:           var(--rule);
+}
+
+.sort-label {
+    font-size:            12px;
+    font-weight:          var(--font-weight-bolder);
+    letter-spacing:       .06em;
+    text-transform:       uppercase;
+    color:                var(--color-text-muted);
+}
+
+.sort-set {
+    display:              inline-flex;
+    gap:                  2px;
+    padding:              3px;
+    background:           var(--color-surface-sunken);
+    border-radius:        999px;
+}
+
+.sort-btn {
+    border:               none;
+    background:           transparent;
+    border-radius:        999px;
+    padding:              5px 12px;
+    font-family:          inherit;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+    cursor:               pointer;
+    transition:           background-color .15s ease, color .15s ease;
+}
+
+.sort-btn:hover {
+    color:                var(--color-text);
+}
+
+.sort-btn.is-active {
+    background:           var(--color-surface);
+    color:                var(--color-navy);
+    font-weight:          var(--font-weight-bold);
+    box-shadow:           var(--shadow-xs);
+}
+
+.sort-only-active {
+    flex-basis:           100%;
+    margin-top:           2px;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+}
+
+.dropdown-row.is-inactive,
+.dropdown-group.is-inactive {
+    display:              none;
+}
+
+.dropdown-panel .price-filter {
+    max-width:            none;
+    margin:               2px 8px 8px;
+}
+
+.chips.active-filters {
+    flex-wrap:            wrap;
+    overflow:             visible;
+    padding-right:        0;
+}
+
+
+/* ================================================
+     Toggle Switch
+   ================================================ */
+
+.toggle-switch {
+    display:              inline-flex;
+    align-items:          center;
+    gap:                  8px;
+    cursor:               pointer;
+    color:                var(--color-text);
+}
+
+.toggle-switch input {
+    position:             absolute;
+    width:                1px;
+    height:               1px;
+    opacity:              0;
+    pointer-events:       none;
+}
+
+.toggle-track {
+    position:             relative;
+    flex:                 0 0 auto;
+    width:                40px;
+    height:               24px;
+    background:           var(--color-border);
+    border-radius:        999px;
+
+    transition:           background-color 0.32s ease, box-shadow 0.32s ease;
+    box-shadow:           inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.toggle-thumb {
+    position:             absolute;
+    top:                  2px;
+    left:                 2px;
+    width:                20px;
+    height:               20px;
+    background:           var(--color-surface);
+    border-radius:        50%;
+    box-shadow:           0 1px 3px rgba(0, 0, 0, 0.3);
+
+    transition:           transform  0.32s cubic-bezier(0.34, 1.4, 0.5, 1),
+                          box-shadow 0.32s ease;
+}
+
+.toggle-switch input:checked + .toggle-track {
+    background:           var(--color-violet);
+    box-shadow:           inset 0 0 0 rgba(0, 0, 0, 0),
+                          0 1px 3px rgba(97, 61, 143, 0.35),
+                          0 3px 10px -2px rgba(97, 61, 143, 0.45);
+}
+
+.toggle-switch input:checked + .toggle-track .toggle-thumb {
+    transform:            translateX(16px);
+    box-shadow:           0 2px 5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.sort-only-active input:checked + .toggle-track {
+    background:           var(--color-navy);
+    box-shadow:           inset 0 0 0 rgba(0, 0, 0, 0),
+                          0 1px 3px rgba(29, 53, 87, 0.35),
+                          0 3px 10px -2px rgba(29, 53, 87, 0.45);
+}
+
+.filter-dropdown .toggle-switch input:checked + .toggle-track {
+    background:           var(--color-navy);
+    box-shadow:           inset 0 0 0 rgba(0, 0, 0, 0),
+                          0 1px 3px rgba(29, 53, 87, 0.35),
+                          0 3px 10px -2px rgba(29, 53, 87, 0.45);
+}
+
+/* Reduced motion skips the slide */
+@media (prefers-reduced-motion: reduce) {
+    .toggle-track,
+    .toggle-thumb {
+        transition-duration:   0.01ms;
+    }
+}
+
+.toggle-switch input:focus-visible + .toggle-track {
+    outline:              2px solid var(--color-navy);
+    outline-offset:       2px;
+}

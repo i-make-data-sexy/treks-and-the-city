@@ -1,0 +1,333 @@
+/* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The Quick Add screen. Also covers the bottom tab bar and its changes
+   for wider screens. */
+
+
+
+/* ========================================================================
+     Quick Add
+   ======================================================================== */
+
+.quick-add-form {
+    display:              flex;
+    flex-direction:       column;
+    gap:                  8px;
+    margin-bottom:        18px;
+}
+
+.quick-add-row {
+    display:              flex;
+    flex-wrap:            wrap;
+    gap:                  8px;
+    align-items:          flex-start;
+}
+
+/* 16px stops iOS Safari zooming on focus */
+.quick-add-form input:not([type="checkbox"]),
+.quick-add-form textarea {
+    font-family:          inherit;
+    font-size:            16px;
+    padding:              10px 14px;
+    border-radius:        var(--radius-sm);
+    border:               1px solid var(--color-border);
+}
+
+.quick-add-row > input,
+.quick-add-row > .list-picker {
+    flex:                 1 1 200px;
+    min-width:            0;
+}
+
+.quick-add-note {
+    width:                100%;
+    box-sizing:           border-box;
+    line-height:          1.55;
+    resize:               vertical;
+}
+
+.quick-save-card {
+    display:              flex;
+    flex-direction:       column;
+    gap:                  6px;
+}
+
+.quick-save-card.is-just-added {
+    border-color:         var(--color-gold);
+    box-shadow:           0 0 0 2px var(--color-gold-tint-20);
+}
+
+.quick-save-business {
+    min-width:            0;
+}
+
+.quick-save-fold {
+    margin:               2px 0 0;
+}
+
+.quick-save-fold > summary {
+    cursor:               pointer;
+    list-style:           none;
+    display:              flex;
+    align-items:          baseline;
+    gap:                  8px;
+    padding:              6px 0;
+}
+
+.quick-save-fold > summary::-webkit-details-marker {
+    display:              none;
+}
+
+.quick-save-fold > summary::before {
+    content:              "\25B8";
+    color:                var(--color-text-muted);
+    font-size:            11px;
+    transition:           transform .15s ease;
+}
+
+.quick-save-fold[open] > summary::before {
+    content:              "\25BE";
+}
+
+.quick-save-fold > summary:hover .shelf-title {
+    color:                var(--color-navy);
+}
+
+.quick-save-fold > summary .shelf-title {
+    margin:               0;
+}
+
+.quick-save-untitled {
+    color:                var(--color-text-muted);
+    font-style:           italic;
+}
+
+.quick-save-meta {
+    margin:               0;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+}
+
+.quick-save-location {
+    font-size:            15px;
+    font-style:           italic;
+    color:                var(--color-text-muted);
+    margin:               0 0 4px;
+}
+
+.quick-save-add-form {
+    display:              flex;
+    flex-wrap:            wrap;
+    gap:                  8px;
+    margin-top:           8px;
+}
+
+.quick-save-field {
+    flex-basis:           100%;
+    min-width:            0;
+}
+
+.quick-save-field .field-label {
+    margin:               0 0 4px;
+}
+
+.quick-save-add-form input:not([type="checkbox"]),
+.quick-save-add-form textarea {
+    width:                100%;
+    box-sizing:           border-box;
+    font-family:          inherit;
+
+    font-size:            16px;
+    padding:              8px 10px;
+    border-radius:        var(--radius-sm);
+    border:               1px solid var(--color-border);
+}
+
+@media (min-width: 501px) {
+    .quick-save-add-form input:not([type="checkbox"]),
+    .quick-save-add-form textarea {
+        font-size:        14px;
+    }
+}
+
+.quick-save-add-form textarea {
+    line-height:          1.55;
+    resize:               vertical;
+}
+
+.link-button {
+    align-self:           flex-start;
+    margin-top:           6px;
+    padding:              4px 0;
+    border:               none;
+    background:           none;
+    font-family:          inherit;
+    font-size:            14px;
+    color:                var(--color-navy);
+    cursor:               pointer;
+}
+
+.link-button:hover {
+    text-decoration:      underline;
+}
+
+.quick-save-add-actions {
+    display:              flex;
+    flex-wrap:            wrap;
+    align-items:          center;
+    gap:                  8px;
+    flex-basis:           100%;
+    margin-top:           2px;
+}
+
+.quick-save-tags {
+    flex-basis:           100%;
+    margin:               4px 0;
+}
+
+.quick-save-tags .tag-shelf {
+    margin:               10px 0;
+}
+
+.quick-save-tags .tag-shelf:first-child {
+    margin-top:           0;
+}
+
+.quick-save-hint {
+    flex-basis:           100%;
+    margin:               0;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+}
+
+.quick-save-tags .shelf-head {
+    margin-bottom:        2px;
+}
+
+.quick-save-tag-box {
+    flex-basis:           100%;
+    margin:               4px 0 2px;
+}
+
+.quick-save-tag-box > summary {
+    cursor:               pointer;
+    list-style:           none;
+    display:              flex;
+    align-items:          baseline;
+    gap:                  8px;
+    padding:              6px 0;
+}
+
+.quick-save-tag-box > summary::-webkit-details-marker {
+    display:              none;
+}
+
+.quick-save-tag-box > summary::before {
+    content:              "\25B8";
+    color:                var(--color-text-muted);
+    font-size:            11px;
+    transition:           transform .15s ease;
+}
+
+.quick-save-tag-box[open] > summary::before {
+    content:              "\25BE";
+}
+
+.quick-save-tag-box > summary:hover .shelf-title {
+    color:                var(--color-navy);
+}
+
+.quick-save-tag-box > summary .shelf-title {
+    margin:               0;
+}
+
+.quick-save-tags-form {
+    display:              flex;
+    flex-wrap:            wrap;
+    align-items:          center;
+    gap:                  8px;
+    margin-top:           6px;
+}
+
+.quick-save-resave {
+    background:           var(--color-surface-sunken);
+}
+
+.quick-save-resave-actions {
+    display:              flex;
+    flex-wrap:            wrap;
+    align-items:          center;
+    gap:                  8px;
+    margin-top:           8px;
+}
+
+.quick-save-resave-actions .action.primary {
+    margin-bottom:        0;
+}
+
+pre.log {
+    background:           var(--color-surface);
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius);
+    padding:              12px;
+    font-size:            13px;
+    overflow-x:           auto;
+}
+
+
+
+/* ========================================================================
+     Bottom Navigation
+   ======================================================================== */
+
+.tabbar {
+    position:             fixed;
+    left:                 0;
+    right:                0;
+    bottom:               0;
+    z-index:              30;
+    display:              flex;
+    background:           var(--color-surface);
+    border-top:           1px solid var(--color-border);
+    padding-bottom:       var(--safe-bottom);
+}
+
+.tabbar a {
+    flex:                 1;
+    text-align:           center;
+    padding:              12px 4px;
+    font-size:            12px;
+    color:                var(--color-text-muted);
+}
+
+.tabbar a.is-active {
+    color:                var(--color-navy);
+}
+
+.tabbar .icon {
+    display:              block;
+    font-size:            20px;
+    line-height:          1.2;
+}
+
+
+
+/* ========================================================================
+     Wider Screens
+   ======================================================================== */
+
+@media (min-width: 700px) {
+    body {
+        padding-bottom:   0;
+    }
+
+    .tabbar {
+        position:         static;
+        border-top:       none;
+        border-bottom:    1px solid var(--color-border);
+        max-width:        var(--page-max);
+        margin:           0 auto;
+    }
+}

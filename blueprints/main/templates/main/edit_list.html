@@ -27,7 +27,7 @@
             {% include "main/_csrf_field.html" %}
             <h3>{{ list_row.name }}
                 <span class="count">{{ place_count|commas }}
-                    {{ 'place' if place_count == 1 else 'places' }}</span>
+                    {{ "place" if place_count == 1 else "places" }}</span>
             </h3>
 
             {% if list_row.original_name and list_row.original_name != list_row.name %}
@@ -38,7 +38,7 @@
             <input class="search-input" type="text" id="list-name" name="name" required value="{{ list_row.name }}" maxlength="80" autocomplete="off">
 
             <label class="field-label" for="list-desc">Description</label>
-            <textarea class="search-input note-input" id="list-desc" name="description" rows="3" placeholder="What is this list for?">{{ list_row.description or '' }}</textarea>
+            <textarea class="search-input note-input" id="list-desc" name="description" rows="3" placeholder="What is this list for?">{{ list_row.description or "" }}</textarea>
 
             <div class="card-actions">
                 <button class="action primary" type="submit">Save</button>

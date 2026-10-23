@@ -27,7 +27,7 @@
             {% include "main/_csrf_field.html" %}
             <div class="quick-add-row">
                 <input type="url" name="maps_url" placeholder="Paste a Google Maps link" required autocomplete="off">
-                {{ picker.list_picker('list_hint', lists, placeholder='list (optional)') }}
+                {{ picker.list_picker("list_hint", lists, placeholder="list (optional)") }}
             </div>
             <textarea name="note" rows="3" class="quick-add-note" data-autogrow data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." placeholder="note (optional) -- what made you save this?"></textarea>
             <div>
@@ -35,12 +35,12 @@
             </div>
         </form>
 
-        {% if request.args.get('add_error') %}
-            <p class="note error-note">{{ request.args.get('add_error') }}</p>
+        {% if request.args.get("add_error") %}
+            <p class="note error-note">{{ request.args.get("add_error") }}</p>
         {% endif %}
 
-        {% if request.args.get('add_notice') %}
-            <p class="note add-notice">{{ request.args.get('add_notice') }}</p>
+        {% if request.args.get("add_notice") %}
+            <p class="note add-notice">{{ request.args.get("add_notice") }}</p>
         {% endif %}
 
         {% if to_file %}
@@ -83,7 +83,7 @@
                     </p>
                     {% if not row.preview and row.location_hint %}
                         <p class="quick-save-location" title="Estimated from the pin's coordinates, not a confirmed address">
-                            {{ 'In Manhattan' if row.location_hint.in_manhattan else 'Outside Manhattan' }}
+                            {{ "In Manhattan" if row.location_hint.in_manhattan else "Outside Manhattan" }}
                         </p>
                     {% elif not row.preview %}
                         <p class="note quick-save-meta">Couldn't look this place up
@@ -96,11 +96,11 @@
                         {% include "main/_csrf_field.html" %}
                         <div class="quick-save-field">
                             <label class="field-label">Lists</label>
-                            {{ picker.list_picker('list_name', lists, selected=row.list_hints) }}
+                            {{ picker.list_picker("list_name", lists, selected=row.list_hints) }}
                         </div>
                         <div class="quick-save-field">
                             <label class="field-label" for="quick-save-note-{{ row.id }}">Note</label>
-                            <textarea id="quick-save-note-{{ row.id }}" name="note" rows="3" placeholder="What made you save this?" data-autogrow data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." autocomplete="off">{{ row.note or '' }}</textarea>
+                            <textarea id="quick-save-note-{{ row.id }}" name="note" rows="3" placeholder="What made you save this?" data-autogrow data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." autocomplete="off">{{ row.note or "" }}</textarea>
                         </div>
                         {% if row.tag_groups %}
                             <details class="quick-save-tag-box">
@@ -171,7 +171,7 @@
                         <p class="card-address">{{ row.address|short_address }}</p>
                     {% elif row.location_hint %}
                         <p class="quick-save-location" title="Estimated from the pin's coordinates, not a confirmed address">
-                            {{ 'In Manhattan' if row.location_hint.in_manhattan else 'Outside Manhattan' }}
+                            {{ "In Manhattan" if row.location_hint.in_manhattan else "Outside Manhattan" }}
                         </p>
                     {% endif %}
                     <p class="quick-save-meta">Added to your app

@@ -73,7 +73,7 @@
 
             {# Address #}
             <div class="edit-row">
-                <p class="card-address">{{ place.address|short_address or 'No address yet' }}</p>
+                <p class="card-address">{{ place.address|short_address or "No address yet" }}</p>
                 <button type="button" class="icon-btn icon-edit" data-edit-toggle="address-editor" aria-expanded="false" aria-label="Edit the address" data-tip="Edit the address">
                     {% include "main/_pencil_icon.html" %}
                 </button>
@@ -132,7 +132,7 @@
                 {% include "main/_csrf_field.html" %}
                 <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
                 <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
-                    {{ 'Put this place back' if place.excluded else 'Remove listing' }}
+                    {{ "Put this place back" if place.excluded else "Remove listing" }}
                 </button>
             </form>
         </article>

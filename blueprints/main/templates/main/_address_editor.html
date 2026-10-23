@@ -14,7 +14,7 @@
    ======================================================================== #}
 
 <details class="rename-box address-editor">
-    <summary>{{ 'Edit address' if place.address else 'Add an address' }}</summary>
+    <summary>{{ "Edit address" if place.address else "Add an address" }}</summary>
 
     <form class="rename-form" method="post" action="{{ url_for('tagging.edit_address', place_id=place.id) }}">
         {% include "main/_csrf_field.html" %}

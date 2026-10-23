@@ -13,10 +13,10 @@
 
 {% extends "main/base.html" %}
 
-{% block title %}{{ chat_session.title if chat_session else 'Chat' }} · Treks and the City{% endblock %}
+{% block title %}{{ chat_session.title if chat_session else "Chat" }} · Treks and the City{% endblock %}
 {% block page_kind %}chat{% endblock %}
 
-{% block heading %}{{ chat_session.title if chat_session else 'Chat' }}{% endblock %}
+{% block heading %}{{ chat_session.title if chat_session else "Chat" }}{% endblock %}
 
 {% block heading_actions %}
     <div class="icon-actions">
@@ -63,7 +63,7 @@
                 <span class="chat-filter-label">Listings</span>
                 <select id="chat-scope" name="chat-scope" class="chat-select">
                     {% for option in scope_options %}
-                        <option value="{{ option.value }}" {{ 'selected' if option.value == scope else '' }}>{{ option.label }}</option>
+                        <option value="{{ option.value }}" {{ "selected" if option.value == scope else "" }}>{{ option.label }}</option>
                     {% endfor %}
                 </select>
             </label>
@@ -72,7 +72,7 @@
                 <span class="chat-filter-label">Location</span>
                 <select id="chat-location" name="chat-location" class="chat-select">
                     {% for option in location_options %}
-                        <option value="{{ option.value }}" {{ 'selected' if option.value == location else '' }}>{{ option.label }}</option>
+                        <option value="{{ option.value }}" {{ "selected" if option.value == location else "" }}>{{ option.label }}</option>
                     {% endfor %}
                 </select>
             </label>
@@ -82,7 +82,7 @@
 
         <script type="application/json" id="chat-seed">{{ messages|tojson }}</script>
 
-        <div class="chat-empty" {{ 'hidden' if messages else '' }}>
+        <div class="chat-empty" {{ "hidden" if messages else "" }}>
             <p class="chat-empty-line">Ask about your saved places, or discover
                 somewhere new nearby.</p>
             <div class="chat-prompts">

@@ -23,11 +23,11 @@
 
         {% if updated %}
             <p class="note added-note">Rewrote {{ updated|commas }}
-                {{ 'note' if updated == 1 else 'notes' }}. They're below for QA.</p>
+                {{ "note" if updated == 1 else "notes" }}. They're below for QA.</p>
         {% endif %}
         {% if unhidden %}
             <p class="note added-note">Unhid {{ unhidden|commas }}
-                {{ 'note' if unhidden == 1 else 'notes' }}.</p>
+                {{ "note" if unhidden == 1 else "notes" }}.</p>
         {% endif %}
 
         {% set total = candidates|length + applied|length %}
@@ -35,7 +35,7 @@
         <div class="map-bar">
             <p class="map-counts">
                 <span data-sweep-count>{{ total|commas }}</span>
-                {{ 'note' if total == 1 else 'notes' }} to review
+                {{ "note" if total == 1 else "notes" }} to review
                 <span data-sweep-verified-wrap {% if not verified_count %}hidden{% endif %}>
                     &middot; <span data-sweep-verified>{{ verified_count }}</span> verified and hidden
                 </span>

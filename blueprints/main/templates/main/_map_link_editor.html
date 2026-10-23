@@ -12,7 +12,7 @@
    ======================================================================== #}
 
 <details class="rename-box map-link-editor">
-    <summary>{{ 'Edit map link' if place.maps_url_override else 'Change map link' }}</summary>
+    <summary>{{ "Edit map link" if place.maps_url_override else "Change map link" }}</summary>
 
     <form class="rename-form" method="post" action="{{ url_for('tagging.edit_map_link', place_id=place.id) }}">
         {% include "main/_csrf_field.html" %}

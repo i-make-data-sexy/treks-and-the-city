@@ -12,11 +12,11 @@
    ======================================================================== #}
 
 <details class="rename-box note-editor">
-    <summary>{{ 'Edit your note' if place.note else 'Add a note' }}</summary>
+    <summary>{{ "Edit your note" if place.note else "Add a note" }}</summary>
 
     <form class="note-form" method="post" action="{{ url_for('tagging.edit_note', place_id=place.id) }}">
         {% include "main/_csrf_field.html" %}
-        <textarea class="search-input note-input" name="note" rows="5" placeholder="What made you save this?" data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it.">{{ place.note or '' }}</textarea>
+        <textarea class="search-input note-input" name="note" rows="5" placeholder="What made you save this?" data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it.">{{ place.note or "" }}</textarea>
         <div class="card-actions">
             <button class="action primary" type="submit">Save note</button>
         </div>

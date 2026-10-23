@@ -71,7 +71,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" defer></script>
 </head>
-{% set show_login_footer = not session.get('role') and request.endpoint != 'auth.login' %}
+{% set show_login_footer = not session.get("role") and request.endpoint != "auth.login" %}
 <body class="page-{% block page_kind %}default{% endblock %}{{ ' has-footer' if show_login_footer else '' }}">
 
     <header class="app-header">
@@ -80,14 +80,14 @@
                 <img class="brand-logo" src="{{ static_url('img/logo-v5.png') }}" width="620" height="131" alt="Treks and the City">
             </a>
 
-            {% if session.get('role') %}
+            {% if session.get("role") %}
                 <nav class="topnav">
-                    {% if request.endpoint not in ('main.index', 'chat.index', 'chat.thread', 'chat.history') %}
+                    {% if request.endpoint not in ("main.index", "chat.index", "chat.thread", "chat.history") %}
                         <a class="nav-chat" href="{{ url_for('chat.index') }}">Chat</a>
                     {% endif %}
 
-                    {% if session.get('role') == 'admin' %}
-                        {% set manage_here = request.endpoint in ( 'tagging.list_picker', 'tagging.edit_list', 'tagging.dashboard', 'tagging.tag_place', 'tagging.review', 'tagging.closures_view', 'tagging.no_pin_view', 'main.import_screen', 'chat.usage', 'quick_add.quick_add') %}
+                    {% if session.get("role") == "admin" %}
+                        {% set manage_here = request.endpoint in ( "tagging.list_picker", "tagging.edit_list", "tagging.dashboard", "tagging.tag_place", "tagging.review", "tagging.closures_view", "tagging.no_pin_view", "main.import_screen", "chat.usage", "quick_add.quick_add") %}
 
                         {% set manage_badge_total = review_count + closed_count + quick_save_count + tag_review_count + no_pin_count %}
                         <details class="nav-manage {{ 'is-active' if manage_here else '' }}" data-nav-manage>
@@ -120,8 +120,8 @@
                                     {% include "main/_csrf_field.html" %}
                                     <button type="submit">
                                         <span class="manage-text">Log out
-                                            {% if session.get('email') %}
-                                                <small>Signed in as {{ session.get('email') }}</small>
+                                            {% if session.get("email") %}
+                                                <small>Signed in as {{ session.get("email") }}</small>
                                         {% endif %}</span>
                                     </button>
                                 </form>
@@ -174,7 +174,7 @@
                             </div>
                         </details>
                     {% else %}
-                        {% set manage_here_chat = request.endpoint == 'quick_add.quick_add' %}
+                        {% set manage_here_chat = request.endpoint == "quick_add.quick_add" %}
                         <details class="nav-manage {{ 'is-active' if manage_here_chat else '' }}" data-nav-manage>
                             <summary>Manage</summary>
                             <div class="manage-panel">
@@ -187,8 +187,8 @@
                                     {% include "main/_csrf_field.html" %}
                                     <button type="submit">
                                         <span class="manage-text">Log out
-                                            {% if session.get('email') %}
-                                                <small>Signed in as {{ session.get('email') }}</small>
+                                            {% if session.get("email") %}
+                                                <small>Signed in as {{ session.get("email") }}</small>
                                         {% endif %}</span>
                                     </button>
                                 </form>
@@ -209,30 +209,30 @@
 
     {% block back_link %}{% endblock %}
 
-    {% if session.get('role') == 'admin' and review_count and request.endpoint != 'tagging.review' %}
+    {% if session.get("role") == "admin" and review_count and request.endpoint != "tagging.review" %}
         <div class="wrap">
             <a class="review-banner" href="{{ url_for('tagging.review') }}" data-tip="Places where the lookup returned something that did not match well. They stay off the maps until you confirm or reject them.">
                 <span class="review-count">{{ review_count|commas }}</span>
-                <span>place{{ '' if review_count == 1 else 's' }} the lookup was
+                <span>place{{ "" if review_count == 1 else "s" }} the lookup was
                     unsure about. Worth a look before you trust the maps.</span>
             </a>
         </div>
     {% endif %}
 
-    {% if session.get('role') == 'admin' and closed_count and request.endpoint != 'tagging.closures_view' %}
+    {% if session.get("role") == "admin" and closed_count and request.endpoint != "tagging.closures_view" %}
         <div class="wrap">
             <a class="closed-banner" href="{{ url_for('tagging.closures_view') }}" data-tip="Places Google now reports as closed. Remove them individually or all at once.">
                 <span class="closed-count">{{ closed_count|commas }}</span>
-                <span>saved place{{ '' if closed_count == 1 else 's' }}
-                    {{ 'has' if closed_count == 1 else 'have' }} closed since you saved
-                    {{ 'it' if closed_count == 1 else 'them' }}.</span>
+                <span>saved place{{ "" if closed_count == 1 else "s" }}
+                    {{ "has" if closed_count == 1 else "have" }} closed since you saved
+                    {{ "it" if closed_count == 1 else "them" }}.</span>
             </a>
         </div>
     {% endif %}
 
-    {% if request.args.get('list_error') %}
+    {% if request.args.get("list_error") %}
         <div class="wrap">
-            <p class="note error-note">{{ request.args.get('list_error') }}</p>
+            <p class="note error-note">{{ request.args.get("list_error") }}</p>
         </div>
     {% endif %}
 
@@ -245,7 +245,7 @@
         </footer>
     {% endif %}
 
-    {% if session.get('role') and request.endpoint == 'main.index' %}
+    {% if session.get("role") and request.endpoint == "main.index" %}
         <a class="chat-fab" href="{{ url_for('chat.index') }}" aria-label="Chat">
             <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 12a8 8 0 1 1 3 6.2L4 20l1.6-3.4A7.96 7.96 0 0 1 4 12Z"/>
@@ -253,7 +253,7 @@
         </a>
     {% endif %}
 
-    {% if session.get('role') == 'admin' %}
+    {% if session.get("role") == "admin" %}
         <div class="notice-overlay" id="daily-review-overlay" hidden data-show-daily-review="{{ '1' if show_daily_review else '' }}">
             <div class="notice-modal daily-review-modal" role="alertdialog" aria-modal="true" aria-labelledby="daily-review-heading">
                 <div class="notice-modal-icon" aria-hidden="true">&#128203;</div>

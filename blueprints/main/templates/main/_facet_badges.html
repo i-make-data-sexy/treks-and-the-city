@@ -11,13 +11,13 @@
      Facet Badges
    ======================================================================== #}
 
-{% set list_refs = place.list_refs | sort(attribute='name') %}
-{% set tag_refs  = place.tag_refs | sort(attribute='name')  %}
+{% set list_refs = place.list_refs | sort(attribute="name") %}
+{% set tag_refs  = place.tag_refs | sort(attribute="name")  %}
 {% set sourced   = []                                       %}
 {% for src in place.note|media_sources %}
-    {% set _ = sourced.append({'kind': src.kind, 'label': src.kind|media_label}) %}
+    {% set _ = sourced.append({"kind": src.kind, "label": src.kind|media_label}) %}
 {% endfor %}
-{% set sourced = sourced | sort(attribute='label') %}
+{% set sourced = sourced | sort(attribute="label") %}
 
 {% set on_lists   = selected_lists|default([])   %}
 {% set on_tags    = selected_tags|default([])    %}
@@ -26,15 +26,15 @@
 
 {% set facets = [] %}
 {% if is_detail %}
-    {% if tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
-    {% set _ = facets.append('list') %}
+    {% if tag_refs %}{% set _ = facets.append("tag") %}{% endif %}
+    {% set _ = facets.append("list") %}
 {% else %}
-    {% set _ = facets.append('list') %}
-    {% if tag_refs %}{% set _ = facets.append('tag') %}{% endif %}
+    {% set _ = facets.append("list") %}
+    {% if tag_refs %}{% set _ = facets.append("tag") %}{% endif %}
 {% endif %}
-{% if sourced %}{% set _ = facets.append('source') %}{% endif %}
+{% if sourced %}{% set _ = facets.append("source") %}{% endif %}
 {% set default_facet = facets[0]                                             %}
-{% set facet_labels  = {'list': 'Lists', 'tag': 'Tags', 'source': 'Sources'} %}
+{% set facet_labels  = {"list": "Lists", "tag": "Tags", "source": "Sources"} %}
 
 {% if facets|length > 1 %}
     <div class="facet-toggle" role="group" aria-label="Which badges to show">

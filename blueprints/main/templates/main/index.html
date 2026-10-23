@@ -22,7 +22,7 @@
             <div class="search-row">
                 <div class="search-input-wrap">
                     <input class="search-input" type="text" name="q" value="{{ query }}" placeholder="creative museums under $20" autocomplete="off" enterkeyhint="search" data-clearable-input>
-                    <button class="search-clear" type="button" aria-label="Clear filter" data-clearable-clear {{ '' if query else 'hidden' }}>{% include "main/_clear_icon.html" %}</button>
+                    <button class="search-clear" type="button" aria-label="Clear filter" data-clearable-clear {{ "" if query else "hidden" }}>{% include "main/_clear_icon.html" %}</button>
                 </div>
                 <button class="search-button" type="submit">Go</button>
             </div>
@@ -37,13 +37,13 @@
 
             {% set price_active = price_min or price_max or include_free                                                                                                                                                                                                                                                                                                                                                                                                %}
             {% set active_count = selected_tags|length + selected_lists|length + selected_sources|length + (1 if near_me else 0) + (1 if has_media else 0) + (1 if unvisited else 0) + (1 if hits_only else 0) + (1 if price_active else 0)                                                                                                                                                                                                                             %}
-            {% set fp           = {'q': query or none, 'source': selected_sources or none, 'media': '1' if has_media else none, 'unvisited': '1' if unvisited else none, 'hits': '1' if hits_only else none, 'near': '1' if near_me else none, 'lat': request.args.get('lat') if near_me else none, 'lng': request.args.get('lng') if near_me else none, 'price_min': price_min or none, 'price_max': price_max or none, 'include_free': '1' if include_free else none} %}
+            {% set fp           = {"q": query or none, "source": selected_sources or none, "media": "1" if has_media else none, "unvisited": "1" if unvisited else none, "hits": "1" if hits_only else none, "near": "1" if near_me else none, "lat": request.args.get("lat") if near_me else none, "lng": request.args.get("lng") if near_me else none, "price_min": price_min or none, "price_max": price_max or none, "include_free": "1" if include_free else none} %}
 
             <div class="filter-bar">
                 <details class="filter-dropdown" data-filter-dropdown>
                     <summary>
                         {%- if active_count -%}
-                            {{ active_count|commas }} filter{{ '' if active_count == 1 else 's' }}
+                            {{ active_count|commas }} filter{{ "" if active_count == 1 else "s" }}
                         {%- else -%}
                             Filters
                         {%- endif -%}
@@ -62,7 +62,7 @@
                             <div data-filter-pane="lists">
                                 {% for lst in lists %}
                                     <label class="dropdown-row" data-label="{{ lst.name }}">
-                                        <input type="checkbox" name="list" value="{{ lst.slug }}" {{ 'checked' if lst.slug in selected_lists else '' }}>
+                                        <input type="checkbox" name="list" value="{{ lst.slug }}" {{ "checked" if lst.slug in selected_lists else "" }}>
                                         <span>{{ lst.name }}</span>
                                         <span class="dropdown-count">{{ lst.place_count|commas }}</span>
                                     </label>
@@ -80,7 +80,7 @@
                                         <p class="dropdown-group">{{ group.name }}</p>
                                         {% for tag in shown %}
                                             <label class="dropdown-row" data-label="{{ tag.name }}">
-                                                <input type="checkbox" name="tag" value="{{ tag.slug }}" {{ 'checked' if tag.slug in selected_tags else '' }}>
+                                                <input type="checkbox" name="tag" value="{{ tag.slug }}" {{ "checked" if tag.slug in selected_tags else "" }}>
                                                 <span>{{ tag.name }}</span>
                                                 <span class="dropdown-count">{{ tag.place_count|commas }}</span>
                                             </label>
@@ -91,25 +91,25 @@
 
                             <div data-filter-pane="other" hidden>
                                 <label class="toggle-switch filter-toggle-row" data-tip="Sorts by real distance from where you are standing. Needs location permission, and only works for places with confirmed coordinates.">
-                                    <input type="checkbox" name="near" value="1" data-near-checkbox {{ 'checked' if near_me else '' }}>
+                                    <input type="checkbox" name="near" value="1" data-near-checkbox {{ "checked" if near_me else "" }}>
                                     <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                     <span class="toggle-switch-label">Near me now</span>
                                 </label>
 
                                 <label class="toggle-switch filter-toggle-row" data-tip="Only places you saved with a link in the note, from a Facebook reel, Instagram, TikTok, or YouTube.">
-                                    <input type="checkbox" name="media" value="1" {{ 'checked' if has_media else '' }}>
+                                    <input type="checkbox" name="media" value="1" {{ "checked" if has_media else "" }}>
                                     <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                     <span class="toggle-switch-label">From a reel or video</span>
                                 </label>
 
                                 <label class="toggle-switch filter-toggle-row" data-tip="Only places with no visit logged, so the ones you saved and never got to.">
-                                    <input type="checkbox" name="unvisited" value="1" {{ 'checked' if unvisited else '' }}>
+                                    <input type="checkbox" name="unvisited" value="1" {{ "checked" if unvisited else "" }}>
                                     <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                     <span class="toggle-switch-label">Never been</span>
                                 </label>
 
                                 <label class="toggle-switch filter-toggle-row" data-tip="Places sitting on three or more of your lists. You saved them repeatedly without noticing.">
-                                    <input type="checkbox" name="hits" value="1" {{ 'checked' if hits_only else '' }}>
+                                    <input type="checkbox" name="hits" value="1" {{ "checked" if hits_only else "" }}>
                                     <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                     <span class="toggle-switch-label">Greatest hits</span>
                                 </label>
@@ -128,7 +128,7 @@
                                     </div>
 
                                     <label class="toggle-switch price-free-toggle">
-                                        <input type="checkbox" name="include_free" value="1" {{ 'checked' if include_free else '' }}>
+                                        <input type="checkbox" name="include_free" value="1" {{ "checked" if include_free else "" }}>
                                         <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                                         <span class="toggle-switch-label">Include free</span>
                                     </label>
@@ -146,7 +146,7 @@
 
             {% if active_count %}
                 <div class="chips active-filters">
-                    {% for tag in tag_groups | map(attribute='tags') | sum(start=[]) if tag.slug in selected_tags %}
+                    {% for tag in tag_groups | map(attribute="tags") | sum(start=[]) if tag.slug in selected_tags %}
                         <a class="chip is-active-tag" data-tip="Tag. Click to stop filtering by {{ tag.name }}." href="{{ filter_url('main.index', selected_lists, selected_tags | reject('equalto', tag.slug) | list, **fp) }}">
                             {{ tag.name }} &times;
                         </a>
@@ -178,9 +178,9 @@
                     {% endif %}
                     {% if price_active %}
                         <a class="chip is-active" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(fp, price_min=none, price_max=none, include_free=none)) }}">
-                            {{ 'free' if include_free else '' }}{{ ' + ' if include_free and (price_min or price_max) else '' -}}
+                            {{ "free" if include_free else "" }}{{ " + " if include_free and (price_min or price_max) else "" -}}
                             {%- if price_min or price_max -%}
-                                {{ '$' * (price_min or 1) }}&ndash;{{ '$' * (price_max or 4) }}
+                                {{ "$" * (price_min or 1) }}&ndash;{{ "$" * (price_max or 4) }}
                             {%- endif %} &times;
                         </a>
                     {% endif %}
@@ -200,7 +200,7 @@
             </div>
         {% else %}
             <p class="result-meta">
-                {{ results|length|commas }} result{{ '' if results|length == 1 else 's' }}
+                {{ results|length|commas }} result{{ "" if results|length == 1 else "s" }}
                 {%- if filters and filters.place_type %} &middot; type {{ filters.place_type }}{% endif %}
                 {%- if filters and filters.price_max is not none %} &middot; under ${{ filters.price_max|int }}{% endif %}
                 {%- if filters and filters.dish %} &middot; dish "{{ filters.dish }}"{% endif %}

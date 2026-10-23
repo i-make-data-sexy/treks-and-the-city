@@ -1,0 +1,523 @@
+/* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The maps. Covers the list map, the polygon select, the review
+   banner, and the map view. */
+
+
+
+/* ========================================================================
+     List Map
+   ======================================================================== */
+
+/* Leaflet stays under the search bar */
+.list-map {
+    height:               380px;
+    margin:               16px 0 0;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius) var(--radius) 0 0;
+    background:           var(--color-surface-sunken);
+    z-index:              0;
+}
+
+@media (min-width: 700px) {
+    .list-map {
+        height:           460px;
+    }
+}
+
+.near-me-map-wrap {
+    position:             relative;
+    margin:               22px 0 0;
+}
+
+.near-me-map-wrap #list-map {
+    margin-top:           0;
+}
+
+.pending-near-me > *:not(.near-me-map-wrap) {
+    display:              none;
+}
+
+.pending-near-me .near-me-map-wrap #list-map {
+    visibility:           hidden;
+}
+
+.near-me-loading {
+    display:              none;
+}
+
+.pending-near-me .near-me-loading {
+    display:              flex;
+    flex-direction:       column;
+    align-items:          center;
+    justify-content:      center;
+    gap:                  12px;
+    position:             absolute;
+    inset:                0;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius) var(--radius) 0 0;
+    background:           var(--color-surface-sunken);
+    color:                var(--color-text-muted);
+    font-size:            14px;
+}
+
+.near-me-loading-spinner {
+    width:                26px;
+    height:               26px;
+    border-radius:        50%;
+    border:               3px solid var(--color-gold-tint-20);
+    border-top-color:     var(--color-gold);
+    animation:            near-me-spin .7s linear infinite;
+}
+
+@keyframes near-me-spin {
+    to {
+        transform:        rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .near-me-loading-spinner {
+        animation:        none;
+    }
+}
+
+/* Leaflet stays under the search bar */
+.listing-map {
+    height:               260px;
+    margin:               14px 0 4px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius);
+    background:           var(--color-surface-sunken);
+    z-index:              0;
+}
+
+@media (min-width: 700px) {
+    .listing-map {
+        height:           320px;
+    }
+}
+
+.map-zoom-hint {
+    position:             absolute;
+    top:                  50%;
+    left:                 50%;
+    transform:            translate(-50%, -50%);
+    z-index:              1000;
+    padding:              10px 16px;
+    border-radius:        var(--radius);
+    background:           rgba(0, 0, 0, 0.75);
+    color:                #fff;
+    font-size:            14px;
+    font-weight:          var(--font-weight-bold);
+    text-align:           center;
+    pointer-events:       none;
+    opacity:              0;
+    transition:           opacity .15s ease;
+}
+
+.map-zoom-hint.is-visible {
+    opacity:              1;
+}
+
+.leaflet-popup-content {
+    font-family:          var(--font-family-main);
+    font-size:            14px;
+}
+
+.leaflet-popup-content a {
+    color:                var(--color-navy);
+}
+
+.leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution {
+    padding:              1px 6px;
+    background:           rgba(255, 255, 255, 0.55);
+    font-family:          var(--font-family-main);
+    font-size:            10px;
+    line-height:          1.4;
+    color:                var(--color-text-muted);
+}
+
+.leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution a {
+    color:                var(--color-text-muted);
+}
+
+
+
+/* ========================================================================
+     Polygon Select
+   ======================================================================== */
+
+.list-map.is-drawing {
+    cursor:               crosshair;
+}
+
+.map-draw-control {
+    display:              flex;
+    flex-direction:       column;
+    align-items:          flex-end;
+    gap:                  6px;
+}
+
+.map-draw-toggle {
+    gap:                  6px;
+    min-height:           34px;
+    padding:              6px 12px;
+    font-size:            13px;
+    box-shadow:           var(--shadow-sm);
+    transition:           background-color 0.35s ease, border-color 0.35s ease,
+                          color 0.35s ease;
+}
+
+.map-draw-toggle svg {
+    width:                15px;
+    height:               15px;
+    flex:                 0 0 auto;
+}
+
+[data-mapview] .leaflet-top.leaflet-right {
+    display:              flex;
+    flex-direction:       row-reverse;
+    flex-wrap:            wrap;
+    align-items:          flex-start;
+}
+
+.map-search-area-btn[hidden] {
+    display:              none;
+}
+
+.map-search-area-btn {
+    gap:                  6px;
+    min-height:           34px;
+    padding:              6px 12px;
+    font-size:            13px;
+    box-shadow:           var(--shadow-sm);
+}
+
+.map-search-area-btn svg {
+    width:                15px;
+    height:               15px;
+    flex:                 0 0 auto;
+}
+
+.map-draw-toggle.is-active {
+    background:           var(--color-navy);
+    border-color:         var(--color-navy);
+    color:                #fff;
+}
+
+.map-draw-toggle.is-decided {
+    background:           var(--color-brick);
+    border-color:         var(--color-brick);
+}
+
+.map-draw-hint {
+    margin:               0;
+    padding:              6px 10px;
+    background:           var(--color-surface);
+    border-radius:        var(--radius-sm);
+    box-shadow:           var(--shadow-sm);
+    font-size:            12px;
+    color:                var(--color-text-muted);
+    max-width:            190px;
+    text-align:           right;
+}
+
+.polygon-popup-wrap .leaflet-popup-content-wrapper {
+    border-radius:        var(--radius-sm);
+}
+
+.polygon-popup-count {
+    margin:               0 0 10px;
+    font-weight:          var(--font-weight-bold);
+    color:                var(--color-text);
+}
+
+.polygon-popup-note {
+    margin:               -4px 0 10px;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+}
+
+.polygon-popup-actions {
+    display:              flex;
+    flex-wrap:            nowrap;
+    gap:                  6px;
+    align-items:          center;
+    justify-content:      flex-start;
+}
+
+.polygon-popup-actions .action {
+    min-height:           34px;
+    padding:              6px 12px;
+    font-size:            13px;
+}
+
+.action.is-danger-outline {
+    background:           var(--color-surface);
+    border-color:         var(--color-brick);
+    color:                var(--color-brick);
+}
+
+.action.is-danger-outline:hover,
+.action.is-danger-outline:focus-visible {
+    background:           var(--color-brick);
+    border-color:         var(--color-brick);
+    color:                #fff;
+}
+
+.list-link {
+    color:                var(--color-text);
+    text-decoration:      none;
+}
+
+.list-link:hover,
+.list-link:focus-visible {
+    color:                var(--color-navy);
+}
+
+.picker-peek {
+    font-size:            12px;
+    color:                var(--color-navy);
+    text-decoration:      none;
+    padding:              4px 6px;
+    flex:                 0 0 auto;
+}
+
+
+
+/* ========================================================================
+     Review Banner
+   ======================================================================== */
+
+.review-banner {
+    display:              flex;
+    align-items:          center;
+    gap:                  14px;
+    padding:              14px 16px;
+    margin:               14px 0 0;
+    border:               none;
+    border-radius:        var(--radius);
+    background:           rgba(193, 68, 14, 0.07);
+    color:                var(--color-text);
+    text-decoration:      none;
+    font-size:            14.5px;
+}
+
+.review-count {
+    font-size:            22px;
+    line-height:          1;
+    color:                var(--color-brick);
+    font-variant-numeric: tabular-nums;
+}
+
+
+
+/* ========================================================================
+     Map View
+   ======================================================================== */
+
+.map-bar {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    gap:                  12px;
+    flex-wrap:            wrap;
+    padding:              10px 0 14px;
+    border-bottom:        1px solid var(--color-border);
+    margin-bottom:        14px;
+}
+
+.bulk-bar {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    gap:                  12px;
+    flex-wrap:            wrap;
+    padding:              10px 14px;
+    margin-bottom:        14px;
+    background:           var(--color-surface-sunken);
+    border-radius:        var(--radius-sm);
+}
+
+.bulk-select-all {
+    display:              flex;
+    align-items:          center;
+    gap:                  8px;
+    font-size:            14px;
+    color:                var(--color-text);
+    cursor:               pointer;
+}
+
+.bulk-count {
+    font-size:            14px;
+    color:                var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.bulk-checkbox {
+    display:              flex;
+    align-items:          center;
+    padding-top:          2px;
+}
+
+.near-me-summary {
+    margin:               0;
+    padding:              14px 0;
+    border-top:           1px solid var(--color-border);
+    font-size:            14px;
+    color:                var(--color-text-muted);
+}
+
+.listing-pager {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    gap:                  12px;
+    flex-wrap:            wrap;
+    padding:              14px 0;
+    border-top:           1px solid var(--color-border);
+}
+
+.listing-pager-summary {
+    margin:               0;
+    font-size:            14px;
+    color:                var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.listing-pager-nav {
+    display:              flex;
+    align-items:          center;
+    gap:                  10px;
+    margin-left:          auto;
+}
+
+.listing-pager-page {
+    font-size:            13px;
+    font-weight:          var(--font-weight-bold);
+    color:                var(--color-text-muted);
+    white-space:          nowrap;
+}
+
+.map-counts {
+    margin:               0;
+    font-size:            14px;
+    color:                var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.map-counts span {
+    color:                var(--color-text);
+    font-weight:          var(--font-weight-bold);
+}
+
+.map-counts-plaque {
+    display:              flex;
+    align-items:          center;
+    justify-content:      center;
+    gap:                  5px;
+    width:                100%;
+    box-sizing:           border-box;
+    margin:               16px 0;
+    padding:              10px 20px;
+    background:           var(--color-navy);
+    border-radius:        var(--radius);
+}
+
+.map-counts-plaque.is-under-map {
+    margin-top:           0;
+    border-radius:        0 0 var(--radius) var(--radius);
+}
+
+.map-counts-number {
+    font-family:          var(--font-family-headings);
+    font-weight:          600;
+    font-size:            54px;
+    line-height:          1;
+    color:                var(--color-gold);
+    font-variant-numeric: lining-nums tabular-nums;
+    transform:            translateY(-3px);
+    margin-bottom:        5px;
+}
+
+.map-counts-meta {
+    display:              flex;
+    flex-direction:       column;
+    align-items:          flex-start;
+    gap:                  3px;
+}
+
+.map-counts-divider {
+    display:              block;
+    width:                102px;
+    border-top:           1px dashed var(--color-gold);
+    margin-bottom:        -3px;
+}
+
+.map-counts-label {
+    font-size:            20.2px;
+    font-weight:          600;
+    letter-spacing:       0.1em;
+    text-transform:       uppercase;
+    color:                var(--color-cream);
+}
+
+.map-counts-sub {
+    font-size:            16px;
+    color:                rgba(245, 238, 221, 0.6);
+    margin-top:           -13px;
+}
+
+.place-head {
+    display:              flex;
+    align-items:          flex-start;
+    justify-content:      space-between;
+    gap:                  10px;
+}
+
+.place-head h3 {
+    flex:                 1;
+    min-width:            0;
+}
+
+/* In and out toggle, sized for a thumb */
+.toggle-inout {
+    flex:                 0 0 auto;
+    min-width:            92px;
+    min-height:           40px;
+    padding:              6px 14px;
+    border-radius:        999px;
+    border:               1px solid var(--color-border);
+    background:           var(--color-surface);
+    color:                var(--color-text-muted);
+    font-family:          inherit;
+    font-size:            14px;
+    cursor:               pointer;
+    transition:           background-color .15s ease, border-color .15s ease,
+                          color .15s ease;
+}
+
+.toggle-inout:hover,
+.toggle-inout:focus-visible {
+    border-color:         var(--color-brick);
+    color:                var(--color-brick);
+}
+
+.place-card.is-out .toggle-inout {
+    background:           var(--color-violet);
+    border-color:         var(--color-violet);
+    color:                #fff;
+}
+
+/* Excluded place, still readable */
+.place-card.is-out {
+    opacity:              0.62;
+    background:           var(--color-surface-sunken);
+}
+
+.place-card.is-out h3 {
+    text-decoration:      line-through;
+}

@@ -1,0 +1,319 @@
+/* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The search results. Covers the result cards, the facet badges, and
+   the empty and utility states. */
+
+
+
+/* ========================================================================
+     Results
+   ======================================================================== */
+
+.result-meta {
+    padding:              14px 0 6px;
+    font-size:            14px;
+    color:                var(--color-text-muted);
+}
+
+.card {
+    position:             relative;
+    background:           var(--color-surface);
+    border:               1px solid rgba(222, 222, 222, 0.6);
+    border-radius:        var(--radius-lg);
+    padding:              18px;
+    margin-bottom:        14px;
+    box-shadow:           var(--shadow-xs);
+}
+
+.icon-actions {
+    display:              flex;
+    align-items:          center;
+    gap:                  2px;
+    flex:                 0 0 auto;
+}
+
+.icon-btn {
+    display:              inline-flex;
+    align-items:          center;
+    justify-content:      center;
+    width:                32px;
+    height:               32px;
+    border-radius:        50%;
+    border:               none;
+    background:           transparent;
+    color:                var(--color-text-muted);
+    cursor:               pointer;
+    font-family:          inherit;
+    transition:           color .15s ease, background-color .15s ease;
+}
+
+.icon-btn svg {
+    width:                16px;
+    height:               16px;
+}
+
+.icon-btn:hover,
+.icon-btn:focus-visible {
+    background:           var(--color-surface-sunken);
+}
+
+.icon-btn.icon-remove:hover,
+.icon-btn.icon-remove:focus-visible {
+    color:                var(--color-brick);
+}
+
+.icon-btn.icon-edit:hover,
+.icon-btn.icon-edit:focus-visible {
+    color:                var(--color-violet);
+}
+
+.card h3 {
+    margin:               0 0 4px;
+    font-size:            18px;
+    font-weight:          var(--font-weight-bold);
+    color:                var(--color-text);
+}
+
+.card .why {
+    font-size:            13px;
+    color:                var(--color-text-muted);
+    margin:               0 0 8px;
+}
+
+.card .card-address {
+    font-size:            15px;
+    color:                var(--color-text-muted);
+    margin:               0 0 4px;
+}
+
+.card .note {
+    font-size:            16px;
+    margin:               0 0 10px;
+    color:                var(--color-text);
+}
+
+.badges {
+    display:              flex;
+    flex-wrap:            wrap;
+    gap:                  6px;
+    margin:               10px 0;
+}
+
+.badge {
+    font-size:            12px;
+    font-weight:          var(--font-weight-bold);
+    padding:              4px 10px;
+    border-radius:        999px;
+    background:           var(--color-surface-sunken);
+    border:               1px solid transparent;
+    color:                var(--color-text-muted);
+}
+
+.badge.list {
+    background:           var(--color-violet);
+    color:                #fff;
+}
+
+.badge.media {
+    background:           var(--color-gold);
+    color:                var(--color-surface);
+}
+
+.badge.visited {
+    background:           var(--color-violet);
+    color:                #fff;
+}
+
+
+
+/* ========================================================================
+     Facet Badges
+   ======================================================================== */
+
+.facet-toggle {
+    display:              inline-flex;
+    gap:                  2px;
+    padding:              2px;
+    border:               1px solid var(--color-border);
+    border-radius:        999px;
+    background:           var(--color-surface);
+    margin:               2px 0 8px;
+}
+
+.facet-btn {
+    border:               none;
+    background:           transparent;
+    color:                var(--color-text-muted);
+    font-family:          inherit;
+    font-size:            14px;
+    font-weight:          var(--font-weight-bold);
+    line-height:          1;
+    padding:              9px 18px;
+    border-radius:        999px;
+    cursor:               pointer;
+    transition:           background-color .3s ease, color .3s ease;
+}
+
+.facet-btn.is-active {
+    background:           var(--color-surface-sunken);
+    color:                var(--color-text);
+}
+
+.facet-btn[data-facet-btn="list"].is-active {
+    background:           var(--color-violet);
+    color:                #fff;
+}
+
+.facet-btn[data-facet-btn="tag"].is-active {
+    background:           var(--color-brick);
+    color:                #fff;
+}
+
+.facet-btn[data-facet-btn="source"].is-active {
+    background:           var(--color-gold);
+    color:                var(--color-navy);
+}
+
+[data-badges][data-facet="list"] .facet-tag,
+[data-badges][data-facet="list"] .facet-source,
+[data-badges][data-facet="tag"] .facet-list,
+[data-badges][data-facet="tag"] .facet-source,
+[data-badges][data-facet="source"] .facet-list,
+[data-badges][data-facet="source"] .facet-tag {
+    display:              none;
+}
+
+a.badge {
+    text-decoration:      none;
+    cursor:               pointer;
+    transition:           filter .15s ease, outline-color .15s ease;
+}
+
+a.badge:hover,
+a.badge:focus-visible {
+    filter:               brightness(1.08);
+}
+
+a.badge.is-on {
+    outline:              1px solid var(--color-gold);
+    outline-offset:       2px;
+}
+
+.card-actions {
+    display:              flex;
+    gap:                  8px;
+    flex-wrap:            wrap;
+}
+
+.address-form {
+    display:              flex;
+    flex-wrap:            wrap;
+    align-items:          center;
+    gap:                  8px;
+    width:                100%;
+    margin-top:           2px;
+}
+
+.address-form .search-input {
+    flex:                 1 1 160px;
+}
+
+.action {
+    display:              inline-flex;
+    align-items:          center;
+    min-height:           40px;
+    padding:              8px 16px;
+    margin:               10px 0;
+    border-radius:        var(--radius-sm);
+    border:               1px solid var(--color-border);
+    background:           var(--color-surface);
+    color:                var(--color-navy);
+    font-size:            14px;
+    font-weight:          var(--font-weight-bold);
+    font-family:          inherit;
+    cursor:               pointer;
+    transition:           background-color .15s ease, border-color .15s ease,
+                          color .15s ease, filter .15s ease, transform .1s ease;
+}
+
+.action:hover {
+    background:           var(--color-surface-sunken);
+    border-color:         var(--color-navy);
+}
+
+.action:active {
+    transform:            scale(0.97);
+}
+
+.action:disabled {
+    opacity:              0.5;
+    cursor:               not-allowed;
+    transform:            none;
+}
+
+.action.primary {
+    background:           var(--color-navy);
+    border-color:         var(--color-navy);
+    color:                #fff;
+    margin:               10px 0;
+}
+
+.action.primary:hover,
+.action.is-danger:hover {
+    background:           var(--color-navy);
+    border-color:         var(--color-navy);
+    filter:               brightness(1.08);
+}
+
+.action.is-danger:hover {
+    background:           var(--color-brick);
+    border-color:         var(--color-brick);
+}
+
+
+
+/* ========================================================================
+     Empty and Utility States
+   ======================================================================== */
+
+.empty {
+    text-align:           center;
+    padding:              48px 20px;
+    color:                var(--color-text-muted);
+}
+
+.empty .big {
+    font-size:            40px;
+    margin-bottom:        8px;
+}
+
+.stat-row {
+    display:              flex;
+    gap:                  10px;
+    margin:               14px 0;
+    overflow-x:           auto;
+}
+
+.stat {
+    flex:                 1 0 auto;
+    min-width:            90px;
+    background:           var(--color-surface);
+    border:               1px solid rgba(222, 222, 222, 0.6);
+    border-radius:        var(--radius-lg);
+    padding:              14px 12px;
+    text-align:           center;
+    box-shadow:           var(--shadow-xs);
+}
+
+.stat .value {
+    font-size:            22px;
+    font-weight:          var(--font-weight-bold);
+    color:                var(--color-navy);
+}
+
+.stat .label {
+    font-size:            12px;
+    color:                var(--color-text-muted);
+}

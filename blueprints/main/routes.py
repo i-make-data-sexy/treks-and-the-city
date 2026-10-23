@@ -37,7 +37,7 @@ from services.security       import csrf
 #   Global Variables
 # ========================================================================
 
-main_bp = Blueprint("main", __name__, template_folder="templates")
+main_bp = Blueprint("main", __name__)
 
 
 

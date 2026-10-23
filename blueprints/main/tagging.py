@@ -36,7 +36,7 @@ from services.db   import get_db
 #   Global Variables
 # ========================================================================
 
-tagging_bp         = Blueprint("tagging", __name__, template_folder="templates")
+tagging_bp         = Blueprint("tagging", __name__)
 
 DEFAULT_LISTS      = []
 DEFAULT_EXCLUSIONS = []

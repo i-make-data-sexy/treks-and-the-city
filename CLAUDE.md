@@ -132,7 +132,8 @@ spent on every chip is colour spent on nothing.
 Two places hold a copy of a palette hex that CSS variables cannot reach, so
 they have to be updated by hand alongside `variables.css`:
 
-- `static/js/app.js` -- Leaflet paints map pins into SVG attributes
+- `static/js/map.js` and `static/js/options-panel.js` (the listing pin map)
+  -- Leaflet paints map pins into SVG attributes
 - `static/manifest.webmanifest` -- `theme_color` and `background_color`
 
 The `.c-green` / `.c-amber` / `.c-rose` tag-shelf classes take their names

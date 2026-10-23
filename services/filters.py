@@ -18,12 +18,15 @@ create_app().
 # Python built-ins
 from datetime import datetime
 
+# Third party
+from flask import Flask
+
 # Local
 from services.google_details import display_fields
 from services.importers      import all_media_from_note
 from services.link_text      import linkify
 from services.media_labels   import media_label
-from services.seo             import short_address
+from services.seo            import short_address
 
 
 
@@ -31,12 +34,12 @@ from services.seo             import short_address
 #   Number Formatting
 # ========================================================================
 
-def commas(value):
+def commas(value: int | None) -> str:
     """
     Formats a count with a comma every three digits, so 49290 becomes 49,290
 
     Args:
-        value (int): The count to format, or None
+        value (int | None): The count to format, or None
 
     Returns:
         str: The count with thousands separators, "0" for None
@@ -45,12 +48,12 @@ def commas(value):
     return "{:,}".format(value or 0)
 
 
-def relative_time(value):
+def relative_time(value: str | None) -> str:
     """
     Turns a stored timestamp into "2 hours ago"
 
     Args:
-        value (str): A "YYYY-MM-DD HH:MM:SS" timestamp, or None
+        value (str | None): A "YYYY-MM-DD HH:MM:SS" timestamp, or None
 
     Returns:
         str: A short relative phrase, or "" when there's no timestamp
@@ -89,7 +92,7 @@ def relative_time(value):
 #   Registration
 # ========================================================================
 
-def register_filters(app):
+def register_filters(app: Flask) -> None:
     """
     Registers every Jinja template filter the pages use
 

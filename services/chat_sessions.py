@@ -29,6 +29,7 @@ Two windows matter here and they are not the same size:
 import json
 import re
 import secrets
+import sqlite3
 
 # Local
 from services import geo
@@ -53,7 +54,7 @@ VALID_SCOPES        = ("new", "saved", "all")
 #   Titles
 # ========================================================================
 
-def derive_title(message):
+def derive_title(message: str) -> str:
     """
     Turns the first question of a thread into its title
 
@@ -77,7 +78,7 @@ def derive_title(message):
     return cut.rstrip(" ,.;:!?-") + "…"
 
 
-def normalize_scope(value):
+def normalize_scope(value: str) -> str:
     """
     Coerces whatever arrived into one of the three real scopes
 
@@ -96,7 +97,7 @@ def normalize_scope(value):
 #   Writing
 # ========================================================================
 
-def new_token():
+def new_token() -> str:
     """
     Makes a conversation's URL-facing id
 
@@ -110,7 +111,7 @@ def new_token():
     return secrets.token_hex(TOKEN_BYTES)
 
 
-def backfill_tokens(conn):
+def backfill_tokens(conn: sqlite3.Connection) -> int:
     """
     Gives a token to any conversation saved before the column existed
 
@@ -136,7 +137,12 @@ def backfill_tokens(conn):
     return len(rows)
 
 
-def create_session(conn, first_message, scope, location=None):
+def create_session(
+    conn:          sqlite3.Connection,
+    first_message: str,
+    scope:         str,
+    location:      str | None = None,
+) -> int:
     """
     Opens a new conversation, titled from its first question
 
@@ -144,7 +150,7 @@ def create_session(conn, first_message, scope, location=None):
         conn (sqlite3.Connection): Open database connection
         first_message (str): The question that starts the thread
         scope (str): 'new', 'saved', or 'all'
-        location (str): Where to look (see services/geo.py)
+        location (str | None): Where to look (see services/geo.py)
 
     Returns:
         int: The new session's id
@@ -159,7 +165,14 @@ def create_session(conn, first_message, scope, location=None):
     return cursor.lastrowid
 
 
-def append_message(conn, session_id, role, content, results=None, tools=None):
+def append_message(
+    conn:       sqlite3.Connection,
+    session_id: int,
+    role:       str,
+    content:    str,
+    results:    list | None = None,
+    tools:      list | None = None,
+) -> int:
     """
     Adds one turn to a conversation and marks the thread as touched
 
@@ -168,8 +181,8 @@ def append_message(conn, session_id, role, content, results=None, tools=None):
         session_id (int): The conversation this turn belongs to
         role (str): 'user' or 'assistant'
         content (str): The visible text of the turn
-        results (list): Assistant turns only, the result cards produced
-        tools (list): Assistant turns only, which search tools ran
+        results (list | None): Assistant turns only, the result cards produced
+        tools (list | None): Assistant turns only, which search tools ran
 
     Returns:
         int: The new message's id
@@ -196,7 +209,7 @@ def append_message(conn, session_id, role, content, results=None, tools=None):
     return cursor.lastrowid
 
 
-def set_filters(conn, session_id, scope, location):
+def set_filters(conn: sqlite3.Connection, session_id: int, scope: str, location: str) -> None:
     """
     Records the two menus a thread is now being asked under
 
@@ -217,7 +230,7 @@ def set_filters(conn, session_id, scope, location):
     conn.commit()
 
 
-def bump_places_added(conn, session_id, count):
+def bump_places_added(conn: sqlite3.Connection, session_id: int, count: int) -> None:
     """
     Credits a conversation with the places filed from it
 
@@ -246,7 +259,7 @@ def bump_places_added(conn, session_id, count):
 #   Reading
 # ========================================================================
 
-def get_session_by_token(conn, token):
+def get_session_by_token(conn: sqlite3.Connection, token: str) -> dict | None:
     """
     Looks up one conversation by its URL-facing id
 
@@ -255,7 +268,7 @@ def get_session_by_token(conn, token):
         token (str): The token from the URL
 
     Returns:
-        dict: The session row, or None when there is no such thread
+        dict | None: The session row, or None when there is no such thread
     """
 
     if not token:
@@ -267,7 +280,7 @@ def get_session_by_token(conn, token):
     return dict(row) if row else None
 
 
-def rename(conn, session_id, title):
+def rename(conn: sqlite3.Connection, session_id: int, title: str) -> str:
     """
     Renames a conversation
 
@@ -298,7 +311,7 @@ def rename(conn, session_id, title):
     return cleaned
 
 
-def get_session(conn, session_id):
+def get_session(conn: sqlite3.Connection, session_id: int) -> dict | None:
     """
     Looks up one conversation
 
@@ -307,7 +320,7 @@ def get_session(conn, session_id):
         session_id (int): The conversation to fetch
 
     Returns:
-        dict: The session row, or None when there is no such thread
+        dict | None: The session row, or None when there is no such thread
     """
 
     row = conn.execute(
@@ -316,7 +329,7 @@ def get_session(conn, session_id):
     return dict(row) if row else None
 
 
-def history_for_model(conn, session_id):
+def history_for_model(conn: sqlite3.Connection, session_id: int) -> list:
     """
     Returns the last few turns of a thread in the shape the model expects
 
@@ -348,7 +361,7 @@ def history_for_model(conn, session_id):
     return turns
 
 
-def messages_for_render(conn, session_id):
+def messages_for_render(conn: sqlite3.Connection, session_id: int) -> list:
     """
     Returns the whole thread, ready for the browser to draw
 
@@ -378,7 +391,7 @@ def messages_for_render(conn, session_id):
     return messages
 
 
-def _mark_already_saved(conn, results):
+def _mark_already_saved(conn: sqlite3.Connection, results: list) -> list:
     """
     Flags any 'new' result that has since been saved to the library
 
@@ -418,7 +431,7 @@ def _mark_already_saved(conn, results):
     return results
 
 
-def recent_sessions(conn, limit=60):
+def recent_sessions(conn: sqlite3.Connection, limit: int = 60) -> list:
     """
     Returns the conversation list behind the History screen
 

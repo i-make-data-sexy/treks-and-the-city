@@ -24,7 +24,7 @@ only builds the client that handshake runs on.
 
 # Third party
 from authlib.integrations.flask_client import OAuth
-from flask                             import current_app
+from flask                             import current_app, Flask
 
 
 
@@ -42,7 +42,7 @@ GOOGLE_DISCOVERY_URL = "https://accounts.google.com/.well-known/openid-configura
 #   OAuth Client
 # ========================================================================
 
-def init_app(app):
+def init_app(app: Flask) -> None:
     """
     Registers the Google OAuth client against this app's credentials
 
@@ -66,7 +66,7 @@ def init_app(app):
     )
 
 
-def is_configured():
+def is_configured() -> bool:
     """
     Reports whether the current app has credentials to sign in with
 

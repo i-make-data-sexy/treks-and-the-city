@@ -27,11 +27,12 @@ anything in this file.
 # ========================================================================
 
 # Python built-ins
-from functools    import wraps
-from urllib.parse import urlparse
+from collections.abc import Callable
+from functools       import wraps
+from urllib.parse    import urlparse
 
 # Third party
-from flask import current_app, jsonify, redirect, request, session, url_for
+from flask import current_app, jsonify, redirect, request, Response, session, url_for
 
 
 
@@ -51,7 +52,7 @@ ROLE_CHAT         = "chat"
 #   Session State
 # ========================================================================
 
-def is_logged_in():
+def is_logged_in() -> bool:
     """
     Reports whether the current session belongs to either role
 
@@ -65,7 +66,7 @@ def is_logged_in():
     return bool(session.get(SESSION_ROLE_KEY))
 
 
-def is_admin():
+def is_admin() -> bool:
     """
     Reports whether the current session is the admin role
 
@@ -79,7 +80,7 @@ def is_admin():
     return session.get(SESSION_ROLE_KEY) == ROLE_ADMIN
 
 
-def current_email():
+def current_email() -> str | None:
     """
     Returns the signed-in account's email, for display only
 
@@ -87,13 +88,13 @@ def current_email():
         None
 
     Returns:
-        str: The email start_session recorded this session, or None
+        str | None: The email start_session recorded this session, or None
     """
 
     return session.get(SESSION_EMAIL_KEY)
 
 
-def resolve_role_for_email(email):
+def resolve_role_for_email(email: str) -> str | None:
     """
     Looks up which role, if any, a Google account may hold
 
@@ -101,7 +102,7 @@ def resolve_role_for_email(email):
         email (str): The Google account's own email address, exactly as the ID token returned it (see blueprints/auth/routes.py)
 
     Returns:
-        str: ROLE_ADMIN or ROLE_CHAT, or None when the address is on neither allowlist
+        str | None: ROLE_ADMIN or ROLE_CHAT, or None when the address is on neither allowlist
     """
 
     normalized = (email or "").strip().lower()
@@ -115,7 +116,7 @@ def resolve_role_for_email(email):
     return None
 
 
-def start_session(email, role):
+def start_session(email: str, role: str) -> None:
     """
     Starts a fresh session for a Google account that passed the allowlist check
 
@@ -133,7 +134,7 @@ def start_session(email, role):
     session.permanent          = True
 
 
-def next_url_for_login():
+def next_url_for_login() -> str:
     """
     Builds the ?next= value that sends login back where a visit was headed
 
@@ -161,19 +162,19 @@ def next_url_for_login():
 #   Guarding Routes
 # ========================================================================
 
-def login_required(view):
+def login_required(view: Callable) -> Callable:
     """
     Wraps a view so it redirects to the login screen when logged out
 
     Args:
-        view (callable): The view function to protect
+        view (Callable): The view function to protect
 
     Returns:
-        callable: The wrapped view
+        Callable: The wrapped view
     """
 
     @wraps(view)
-    def wrapped(*args, **kwargs):
+    def wrapped(*args: object, **kwargs: object) -> Response:
         """
         Redirects to the login screen when logged out, otherwise runs the wrapped view
 
@@ -192,19 +193,19 @@ def login_required(view):
     return wrapped
 
 
-def admin_required(view):
+def admin_required(view: Callable) -> Callable:
     """
     Wraps a view so only the admin role can reach it
 
     Args:
-        view (callable): The view function to protect
+        view (Callable): The view function to protect
 
     Returns:
-        callable: The wrapped view
+        Callable: The wrapped view
     """
 
     @wraps(view)
-    def wrapped(*args, **kwargs):
+    def wrapped(*args: object, **kwargs: object) -> Response:
         """
         Redirects logged-out visits to login and non-admin sessions to Chat, otherwise runs the wrapped view
 
@@ -225,7 +226,7 @@ def admin_required(view):
     return wrapped
 
 
-def require_admin(json_error="login required"):
+def require_admin(json_error: str = "login required") -> Response | None:
     """
     Gates a whole Manage blueprint behind the admin role, as the shared before_request body
 
@@ -233,7 +234,7 @@ def require_admin(json_error="login required"):
         json_error (str): The message returned when reporting an unmet login requirement on an /api/ path (a chat-only session reaching an admin route gets its own fixed "forbidden" message instead, regardless of this argument)
 
     Returns:
-        Response: A redirect or JSON error response to return directly from the caller's before_request, or None to let the request through
+        Response | None: A redirect or JSON error response to return directly from the caller's before_request, or None to let the request through
     """
 
     if is_admin():

@@ -54,6 +54,15 @@ the right deletion slip through:
 
 
 # ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
+import sqlite3
+
+
+
+# ========================================================================
 #   Global Variables
 # ========================================================================
 
@@ -65,7 +74,14 @@ LOCATION_MATCH_MAX_MILES = 0.1
 #   Matching Identities
 # ========================================================================
 
-def _same_spot(stone_name, stone_lat, stone_lng, name, lat, lng):
+def _same_spot(
+    stone_name: str,
+    stone_lat:  float,
+    stone_lng:  float,
+    name:       str,
+    lat:        float,
+    lng:        float,
+) -> bool:
     """
     Decides whether a name-and-location pair is the place a location-keyed tombstone names
 
@@ -92,7 +108,7 @@ def _same_spot(stone_name, stone_lat, stone_lng, name, lat, lng):
     return distance is not None and distance <= LOCATION_MATCH_MAX_MILES
 
 
-def _location_matches(conn, name, lat, lng):
+def _location_matches(conn: sqlite3.Connection, name: str, lat: float, lng: float) -> list:
     """
     Finds every name-and-location tombstone matching a custom pin
 
@@ -120,14 +136,14 @@ def _location_matches(conn, name, lat, lng):
     ]
 
 
-def _matches(conn, place_id, cid):
+def _matches(conn: sqlite3.Connection, place_id: str | None, cid: str | None) -> list:
     """
     Every tombstone matching either identifier
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        place_id (str): The Google place id, or None
-        cid (str): The legacy cid, or None
+        place_id (str | None): The Google place id, or None
+        cid (str | None): The legacy cid, or None
 
     Returns:
         list: Matching rows, each with place_id, cid, name, deleted_at
@@ -144,7 +160,7 @@ def _matches(conn, place_id, cid):
     ).fetchall()
 
 
-def _identity_of(place):
+def _identity_of(place: dict) -> tuple:
     """
     Collects every identifier an incoming place carries, parsing its own Google
 
@@ -179,20 +195,28 @@ def _identity_of(place):
 #   Recording Tombstones
 # ========================================================================
 
-def record(conn, place_id, cid=None, name=None, deleted_at=None,
-           derive_cid=True, lat=None, lng=None):
+def record(
+    conn:       sqlite3.Connection,
+    place_id:   str | None,
+    cid:        str | None   = None,
+    name:       str | None   = None,
+    deleted_at: str | None   = None,
+    derive_cid: bool         = True,
+    lat:        float | None = None,
+    lng:        float | None = None,
+) -> bool:
     """
     Notes that a place has been removed for good
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        place_id (str): The Google place id, or None
-        cid (str): The legacy cid, or None. It is decoded out of the place id when missing (and derive_cid allows), since the two are one identity spelled two ways
-        name (str): What it was called, used as the log's label and as part of the identity itself for a custom pin
-        deleted_at (str): When the deletion happened, for a tombstone arriving from another library; None stamps now
+        place_id (str | None): The Google place id, or None
+        cid (str | None): The legacy cid, or None. It is decoded out of the place id when missing (and derive_cid allows), since the two are one identity spelled two ways
+        name (str | None): What it was called, used as the log's label and as part of the identity itself for a custom pin
+        deleted_at (str | None): When the deletion happened, for a tombstone arriving from another library; None stamps now
         derive_cid (bool): Whether a missing cid may be decoded from the place id. consolidate() turns this off when it has deliberately withheld a cid the surviving row still owns, so the derivation cannot sneak it back in and mark the survivor's own copies for deletion.
-        lat (float): The pin, for a place with no Google identity
-        lng (float): The pin, for a place with no Google identity
+        lat (float | None): The pin, for a place with no Google identity
+        lng (float | None): The pin, for a place with no Google identity
 
     Returns:
         bool: Whether a tombstone was actually written
@@ -237,17 +261,24 @@ def record(conn, place_id, cid=None, name=None, deleted_at=None,
     return True
 
 
-def forget(conn, place_id=None, cid=None, name=None, lat=None, lng=None):
+def forget(
+    conn:     sqlite3.Connection,
+    place_id: str | None   = None,
+    cid:      str | None   = None,
+    name:     str | None   = None,
+    lat:      float | None = None,
+    lng:      float | None = None,
+) -> None:
     """
     Drops a tombstone, because the place is deliberately back
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        place_id (str): The Google place id, or None
-        cid (str): The legacy cid, or None
-        name (str): The custom pin's name, when that is how the tombstone is keyed
-        lat (float): The custom pin's latitude
-        lng (float): The custom pin's longitude
+        place_id (str | None): The Google place id, or None
+        cid (str | None): The legacy cid, or None
+        name (str | None): The custom pin's name, when that is how the tombstone is keyed
+        lat (float | None): The custom pin's latitude
+        lng (float | None): The custom pin's longitude
 
     Returns:
         None
@@ -260,7 +291,7 @@ def forget(conn, place_id=None, cid=None, name=None, lat=None, lng=None):
                      (row["rowid"],))
 
 
-def all_tombstones(conn):
+def all_tombstones(conn: sqlite3.Connection) -> list:
     """
     Every deletion this library knows about
 
@@ -277,17 +308,24 @@ def all_tombstones(conn):
     )]
 
 
-def is_deleted(conn, place_id, cid=None, name=None, lat=None, lng=None):
+def is_deleted(
+    conn:     sqlite3.Connection,
+    place_id: str | None,
+    cid:      str | None   = None,
+    name:     str | None   = None,
+    lat:      float | None = None,
+    lng:      float | None = None,
+) -> bool:
     """
     Whether a place has been tombstoned here, by any identity it has
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        place_id (str): The Google place id, or None
-        cid (str): The legacy cid, or None
-        name (str): The custom pin's name, checked with lat/lng only when there is no Google identity to check
-        lat (float): The custom pin's latitude
-        lng (float): The custom pin's longitude
+        place_id (str | None): The Google place id, or None
+        cid (str | None): The legacy cid, or None
+        name (str | None): The custom pin's name, checked with lat/lng only when there is no Google identity to check
+        lat (float | None): The custom pin's latitude
+        lng (float | None): The custom pin's longitude
 
     Returns:
         bool: True when a tombstone exists for it
@@ -303,7 +341,7 @@ def is_deleted(conn, place_id, cid=None, name=None, lat=None, lng=None):
 #   Reconciling
 # ========================================================================
 
-def reconcile(conn):
+def reconcile(conn: sqlite3.Connection) -> int:
     """
     Drops any tombstone the library itself has since overruled
 
@@ -353,7 +391,7 @@ def reconcile(conn):
     return dropped
 
 
-def heal(conn):
+def heal(conn: sqlite3.Connection) -> int:
     """
     Brings older, single-key tombstones up to the both-keys rule
 
@@ -389,7 +427,7 @@ def heal(conn):
 #   Applying Incoming Tombstones
 # ========================================================================
 
-def blocks(conn, place):
+def blocks(conn: sqlite3.Connection, place: dict) -> bool:
     """
     Decides whether a tombstone should stop this place being written
 
@@ -420,7 +458,7 @@ def blocks(conn, place):
     return True
 
 
-def apply(conn, incoming):
+def apply(conn: sqlite3.Connection, incoming: list) -> dict:
     """
     Takes on another library's deletions and acts on them
 

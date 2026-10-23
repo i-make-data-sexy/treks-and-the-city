@@ -21,6 +21,7 @@ pass over whatever is left.
 # Python built-ins
 import json
 import re
+import sqlite3
 
 
 
@@ -73,7 +74,7 @@ Return only a JSON array, one object per place, in the same order, each with:
 #   Local Pass
 # ========================================================================
 
-def infer_from_text(blob):
+def infer_from_text(blob: str) -> dict | None:
     """
     Guesses a place type, vibe tags, and price from free text
 
@@ -81,7 +82,7 @@ def infer_from_text(blob):
         blob (str): List names and note text concatenated
 
     Returns:
-        dict: Keys primary_type, vibe_tags, and price_amount, any of which may be None
+        dict | None: Keys primary_type, vibe_tags, and price_amount, any of which may be None
     """
 
     lowered = (blob or "").lower()
@@ -108,7 +109,7 @@ def infer_from_text(blob):
     }
 
 
-def enrich_locally(conn, overwrite=False):
+def enrich_locally(conn: sqlite3.Connection, overwrite: bool = False) -> dict:
     """
     Runs the free inference pass across every place
 
@@ -168,7 +169,7 @@ def enrich_locally(conn, overwrite=False):
 #   Model Pass
 # ========================================================================
 
-def enrich_with_claude(conn, api_key, model, limit=40):
+def enrich_with_claude(conn: sqlite3.Connection, api_key: str, model: str, limit: int = 40) -> dict:
     """
     Fills in enrichment fields using Claude for places the local pass missed
 

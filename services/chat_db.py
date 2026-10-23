@@ -31,7 +31,7 @@ import sqlite3
 from pathlib import Path
 
 # Third party
-from flask import current_app, g
+from flask import current_app, Flask, g
 
 # Local
 from services.db import apply_pragmas
@@ -76,7 +76,7 @@ CREATE INDEX IF NOT EXISTS idx_chat_usage_created ON chat_usage(created_at);
 #   Connection Handling
 # ========================================================================
 
-def resolve_chat_db_path(config):
+def resolve_chat_db_path(config: dict) -> str:
     """
     Works out where the chat usage ledger lives
 
@@ -95,7 +95,7 @@ def resolve_chat_db_path(config):
     return str(database_path.with_name(f"{database_path.stem}-chat.db"))
 
 
-def get_chat_db():
+def get_chat_db() -> sqlite3.Connection:
     """
     Returns the request-scoped connection to the chat usage ledger
 
@@ -117,12 +117,12 @@ def get_chat_db():
     return g.chat_db
 
 
-def close_chat_db(exc=None):
+def close_chat_db(exc: Exception | None = None) -> None:
     """
     Closes the request-scoped ledger connection at the end of the request
 
     Args:
-        exc (Exception): Exception that ended the request, if any
+        exc (Exception | None): Exception that ended the request, if any
 
     Returns:
         None
@@ -133,7 +133,7 @@ def close_chat_db(exc=None):
         db.close()
 
 
-def connect_standalone(chat_db_path):
+def connect_standalone(chat_db_path: str) -> sqlite3.Connection:
     """
     Opens a connection outside a Flask request, for the migration script
 
@@ -152,7 +152,7 @@ def connect_standalone(chat_db_path):
     return conn
 
 
-def init_schema(conn):
+def init_schema(conn: sqlite3.Connection) -> None:
     """
     Creates the chat_usage table and index if they do not exist yet
 
@@ -172,7 +172,7 @@ def init_schema(conn):
         conn.commit()
 
 
-def init_app(app):
+def init_app(app: Flask) -> None:
     """
     Registers the connection teardown with the Flask app
 

@@ -22,7 +22,12 @@ which place you mean.
 # ========================================================================
 
 # Python built-ins
+import sqlite3
 import time
+from collections.abc import Callable
+
+# Third party
+import requests
 
 
 
@@ -46,7 +51,7 @@ LABELS          = {
 #   Checking Status
 # ========================================================================
 
-def fetch_status(session, key, place_id, timeout=15):
+def fetch_status(session: requests.Session, key: str, place_id: str, timeout: int = 15) -> dict:
     """
     Asks Google for one place's current status
 
@@ -86,13 +91,17 @@ def fetch_status(session, key, place_id, timeout=15):
     }
 
 
-def pending_checks(conn, limit=None, stale_days=90):
+def pending_checks(
+    conn:       sqlite3.Connection,
+    limit:      int | None = None,
+    stale_days: int        = 90,
+) -> list:
     """
     Returns places worth asking about
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        limit (int): Maximum rows, or None
+        limit (int | None): Maximum rows, or None
         stale_days (int): Re-check anything older than this
 
     Returns:
@@ -119,16 +128,22 @@ def pending_checks(conn, limit=None, stale_days=90):
     return [dict(row) for row in conn.execute(sql, params)]
 
 
-def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
+def check_all(
+    conn:        sqlite3.Connection,
+    key:         str,
+    limit:       int | None      = None,
+    pause:       float           = 0.05,
+    on_progress: Callable | None = None,
+) -> dict:
     """
     Checks the status of every place that has a place id
 
     Args:
         conn (sqlite3.Connection): Open database connection
         key (str): Google Maps API key
-        limit (int): Maximum places to check in this run
+        limit (int | None): Maximum places to check in this run
         pause (float): Seconds between calls
-        on_progress (callable): Called with each per-place outcome
+        on_progress (Callable | None): Called with each per-place outcome
 
     Returns:
         dict: Counts by outcome
@@ -194,7 +209,7 @@ def check_all(conn, key, limit=None, pause=0.05, on_progress=None):
 #   Closed Places
 # ========================================================================
 
-def closed_places(conn):
+def closed_places(conn: sqlite3.Connection) -> list:
     """
     Returns the places currently reported as closed
 
@@ -228,7 +243,7 @@ def closed_places(conn):
     return out
 
 
-def closed_count(conn):
+def closed_count(conn: sqlite3.Connection) -> int:
     """
     Counts closed places still in scope, for the alert banner
 

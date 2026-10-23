@@ -20,6 +20,9 @@ services/link_text.py's propose_link_sweep() for the rewrite itself.
 #   Imports
 # ========================================================================
 
+# Python built-ins
+import sqlite3
+
 # Local
 from services           import notes
 from services.link_text import propose_link_sweep
@@ -30,7 +33,7 @@ from services.link_text import propose_link_sweep
 #   Finding and Applying the Sweep
 # ========================================================================
 
-def find_sweep_candidates(conn):
+def find_sweep_candidates(conn: sqlite3.Connection) -> list[dict]:
     """
     Finds every place whose note still has a bare address to link
 
@@ -64,7 +67,7 @@ def find_sweep_candidates(conn):
     return candidates
 
 
-def apply_link_sweep(conn, place_ids):
+def apply_link_sweep(conn: sqlite3.Connection, place_ids: list[int]) -> int:
     """
     Writes the proposed rewrite for each selected place's note
 
@@ -103,7 +106,7 @@ def apply_link_sweep(conn, place_ids):
 #   Reviewing and Verifying
 # ========================================================================
 
-def find_applied_for_qa(conn):
+def find_applied_for_qa(conn: sqlite3.Connection) -> list[dict]:
     """
     Finds every note the sweep already rewrote that isn't verified yet
 
@@ -132,7 +135,7 @@ def find_applied_for_qa(conn):
     ]
 
 
-def count_verified(conn):
+def count_verified(conn: sqlite3.Connection) -> int:
     """
     Counts the notes checked off as verified, and so hidden from the screen
 
@@ -148,7 +151,7 @@ def count_verified(conn):
     ).fetchone()[0]
 
 
-def mark_verified(conn, place_id):
+def mark_verified(conn: sqlite3.Connection, place_id: int) -> bool:
     """
     Marks one place's swept note as verified, which hides it from the screen
 
@@ -168,7 +171,7 @@ def mark_verified(conn, place_id):
     return cur.rowcount > 0
 
 
-def unhide_all(conn):
+def unhide_all(conn: sqlite3.Connection) -> int:
     """
     Clears every verified mark, bringing all hidden rows back on the screen
 

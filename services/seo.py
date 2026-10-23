@@ -23,9 +23,10 @@ a search snippet and a share-link preview are supposed to avoid.
 
 # Python built-ins
 import re
+import sqlite3
 
 # Third party
-from flask import request, url_for
+from flask import Flask, request, url_for
 
 
 
@@ -50,15 +51,15 @@ HOME_TITLE = "Treks and the City - The hottest spots to visit in NYC"
 #   Place Descriptions
 # ========================================================================
 
-def short_address(value):
+def short_address(value: str | None) -> str | None:
     """
     Drops the trailing country from a display address
 
     Args:
-        value (str): A formatted address, or None
+        value (str | None): A formatted address, or None
 
     Returns:
-        str: The address without its trailing ", USA" / ", United States", or the value untouched when empty
+        str | None: The address without its trailing ", USA" / ", United States", or the value untouched when empty
     """
 
     if not value:
@@ -66,7 +67,7 @@ def short_address(value):
     return re.sub(r",\s*(?:USA|United States)\s*$", "", value.strip())
 
 
-def _clip(text, limit=157):
+def _clip(text: str, limit: int = 157) -> str:
     """
     Trims text to a search-snippet-friendly length at a clean word boundary
 
@@ -86,7 +87,7 @@ def _clip(text, limit=157):
     return text[:limit].rsplit(" ", 1)[0].rstrip(",.;:-") + "…"
 
 
-def place_meta_description(place, details):
+def place_meta_description(place: dict, details: dict) -> str:
     """
     Builds a one-line, ~155 character description for a place's listing page
 
@@ -134,7 +135,7 @@ def place_meta_description(place, details):
 #   Structured Data
 # ========================================================================
 
-def place_structured_data(place, details, canonical_url):
+def place_structured_data(place: dict, details: dict, canonical_url: str) -> dict:
     """
     Builds the schema.org JSON-LD block for a place's listing page
 
@@ -187,7 +188,7 @@ def place_structured_data(place, details, canonical_url):
     return data
 
 
-def website_structured_data(home_url):
+def website_structured_data(home_url: str) -> dict:
     """
     Builds the schema.org WebSite + SearchAction block for the home
 
@@ -216,7 +217,7 @@ def website_structured_data(home_url):
 #   Search Page
 # ========================================================================
 
-def _join_names(names):
+def _join_names(names: list) -> str:
     """
     Joins a list of display names into one readable phrase
 
@@ -237,7 +238,12 @@ def _join_names(names):
     return ", ".join(names[:-1]) + f", and {names[-1]}"
 
 
-def search_page_seo(conn, list_slugs, tag_slugs, result_count):
+def search_page_seo(
+    conn:         sqlite3.Connection,
+    list_slugs:   list,
+    tag_slugs:    list,
+    result_count: int,
+) -> tuple:
     """
     Builds the <title> and meta description for the home/search screen
 
@@ -292,7 +298,7 @@ def search_page_seo(conn, list_slugs, tag_slugs, result_count):
 #   Sitemap
 # ========================================================================
 
-def sitemap_rows(conn):
+def sitemap_rows(conn: sqlite3.Connection) -> list:
     """
     Returns every URL worth telling a search engine about, with its sitemap data
 
@@ -335,7 +341,7 @@ def sitemap_rows(conn):
 #   Flask Context Processor
 # ========================================================================
 
-def register_seo_helpers(app):
+def register_seo_helpers(app: Flask) -> None:
     """
     Gives templates the pieces a page needs to describe itself to a crawler
 
@@ -347,7 +353,7 @@ def register_seo_helpers(app):
     """
 
     @app.context_processor
-    def seo_helpers():
+    def seo_helpers() -> dict:
         """
         Exposes canonical_url() and og_image_url() to the templates
 
@@ -358,7 +364,7 @@ def register_seo_helpers(app):
             dict: The two callables, plus the site name and the fallback description every page can fall back to
         """
 
-        def canonical_url(**query):
+        def canonical_url(**query: object) -> str:
             """
             Builds the canonical absolute URL for the current request
 
@@ -378,7 +384,7 @@ def register_seo_helpers(app):
             return url_for(request.endpoint, _external=True, _scheme=scheme,
                             **view_args, **clean_query)
 
-        def og_image_url():
+        def og_image_url() -> str:
             """
             Returns the image a link-sharing preview falls back to
 
@@ -393,7 +399,7 @@ def register_seo_helpers(app):
             return url_for("static", filename="img/social/treks-and-the-city-1200x630.png",
                             _external=True, _scheme=scheme)
 
-        def website_json_ld():
+        def website_json_ld() -> dict:
             """
             Builds the home screen's own WebSite + SearchAction JSON-LD block
 

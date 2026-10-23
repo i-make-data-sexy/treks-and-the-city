@@ -21,6 +21,7 @@ a row of text.
 # Python built-ins
 import math
 import re
+import sqlite3
 
 
 
@@ -126,7 +127,7 @@ PREVIEW_FIELDS = ("note", "description", "review_summary", "generative_summary")
 #   Geography From an Address
 # ========================================================================
 
-def state_from_address(address):
+def state_from_address(address: str) -> str | None:
     """
     Pulls the two letter state out of a formatted address
 
@@ -134,7 +135,7 @@ def state_from_address(address):
         address (str): A Google formatted address
 
     Returns:
-        str: The state code in lowercase, or None
+        str | None: The state code in lowercase, or None
     """
 
     import re
@@ -143,7 +144,7 @@ def state_from_address(address):
     return match.group(1).lower() if match else None
 
 
-def locality_from_address(address):
+def locality_from_address(address: str) -> str | None:
     """
     Pulls the city or borough out of a formatted address
 
@@ -151,7 +152,7 @@ def locality_from_address(address):
         address (str): A Google formatted address
 
     Returns:
-        str: The locality in lowercase, or None
+        str | None: The locality in lowercase, or None
     """
 
     parts = [p.strip() for p in (address or "").split(",")]
@@ -166,7 +167,7 @@ def locality_from_address(address):
     return parts[-3].lower() if len(parts) >= 3 else None
 
 
-def in_manhattan(place):
+def in_manhattan(place: dict) -> bool | None:
     """
     Says whether a place sits in the Borough of Manhattan
 
@@ -174,7 +175,7 @@ def in_manhattan(place):
         place (dict): A place row carrying an address, lat, and lng
 
     Returns:
-        bool: True when inside, False when outside, None when unknown
+        bool | None: True when inside, False when outside, None when unknown
     """
 
     from services.suggest import in_manhattan_shape
@@ -195,7 +196,7 @@ def in_manhattan(place):
     return in_manhattan_shape(place["lng"], place["lat"])
 
 
-def in_nyc(place):
+def in_nyc(place: dict) -> bool | None:
     """
     Says whether a place sits within the five boroughs
 
@@ -203,7 +204,7 @@ def in_nyc(place):
         place (dict): A place row carrying an address, lat, and lng
 
     Returns:
-        bool: True when inside, False when outside, None when unknown
+        bool | None: True when inside, False when outside, None when unknown
     """
 
     from services.suggest import geography_tags
@@ -226,7 +227,7 @@ def in_nyc(place):
     return "nyc" in geography_tags(place["lat"], place["lng"])
 
 
-def in_ny_state(place):
+def in_ny_state(place: dict) -> bool | None:
     """
     Says whether a place sits in New York State, which is broader than the five boroughs and takes in Long Island, Westchester, and Upstate
 
@@ -234,7 +235,7 @@ def in_ny_state(place):
         place (dict): A place row carrying an address, lat, and lng
 
     Returns:
-        bool: True when inside, False when outside, None when unknown
+        bool | None: True when inside, False when outside, None when unknown
     """
 
     state = state_from_address(place.get("address") or "")
@@ -248,7 +249,7 @@ def in_ny_state(place):
     return None
 
 
-def in_nj(place):
+def in_nj(place: dict) -> bool | None:
     """
     Says whether a place sits in New Jersey
 
@@ -256,7 +257,7 @@ def in_nj(place):
         place (dict): A place row carrying an address
 
     Returns:
-        bool: True when inside, False when outside, None when unknown
+        bool | None: True when inside, False when outside, None when unknown
     """
 
     state = state_from_address(place.get("address") or "")
@@ -268,7 +269,7 @@ def in_nj(place):
 #   Locations and Exclusions
 # ========================================================================
 
-def apply_locations(places, location_slugs):
+def apply_locations(places: list, location_slugs: list) -> list:
     """
     Narrows to places matching ANY of the chosen locations
 
@@ -301,7 +302,7 @@ def apply_locations(places, location_slugs):
     ]
 
 
-def apply_exclusions(places, exclude_slugs):
+def apply_exclusions(places: list, exclude_slugs: list) -> list:
     """
     Drops places matching any chosen exclusion
 
@@ -354,15 +355,15 @@ def apply_exclusions(places, exclude_slugs):
 #   Near Me and the Viewport
 # ========================================================================
 
-def parse_near(raw):
+def parse_near(raw: str | None) -> tuple | None:
     """
     Reads the "near" query param into a (lat, lng) pair
 
     Args:
-        raw (str): The raw "near" query value, or None
+        raw (str | None): The raw "near" query value, or None
 
     Returns:
-        tuple: (lat, lng) as floats, or None when raw is missing or does not parse to a real coordinate pair
+        tuple | None: (lat, lng) as floats, or None when raw is missing or does not parse to a real coordinate pair
     """
 
     if not raw or "," not in raw:
@@ -381,15 +382,15 @@ def parse_near(raw):
     return lat, lng
 
 
-def parse_viewport(raw):
+def parse_viewport(raw: str | None) -> tuple | None:
     """
     Reads the "viewport" query param into a (south, west, north, east) box
 
     Args:
-        raw (str): The raw "viewport" query value, or None
+        raw (str | None): The raw "viewport" query value, or None
 
     Returns:
-        tuple: (south, west, north, east) as floats, or None when raw is missing or does not parse to four real coordinates with the box the right way up (south at or below north)
+        tuple | None: (south, west, north, east) as floats, or None when raw is missing or does not parse to four real coordinates with the box the right way up (south at or below north)
     """
 
     if not raw:
@@ -414,15 +415,15 @@ def parse_viewport(raw):
     return south, west, north, east
 
 
-def parse_map_view(raw):
+def parse_map_view(raw: str | None) -> tuple | None:
     """
     Reads the "view" query param into a (lat, lng, zoom) exact camera
 
     Args:
-        raw (str): The raw "view" query value, or None
+        raw (str | None): The raw "view" query value, or None
 
     Returns:
-        tuple: (lat, lng, zoom) with lat and lng as floats and zoom as an int, or None when raw is missing or does not parse to a real camera. Zoom is bounded loosely (0 to 24) just to catch garbage, since Leaflet clamps to whatever the tile layer can serve on its own
+        tuple | None: (lat, lng, zoom) with lat and lng as floats and zoom as an int, or None when raw is missing or does not parse to a real camera. Zoom is bounded loosely (0 to 24) just to catch garbage, since Leaflet clamps to whatever the tile layer can serve on its own
     """
 
     if not raw:
@@ -446,7 +447,7 @@ def parse_map_view(raw):
     return lat, lng, int(round(zoom))
 
 
-def _distance_miles(lat1, lng1, lat2, lng2):
+def _distance_miles(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     """
     Computes the great-circle distance between two coordinates, in miles
 
@@ -472,7 +473,7 @@ def _distance_miles(lat1, lng1, lat2, lng2):
     return EARTH_RADIUS_MI * 2 * math.asin(math.sqrt(a))
 
 
-def sort_by_distance(places, lat, lng):
+def sort_by_distance(places: list, lat: float, lng: float) -> list:
     """
     Orders places by distance from a point, nearest first
 
@@ -500,7 +501,7 @@ def sort_by_distance(places, lat, lng):
     )
 
 
-def nearest_matches(places, lat, lng):
+def nearest_matches(places: list, lat: float, lng: float) -> dict:
     """
     Narrows to every placeable match near a point, closest first
 
@@ -522,7 +523,7 @@ def nearest_matches(places, lat, lng):
     return {"places": ranked, "total": len(ranked)}
 
 
-def within_bounds(places, south, west, north, east):
+def within_bounds(places: list, south: float, west: float, north: float, east: float) -> list:
     """
     Keeps only places whose coordinates fall inside a map viewport
 
@@ -544,7 +545,7 @@ def within_bounds(places, south, west, north, east):
     ]
 
 
-def viewport_matches(places, bounds):
+def viewport_matches(places: list, bounds: tuple) -> dict:
     """
     Narrows to every place inside a box, the ones closest to its own center first
 
@@ -564,7 +565,7 @@ def viewport_matches(places, bounds):
     return nearest_matches(inside, center_lat, center_lng)
 
 
-def _radius_box(lat, lng, radius_mi):
+def _radius_box(lat: float, lng: float, radius_mi: float) -> tuple:
     """
     Builds a (south, west, north, east) box radius_mi out from a point in every direction
 
@@ -587,7 +588,7 @@ def _radius_box(lat, lng, radius_mi):
     )
 
 
-def near_me_matches(places, lat, lng):
+def near_me_matches(places: list, lat: float, lng: float) -> dict:
     """
     Narrows to what is actually near a point, not just the closest handful of it
 
@@ -620,7 +621,7 @@ def near_me_matches(places, lat, lng):
 #   Querying Places
 # ========================================================================
 
-def _place_order_clause(sort_by, sort_dir):
+def _place_order_clause(sort_by: str, sort_dir: str) -> str:
     """
     Builds the ORDER BY clause filtered_places() runs with
 
@@ -647,33 +648,47 @@ def _place_order_clause(sort_by, sort_dir):
     return f"p.excluded, {column} {direction}"
 
 
-def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
-                    show_excluded=True, has_media=False, unvisited_only=False,
-                    visited_only=False, min_lists=1, price_level_min=None,
-                    price_level_max=None, include_free=False,
-                    source_kinds=None, only_ids=None, missing_google_info=False,
-                    sort_by=None, sort_dir=None, limit=5000):
+def filtered_places(
+    conn:                sqlite3.Connection,
+    list_slugs:          list | None = None,
+    tag_slugs:           list | None = None,
+    query:               str | None  = None,
+    show_excluded:       bool        = True,
+    has_media:           bool        = False,
+    unvisited_only:      bool        = False,
+    visited_only:        bool        = False,
+    min_lists:           int         = 1,
+    price_level_min:     int | None  = None,
+    price_level_max:     int | None  = None,
+    include_free:        bool        = False,
+    source_kinds:        list | None = None,
+    only_ids:            list | None = None,
+    missing_google_info: bool        = False,
+    sort_by:             str | None  = None,
+    sort_dir:            str | None  = None,
+    limit:               int         = 5000,
+) -> list:
     """
     Returns places for the map, with everything a card needs
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_slugs (list): Restrict to these lists, or None for all included
-        tag_slugs (list): Require all of these tags, or None
-        query (str): Substring to match on name or note, or None
+        list_slugs (list | None): Restrict to these lists, or None for all included
+        tag_slugs (list | None): Require all of these tags, or None
+        query (str | None): Substring to match on name or note, or None
         show_excluded (bool): Include places you have already dropped
         has_media (bool): Only places saved with a reel or video link
         unvisited_only (bool): Only places with neither a logged visit nor the manual "visited" tag
         visited_only (bool): Only places with a logged visit, the manual "visited" tag, or both, which reads two signals instead of one (see the visited_check clause below). Ticking both this and unvisited_only is a contradiction, not a special case, and just returns nothing, same as any other pair of filters that can't both be true
         min_lists (int): Only places on at least this many lists
-        price_level_min (int): Google $ tier lower bound, or None
-        price_level_max (int): Google $ tier upper bound, or None
+        price_level_min (int | None): Google $ tier lower bound, or None
+        price_level_max (int | None): Google $ tier upper bound, or None
         include_free (bool): Also let confirmed-free places through
-        source_kinds (list): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
-        only_ids (list): Restrict to these place ids, or None for no restriction. This is how the natural-language search reaches the map, since search.search_places answers "what did that sentence mean" with a set of ids and everything else here is the ordinary filtering applied on top of them. An empty list is a real answer (nothing matched) and is honoured as such
+        source_kinds (list | None): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
+        only_ids (list | None): Restrict to these place ids, or None for no restriction. This is how the natural-language search reaches the map, since search.search_places answers "what did that sentence mean" with a set of ids and everything else here is the ordinary filtering applied on top of them. An empty list is a real answer (nothing matched) and is honoured as such
         missing_google_info (bool): Only places Google Place Details has never been fetched for (details_fetched_at IS NULL), meaning no rating, hours, phone, website, or amenity facts yet, whether or not a place_id has been matched. The same gate resolver.backfill_place_details() uses, so this filter shows exactly what a backfill run would still pick up
-        sort_by (str): "count" (how many lists a place is saved to), "name", or "date" (by created_at, the closest thing to a save date this data actually has, since there is no saved_at from Takeout to lean on; see services/db.py). None, or any other value, falls back to the plain A-to-Z default, same as leaving sort_dir unset does
-        sort_dir (str): "asc" or "desc". Only takes effect paired with a recognized sort_by; a sort_by with no matching sort_dir falls back to the plain A-to-Z default too, same as render_map() already only ever sends the two together. Near me and Update (see render_map()) still sort by distance on top of whichever order this resolves to, same as they already override the plain alphabetical default
+        sort_by (str | None): "count" (how many lists a place is saved to), "name", or "date" (by created_at, the closest thing to a save date this data actually has, since there is no saved_at from Takeout to lean on; see services/db.py). None, or any other value, falls back to the plain A-to-Z default, same as leaving sort_dir unset does
+        sort_dir (str | None): "asc" or "desc". Only takes effect paired with a recognized sort_by; a sort_by with no matching sort_dir falls back to the plain A-to-Z default too, same as render_map() already only ever sends the two together. Near me and Update (see render_map()) still sort by distance on top of whichever order this resolves to, same as they already override the plain alphabetical default
         limit (int): Safety cap on rows, set well past the library size so it is never reached in practice
 
     Returns:
@@ -807,7 +822,7 @@ def filtered_places(conn, list_slugs=None, tag_slugs=None, query=None,
     return rows
 
 
-def no_pin_count(conn):
+def no_pin_count(conn: sqlite3.Connection) -> int:
     """
     Counts places still waiting on a confirmed location
 
@@ -824,7 +839,7 @@ def no_pin_count(conn):
     )
 
 
-def set_excluded(conn, place_ids, excluded):
+def set_excluded(conn: sqlite3.Connection, place_ids: list, excluded: bool) -> int:
     """
     Includes or excludes a set of places
 
@@ -850,7 +865,7 @@ def set_excluded(conn, place_ids, excluded):
     return cursor.rowcount
 
 
-def map_stats(conn, places):
+def map_stats(conn: sqlite3.Connection, places: list) -> dict:
     """
     Summarizes a filtered set for the header
 
@@ -870,7 +885,7 @@ def map_stats(conn, places):
     }
 
 
-def paginate_places(places, page=1):
+def paginate_places(places: list, page: int = 1) -> dict:
     """
     Narrows to one page of CARD_PAGE_SIZE places for the card gallery
 
@@ -895,7 +910,7 @@ def paginate_places(places, page=1):
     }
 
 
-def removed_count(conn):
+def removed_count(conn: sqlite3.Connection) -> int:
     """
     Counts places you removed, regardless of the current filters
 
@@ -921,7 +936,7 @@ def removed_count(conn):
 #   Keyword Search
 # ========================================================================
 
-def _search_corpus(conn):
+def _search_corpus(conn: sqlite3.Connection) -> list:
     """
     Reads every place's searchable text, one list of fields per place
 
@@ -954,7 +969,12 @@ def _search_corpus(conn):
     ]
 
 
-def literal_matcher(query, match_case=False, whole_word=False, regex=False):
+def literal_matcher(
+    query:      str,
+    match_case: bool = False,
+    whole_word: bool = False,
+    regex:      bool = False,
+) -> re.Pattern:
     """
     Compiles the pattern behind the search box's Aa, ab, and .* switches
 
@@ -979,8 +999,13 @@ def literal_matcher(query, match_case=False, whole_word=False, regex=False):
     return re.compile(pattern, 0 if match_case else re.IGNORECASE)
 
 
-def literal_match_ids(conn, query, match_case=False, whole_word=False,
-                      regex=False):
+def literal_match_ids(
+    conn:       sqlite3.Connection,
+    query:      str,
+    match_case: bool = False,
+    whole_word: bool = False,
+    regex:      bool = False,
+) -> list | None:
     """
     Finds places whose text matches the query under the Aa, ab, or .* switch
 
@@ -992,7 +1017,7 @@ def literal_match_ids(conn, query, match_case=False, whole_word=False,
         regex (bool): Read the query as a regular expression
 
     Returns:
-        list: Matching place ids, or None when the pattern is invalid, which the caller shows as an error rather than as no results
+        list | None: Matching place ids, or None when the pattern is invalid, which the caller shows as an error rather than as no results
     """
 
     try:
@@ -1006,7 +1031,7 @@ def literal_match_ids(conn, query, match_case=False, whole_word=False,
     ]
 
 
-def keyword_terms(query):
+def keyword_terms(query: str) -> list:
     """
     Splits the search box into the keywords a plain search looks for
 
@@ -1030,7 +1055,7 @@ def keyword_terms(query):
     return sorted(terms, key=len, reverse=True)
 
 
-def keyword_match_ids(conn, query):
+def keyword_match_ids(conn: sqlite3.Connection, query: str) -> list:
     """
     Finds places containing every keyword in the query, anywhere in their text
 
@@ -1059,7 +1084,7 @@ def keyword_match_ids(conn, query):
     return matches
 
 
-def _find_term_hit(term, lowered_text):
+def _find_term_hit(term: str, lowered_text: str) -> int:
     """
     Finds where a search term hits in already-lowercased text
 
@@ -1084,7 +1109,12 @@ def _find_term_hit(term, lowered_text):
     return -1
 
 
-def match_preview(place, terms, width=260, matcher=None):
+def match_preview(
+    place:   dict,
+    terms:   list,
+    width:   int               = 260,
+    matcher: re.Pattern | None = None,
+) -> str:
     """
     Builds an excerpt of a place's text around the first search term that hits
 
@@ -1092,7 +1122,7 @@ def match_preview(place, terms, width=260, matcher=None):
         place (dict): A place row
         terms (list): Search terms, from keyword_terms()
         width (int): Roughly how many characters of context to keep
-        matcher (re.Pattern): The compiled pattern a literal or regex search ran under, which takes precedence over terms. Without it a regex search would find no excerpt at all, since "^The" appears nowhere in anybody's note as those four characters
+        matcher (re.Pattern | None): The compiled pattern a literal or regex search ran under, which takes precedence over terms. Without it a regex search would find no excerpt at all, since "^The" appears nowhere in anybody's note as those four characters
 
     Returns:
         str: The excerpt, elided at each end where it was cut, or an empty string when no field contains any of the terms
@@ -1141,7 +1171,7 @@ def match_preview(place, terms, width=260, matcher=None):
     return _google_fact_preview(place, terms, matcher)
 
 
-def _google_fact_preview(place, terms, matcher):
+def _google_fact_preview(place: dict, terms: list, matcher: re.Pattern) -> str:
     """
     Names the short Google-sourced fact a search matched, when none of PREVIEW_FIELDS' prose contains the term
 
@@ -1180,15 +1210,20 @@ def _google_fact_preview(place, terms, matcher):
     return ""
 
 
-def available_filters(conn, exclude_slugs=None, query=None, only_ids=None):
+def available_filters(
+    conn:          sqlite3.Connection,
+    exclude_slugs: list | None = None,
+    query:         str | None  = None,
+    only_ids:      list | None = None,
+) -> dict:
     """
     Counts what each list and tag would still give you, after exclusions
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        exclude_slugs (list): Exclusions currently applied
-        query (str): Text filter currently applied, or None
-        only_ids (list): The parsed search's matching ids, or None, passed straight through so the counts in the menus describe the same set the map is showing
+        exclude_slugs (list | None): Exclusions currently applied
+        query (str | None): Text filter currently applied, or None
+        only_ids (list | None): The parsed search's matching ids, or None, passed straight through so the counts in the menus describe the same set the map is showing
 
     Returns:
         dict: Keys lists, tags, and total, with lists and tags each mapping slug to a count

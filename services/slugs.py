@@ -21,6 +21,7 @@ path.
 # Python built-ins
 import difflib
 import re
+import sqlite3
 
 
 
@@ -38,7 +39,7 @@ SUGGEST_MARGIN = 0.03
 #   Slugs
 # ========================================================================
 
-def base_slug(name):
+def base_slug(name: str) -> str:
     """
     Reduces a name to the URL-safe form a slug starts from
 
@@ -55,14 +56,14 @@ def base_slug(name):
     return text.strip("-") or "place"
 
 
-def unique_slug(conn, name, place_id=None):
+def unique_slug(conn: sqlite3.Connection, name: str, place_id: int | None = None) -> str:
     """
     Builds a slug for a place, guaranteed not to collide with another one
 
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The place name to slugify
-        place_id (int): The place this slug is for, or None for a new row
+        place_id (int | None): The place this slug is for, or None for a new row
 
     Returns:
         str: A slug no other place currently holds
@@ -85,7 +86,7 @@ def unique_slug(conn, name, place_id=None):
         candidate = f"{stem}-{suffix}"
 
 
-def ensure_slug(conn, place_id, name):
+def ensure_slug(conn: sqlite3.Connection, place_id: int, name: str) -> str:
     """
     Assigns a slug to one place immediately
 
@@ -103,7 +104,7 @@ def ensure_slug(conn, place_id, name):
     return slug
 
 
-def backfill_slugs(conn):
+def backfill_slugs(conn: sqlite3.Connection) -> int:
     """
     Assigns a slug to every place that does not have one yet
 
@@ -132,7 +133,7 @@ def backfill_slugs(conn):
 #   Did You Mean
 # ========================================================================
 
-def _slug_tokens(slug):
+def _slug_tokens(slug: str) -> set:
     """
     Splits a slug into its words, without the numeric suffix
 
@@ -146,7 +147,7 @@ def _slug_tokens(slug):
     return {t for t in (slug or "").split("-") if t and not t.isdigit()}
 
 
-def slug_similarity(stale, candidate):
+def slug_similarity(stale: str, candidate: str) -> float:
     """
     Scores how alike two slugs are, from 0 (nothing in common) to 1 (same)
 
@@ -164,7 +165,12 @@ def slug_similarity(stale, candidate):
     return max(by_characters, by_words)
 
 
-def suggest_place(conn, stale_slug, cutoff=SUGGEST_CUTOFF, margin=SUGGEST_MARGIN):
+def suggest_place(
+    conn:       sqlite3.Connection,
+    stale_slug: str,
+    cutoff:     float = SUGGEST_CUTOFF,
+    margin:     float = SUGGEST_MARGIN,
+) -> dict | None:
     """
     Finds the saved place a stale or mistyped listing slug most likely meant
 
@@ -175,7 +181,7 @@ def suggest_place(conn, stale_slug, cutoff=SUGGEST_CUTOFF, margin=SUGGEST_MARGIN
         margin (float): How far the best match must lead the next one
 
     Returns:
-        dict: {"slug": ..., "name": ...} for the best match, or None
+        dict | None: {"slug": ..., "name": ...} for the best match, or None
     """
 
     stale = base_slug(stale_slug) if stale_slug else ""

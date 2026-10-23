@@ -20,6 +20,7 @@ box's own keyword matching lives in services/mapview.py
 # Python built-ins
 import math
 import re
+import sqlite3
 
 
 
@@ -49,7 +50,7 @@ GOOGLE_TYPE_LABELS = {
 #   Distance
 # ========================================================================
 
-def haversine_miles(lat1, lng1, lat2, lng2):
+def haversine_miles(lat1: float, lng1: float, lat2: float, lng2: float) -> float | None:
     """
     Computes great circle distance between two points in miles
 
@@ -60,7 +61,7 @@ def haversine_miles(lat1, lng1, lat2, lng2):
         lng2 (float): Longitude of the second point
 
     Returns:
-        float: Distance in miles, or None when any coordinate is missing
+        float | None: Distance in miles, or None when any coordinate is missing
     """
 
     if None in (lat1, lng1, lat2, lng2):
@@ -82,12 +83,12 @@ def haversine_miles(lat1, lng1, lat2, lng2):
 #   The Search Itself
 # ========================================================================
 
-def split_ref_pairs(raw):
+def split_ref_pairs(raw: str | None) -> list:
     """
     Splits a GROUP_CONCAT of slug-and-name pairs into dicts
 
     Args:
-        raw (str): The concatenated column value, or None
+        raw (str | None): The concatenated column value, or None
 
     Returns:
         list: Dicts with slug and name, in the stored order
@@ -104,7 +105,7 @@ def split_ref_pairs(raw):
     return pairs
 
 
-def matches_source(row, source_kinds):
+def matches_source(row: dict, source_kinds: set) -> bool:
     """
     Says whether a place was saved from any of the given platforms
 
@@ -122,31 +123,44 @@ def matches_source(row, source_kinds):
     return bool(found & source_kinds)
 
 
-def search_places(conn, filters=None, list_slugs=None, has_media=False,
-                  media_kind=None, unvisited_only=False, min_lists=1,
-                  origin=None, tag_slugs=None, source_kinds=None, limit=200,
-                  sort_by=None, box=None, states=None, exclude_states=None,
-                  cities=None):
+def search_places(
+    conn:           sqlite3.Connection,
+    filters:        dict | None  = None,
+    list_slugs:     list | None  = None,
+    has_media:      bool         = False,
+    media_kind:     str | None   = None,
+    unvisited_only: bool         = False,
+    min_lists:      int          = 1,
+    origin:         tuple | None = None,
+    tag_slugs:      list | None  = None,
+    source_kinds:   list | None  = None,
+    limit:          int          = 200,
+    sort_by:        str | None   = None,
+    box:            tuple | None = None,
+    states:         list | None  = None,
+    exclude_states: list | None  = None,
+    cities:         list | None  = None,
+) -> list:
     """
     Runs a filtered search over saved places
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        filters (dict): Structured filters (text, dish, place_type, vibes, price_max), or None for no text filtering
-        list_slugs (list): Restrict to these lists, or None for all lists
+        filters (dict | None): Structured filters (text, dish, place_type, vibes, price_max), or None for no text filtering
+        list_slugs (list | None): Restrict to these lists, or None for all lists
         has_media (bool): Only places whose note carried a reel or video link
-        media_kind (str): Restrict to one platform such as youtube
+        media_kind (str | None): Restrict to one platform such as youtube
         unvisited_only (bool): Only places with no visit recorded
         min_lists (int): Only places appearing on at least this many lists
-        origin (tuple): (lat, lng) to measure distance from, or None
-        tag_slugs (list): Require every one of these tags, or None for any
-        source_kinds (list): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
+        origin (tuple | None): (lat, lng) to measure distance from, or None
+        tag_slugs (list | None): Require every one of these tags, or None for any
+        source_kinds (list | None): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
         limit (int): Maximum rows to return
-        sort_by (str): "rating" (highest first, unrated last), "price" (cheapest first, unpriced last), or None/"relevance" for the existing distance/vibe/name ordering below. An explicit ask (e.g. "sort by rating") wins over that default, but distance still wins over an explicit sort_by, since "near me" is itself a request to sort a particular way
-        box (tuple): (south, west, north, east) to confine results to, or None for anywhere. See services/geo.py. The Chat screen's Location filter is the only caller so far
-        states (list): Only places whose address names one of these state codes, e.g. ("NY",). A place with no address still passes: see geo.address_allowed for why that is the right side to err on
-        exclude_states (list): The mirror image, which drops places whose address names one of these ("Outside NY")
-        cities (list): Only places whose address names one of these cities. Manhattan is the only caller: a box cannot separate it from Brooklyn, and neither can a state (see services/geo.py)
+        sort_by (str | None): "rating" (highest first, unrated last), "price" (cheapest first, unpriced last), or None/"relevance" for the existing distance/vibe/name ordering below. An explicit ask (e.g. "sort by rating") wins over that default, but distance still wins over an explicit sort_by, since "near me" is itself a request to sort a particular way
+        box (tuple | None): (south, west, north, east) to confine results to, or None for anywhere. See services/geo.py. The Chat screen's Location filter is the only caller so far
+        states (list | None): Only places whose address names one of these state codes, e.g. ("NY",). A place with no address still passes: see geo.address_allowed for why that is the right side to err on
+        exclude_states (list | None): The mirror image, which drops places whose address names one of these ("Outside NY")
+        cities (list | None): Only places whose address names one of these cities. Manhattan is the only caller: a box cannot separate it from Brooklyn, and neither can a state (see services/geo.py)
 
     Returns:
         list: Result dicts ready to render, each carrying its own provenance
@@ -241,7 +255,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
         )
         params.extend([south, north, west, east])
 
-    def _state_patterns(code):
+    def _state_patterns(code: str) -> list:
         """
         Builds the three LIKE patterns that match a state code in an address
 
@@ -410,7 +424,7 @@ def search_places(conn, filters=None, list_slugs=None, has_media=False,
     return rows
 
 
-def build_provenance(row, filters):
+def build_provenance(row: dict, filters: dict) -> str:
     """
     Builds the one line explaining why a result matched and where it came from
 
@@ -470,7 +484,7 @@ def build_provenance(row, filters):
     return ", ".join(parts) if parts else "saved place"
 
 
-def place_by_slug(conn, slug):
+def place_by_slug(conn: sqlite3.Connection, slug: str) -> dict | None:
     """
     Loads one place for its own standalone listing page, enriched the same
 
@@ -479,7 +493,7 @@ def place_by_slug(conn, slug):
         slug (str): The place's keyword slug
 
     Returns:
-        dict: The place, ready for _place_card.html, or None if no place holds this slug (or it has been removed)
+        dict | None: The place, ready for _place_card.html, or None if no place holds this slug (or it has been removed)
     """
 
     row = conn.execute(
@@ -539,7 +553,7 @@ def place_by_slug(conn, slug):
 #   Supporting Lookups
 # ========================================================================
 
-def all_lists(conn):
+def all_lists(conn: sqlite3.Connection) -> list:
     """
     Returns every list with a count of the places on it
 
@@ -563,7 +577,7 @@ def all_lists(conn):
     return [dict(row) for row in rows]
 
 
-def library_stats(conn):
+def library_stats(conn: sqlite3.Connection) -> dict:
     """
     Returns headline counts for the home screen
 
@@ -574,7 +588,7 @@ def library_stats(conn):
         dict: Counts of places, lists, places with media, and unvisited places
     """
 
-    def scalar(sql):
+    def scalar(sql: str) -> int:
         """
         Runs a single-value count query
 

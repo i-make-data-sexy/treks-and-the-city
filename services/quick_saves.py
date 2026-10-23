@@ -30,6 +30,10 @@ right there, done.
 
 # Python built-ins
 import json
+import sqlite3
+
+# Third party
+import requests
 
 # Local
 from services import importers
@@ -133,15 +137,15 @@ MANHATTAN_PARTS = (
 #   List Hints
 # ========================================================================
 
-def pack_list_hints(hints):
+def pack_list_hints(hints: str | list) -> str | None:
     """
     Normalizes one or several typed list names into a single column
 
     Args:
-        hints (str|list): One name, several names, or None
+        hints (str | list): One name, several names, or None
 
     Returns:
-        str: The names joined by newlines, or None when there are none
+        str | None: The names joined by newlines, or None when there are none
     """
 
     if hints is None:
@@ -160,12 +164,12 @@ def pack_list_hints(hints):
     return "\n".join(cleaned) or None
 
 
-def unpack_list_hints(packed):
+def unpack_list_hints(packed: str | None) -> list:
     """
     Reads pack_list_hints() back into a plain list of names
 
     Args:
-        packed (str): The stored list_hint value, or None
+        packed (str | None): The stored list_hint value, or None
 
     Returns:
         list: The names, in the order they were typed
@@ -179,18 +183,24 @@ def unpack_list_hints(packed):
 #   Saving to the Queue
 # ========================================================================
 
-def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
-            preview=None):
+def log_save(
+    conn:          sqlite3.Connection,
+    maps_url:      str,
+    list_hint:     str | list  = None,
+    note:          str | None  = None,
+    resolved_name: str | None  = None,
+    preview:       dict | None = None,
+) -> int:
     """
     Records one pasted Google Maps link as pending
 
     Args:
         conn (sqlite3.Connection): Open database connection
         maps_url (str): The pasted Google Maps URL
-        list_hint (str|list): The list name (or names) typed alongside it, if any, several stored one per line, newline-separated since a list name comes from a single-line input and can never contain one itself
-        note (str): An optional note
-        resolved_name (str): The place's name, when the caller already knows it (e.g. the chatbot's "Send to Quick Add"), which skips guessing a name from the link; ignored when `preview` carries its own name
-        preview (dict): fetch_preview()'s result, when the caller has already run it (the ordinary paste-a-link route always has; log_already_added() below never does), cached as-is so the Waiting screen can show the real name, rating, review count, and address without a second lookup on every reload
+        list_hint (str | list): The list name (or names) typed alongside it, if any, several stored one per line, newline-separated since a list name comes from a single-line input and can never contain one itself
+        note (str | None): An optional note
+        resolved_name (str | None): The place's name, when the caller already knows it (e.g. the chatbot's "Send to Quick Add"), which skips guessing a name from the link; ignored when `preview` carries its own name
+        preview (dict | None): fetch_preview()'s result, when the caller has already run it (the ordinary paste-a-link route always has; log_already_added() below never does), cached as-is so the Waiting screen can show the real name, rating, review count, and address without a second lookup on every reload
 
     Returns:
         int: The new quick_saves row id
@@ -213,7 +223,14 @@ def log_save(conn, maps_url, list_hint=None, note=None, resolved_name=None,
     return cursor.lastrowid
 
 
-def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, note=None):
+def log_already_added(
+    conn:          sqlite3.Connection,
+    maps_url:      str,
+    place_id:      int,
+    resolved_name: str,
+    list_hint:     str | None = None,
+    note:          str | None = None,
+) -> int:
     """
     Queues a reminder for a place already in the library that still needs saving on Google Maps
 
@@ -222,8 +239,8 @@ def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, n
         maps_url (str): A Google Maps link for the place
         place_id (int): The places.id this reminder is already linked to
         resolved_name (str): The place's name, already known, so never worth a guess here
-        list_hint (str): The list it was filed under, for display only
-        note (str): The note carried over from the add, if any
+        list_hint (str | None): The list it was filed under, for display only
+        note (str | None): The note carried over from the add, if any
 
     Returns:
         int: The new quick_saves row id
@@ -245,14 +262,14 @@ def log_already_added(conn, maps_url, place_id, resolved_name, list_hint=None, n
 #   Previews
 # ========================================================================
 
-def fetch_preview(maps_url, api_key, session=None):
+def fetch_preview(maps_url: str, api_key: str, session: requests.Session | None = None) -> dict:
     """
     Looks up a pasted link's real name, rating, review count, and business facts at paste time
 
     Args:
         maps_url (str): The pasted Google Maps URL
         api_key (str): Google Maps API key, or falsy to stop after the free step
-        session (requests.Session): Reused connection, or None to make one
+        session (requests.Session | None): Reused connection, or None to make one
 
     Returns:
         dict: {"status", "name", "place_id", "lat", "lng", "rating", "rating_count", "address", "primary_type_label", "phone", "price_level", "opening_hours", ...every other resolver.parse_place_fields() key}, where status is one of "ok", "no_link" (nothing in the pasted text at all), "no_key", "not_found", "rate_limited", or "error"
@@ -315,7 +332,7 @@ def fetch_preview(maps_url, api_key, session=None):
     return preview
 
 
-def parse_preview(row):
+def parse_preview(row: dict) -> dict | None:
     """
     Reads a quick_saves row's cached preview_json back into a place-like dict
 
@@ -323,7 +340,7 @@ def parse_preview(row):
         row (dict): A quick_saves row
 
     Returns:
-        dict: fetch_preview()'s own shape, with details_fetched_at stamped so |google_details reads it the way it would an already-enriched place, or None when nothing was ever cached (an older row, or a lookup that never ran) or the cached lookup did not come back "ok"
+        dict | None: fetch_preview()'s own shape, with details_fetched_at stamped so |google_details reads it the way it would an already-enriched place, or None when nothing was ever cached (an older row, or a lookup that never ran) or the cached lookup did not come back "ok"
     """
 
     raw = row.get("preview_json")
@@ -343,7 +360,7 @@ def parse_preview(row):
     return preview
 
 
-def preview_from_place(place_row):
+def preview_from_place(place_row: dict) -> dict | None:
     """
     Hands a real places row back as-is for the still-needs-saving-on-Google-Maps cards
 
@@ -351,7 +368,7 @@ def preview_from_place(place_row):
         place_row (dict): A places row
 
     Returns:
-        dict: place_row itself, or None when Google has never actually answered for this place (no details_fetched_at means rating/address/etc. are still blank, and there is nothing worth rendering)
+        dict | None: place_row itself, or None when Google has never actually answered for this place (no details_fetched_at means rating/address/etc. are still blank, and there is nothing worth rendering)
     """
 
     return place_row if place_row.get("details_fetched_at") else None
@@ -362,7 +379,7 @@ def preview_from_place(place_row):
 #   The Pending Queue
 # ========================================================================
 
-def pending_count(conn):
+def pending_count(conn: sqlite3.Connection) -> int:
     """
     Counts saves still waiting, for the header badge
 
@@ -378,7 +395,7 @@ def pending_count(conn):
     ).fetchone()[0]
 
 
-def pending_saves(conn):
+def pending_saves(conn: sqlite3.Connection) -> list:
     """
     Returns every save still waiting to be added, newest first
 
@@ -400,7 +417,7 @@ def pending_saves(conn):
 #   Location Hints
 # ========================================================================
 
-def _inside_outline(lat, lng, outline):
+def _inside_outline(lat: float, lng: float, outline: list) -> bool:
     """
     Reports whether a coordinate falls inside a polygon, by ray casting
 
@@ -430,7 +447,7 @@ def _inside_outline(lat, lng, outline):
     return inside
 
 
-def pending_location(maps_url):
+def pending_location(maps_url: str) -> tuple | None:
     """
     Finds the free coordinate a not-yet-added Quick Add link carries, if any
 
@@ -438,7 +455,7 @@ def pending_location(maps_url):
         maps_url (str): The pasted Google Maps link
 
     Returns:
-        tuple: (lat, lng), either of which may be None when nothing could be found for free
+        tuple | None: (lat, lng), either of which may be None when nothing could be found for free
     """
 
     from services import resolver
@@ -447,16 +464,16 @@ def pending_location(maps_url):
     return parsed["lat"], parsed["lng"]
 
 
-def location_hint(lat, lng):
+def location_hint(lat: float | None, lng: float | None) -> dict | None:
     """
     Builds a small, free stand-in for a street address on the Quick Add screen
 
     Args:
-        lat (float): Latitude, or None when nothing is known yet
-        lng (float): Longitude, or None when nothing is known yet
+        lat (float | None): Latitude, or None when nothing is known yet
+        lng (float | None): Longitude, or None when nothing is known yet
 
     Returns:
-        dict: {"lat", "lng", "in_manhattan"}, or None when there is no coordinate to show anything from
+        dict | None: {"lat", "lng", "in_manhattan"}, or None when there is no coordinate to show anything from
     """
 
     if lat is None or lng is None:
@@ -475,7 +492,13 @@ def location_hint(lat, lng):
 #   Enriching a Saved Place
 # ========================================================================
 
-def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
+def enrich_added_place(
+    conn:     sqlite3.Connection,
+    place_id: int,
+    maps_url: str,
+    api_key:  str | None              = None,
+    session:  requests.Session | None = None,
+) -> dict:
     """
     Fills in everything Google knows about a place the moment it is added
 
@@ -483,8 +506,8 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local places row id, freshly written
         maps_url (str): The resolved Google Maps link for the place
-        api_key (str): Google Maps API key, or None to stop after the free step, since a clone with no key configured still gets its pin, just none of Google's own facts
-        session (requests.Session): Reused connection, or None to make one
+        api_key (str | None): Google Maps API key, or None to stop after the free step, since a clone with no key configured still gets its pin, just none of Google's own facts
+        session (requests.Session | None): Reused connection, or None to make one
 
     Returns:
         dict: {"pinned": bool, "details": str, "duplicate_of": str|None} where details is one of "saved", "not_found", "no_key", "no_match", or an error status, and duplicate_of names the place already holding this Google id, when there is one
@@ -591,7 +614,7 @@ def enrich_added_place(conn, place_id, maps_url, api_key=None, session=None):
 #   Resolving the Queue
 # ========================================================================
 
-def discard(conn, save_id):
+def discard(conn: sqlite3.Connection, save_id: int) -> None:
     """
     Drops a pending save without adding it, whether a mis-paste or a place you decided against
 
@@ -609,7 +632,13 @@ def discard(conn, save_id):
     conn.commit()
 
 
-def add(conn, save_id, list_ids, note=None, api_key=None):
+def add(
+    conn:     sqlite3.Connection,
+    save_id:  int,
+    list_ids: list,
+    note:     str | None = None,
+    api_key:  str | None = None,
+) -> dict:
     """
     Resolves a pending save and writes it into the library
 
@@ -617,8 +646,8 @@ def add(conn, save_id, list_ids, note=None, api_key=None):
         conn (sqlite3.Connection): Open database connection
         save_id (int): The quick_saves row id
         list_ids (list): The lists to file the place under, in the order they were named, same as one imported from two Google lists (a sledding hill is both "NYC Sledding" and "NYC for Kids"); a bare int is accepted as a list of one
-        note (str): A note to attach, the one typed at Add time winning over the one typed at capture, when both exist
-        api_key (str): Google Maps API key, passed to enrich_added_place() so a place arrives with its address, rating, hours, and pin already filled in; None still adds the place, just without Google's own facts
+        note (str | None): A note to attach, the one typed at Add time winning over the one typed at capture, when both exist
+        api_key (str | None): Google Maps API key, passed to enrich_added_place() so a place arrives with its address, rating, hours, and pin already filled in; None still adds the place, just without Google's own facts
 
     Returns:
         dict: {"status": "ok", "place_id": int, "already_had_it": str|None} where already_had_it names the place when the link turned out to match one the library already held, or {"status": "error", "detail": "..."}

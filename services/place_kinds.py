@@ -28,6 +28,9 @@ substring of it.
 #   Imports
 # ========================================================================
 
+# Python built-ins
+import sqlite3
+
 # Local
 from services.suggest import NOT_ACTUALLY_FREE
 
@@ -48,7 +51,7 @@ NOT_ACTUALLY_A_PARK = ["fitness park"]
 #   Classifying Places
 # ========================================================================
 
-def _rows(conn, sql, params=()):
+def _rows(conn: sqlite3.Connection, sql: str, params: tuple = ()) -> list:
     """
     Runs a query and hands back plain dicts
 
@@ -64,7 +67,7 @@ def _rows(conn, sql, params=()):
     return [dict(row) for row in conn.execute(sql, params)]
 
 
-def find_libraries(conn):
+def find_libraries(conn: sqlite3.Connection) -> list:
     """
     Finds every place that counts as a library
 
@@ -87,7 +90,7 @@ def find_libraries(conn):
     return [row for row in rows if row["name"].casefold() not in excluded]
 
 
-def find_parks(conn):
+def find_parks(conn: sqlite3.Connection) -> list:
     """
     Finds every place Google types as a park
 
@@ -117,7 +120,7 @@ def find_parks(conn):
     return [row for row in rows if row["name"].casefold() not in excluded]
 
 
-def find_pools(conn):
+def find_pools(conn: sqlite3.Connection) -> list:
     """
     Finds every place Google types as a pool
 
@@ -144,7 +147,7 @@ def find_pools(conn):
     return rows
 
 
-def is_amusement_park(row):
+def is_amusement_park(row: dict) -> bool:
     """
     Says whether a park row is specifically an amusement park
 

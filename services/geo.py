@@ -76,7 +76,7 @@ _CITY_BEFORE_STATE = re.compile(
 #   Location Lookups
 # ========================================================================
 
-def normalize(value):
+def normalize(value: str) -> str:
     """
     Coerces whatever arrived into one of the real location values
 
@@ -90,7 +90,7 @@ def normalize(value):
     return value if value in LOCATIONS else DEFAULT_LOCATION
 
 
-def label_for(value):
+def label_for(value: str) -> str:
     """
     Returns the menu label for a location value
 
@@ -104,7 +104,7 @@ def label_for(value):
     return LOCATIONS[normalize(value)]["label"]
 
 
-def phrase_for(value):
+def phrase_for(value: str) -> str:
     """
     Returns how to say a location value inside a sentence
 
@@ -118,7 +118,7 @@ def phrase_for(value):
     return LOCATIONS[normalize(value)]["phrase"]
 
 
-def box_for(value):
+def box_for(value: str) -> tuple | None:
     """
     Returns the box a location confines a search to
 
@@ -126,13 +126,13 @@ def box_for(value):
         value (str): A location value
 
     Returns:
-        tuple: (south, west, north, east), or None when the option doesn't confine anything geographically (Outside NY)
+        tuple | None: (south, west, north, east), or None when the option doesn't confine anything geographically (Outside NY)
     """
 
     return LOCATIONS[normalize(value)]["box"]
 
 
-def states_for(value):
+def states_for(value: str) -> tuple | None:
     """
     Returns the state codes a location requires an address to carry
 
@@ -140,13 +140,13 @@ def states_for(value):
         value (str): A location value
 
     Returns:
-        tuple: State codes such as ("NY",), or None
+        tuple | None: State codes such as ("NY",), or None
     """
 
     return LOCATIONS[normalize(value)].get("states")
 
 
-def cities_for(value):
+def cities_for(value: str) -> tuple | None:
     """
     Returns the city names a location requires an address to carry
 
@@ -154,13 +154,13 @@ def cities_for(value):
         value (str): A location value
 
     Returns:
-        tuple: City names such as ("New York",), or None
+        tuple | None: City names such as ("New York",), or None
     """
 
     return LOCATIONS[normalize(value)].get("cities")
 
 
-def excluded_states_for(value):
+def excluded_states_for(value: str) -> tuple | None:
     """
     Returns the state codes a location rules an address out for
 
@@ -168,7 +168,7 @@ def excluded_states_for(value):
         value (str): A location value
 
     Returns:
-        tuple: State codes such as ("NY",), or None
+        tuple | None: State codes such as ("NY",), or None
     """
 
     return LOCATIONS[normalize(value)].get("exclude_states")
@@ -179,15 +179,15 @@ def excluded_states_for(value):
 #   Reading an Address
 # ========================================================================
 
-def state_from_address(address):
+def state_from_address(address: str | None) -> str | None:
     """
     Reads the US state code out of a written address
 
     Args:
-        address (str): A formatted address, or None
+        address (str | None): A formatted address, or None
 
     Returns:
-        str: A two-letter state code, or None when there isn't one to read (a missing address, or somewhere outside the US)
+        str | None: A two-letter state code, or None when there isn't one to read (a missing address, or somewhere outside the US)
     """
 
     if not address:
@@ -197,15 +197,15 @@ def state_from_address(address):
     return match.group(1) if match else None
 
 
-def city_from_address(address):
+def city_from_address(address: str | None) -> str | None:
     """
     Reads the city out of a written address
 
     Args:
-        address (str): A formatted address, or None
+        address (str | None): A formatted address, or None
 
     Returns:
-        str: The city component, or None when there isn't one to read
+        str | None: The city component, or None when there isn't one to read
     """
 
     if not address:
@@ -215,13 +215,13 @@ def city_from_address(address):
     return match.group(1).strip() if match else None
 
 
-def address_allowed(value, address):
+def address_allowed(value: str, address: str | None) -> bool:
     """
     Reports whether an address passes a location's state and city rules
 
     Args:
         value (str): A location value
-        address (str): The place's formatted address, or None
+        address (str | None): The place's formatted address, or None
 
     Returns:
         bool: True when this address is allowed under that location
@@ -251,14 +251,14 @@ def address_allowed(value, address):
 #   Boxes and Restrictions
 # ========================================================================
 
-def contains(box, lat, lng):
+def contains(box: tuple, lat: float | None, lng: float | None) -> bool:
     """
     Reports whether a point sits inside a box
 
     Args:
         box (tuple): (south, west, north, east)
-        lat (float): Latitude, or None
-        lng (float): Longitude, or None
+        lat (float | None): Latitude, or None
+        lng (float | None): Longitude, or None
 
     Returns:
         bool: True when the point falls within the box
@@ -277,7 +277,7 @@ def contains(box, lat, lng):
     return south <= lat <= north and west <= lng <= east
 
 
-def google_restriction(value):
+def google_restriction(value: str) -> dict | None:
     """
     Builds the locationRestriction body a Places text search should carry
 
@@ -285,7 +285,7 @@ def google_restriction(value):
         value (str): A location value
 
     Returns:
-        dict: A locationRestriction rectangle, or None when the option restricts nothing
+        dict | None: A locationRestriction rectangle, or None when the option restricts nothing
     """
 
     box = box_for(value)

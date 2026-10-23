@@ -72,7 +72,7 @@ REEL_RUN_PATTERN     = re.compile(
 #   Rendering Links
 # ========================================================================
 
-def linkify(value):
+def linkify(value: str) -> Markup:
     """
     Escapes text and turns any URL, [label](url), or @handle into a link
 
@@ -132,7 +132,7 @@ def linkify(value):
 #   Proposing a Link Sweep
 # ========================================================================
 
-def _merge_reel_runs(text):
+def _merge_reel_runs(text: str) -> str:
     """
     Collapses a run of independently-"Reel"-labeled addresses into one
 
@@ -143,7 +143,7 @@ def _merge_reel_runs(text):
         str: The text with any such run collapsed
     """
 
-    def replace(match):
+    def replace(match: re.Match) -> str:
         """
         Collapses one matched run of Reel segments into a single sentence
 
@@ -162,7 +162,7 @@ def _merge_reel_runs(text):
     return REEL_RUN_PATTERN.sub(replace, text)
 
 
-def _is_reel_domain(url):
+def _is_reel_domain(url: str) -> bool:
     """
     Checks whether an address belongs to a platform that's clearly reels
 
@@ -177,7 +177,7 @@ def _is_reel_domain(url):
     return any(netloc == d or netloc.endswith("." + d) for d in REEL_DOMAINS)
 
 
-def propose_link_sweep(text):
+def propose_link_sweep(text: str | None) -> tuple[str, bool, list[str]]:
     """
     Rewrites a note's bare addresses into [label](url) links, in place
 

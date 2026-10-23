@@ -31,12 +31,12 @@ import re
 #   Restroom Lookup
 # ========================================================================
 
-def _street_name(address):
+def _street_name(address: str | None) -> str:
     """
     Pulls just the street name out of a formatted address, the way you'd say it out loud
 
     Args:
-        address (str): A formatted address, or None
+        address (str | None): A formatted address, or None
 
     Returns:
         str: The street name, or an empty string when there is no address to read
@@ -49,13 +49,13 @@ def _street_name(address):
     return re.sub(r"^\d+[a-z]?\s*", "", street, flags=re.I)
 
 
-def lookup_restroom(name, address, api_key, model):
+def lookup_restroom(name: str, address: str | None, api_key: str, model: str) -> dict:
     """
     Asks Claude to search the web and answer whether a place has a restroom
 
     Args:
         name (str): The place's name
-        address (str): The place's formatted address, or None
+        address (str | None): The place's formatted address, or None
         api_key (str): Anthropic API key
         model (str): Model id to call
 

@@ -20,7 +20,7 @@ create_app().
 from pathlib import Path
 
 # Third party
-from flask import url_for
+from flask import Flask, url_for
 
 
 
@@ -28,7 +28,7 @@ from flask import url_for
 #   Context Processors
 # ========================================================================
 
-def register_membership_helpers(app):
+def register_membership_helpers(app: Flask) -> None:
     """
     Gives templates the list-membership lookups the editor needs
 
@@ -40,7 +40,7 @@ def register_membership_helpers(app):
     """
 
     @app.context_processor
-    def membership_helpers():
+    def membership_helpers() -> dict:
         """
         Exposes the per-place list lookups to the templates
 
@@ -60,7 +60,7 @@ def register_membership_helpers(app):
         }
 
 
-def register_maps_links(app):
+def register_maps_links(app: Flask) -> None:
     """
     Gives templates a helper that links to a real place, not a pin
 
@@ -72,7 +72,7 @@ def register_maps_links(app):
     """
 
     @app.context_processor
-    def maps_helper():
+    def maps_helper() -> dict:
         """
         Exposes the Maps link builder to the templates
 
@@ -83,7 +83,7 @@ def register_maps_links(app):
             dict: A maps_link callable for the templates
         """
 
-        def maps_link(place):
+        def maps_link(place: dict) -> str | None:
             """
             Builds the best available Google Maps URL for a place
 
@@ -91,7 +91,7 @@ def register_maps_links(app):
                 place (dict): A place row
 
             Returns:
-                str: A Google Maps URL, or None when there is nothing to link
+                str | None: A Google Maps URL, or None when there is nothing to link
             """
 
             from services.importers import google_maps_search_url
@@ -121,7 +121,7 @@ def register_maps_links(app):
         return {"maps_link": maps_link}
 
 
-def register_static_versioning(app):
+def register_static_versioning(app: Flask) -> None:
     """
     Appends a file's modification time to its static URL
 
@@ -133,7 +133,7 @@ def register_static_versioning(app):
     """
 
     @app.context_processor
-    def static_helper():
+    def static_helper() -> dict:
         """
         Exposes a versioned static URL builder to the templates
 
@@ -144,7 +144,7 @@ def register_static_versioning(app):
             dict: A static_url callable for the templates
         """
 
-        def static_url(filename):
+        def static_url(filename: str) -> str:
             """
             Builds a static URL carrying the file's modification time
 
@@ -167,7 +167,7 @@ def register_static_versioning(app):
         return {"static_url": static_url}
 
 
-def register_review_banner(app):
+def register_review_banner(app: Flask) -> None:
     """
     Makes every Manage-menu badge count available to every template
 
@@ -179,7 +179,7 @@ def register_review_banner(app):
     """
 
     @app.context_processor
-    def review_count():
+    def review_count() -> dict:
         """
         Counts every Manage-menu bucket for its nav badge
 
@@ -212,7 +212,7 @@ def register_review_banner(app):
                     "tag_review_count": 0, "no_pin_count": 0}
 
 
-def register_login_helper(app):
+def register_login_helper(app: Flask) -> None:
     """
     Gives templates a link back into the login screen
 
@@ -224,7 +224,7 @@ def register_login_helper(app):
     """
 
     @app.context_processor
-    def login_helper():
+    def login_helper() -> dict:
         """
         Exposes a login_url callable that returns to wherever you were
 
@@ -237,7 +237,7 @@ def register_login_helper(app):
 
         from services.auth import next_url_for_login
 
-        def login_url():
+        def login_url() -> str:
             """
             Builds a login link carrying the current page as ?next=
 
@@ -253,7 +253,7 @@ def register_login_helper(app):
         return {"login_url": login_url}
 
 
-def register_daily_review(app):
+def register_daily_review(app: Flask) -> None:
     """
     Makes the "has today's daily review modal already shown" flag available
 
@@ -265,7 +265,7 @@ def register_daily_review(app):
     """
 
     @app.context_processor
-    def daily_review_flag():
+    def daily_review_flag() -> dict:
         """
         Checks whether today's modal still needs to show
 
@@ -290,7 +290,7 @@ def register_daily_review(app):
 #   Template Global
 # ========================================================================
 
-def register_filter_url_helper(app):
+def register_filter_url_helper(app: Flask) -> None:
     """
     Gives templates one helper for building a filtered search/map URL
 
@@ -302,14 +302,19 @@ def register_filter_url_helper(app):
     """
 
     @app.template_global("filter_url")
-    def filter_url(endpoint, list_slugs=None, tag_slugs=None, **query):
+    def filter_url(
+        endpoint:   str,
+        list_slugs: list | None = None,
+        tag_slugs:  list | None = None,
+        **query:    object,
+    ) -> str:
         """
         Builds a URL for a filtered screen
 
         Args:
             endpoint (str): The Flask endpoint, e.g. "tagging.map_view"
-            list_slugs (list): List slugs to filter by, or None/[] for none
-            tag_slugs (list): Tag slugs to filter by, or None/[] for none
+            list_slugs (list | None): List slugs to filter by, or None/[] for none
+            tag_slugs (list | None): Tag slugs to filter by, or None/[] for none
             **query: Everything else, passed straight through as query parameters (a None value is dropped, same as url_for)
 
         Returns:
@@ -330,7 +335,7 @@ def register_filter_url_helper(app):
 #   Registration
 # ========================================================================
 
-def register_context(app):
+def register_context(app: Flask) -> None:
     """
     Attaches every template context helper and global to the app
 

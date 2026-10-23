@@ -28,7 +28,7 @@ _LABELS = {
 #   Labels
 # ========================================================================
 
-def media_label(media_kind):
+def media_label(media_kind: str) -> str:
     """
     Maps a stored media_kind to what should show on screen
 

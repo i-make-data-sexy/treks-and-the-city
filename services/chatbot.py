@@ -31,7 +31,9 @@ card, or joined late, ends up with all of them either way:
 
 # Python built-ins
 import json
-from datetime import datetime, timedelta
+import sqlite3
+from collections.abc import Callable, Generator
+from datetime        import datetime, timedelta
 
 # Third party
 import anthropic
@@ -55,7 +57,7 @@ MAX_RESULTS    = 60
 #   Budget and Rate Limiting
 # ========================================================================
 
-def check_rate_limit(conn, limit_per_hour):
+def check_rate_limit(conn: sqlite3.Connection, limit_per_hour: int) -> bool:
     """
     Reports whether another chatbot turn is allowed to start this hour
 
@@ -74,7 +76,7 @@ def check_rate_limit(conn, limit_per_hour):
     return count < limit_per_hour
 
 
-def month_spend_cents(conn):
+def month_spend_cents(conn: sqlite3.Connection) -> float:
     """
     Totals the chatbot cost so far this calendar month
 
@@ -93,7 +95,7 @@ def month_spend_cents(conn):
     return total or 0.0
 
 
-def check_budget(conn, monthly_budget_cents):
+def check_budget(conn: sqlite3.Connection, monthly_budget_cents: float) -> bool:
     """
     Reports whether the month's spend is still under the configured budget
 
@@ -108,7 +110,13 @@ def check_budget(conn, monthly_budget_cents):
     return month_spend_cents(conn) < monthly_budget_cents
 
 
-def reserve_usage_row(conn, model, scope, user_message, source_env=None):
+def reserve_usage_row(
+    conn:         sqlite3.Connection,
+    model:        str,
+    scope:        str,
+    user_message: str,
+    source_env:   str | None = None,
+) -> int:
     """
     Logs that a turn is starting, before the Anthropic call happens
 
@@ -117,7 +125,7 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
         model (str): The model this turn will call
         scope (str): "saved" or "all"
         user_message (str): The person's message, truncated for the log
-        source_env (str): Which deployment is logging this ("staging", "production", or "local"), config's APP_ENV. A label only; it plays no part in the caps or totals above.
+        source_env (str | None): Which deployment is logging this ("staging", "production", or "local"), config's APP_ENV. A label only; it plays no part in the caps or totals above.
 
     Returns:
         int: The new chat_usage row id, to pass to finalize_usage_row()
@@ -132,16 +140,22 @@ def reserve_usage_row(conn, model, scope, user_message, source_env=None):
     return cursor.lastrowid
 
 
-def finalize_usage_row(conn, row_id, usage=None, places_lookups=0, error=None):
+def finalize_usage_row(
+    conn:           sqlite3.Connection,
+    row_id:         int,
+    usage:          anthropic.types.Usage | None = None,
+    places_lookups: int                          = 0,
+    error:          str | None                   = None,
+) -> float:
     """
     Fills in what a reserved chat_usage row actually cost
 
     Args:
         conn (sqlite3.Connection): Open connection to the chat usage ledger (services/chat_db.get_chat_db())
         row_id (int): The id reserve_usage_row() returned
-        usage (anthropic.types.Usage): The response's usage object, or None when the turn never got a billable response
+        usage (anthropic.types.Usage | None): The response's usage object, or None when the turn never got a billable response
         places_lookups (int): How many Google Places calls this turn made
-        error (str): What went wrong, or None for a clean turn
+        error (str | None): What went wrong, or None for a clean turn
 
     Returns:
         float: The cost recorded, in cents
@@ -217,14 +231,14 @@ DISCOVERY_NOTES = {
 }
 
 
-def build_system_prompt(conn, scope, location=None):
+def build_system_prompt(conn: sqlite3.Connection, scope: str, location: str | None = None) -> str:
     """
     Builds the instructions the model sees before the conversation
 
     Args:
         conn (sqlite3.Connection): Open database connection
         scope (str): "saved" (search_saved_places only), "new" (search_new_places only), or "all" (both)
-        location (str): The Location filter's value (see services/geo.py), or None. The filter is already enforced on both searches before the model sees a result, so this only tells it where it is looking. Otherwise it writes "here are some places in New York" over a list of Catskills trailheads.
+        location (str | None): The Location filter's value (see services/geo.py), or None. The filter is already enforced on both searches before the model sees a result, so this only tells it where it is looking. Otherwise it writes "here are some places in New York" over a list of Catskills trailheads.
 
     Returns:
         str: The system prompt
@@ -307,7 +321,7 @@ to its own page or to Google Maps."""
 #   The Turn
 # ========================================================================
 
-def stream_ready_results(snapshot, already_seen):
+def stream_ready_results(snapshot: object, already_seen: int) -> list:
     """
     Picks out the results the model has finished writing
 
@@ -329,8 +343,17 @@ def stream_ready_results(snapshot, already_seen):
     return results[already_seen:-1] if len(results) - 1 > already_seen else []
 
 
-def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn,
-                  on_complete=None, location=None):
+def run_chat_turn(
+    conn:         sqlite3.Connection,
+    message:      str,
+    history:      list,
+    scope:        str,
+    config:       dict,
+    usage_row_id: int,
+    chat_conn:    sqlite3.Connection,
+    on_complete:  Callable | None = None,
+    location:     str | None      = None,
+) -> Generator:
     """
     Runs one full chatbot turn and streams the result as SSE events
 
@@ -342,8 +365,8 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
         config (dict): {"anthropic_key", "google_maps_key"}
         usage_row_id (int): The row reserve_usage_row() already created for this turn
         chat_conn (sqlite3.Connection): Open connection to the chat usage ledger (services/chat_db.get_chat_db()), a separate database from conn above, so finalize_usage_row() below is pointed at it explicitly rather than at conn
-        on_complete (callable): Called as (summary, results, tools_used) the moment a turn produces its final answer, however it ends, and before that answer is yielded. This is the seam saving a conversation hangs off (see blueprints/chat/routes.py). Keeping it a callback rather than a session id argument is what keeps this module about running a turn rather than about what the app does with one afterwards.
-        location (str): The Location filter's value (see services/geo.py), applied to both searches and named in the system prompt
+        on_complete (Callable | None): Called as (summary, results, tools_used) the moment a turn produces its final answer, however it ends, and before that answer is yielded. This is the seam saving a conversation hangs off (see blueprints/chat/routes.py). Keeping it a callback rather than a session id argument is what keeps this module about running a turn rather than about what the app does with one afterwards.
+        location (str | None): The Location filter's value (see services/geo.py), applied to both searches and named in the system prompt
 
     Returns:
         Generator: Yields SSE-formatted event lines as str
@@ -360,7 +383,7 @@ def run_chat_turn(conn, message, history, scope, config, usage_row_id, chat_conn
     if scope in ("new", "all"):
         tools.append(chat_tools.SEARCH_NEW_TOOL)
 
-    def finish(summary, results, tools_used):
+    def finish(summary: str, results: list, tools_used: list) -> None:
         """
         Hands the finished answer to the caller's on_complete, if any
 

@@ -51,7 +51,7 @@ _client = None
 #   Client and Pricing
 # ========================================================================
 
-def get_client():
+def get_client() -> anthropic.Anthropic:
     """
     Returns the shared Anthropic client, creating it on first use
 
@@ -68,7 +68,7 @@ def get_client():
     return _client
 
 
-def usage_cost_cents(model, usage):
+def usage_cost_cents(model: str, usage: anthropic.types.Usage) -> float:
     """
     Computes what one API response cost, in cents
 

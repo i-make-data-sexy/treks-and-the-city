@@ -28,6 +28,7 @@ should_show_today() said yes.
 # ========================================================================
 
 # Python built-ins
+import sqlite3
 from datetime import datetime, timezone
 
 
@@ -44,7 +45,7 @@ SHOWN_KEY = "daily_review_shown_on"
 #   Daily Review
 # ========================================================================
 
-def _today():
+def _today() -> str:
     """
     Returns today's date, as the app_state row stores it
 
@@ -58,7 +59,7 @@ def _today():
     return datetime.now(timezone.utc).date().isoformat()
 
 
-def should_show_today(conn):
+def should_show_today(conn: sqlite3.Connection) -> bool:
     """
     Decides whether today's modal has not been shown yet on any device
 
@@ -76,7 +77,7 @@ def should_show_today(conn):
     return (row is None) or (row["value"] != _today())
 
 
-def mark_shown_today(conn):
+def mark_shown_today(conn: sqlite3.Connection) -> None:
     """
     Records that today's modal has been served
 
@@ -95,7 +96,7 @@ def mark_shown_today(conn):
     conn.commit()
 
 
-def undone_tasks(conn):
+def undone_tasks(conn: sqlite3.Connection) -> list:
     """
     Builds the daily modal's checklist
 

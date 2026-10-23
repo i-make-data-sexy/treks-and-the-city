@@ -27,6 +27,7 @@ three different, visible states (yes / no / unknown), not "shown" versus
 
 # Python built-ins
 import json
+import sqlite3
 
 
 
@@ -76,15 +77,15 @@ DAY_ABBREVIATIONS = {
 #   Display Fields
 # ========================================================================
 
-def _payment_sentence(raw):
+def _payment_sentence(raw: str | None) -> str | None:
     """
     Collapses Google's payment flags into one plain sentence
 
     Args:
-        raw (str): The payment_options column's JSON text, or None
+        raw (str | None): The payment_options column's JSON text, or None
 
     Returns:
-        str: The sentence, or None when Google reported nothing useful
+        str | None: The sentence, or None when Google reported nothing useful
     """
 
     if not raw:
@@ -107,12 +108,12 @@ def _payment_sentence(raw):
     return "Accepts " + " and ".join(kinds) if kinds else None
 
 
-def _json_chips(raw, labels):
+def _json_chips(raw: str | None, labels: tuple) -> list:
     """
     Turns a stored JSON blob into chip labels for whichever fields Google confirmed true
 
     Args:
-        raw (str): The column's JSON text, or None
+        raw (str | None): The column's JSON text, or None
         labels (tuple): (json key, chip label) pairs, in display order
 
     Returns:
@@ -130,7 +131,7 @@ def _json_chips(raw, labels):
     return [label for key, label in labels if data.get(key)]
 
 
-def _hours_lines(lines):
+def _hours_lines(lines: list) -> list:
     """
     Turns Google's weekday description lines into an abbreviated day plus its time range
 
@@ -151,12 +152,12 @@ def _hours_lines(lines):
     return out
 
 
-def _state(value):
+def _state(value: int | None) -> str:
     """
     Turns a stored 1/0/None into the yes/no/unknown state a chip renders
 
     Args:
-        value (int): The column's value, as INTEGER 1/0 or None
+        value (int | None): The column's value, as INTEGER 1/0 or None
 
     Returns:
         str: "yes", "no", or "unknown"
@@ -167,16 +168,16 @@ def _state(value):
     return "yes" if value else "no"
 
 
-def rating_summary(rating, rating_count):
+def rating_summary(rating: float | None, rating_count: int | None) -> tuple | None:
     """
     Turns a raw Google rating into the star-fill percent and caption
 
     Args:
-        rating (float): Google's 0-5 rating, or None when unrated
-        rating_count (int): How many ratings back it, or None
+        rating (float | None): Google's 0-5 rating, or None when unrated
+        rating_count (int | None): How many ratings back it, or None
 
     Returns:
-        tuple: (rating_percent, rating_caption), both None when there is no rating. Percent is the star fill (0-100), and caption reads like "4.5 (2,113 ratings)"
+        tuple | None: (rating_percent, rating_caption), both None when there is no rating. Percent is the star fill (0-100), and caption reads like "4.5 (2,113 ratings)"
     """
 
     if rating is None:
@@ -190,7 +191,7 @@ def rating_summary(rating, rating_count):
     return rating_percent, rating_caption
 
 
-def display_fields(place):
+def display_fields(place: dict) -> dict:
     """
     Builds every Google-detail block a place has data for
 
@@ -287,7 +288,7 @@ def display_fields(place):
 #   Search Index
 # ========================================================================
 
-def google_search_text(place):
+def google_search_text(place: dict) -> str:
     """
     Flattens every Google-sourced fact the detail page renders into one plain-text blob for the search index
 
@@ -323,7 +324,7 @@ def google_search_text(place):
     return " ".join(p for p in parts if p)
 
 
-def sync_place_search_text(conn, place_id):
+def sync_place_search_text(conn: sqlite3.Connection, place_id: int) -> None:
     """
     Rebuilds one place's row in places_fts from the current source data
 

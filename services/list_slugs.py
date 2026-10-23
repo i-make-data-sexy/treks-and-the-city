@@ -19,6 +19,9 @@ renamed.
 #   Imports
 # ========================================================================
 
+# Python built-ins
+import sqlite3
+
 # Local
 from services.slugs import base_slug
 
@@ -28,14 +31,14 @@ from services.slugs import base_slug
 #   List Slugs
 # ========================================================================
 
-def unique_list_slug(conn, name, list_id=None):
+def unique_list_slug(conn: sqlite3.Connection, name: str, list_id: int | None = None) -> str:
     """
     Builds a slug for a list, guaranteed not to collide with another one
 
     Args:
         conn (sqlite3.Connection): Open database connection
         name (str): The list name to slugify
-        list_id (int): The list this slug is for, or None for a new row
+        list_id (int | None): The list this slug is for, or None for a new row
 
     Returns:
         str: A slug no other list currently holds
@@ -58,7 +61,7 @@ def unique_list_slug(conn, name, list_id=None):
         candidate = f"{stem}-{suffix}"
 
 
-def ensure_list_slug(conn, list_id, name):
+def ensure_list_slug(conn: sqlite3.Connection, list_id: int, name: str) -> str:
     """
     Assigns a slug to one list if it does not already have one
 
@@ -83,7 +86,7 @@ def ensure_list_slug(conn, list_id, name):
     return slug
 
 
-def backfill_list_slugs(conn):
+def backfill_list_slugs(conn: sqlite3.Connection) -> int:
     """
     Assigns a slug to every list that does not have one yet
 

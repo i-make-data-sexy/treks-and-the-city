@@ -21,7 +21,8 @@ screen from the browser with no app store involved.
 from pathlib import Path
 
 # Third party
-from flask import Flask, request, send_from_directory
+from flask               import Flask, Response, request, send_from_directory
+from werkzeug.exceptions import NotFound
 
 # Local
 from config             import get_config
@@ -37,12 +38,12 @@ from services.security  import register_security
 #   App Setup
 # ========================================================================
 
-def create_app(config_class=None):
+def create_app(config_class: type | None = None) -> Flask:
     """
     Builds and configures the Flask application
 
     Args:
-        config_class (type): Config class to use, or None to pick from env
+        config_class (type | None): Config class to use, or None to pick from env
 
     Returns:
         Flask: The configured application instance
@@ -104,7 +105,7 @@ def create_app(config_class=None):
 #   Progressive Web App Plumbing
 # ========================================================================
 
-def register_pwa_routes(app):
+def register_pwa_routes(app: Flask) -> None:
     """
     Serves the two files that turn a normal web app into an installable one
 
@@ -116,7 +117,7 @@ def register_pwa_routes(app):
     """
 
     @app.route("/sw.js")
-    def service_worker():
+    def service_worker() -> Response:
         """
         Serves the service worker from the root so its scope covers the app
 
@@ -137,7 +138,7 @@ def register_pwa_routes(app):
         return response
 
     @app.route("/manifest.webmanifest")
-    def manifest():
+    def manifest() -> Response:
         """
         Serves the web app manifest that drives home screen installation
 
@@ -158,7 +159,7 @@ def register_pwa_routes(app):
 #   Responses
 # ========================================================================
 
-def register_no_cache_pages(app):
+def register_no_cache_pages(app: Flask) -> None:
     """
     Stops the browser from reusing an old page for one it saved a note on
 
@@ -170,7 +171,7 @@ def register_no_cache_pages(app):
     """
 
     @app.after_request
-    def add_no_cache_header(response):
+    def add_no_cache_header(response: Response) -> Response:
         """
         Adds Cache-Control: no-store to every non-static response
 
@@ -192,7 +193,7 @@ def register_no_cache_pages(app):
 #   Error Pages
 # ========================================================================
 
-def register_error_pages(app):
+def register_error_pages(app: Flask) -> None:
     """
     Serves a real, branded 404 for anything unmatched
 
@@ -204,12 +205,12 @@ def register_error_pages(app):
     """
 
     @app.errorhandler(404)
-    def not_found(_error):
+    def not_found(_error: NotFound) -> tuple:
         """
         Renders the branded not-found page, status 404
 
         Args:
-            _error (werkzeug.exceptions.NotFound): Unused; the message is the same regardless of which URL was unmatched
+            _error (NotFound): Unused; the message is the same regardless of which URL was unmatched
 
         Returns:
             tuple: The rendered HTML (str) and a 404 status (int)

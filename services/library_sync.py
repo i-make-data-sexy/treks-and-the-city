@@ -74,7 +74,7 @@ ENVIRONMENTS = {
 #   Remote Access
 # ========================================================================
 
-def ssh(command, capture=True):
+def ssh(command: str, capture: bool = True) -> str:
     """
     Runs one command on the server
 
@@ -100,7 +100,7 @@ def ssh(command, capture=True):
     return result.stdout if capture else ""
 
 
-def scp_down(remote_path, local_path):
+def scp_down(remote_path: str, local_path: Path) -> None:
     """
     Copies a file off the server
 
@@ -123,7 +123,7 @@ def scp_down(remote_path, local_path):
         raise RuntimeError(f"could not copy {remote_path} down")
 
 
-def scp_up(local_path, remote_path):
+def scp_up(local_path: Path, remote_path: str) -> None:
     """
     Copies a file to the server
 
@@ -151,7 +151,7 @@ def scp_up(local_path, remote_path):
 #   Planning Place Transfers
 # ========================================================================
 
-def plan_transfers(holdings):
+def plan_transfers(holdings: dict) -> dict:
     """
     Works out what each environment is missing
 
@@ -169,7 +169,7 @@ def plan_transfers(holdings):
     return {env: everything - ids for env, ids in holdings.items()}
 
 
-def describe_plan(holdings, missing):
+def describe_plan(holdings: dict, missing: dict) -> list:
     """
     Turns a plan into the lines a person reads before agreeing to it
 
@@ -198,7 +198,7 @@ def describe_plan(holdings, missing):
 #   Tombstones
 # ========================================================================
 
-def tombstone_ids(bundle_path):
+def tombstone_ids(bundle_path: Path) -> set:
     """
     Lists the deletions a bundle is carrying, as comparable tokens
 
@@ -228,7 +228,7 @@ def tombstone_ids(bundle_path):
     return tokens
 
 
-def plan_deletions(known):
+def plan_deletions(known: dict) -> dict:
     """
     Works out which deletions each environment has not heard about
 
@@ -251,7 +251,7 @@ def plan_deletions(known):
 #   Reading Bundles
 # ========================================================================
 
-def read_bundle(path):
+def read_bundle(path: Path) -> list:
     """
     Reads an exported bundle off disk
 
@@ -265,7 +265,7 @@ def read_bundle(path):
     return json.loads(Path(path).read_text()).get("places") or []
 
 
-def detail_ids(places):
+def detail_ids(places: list) -> set:
     """
     Finds which places in a bundle already carry Google Place Details
 
@@ -287,7 +287,7 @@ def detail_ids(places):
     return tokens
 
 
-def plan_detail_gaps(holdings, detailed):
+def plan_detail_gaps(holdings: dict, detailed: dict) -> dict:
     """
     Works out which already-held places are still missing Google
 
@@ -309,7 +309,7 @@ def plan_detail_gaps(holdings, detailed):
     }
 
 
-def place_ids(places):
+def place_ids(places: list) -> set:
     """
     Builds the identifiers a merge dedups on, one canonical token per place
 

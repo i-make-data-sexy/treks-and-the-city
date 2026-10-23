@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib  import Path
 
 # Third party
-from flask import current_app, g
+from flask import current_app, Flask, g
 
 
 
@@ -411,7 +411,7 @@ EXPECTED_COLUMNS = {
 #   Connections
 # ========================================================================
 
-def apply_pragmas(conn):
+def apply_pragmas(conn: sqlite3.Connection) -> None:
     """
     Applies the connection settings every caller needs
 
@@ -440,7 +440,7 @@ def apply_pragmas(conn):
         pass
 
 
-def get_db():
+def get_db() -> sqlite3.Connection:
     """
     Returns the request-scoped SQLite connection, opening it if needed
 
@@ -462,12 +462,12 @@ def get_db():
     return g.db
 
 
-def close_db(exc=None):
+def close_db(exc: Exception | None = None) -> None:
     """
     Closes the request-scoped connection at the end of the request
 
     Args:
-        exc (Exception): Exception that ended the request, if any
+        exc (Exception | None): Exception that ended the request, if any
 
     Returns:
         None
@@ -478,7 +478,7 @@ def close_db(exc=None):
         db.close()
 
 
-def connect_standalone(database_path):
+def connect_standalone(database_path: str) -> sqlite3.Connection:
     """
     Opens a connection outside a Flask request, for CLI scripts
 
@@ -502,7 +502,7 @@ def connect_standalone(database_path):
 #   Backups
 # ========================================================================
 
-def _data_fingerprint(path, immutable=False):
+def _data_fingerprint(path: Path, immutable: bool = False) -> tuple | None:
     """
     Builds a cheap summary of what a database actually holds
 
@@ -511,7 +511,7 @@ def _data_fingerprint(path, immutable=False):
         immutable (bool): True for a snapshot, which nothing can be writing to. Without it SQLite creates a -shm beside any WAL database it opens, even read-only, and leaves a lock file sitting next to every backup
 
     Returns:
-        tuple: The fingerprint, or None when the file cannot be read
+        tuple | None: The fingerprint, or None when the file cannot be read
     """
 
     mode = "immutable=1" if immutable else "mode=ro"
@@ -534,7 +534,7 @@ def _data_fingerprint(path, immutable=False):
         conn.close()
 
 
-def backup_database(database_path, keep=20):
+def backup_database(database_path: str, keep: int = 20) -> Path | None:
     """
     Snapshots the database, before anything gets a chance to change it
 
@@ -543,7 +543,7 @@ def backup_database(database_path, keep=20):
         keep (int): How many snapshots to retain, newest first
 
     Returns:
-        Path: The snapshot written, or None when one was not needed
+        Path | None: The snapshot written, or None when one was not needed
     """
 
     live = Path(database_path)
@@ -589,7 +589,7 @@ def backup_database(database_path, keep=20):
 #   Schema Setup
 # ========================================================================
 
-def init_schema(conn):
+def init_schema(conn: sqlite3.Connection) -> None:
     """
     Creates every table and index if they do not already exist
 
@@ -631,7 +631,7 @@ def init_schema(conn):
     backfill_tokens(conn)
 
 
-def migrate_schema(conn):
+def migrate_schema(conn: sqlite3.Connection) -> list:
     """
     Adds any column the code expects that an older database is missing
 
@@ -666,7 +666,7 @@ def migrate_schema(conn):
     return added
 
 
-def migrate_places_fts(conn):
+def migrate_places_fts(conn: sqlite3.Connection) -> bool:
     """
     Rebuilds places_fts with its google_text column when an older database still has the three-column shape (name, note, summary)
 
@@ -720,7 +720,7 @@ def migrate_places_fts(conn):
 #   Flask Integration
 # ========================================================================
 
-def init_app(app):
+def init_app(app: Flask) -> None:
     """
     Registers the connection teardown with the Flask app
 

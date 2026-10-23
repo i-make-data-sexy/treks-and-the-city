@@ -22,6 +22,7 @@ import base64
 import csv
 import json
 import re
+import sqlite3
 import zipfile
 from pathlib      import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
@@ -67,7 +68,7 @@ SKIP_NAMES = {
 #   URL Parsing
 # ========================================================================
 
-def classify_media_url(url):
+def classify_media_url(url: str) -> str:
     """
     Works out whether a URL is a social video and which platform it is on
 
@@ -88,7 +89,7 @@ def classify_media_url(url):
     return "other"
 
 
-def extract_media_from_note(note):
+def extract_media_from_note(note: str) -> tuple | None:
     """
     Pulls the first link out of a note and classifies it
 
@@ -96,7 +97,7 @@ def extract_media_from_note(note):
         note (str): The note text saved alongside a place
 
     Returns:
-        tuple: (media_url, media_kind), both None when the note has no link
+        tuple | None: (media_url, media_kind), both None when the note has no link
     """
 
     if not note:
@@ -110,7 +111,7 @@ def extract_media_from_note(note):
     return url, classify_media_url(url)
 
 
-def all_media_from_note(note):
+def all_media_from_note(note: str) -> list:
     """
     Finds every distinct source link in a note, not just the first
 
@@ -140,7 +141,7 @@ def all_media_from_note(note):
     return sources
 
 
-def place_id_from_ftid(pair):
+def place_id_from_ftid(pair: str) -> str | None:
     """
     Builds a Google place id out of a data blob's hex ftid pair
 
@@ -148,7 +149,7 @@ def place_id_from_ftid(pair):
         pair (str): The hex pair, e.g. "0x89c259b206a020f3:0x1bc010494a484f2f"
 
     Returns:
-        str: The Google place id, or None when the pair does not parse
+        str | None: The Google place id, or None when the pair does not parse
     """
 
     try:
@@ -161,7 +162,7 @@ def place_id_from_ftid(pair):
     return base64.urlsafe_b64encode(b"\x0a\x12\x09" + body).decode().rstrip("=")
 
 
-def cid_from_place_id(google_place_id):
+def cid_from_place_id(google_place_id: str) -> str | None:
     """
     Reads the legacy numeric cid back out of a Google place id
 
@@ -169,7 +170,7 @@ def cid_from_place_id(google_place_id):
         google_place_id (str): A Google place id
 
     Returns:
-        str: The cid, or None when the id is not the decodable shape
+        str | None: The cid, or None when the id is not the decodable shape
     """
 
     if not google_place_id or not google_place_id.startswith("ChIJ"):
@@ -185,7 +186,7 @@ def cid_from_place_id(google_place_id):
         return None
 
 
-def last_in_data_blob(pattern, url):
+def last_in_data_blob(pattern: re.Pattern, url: str) -> re.Match | None:
     """
     Reads a data-blob field from the LAST entity a maps link describes
 
@@ -194,7 +195,7 @@ def last_in_data_blob(pattern, url):
         url (str): The Google Maps URL
 
     Returns:
-        re.Match: The last match, or None when the pattern never matches
+        re.Match | None: The last match, or None when the pattern never matches
     """
 
     match = None
@@ -204,7 +205,7 @@ def last_in_data_blob(pattern, url):
     return match
 
 
-def parse_maps_url(url):
+def parse_maps_url(url: str) -> dict:
     """
     Extracts whatever identifiers a Google Maps URL happens to carry
 
@@ -279,7 +280,7 @@ def parse_maps_url(url):
     return result
 
 
-def google_maps_search_url(name, place_id):
+def google_maps_search_url(name: str, place_id: str) -> str:
     """
     Builds the Google Maps link that opens a Google place id as its real listing
 
@@ -300,7 +301,7 @@ def google_maps_search_url(name, place_id):
 #   Format Readers
 # ========================================================================
 
-def read_takeout_csv(path):
+def read_takeout_csv(path: Path) -> list:
     """
     Reads a Takeout saved list CSV into normalized place records
 
@@ -358,7 +359,7 @@ def read_takeout_csv(path):
     return records
 
 
-def read_takeout_geojson(path):
+def read_takeout_geojson(path: Path) -> list:
     """
     Reads a Takeout saved list in the newer GeoJSON format
 
@@ -398,7 +399,7 @@ def read_takeout_geojson(path):
     return records
 
 
-def read_kml(path):
+def read_kml(path: Path) -> list:
     """
     Reads a My Maps KML or KMZ export into normalized place records
 
@@ -463,7 +464,15 @@ def read_kml(path):
 #   Normalization
 # ========================================================================
 
-def build_record(name, note="", maps_url="", address="", lat=None, lng=None, saved_at=None):
+def build_record(
+    name:     str,
+    note:     str          = "",
+    maps_url: str          = "",
+    address:  str          = "",
+    lat:      float | None = None,
+    lng:      float | None = None,
+    saved_at: str | None   = None,
+) -> dict:
     """
     Builds one normalized place record from whatever a reader could find
 
@@ -472,9 +481,9 @@ def build_record(name, note="", maps_url="", address="", lat=None, lng=None, sav
         note (str): Your own note, which may contain a video link
         maps_url (str): The Google Maps URL, when the export provided one
         address (str): Street address, when the export provided one
-        lat (float): Latitude, when known
-        lng (float): Longitude, when known
-        saved_at (str): Date you saved it, when the export provided one
+        lat (float | None): Latitude, when known
+        lng (float | None): Longitude, when known
+        saved_at (str | None): Date you saved it, when the export provided one
 
     Returns:
         dict: A record ready to hand to the database writer
@@ -504,7 +513,7 @@ def build_record(name, note="", maps_url="", address="", lat=None, lng=None, sav
 #   Writing to the Database
 # ========================================================================
 
-def list_description_from_preamble(path):
+def list_description_from_preamble(path: Path) -> str | None:
     """
     Reads the list's own blurb from the top of an export, if present
 
@@ -512,7 +521,7 @@ def list_description_from_preamble(path):
         path (Path): Path to the CSV file
 
     Returns:
-        str: The description, or None when the file has no preamble
+        str | None: The description, or None when the file has no preamble
     """
 
     try:
@@ -530,7 +539,7 @@ def list_description_from_preamble(path):
     return None
 
 
-def list_name_from_filename(path):
+def list_name_from_filename(path: Path) -> str:
     """
     Derives a readable list name from an export filename
 
@@ -548,7 +557,13 @@ def list_name_from_filename(path):
     return stem.replace("_", " ").strip() or "Unnamed list"
 
 
-def upsert_list(conn, name, kind, source_file, description=None):
+def upsert_list(
+    conn:        sqlite3.Connection,
+    name:        str,
+    kind:        str,
+    source_file: str,
+    description: str | None = None,
+) -> int:
     """
     Finds or creates the list row for an import
 
@@ -557,7 +572,7 @@ def upsert_list(conn, name, kind, source_file, description=None):
         name (str): List name
         kind (str): Either saved_list or my_map
         source_file (str): Filename the list came from
-        description (str): The list's own blurb, when the export carried one
+        description (str | None): The list's own blurb, when the export carried one
 
     Returns:
         int: The list row id
@@ -585,7 +600,7 @@ def upsert_list(conn, name, kind, source_file, description=None):
     return row["id"]
 
 
-def find_existing_place(conn, record):
+def find_existing_place(conn: sqlite3.Connection, record: dict) -> int | None:
     """
     Looks for a place we already have, so re-importing does not duplicate
 
@@ -594,7 +609,7 @@ def find_existing_place(conn, record):
         record (dict): A normalized place record
 
     Returns:
-        int: The existing place id, or None when it is new
+        int | None: The existing place id, or None when it is new
     """
 
     if record["place_id"]:
@@ -624,7 +639,7 @@ def find_existing_place(conn, record):
     return row["id"] if row else None
 
 
-def write_records(conn, records, list_id):
+def write_records(conn: sqlite3.Connection, records: list, list_id: int) -> dict:
     """
     Writes normalized records to the database and links them to a list
 
@@ -706,7 +721,7 @@ def write_records(conn, records, list_id):
 #   Running an Import
 # ========================================================================
 
-def import_file(conn, path):
+def import_file(conn: sqlite3.Connection, path: Path) -> dict:
     """
     Imports a single export file of any supported format
 
@@ -749,7 +764,7 @@ def import_file(conn, path):
     return stats
 
 
-def looks_skippable(path):
+def looks_skippable(path: Path) -> bool:
     """
     Says whether a file is Takeout bookkeeping rather than place data
 
@@ -768,7 +783,7 @@ def looks_skippable(path):
     return lowered in {"reviews", "profile", "photos"}
 
 
-def import_directory(conn, directory, dry_run=False):
+def import_directory(conn: sqlite3.Connection, directory: Path, dry_run: bool = False) -> list:
     """
     Imports every supported export file in a directory tree
 
@@ -802,7 +817,7 @@ def import_directory(conn, directory, dry_run=False):
     return results
 
 
-def preview_file(path):
+def preview_file(path: Path) -> dict:
     """
     Reads an export and reports what it holds without writing anything
 

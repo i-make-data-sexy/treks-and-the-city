@@ -14,10 +14,19 @@ can only reflect the filing you already did rather than improve on it.
 
 
 # ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
+import sqlite3
+
+
+
+# ========================================================================
 #   List Membership
 # ========================================================================
 
-def lists_for_place(conn, place_id):
+def lists_for_place(conn: sqlite3.Connection, place_id: int) -> list:
     """
     Returns the lists a place currently sits on
 
@@ -41,7 +50,7 @@ def lists_for_place(conn, place_id):
     return [dict(row) for row in rows]
 
 
-def addable_lists(conn, place_id):
+def addable_lists(conn: sqlite3.Connection, place_id: int) -> list:
     """
     Returns the lists a place is not already on
 
@@ -65,7 +74,7 @@ def addable_lists(conn, place_id):
     return [dict(row) for row in rows]
 
 
-def add_to_list(conn, place_id, list_id):
+def add_to_list(conn: sqlite3.Connection, place_id: int, list_id: int) -> bool:
     """
     Files a place onto a list
 
@@ -86,7 +95,7 @@ def add_to_list(conn, place_id, list_id):
     return bool(cursor.rowcount)
 
 
-def remove_from_list(conn, place_id, list_id):
+def remove_from_list(conn: sqlite3.Connection, place_id: int, list_id: int) -> dict:
     """
     Takes a place off a list
 
@@ -115,7 +124,7 @@ def remove_from_list(conn, place_id, list_id):
     return {"removed": True}
 
 
-def create_list_with(conn, name, place_id):
+def create_list_with(conn: sqlite3.Connection, name: str, place_id: int) -> dict:
     """
     Creates a new list and files a place onto it
 

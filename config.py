@@ -43,7 +43,7 @@ _DEV_SECRET_KEY       = "dev-only-change-me"
 #   Configuration Classes
 # ========================================================================
 
-def _parse_email_list(raw):
+def _parse_email_list(raw: str) -> set:
     """
     Turns a comma-separated .env value into a set of lowercased addresses
 
@@ -131,7 +131,7 @@ class ProdConfig(Config):
 #   Choosing the Config
 # ========================================================================
 
-def _require_real_secret_key():
+def _require_real_secret_key() -> None:
     """
     Refuses to resolve ProdConfig while SECRET_KEY isn't set to a real value
 
@@ -151,7 +151,7 @@ def _require_real_secret_key():
         )
 
 
-def get_config():
+def get_config() -> type:
     """
     Selects the config class from the FLASK_ENV environment variable
 

@@ -30,6 +30,15 @@ from turning notes into a pile:
 
 
 # ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
+import sqlite3
+
+
+
+# ========================================================================
 #   Global Variables
 # ========================================================================
 
@@ -41,13 +50,13 @@ SEPARATOR = "\n\n"
 #   Merging Notes
 # ========================================================================
 
-def merge(existing, incoming):
+def merge(existing: str | None, incoming: str | None) -> tuple:
     """
     Joins a new note to whatever is already on the place
 
     Args:
-        existing (str): The note already stored, which may be None
-        incoming (str): The note just written, which may be None
+        existing (str | None): The note already stored, which may be None
+        incoming (str | None): The note just written, which may be None
 
     Returns:
         tuple: (text, appended), the note to store and whether the two were actually joined, where appended is False for a blank either side and for a repeat, which tells the caller whether there is anything worth offering to edit
@@ -67,7 +76,7 @@ def merge(existing, incoming):
     return existing + SEPARATOR + incoming, True
 
 
-def save(conn, place_id, text):
+def save(conn: sqlite3.Connection, place_id: int, text: str) -> bool:
     """
     Writes a note and keeps the search index in step with it
 

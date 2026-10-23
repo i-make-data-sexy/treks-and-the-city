@@ -28,6 +28,10 @@ import logging
 import re
 import sqlite3
 import time
+from collections.abc import Callable
+
+# Third party
+import requests
 
 
 
@@ -128,7 +132,7 @@ ENTITY_FIELDS = (
 #   Coordinate Names
 # ========================================================================
 
-def parse_coordinate_name(name):
+def parse_coordinate_name(name: str) -> tuple | None:
     """
     Reads a place name that is itself a coordinate
 
@@ -136,7 +140,7 @@ def parse_coordinate_name(name):
         name (str): The saved place name
 
     Returns:
-        tuple: (lat, lng), or None when the name is not a coordinate
+        tuple | None: (lat, lng), or None when the name is not a coordinate
     """
 
     match = DMS_RE.search(name or "")
@@ -144,7 +148,7 @@ def parse_coordinate_name(name):
     if not match:
         return None
 
-    def to_decimal(deg, minute, second, hemisphere):
+    def to_decimal(deg: str, minute: str, second: str, hemisphere: str) -> float:
         """
         Converts degrees, minutes, and seconds to a signed decimal degree
 
@@ -172,7 +176,7 @@ def parse_coordinate_name(name):
 #   Matching Names
 # ========================================================================
 
-def normalize(name):
+def normalize(name: str) -> str:
     """
     Reduces a place name to a comparable form
 
@@ -189,7 +193,7 @@ def normalize(name):
     return re.sub(r"\s+", " ", text).strip()
 
 
-def looks_like_address(name):
+def looks_like_address(name: str) -> bool:
     """
     Says whether a saved name reads as a street address
 
@@ -206,7 +210,7 @@ def looks_like_address(name):
     return bool(set(normalize(name).split()) & STREET_WORDS)
 
 
-def last_street_word(name):
+def last_street_word(name: str) -> str | None:
     """
     Returns the street type at the end of an address, if there is one
 
@@ -214,14 +218,14 @@ def last_street_word(name):
         name (str): An address or address fragment
 
     Returns:
-        str: The trailing street word, or None
+        str | None: The trailing street word, or None
     """
 
     words = [w for w in normalize(name).split() if w in STREET_WORDS]
     return words[-1] if words else None
 
 
-def text_overlap(a, b):
+def text_overlap(a: str, b: str) -> float:
     """
     Scores how much of one string's wording survives in another
 
@@ -246,14 +250,14 @@ def text_overlap(a, b):
     return len(a_words & b_words) / max(len(a_words), 1)
 
 
-def score_match(saved_name, returned_name, returned_address=None):
+def score_match(saved_name: str, returned_name: str, returned_address: str | None = None) -> float:
     """
     Judges how well a search result matches what we asked for
 
     Args:
         saved_name (str): The name from your saved list
         returned_name (str): The name Google returned
-        returned_address (str): The address Google returned
+        returned_address (str | None): The address Google returned, or None
 
     Returns:
         float: 1.0 for a confident match, down to 0.0 for none
@@ -286,21 +290,21 @@ def score_match(saved_name, returned_name, returned_address=None):
 #   Parsing Google's Payload
 # ========================================================================
 
-def _bool_or_none(value):
+def _bool_or_none(value: bool | None) -> int | None:
     """
     Passes a boolean through as 1/0 for SQLite
 
     Args:
-        value: Whatever the JSON payload had at that key, or None if absent
+        value (bool | None): Whatever the JSON payload had at that key, or None if absent
 
     Returns:
-        int: 1 or 0, or None when the field was not in the response
+        int | None: 1 or 0, or None when the field was not in the response
     """
 
     return None if value is None else (1 if value else 0)
 
 
-def parse_place_fields(payload):
+def parse_place_fields(payload: dict) -> dict:
     """
     Reads every Enterprise + Atmosphere field out of one Place resource
 
@@ -374,7 +378,13 @@ def parse_place_fields(payload):
 #   Text Search
 # ========================================================================
 
-def lookup(session, key, name, bias_to_nyc=True, timeout=20):
+def lookup(
+    session:     requests.Session,
+    key:         str,
+    name:        str,
+    bias_to_nyc: bool = True,
+    timeout:     int  = 20,
+) -> dict:
     """
     Runs one text search and returns the best candidate
 
@@ -444,8 +454,14 @@ def lookup(session, key, name, bias_to_nyc=True, timeout=20):
     }
 
 
-def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
-                           restriction=None):
+def text_search_candidates(
+    session:     requests.Session,
+    key:         str,
+    query:       str,
+    bias_to_nyc: bool        = True,
+    limit:       int         = 10,
+    restriction: dict | None = None,
+) -> dict:
     """
     Runs one text search and returns several candidates
 
@@ -455,7 +471,7 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
         query (str): What to search for, e.g. "birria tacos"
         bias_to_nyc (bool): Search around New York first
         limit (int): Maximum candidates to return
-        restriction (dict): A Places locationRestriction body confining the search to a rectangle (see services/geo.py); a hard filter that wins over the bias above when both are given, since an instruction beats a preference
+        restriction (dict | None): A Places locationRestriction body confining the search to a rectangle (see services/geo.py); a hard filter that wins over the bias above when both are given, since an instruction beats a preference, or None
 
     Returns:
         dict: {"status": "ok", "candidates": [...]} with each candidate carrying the same fields parse_place_fields() returns plus place_id/name/lat/lng, or a status describing why not
@@ -519,7 +535,12 @@ def text_search_candidates(session, key, query, bias_to_nyc=True, limit=10,
 #   Place Details
 # ========================================================================
 
-def fetch_place_details(session, key, google_place_id, timeout=20):
+def fetch_place_details(
+    session:         requests.Session,
+    key:             str,
+    google_place_id: str,
+    timeout:         int = 20,
+) -> dict:
     """
     Fetches everything Google's Place Details knows for a resolved place
 
@@ -573,7 +594,7 @@ def fetch_place_details(session, key, google_place_id, timeout=20):
 #   Upgrading a Shell Listing
 # ========================================================================
 
-def is_bare_geocode(result):
+def is_bare_geocode(result: dict) -> bool:
     """
     Decides whether a details answer carries no listing substance at all
 
@@ -587,7 +608,13 @@ def is_bare_geocode(result):
     return not any(result.get(field) for field in LISTING_SUBSTANCE_FIELDS)
 
 
-def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
+def _upgrade_candidate_ok(
+    candidate: dict,
+    shell_id:  str,
+    name:      str,
+    lat:       float,
+    lng:       float,
+) -> float | None:
     """
     Decides whether a search result may replace a bare-geocode entity
 
@@ -599,7 +626,7 @@ def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
         lng (float): The link's own longitude
 
     Returns:
-        float: The candidate's match score when every guard passes, None otherwise
+        float | None: The candidate's match score when every guard passes, None otherwise
     """
 
     if (not candidate or not candidate.get("place_id")
@@ -618,9 +645,15 @@ def _upgrade_candidate_ok(candidate, shell_id, name, lat, lng):
     return score
 
 
-def search_nearby_candidates(session, key, lat, lng,
-                             radius_m=RICHER_NEARBY_RADIUS_M, limit=20,
-                             timeout=20):
+def search_nearby_candidates(
+    session:  requests.Session,
+    key:      str,
+    lat:      float,
+    lng:      float,
+    radius_m: int = RICHER_NEARBY_RADIUS_M,
+    limit:    int = 20,
+    timeout:  int = 20,
+) -> dict:
     """
     Returns the prominent places around a point, regardless of type or name
 
@@ -689,8 +722,15 @@ def search_nearby_candidates(session, key, lat, lng,
     return {"status": "ok", "candidates": candidates}
 
 
-def fetch_richest_details(session, key, google_place_id, name=None,
-                          lat=None, lng=None, timeout=20):
+def fetch_richest_details(
+    session:         requests.Session,
+    key:             str,
+    google_place_id: str,
+    name:            str | None   = None,
+    lat:             float | None = None,
+    lng:             float | None = None,
+    timeout:         int          = 20,
+) -> tuple:
     """
     Fetches an entity's details, upgrading an empty shell to the real listing
 
@@ -698,9 +738,9 @@ def fetch_richest_details(session, key, google_place_id, name=None,
         session (requests.Session): Reused connection
         key (str): Google Maps API key
         google_place_id (str): The entity the link names
-        name (str): The place name, for the upgrade search, None skips any upgrade
-        lat (float): The link's own latitude, anchoring the search and the distance guard, None (with lng) skips any upgrade
-        lng (float): The link's own longitude
+        name (str | None): The place name, for the upgrade search, None skips any upgrade
+        lat (float | None): The link's own latitude, anchoring the search and the distance guard, None (with lng) skips any upgrade
+        lng (float | None): The link's own longitude
         timeout (int): Seconds to wait per call
 
     Returns:
@@ -741,7 +781,7 @@ def fetch_richest_details(session, key, google_place_id, name=None,
 #   Saving Place Details
 # ========================================================================
 
-def save_place_details(conn, place_id, result):
+def save_place_details(conn: sqlite3.Connection, place_id: int, result: dict) -> None:
     """
     Writes a fetch_place_details() (or lookup()) result onto a place
 
@@ -780,24 +820,28 @@ def save_place_details(conn, place_id, result):
     sync_place_search_text(conn, place_id)
 
 
-def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
-                           only_tagged=False):
+def backfill_place_details(
+    conn:        sqlite3.Connection,
+    key:         str,
+    limit:       int | None      = None,
+    pause:       float           = 0.08,
+    on_progress: Callable | None = None,
+    only_tagged: bool            = False,
+) -> dict:
     """
     Fetches Google's full Place Details for older resolved places
 
     Args:
         conn (sqlite3.Connection): Open database connection
         key (str): Google Maps API key
-        limit (int): Maximum places to look up in this run
+        limit (int | None): Maximum places to look up in this run, or None for every place due
         pause (float): Seconds between calls, to stay a polite client
-        on_progress (callable): Called with each per-place outcome
+        on_progress (Callable | None): Called with each per-place outcome, or None to skip it
         only_tagged (bool): Restrict to places you have already tagged, rather than every resolved place in the library
 
     Returns:
         dict: Calls made, errors, and how many places populated each field
     """
-
-    import requests
 
     sql = ("SELECT id, name, place_id FROM places"
           " WHERE place_id IS NOT NULL AND details_fetched_at IS NULL"
@@ -853,15 +897,20 @@ def backfill_place_details(conn, key, limit=None, pause=0.08, on_progress=None,
     return stats
 
 
-def save_ai_inference(conn, place_id, description=None, restroom=None):
+def save_ai_inference(
+    conn:        sqlite3.Connection,
+    place_id:    int,
+    description: str | None  = None,
+    restroom:    bool | None = None,
+) -> None:
     """
     Records a Haiku-researched answer, labeled so it never looks like a
 
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local place row id
-        description (str): The researched description, or None to skip it
-        restroom (bool): True/False if researched, or None to skip it
+        description (str | None): The researched description, or None to skip it
+        restroom (bool | None): True/False if researched, or None to skip it
 
     Returns:
         None
@@ -903,7 +952,7 @@ def save_ai_inference(conn, place_id, description=None, restroom=None):
 #   Geo Math
 # ========================================================================
 
-def miles_between(lat1, lng1, lat2, lng2):
+def miles_between(lat1: float, lng1: float, lat2: float, lng2: float) -> float | None:
     """
     Miles between two points
 
@@ -914,7 +963,7 @@ def miles_between(lat1, lng1, lat2, lng2):
         lng2 (float): Second longitude
 
     Returns:
-        float: Distance in miles, or None when a coordinate is missing
+        float | None: Distance in miles, or None when a coordinate is missing
     """
 
     import math
@@ -931,7 +980,7 @@ def miles_between(lat1, lng1, lat2, lng2):
     return 3958.8 * 2 * math.asin(math.sqrt(a))
 
 
-def distance_from_nyc(lat, lng):
+def distance_from_nyc(lat: float, lng: float) -> float | None:
     """
     Miles between a point and midtown Manhattan
 
@@ -940,7 +989,7 @@ def distance_from_nyc(lat, lng):
         lng (float): Longitude
 
     Returns:
-        float: Distance in miles, or None when a coordinate is missing
+        float | None: Distance in miles, or None when a coordinate is missing
     """
 
     return miles_between(NYC_CENTER["latitude"], NYC_CENTER["longitude"],
@@ -952,14 +1001,18 @@ def distance_from_nyc(lat, lng):
 #   Resolving Places
 # ========================================================================
 
-def pending_places(conn, only_list_id=None, limit=None):
+def pending_places(
+    conn:         sqlite3.Connection,
+    only_list_id: int | None = None,
+    limit:        int | None = None,
+) -> list:
     """
     Returns the places still missing coordinates
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        only_list_id (int): Restrict to one list, or None for everything
-        limit (int): Maximum rows, or None for all of them
+        only_list_id (int | None): Restrict to one list, or None for everything
+        limit (int | None): Maximum rows, or None for all of them
 
     Returns:
         list: Place rows needing a lookup
@@ -997,7 +1050,12 @@ def pending_places(conn, only_list_id=None, limit=None):
     return [dict(row) for row in conn.execute(sql, params)]
 
 
-def save_result(conn, place_id, result, confidence):
+def save_result(
+    conn:       sqlite3.Connection,
+    place_id:   int,
+    result:     dict,
+    confidence: float,
+) -> int | None:
     """
     Writes a lookup back to the database
 
@@ -1008,7 +1066,7 @@ def save_result(conn, place_id, result, confidence):
         confidence (float): Match score between 0 and 1
 
     Returns:
-        int: The row already holding this place id, or None
+        int | None: The row already holding this place id, or None
     """
 
     confident = confidence >= MIN_CONFIDENCE
@@ -1066,24 +1124,28 @@ def save_result(conn, place_id, result, confidence):
     return duplicate_of
 
 
-def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
-            on_progress=None):
+def resolve(
+    conn:         sqlite3.Connection,
+    key:          str,
+    only_list_id: int | None      = None,
+    limit:        int | None      = None,
+    pause:        float           = 0.08,
+    on_progress:  Callable | None = None,
+) -> dict:
     """
     Resolves places to coordinates, one text search at a time
 
     Args:
         conn (sqlite3.Connection): Open database connection
         key (str): Google Maps API key
-        only_list_id (int): Restrict to one list, or None for everything
-        limit (int): Maximum places to resolve in this run
+        only_list_id (int | None): Restrict to one list, or None for everything
+        limit (int | None): Maximum places to resolve in this run, or None for all of them
         pause (float): Seconds between calls, to stay a polite client
-        on_progress (callable): Called with each per-place outcome
+        on_progress (Callable | None): Called with each per-place outcome, or None to skip it
 
     Returns:
         dict: Counts by outcome, plus the number of calls made
     """
-
-    import requests
 
     todo  = pending_places(conn, only_list_id, limit)
     stats = {"resolved": 0, "needs_review": 0, "not_found": 0,
@@ -1175,7 +1237,7 @@ def resolve(conn, key, only_list_id=None, limit=None, pause=0.08,
 #   Review
 # ========================================================================
 
-def needs_review(conn):
+def needs_review(conn: sqlite3.Connection) -> dict:
     """
     Returns everything the resolver was not confident about
 
@@ -1186,7 +1248,7 @@ def needs_review(conn):
         dict: Lists keyed weak, duplicates, and unresolved
     """
 
-    def rows(sql):
+    def rows(sql: str) -> list:
         """
         Runs a query and returns every row as a dict
 
@@ -1309,7 +1371,7 @@ def needs_review(conn):
         names      = []
         seen_names = set()
 
-        def add_name(value):
+        def add_name(value: str) -> None:
             """
             Adds one name to the picker list unless it is blank or already present, ignoring case
 
@@ -1343,7 +1405,7 @@ def needs_review(conn):
     }
 
 
-def accept(conn, place_id):
+def accept(conn: sqlite3.Connection, place_id: int) -> None:
     """
     Marks a flagged match as correct, so it stops being flagged
 
@@ -1363,7 +1425,7 @@ def accept(conn, place_id):
     conn.commit()
 
 
-def rename_to_match(conn, place_id):
+def rename_to_match(conn: sqlite3.Connection, place_id: int) -> dict:
     """
     Adopts the name the lookup returned, keeping the one you saved
 
@@ -1408,7 +1470,7 @@ def rename_to_match(conn, place_id):
     return {"was": original, "now": row["resolved_name"]}
 
 
-def reject(conn, place_id):
+def reject(conn: sqlite3.Connection, place_id: int) -> None:
     """
     Throws away a wrong match, leaving the place unmapped rather than wrong
 
@@ -1433,15 +1495,20 @@ def reject(conn, place_id):
     conn.commit()
 
 
-def mark_okay(conn, place_id, name=None, address=None):
+def mark_okay(
+    conn:     sqlite3.Connection,
+    place_id: int,
+    name:     str | None = None,
+    address:  str | None = None,
+) -> dict:
     """
     Confirms an unresolved place is real and stops flagging it
 
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
-        name (str): The label to confirm it under. Required, see above
-        address (str): The address you confirmed, or None to leave it as is
+        name (str | None): The label to confirm it under. Required, see above
+        address (str | None): The address you confirmed, or None to leave it as is
 
     Returns:
         dict: {"error": "..."} when there was nothing to confirm or no label was given, {"ok": True} once the place is confirmed
@@ -1481,7 +1548,7 @@ def mark_okay(conn, place_id, name=None, address=None):
     return {"ok": True}
 
 
-def review_count(conn):
+def review_count(conn: sqlite3.Connection) -> int:
     """
     Counts everything the review screen would show
 
@@ -1514,12 +1581,12 @@ def review_count(conn):
 #   Google Maps Links
 # ========================================================================
 
-def resolve_maps_url(url, timeout=8):
+def resolve_maps_url(url: str | None, timeout: int = 8) -> tuple:
     """
     Parses whatever identifiers a Google Maps link carries
 
     Args:
-        url (str): A Google Maps URL, or None
+        url (str | None): A Google Maps URL, or None
         timeout (int): Seconds to wait when expanding a short link
 
     Returns:
@@ -1540,8 +1607,6 @@ def resolve_maps_url(url, timeout=8):
         host = (urlparse(url).netloc or "").lower()
         if host.endswith("goo.gl") or host == "g.co":
             try:
-                import requests
-
                 response     = requests.get(url, allow_redirects=True,
                                             timeout=timeout)
                 resolved_url = response.url
@@ -1553,14 +1618,19 @@ def resolve_maps_url(url, timeout=8):
     return parsed, resolved_url
 
 
-def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
+def adopt_pin_from_maps_url(
+    conn:     sqlite3.Connection,
+    place_id: int,
+    url:      str | None,
+    timeout:  int = 8,
+) -> bool:
     """
     Adopts a hand-pasted Google Maps link as this place's confirmed pin
 
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row id
-        url (str): The pasted Google Maps URL, or None
+        url (str | None): The pasted Google Maps URL, or None
         timeout (int): Seconds to wait when expanding a short link
 
     Returns:
@@ -1599,8 +1669,14 @@ def adopt_pin_from_maps_url(conn, place_id, url, timeout=8):
     return True
 
 
-def refresh_google_details(conn, place_id, google_place_id, api_key,
-                           session=None, result=None):
+def refresh_google_details(
+    conn:            sqlite3.Connection,
+    place_id:        int,
+    google_place_id: str,
+    api_key:         str,
+    session:         requests.Session | None = None,
+    result:          dict | None             = None,
+) -> dict:
     """
     Points a listing at a Google entity and re-fetches everything about it
 
@@ -1609,8 +1685,8 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
         place_id (int): The local places row id
         google_place_id (str): The Google entity to fetch and adopt
         api_key (str): Google Maps API key
-        session (requests.Session): Reused connection, or None to make one
-        result (dict): An answer already fetched for this id (see fetch_richest_details), so the caller's call is not repeated, None fetches here
+        session (requests.Session | None): Reused connection, or None to make one
+        result (dict | None): An answer already fetched for this id (see fetch_richest_details), so the caller's call is not repeated, None fetches here
 
     Returns:
         dict: {"details": "saved", "shared_with": str|None} on success, where shared_with names the listing that owns the Google id when this one is riding along on it, or {"details": <status>} describing why not
@@ -1626,8 +1702,6 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
 
     if result is None:
         if session is None:
-            import requests
-
             session = requests.Session()
 
         result = fetch_place_details(session, api_key, google_place_id)
@@ -1662,8 +1736,14 @@ def refresh_google_details(conn, place_id, google_place_id, api_key,
             "shared_with": clash["name"] if clash else None}
 
 
-def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
-                          timeout=8):
+def refresh_from_maps_url(
+    conn:     sqlite3.Connection,
+    place_id: int,
+    url:      str,
+    api_key:  str | None              = None,
+    session:  requests.Session | None = None,
+    timeout:  int                     = 8,
+) -> dict:
     """
     Makes a listing match the Google Maps link just attached to it
 
@@ -1671,8 +1751,8 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
         conn (sqlite3.Connection): Open database connection
         place_id (int): The local places row id
         url (str): The pasted Google Maps URL
-        api_key (str): Google Maps API key, or None to stop after the free pin adoption
-        session (requests.Session): Reused connection, or None to make one
+        api_key (str | None): Google Maps API key, or None to stop after the free pin adoption
+        session (requests.Session | None): Reused connection, or None to make one
         timeout (int): Seconds to wait when expanding a short link
 
     Returns:
@@ -1702,8 +1782,6 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
         return outcome
 
     if session is None:
-        import requests
-
         session = requests.Session()
 
     name = parsed["name"] or (row["name"] if row else None)
@@ -1725,7 +1803,7 @@ def refresh_from_maps_url(conn, place_id, url, api_key=None, session=None,
 #   Deleting and Merging
 # ========================================================================
 
-def delete_place(conn, place_id, tombstone=True):
+def delete_place(conn: sqlite3.Connection, place_id: int, tombstone: bool = True) -> None:
     """
     Removes a place from the library for good
 
@@ -1767,15 +1845,20 @@ def delete_place(conn, place_id, tombstone=True):
     conn.commit()
 
 
-def consolidate(conn, place_id, note=None, name=None):
+def consolidate(
+    conn:     sqlite3.Connection,
+    place_id: int,
+    note:     str | None = None,
+    name:     str | None = None,
+) -> dict:
     """
     Folds a flagged duplicate into the place it duplicates
 
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The duplicate row id, the one with duplicate_of set
-        note (str): The note to keep, when you had to pick one. None leaves it to whichever row already had one.
-        name (str): The name the surviving row should carry. None leaves it exactly as it already was.
+        note (str | None): The note to keep, when you had to pick one. None leaves it to whichever row already had one.
+        name (str | None): The name the surviving row should carry. None leaves it exactly as it already was.
 
     Returns:
         dict: {"error": ...}, or {"kept": primary id, "removed": place_id}
@@ -1885,15 +1968,20 @@ def consolidate(conn, place_id, note=None, name=None):
     return {"kept": primary_id, "removed": place_id}
 
 
-def consolidate_many(conn, duplicate_ids, note=None, name=None):
+def consolidate_many(
+    conn:          sqlite3.Connection,
+    duplicate_ids: list,
+    note:          str | None = None,
+    name:          str | None = None,
+) -> list:
     """
     Consolidates every duplicate of one place in a single submit
 
     Args:
         conn (sqlite3.Connection): Open database connection
         duplicate_ids (list): The duplicate row ids to fold in
-        note (str): The note to keep, or None to let each merge decide on its own
-        name (str): The name the surviving row should carry, or None to leave it exactly as it already was
+        note (str | None): The note to keep, or None to let each merge decide on its own
+        name (str | None): The name the surviving row should carry, or None to leave it exactly as it already was
 
     Returns:
         list: The result dict from each consolidate() call, in order

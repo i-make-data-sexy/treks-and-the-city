@@ -22,6 +22,7 @@ next. Coordinates give the geography tags for free.
 
 # Python built-ins
 import re
+import sqlite3
 
 
 
@@ -127,7 +128,7 @@ STATEN_ISLAND_BOX = (-74.27, 40.487, -74.049, 40.652)   # W, S, E, N
 #   Google-Confirmed Tags
 # ========================================================================
 
-def _price_level_reason(level):
+def _price_level_reason(level: int) -> str:
     """
     Builds the reason text for a Google-confirmed price level
 
@@ -143,7 +144,7 @@ def _price_level_reason(level):
     return f"Google prices this at {PRICE_LEVEL_LABELS[level]}"
 
 
-def google_tag_overrides(place):
+def google_tag_overrides(place: dict) -> tuple:
     """
     Reads Google's own structured signals for the tags it can speak to directly
 
@@ -157,13 +158,13 @@ def google_tag_overrides(place):
     overrides  = {}
     suppressed = set()
 
-    def apply(slug, value, reason) -> None:
+    def apply(slug: str, value: bool | None, reason: str) -> None:
         """
         Records one Google field as an override or a suppression, skipping fields Google never reported
 
         Args:
             slug (str): The tag slug the field speaks to
-            value (bool): What Google reported, or None when it did not report
+            value (bool | None): What Google reported, or None when it did not report
             reason (str): The reason shown on the chip when the value is true
 
         Returns:
@@ -214,7 +215,7 @@ def google_tag_overrides(place):
     return overrides, suppressed
 
 
-def apply_google_confirmed_tags(conn, place_id, google_data):
+def apply_google_confirmed_tags(conn: sqlite3.Connection, place_id: int, google_data: dict) -> list:
     """
     Applies every tag Google has directly confirmed
 
@@ -244,7 +245,7 @@ def apply_google_confirmed_tags(conn, place_id, google_data):
 #   Geography
 # ========================================================================
 
-def matches_keyword(text, word):
+def matches_keyword(text: str, word: str) -> bool:
     """
     Tests for a keyword on word boundaries rather than as a bare substring
 
@@ -265,7 +266,7 @@ def matches_keyword(text, word):
     return re.search(pattern, text) is not None
 
 
-def point_in_polygon(lng, lat, polygon):
+def point_in_polygon(lng: float, lat: float, polygon: list) -> bool:
     """
     Ray casting test for whether a point falls inside a polygon
 
@@ -294,7 +295,7 @@ def point_in_polygon(lng, lat, polygon):
     return inside
 
 
-def in_manhattan_shape(lng, lat):
+def in_manhattan_shape(lng: float, lat: float) -> bool:
     """
     Tests a coordinate against Manhattan island and Governors Island
 
@@ -310,7 +311,7 @@ def in_manhattan_shape(lng, lat):
             or point_in_polygon(lng, lat, GOVERNORS_ISLAND_OUTLINE))
 
 
-def geography_tags(lat, lng):
+def geography_tags(lat: float, lng: float) -> list:
     """
     Works out the location tags for a coordinate
 
@@ -343,7 +344,7 @@ def geography_tags(lat, lng):
     return []
 
 
-def location_tags_for(place):
+def location_tags_for(place: dict) -> list:
     """
     Works out the location tags for a place, address first
 
@@ -378,7 +379,7 @@ def location_tags_for(place):
 #   Putting It Together
 # ========================================================================
 
-def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
+def _is_coffee_shop_exception(tag_name: str, hit: str, text_blob: str) -> bool:
     """
     Checks whether "shop" is only matching because of "coffee shop"
 
@@ -399,7 +400,12 @@ def _is_coffee_shop_exception(tag_name, hit, text_blob) -> bool:
     return has_caffeine and not has_combo_venue
 
 
-def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
+def _keyword_tag_reasons(
+    known:      dict,
+    haystacks:  dict,
+    place_name: str = "",
+    locked:     set = frozenset(),
+) -> dict:
     """
     Matches lowercased text against the tag vocabulary and KEYWORD_TAGS
 
@@ -446,7 +452,7 @@ def _keyword_tag_reasons(known, haystacks, place_name="", locked=frozenset()):
     return reasons
 
 
-def suggest_for_place(conn, place):
+def suggest_for_place(conn: sqlite3.Connection, place: dict) -> list:
     """
     Builds the suggested tag list for one place
 
@@ -512,15 +518,20 @@ def suggest_for_place(conn, place):
     ]
 
 
-def suggest_from_text(conn, name=None, note=None, list_hint=None):
+def suggest_from_text(
+    conn:      sqlite3.Connection,
+    name:      str | None = None,
+    note:      str | None = None,
+    list_hint: str | None = None,
+) -> list:
     """
     Suggests tags like a lighter suggest_for_place() for text that has no place row yet
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        name (str): The place's resolved (or guessed) name, if any
-        note (str): The note typed alongside the save, if any
-        list_hint (str): The list name typed alongside the save, if any
+        name (str | None): The place's resolved (or guessed) name, if any
+        note (str | None): The note typed alongside the save, if any
+        list_hint (str | None): The list name typed alongside the save, if any
 
     Returns:
         list: Dicts with slug, name, and the reason the tag was suggested
@@ -544,7 +555,7 @@ def suggest_from_text(conn, name=None, note=None, list_hint=None):
     ]
 
 
-def suggest_for_list(conn, list_id):
+def suggest_for_list(conn: sqlite3.Connection, list_id: int) -> list:
     """
     Finds tags worth bulk applying to a whole list
 

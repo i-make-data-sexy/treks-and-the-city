@@ -19,6 +19,7 @@ code of its own to go hunt down and move.
 # ========================================================================
 
 # Third party
+from flask     import Flask, Response
 from flask_wtf import CSRFProtect
 
 
@@ -35,7 +36,7 @@ csrf = CSRFProtect()
 #   Security Headers
 # ========================================================================
 
-def register_security(app):
+def register_security(app: Flask) -> None:
     """
     Turns on CSRF protection and adds the baseline security response headers
 
@@ -50,7 +51,7 @@ def register_security(app):
     _register_headers(app)
 
 
-def _register_headers(app):
+def _register_headers(app: Flask) -> None:
     """
     Adds the baseline security response headers to every page
 
@@ -62,7 +63,7 @@ def _register_headers(app):
     """
 
     @app.after_request
-    def add_security_headers(response):
+    def add_security_headers(response: Response) -> Response:
         """
         Sets X-Content-Type-Options, X-Frame-Options, and Referrer-Policy
 

@@ -25,6 +25,12 @@ search (see mapview.keyword_match_ids).
 #   Imports
 # ========================================================================
 
+# Python built-ins
+import sqlite3
+
+# Third party
+import requests
+
 # Local
 from services import geo, search
 
@@ -234,14 +240,18 @@ PRESENT_RESULTS_TOOL = {
 #   Executors
 # ========================================================================
 
-def run_search_saved_places(conn, tool_input, location=None):
+def run_search_saved_places(
+    conn:       sqlite3.Connection,
+    tool_input: dict,
+    location:   str | None = None,
+) -> dict:
     """
     Runs search_saved_places against the local library
 
     Args:
         conn (sqlite3.Connection): Open database connection
         tool_input (dict): The tool call's parsed input
-        location (str): The Location filter's value (see services/geo.py), or None for anywhere. Applied here rather than offered to the model as a tool argument, since it is the person's setting and not a judgement call, so the model does not get to widen it
+        location (str | None): The Location filter's value (see services/geo.py), or None for anywhere. Applied here rather than offered to the model as a tool argument, since it is the person's setting and not a judgement call, so the model does not get to widen it
 
     Returns:
         dict: {"results": [...]} of compact place dicts, never the raw search_places() rows, so the tool_result stays small
@@ -270,7 +280,7 @@ def run_search_saved_places(conn, tool_input, location=None):
     return {"results": [_compact_saved_row(row) for row in rows[:limit]]}
 
 
-def _compact_saved_row(row):
+def _compact_saved_row(row: dict) -> dict:
     """
     Trims one search_places() row to what the model needs to reason about and cite
 
@@ -296,7 +306,12 @@ def _compact_saved_row(row):
     }
 
 
-def run_search_new_places(session, key, tool_input, location=None):
+def run_search_new_places(
+    session:    requests.Session,
+    key:        str,
+    tool_input: dict,
+    location:   str | None = None,
+) -> dict:
     """
     Runs search_new_places against Google Places API (New) Text Search
 
@@ -304,7 +319,7 @@ def run_search_new_places(session, key, tool_input, location=None):
         session (requests.Session): Reused connection for the turn
         key (str): Google Maps API key
         tool_input (dict): The tool call's parsed input
-        location (str): The Location filter's value (see services/geo.py), or None for the default NYC bias. A real restriction on the Google call, not a bias, so "Manhattan only" cannot come back with Hoboken when Manhattan runs thin. For "Outside NY", which no restriction can express, the answers are filtered once they land
+        location (str | None): The Location filter's value (see services/geo.py), or None for the default NYC bias. A real restriction on the Google call, not a bias, so "Manhattan only" cannot come back with Hoboken when Manhattan runs thin. For "Outside NY", which no restriction can express, the answers are filtered once they land
 
     Returns:
         dict: {"results": [...]} on success, or {"error": "..."} when the lookup failed, so Claude sees the error and can fall back to search_saved_places or say it could not find anything
@@ -339,7 +354,7 @@ def run_search_new_places(session, key, tool_input, location=None):
     return {"results": candidates}
 
 
-def drop_already_saved(conn, result):
+def drop_already_saved(conn: sqlite3.Connection, result: dict) -> dict:
     """
     Removes candidates the library already holds from a discovery result
 
@@ -376,7 +391,7 @@ def drop_already_saved(conn, result):
     return trimmed
 
 
-def _compact_new_candidate(candidate):
+def _compact_new_candidate(candidate: dict) -> dict:
     """
     Trims one text_search_candidates() candidate to what the model needs
 

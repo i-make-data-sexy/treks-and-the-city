@@ -21,7 +21,9 @@ and drops them from search results, while leaving every row intact.
 # Python built-ins
 import json
 import re
-from pathlib import Path
+import sqlite3
+from collections.abc import Iterable
+from pathlib         import Path
 
 
 
@@ -56,30 +58,30 @@ UTILITY_TOKENS = [
 
 BUCKETS = [
     {
-        "slug":             "local",
-        "name":             "Local",
+        "slug": "local",
+        "name": "Local",
         "blurb":            "Your New York and New Jersey lists. Ticked for you, since "
                             "these are the outings the app is for.",
         "default_included": True,
     },
     {
-        "slug":             "travel",
-        "name":             "Other cities and countries",
+        "slug": "travel",
+        "name": "Other cities and countries",
         "blurb":            "Trips and destinations somewhere else. Unticked for you, "
                             "though tick any you still want on hand.",
         "default_included": False,
     },
     {
-        "slug":             "utility",
-        "name":             "Records and logistics",
+        "slug": "utility",
+        "name": "Records and logistics",
         "blurb":            "Addresses, appointments, and admin rather than places to "
                             "go. Unticked for you, but worth a glance since these are "
                             "a guess from the list name.",
         "default_included": False,
     },
     {
-        "slug":             "unsorted",
-        "name":             "I could not tell",
+        "slug": "unsorted",
+        "name": "I could not tell",
         "blurb":            "The name told me nothing either way, so these are ticked "
                             "rather than risk dropping something real. Untick what does "
                             "not belong.",
@@ -95,7 +97,7 @@ SELECTIONS_FILE = "list_selections.json"
 #   Classifying Lists
 # ========================================================================
 
-def classify(name):
+def classify(name: str) -> str:
     """
     Guesses which bucket a list belongs in
 
@@ -108,12 +110,12 @@ def classify(name):
 
     lowered = " " + (name or "").lower() + " "
 
-    def hit(tokens) -> bool:
+    def hit(tokens: Iterable) -> bool:
         """
         Checks whether any of the tokens appears as a word start in the lowercased list name
 
         Args:
-            tokens (iterable): Word fragments to look for
+            tokens (Iterable): Word fragments to look for
 
         Returns:
             bool: True when at least one token matches
@@ -143,7 +145,7 @@ def classify(name):
 #   The Picker
 # ========================================================================
 
-def picker_buckets(conn):
+def picker_buckets(conn: sqlite3.Connection) -> list:
     """
     Returns every list sorted into its bucket, ready for the picker
 
@@ -188,7 +190,7 @@ def picker_buckets(conn):
 #   Saved Selections
 # ========================================================================
 
-def selections_path(conn):
+def selections_path(conn: sqlite3.Connection) -> Path:
     """
     Works out where the selections backup lives, beside the database
 
@@ -204,7 +206,7 @@ def selections_path(conn):
     return db_path.parent / SELECTIONS_FILE
 
 
-def write_selections(conn):
+def write_selections(conn: sqlite3.Connection) -> None:
     """
     Saves the current include or exclude choice for every list
 
@@ -231,7 +233,7 @@ def write_selections(conn):
         pass
 
 
-def restore_selections(conn):
+def restore_selections(conn: sqlite3.Connection) -> int:
     """
     Reapplies saved choices to any list that has not been decided yet
 
@@ -267,7 +269,7 @@ def restore_selections(conn):
     return restored
 
 
-def save_picks(conn, included_ids):
+def save_picks(conn: sqlite3.Connection, included_ids: set) -> dict:
     """
     Records which lists are in and which are out
 
@@ -300,7 +302,7 @@ def save_picks(conn, included_ids):
 #   List Maintenance
 # ========================================================================
 
-def inclusion_stats(conn):
+def inclusion_stats(conn: sqlite3.Connection) -> dict:
     """
     Returns how much of the library is currently in scope
 
@@ -331,7 +333,12 @@ def inclusion_stats(conn):
                 "SELECT COUNT(*) FROM lists WHERE decided = 1").fetchone()[0])}
 
 
-def rename_list(conn, list_id, new_name, description=None):
+def rename_list(
+    conn:        sqlite3.Connection,
+    list_id:     int,
+    new_name:    str,
+    description: str | None = None,
+) -> dict:
     """
     Renames a list, and carries its saved include or exclude choice across
 
@@ -339,7 +346,7 @@ def rename_list(conn, list_id, new_name, description=None):
         conn (sqlite3.Connection): Open database connection
         list_id (int): The list row id
         new_name (str): The name to use from now on
-        description (str): A blurb, or None to leave it alone
+        description (str | None): A blurb, or None to leave it alone
 
     Returns:
         dict: The old and new names, or an error

@@ -24,9 +24,12 @@ below).
 #   Imports
 # ========================================================================
 
+# Python built-ins
+import sqlite3
+
 # Third party
 from flask import (Blueprint, current_app, redirect, render_template, request,
-                   url_for)
+                   Response, url_for)
 
 # Local
 from services      import importers, quick_saves, search, suggest, tags
@@ -48,7 +51,7 @@ quick_add_bp = Blueprint("quick_add", __name__, template_folder="templates")
 # ========================================================================
 
 @quick_add_bp.before_request
-def _require_login():
+def _require_login() -> Response:
     """
     Locks every route on this blueprint behind a login
 
@@ -70,7 +73,7 @@ def _require_login():
 #   Confirmation Messages
 # ========================================================================
 
-def _added_notice(conn, place_id):
+def _added_notice(conn: sqlite3.Connection, place_id: int) -> str:
     """
     Builds the "here's what got added" confirmation for a plain add
 
@@ -112,7 +115,7 @@ def _added_notice(conn, place_id):
 # ========================================================================
 
 @quick_add_bp.route("/manage/quick-add/", methods=["GET", "POST"])
-def quick_add():
+def quick_add() -> str | Response:
     """
     Shows the Quick Add screen and logs a new save when the capture form is posted
 
@@ -120,7 +123,7 @@ def quick_add():
         None
 
     Returns:
-        str: Rendered HTML, or a redirect after logging a save
+        str | Response: Rendered HTML, or a redirect after logging a save
     """
 
     conn = get_db()
@@ -203,7 +206,7 @@ def quick_add():
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/add/", methods=["POST"])
-def add(save_id):
+def add(save_id: int) -> Response:
     """
     Resolves one pending save and writes it into the library
 
@@ -268,7 +271,7 @@ def add(save_id):
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/apply-tags/", methods=["POST"])
-def apply_tags(save_id):
+def apply_tags(save_id: int) -> Response:
     """
     Applies whichever suggested tags got checked on an already-added row
 
@@ -294,7 +297,7 @@ def apply_tags(save_id):
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/discard/", methods=["POST"])
-def discard(save_id):
+def discard(save_id: int) -> Response:
     """
     Drops a pending save without adding it
 

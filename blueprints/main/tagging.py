@@ -22,7 +22,7 @@ from urllib.parse import quote, urlparse
 
 # Third party
 from flask import (Blueprint, current_app, jsonify, redirect, render_template,
-                   request, url_for)
+                   request, Response, url_for)
 
 # Local
 from services import (ai_lookup, closures, link_sweep, lists, mapview,
@@ -54,7 +54,7 @@ _PUBLIC_ENDPOINTS  = {
 # ========================================================================
 
 @tagging_bp.before_request
-def _require_login_for_management():
+def _require_login_for_management() -> Response:
     """
     Locks every management route on this blueprint behind the admin role
 
@@ -76,7 +76,7 @@ def _require_login_for_management():
 #   Back Link Helpers
 # ========================================================================
 
-def _is_search_path(path):
+def _is_search_path(path: str) -> bool:
     """
     Reports whether a path is one of the card-listing or search routes
 
@@ -92,7 +92,7 @@ def _is_search_path(path):
     return path.startswith("/list/") or path.startswith("/tag/")
 
 
-def _tagging_back_link(slug):
+def _tagging_back_link(slug: str) -> dict:
     """
     Builds where the small "back" link under the tagging screen's H1 points
 
@@ -116,7 +116,7 @@ def _tagging_back_link(slug):
 #   A List's Places on a Map
 # ========================================================================
 
-def _old_list_detail(list_id):
+def _old_list_detail(list_id: int) -> str | Response:
     """
     Shows one list on a map, with its places underneath
 
@@ -124,7 +124,7 @@ def _old_list_detail(list_id):
         list_id (int): The list row id
 
     Returns:
-        str: Rendered HTML, or a redirect when the list is gone
+        str | Response: Rendered HTML, or a redirect when the list is gone
     """
 
     conn = get_db()
@@ -150,7 +150,7 @@ def _old_list_detail(list_id):
         )
     ]
 
-    def is_trusted(place):
+    def is_trusted(place: dict) -> bool:
         """
         Reports whether a place has a trustworthy pin for the map
 
@@ -199,7 +199,7 @@ def _old_list_detail(list_id):
 #   Building the Map Screen
 # ========================================================================
 
-def render_map():
+def render_map() -> str:
     """
     Builds the home screen, a filtered map with a card per place
 
@@ -264,7 +264,7 @@ def render_map():
     visited   = signed_in and request.args.get("visited") == "1"
     missing_google_info = signed_in and request.args.get("missing_info") == "1"
 
-    def parsed_price_bound(name):
+    def parsed_price_bound(name: str) -> int | None:
         """
         Reads a price-level query parameter and keeps it only when it is 1 to 4
 
@@ -272,7 +272,7 @@ def render_map():
             name (str): The query parameter name to read
 
         Returns:
-            int: The price level, or None when missing or out of range
+            int | None: The price level, or None when missing or out of range
         """
 
         raw = request.args.get(name)
@@ -421,7 +421,7 @@ def render_map():
 # ========================================================================
 
 @tagging_bp.route("/tags/")
-def dashboard():
+def dashboard() -> str:
     """
     Shows tagging progress and the queue of places still waiting on a keyword-tag pass
 
@@ -461,7 +461,7 @@ def dashboard():
 
 
 @tagging_bp.route("/listing/<slug>/edit")
-def tag_place(slug):
+def tag_place(slug: str) -> str | Response:
     """
     Renders the edit screen for one place
 
@@ -469,7 +469,7 @@ def tag_place(slug):
         slug (str): The place's keyword slug
 
     Returns:
-        str: Rendered HTML, or a redirect when the place is gone
+        str | Response: Rendered HTML, or a redirect when the place is gone
     """
 
     conn = get_db()
@@ -502,7 +502,7 @@ def tag_place(slug):
 
 
 @tagging_bp.route("/api/daily-review/")
-def api_daily_review():
+def api_daily_review() -> Response:
     """
     Builds today's undone-tasks checklist, and marks today as shown
 
@@ -527,7 +527,7 @@ def api_daily_review():
 
 
 @tagging_bp.route("/api/tags/toggle/", methods=["POST"])
-def api_toggle():
+def api_toggle() -> Response:
     """
     Turns one tag on or off for one place, saving immediately
 
@@ -557,7 +557,7 @@ def api_toggle():
 
 
 @tagging_bp.route("/api/tags/apply/", methods=["POST"])
-def api_apply_many():
+def api_apply_many() -> Response:
     """
     Applies several tags to one place in a single request
 
@@ -592,7 +592,7 @@ def api_apply_many():
 
 
 @tagging_bp.route("/tags/bulk/", methods=["POST"])
-def bulk():
+def bulk() -> Response:
     """
     Applies or removes a set of tags across every place on a list
 
@@ -621,7 +621,7 @@ def bulk():
 
 
 @tagging_bp.route("/lists/", methods=["GET", "POST"])
-def list_picker():
+def list_picker() -> str | Response:
     """
     Shows the screen for choosing which lists the app pays attention to
 
@@ -629,7 +629,7 @@ def list_picker():
         None
 
     Returns:
-        str: Rendered HTML, or a redirect after saving
+        str | Response: Rendered HTML, or a redirect after saving
     """
 
     conn = get_db()
@@ -659,7 +659,7 @@ def list_picker():
 
 
 @tagging_bp.route("/lists/<slug>/")
-def list_detail(slug):
+def list_detail(slug: str) -> Response:
     """
     Redirects one list into the map view, pre-filtered to it
 
@@ -680,7 +680,7 @@ def list_detail(slug):
 
 
 @tagging_bp.route("/map/")
-def map_view():
+def map_view() -> Response:
     """
     Redirects the old map URL to the home screen it became
 
@@ -695,7 +695,7 @@ def map_view():
 
 
 @tagging_bp.route("/admin/no-pin/")
-def no_pin_view():
+def no_pin_view() -> str:
     """
     Lists every place still waiting on a confirmed location, as plain cards
 
@@ -725,7 +725,7 @@ def no_pin_view():
 
 
 @tagging_bp.route("/admin/link-sweep/")
-def link_sweep_view():
+def link_sweep_view() -> str:
     """
     Reviews every note whose bare address can become a [label](url) link
 
@@ -750,7 +750,7 @@ def link_sweep_view():
 
 
 @tagging_bp.route("/admin/link-sweep/apply", methods=["POST"])
-def link_sweep_apply():
+def link_sweep_apply() -> Response:
     """
     Writes the reviewed rewrite for every place checked on the sweep screen
 
@@ -767,7 +767,7 @@ def link_sweep_apply():
 
 
 @tagging_bp.route("/admin/link-sweep/qa/<int:place_id>", methods=["POST"])
-def link_sweep_qa(place_id):
+def link_sweep_qa(place_id: int) -> Response:
     """
     Marks one swept note as verified, hiding it from the sweep screen
 
@@ -783,7 +783,7 @@ def link_sweep_qa(place_id):
 
 
 @tagging_bp.route("/admin/link-sweep/unhide", methods=["POST"])
-def link_sweep_unhide():
+def link_sweep_unhide() -> Response:
     """
     Clears every verified mark so all hidden rows show again
 
@@ -801,13 +801,13 @@ def link_sweep_unhide():
 @tagging_bp.route("/map/list/<list_path>/")
 @tagging_bp.route("/map/tag/<tag_path>/")
 @tagging_bp.route("/map/list/<list_path>/tag/<tag_path>/")
-def legacy_map_filter_paths(list_path=None, tag_path=None):
+def legacy_map_filter_paths(list_path: str | None = None, tag_path: str | None = None) -> Response:
     """
     Redirects the retired path-segment map URLs to their query form
 
     Args:
-        list_path (str): Comma-joined list slugs, or None
-        tag_path (str): Comma-joined tag slugs, or None
+        list_path (str | None): Comma-joined list slugs, or None
+        tag_path (str | None): Comma-joined tag slugs, or None
 
     Returns:
         Response: Redirect to the query-parameter form
@@ -824,7 +824,7 @@ def legacy_map_filter_paths(list_path=None, tag_path=None):
 
 
 @tagging_bp.route("/api/places/exclude/", methods=["POST"])
-def api_exclude():
+def api_exclude() -> Response:
     """
     Includes or excludes places, saving straight away
 
@@ -854,7 +854,7 @@ def api_exclude():
 
 
 @tagging_bp.route("/api/places/restore-filtered/", methods=["POST"])
-def api_restore_filtered():
+def api_restore_filtered() -> Response:
     """
     Puts back every place matching the current list, tag, and source filters and exclusion chips
 
@@ -886,7 +886,7 @@ def api_restore_filtered():
 
 
 @tagging_bp.route("/lists/<slug>/edit/", methods=["GET", "POST"])
-def edit_list(slug):
+def edit_list(slug: str) -> str | Response:
     """
     Renames a list and edits its blurb
 
@@ -894,7 +894,7 @@ def edit_list(slug):
         slug (str): The list's keyword URL
 
     Returns:
-        str: Rendered HTML, or a redirect after saving
+        str | Response: Rendered HTML, or a redirect after saving
     """
 
     conn = get_db()
@@ -928,7 +928,7 @@ def edit_list(slug):
 
 
 @tagging_bp.route("/closures/")
-def closures_view():
+def closures_view() -> str:
     """
     Lists saved places Google reports as closed
 
@@ -951,7 +951,7 @@ def closures_view():
 
 
 @tagging_bp.route("/closures/remove/", methods=["POST"])
-def remove_closed():
+def remove_closed() -> Response:
     """
     Removes closed places for good, either one or a whole group
 
@@ -987,7 +987,7 @@ def remove_closed():
 
 
 @tagging_bp.route("/places/<int:place_id>/note/", methods=["POST"])
-def edit_note(place_id):
+def edit_note(place_id: int) -> Response:
     """
     Saves an edited note
 
@@ -1003,7 +1003,7 @@ def edit_note(place_id):
 
 
 @tagging_bp.route("/places/<int:place_id>/ai-guess/delete/", methods=["POST"])
-def delete_ai_guess(place_id):
+def delete_ai_guess(place_id: int) -> Response:
     """
     Deletes the AI's guessed description for one place
 
@@ -1036,7 +1036,7 @@ def delete_ai_guess(place_id):
 
 
 @tagging_bp.route("/places/<int:place_id>/address/", methods=["POST"])
-def edit_address(place_id):
+def edit_address(place_id: int) -> Response:
     """
     Saves a hand-corrected address
 
@@ -1067,7 +1067,7 @@ def edit_address(place_id):
 
 
 @tagging_bp.route("/places/<int:place_id>/lists/", methods=["POST"])
-def edit_place_lists(place_id):
+def edit_place_lists(place_id: int) -> Response:
     """
     Adds a place to a list, takes it off one, or files it onto a new list
 
@@ -1113,7 +1113,7 @@ def edit_place_lists(place_id):
 
 
 @tagging_bp.route("/places/<int:place_id>/map-link/", methods=["POST"])
-def edit_map_link(place_id):
+def edit_map_link(place_id: int) -> Response:
     """
     Saves, or clears, a hand-typed override for this place's Open in Maps link
 
@@ -1145,7 +1145,7 @@ def edit_map_link(place_id):
 
 
 @tagging_bp.route("/places/<int:place_id>/restroom/", methods=["POST"])
-def edit_restroom(place_id):
+def edit_restroom(place_id: int) -> Response:
     """
     Hand-sets whether a place has a restroom, overriding Google or the AI guess
 
@@ -1176,7 +1176,7 @@ def edit_restroom(place_id):
 
 
 @tagging_bp.route("/places/<int:place_id>/restroom/search/", methods=["POST"])
-def search_restroom_ai(place_id):
+def search_restroom_ai(place_id: int) -> Response:
     """
     Asks Claude to search the web for whether this place has a restroom
 
@@ -1222,7 +1222,7 @@ def search_restroom_ai(place_id):
 
 
 @tagging_bp.route("/places/<int:place_id>/rename/", methods=["POST"])
-def rename_place(place_id):
+def rename_place(place_id: int) -> Response:
     """
     Renames a place to whatever you actually call it
 
@@ -1257,7 +1257,7 @@ def rename_place(place_id):
 
 
 @tagging_bp.route("/places/<int:place_id>/exclude/", methods=["POST"])
-def exclude_place(place_id):
+def exclude_place(place_id: int) -> Response:
     """
     Removes one place for good, or restores a place some earlier action left soft-excluded
 
@@ -1302,7 +1302,7 @@ def exclude_place(place_id):
 
 
 @tagging_bp.route("/places/remove-selected/", methods=["POST"])
-def remove_selected():
+def remove_selected() -> Response:
     """
     Removes a hand-picked batch of places for good, in one action
 
@@ -1334,7 +1334,7 @@ def remove_selected():
 
 
 @tagging_bp.route("/places/<int:place_id>/adopt-name/", methods=["POST"])
-def adopt_resolved_name(place_id):
+def adopt_resolved_name(place_id: int) -> Response:
     """
     Adopts the name Google Maps has on file, from the tagging screen
 
@@ -1352,7 +1352,7 @@ def adopt_resolved_name(place_id):
 
 
 @tagging_bp.route("/review/")
-def review():
+def review() -> str:
     """
     Shows everything the resolver was unsure about, with one action each
 
@@ -1372,7 +1372,7 @@ def review():
 
 
 @tagging_bp.route("/review/<int:place_id>/<action>/", methods=["POST"])
-def review_action(place_id, action):
+def review_action(place_id: int, action: str) -> Response:
     """
     Accepts, rejects, consolidates, confirms, or deletes one flagged place
 
@@ -1415,7 +1415,7 @@ def review_action(place_id, action):
 
 
 @tagging_bp.route("/review/consolidate-group/", methods=["POST"])
-def consolidate_group():
+def consolidate_group() -> Response:
     """
     Folds every duplicate of one place into it in a single submit
 
@@ -1446,7 +1446,7 @@ def consolidate_group():
 
 
 @tagging_bp.route("/tags/archive/", methods=["POST"])
-def archive():
+def archive() -> Response:
     """
     Hides a list, or brings it back
 
@@ -1488,7 +1488,7 @@ def archive():
 
 
 @tagging_bp.route("/tags/new/", methods=["POST"])
-def new_tag():
+def new_tag() -> Response:
     """
     Creates a tag from the tags dashboard
 
@@ -1516,7 +1516,7 @@ def new_tag():
 
 
 @tagging_bp.route("/tags/reseed/", methods=["POST"])
-def reseed():
+def reseed() -> Response:
     """
     Reloads the vocabulary from taxonomy.json without losing assignments
 

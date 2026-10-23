@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 
 # Third party
 from flask import (Blueprint, abort, current_app, jsonify, redirect,
-                   render_template, request, url_for)
+                   render_template, request, Response, url_for)
 
 # Local
 from services                import importers, search, seo, tags
@@ -45,7 +45,7 @@ main_bp = Blueprint("main", __name__, template_folder="templates")
 #   URL Hygiene
 # ========================================================================
 
-def lowercase_slug_redirect():
+def lowercase_slug_redirect() -> Response | None:
     """
     Redirects to the same URL with its slug params forced lowercase
 
@@ -53,7 +53,7 @@ def lowercase_slug_redirect():
         None
 
     Returns:
-        Response: The redirect, or None when the URL is already lowercase
+        Response | None: The redirect, or None when the URL is already lowercase
     """
 
     args    = request.args.to_dict(flat=False)
@@ -72,7 +72,7 @@ def lowercase_slug_redirect():
     return None
 
 
-def slug_params(key):
+def slug_params(key: str) -> list:
     """
     Reads a repeatable slug query parameter, lowercased and de-blanked
 
@@ -91,7 +91,7 @@ def slug_params(key):
 #   Place Detail Helpers
 # ========================================================================
 
-def _is_search_path(path):
+def _is_search_path(path: str) -> bool:
     """
     Reports whether a path is one of the card-listing or search routes
 
@@ -107,7 +107,7 @@ def _is_search_path(path):
     return path.startswith("/list/") or path.startswith("/tag/")
 
 
-def _place_detail_back_link():
+def _place_detail_back_link() -> dict:
     """
     Builds where the small "back" link under a listing page's H1 points
 
@@ -132,7 +132,7 @@ def _place_detail_back_link():
 # ========================================================================
 
 @main_bp.route("/")
-def index():
+def index() -> str:
     """
     Renders the home screen, which is the filtered map
 
@@ -151,13 +151,13 @@ def index():
 @main_bp.route("/list/<list_path>/")
 @main_bp.route("/tag/<tag_path>/")
 @main_bp.route("/list/<list_path>/tag/<tag_path>/")
-def legacy_filter_paths(list_path=None, tag_path=None):
+def legacy_filter_paths(list_path: str | None = None, tag_path: str | None = None) -> Response:
     """
     Redirects the retired path-segment filter URLs to their query form
 
     Args:
-        list_path (str): Comma-joined list slugs, or None
-        tag_path (str): Comma-joined tag slugs, or None
+        list_path (str | None): Comma-joined list slugs, or None
+        tag_path (str | None): Comma-joined tag slugs, or None
 
     Returns:
         Response: Redirect to the query-parameter form
@@ -174,7 +174,7 @@ def legacy_filter_paths(list_path=None, tag_path=None):
 
 
 @main_bp.route("/listing/<slug>/")
-def place_detail(slug):
+def place_detail(slug: str) -> str:
     """
     Renders a single place's own permanent page, reached by its keyword slug
 
@@ -203,7 +203,7 @@ def place_detail(slug):
 
 
 @main_bp.route("/place/<slug>/")
-def legacy_place_path(slug):
+def legacy_place_path(slug: str) -> Response:
     """
     Redirects the retired /place/ permalinks to their /listing/ form
 
@@ -219,7 +219,7 @@ def legacy_place_path(slug):
 
 @main_bp.route("/import/", methods=["GET", "POST"])
 @admin_required
-def import_screen():
+def import_screen() -> str:
     """
     Shows the import screen and runs an import when the form is posted
 
@@ -253,7 +253,7 @@ def import_screen():
 
 @main_bp.route("/places/<int:place_id>/visit/", methods=["POST"])
 @admin_required
-def log_visit(place_id):
+def log_visit(place_id: int) -> Response:
     """
     Records a visit to a place, which feeds the passport and the never-visited filter
 
@@ -279,7 +279,7 @@ def log_visit(place_id):
 
 @main_bp.route("/capture/", methods=["GET", "POST"])
 @csrf.exempt
-def capture():
+def capture() -> str | Response:
     """
     Receives a link shared into the app from a phone share sheet
 
@@ -287,7 +287,7 @@ def capture():
         None
 
     Returns:
-        str: Rendered confirmation screen, or a redirect to login
+        str | Response: Rendered confirmation screen, or a redirect to login
     """
 
     payload      = request.form if request.method == "POST" else request.args
@@ -329,7 +329,7 @@ def capture():
 
 
 @main_bp.route("/sitemap.xml")
-def sitemap():
+def sitemap() -> Response:
     """
     Lists every URL worth telling a search engine about
 
@@ -367,7 +367,7 @@ def sitemap():
 
 
 @main_bp.route("/api/stats/")
-def api_stats():
+def api_stats() -> Response:
     """
     Returns headline library counts as JSON
 

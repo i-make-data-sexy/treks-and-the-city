@@ -23,7 +23,7 @@ handshake below runs on.
 from urllib.parse import urlparse
 
 # Third party
-from flask import Blueprint, redirect, render_template, request, session, url_for
+from flask import Blueprint, redirect, render_template, request, Response, session, url_for
 
 # Local
 from services.auth import (is_logged_in, next_url_for_login,
@@ -46,7 +46,7 @@ _NEXT_SESSION_KEY = "oauth_next"
 #   Safe Redirects
 # ========================================================================
 
-def _safe_next(candidate):
+def _safe_next(candidate: str) -> str | None:
     """
     Redirects back only to a path inside this app
 
@@ -54,7 +54,7 @@ def _safe_next(candidate):
         candidate (str): The raw next value from the query string
 
     Returns:
-        str: The candidate, or None when it is not a safe local path
+        str | None: The candidate, or None when it is not a safe local path
     """
 
     if not candidate or not candidate.startswith("/"):
@@ -73,7 +73,7 @@ def _safe_next(candidate):
 # ========================================================================
 
 @auth_bp.route("/login/")
-def login():
+def login() -> str | Response:
     """
     Shows the "Sign in with Google" screen
 
@@ -81,7 +81,7 @@ def login():
         None
 
     Returns:
-        str: Rendered HTML, or a redirect once already logged in
+        str | Response: Rendered HTML, or a redirect once already logged in
     """
 
     next_url = _safe_next(request.args.get("next"))
@@ -98,7 +98,7 @@ def login():
 
 
 @auth_bp.route("/google/")
-def google_login():
+def google_login() -> Response:
     """
     Starts the Google OAuth handshake
 
@@ -118,7 +118,7 @@ def google_login():
 
 
 @auth_bp.route("/google/callback/")
-def google_callback():
+def google_callback() -> Response:
     """
     Finishes the handshake Google sends the browser back from
 
@@ -145,7 +145,7 @@ def google_callback():
 
 
 @auth_bp.route("/logout/", methods=["POST"])
-def logout():
+def logout() -> Response:
     """
     Ends the session, POST-only so a stray link or a prefetch can never trigger it
 

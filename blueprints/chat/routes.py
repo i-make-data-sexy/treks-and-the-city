@@ -24,8 +24,10 @@ tile keeps working.
 
 # Python built-ins
 import json
-from datetime     import datetime
-from urllib.parse import urlparse
+import sqlite3
+from collections.abc import Generator
+from datetime        import datetime
+from urllib.parse    import urlparse
 
 # Third party
 from flask import (Blueprint, Response, current_app, jsonify, redirect,
@@ -72,7 +74,7 @@ SUGGESTED_PROMPTS = [
 # ========================================================================
 
 @chat_bp.before_request
-def _require_login():
+def _require_login() -> Response:
     """
     Locks every route on this blueprint behind a login, for either role
 
@@ -97,12 +99,12 @@ def _require_login():
 #   Chat Screen Helpers
 # ========================================================================
 
-def _render_chat(session, messages):
+def _render_chat(session: dict | None, messages: list) -> str:
     """
     Renders the Chat screen for either a fresh or a resumed thread
 
     Args:
-        session (dict): The conversation being resumed, or None
+        session (dict | None): The conversation being resumed, or None
         messages (list): Its turns, ready to draw, or an empty list
 
     Returns:
@@ -126,7 +128,7 @@ def _render_chat(session, messages):
     )
 
 
-def _is_search_path(path):
+def _is_search_path(path: str) -> bool:
     """
     Says whether a path is one of the map or card-listing routes
 
@@ -142,7 +144,7 @@ def _is_search_path(path):
     return path.startswith("/list/") or path.startswith("/tag/")
 
 
-def _map_back_link():
+def _map_back_link() -> dict:
     """
     Works out where the small "back" link under the Chat heading points
 
@@ -161,7 +163,7 @@ def _map_back_link():
     return {"url": url_for("main.index"), "label": "map"}
 
 
-def _has_any_session(conn):
+def _has_any_session(conn: sqlite3.Connection) -> bool:
     """
     Says whether any conversation has ever been saved
 
@@ -180,7 +182,7 @@ def _has_any_session(conn):
 #   Adding What It Found
 # ========================================================================
 
-def _write_note(conn, place_id, note):
+def _write_note(conn: sqlite3.Connection, place_id: int, note: str) -> list:
     """
     Puts a note on a place, appending to one already there
 
@@ -213,7 +215,7 @@ def _write_note(conn, place_id, note):
 # ========================================================================
 
 @chat_bp.route("/chat/")
-def index():
+def index() -> str:
     """
     Renders a fresh conversation
 
@@ -228,7 +230,7 @@ def index():
 
 
 @chat_bp.route("/chat/<token>/")
-def thread(token):
+def thread(token: str) -> str | Response:
     """
     Reopens a saved conversation, ready to carry on
 
@@ -236,7 +238,7 @@ def thread(token):
         token (str): The conversation's URL-facing id
 
     Returns:
-        str: Rendered HTML, or a redirect to a fresh chat when the thread is gone
+        str | Response: Rendered HTML, or a redirect to a fresh chat when the thread is gone
     """
 
     conn    = get_db()
@@ -251,7 +253,7 @@ def thread(token):
 
 
 @chat_bp.route("/chat/id/<int:session_id>/")
-def thread_by_id(session_id):
+def thread_by_id(session_id: int) -> Response:
     """
     Sends a conversation's old numeric URL to its token one
 
@@ -270,7 +272,7 @@ def thread_by_id(session_id):
 
 
 @chat_bp.route("/chat/<token>/rename/", methods=["POST"])
-def rename(token):
+def rename(token: str) -> Response:
     """
     Renames a conversation
 
@@ -291,7 +293,7 @@ def rename(token):
 
 
 @chat_bp.route("/chat/history/")
-def history():
+def history() -> str:
     """
     Lists every saved conversation, newest first
 
@@ -312,7 +314,7 @@ def history():
 
 
 @chat_bp.route("/ask/")
-def ask():
+def ask() -> Response:
     """
     Sends the screen's old URL to its new one
 
@@ -327,7 +329,7 @@ def ask():
 
 
 @chat_bp.route("/manage/chat-usage/")
-def usage():
+def usage() -> str:
     """
     Shows what the chatbot has cost, day by day, against the configured monthly budget
 
@@ -390,7 +392,7 @@ def usage():
 
 
 @chat_bp.route("/api/chat/", methods=["POST"])
-def api_chat():
+def api_chat() -> Response:
     """
     Runs one chatbot turn and streams the answer back as SSE
 
@@ -452,7 +454,7 @@ def api_chat():
 
     chat_sessions.append_message(conn, session_id, "user", message)
 
-    def save_answer(summary, results, tools_used):
+    def save_answer(summary: str, results: list, tools_used: list) -> None:
         """
         Writes the finished answer into the thread
 
@@ -475,7 +477,7 @@ def api_chat():
         "google_maps_key": config.get("GOOGLE_MAPS_API_KEY"),
     }
 
-    def stream():
+    def stream() -> Generator:
         """
         Announces the thread, then streams the turn itself
 
@@ -513,7 +515,7 @@ def api_chat():
 
 
 @chat_bp.route("/api/chat/note/", methods=["POST"])
-def api_note():
+def api_note() -> Response:
     """
     Saves a note edited in the merge modal
 
@@ -538,7 +540,7 @@ def api_note():
 
 
 @chat_bp.route("/api/chat/add/", methods=["POST"])
-def api_add():
+def api_add() -> Response:
     """
     Adds selected chat results to a list, either an existing one already saved or a brand new one named on the spot
 

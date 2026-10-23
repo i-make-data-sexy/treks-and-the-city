@@ -216,7 +216,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 | 4 | [04-root-files.md](04-root-files.md) | Root clutter, templates inside packages, the runtime-written taxonomy, server clutter, an unrotated log. | Medium | Done 2026-10-23, merge b69eb81 |
 | 5 | Moved to [f7-python-structure.md](f7-python-structure.md) | Now step F7. | | Moved 2026-10-20 |
 | 6 | [06-comment-style.md](06-comment-style.md) | Confirms `check_style.py` stays at 0 after F3. | Tiny | Done 2026-10-23, no changes needed |
-| 7 | [07-split-css.md](07-split-css.md) | 2 CSS files of more than 800 lines. | Medium | Not started |
+| 7 | [07-split-css.md](07-split-css.md) | 2 CSS files of more than 800 lines. | Medium | Done 2026-10-23, merge 7f74413 |
 | 7B | [07b-split-javascript.md](07b-split-javascript.md) | 2 scripts of more than 1,000 lines. Not in the baseline. | Medium | Not started |
 | 8 | [08-design-tokens.md](08-design-tokens.md) | 298 raw color and type values, no raw-value gate. | Medium | Not started |
 | 9 | [09-inline-code.md](09-inline-code.md) | 1 inline script and 2 `style=` attributes. | Small | Not started |

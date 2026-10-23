@@ -184,7 +184,7 @@ class MapBrowserTest(unittest.TestCase):
         pin_button.click()
         page.wait_for_timeout(1000)
 
-        page.locator('details[data-options-menu] > summary').click()
+        page.locator("details[data-options-menu] > summary").click()
         dropdown = page.locator('details[data-filter-dropdown][data-side="in"]')
         dropdown.locator("summary").click()
         tag_checkbox = dropdown.locator('input[data-chip-kind="tag"]').first

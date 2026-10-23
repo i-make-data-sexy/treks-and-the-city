@@ -524,7 +524,8 @@
 (function () {
     "use strict";
 
-    var pickers = document.querySelectorAll("[data-list-picker]");
+    // The lists page form shares the attribute
+    var pickers = document.querySelectorAll("details[data-list-picker]");
 
     if (!pickers.length) {
         return;

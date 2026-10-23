@@ -213,7 +213,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 | F6 | [f6-quotes.md](f6-quotes.md) | The remaining single quotes. | Small | Done 2026-10-22, merge 4cf0726 |
 | F7 | [f7-python-structure.md](f7-python-structure.md) | `app.py` split by concern, the double boot, 833 functions without hints. Formerly step 5. | Large | Done 2026-10-23, merge 7262c6b |
 | 3 | [03-requirements.md](03-requirements.md) | 4 vulnerabilities, unpinned second-level packages, a broken local venv. | Small | Done 2026-10-23, merge 1e9755a |
-| 4 | [04-root-files.md](04-root-files.md) | Root clutter, templates inside packages, the runtime-written taxonomy, server clutter, an unrotated log. | Medium | Not started |
+| 4 | [04-root-files.md](04-root-files.md) | Root clutter, templates inside packages, the runtime-written taxonomy, server clutter, an unrotated log. | Medium | Done 2026-10-23, merge b69eb81 |
 | 5 | Moved to [f7-python-structure.md](f7-python-structure.md) | Now step F7. | | Moved 2026-10-20 |
 | 6 | [06-comment-style.md](06-comment-style.md) | Confirms `check_style.py` stays at 0 after F3. | Tiny | Not started |
 | 7 | [07-split-css.md](07-split-css.md) | 2 CSS files of more than 800 lines. | Medium | Not started |

@@ -144,6 +144,12 @@
     color:                var(--color-text-muted);
 }
 
+/* No default Leaflet box behind the pin */
+.near-me-pin {
+    background:           transparent;
+    border:               none;
+}
+
 
 
 /* ========================================================================

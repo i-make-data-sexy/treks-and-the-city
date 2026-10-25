@@ -58,8 +58,7 @@
     var OUT_COLOR = "#9aa3ac";
 
     // Hand-synced with --color-gold
-    var NEAR_ME_COLOR  = "#E9A23B";
-    var NEAR_ME_STROKE = "#8C6123";
+    var NEAR_ME_COLOR = "#E9A23B";
 
     // How close a tap must land to close the shape
     var CLOSE_RADIUS = 12;
@@ -160,7 +159,7 @@
                 var nearPinSvg =
                     '<svg width="26" height="38" viewBox="0 0 26 38" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
                     + '<path d="M13 0C5.8 0 0 5.8 0 13c0 9.4 13 25 13 25s13-15.6 13-25C26 5.8 20.2 0 13 0z" '
-                    + 'fill="' + NEAR_ME_COLOR + '" stroke="' + NEAR_ME_STROKE + '" stroke-width="1.5"/>'
+                    + 'fill="' + NEAR_ME_COLOR + '"/>'
                     + '<circle cx="13" cy="13" r="5" fill="#fff"/></svg>';
 
                 var nearIcon = L.divIcon({

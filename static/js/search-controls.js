@@ -263,6 +263,8 @@
         navigator.geolocation.getCurrentPosition(
             useLocation,
             function (error) {
+                logLocationError("first try", error);
+
                 if (error && error.code === PERMISSION_DENIED) {
                     giveUp(silent);
                     return;
@@ -272,6 +274,7 @@
                     navigator.geolocation.getCurrentPosition(
                         useLocation,
                         function (laterError) {
+                            logLocationError("retry", laterError);
                             giveUp(silent);
 
                             if (!laterError
@@ -284,6 +287,18 @@
                 }, RETRY_PAUSE_MS);
             },
             FIRST_TRY
+        );
+    }
+
+    // Logs why a location request failed
+    function logLocationError(stage, error) {
+        var codes = {1: "PERMISSION_DENIED", 2: "POSITION_UNAVAILABLE", 3: "TIMEOUT"};
+        var code  = error && codes[error.code];
+
+        console.warn(
+            "Near me (" + stage + "): "
+            + (code || "unknown") + " -- "
+            + (error && error.message)
         );
     }
 

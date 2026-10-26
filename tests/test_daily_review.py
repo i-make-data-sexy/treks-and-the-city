@@ -381,7 +381,7 @@ class NavBadgesTest(DailyReviewTestBase):
 
     def test_no_badges_when_nothing_is_waiting(self) -> None:
         """
-        Confirms no nav badges render when nothing is waiting
+        Confirms no nav badges render, and the Manage icon stays its normal color, when nothing is waiting
 
         Args:
             None
@@ -393,10 +393,11 @@ class NavBadgesTest(DailyReviewTestBase):
         self._login()
         html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("nav-badge", html)
+        self.assertNotIn("has-pending", html)
 
     def test_tag_and_quick_add_badges_show_their_live_counts(self) -> None:
         """
-        Confirms the Tags and Quick Add nav badges show their live counts and the Manage badge sums them
+        Confirms the Tags and Quick Add nav badges show their live counts and the Manage icon turns red
 
         Args:
             None
@@ -421,7 +422,7 @@ class NavBadgesTest(DailyReviewTestBase):
             html, r"Paste a Google Maps link, see it, tag it, add it</small></span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
         )
-        self.assertRegex(html, r"Manage\s*<span class=\"nav-badge\">2</span>")
+        self.assertRegex(html, r'class="nav-manage[^"]*has-pending[^"]*"')
 
 
 

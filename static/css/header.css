@@ -92,6 +92,12 @@
     display:              none;
 }
 
+.nav-manage summary svg {
+    width:                18px;
+    height:               18px;
+    flex-shrink:          0;
+}
+
 .topnav > a:hover,
 .topnav > a:focus-visible,
 .topnav summary:hover,

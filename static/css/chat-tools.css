@@ -63,12 +63,6 @@
     transition:           filter .15s ease, transform .1s ease;
 }
 
-.chat-add-submit.is-block {
-    display:              block;
-    width:                100%;
-    margin-top:           12px;
-}
-
 .chat-add-submit:hover {
     filter:               brightness(1.05);
 }
@@ -86,15 +80,6 @@
 .chat-add-more {
     margin-top:           10px;
     font-size:            14px;
-}
-
-.chat-add-more summary {
-    cursor:               pointer;
-    font-weight:          var(--font-weight-bolder);
-}
-
-.chat-add-more[open] summary {
-    margin-bottom:        10px;
 }
 
 .chat-add-text {

@@ -642,31 +642,15 @@
         newList.placeholder = "or a new list name";
         newList.maxLength = 80;
 
-        var note = document.createElement("input");
-        note.type = "text";
-        note.className = "chat-add-text";
-        note.placeholder = "note for all (optional)";
-        note.maxLength = 240;
-
-        var more = document.createElement("details");
+        var more = document.createElement("div");
         more.className = "chat-add-more";
-        var moreSummary = document.createElement("summary");
-        moreSummary.textContent = "New list, note, tags";
-        more.appendChild(moreSummary);
         more.appendChild(newList);
-        more.appendChild(note);
         more.appendChild(buildTagShelves());
-
-        var submitBelow = document.createElement("button");
-        submitBelow.type = "button";
-        submitBelow.className = "chat-add-submit is-block";
-        submitBelow.textContent = "Add to list";
-        more.appendChild(submitBelow);
 
         bar.appendChild(row);
         bar.appendChild(more);
 
-        var buttons = [submit, submitBelow];
+        var buttons = [submit];
 
         buttons.forEach(function (button) {
             button.addEventListener("click", function () {
@@ -676,7 +660,6 @@
                     selectedKeys: selectedKeys,
                     listId:       select.value,
                     newListName:  newList.value.trim(),
-                    note:         note.value.trim(),
                     onAdded:      onAdded,
                 });
             });

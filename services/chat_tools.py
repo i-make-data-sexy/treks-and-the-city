@@ -46,6 +46,10 @@ SAVED_SEARCH_MAX     = 50
 SAVED_SEARCH_DEFAULT = 25
 NEW_SEARCH_MAX       = 20
 
+# Near Me's own search radii, mirroring the map's
+NEAR_ME_START_RADIUS_MI = 0.75
+NEAR_ME_MAX_RADIUS_MI   = 12
+
 SEARCH_SAVED_TOOL    = {
     "name":         "search_saved_places",
     "description":  (
@@ -268,16 +272,61 @@ def run_search_saved_places(
     limit   = min(int(tool_input.get("limit") or SAVED_SEARCH_DEFAULT), SAVED_SEARCH_MAX)
     sort_by = tool_input.get("sort_by") or None
 
-    rows = search.search_places(
-        conn, filters=filters, tag_slugs=tool_input.get("tag_slugs"),
-        sort_by=sort_by, limit=limit,
-        box            = geo.box_for(location) if location else None,
-        states         = geo.states_for(location) if location else None,
-        exclude_states = geo.excluded_states_for(location) if location else None,
-        cities         = geo.cities_for(location) if location else None,
-    )
+    near = geo.parse_near(location) if location else None
+
+    if near:
+        rows = _search_near_saved(conn, filters, tool_input.get("tag_slugs"), sort_by, near)
+    else:
+        rows = search.search_places(
+            conn, filters=filters, tag_slugs=tool_input.get("tag_slugs"),
+            sort_by=sort_by, limit=limit,
+            box            = geo.box_for(location) if location else None,
+            states         = geo.states_for(location) if location else None,
+            exclude_states = geo.excluded_states_for(location) if location else None,
+            cities         = geo.cities_for(location) if location else None,
+        )
 
     return {"results": [_compact_saved_row(row) for row in rows[:limit]]}
+
+
+def _search_near_saved(
+    conn:     sqlite3.Connection,
+    filters:  dict,
+    tag_slugs: list | None,
+    sort_by:  str | None,
+    near:     tuple,
+) -> list:
+    """
+    Runs search_places around a point, widening the radius until something turns up
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        filters (dict): The structured filters already built
+        tag_slugs (list | None): Required tags, or None for any
+        sort_by (str | None): An explicit sort, overridden by distance regardless -- see search.search_places
+        near (tuple): (lat, lng) to search around
+
+    Returns:
+        list: search_places() rows, nearest first. The internal search limit is kept generous (SAVED_SEARCH_MAX) rather than the caller's requested count, since search_places sorts by distance only after its own SQL has already picked a page of rows; a tight limit there could alphabetically drop a place that is genuinely nearby before distance ever gets a say. The caller still trims the final list to what it actually asked for
+    """
+
+    lat, lng = near
+    radius   = NEAR_ME_START_RADIUS_MI
+
+    while radius <= NEAR_ME_MAX_RADIUS_MI:
+        rows = search.search_places(
+            conn, filters=filters, tag_slugs=tag_slugs, sort_by=sort_by,
+            limit=SAVED_SEARCH_MAX, origin=near, box=geo.near_box(lat, lng, radius),
+        )
+        if rows:
+            return rows
+        radius *= 2
+
+    # Nothing within range -- hand back the closest
+    return search.search_places(
+        conn, filters=filters, tag_slugs=tag_slugs, sort_by=sort_by,
+        limit=SAVED_SEARCH_MAX, origin=near,
+    )
 
 
 def _compact_saved_row(row: dict) -> dict:

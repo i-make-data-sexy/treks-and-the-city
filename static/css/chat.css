@@ -77,6 +77,22 @@
     box-shadow:           0 0 0 3px rgba(29, 53, 87, .12);
 }
 
+/* Stops filter-chips.js's select from stretching */
+.chat-filter .combo-select {
+    flex:                 0 1 auto;
+}
+
+.chat-location-status {
+    margin:               -2px 0 0;
+    font-size:            12px;
+    font-style:           italic;
+    color:                var(--color-text-muted);
+}
+
+.chat-location-status[hidden] {
+    display:              none;
+}
+
 
 
 /* ========================================================================

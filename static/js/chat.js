@@ -135,7 +135,12 @@
     }
 
     function getLocation() {
-        return locationEl ? locationEl.value : "nyc";
+        if (!locationEl) return "nyc";
+        // chat-location.js resolves Near me to coordinates
+        if (locationEl.value === "near") {
+            return (window.chatNearMeCoords && window.chatNearMeCoords()) || "nyc";
+        }
+        return locationEl.value;
     }
 
     function hideEmptyState() {

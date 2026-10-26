@@ -19,6 +19,9 @@
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
     var CSRF_TOKEN = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
+    // Hand-synced with --color-navy
+    var MARKER_COLOR = "#1D3557";
+
     function escapeHtml(text) {
         var div = document.createElement("div");
         div.textContent = text || "";
@@ -233,7 +236,13 @@
         addBaseTiles(map);
 
         var markers = points.map(function (result) {
-            var marker = L.marker([result.lat, result.lng]).addTo(map);
+            var marker = L.circleMarker([result.lat, result.lng], {
+                radius:      7,
+                weight:      2,
+                color:       MARKER_COLOR,
+                fillColor:   MARKER_COLOR,
+                fillOpacity: 0.65
+            }).addTo(map);
             marker.bindPopup(
                 "<strong>" + escapeHtml(result.name) + "</strong>"
                 + (result.address ? "<br>" + escapeHtml(result.address) : "")

@@ -23,6 +23,9 @@ import math
 import re
 import sqlite3
 
+# Local
+from services.geo import parse_near
+
 
 
 # ========================================================================
@@ -354,33 +357,6 @@ def apply_exclusions(places: list, exclude_slugs: list) -> list:
 # ========================================================================
 #   Near Me and the Viewport
 # ========================================================================
-
-def parse_near(raw: str | None) -> tuple | None:
-    """
-    Reads the "near" query param into a (lat, lng) pair
-
-    Args:
-        raw (str | None): The raw "near" query value, or None
-
-    Returns:
-        tuple | None: (lat, lng) as floats, or None when raw is missing or does not parse to a real coordinate pair
-    """
-
-    if not raw or "," not in raw:
-        return None
-
-    lat_str, _, lng_str = raw.partition(",")
-
-    try:
-        lat, lng = float(lat_str), float(lng_str)
-    except ValueError:
-        return None
-
-    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-        return None
-
-    return lat, lng
-
 
 def parse_viewport(raw: str | None) -> tuple | None:
     """

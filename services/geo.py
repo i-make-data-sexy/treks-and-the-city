@@ -32,6 +32,7 @@ the same definition of where.
 # ========================================================================
 
 # Python built-ins
+import math
 import re
 
 
@@ -46,7 +47,7 @@ NY_STATE_BOX     = (40.4774, -79.7624, 45.0159, -71.7774)
 
 MANHATTAN_CITIES = ("New York",)
 
-# Menu order, narrowest outward
+# Menu order, narrowest outward; Near me is last
 LOCATION_OPTIONS = [
     {"value": "nyc", "label": "All of NYC", "box": NYC_BOX,
      "states": ("NY",), "phrase": "New York City"},
@@ -56,11 +57,18 @@ LOCATION_OPTIONS = [
      "states": ("NY",), "phrase": "New York State"},
     {"value": "outside_ny", "label": "Outside NY", "box": None,
      "exclude_states": ("NY",), "phrase": "outside New York State"},
+    {"value": "near", "label": "Near me", "box": None,
+     "phrase": "near your current location"},
 ]
 
 LOCATIONS          = {option["value"]: option for option in LOCATION_OPTIONS}
 
 DEFAULT_LOCATION   = "nyc"
+
+# Earth's radius, for a Near Me Google search box
+EARTH_RADIUS_MI       = 3958.8
+MILES_PER_LAT_DEGREE  = math.pi * EARTH_RADIUS_MI / 180
+NEAR_GOOGLE_RADIUS_MI = 15
 
 _STATE_WITH_ZIP    = re.compile(r",\s*([A-Z]{2})\s+\d{5}(?:-\d{4})?\b")
 _STATE_AT_END      = re.compile(r",\s*([A-Z]{2})\s*(?:,\s*USA\.?)?\s*$")
@@ -76,6 +84,56 @@ _CITY_BEFORE_STATE = re.compile(
 #   Location Lookups
 # ========================================================================
 
+def parse_near(raw: str | None) -> tuple | None:
+    """
+    Reads a "lat,lng" pair into floats
+
+    Args:
+        raw (str | None): A raw "lat,lng" value, or None
+
+    Returns:
+        tuple | None: (lat, lng) as floats, or None when raw is missing or does not parse to a real coordinate pair
+    """
+
+    if not raw or "," not in raw:
+        return None
+
+    lat_str, _, lng_str = raw.partition(",")
+
+    try:
+        lat, lng = float(lat_str), float(lng_str)
+    except ValueError:
+        return None
+
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        return None
+
+    return lat, lng
+
+
+def near_box(lat: float, lng: float, radius_miles: float) -> tuple:
+    """
+    Builds a box radius_miles out from a point in every direction
+
+    Args:
+        lat (float): Latitude of the center point
+        lng (float): Longitude of the center point
+        radius_miles (float): How far the box reaches, in every direction, from that center
+
+    Returns:
+        tuple: (south, west, north, east), clamped to real coordinate range in case a large enough radius would otherwise push past the poles or the antimeridian
+    """
+
+    lat_delta             = radius_miles / MILES_PER_LAT_DEGREE
+    miles_per_lng_degree  = MILES_PER_LAT_DEGREE * math.cos(math.radians(lat))
+    lng_delta             = radius_miles / max(miles_per_lng_degree, 0.0001)
+
+    return (
+        max(-90, lat - lat_delta), max(-180, lng - lng_delta),
+        min(90, lat + lat_delta), min(180, lng + lng_delta),
+    )
+
+
 def normalize(value: str) -> str:
     """
     Coerces whatever arrived into one of the real location values
@@ -84,8 +142,14 @@ def normalize(value: str) -> str:
         value (str): A location value from a request or a database row
 
     Returns:
-        str: A key of LOCATIONS, defaulting to DEFAULT_LOCATION
+        str: A key of LOCATIONS, a "lat,lng" pair for a resolved Near Me search, or DEFAULT_LOCATION. The bare menu value "near" (Near Me picked but not yet resolved to real coordinates) always falls back to DEFAULT_LOCATION rather than searching with no geographic restriction at all
     """
+
+    if value == "near":
+        return DEFAULT_LOCATION
+
+    if parse_near(value) is not None:
+        return value
 
     return value if value in LOCATIONS else DEFAULT_LOCATION
 
@@ -101,6 +165,9 @@ def label_for(value: str) -> str:
         str: Its label
     """
 
+    if parse_near(value) is not None:
+        return LOCATIONS["near"]["label"]
+
     return LOCATIONS[normalize(value)]["label"]
 
 
@@ -115,6 +182,9 @@ def phrase_for(value: str) -> str:
         str: A phrase such as "Manhattan" or "outside New York State"
     """
 
+    if parse_near(value) is not None:
+        return LOCATIONS["near"]["phrase"]
+
     return LOCATIONS[normalize(value)]["phrase"]
 
 
@@ -126,8 +196,12 @@ def box_for(value: str) -> tuple | None:
         value (str): A location value
 
     Returns:
-        tuple | None: (south, west, north, east), or None when the option doesn't confine anything geographically (Outside NY)
+        tuple | None: (south, west, north, east), or None when the option doesn't confine anything geographically (Outside NY). A resolved Near Me value gets a box built fresh around its point rather than a stored one
     """
+
+    coords = parse_near(value)
+    if coords is not None:
+        return near_box(coords[0], coords[1], NEAR_GOOGLE_RADIUS_MI)
 
     return LOCATIONS[normalize(value)]["box"]
 
@@ -140,8 +214,11 @@ def states_for(value: str) -> tuple | None:
         value (str): A location value
 
     Returns:
-        tuple | None: State codes such as ("NY",), or None
+        tuple | None: State codes such as ("NY",), or None. A resolved Near Me value never carries one -- its box is already precise, so a state rule would only risk ruling out a real match near a state line
     """
+
+    if parse_near(value) is not None:
+        return None
 
     return LOCATIONS[normalize(value)].get("states")
 
@@ -154,8 +231,11 @@ def cities_for(value: str) -> tuple | None:
         value (str): A location value
 
     Returns:
-        tuple | None: City names such as ("New York",), or None
+        tuple | None: City names such as ("New York",), or None. A resolved Near Me value never carries one, for the same reason as states_for
     """
+
+    if parse_near(value) is not None:
+        return None
 
     return LOCATIONS[normalize(value)].get("cities")
 
@@ -168,8 +248,11 @@ def excluded_states_for(value: str) -> tuple | None:
         value (str): A location value
 
     Returns:
-        tuple | None: State codes such as ("NY",), or None
+        tuple | None: State codes such as ("NY",), or None. A resolved Near Me value never carries one, for the same reason as states_for
     """
+
+    if parse_near(value) is not None:
+        return None
 
     return LOCATIONS[normalize(value)].get("exclude_states")
 

@@ -34,8 +34,8 @@ from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
 # Local
-from services import (chat_db, chat_sessions, chatbot, geo, importers, llm,
-                      membership, notes, quick_saves, resolver, search,
+from services import (chat_db, chat_sessions, chat_tools, chatbot, geo,
+                      importers, llm, membership, notes, resolver, search,
                       suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db   import get_db
@@ -672,11 +672,6 @@ def api_add() -> Response:
             for slug in tag_slugs:
                 tags.apply_tag(conn, new_local_id, slug)
 
-            quick_saves.log_already_added(
-                conn, importers.google_maps_search_url(record["name"], google_place_id),
-                new_local_id, record["name"], list_hint=list_name_for_hint, note=note,
-            )
-
             added.append(new_local_id)
         else:
             errors.append({"item": item, "error": "Could not save this place"})
@@ -684,3 +679,32 @@ def api_add() -> Response:
     chat_sessions.bump_places_added(conn, from_session_id, len(added))
 
     return jsonify({"added": added, "errors": errors, "merged": merged})
+
+
+@chat_bp.route("/api/chat/more/", methods=["POST"])
+def api_more() -> Response:
+    """
+    Fetches the next nearest saved places beyond what an answer already showed
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON {"results": [...]}, or a 400 with an error when the search context does not resolve to a real point
+    """
+
+    payload = request.get_json(silent=True) or {}
+    context = payload.get("search_context") or {}
+
+    filters = context.get("filters") or {}
+    exclude = [pid for pid in (payload.get("exclude_place_ids") or []) if isinstance(pid, int)]
+
+    result = chat_tools.run_search_more_saved(
+        get_db(), filters, context.get("tag_slugs"), context.get("location"),
+        exclude_place_ids=exclude,
+    )
+
+    if result.get("error"):
+        return jsonify(result), 400
+
+    return jsonify(result)

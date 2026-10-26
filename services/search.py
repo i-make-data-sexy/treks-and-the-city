@@ -140,6 +140,7 @@ def search_places(
     states:         list | None  = None,
     exclude_states: list | None  = None,
     cities:         list | None  = None,
+    exclude_ids:    list | None  = None,
 ) -> list:
     """
     Runs a filtered search over saved places
@@ -161,6 +162,7 @@ def search_places(
         states (list | None): Only places whose address names one of these state codes, e.g. ("NY",). A place with no address still passes: see geo.address_allowed for why that is the right side to err on
         exclude_states (list | None): The mirror image, which drops places whose address names one of these ("Outside NY")
         cities (list | None): Only places whose address names one of these cities. Manhattan is the only caller: a box cannot separate it from Brooklyn, and neither can a state (see services/geo.py)
+        exclude_ids (list | None): Place ids to leave out, or None. "10 more" results passes the ids already shown, so a repeat search picks up past them rather than from the top again
 
     Returns:
         list: Result dicts ready to render, each carrying its own provenance
@@ -353,6 +355,11 @@ def search_places(
 
     if unvisited_only:
         clauses.append("NOT EXISTS (SELECT 1 FROM visits v WHERE v.place_id = p.id)")
+
+    if exclude_ids:
+        placeholders = ",".join("?" for _ in exclude_ids)
+        clauses.append(f"p.id NOT IN ({placeholders})")
+        params.extend(exclude_ids)
 
     if clauses:
         sql += " WHERE " + " AND ".join(clauses)

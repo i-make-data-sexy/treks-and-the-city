@@ -77,6 +77,42 @@
     box-shadow:           0 0 0 3px rgba(29, 53, 87, .12);
 }
 
+/* Stops filter-chips.js's select from stretching */
+.chat-filter .combo-select {
+    flex:                 0 1 auto;
+}
+
+/* Restores the plain .chat-select look here */
+.chat-filter .combo-trigger {
+    font-size:            15px;
+    font-weight:          var(--font-weight-bold);
+    padding:              10px 34px 10px 13px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius-sm);
+    background:           var(--color-surface);
+}
+
+.chat-filter .combo-trigger:hover {
+    border-color:         var(--color-text-muted);
+}
+
+.chat-filter .combo-trigger:focus {
+    outline:              none;
+    border-color:         var(--color-navy);
+    box-shadow:           0 0 0 3px rgba(29, 53, 87, .12);
+}
+
+.chat-location-status {
+    margin:               -2px 0 0;
+    font-size:            12px;
+    font-style:           italic;
+    color:                var(--color-text-muted);
+}
+
+.chat-location-status[hidden] {
+    display:              none;
+}
+
 
 
 /* ========================================================================
@@ -298,6 +334,115 @@
     display:              flex;
     flex-direction:       column;
     gap:                  10px;
+}
+
+.chat-result-list[hidden] {
+    display:              none;
+}
+
+
+
+/* ========================================================================
+     Results Bar: List/Map Tabs, Sort
+   ======================================================================== */
+
+.chat-results-bar {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    flex-wrap:            wrap;
+    gap:                  10px;
+    margin-bottom:        4px;
+}
+
+.chat-view-tabs {
+    display:              inline-flex;
+    gap:                  4px;
+    padding:              3px;
+    border-radius:        var(--radius-sm);
+    background:           var(--color-surface-sunken);
+}
+
+.chat-view-tab {
+    font-family:          inherit;
+    font-size:            13px;
+    font-weight:          var(--font-weight-bold);
+    padding:              6px 12px;
+    border:               none;
+    border-radius:        calc(var(--radius-sm) - 2px);
+    background:           transparent;
+    color:                var(--color-text-muted);
+    cursor:               pointer;
+    transition:           background-color .15s ease, color .15s ease;
+}
+
+.chat-view-tab.is-active {
+    background:           var(--color-surface);
+    color:                var(--color-navy);
+    box-shadow:           var(--shadow-xs);
+}
+
+.chat-sort-label {
+    display:              inline-flex;
+    align-items:          center;
+    gap:                  6px;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+}
+
+.chat-sort-select {
+    font-family:          inherit;
+    font-size:            13px;
+    font-weight:          var(--font-weight-bold);
+    padding:              6px 28px 6px 10px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius-sm);
+    background-color:     var(--color-surface);
+    background-image:     url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F5F5F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:    no-repeat;
+    background-position:  right 8px center;
+    background-size:      12px 12px;
+    -webkit-appearance:   none;
+    appearance:           none;
+    cursor:               pointer;
+}
+
+
+
+/* ========================================================================
+     Results Map
+   ======================================================================== */
+
+.chat-results-map {
+    height:               260px;
+    border-radius:        var(--radius);
+    overflow:             hidden;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+    display:              flex;
+    align-items:          center;
+    justify-content:      center;
+}
+
+.chat-results-map[hidden] {
+    display:              none;
+}
+
+
+
+/* ========================================================================
+     Load More
+   ======================================================================== */
+
+.chat-more-row {
+    display:              flex;
+    justify-content:      center;
+    margin-top:           4px;
+}
+
+.chat-more-button:disabled {
+    cursor:               default;
+    opacity:              .6;
 }
 
 /* Each card fades in as it arrives */

@@ -312,14 +312,24 @@
         requestNearMe(false);
     });
 
-    if (!window.location.search) {
-        if (locationTurnedOff() || cleared) {
-            revealDefaultView();
-            return;
-        }
+    // Starts the cold-landing geolocation pass
+    function startColdLanding() {
+        if (!window.location.search) {
+            if (locationTurnedOff() || cleared) {
+                revealDefaultView();
+                return;
+            }
 
-        window.setTimeout(revealDefaultView, SPINNER_LIMIT_MS);
-        requestNearMe(true);
+            window.setTimeout(revealDefaultView, SPINNER_LIMIT_MS);
+            requestNearMe(true);
+        }
+    }
+
+    // Waits for scripts to finish loading first
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startColdLanding);
+    } else {
+        startColdLanding();
     }
 }());
 

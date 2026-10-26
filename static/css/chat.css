@@ -33,13 +33,15 @@
 
 .chat-filter {
     display:              flex;
-    flex-direction:       column;
-    gap:                  4px;
+    align-items:          center;
+    gap:                  8px;
     flex:                 1 1 150px;
     min-width:            0;
 }
 
 .chat-filter-label {
+    flex:                 0 0 auto;
+    white-space:          nowrap;
     font-size:            11.5px;
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .07em;
@@ -48,7 +50,8 @@
 }
 
 .chat-select {
-    width:                100%;
+    flex:                 1 1 0;
+    min-width:            0;
     font-family:          inherit;
     font-size:            15px;
     font-weight:          var(--font-weight-bold);
@@ -77,9 +80,10 @@
     box-shadow:           0 0 0 3px rgba(29, 53, 87, .12);
 }
 
-/* Stops filter-chips.js's select from stretching */
+/* Fills the row beside its inline label */
 .chat-filter .combo-select {
-    flex:                 0 1 auto;
+    flex:                 1 1 0;
+    min-width:            0;
 }
 
 /* Restores the plain .chat-select look here */

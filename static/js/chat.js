@@ -639,6 +639,12 @@
         newList.maxLength = 80;
 
         row.appendChild(select);
+
+        // Same type-to-filter combo as Include/Exclude
+        if (window.treksEnhanceSelect) {
+            window.treksEnhanceSelect(select);
+        }
+
         row.appendChild(orLabel);
         row.appendChild(newList);
 

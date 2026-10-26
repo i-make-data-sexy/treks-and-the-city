@@ -261,6 +261,7 @@ label[data-tip] {
     width:                min(400px, calc(100vw - 32px));
     min-width:            100%;
     background:           var(--color-surface);
+    color:                var(--color-text);
     border:               1px solid rgba(222, 222, 222, 0.6);
     border-radius:        var(--radius-lg);
     box-shadow:           var(--shadow-lg);

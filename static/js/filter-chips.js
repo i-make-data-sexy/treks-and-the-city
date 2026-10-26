@@ -319,7 +319,19 @@
 
         function labelFor(value) {
             var match = options.filter(function (opt) { return opt.value === value; })[0];
-            return match ? match.text : (options[0] ? options[0].text : "");
+            if (match) {
+                return match.text;
+            }
+
+            // An empty value reads the placeholder's own text
+            var placeholder = Array.prototype.filter.call(
+                select.options, function (opt) { return opt.value === ""; }
+            )[0];
+            if (placeholder) {
+                return placeholder.text;
+            }
+
+            return options[0] ? options[0].text : "";
         }
 
         function markActive() {
@@ -395,6 +407,9 @@
     }
 
     Array.prototype.forEach.call(document.querySelectorAll("select"), enhance);
+
+    // Lets code loaded later enhance a select too
+    window.treksEnhanceSelect = enhance;
 }());
 
 

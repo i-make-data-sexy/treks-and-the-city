@@ -628,27 +628,32 @@
             select.appendChild(template.content.cloneNode(true));
         }
 
-        var submit = document.createElement("button");
-        submit.type = "button";
-        submit.className = "chat-add-submit";
-        submit.textContent = "Add to list";
-
-        row.appendChild(select);
-        row.appendChild(submit);
+        var orLabel = document.createElement("span");
+        orLabel.className = "chat-add-or";
+        orLabel.textContent = "or";
 
         var newList = document.createElement("input");
         newList.type = "text";
         newList.className = "chat-add-text";
-        newList.placeholder = "or a new list name";
+        newList.placeholder = "new list name";
         newList.maxLength = 80;
+
+        row.appendChild(select);
+        row.appendChild(orLabel);
+        row.appendChild(newList);
 
         var more = document.createElement("div");
         more.className = "chat-add-more";
-        more.appendChild(newList);
         more.appendChild(buildTagShelves());
+
+        var submit = document.createElement("button");
+        submit.type = "button";
+        submit.className = "chat-add-submit";
+        submit.textContent = "Add to app";
 
         bar.appendChild(row);
         bar.appendChild(more);
+        bar.appendChild(submit);
 
         var buttons = [submit];
 

@@ -28,15 +28,15 @@
     }
 }
 
-/* List picker and button on one row */
+/* List picker and new-list name, one row */
 .chat-add-row {
     display:              flex;
     align-items:          center;
-    gap:                  10px;
+    gap:                  8px;
 }
 
 .chat-add-select {
-    flex:                 1 1 auto;
+    flex:                 1 1 0;
     min-width:            0;
     font-family:          inherit;
     font-size:            14px;
@@ -47,8 +47,21 @@
     color:                var(--color-text);
 }
 
-.chat-add-submit {
+.chat-add-or {
     flex:                 0 0 auto;
+    font-size:            11px;
+    font-weight:          var(--font-weight-bolder);
+    letter-spacing:       0.06em;
+    text-transform:       uppercase;
+    color:                var(--color-cream);
+    opacity:              .65;
+}
+
+/* One action, full width at the bottom */
+.chat-add-submit {
+    display:              block;
+    width:                100%;
+    margin-top:           12px;
     min-height:           40px;
     padding:              8px 16px;
     border-radius:        var(--radius-sm);
@@ -83,9 +96,8 @@
 }
 
 .chat-add-text {
-    display:              block;
-    width:                100%;
-    margin-bottom:        8px;
+    flex:                 1 1 0;
+    min-width:            0;
     font-family:          inherit;
     font-size:            14px;
     padding:              9px 10px;

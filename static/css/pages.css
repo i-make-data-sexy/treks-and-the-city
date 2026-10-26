@@ -34,19 +34,9 @@
     flex:                 0 0 auto;
 }
 
-.nav-manage summary::after {
-    content:              "";
-    width:                0;
-    height:               0;
-    margin-left:          2px;
-    border-left:          4px solid transparent;
-    border-right:         4px solid transparent;
-    border-top:           5px solid currentColor;
-}
-
-.nav-manage[open] summary::after {
-    border-top:           none;
-    border-bottom:        5px solid currentColor;
+/* Red hamburger means something here needs review */
+.nav-manage.has-pending summary {
+    color:                var(--color-brick);
 }
 
 .manage-panel {

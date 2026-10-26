@@ -100,12 +100,9 @@
                         {% set manage_here = request.endpoint in ( "tagging.list_picker", "tagging.edit_list", "tagging.dashboard", "tagging.tag_place", "tagging.review", "tagging.closures_view", "tagging.no_pin_view", "main.import_screen", "chat.usage", "quick_add.quick_add") %}
 
                         {% set manage_badge_total = review_count + closed_count + quick_save_count + tag_review_count + no_pin_count %}
-                        <details class="nav-manage {{ 'is-active' if manage_here else '' }}" data-nav-manage>
-                            <summary>
-                                Manage
-                                {% if manage_badge_total %}
-                                    <span class="nav-badge">{{ manage_badge_total|commas }}</span>
-                                {% endif %}
+                        <details class="nav-manage {{ 'is-active' if manage_here else '' }} {{ 'has-pending' if manage_badge_total else '' }}" data-nav-manage>
+                            <summary aria-label="Manage{{ ', ' + manage_badge_total|commas + ' to review' if manage_badge_total else '' }}">
+                                {% include "main/_hamburger_icon.html" %}
                             </summary>
 
                             {% set metadata_badge = tag_review_count                                              %}
@@ -186,7 +183,7 @@
                     {% else %}
                         {% set manage_here_chat = request.endpoint == "quick_add.quick_add" %}
                         <details class="nav-manage {{ 'is-active' if manage_here_chat else '' }}" data-nav-manage>
-                            <summary>Manage</summary>
+                            <summary aria-label="Manage">{% include "main/_hamburger_icon.html" %}</summary>
                             <div class="manage-panel">
                                 <a href="{{ url_for('quick_add.quick_add') }}" class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
                                     <span class="manage-text">Add a listing

@@ -290,11 +290,12 @@ def run_search_saved_places(
 
 
 def _search_near_saved(
-    conn:     sqlite3.Connection,
-    filters:  dict,
-    tag_slugs: list | None,
-    sort_by:  str | None,
-    near:     tuple,
+    conn:        sqlite3.Connection,
+    filters:     dict,
+    tag_slugs:   list | None,
+    sort_by:     str | None,
+    near:        tuple,
+    exclude_ids: list | None = None,
 ) -> list:
     """
     Runs search_places around a point, widening the radius until something turns up
@@ -305,6 +306,7 @@ def _search_near_saved(
         tag_slugs (list | None): Required tags, or None for any
         sort_by (str | None): An explicit sort, overridden by distance regardless -- see search.search_places
         near (tuple): (lat, lng) to search around
+        exclude_ids (list | None): Place ids to leave out, or None -- "10 more" passes what an earlier answer already showed
 
     Returns:
         list: search_places() rows, nearest first. The internal search limit is kept generous (SAVED_SEARCH_MAX) rather than the caller's requested count, since search_places sorts by distance only after its own SQL has already picked a page of rows; a tight limit there could alphabetically drop a place that is genuinely nearby before distance ever gets a say. The caller still trims the final list to what it actually asked for
@@ -317,6 +319,7 @@ def _search_near_saved(
         rows = search.search_places(
             conn, filters=filters, tag_slugs=tag_slugs, sort_by=sort_by,
             limit=SAVED_SEARCH_MAX, origin=near, box=geo.near_box(lat, lng, radius),
+            exclude_ids=exclude_ids,
         )
         if rows:
             return rows
@@ -325,8 +328,94 @@ def _search_near_saved(
     # Nothing within range -- hand back the closest
     return search.search_places(
         conn, filters=filters, tag_slugs=tag_slugs, sort_by=sort_by,
-        limit=SAVED_SEARCH_MAX, origin=near,
+        limit=SAVED_SEARCH_MAX, origin=near, exclude_ids=exclude_ids,
     )
+
+
+def run_search_more_saved(
+    conn:              sqlite3.Connection,
+    filters:           dict,
+    tag_slugs:         list | None,
+    location:          str | None,
+    exclude_place_ids: list | None = None,
+    limit:             int         = 10,
+) -> dict:
+    """
+    Fetches the next nearest saved places beyond what an answer already showed
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        filters (dict): The same structured filters that answer's search used
+        tag_slugs (list | None): The same required tags, or None
+        location (str | None): The Location filter's value that answer used; must resolve to a real point, since "10 more" only exists on an answer where Near me was active
+        exclude_place_ids (list | None): Place ids already shown, or None
+        limit (int): How many more to return
+
+    Returns:
+        dict: {"results": [...]} in the shape chat.js already renders, or {"error": "..."} when location is not a resolved point
+    """
+
+    near = geo.parse_near(location) if location else None
+    if not near:
+        return {"error": "Near me must be active to load more by distance"}
+
+    rows = _search_near_saved(
+        conn, filters, tag_slugs, sort_by=None, near=near, exclude_ids=exclude_place_ids,
+    )
+
+    return {"results": [_compact_more_row(row) for row in rows[:limit]]}
+
+
+def _compact_more_row(row: dict) -> dict:
+    """
+    Shapes one search_places() row the way chat.js already renders a card
+
+    Args:
+        row (dict): One row from search.search_places()
+
+    Returns:
+        dict: A compact result, with the coordinates and distance a model-facing result never carries
+    """
+
+    compact                   = _compact_saved_row(row)
+    compact["source"]         = "saved"
+    compact["lat"]            = row.get("lat")
+    compact["lng"]            = row.get("lng")
+    compact["distance_miles"] = row.get("distance_miles")
+    compact["why_matched"]    = row.get("why") or ""
+    return compact
+
+
+def enrich_with_location(conn: sqlite3.Connection, results: list, location: str | None) -> list:
+    """
+    Fills in a presented answer's coordinates and distance from a point
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        results (list): The model's final present_results array
+        location (str | None): The Location filter's value, or None
+
+    Returns:
+        list: The same results, each with lat/lng filled in for a saved place (the model is never asked to carry those through) and distance_miles added when the location resolves to a real point
+    """
+
+    near = geo.parse_near(location) if location else None
+
+    for result in results:
+        if result.get("source") == "saved" and result.get("place_id"):
+            row = conn.execute(
+                "SELECT lat, lng FROM places WHERE id = ?", (result["place_id"],)
+            ).fetchone()
+            if row:
+                result["lat"] = row["lat"]
+                result["lng"] = row["lng"]
+
+        if near and result.get("lat") is not None and result.get("lng") is not None:
+            result["distance_miles"] = search.haversine_miles(
+                near[0], near[1], result["lat"], result["lng"],
+            )
+
+    return results
 
 
 def _compact_saved_row(row: dict) -> dict:

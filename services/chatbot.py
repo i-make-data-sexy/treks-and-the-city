@@ -19,7 +19,7 @@ card, or joined late, ends up with all of them either way:
     {"type": "text", "text": "..."}          (the answer, as it's written)
     {"type": "tool_status", "tool": "...", "status": "start"|"done"}
     {"type": "result", "result": {...}, "index": 0}  (one finished card)
-    {"type": "done", "summary": "...", "results": [...], "usage": {...}}
+    {"type": "done", "summary": "...", "results": [...], "search_context": {...}|None, "usage": {...}}
     {"type": "error", "text": "..."}
 """
 
@@ -343,6 +343,36 @@ def stream_ready_results(snapshot: object, already_seen: int) -> list:
     return results[already_seen:-1] if len(results) - 1 > already_seen else []
 
 
+def build_search_context(saved_search_input: dict | None, location: str | None) -> dict | None:
+    """
+    Builds what "10 more" needs to repeat this turn's saved-library search
+
+    Args:
+        saved_search_input (dict | None): The last search_saved_places call's own input this turn, or None if it never ran
+        location (str | None): The Location filter's value this turn used
+
+    Returns:
+        dict | None: {"filters", "tag_slugs", "location"}, or None when there is nothing to repeat -- no saved search ran, or Near me was not active, since "10 more by distance" has no point to measure from otherwise
+    """
+
+    from services import geo
+
+    if saved_search_input is None or not location or not geo.parse_near(location):
+        return None
+
+    return {
+        "filters": {
+            "text":       saved_search_input.get("text") or "",
+            "place_type": saved_search_input.get("place_type"),
+            "price_max":  saved_search_input.get("price_max"),
+            "vibes":      saved_search_input.get("vibes") or [],
+            "dish":       saved_search_input.get("dish"),
+        },
+        "tag_slugs": saved_search_input.get("tag_slugs"),
+        "location":  location,
+    }
+
+
 def run_chat_turn(
     conn:         sqlite3.Connection,
     message:      str,
@@ -406,10 +436,11 @@ def run_chat_turn(
     messages = list(history) + [{"role": "user", "content": message}]
 
     import requests
-    session        = requests.Session()
-    places_lookups = 0
-    final_usage    = None
-    tools_called   = set()
+    session                  = requests.Session()
+    places_lookups           = 0
+    final_usage              = None
+    tools_called             = set()
+    last_saved_search_input  = None
 
     try:
         for iteration in range(MAX_ITERATIONS):
@@ -460,15 +491,26 @@ def run_chat_turn(
 
                 raw_results = payload.get("results")
                 results     = raw_results[:MAX_RESULTS] if isinstance(raw_results, list) else []
+                results     = chat_tools.enrich_with_location(conn, results, location)
 
                 streamed_text = "".join(
                     b.text for b in response.content if getattr(b, "type", "") == "text"
                 ).strip()
                 summary = streamed_text or payload.get("summary", "")
 
+                search_context = build_search_context(last_saved_search_input, location)
+
                 cost = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
                 finish(summary, results, sorted(tools_called))
-                yield f"data: {json.dumps({'type': 'done', 'summary': summary, 'results': results, 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
+                yield (
+                    "data: "
+                    + json.dumps({
+                        "type": "done", "summary": summary, "results": results,
+                        "tools_used": sorted(tools_called), "search_context": search_context,
+                        "usage": {"cost_cents": round(cost, 4)},
+                    })
+                    + "\n\n"
+                )
                 return
 
             assistant_blocks = []
@@ -487,8 +529,9 @@ def run_chat_turn(
 
                 if block.name == "search_saved_places":
                     tools_called.add(block.name)
+                    last_saved_search_input = block.input or {}
                     result = chat_tools.run_search_saved_places(
-                        conn, block.input or {}, location=location,
+                        conn, last_saved_search_input, location=location,
                     )
                 elif block.name == "search_new_places":
                     tools_called.add(block.name)

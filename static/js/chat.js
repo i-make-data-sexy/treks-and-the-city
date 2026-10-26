@@ -157,7 +157,9 @@
         } else if (evt.type === "result") {
             assistant.appendResult(evt.result, evt.index);
         } else if (evt.type === "done") {
-            assistant.finish(evt.summary, evt.results || [], evt.tools_used || []);
+            assistant.finish(
+                evt.summary, evt.results || [], evt.tools_used || [], evt.search_context || null
+            );
         } else if (evt.type === "error") {
             assistant.setError(evt.text);
         }
@@ -325,7 +327,7 @@
                 results.append(result, index);
                 scrollToLatest(wrap);
             },
-            finish: function (summary, allResults, toolsUsed) {
+            finish: function (summary, allResults, toolsUsed, searchContext) {
                 status.hidden = true;
                 bubble.textContent = summary || "";
 
@@ -338,6 +340,9 @@
                 }
 
                 results.reconcile(allResults);
+                if (window.chatResultsView) {
+                    window.chatResultsView.setup(results, allResults, searchContext || null);
+                }
                 scrollToLatest(wrap);
             },
             setError: function (message) {
@@ -495,10 +500,20 @@
             delete cardsByIndex[index];
         }
 
+        // A "10 more" card, wired through the same append()
+        function appendExtra(result) {
+            var nextIndex = Object.keys(cardsByIndex).reduce(function (max, key) {
+                return Math.max(max, Number(key));
+            }, -1) + 1;
+            append(result, nextIndex);
+            return nextIndex;
+        }
+
         return {
-            element:   element,
-            append:    append,
-            reconcile: function (allResults) {
+            element:     element,
+            append:      append,
+            appendExtra: appendExtra,
+            reconcile:   function (allResults) {
                 var results = allResults || [];
 
                 Object.keys(cardsByIndex).forEach(function (index) {

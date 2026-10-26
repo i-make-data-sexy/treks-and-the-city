@@ -35,8 +35,8 @@ from flask import (Blueprint, Response, current_app, jsonify, redirect,
 
 # Local
 from services import (chat_db, chat_sessions, chat_tools, chatbot, geo,
-                      importers, llm, membership, notes, quick_saves,
-                      resolver, search, suggest, tags)
+                      importers, llm, membership, notes, resolver, search,
+                      suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db   import get_db
 
@@ -671,11 +671,6 @@ def api_add() -> Response:
 
             for slug in tag_slugs:
                 tags.apply_tag(conn, new_local_id, slug)
-
-            quick_saves.log_already_added(
-                conn, importers.google_maps_search_url(record["name"], google_place_id),
-                new_local_id, record["name"], list_hint=list_name_for_hint, note=note,
-            )
 
             added.append(new_local_id)
         else:

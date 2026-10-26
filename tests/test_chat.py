@@ -3152,9 +3152,9 @@ class AddResultsTest(ChatTestBase):
             self.assertIn("outdoor-seating", applied)
             self.assertIn("dine-in", applied)
 
-    def test_adding_a_new_result_queues_a_quick_add_reminder_to_save_it_on_maps(self) -> None:
+    def test_adding_a_new_result_does_not_queue_a_quick_add_reminder(self) -> None:
         """
-        Checks that adding a new result queues a quick add reminder to save it on maps
+        Checks that adding a new result does not queue a quick add reminder
 
         Args:
             None
@@ -3180,15 +3180,10 @@ class AddResultsTest(ChatTestBase):
             resolver.fetch_place_details = original_fetch
 
         self.assertEqual(resp.status_code, 200)
-        added_place_id = resp.get_json()["added"][0]
+        self.assertEqual(len(resp.get_json()["added"]), 1)
 
         with self.app.app_context():
-            rows = quick_saves.pending_saves(get_db())
-            self.assertEqual(len(rows), 1)
-            self.assertEqual(rows[0]["resolved_name"], "Zip Line Adventure")
-            self.assertEqual(rows[0]["added_place_id"], added_place_id)
-            self.assertEqual(rows[0]["list_hint"], "Adrenaline")
-            self.assertIn("gplace-needs-resave", rows[0]["maps_url"])
+            self.assertEqual(len(quick_saves.pending_saves(get_db())), 0)
 
         with self.app.app_context():
             conn = get_db()
@@ -3204,7 +3199,7 @@ class AddResultsTest(ChatTestBase):
         })
 
         with self.app.app_context():
-            self.assertEqual(len(quick_saves.pending_saves(get_db())), 1)
+            self.assertEqual(len(quick_saves.pending_saves(get_db())), 0)
 
     def test_adding_the_same_new_place_twice_does_not_duplicate(self) -> None:
         """

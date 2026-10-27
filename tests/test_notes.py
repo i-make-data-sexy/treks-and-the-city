@@ -290,6 +290,118 @@ class SaveTest(unittest.TestCase):
 
 
 # ========================================================================
+#   Editing On The Listing Page
+# ========================================================================
+
+class EditPageTest(unittest.TestCase):
+    """Covers the note badge and the delete-note route on /listing/<slug>/edit."""
+
+    def setUp(self) -> None:
+        """
+        Creates a temporary database with a signed-in client and one note
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config = type("C", (TestingConfig,), {
+            "DATABASE_PATH":     path,
+            "ADMIN_EMAILS":      {"admin@example.com"},
+            "CHAT_EMAILS":       {"chat@example.com"},
+            "WTF_CSRF_ENABLED":  False,
+        })
+        self.app    = create_app(config)
+        self.app.config["TESTING"] = True
+        self.client = self.app.test_client()
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, note) "
+                "VALUES ('Frederick Douglass Mini Pool', 'frederick-douglass-mini-pool', 'Pool closest to me')")
+            self.place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'frederick-douglass-mini-pool'").fetchone()["id"]
+            conn.commit()
+
+        with self.client.session_transaction() as sess:
+            sess["role"] = "admin"
+
+    def tearDown(self) -> None:
+        """
+        Removes the temporary database file after each test
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def test_the_note_badge_does_not_collide_with_the_restroom_pencil(self) -> None:
+        """
+        Checks that the edit page hides the note badge, since the note has its own row
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        html = self.client.get("/listing/frederick-douglass-mini-pool/edit").get_data(as_text=True)
+        self.assertNotIn('class="note-badge"', html)
+
+    def test_remove_note_shows_only_when_a_note_exists(self) -> None:
+        """
+        Checks that the remove-note control only renders when there is a note to remove
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        html = self.client.get("/listing/frederick-douglass-mini-pool/edit").get_data(as_text=True)
+        self.assertIn("/note/delete/", html)
+
+        self.client.post(f"/places/{self.place_id}/note/delete/")
+
+        html = self.client.get("/listing/frederick-douglass-mini-pool/edit").get_data(as_text=True)
+        self.assertNotIn("/note/delete/", html)
+
+    def test_removing_a_note_clears_it(self) -> None:
+        """
+        Checks that posting to the delete-note route clears the note
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.client.post(f"/places/{self.place_id}/note/delete/")
+
+        with self.app.app_context():
+            row = get_db().execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)).fetchone()
+            self.assertIsNone(row["note"])
+
+
+
+# ========================================================================
 #   Entry Point
 # ========================================================================
 

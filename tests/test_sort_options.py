@@ -3,23 +3,23 @@
 # ========================================================================
 
 """
-Tests for the options menu's Sort switch: Count/Alphabetical/Date added
+Tests for the options menu's Sort switch: Alphabetical/Date added/Rating
 paired with Asc/Desc.
 
-The map screen sorts by sort_by ("count", "name", or "date") and
+The map screen sorts by sort_by ("name", "date", or "rating") and
 sort_dir ("asc" or "desc") query params, exposed as a collapsible
 By/Order pair behind a Sort switch that defaults off. Off means the
 plain A-to-Z default; sort_by with no matching sort_dir (or vice versa)
-falls back to that same default rather than guessing. "Count" is how
-many lists a place is saved to, since there is no other per-place
-count to sort by, and "date" orders by created_at, the closest thing
-to a save date this data has (see services/db.py; there is no
-saved_at from Google Takeout to lean on instead).
+falls back to that same default rather than guessing. "date" orders
+by created_at, the closest thing to a save date this data has (see
+services/db.py; there is no saved_at from Google Takeout to lean on
+instead), and "rating" orders by Google's own rating, with unrated
+places always sorted last regardless of direction.
 
 The three test places are built so every sort key produces a genuinely
 different order from every other one (name order, date order, and
-list-count order are three different permutations), so a test that
-passes could only be exercising the mechanism it claims to.
+rating order are three different permutations), so a test that passes
+could only be exercising the mechanism it claims to.
 """
 
 
@@ -100,15 +100,15 @@ class SortOptionsTest(unittest.TestCase):
             seeds = {
                 "Apple": {
                     "slug": "apple", "created_at": "2026-09-01 00:00:00",
-                    "lists": list_ids[:2],
+                    "lists": list_ids[:2], "rating": 4.2,
                 },
                 "Banana": {
                     "slug": "banana", "created_at": "2026-01-01 00:00:00",
-                    "lists": list_ids[:3],
+                    "lists": list_ids[:3], "rating": 3.5,
                 },
                 "Cherry": {
                     "slug": "cherry", "created_at": "2026-06-01 00:00:00",
-                    "lists": list_ids[:1],
+                    "lists": list_ids[:1], "rating": 4.8,
                 },
             }
 
@@ -116,10 +116,10 @@ class SortOptionsTest(unittest.TestCase):
                 place_id = conn.execute(
                     """
                     INSERT INTO places
-                        (name, lat, lng, excluded, review_status, slug, created_at)
-                    VALUES (?, 40.73, -73.99, 0, 'accepted', ?, ?)
+                        (name, lat, lng, excluded, review_status, slug, created_at, rating)
+                    VALUES (?, 40.73, -73.99, 0, 'accepted', ?, ?, ?)
                     """,
-                    (name, seed["slug"], seed["created_at"]),
+                    (name, seed["slug"], seed["created_at"], seed["rating"]),
                 ).lastrowid
 
                 for list_id in seed["lists"]:
@@ -242,9 +242,9 @@ class SortOptionsTest(unittest.TestCase):
             ["Banana", "Cherry", "Apple"],
         )
 
-    def test_sort_count_desc_is_most_lists_first(self) -> None:
+    def test_sort_rating_desc_is_highest_first(self) -> None:
         """
-        Checks By=Count, Order=Desc puts the place on the most lists first
+        Checks By=Rating, Order=Desc puts the highest-rated place first
 
         Args:
             None
@@ -254,13 +254,29 @@ class SortOptionsTest(unittest.TestCase):
         """
 
         self.assertEqual(
-            self._card_order("?sort-by=count&sort-dir=desc"),
+            self._card_order("?sort-by=rating&sort-dir=desc"),
+            ["Cherry", "Apple", "Banana"],
+        )
+
+    def test_sort_rating_asc_is_lowest_first(self) -> None:
+        """
+        Checks By=Rating, Order=Asc puts the lowest-rated place first
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.assertEqual(
+            self._card_order("?sort-by=rating&sort-dir=asc"),
             ["Banana", "Apple", "Cherry"],
         )
 
-    def test_sort_count_asc_is_fewest_lists_first(self) -> None:
+    def test_sort_rating_unrated_places_sort_last_in_either_direction(self) -> None:
         """
-        Checks By=Count, Order=Asc puts the place on the fewest lists first
+        An unrated place never jumps the queue just because direction flipped
 
         Args:
             None
@@ -269,9 +285,29 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
 
+        with self.app.app_context():
+            conn     = db.connect_standalone(self.db_path)
+            place_id = conn.execute(
+                """
+                INSERT INTO places
+                    (name, lat, lng, excluded, review_status, slug, created_at, rating)
+                VALUES ('Date', 40.73, -73.99, 0, 'accepted', 'date-fruit',
+                        '2026-03-01 00:00:00', NULL)
+                """
+            ).lastrowid
+            list_id = conn.execute("SELECT id FROM lists LIMIT 1").fetchone()[0]
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (place_id, list_id),
+            )
+            conn.commit()
+            conn.close()
+
         self.assertEqual(
-            self._card_order("?sort-by=count&sort-dir=asc"),
-            ["Cherry", "Apple", "Banana"],
+            self._card_order("?sort-by=rating&sort-dir=desc")[-1], "Date",
+        )
+        self.assertEqual(
+            self._card_order("?sort-by=rating&sort-dir=asc")[-1], "Date",
         )
 
 
@@ -381,7 +417,7 @@ class SortOptionsTest(unittest.TestCase):
         self.assertIn("hidden", fields)
         self.assertIn("disabled", by_select)
         self.assertIn("disabled", dir_select)
-        self.assertIn('value="count" selected', by_select)
+        self.assertIn('value="name" selected', by_select)
         self.assertIn('value="desc" selected', dir_select)
 
     def test_sort_switch_is_exempt_from_the_filter_count(self) -> None:
@@ -395,7 +431,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
 
-        html   = self.client.get("/?sort-by=count&sort-dir=desc").get_data(as_text=True)
+        html   = self.client.get("/?sort-by=rating&sort-dir=desc").get_data(as_text=True)
         enable = re.search(r"<input[^>]*data-sort-enable[^>]*>", html).group(0)
 
         self.assertIn("data-chip-no-count", enable)
@@ -448,15 +484,146 @@ class SortOptionsTest(unittest.TestCase):
 
                 return [p["name"] for p in mapview.filtered_places(conn, **kwargs)]
 
-            default       = order()
-            by_count_desc = order(sort_by="count", sort_dir="desc")
-            by_date_asc   = order(sort_by="date", sort_dir="asc")
+            default        = order()
+            by_rating_desc = order(sort_by="rating", sort_dir="desc")
+            by_date_asc    = order(sort_by="date", sort_dir="asc")
 
             conn.close()
 
         self.assertEqual(default, ["Apple", "Banana", "Cherry"])
-        self.assertEqual(by_count_desc, ["Banana", "Apple", "Cherry"])
+        self.assertEqual(by_rating_desc, ["Cherry", "Apple", "Banana"])
         self.assertEqual(by_date_asc, ["Banana", "Cherry", "Apple"])
+
+
+
+# ========================================================================
+#   Sort Options Inside "Near me"
+# ========================================================================
+
+class NearMeSortTest(unittest.TestCase):
+    """
+    Near me narrows to a radius; an explicit sort should still hold inside it
+    """
+
+    CENTER = (40.70, -74.00)
+
+    def setUp(self) -> None:
+        """
+        Builds three places at different distances and ratings from CENTER
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
+        self.app.config["TESTING"] = True
+        self.client = self.app.test_client()
+
+        with self.app.app_context():
+            conn = db.connect_standalone(path)
+
+            list_id = conn.execute(
+                "INSERT INTO lists (name, kind) VALUES ('Nearby Places', 'saved_list')"
+            ).lastrowid
+
+            seeds = {
+                "Close But Low":     {"offset_mi": 0.1, "rating": 3.0},
+                "Mid Distance High": {"offset_mi": 0.3, "rating": 4.9},
+                "Far But Highest":   {"offset_mi": 0.5, "rating": 5.0},
+            }
+
+            for name, seed in seeds.items():
+                lat      = self.CENTER[0] + seed["offset_mi"] / mapview.MILES_PER_LAT_DEGREE
+                place_id = conn.execute(
+                    """
+                    INSERT INTO places
+                        (name, lat, lng, excluded, review_status, slug, rating)
+                    VALUES (?, ?, ?, 0, 'accepted', ?, ?)
+                    """,
+                    (name, lat, self.CENTER[1],
+                     name.lower().replace(" ", "-"), seed["rating"]),
+                ).lastrowid
+                conn.execute(
+                    "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                    (place_id, list_id),
+                )
+
+            conn.commit()
+            conn.close()
+
+    def tearDown(self) -> None:
+        """
+        Deletes the throwaway database file
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def _card_order(self, query_string: str) -> list:
+        """
+        Reads the place names off the map screen in card order
+
+        Args:
+            query_string (str): Appended to "/", e.g. "?near=40.7,-74"
+
+        Returns:
+            list: Place names in card order
+        """
+
+        response = self.client.get("/" + query_string)
+        html     = response.get_data(as_text=True)
+        return re.findall(r'data-place-name="([^"]*)"', html)
+
+    def test_an_explicit_sort_holds_inside_the_near_me_radius(self) -> None:
+        """
+        A chosen sort survives being narrowed by near me, instead of reverting to distance
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        near = "%s,%s" % self.CENTER
+
+        self.assertEqual(
+            self._card_order(f"?near={near}&sort-by=rating&sort-dir=desc"),
+            ["Far But Highest", "Mid Distance High", "Close But Low"],
+        )
+
+    def test_with_no_explicit_sort_near_me_still_ranks_by_distance(self) -> None:
+        """
+        Near me's own nearest-first order is untouched when no sort is chosen
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        near = "%s,%s" % self.CENTER
+
+        self.assertEqual(
+            self._card_order(f"?near={near}"),
+            ["Close But Low", "Mid Distance High", "Far But Highest"],
+        )
 
 
 

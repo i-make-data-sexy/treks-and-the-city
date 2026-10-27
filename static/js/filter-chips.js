@@ -135,6 +135,9 @@
 
                                     if (box === input || (input.name && boxKey === key)) {
                                         box.checked = false;
+
+                                        // Resets any dependent UI, like the sort selects
+                                        box.dispatchEvent(new Event("change", {bubbles: true}));
                                     }
                                 }
                             );

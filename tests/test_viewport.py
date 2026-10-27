@@ -376,6 +376,53 @@ class NearMeMatchesTest(unittest.TestCase):
 
         self.assertEqual([p["name"] for p in result["places"]], ["Placed"])
 
+    def test_keep_order_preserves_an_explicit_sort_within_the_radius(self) -> None:
+        """
+        Confirms keep_order leaves an incoming sort alone instead of ranking by distance
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        farther = self._place("Farther but first", lat_offset_mi=0.5)
+        closer  = self._place("Closer but second", lat_offset_mi=0.2)
+
+        result = mapview.near_me_matches(
+            [farther, closer], *self.CENTER, keep_order=True
+        )
+
+        self.assertEqual(
+            [p["name"] for p in result["places"]],
+            ["Farther but first", "Closer but second"],
+        )
+        self.assertIsNotNone(result["places"][0]["distance_mi"])
+
+    def test_keep_order_still_falls_back_to_distance_past_the_max_radius(self) -> None:
+        """
+        Confirms the beyond-max-radius fallback always ranks by distance, keep_order or not
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        farther = self._place("Farther but first", lat_offset_mi=20)
+        closer  = self._place("Closer but second", lat_offset_mi=15)
+
+        result = mapview.near_me_matches(
+            [farther, closer], *self.CENTER, keep_order=True
+        )
+
+        self.assertEqual(
+            [p["name"] for p in result["places"]],
+            ["Closer but second", "Farther but first"],
+        )
+
 
 class WithinBoundsTest(unittest.TestCase):
     """
@@ -469,6 +516,32 @@ class ViewportMatchesTest(unittest.TestCase):
 
         self.assertEqual(result["total"], 15)
         self.assertEqual(len(result["places"]), 15)
+
+    def test_keep_order_preserves_an_explicit_sort_inside_the_box(self) -> None:
+        """
+        Confirms keep_order leaves an incoming sort alone instead of ranking by distance to the center
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        places = [
+            {"name": "Near an edge", "lat": 40.77, "lng": -73.98},
+            {"name": "Near the center", "lat": 40.751, "lng": -73.981},
+        ]
+
+        result = mapview.viewport_matches(
+            places, (40.70, -74.02, 40.80, -73.94), keep_order=True
+        )
+
+        self.assertEqual(
+            [p["name"] for p in result["places"]],
+            ["Near an edge", "Near the center"],
+        )
+        self.assertIsNotNone(result["places"][0]["distance_mi"])
 
 
 

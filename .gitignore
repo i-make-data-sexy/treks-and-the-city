@@ -71,3 +71,4 @@ data/*-chat.db-*
 data/chat_usage.db
 data/chat_usage.db-*
 logs/
+.claude/settings.local.json

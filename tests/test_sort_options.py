@@ -497,6 +497,137 @@ class SortOptionsTest(unittest.TestCase):
 
 
 # ========================================================================
+#   Sort Options Inside "Near me"
+# ========================================================================
+
+class NearMeSortTest(unittest.TestCase):
+    """
+    Near me narrows to a radius; an explicit sort should still hold inside it
+    """
+
+    CENTER = (40.70, -74.00)
+
+    def setUp(self) -> None:
+        """
+        Builds three places at different distances and ratings from CENTER
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
+        self.app.config["TESTING"] = True
+        self.client = self.app.test_client()
+
+        with self.app.app_context():
+            conn = db.connect_standalone(path)
+
+            list_id = conn.execute(
+                "INSERT INTO lists (name, kind) VALUES ('Nearby Places', 'saved_list')"
+            ).lastrowid
+
+            seeds = {
+                "Close But Low":     {"offset_mi": 0.1, "rating": 3.0},
+                "Mid Distance High": {"offset_mi": 0.3, "rating": 4.9},
+                "Far But Highest":   {"offset_mi": 0.5, "rating": 5.0},
+            }
+
+            for name, seed in seeds.items():
+                lat      = self.CENTER[0] + seed["offset_mi"] / mapview.MILES_PER_LAT_DEGREE
+                place_id = conn.execute(
+                    """
+                    INSERT INTO places
+                        (name, lat, lng, excluded, review_status, slug, rating)
+                    VALUES (?, ?, ?, 0, 'accepted', ?, ?)
+                    """,
+                    (name, lat, self.CENTER[1],
+                     name.lower().replace(" ", "-"), seed["rating"]),
+                ).lastrowid
+                conn.execute(
+                    "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                    (place_id, list_id),
+                )
+
+            conn.commit()
+            conn.close()
+
+    def tearDown(self) -> None:
+        """
+        Deletes the throwaway database file
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def _card_order(self, query_string: str) -> list:
+        """
+        Reads the place names off the map screen in card order
+
+        Args:
+            query_string (str): Appended to "/", e.g. "?near=40.7,-74"
+
+        Returns:
+            list: Place names in card order
+        """
+
+        response = self.client.get("/" + query_string)
+        html     = response.get_data(as_text=True)
+        return re.findall(r'data-place-name="([^"]*)"', html)
+
+    def test_an_explicit_sort_holds_inside_the_near_me_radius(self) -> None:
+        """
+        A chosen sort survives being narrowed by near me, instead of reverting to distance
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        near = "%s,%s" % self.CENTER
+
+        self.assertEqual(
+            self._card_order(f"?near={near}&sort-by=rating&sort-dir=desc"),
+            ["Far But Highest", "Mid Distance High", "Close But Low"],
+        )
+
+    def test_with_no_explicit_sort_near_me_still_ranks_by_distance(self) -> None:
+        """
+        Near me's own nearest-first order is untouched when no sort is chosen
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        near = "%s,%s" % self.CENTER
+
+        self.assertEqual(
+            self._card_order(f"?near={near}"),
+            ["Close But Low", "Mid Distance High", "Far But Highest"],
+        )
+
+
+
+# ========================================================================
 #   Entry Point
 # ========================================================================
 

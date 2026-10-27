@@ -330,10 +330,10 @@ def render_map() -> str:
 
     near_result = None
     if near:
-        near_result = mapview.near_me_matches(places, *near)
+        near_result = mapview.near_me_matches(places, *near, keep_order=bool(sort_by))
         places      = near_result["places"]
     elif viewport:
-        near_result = mapview.viewport_matches(places, viewport)
+        near_result = mapview.viewport_matches(places, viewport, keep_order=bool(sort_by))
         places      = near_result["places"]
 
     viewport_empty = bool(viewport) and not places

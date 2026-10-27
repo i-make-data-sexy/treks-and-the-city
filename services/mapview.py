@@ -449,6 +449,28 @@ def _distance_miles(lat1: float, lng1: float, lat2: float, lng2: float) -> float
     return EARTH_RADIUS_MI * 2 * math.asin(math.sqrt(a))
 
 
+def _annotate_distance(places: list, lat: float, lng: float) -> None:
+    """
+    Sets distance_mi on every place, in place, without reordering them
+
+    Args:
+        places (list): Output of the place query
+        lat (float): Latitude that distance is measured from
+        lng (float): Longitude that distance is measured from
+
+    Returns:
+        None
+    """
+
+    for place in places:
+        if place.get("lat") is None or place.get("lng") is None:
+            place["distance_mi"] = None
+        else:
+            place["distance_mi"] = round(
+                _distance_miles(lat, lng, place["lat"], place["lng"]), 1
+            )
+
+
 def sort_by_distance(places: list, lat: float, lng: float) -> list:
     """
     Orders places by distance from a point, nearest first
@@ -462,13 +484,7 @@ def sort_by_distance(places: list, lat: float, lng: float) -> list:
         list: The same places, sorted nearest first
     """
 
-    for place in places:
-        if place.get("lat") is None or place.get("lng") is None:
-            place["distance_mi"] = None
-        else:
-            place["distance_mi"] = round(
-                _distance_miles(lat, lng, place["lat"], place["lng"]), 1
-            )
+    _annotate_distance(places, lat, lng)
 
     return sorted(
         places,
@@ -477,7 +493,7 @@ def sort_by_distance(places: list, lat: float, lng: float) -> list:
     )
 
 
-def nearest_matches(places: list, lat: float, lng: float) -> dict:
+def nearest_matches(places: list, lat: float, lng: float, keep_order: bool = False) -> dict:
     """
     Narrows to every placeable match near a point, closest first
 
@@ -485,16 +501,22 @@ def nearest_matches(places: list, lat: float, lng: float) -> dict:
         places (list): Output of the place query, already filtered
         lat (float): Latitude that near is measured from
         lng (float): Longitude that near is measured from
+        keep_order (bool): Keep the places' incoming order (an explicit sort_by) instead of ranking by distance
 
     Returns:
-        dict: Holds "places" (every match, nearest first, each carrying distance_mi) and "total" (how many placeable places matched)
+        dict: Holds "places" (every match, nearest first unless keep_order, each carrying distance_mi) and "total" (how many placeable places matched)
     """
 
     placeable = [
         place for place in places
         if place.get("lat") is not None and place.get("lng") is not None
     ]
-    ranked = sort_by_distance(placeable, lat, lng)
+
+    if keep_order:
+        _annotate_distance(placeable, lat, lng)
+        ranked = placeable
+    else:
+        ranked = sort_by_distance(placeable, lat, lng)
 
     return {"places": ranked, "total": len(ranked)}
 
@@ -521,16 +543,17 @@ def within_bounds(places: list, south: float, west: float, north: float, east: f
     ]
 
 
-def viewport_matches(places: list, bounds: tuple) -> dict:
+def viewport_matches(places: list, bounds: tuple, keep_order: bool = False) -> dict:
     """
     Narrows to every place inside a box, the ones closest to its own center first
 
     Args:
         places (list): Output of the place query, already filtered
         bounds (tuple): (south, west, north, east)
+        keep_order (bool): Keep the places' incoming order (an explicit sort_by) instead of ranking by distance to the box's center
 
     Returns:
-        dict: Same shape as nearest_matches(), with "places" (nearest the box's center first, each carrying distance_mi) and "total"
+        dict: Same shape as nearest_matches(), with "places" (nearest the box's center first unless keep_order, each carrying distance_mi) and "total"
     """
 
     south, west, north, east = bounds
@@ -538,7 +561,7 @@ def viewport_matches(places: list, bounds: tuple) -> dict:
     center_lat = (south + north) / 2
     center_lng = (west + east) / 2
 
-    return nearest_matches(inside, center_lat, center_lng)
+    return nearest_matches(inside, center_lat, center_lng, keep_order=keep_order)
 
 
 def _radius_box(lat: float, lng: float, radius_mi: float) -> tuple:
@@ -564,7 +587,7 @@ def _radius_box(lat: float, lng: float, radius_mi: float) -> tuple:
     )
 
 
-def near_me_matches(places: list, lat: float, lng: float) -> dict:
+def near_me_matches(places: list, lat: float, lng: float, keep_order: bool = False) -> dict:
     """
     Narrows to what is actually near a point, not just the closest handful of it
 
@@ -572,15 +595,16 @@ def near_me_matches(places: list, lat: float, lng: float) -> dict:
         places (list): Output of the place query, already filtered
         lat (float): Latitude that near is measured from
         lng (float): Longitude that near is measured from
+        keep_order (bool): Keep the places' incoming order (an explicit sort_by) instead of ranking by distance. The last-resort fallback below always ranks by distance regardless, since "the closest handful" is the whole point of it
 
     Returns:
-        dict: Same shape as nearest_matches(), with "places" (nearest first, each carrying distance_mi) and "total"
+        dict: Same shape as nearest_matches(), with "places" (nearest first unless keep_order, each carrying distance_mi) and "total"
     """
 
     radius = NEAR_ME_START_RADIUS_MI
 
     while radius <= NEAR_ME_MAX_RADIUS_MI:
-        result = viewport_matches(places, _radius_box(lat, lng, radius))
+        result = viewport_matches(places, _radius_box(lat, lng, radius), keep_order=keep_order)
         if result["total"]:
             return result
         radius *= 2
@@ -667,7 +691,7 @@ def filtered_places(
         only_ids (list | None): Restrict to these place ids, or None for no restriction. This is how the natural-language search reaches the map, since search.search_places answers "what did that sentence mean" with a set of ids and everything else here is the ordinary filtering applied on top of them. An empty list is a real answer (nothing matched) and is honoured as such
         missing_google_info (bool): Only places Google Place Details has never been fetched for (details_fetched_at IS NULL), meaning no rating, hours, phone, website, or amenity facts yet, whether or not a place_id has been matched. The same gate resolver.backfill_place_details() uses, so this filter shows exactly what a backfill run would still pick up
         sort_by (str | None): "name", "date" (by created_at, the closest thing to a save date this data actually has, since there is no saved_at from Takeout to lean on; see services/db.py), or "rating" (Google's rating, unrated places sorted last in either direction). None, or any other value, falls back to the plain A-to-Z default, same as leaving sort_dir unset does
-        sort_dir (str | None): "asc" or "desc". Only takes effect paired with a recognized sort_by; a sort_by with no matching sort_dir falls back to the plain A-to-Z default too, same as render_map() already only ever sends the two together. Near me and Update (see render_map()) still sort by distance on top of whichever order this resolves to, same as they already override the plain alphabetical default
+        sort_dir (str | None): "asc" or "desc". Only takes effect paired with a recognized sort_by; a sort_by with no matching sort_dir falls back to the plain A-to-Z default too, same as render_map() already only ever sends the two together. Near me and Update (see render_map()) still narrow to what is nearby, but only override this order with distance when no explicit sort_by is set -- an explicit sort stays in force within the narrowed set
         limit (int): Safety cap on rows, set well past the library size so it is never reached in practice
 
     Returns:

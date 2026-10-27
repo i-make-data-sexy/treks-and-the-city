@@ -118,6 +118,7 @@
                 chip.type = "button";
                 chip.className = "tag-chip";
                 chip.textContent = tag.name;
+                chip.setAttribute("aria-pressed", "false");
 
                 chip.addEventListener("click", function () {
                     var removing = mode === "remove";
@@ -139,6 +140,11 @@
                         });
                     }).then(function () {
                         chip.disabled = false;
+
+                        // Matches .tag-chip.is-on used elsewhere for tags
+                        chip.classList.toggle("is-on", !removing);
+                        chip.setAttribute("aria-pressed", removing ? "false" : "true");
+
                         setStatus((removing ? "Removed ‘" : "Added ‘") + tag.name
                             + (removing ? "’ from " : "’ to ")
                             + ids.length.toLocaleString("en-US") + " "

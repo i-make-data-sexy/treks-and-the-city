@@ -292,6 +292,7 @@
 
 .bulk-edit-mode {
     display:              inline-flex;
+    align-self:           flex-start;
     padding:              3px;
     gap:                  2px;
     border:               1px solid var(--color-border);

@@ -294,7 +294,8 @@
         closeBtn.focus();
     }
 
-    var ADD_HINT    = "Tap tags and lists to add them to every place selected.";
+    var ADD_HINT    = "Tags and lists already on these places are checked. "
+        + "Tap more to add them, or uncheck any you don’t want added.";
     var REMOVE_HINT = "Tags and lists already on these places are checked. "
         + "Uncheck any you want to keep, then Apply.";
 
@@ -310,7 +311,7 @@
                     tagSlugs: new Set(data.tag_slugs || []),
                     listIds:  new Set(data.list_ids || [])
                 };
-                syncRemoveDefaults();
+                syncCurrentDefaults();
             })
             .catch(function () {
                 currentSelection = { tagSlugs: new Set(), listIds: new Set() };
@@ -371,15 +372,8 @@
             );
         }
 
-        function clearAllChips() {
-            Array.prototype.forEach.call(
-                panel.querySelectorAll("input[type=\"checkbox\"]"),
-                function (input) { input.checked = false; }
-            );
-        }
-
-        function syncRemoveDefaults() {
-            if (mode !== "remove" || !currentSelection) {
+        function syncCurrentDefaults() {
+            if (!currentSelection) {
                 return;
             }
             Array.prototype.forEach.call(
@@ -400,13 +394,8 @@
             if (createRow) {
                 createRow.hidden = mode !== "add";
             }
-            if (mode === "add") {
-                clearAllChips();
-                modeHint.textContent = ADD_HINT;
-            } else {
-                modeHint.textContent = REMOVE_HINT;
-                syncRemoveDefaults();
-            }
+            modeHint.textContent = mode === "add" ? ADD_HINT : REMOVE_HINT;
+            syncCurrentDefaults();
             updateApplyState();
         }
 

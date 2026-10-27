@@ -569,7 +569,7 @@
         return;
     }
 
-    var DEFAULT_DIR = {count: "desc", name: "asc", date: "desc"};
+    var DEFAULT_DIR = {name: "asc", date: "desc", rating: "desc"};
 
     function rerun() {
         form.dispatchEvent(new CustomEvent("options:rerun", {bubbles: true}));
@@ -581,8 +581,8 @@
         dirSelect.disabled = !enable.checked;
 
         if (enable.checked) {
-            bySelect.value = "count";
-            dirSelect.value = "desc";
+            bySelect.value = "name";
+            dirSelect.value = DEFAULT_DIR.name;
         }
 
         rerun();
@@ -780,8 +780,12 @@
     });
 
     form.addEventListener("options:rerun", function () {
+        // Reopens the panel only if it is open
+        var menu   = document.querySelector("[data-options-menu]");
+        var reopen = menu && menu.open ? "opts" : null;
+
         window.clearTimeout(pending);
-        apply("opts");
+        apply(reopen);
     });
 
     form.addEventListener("filters:apply", function () {

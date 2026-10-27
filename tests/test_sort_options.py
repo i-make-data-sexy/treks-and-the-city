@@ -3,23 +3,23 @@
 # ========================================================================
 
 """
-Tests for the options menu's Sort switch: Count/Alphabetical/Date added
+Tests for the options menu's Sort switch: Alphabetical/Date added/Rating
 paired with Asc/Desc.
 
-The map screen sorts by sort_by ("count", "name", or "date") and
+The map screen sorts by sort_by ("name", "date", or "rating") and
 sort_dir ("asc" or "desc") query params, exposed as a collapsible
 By/Order pair behind a Sort switch that defaults off. Off means the
 plain A-to-Z default; sort_by with no matching sort_dir (or vice versa)
-falls back to that same default rather than guessing. "Count" is how
-many lists a place is saved to, since there is no other per-place
-count to sort by, and "date" orders by created_at, the closest thing
-to a save date this data has (see services/db.py; there is no
-saved_at from Google Takeout to lean on instead).
+falls back to that same default rather than guessing. "date" orders
+by created_at, the closest thing to a save date this data has (see
+services/db.py; there is no saved_at from Google Takeout to lean on
+instead), and "rating" orders by Google's own rating, with unrated
+places always sorted last regardless of direction.
 
 The three test places are built so every sort key produces a genuinely
 different order from every other one (name order, date order, and
-list-count order are three different permutations), so a test that
-passes could only be exercising the mechanism it claims to.
+rating order are three different permutations), so a test that passes
+could only be exercising the mechanism it claims to.
 """
 
 
@@ -100,15 +100,15 @@ class SortOptionsTest(unittest.TestCase):
             seeds = {
                 "Apple": {
                     "slug": "apple", "created_at": "2026-09-01 00:00:00",
-                    "lists": list_ids[:2],
+                    "lists": list_ids[:2], "rating": 4.2,
                 },
                 "Banana": {
                     "slug": "banana", "created_at": "2026-01-01 00:00:00",
-                    "lists": list_ids[:3],
+                    "lists": list_ids[:3], "rating": 3.5,
                 },
                 "Cherry": {
                     "slug": "cherry", "created_at": "2026-06-01 00:00:00",
-                    "lists": list_ids[:1],
+                    "lists": list_ids[:1], "rating": 4.8,
                 },
             }
 
@@ -116,10 +116,10 @@ class SortOptionsTest(unittest.TestCase):
                 place_id = conn.execute(
                     """
                     INSERT INTO places
-                        (name, lat, lng, excluded, review_status, slug, created_at)
-                    VALUES (?, 40.73, -73.99, 0, 'accepted', ?, ?)
+                        (name, lat, lng, excluded, review_status, slug, created_at, rating)
+                    VALUES (?, 40.73, -73.99, 0, 'accepted', ?, ?, ?)
                     """,
-                    (name, seed["slug"], seed["created_at"]),
+                    (name, seed["slug"], seed["created_at"], seed["rating"]),
                 ).lastrowid
 
                 for list_id in seed["lists"]:
@@ -242,9 +242,9 @@ class SortOptionsTest(unittest.TestCase):
             ["Banana", "Cherry", "Apple"],
         )
 
-    def test_sort_count_desc_is_most_lists_first(self) -> None:
+    def test_sort_rating_desc_is_highest_first(self) -> None:
         """
-        Checks By=Count, Order=Desc puts the place on the most lists first
+        Checks By=Rating, Order=Desc puts the highest-rated place first
 
         Args:
             None
@@ -254,13 +254,29 @@ class SortOptionsTest(unittest.TestCase):
         """
 
         self.assertEqual(
-            self._card_order("?sort-by=count&sort-dir=desc"),
+            self._card_order("?sort-by=rating&sort-dir=desc"),
+            ["Cherry", "Apple", "Banana"],
+        )
+
+    def test_sort_rating_asc_is_lowest_first(self) -> None:
+        """
+        Checks By=Rating, Order=Asc puts the lowest-rated place first
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.assertEqual(
+            self._card_order("?sort-by=rating&sort-dir=asc"),
             ["Banana", "Apple", "Cherry"],
         )
 
-    def test_sort_count_asc_is_fewest_lists_first(self) -> None:
+    def test_sort_rating_unrated_places_sort_last_in_either_direction(self) -> None:
         """
-        Checks By=Count, Order=Asc puts the place on the fewest lists first
+        An unrated place never jumps the queue just because direction flipped
 
         Args:
             None
@@ -269,9 +285,29 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
 
+        with self.app.app_context():
+            conn     = db.connect_standalone(self.db_path)
+            place_id = conn.execute(
+                """
+                INSERT INTO places
+                    (name, lat, lng, excluded, review_status, slug, created_at, rating)
+                VALUES ('Date', 40.73, -73.99, 0, 'accepted', 'date-fruit',
+                        '2026-03-01 00:00:00', NULL)
+                """
+            ).lastrowid
+            list_id = conn.execute("SELECT id FROM lists LIMIT 1").fetchone()[0]
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (place_id, list_id),
+            )
+            conn.commit()
+            conn.close()
+
         self.assertEqual(
-            self._card_order("?sort-by=count&sort-dir=asc"),
-            ["Cherry", "Apple", "Banana"],
+            self._card_order("?sort-by=rating&sort-dir=desc")[-1], "Date",
+        )
+        self.assertEqual(
+            self._card_order("?sort-by=rating&sort-dir=asc")[-1], "Date",
         )
 
 
@@ -381,7 +417,7 @@ class SortOptionsTest(unittest.TestCase):
         self.assertIn("hidden", fields)
         self.assertIn("disabled", by_select)
         self.assertIn("disabled", dir_select)
-        self.assertIn('value="count" selected', by_select)
+        self.assertIn('value="name" selected', by_select)
         self.assertIn('value="desc" selected', dir_select)
 
     def test_sort_switch_is_exempt_from_the_filter_count(self) -> None:
@@ -395,7 +431,7 @@ class SortOptionsTest(unittest.TestCase):
             None
         """
 
-        html   = self.client.get("/?sort-by=count&sort-dir=desc").get_data(as_text=True)
+        html   = self.client.get("/?sort-by=rating&sort-dir=desc").get_data(as_text=True)
         enable = re.search(r"<input[^>]*data-sort-enable[^>]*>", html).group(0)
 
         self.assertIn("data-chip-no-count", enable)
@@ -448,14 +484,14 @@ class SortOptionsTest(unittest.TestCase):
 
                 return [p["name"] for p in mapview.filtered_places(conn, **kwargs)]
 
-            default       = order()
-            by_count_desc = order(sort_by="count", sort_dir="desc")
-            by_date_asc   = order(sort_by="date", sort_dir="asc")
+            default        = order()
+            by_rating_desc = order(sort_by="rating", sort_dir="desc")
+            by_date_asc    = order(sort_by="date", sort_dir="asc")
 
             conn.close()
 
         self.assertEqual(default, ["Apple", "Banana", "Cherry"])
-        self.assertEqual(by_count_desc, ["Banana", "Apple", "Cherry"])
+        self.assertEqual(by_rating_desc, ["Cherry", "Apple", "Banana"])
         self.assertEqual(by_date_asc, ["Banana", "Cherry", "Apple"])
 
 

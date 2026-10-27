@@ -111,9 +111,9 @@ NEAR_ME_MAX_RADIUS_MI   = 12
 NEAR_ME_FALLBACK_COUNT  = 10
 
 SORT_BY_SQL             = {
-    "count": "(SELECT COUNT(*) FROM place_lists plc WHERE plc.place_id = p.id)",
-    "name":  "p.name COLLATE NOCASE",
-    "date":  "p.created_at",
+    "name":   "p.name COLLATE NOCASE",
+    "date":   "p.created_at",
+    "rating": "p.rating",
 }
 SORT_DIR_SQL   = {"asc": "ASC", "desc": "DESC"}
 
@@ -602,7 +602,7 @@ def _place_order_clause(sort_by: str, sort_dir: str) -> str:
     Builds the ORDER BY clause filtered_places() runs with
 
     Args:
-        sort_by (str): "count", "name", "date", or anything else/None
+        sort_by (str): "name", "date", "rating", or anything else/None
         sort_dir (str): "asc", "desc", or anything else/None
 
     Returns:
@@ -618,8 +618,11 @@ def _place_order_clause(sort_by: str, sort_dir: str) -> str:
     if sort_by == "date":
         return f"p.excluded, {column} {direction}, p.id {direction}"
 
-    if sort_by == "count":
-        return f"p.excluded, {column} {direction}, p.name COLLATE NOCASE"
+    if sort_by == "rating":
+        return (
+            f"p.excluded, (CASE WHEN {column} IS NULL THEN 1 ELSE 0 END), "
+            f"{column} {direction}, p.name COLLATE NOCASE"
+        )
 
     return f"p.excluded, {column} {direction}"
 
@@ -663,7 +666,7 @@ def filtered_places(
         source_kinds (list | None): Only places saved from any of these platforms (e.g., instagram, youtube), or None for no source filter
         only_ids (list | None): Restrict to these place ids, or None for no restriction. This is how the natural-language search reaches the map, since search.search_places answers "what did that sentence mean" with a set of ids and everything else here is the ordinary filtering applied on top of them. An empty list is a real answer (nothing matched) and is honoured as such
         missing_google_info (bool): Only places Google Place Details has never been fetched for (details_fetched_at IS NULL), meaning no rating, hours, phone, website, or amenity facts yet, whether or not a place_id has been matched. The same gate resolver.backfill_place_details() uses, so this filter shows exactly what a backfill run would still pick up
-        sort_by (str | None): "count" (how many lists a place is saved to), "name", or "date" (by created_at, the closest thing to a save date this data actually has, since there is no saved_at from Takeout to lean on; see services/db.py). None, or any other value, falls back to the plain A-to-Z default, same as leaving sort_dir unset does
+        sort_by (str | None): "name", "date" (by created_at, the closest thing to a save date this data actually has, since there is no saved_at from Takeout to lean on; see services/db.py), or "rating" (Google's rating, unrated places sorted last in either direction). None, or any other value, falls back to the plain A-to-Z default, same as leaving sort_dir unset does
         sort_dir (str | None): "asc" or "desc". Only takes effect paired with a recognized sort_by; a sort_by with no matching sort_dir falls back to the plain A-to-Z default too, same as render_map() already only ever sends the two together. Near me and Update (see render_map()) still sort by distance on top of whichever order this resolves to, same as they already override the plain alphabetical default
         limit (int): Safety cap on rows, set well past the library size so it is never reached in practice
 

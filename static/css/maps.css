@@ -324,6 +324,31 @@
     flex:                 1 1 180px;
 }
 
+.bulk-edit-list-row[hidden] {
+    display:              none;
+}
+
+.bulk-edit-apply {
+    width:                100%;
+    justify-content:      center;
+}
+
+.bulk-edit-result-line {
+    margin:               0;
+    font-size:            14px;
+    color:                var(--color-text);
+}
+
+.bulk-edit-result-line.is-error {
+    color:                var(--color-brick);
+}
+
+.bulk-edit-result-actions {
+    display:              flex;
+    gap:                  8px;
+    margin-top:           6px;
+}
+
 .action.is-danger-outline {
     background:           var(--color-surface);
     border-color:         var(--color-brick);

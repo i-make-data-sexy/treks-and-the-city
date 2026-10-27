@@ -2,8 +2,9 @@
      About This File
    ======================================================================== */
 
-/* The map's bulk edit panel: tag and list actions across every place
-   inside a lassoed shape. Opened by map.js, which owns the shape. */
+/* The map's bulk edit panel: pick Add or Remove, select tags and lists
+   as chips, then Apply commits the whole pass in one action. Opened by
+   map.js, which owns the lassoed shape. */
 
 
 
@@ -51,9 +52,31 @@
         return count === 1 ? "place" : "places";
     }
 
-    function buildBulkTagsSection(ids, setStatus) {
+    function setDisabled(container, disabled) {
+        Array.prototype.forEach.call(
+            container.querySelectorAll("input, button"),
+            function (el) { el.disabled = disabled; }
+        );
+    }
+
+    function postJson(path, body) {
+        return fetch(APP_PREFIX + path, {
+            method:  "POST",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
+            body:    JSON.stringify(body)
+        }).then(function (response) {
+            return response.json().then(function (data) {
+                if (!response.ok) {
+                    throw new Error(data.error || ("HTTP " + response.status));
+                }
+                return data;
+            });
+        });
+    }
+
+    function buildBulkTagsSection(onChange) {
         var section = document.createElement("section");
-        section.className = "bulk-edit-section";
+        section.className = "bulk-edit-section bulk-edit-tags";
 
         var heading = document.createElement("h3");
         heading.textContent = "Tags";
@@ -66,40 +89,6 @@
             section.appendChild(none);
             return section;
         }
-
-        // Add or remove, depending on the mode
-        var mode = "add";
-
-        var modeRow = document.createElement("div");
-        modeRow.className = "bulk-edit-mode";
-
-        var addModeBtn = document.createElement("button");
-        addModeBtn.type = "button";
-        addModeBtn.className = "bulk-edit-mode-btn is-on";
-        addModeBtn.textContent = "Add";
-
-        var removeModeBtn = document.createElement("button");
-        removeModeBtn.type = "button";
-        removeModeBtn.className = "bulk-edit-mode-btn";
-        removeModeBtn.textContent = "Remove";
-
-        function setMode(next) {
-            mode = next;
-            addModeBtn.classList.toggle("is-on", mode === "add");
-            removeModeBtn.classList.toggle("is-on", mode === "remove");
-        }
-
-        addModeBtn.addEventListener("click", function () { setMode("add"); });
-        removeModeBtn.addEventListener("click", function () { setMode("remove"); });
-
-        modeRow.appendChild(addModeBtn);
-        modeRow.appendChild(removeModeBtn);
-        section.appendChild(modeRow);
-
-        var hint = document.createElement("p");
-        hint.className = "bulk-edit-hint";
-        hint.textContent = "Tap a tag to add or remove it for every place selected.";
-        section.appendChild(hint);
 
         tagGroups.forEach(function (group) {
             var shelf = document.createElement("div");
@@ -114,47 +103,15 @@
             row.className = "tag-row";
 
             group.tags.forEach(function (tag) {
-                var chip = document.createElement("button");
-                chip.type = "button";
-                chip.className = "tag-chip";
-                chip.textContent = tag.name;
-                chip.setAttribute("aria-pressed", "false");
+                var chip = document.createElement("label");
+                chip.className = "tag-chip is-checkbox";
 
-                chip.addEventListener("click", function () {
-                    var removing = mode === "remove";
-                    chip.disabled = true;
-
-                    console.log("[map] bulk tag", removing ? "remove" : "add",
-                        tag.slug, "on", ids.length, "places");
-
-                    fetch(APP_PREFIX + "/api/places/tags/", {
-                        method:  "POST",
-                        headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
-                        body:    JSON.stringify({ ids: ids, slugs: [tag.slug], remove: removing })
-                    }).then(function (response) {
-                        return response.json().then(function (body) {
-                            if (!response.ok) {
-                                throw new Error(body.error || ("HTTP " + response.status));
-                            }
-                            return body;
-                        });
-                    }).then(function () {
-                        chip.disabled = false;
-
-                        // Matches .tag-chip.is-on used elsewhere for tags
-                        chip.classList.toggle("is-on", !removing);
-                        chip.setAttribute("aria-pressed", removing ? "false" : "true");
-
-                        setStatus((removing ? "Removed ‘" : "Added ‘") + tag.name
-                            + (removing ? "’ from " : "’ to ")
-                            + ids.length.toLocaleString("en-US") + " "
-                            + placeWord(ids.length) + ".");
-                    }).catch(function (error) {
-                        console.error("[map] bulk tag update failed:", error);
-                        chip.disabled = false;
-                        setStatus("Couldn't save that: " + error.message);
-                    });
-                });
+                var input = document.createElement("input");
+                input.type = "checkbox";
+                input.value = tag.slug;
+                input.addEventListener("change", onChange);
+                chip.appendChild(input);
+                chip.appendChild(document.createTextNode(tag.name));
 
                 row.appendChild(chip);
             });
@@ -166,82 +123,42 @@
         return section;
     }
 
-    function buildBulkListsSection(ids, setStatus) {
+    function buildBulkListsSection(onChange) {
         var section = document.createElement("section");
-        section.className = "bulk-edit-section";
+        section.className = "bulk-edit-section bulk-edit-lists";
 
         var heading = document.createElement("h3");
         heading.textContent = "Lists";
         section.appendChild(heading);
 
-        function postLists(body, onDone) {
-            fetch(APP_PREFIX + "/api/places/lists/", {
-                method:  "POST",
-                headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
-                body:    JSON.stringify(Object.assign({ ids: ids }, body))
-            }).then(function (response) {
-                return response.json().then(function (responseBody) {
-                    if (!response.ok) {
-                        throw new Error(responseBody.error || ("HTTP " + response.status));
-                    }
-                    return responseBody;
-                });
-            }).then(onDone).catch(function (error) {
-                console.error("[map] bulk list update failed:", error);
-                setStatus("Couldn't save that: " + error.message);
-            });
-        }
-
         if (bulkLists.length) {
-            var addRow = document.createElement("div");
-            addRow.className = "bulk-edit-list-row";
+            var shelf = document.createElement("div");
+            shelf.className = "tag-shelf";
 
-            var addSelect = document.createElement("select");
-            addSelect.className = "search-input";
+            var row = document.createElement("div");
+            row.className = "tag-row";
+
             bulkLists.forEach(function (list) {
-                var option = document.createElement("option");
-                option.value = list.id;
-                option.textContent = list.name;
-                addSelect.appendChild(option);
+                var chip = document.createElement("label");
+                chip.className = "tag-chip is-checkbox";
+
+                var input = document.createElement("input");
+                input.type = "checkbox";
+                input.value = list.id;
+                input.addEventListener("change", onChange);
+                chip.appendChild(input);
+                chip.appendChild(document.createTextNode(list.name));
+
+                row.appendChild(chip);
             });
 
-            var addButton = document.createElement("button");
-            addButton.type = "button";
-            addButton.className = "action primary";
-            addButton.textContent = "Add to list";
-            addButton.addEventListener("click", function () {
-                var name = addSelect.options[addSelect.selectedIndex].textContent;
-                postLists({ action: "add", list_id: addSelect.value }, function () {
-                    setStatus("Added " + ids.length.toLocaleString("en-US") + " "
-                        + placeWord(ids.length) + " to ‘" + name + "’.");
-                });
-            });
-
-            addRow.appendChild(addSelect);
-            addRow.appendChild(addButton);
-            section.appendChild(addRow);
-
-            var removeRow = document.createElement("div");
-            removeRow.className = "bulk-edit-list-row";
-
-            var removeSelect = addSelect.cloneNode(true);
-
-            var removeButton = document.createElement("button");
-            removeButton.type = "button";
-            removeButton.className = "action is-danger-outline";
-            removeButton.textContent = "Remove from list";
-            removeButton.addEventListener("click", function () {
-                var name = removeSelect.options[removeSelect.selectedIndex].textContent;
-                postLists({ action: "remove", list_id: removeSelect.value }, function (responseBody) {
-                    setStatus("Took " + responseBody.removed.toLocaleString("en-US")
-                        + " of " + ids.length.toLocaleString("en-US") + " "
-                        + placeWord(ids.length) + " off ‘" + name + "’.");
-                });
-            });
-
-            removeRow.appendChild(removeSelect);
-            removeRow.appendChild(removeButton);
-            section.appendChild(removeRow);
+            shelf.appendChild(row);
+            section.appendChild(shelf);
+        } else {
+            var none = document.createElement("p");
+            none.className = "bulk-edit-hint";
+            none.textContent = "No lists yet.";
+            section.appendChild(none);
         }
 
         var createRow = document.createElement("div");
@@ -253,49 +170,141 @@
         createInput.placeholder = "or a brand new list";
         createInput.maxLength = 80;
         createInput.autocomplete = "off";
-
-        var createButton = document.createElement("button");
-        createButton.type = "button";
-        createButton.className = "action";
-        createButton.textContent = "Create and add all";
-        createButton.addEventListener("click", function () {
-            var name = createInput.value.trim();
-            if (!name) {
-                setStatus("Give the new list a name first.");
-                return;
-            }
-            postLists({ action: "create", new_list: name }, function (responseBody) {
-                var verb = responseBody.existed
-                    ? "Added"
-                    : "Created ‘" + responseBody.name + "’ and added";
-                setStatus(verb + " " + ids.length.toLocaleString("en-US") + " "
-                    + placeWord(ids.length)
-                    + (responseBody.existed ? " to ‘" + responseBody.name + "’." : "."));
-                createInput.value = "";
-            });
-        });
-
+        createInput.addEventListener("input", onChange);
         createRow.appendChild(createInput);
-        createRow.appendChild(createButton);
+
         section.appendChild(createRow);
 
-        return section;
+        return { section: section, createRow: createRow, createInput: createInput };
     }
 
-    function openBulkEditModal(ids) {
-        if (!ids || !ids.length) {
-            return;
+    function applyAll(ids, mode, slugs, listIds, newName) {
+        var tasks = [];
+
+        if (slugs.length) {
+            tasks.push(
+                postJson("/api/places/tags/", { ids: ids, slugs: slugs, remove: mode === "remove" })
+                    .then(function () {
+                        var word = slugs.length === 1 ? "tag" : "tags";
+                        return {
+                            ok:   true,
+                            text: (mode === "remove" ? "Removed " : "Added ") + slugs.length + " " + word
+                                + (mode === "remove" ? " from " : " to ")
+                                + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length) + "."
+                        };
+                    })
+                    .catch(function (error) {
+                        return { ok: false, text: "Couldn’t update tags: " + error.message };
+                    })
+            );
         }
 
-        console.log("[map] opening bulk edit for", ids.length, "places:", ids);
+        listIds.forEach(function (listId) {
+            var match = bulkLists.filter(function (list) {
+                return String(list.id) === String(listId);
+            })[0];
+            var name = match ? match.name : "that list";
+
+            tasks.push(
+                postJson("/api/places/lists/", { ids: ids, action: mode, list_id: listId })
+                    .then(function (body) {
+                        if (mode === "remove") {
+                            return {
+                                ok:   true,
+                                text: "Took " + body.removed + " of " + ids.length.toLocaleString("en-US") + " "
+                                    + placeWord(ids.length) + " off ‘" + name + "’."
+                            };
+                        }
+                        return {
+                            ok:   true,
+                            text: "Added " + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length)
+                                + " to ‘" + name + "’."
+                        };
+                    })
+                    .catch(function (error) {
+                        return { ok: false, text: "Couldn’t update ‘" + name + "’: " + error.message };
+                    })
+            );
+        });
+
+        if (newName) {
+            tasks.push(
+                postJson("/api/places/lists/", { ids: ids, action: "create", new_list: newName })
+                    .then(function (body) {
+                        var verb = body.existed ? "Added" : "Created ‘" + body.name + "’ and added";
+                        return {
+                            ok:   true,
+                            text: verb + " " + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length)
+                                + (body.existed ? " to ‘" + body.name + "’." : ".")
+                        };
+                    })
+                    .catch(function (error) {
+                        return { ok: false, text: "Couldn’t create that list: " + error.message };
+                    })
+            );
+        }
+
+        return Promise.all(tasks);
+    }
+
+    function renderResult(ids, lines) {
+        var allOk = lines.every(function (line) { return line.ok; });
+
+        var panel = document.createElement("div");
+        panel.className = "bulk-edit-panel bulk-edit-result";
+
+        var title = document.createElement("h2");
+        title.className = "bulk-edit-title";
+        title.textContent = allOk
+            ? "Updated " + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length)
+            : "Some changes didn’t save";
+        panel.appendChild(title);
+
+        lines.forEach(function (line) {
+            var p = document.createElement("p");
+            p.className = "bulk-edit-result-line" + (line.ok ? "" : " is-error");
+            p.textContent = line.text;
+            panel.appendChild(p);
+        });
+
+        var actions = document.createElement("div");
+        actions.className = "bulk-edit-result-actions";
+
+        var keepEditingBtn = document.createElement("button");
+        keepEditingBtn.type = "button";
+        keepEditingBtn.className = "action";
+        keepEditingBtn.textContent = "Keep editing";
+        keepEditingBtn.addEventListener("click", function () {
+            renderPanel(ids);
+        });
+
+        var closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "action primary";
+        closeBtn.textContent = "Close";
+        closeBtn.setAttribute("data-modal-close", "");
+
+        actions.appendChild(keepEditingBtn);
+        actions.appendChild(closeBtn);
+        panel.appendChild(actions);
+
+        modalBody.innerHTML = "";
+        modalBody.appendChild(panel);
+        modalBody.scrollTop = 0;
+        closeBtn.focus();
+    }
+
+    function renderPanel(ids) {
+        var mode        = "add";
+        var createInput = null;
+        var createRow   = null;
 
         var panel = document.createElement("div");
         panel.className = "bulk-edit-panel";
 
         var title = document.createElement("h2");
         title.className = "bulk-edit-title";
-        title.textContent = "Edit " + ids.length.toLocaleString("en-US")
-            + " " + placeWord(ids.length);
+        title.textContent = "Edit " + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length);
         panel.appendChild(title);
 
         var statusLine = document.createElement("p");
@@ -305,14 +314,115 @@
         panel.appendChild(statusLine);
 
         function setStatus(message) {
-            statusLine.textContent = message;
+            statusLine.textContent = message || "";
         }
 
-        panel.appendChild(buildBulkTagsSection(ids, setStatus));
-        panel.appendChild(buildBulkListsSection(ids, setStatus));
+        var modeRow = document.createElement("div");
+        modeRow.className = "bulk-edit-mode";
+
+        var addModeBtn = document.createElement("button");
+        addModeBtn.type = "button";
+        addModeBtn.className = "bulk-edit-mode-btn is-on";
+        addModeBtn.textContent = "Add";
+
+        var removeModeBtn = document.createElement("button");
+        removeModeBtn.type = "button";
+        removeModeBtn.className = "bulk-edit-mode-btn";
+        removeModeBtn.textContent = "Remove";
+
+        function selectedSlugs() {
+            return Array.prototype.map.call(
+                panel.querySelectorAll(".bulk-edit-tags input[type=\"checkbox\"]:checked"),
+                function (input) { return input.value; }
+            );
+        }
+
+        function selectedListIds() {
+            return Array.prototype.map.call(
+                panel.querySelectorAll(".bulk-edit-lists input[type=\"checkbox\"]:checked"),
+                function (input) { return input.value; }
+            );
+        }
+
+        function newListName() {
+            return (createInput && mode === "add") ? createInput.value.trim() : "";
+        }
+
+        function updateApplyState() {
+            applyButton.disabled = !(
+                selectedSlugs().length || selectedListIds().length || newListName()
+            );
+        }
+
+        function setMode(next) {
+            mode = next;
+            addModeBtn.classList.toggle("is-on", mode === "add");
+            removeModeBtn.classList.toggle("is-on", mode === "remove");
+            if (createRow) {
+                createRow.hidden = mode !== "add";
+            }
+            updateApplyState();
+        }
+
+        addModeBtn.addEventListener("click", function () { setMode("add"); });
+        removeModeBtn.addEventListener("click", function () { setMode("remove"); });
+        modeRow.appendChild(addModeBtn);
+        modeRow.appendChild(removeModeBtn);
+        panel.appendChild(modeRow);
+
+        var modeHint = document.createElement("p");
+        modeHint.className = "bulk-edit-hint";
+        modeHint.textContent = "Choose whether this pass adds or removes, "
+            + "then tap tags and lists to select them.";
+        panel.appendChild(modeHint);
+
+        var applyButton = document.createElement("button");
+        applyButton.type = "button";
+        applyButton.className = "action primary bulk-edit-apply";
+        applyButton.textContent = "Apply to " + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length);
+        applyButton.disabled = true;
+
+        var tagsSection  = buildBulkTagsSection(updateApplyState);
+        var listsResult  = buildBulkListsSection(updateApplyState);
+        createRow   = listsResult.createRow;
+        createInput = listsResult.createInput;
+        createRow.hidden = mode !== "add";
+
+        panel.appendChild(tagsSection);
+        panel.appendChild(listsResult.section);
+
+        applyButton.addEventListener("click", function () {
+            var slugs   = selectedSlugs();
+            var listIds = selectedListIds();
+            var newName = newListName();
+
+            if (!slugs.length && !listIds.length && !newName) {
+                return;
+            }
+
+            setDisabled(panel, true);
+            setStatus("Applying…");
+
+            applyAll(ids, mode, slugs, listIds, newName).then(function (lines) {
+                renderResult(ids, lines);
+            });
+        });
+
+        panel.appendChild(applyButton);
 
         modalBody.innerHTML = "";
         modalBody.appendChild(panel);
+        modalBody.scrollTop = 0;
+    }
+
+    function openBulkEditModal(ids) {
+        if (!ids || !ids.length) {
+            return;
+        }
+
+        console.log("[map] opening bulk edit for", ids.length, "places:", ids);
+
+        renderPanel(ids);
         modalOverlay.hidden = false;
         document.body.classList.add("has-modal");
         modalOverlay.querySelector("[data-modal-close]").focus();

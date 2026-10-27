@@ -236,6 +236,7 @@ PRESENT_RESULTS_TOOL = {
         },
         "required":   ["summary", "results"],
     },
+    "eager_input_streaming": True,
 }
 
 

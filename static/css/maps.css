@@ -261,6 +261,69 @@
     font-size:            13px;
 }
 
+/* The lasso popup's Edit tags or lists button */
+.bulk-edit-panel {
+    display:              flex;
+    flex-direction:       column;
+    gap:                  18px;
+    padding:              20px;
+}
+
+.bulk-edit-title {
+    margin:               0;
+}
+
+.bulk-edit-status {
+    min-height:           18px;
+    margin:               0;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+}
+
+.bulk-edit-section h3 {
+    margin:               0 0 8px;
+}
+
+.bulk-edit-hint {
+    margin:               0 0 10px;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+}
+
+.bulk-edit-mode {
+    display:              flex;
+    gap:                  6px;
+    margin-bottom:        8px;
+}
+
+.bulk-edit-mode-btn {
+    padding:              5px 12px;
+    border:               1px solid var(--color-border);
+    border-radius:        999px;
+    background:           var(--color-surface);
+    font-size:            13px;
+    color:                var(--color-text-muted);
+    cursor:               pointer;
+}
+
+.bulk-edit-mode-btn.is-on {
+    background:           var(--color-navy);
+    border-color:         var(--color-navy);
+    color:                #fff;
+}
+
+.bulk-edit-list-row {
+    display:              flex;
+    flex-wrap:            wrap;
+    gap:                  8px;
+    align-items:          center;
+    margin-bottom:        8px;
+}
+
+.bulk-edit-list-row .search-input {
+    flex:                 1 1 180px;
+}
+
 .action.is-danger-outline {
     background:           var(--color-surface);
     border-color:         var(--color-brick);

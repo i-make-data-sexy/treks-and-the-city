@@ -1002,6 +1002,22 @@ def edit_note(place_id: int) -> Response:
     return redirect(request.referrer or url_for("tagging.review"))
 
 
+@tagging_bp.route("/places/<int:place_id>/note/delete/", methods=["POST"])
+def delete_note(place_id: int) -> Response:
+    """
+    Removes the note for one place
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: Redirect back to where you came from
+    """
+
+    notes.save(get_db(), place_id, None)
+    return redirect(request.referrer or url_for("tagging.review"))
+
+
 @tagging_bp.route("/places/<int:place_id>/ai-guess/delete/", methods=["POST"])
 def delete_ai_guess(place_id: int) -> Response:
     """

@@ -103,6 +103,9 @@
 
             {# Google facts, restroom is the editable part #}
             {% set google = place|google_details %}
+
+            {# Shown with its own edit row below #}
+            {% set hide_note_badge = true %}
             <div class="edit-row">
                 {% include "main/_place_facts.html" %}
                 <button type="button" class="icon-btn icon-edit" data-edit-toggle="restroom-editor" aria-expanded="false" aria-label="Edit the restroom setting" data-tip="Edit the restroom setting">
@@ -118,9 +121,19 @@
                 {% else %}
                     <p class="why">No note yet</p>
                 {% endif %}
-                <button type="button" class="icon-btn icon-edit" data-edit-toggle="note-editor" aria-expanded="false" aria-label="Edit your note" data-tip="Edit your note">
-                    {% include "main/_pencil_icon.html" %}
-                </button>
+                <div class="icon-actions">
+                    {% if place.note %}
+                        <form method="post" action="{{ url_for('tagging.delete_note', place_id=place.id) }}" data-confirm-remove="Remove this note? There is no undo." data-confirm-ok-label="Remove">
+                            {% include "main/_csrf_field.html" %}
+                            <button type="submit" class="icon-btn icon-remove" data-tip="Remove this note." aria-label="Remove this note">
+                                {% include "main/_trash_icon.html" %}
+                            </button>
+                        </form>
+                    {% endif %}
+                    <button type="button" class="icon-btn icon-edit" data-edit-toggle="note-editor" aria-expanded="false" aria-label="Edit your note" data-tip="Edit your note">
+                        {% include "main/_pencil_icon.html" %}
+                    </button>
+                </div>
             </div>
             {% include "main/_note_editor.html" %}
 

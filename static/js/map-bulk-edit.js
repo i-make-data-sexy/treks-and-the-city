@@ -2,9 +2,11 @@
      About This File
    ======================================================================== */
 
-/* The map's bulk edit panel: pick Add or Remove, select tags and lists
-   as chips, then Apply commits the whole pass in one action. Opened by
-   map.js, which owns the lassoed shape. */
+/* The map's bulk edit panel: shows which tags and lists are already on
+   every place selected, checked. Check one to add it everywhere, or
+   uncheck one to take it off everywhere, then Apply commits the
+   difference in one action. Opened by map.js, which owns the lassoed
+   shape. */
 
 
 
@@ -72,6 +74,31 @@
                 return data;
             });
         });
+    }
+
+    function listNameFor(listId) {
+        var match = bulkLists.filter(function (list) {
+            return String(list.id) === String(listId);
+        })[0];
+        return match ? match.name : "that list";
+    }
+
+    function diffSelection(selected, baseline) {
+        var toAdd    = [];
+        var toRemove = [];
+
+        selected.forEach(function (value) {
+            if (!baseline.has(value)) {
+                toAdd.push(value);
+            }
+        });
+        baseline.forEach(function (value) {
+            if (selected.indexOf(value) === -1) {
+                toRemove.push(value);
+            }
+        });
+
+        return { toAdd: toAdd, toRemove: toRemove };
     }
 
     function buildBulkTagsSection(onChange) {
@@ -175,50 +202,74 @@
 
         section.appendChild(createRow);
 
-        return { section: section, createRow: createRow, createInput: createInput };
+        return { section: section, createInput: createInput };
     }
 
-    function applyAll(ids, mode, slugs, listIds, newName) {
+    function applyAll(ids, tagsToAdd, tagsToRemove, listsToAdd, listsToRemove, newName) {
         var tasks = [];
 
-        if (slugs.length) {
+        if (tagsToAdd.length) {
             tasks.push(
-                postJson("/api/places/tags/", { ids: ids, slugs: slugs, remove: mode === "remove" })
+                postJson("/api/places/tags/", { ids: ids, slugs: tagsToAdd, remove: false })
                     .then(function () {
-                        var word = slugs.length === 1 ? "tag" : "tags";
+                        var word = tagsToAdd.length === 1 ? "tag" : "tags";
                         return {
                             ok:   true,
-                            text: (mode === "remove" ? "Removed " : "Added ") + slugs.length + " " + word
-                                + (mode === "remove" ? " from " : " to ")
+                            text: "Added " + tagsToAdd.length + " " + word + " to "
                                 + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length) + "."
                         };
                     })
                     .catch(function (error) {
-                        return { ok: false, text: "Couldn’t update tags: " + error.message };
+                        return { ok: false, text: "Couldn’t add tags: " + error.message };
                     })
             );
         }
 
-        listIds.forEach(function (listId) {
-            var match = bulkLists.filter(function (list) {
-                return String(list.id) === String(listId);
-            })[0];
-            var name = match ? match.name : "that list";
+        if (tagsToRemove.length) {
+            tasks.push(
+                postJson("/api/places/tags/", { ids: ids, slugs: tagsToRemove, remove: true })
+                    .then(function () {
+                        var word = tagsToRemove.length === 1 ? "tag" : "tags";
+                        return {
+                            ok:   true,
+                            text: "Removed " + tagsToRemove.length + " " + word + " from "
+                                + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length) + "."
+                        };
+                    })
+                    .catch(function (error) {
+                        return { ok: false, text: "Couldn’t remove tags: " + error.message };
+                    })
+            );
+        }
+
+        listsToAdd.forEach(function (listId) {
+            var name = listNameFor(listId);
 
             tasks.push(
-                postJson("/api/places/lists/", { ids: ids, action: mode, list_id: listId })
-                    .then(function (body) {
-                        if (mode === "remove") {
-                            return {
-                                ok:   true,
-                                text: "Took " + body.removed + " of " + ids.length.toLocaleString("en-US") + " "
-                                    + placeWord(ids.length) + " off ‘" + name + "’."
-                            };
-                        }
+                postJson("/api/places/lists/", { ids: ids, action: "add", list_id: listId })
+                    .then(function () {
                         return {
                             ok:   true,
                             text: "Added " + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length)
                                 + " to ‘" + name + "’."
+                        };
+                    })
+                    .catch(function (error) {
+                        return { ok: false, text: "Couldn’t update ‘" + name + "’: " + error.message };
+                    })
+            );
+        });
+
+        listsToRemove.forEach(function (listId) {
+            var name = listNameFor(listId);
+
+            tasks.push(
+                postJson("/api/places/lists/", { ids: ids, action: "remove", list_id: listId })
+                    .then(function (body) {
+                        return {
+                            ok:   true,
+                            text: "Took " + body.removed + " of " + ids.length.toLocaleString("en-US") + " "
+                                + placeWord(ids.length) + " off ‘" + name + "’."
                         };
                     })
                     .catch(function (error) {
@@ -294,15 +345,11 @@
         closeBtn.focus();
     }
 
-    var ADD_HINT    = "Tags and lists already on these places are checked. "
-        + "Tap more to add them, or uncheck any you don’t want added.";
-    var REMOVE_HINT = "Tags and lists already on these places are checked. "
-        + "Uncheck any you want to keep, then Apply.";
+    var HINT_TEXT = "Checked tags and lists are on every place selected. "
+        + "Check one to add it everywhere, or uncheck one to take it off everywhere.";
 
     function renderPanel(ids) {
-        var mode             = "add";
         var createInput      = null;
-        var createRow        = null;
         var currentSelection = null;
 
         postJson("/api/places/current-selection/", { ids: ids })
@@ -311,7 +358,7 @@
                     tagSlugs: new Set(data.tag_slugs || []),
                     listIds:  new Set(data.list_ids || [])
                 };
-                syncCurrentDefaults();
+                syncCurrentState();
             })
             .catch(function () {
                 currentSelection = { tagSlugs: new Set(), listIds: new Set() };
@@ -335,19 +382,6 @@
             statusLine.textContent = message || "";
         }
 
-        var modeRow = document.createElement("div");
-        modeRow.className = "bulk-edit-mode";
-
-        var addModeBtn = document.createElement("button");
-        addModeBtn.type = "button";
-        addModeBtn.className = "bulk-edit-mode-btn is-on";
-        addModeBtn.textContent = "Add";
-
-        var removeModeBtn = document.createElement("button");
-        removeModeBtn.type = "button";
-        removeModeBtn.className = "bulk-edit-mode-btn";
-        removeModeBtn.textContent = "Remove";
-
         function selectedSlugs() {
             return Array.prototype.map.call(
                 panel.querySelectorAll(".bulk-edit-tags input[type=\"checkbox\"]:checked"),
@@ -363,16 +397,26 @@
         }
 
         function newListName() {
-            return (createInput && mode === "add") ? createInput.value.trim() : "";
+            return createInput ? createInput.value.trim() : "";
         }
 
         function updateApplyState() {
+            if (!currentSelection) {
+                applyButton.disabled = true;
+                return;
+            }
+
+            var tagChanges  = diffSelection(selectedSlugs(), currentSelection.tagSlugs);
+            var listChanges = diffSelection(selectedListIds(), currentSelection.listIds);
+
             applyButton.disabled = !(
-                selectedSlugs().length || selectedListIds().length || newListName()
+                tagChanges.toAdd.length || tagChanges.toRemove.length
+                || listChanges.toAdd.length || listChanges.toRemove.length
+                || newListName()
             );
         }
 
-        function syncCurrentDefaults() {
+        function syncCurrentState() {
             if (!currentSelection) {
                 return;
             }
@@ -387,28 +431,10 @@
             updateApplyState();
         }
 
-        function setMode(next) {
-            mode = next;
-            addModeBtn.classList.toggle("is-on", mode === "add");
-            removeModeBtn.classList.toggle("is-on", mode === "remove");
-            if (createRow) {
-                createRow.hidden = mode !== "add";
-            }
-            modeHint.textContent = mode === "add" ? ADD_HINT : REMOVE_HINT;
-            syncCurrentDefaults();
-            updateApplyState();
-        }
-
-        addModeBtn.addEventListener("click", function () { setMode("add"); });
-        removeModeBtn.addEventListener("click", function () { setMode("remove"); });
-        modeRow.appendChild(addModeBtn);
-        modeRow.appendChild(removeModeBtn);
-        panel.appendChild(modeRow);
-
-        var modeHint = document.createElement("p");
-        modeHint.className = "bulk-edit-hint";
-        modeHint.textContent = ADD_HINT;
-        panel.appendChild(modeHint);
+        var hint = document.createElement("p");
+        hint.className = "bulk-edit-hint";
+        hint.textContent = HINT_TEXT;
+        panel.appendChild(hint);
 
         var applyButton = document.createElement("button");
         applyButton.type = "button";
@@ -416,28 +442,34 @@
         applyButton.textContent = "Apply to " + ids.length.toLocaleString("en-US") + " " + placeWord(ids.length);
         applyButton.disabled = true;
 
-        var tagsSection  = buildBulkTagsSection(updateApplyState);
-        var listsResult  = buildBulkListsSection(updateApplyState);
-        createRow   = listsResult.createRow;
+        var tagsSection = buildBulkTagsSection(updateApplyState);
+        var listsResult = buildBulkListsSection(updateApplyState);
         createInput = listsResult.createInput;
-        createRow.hidden = mode !== "add";
 
         panel.appendChild(tagsSection);
         panel.appendChild(listsResult.section);
 
         applyButton.addEventListener("click", function () {
-            var slugs   = selectedSlugs();
-            var listIds = selectedListIds();
-            var newName = newListName();
+            if (!currentSelection) {
+                return;
+            }
 
-            if (!slugs.length && !listIds.length && !newName) {
+            var tagChanges  = diffSelection(selectedSlugs(), currentSelection.tagSlugs);
+            var listChanges = diffSelection(selectedListIds(), currentSelection.listIds);
+            var newName     = newListName();
+
+            if (!tagChanges.toAdd.length && !tagChanges.toRemove.length
+                    && !listChanges.toAdd.length && !listChanges.toRemove.length && !newName) {
                 return;
             }
 
             setDisabled(panel, true);
             setStatus("Applying…");
 
-            applyAll(ids, mode, slugs, listIds, newName).then(function (lines) {
+            applyAll(
+                ids, tagChanges.toAdd, tagChanges.toRemove,
+                listChanges.toAdd, listChanges.toRemove, newName
+            ).then(function (lines) {
                 renderResult(ids, lines);
             });
         });

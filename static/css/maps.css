@@ -290,32 +290,6 @@
     color:                var(--color-text-muted);
 }
 
-.bulk-edit-mode {
-    display:              inline-flex;
-    align-self:           flex-start;
-    padding:              3px;
-    gap:                  2px;
-    border:               1px solid var(--color-border);
-    border-radius:        999px;
-    background:           var(--color-surface-sunken);
-    margin-bottom:        8px;
-}
-
-.bulk-edit-mode-btn {
-    padding:              5px 16px;
-    border:               none;
-    border-radius:        999px;
-    background:           transparent;
-    font-size:            13px;
-    color:                var(--color-text-muted);
-    cursor:               pointer;
-}
-
-.bulk-edit-mode-btn.is-on {
-    background:           var(--color-navy);
-    color:                #fff;
-}
-
 .bulk-edit-list-row {
     display:              flex;
     flex-wrap:            wrap;
@@ -326,10 +300,6 @@
 
 .bulk-edit-list-row .search-input {
     flex:                 1 1 180px;
-}
-
-.bulk-edit-list-row[hidden] {
-    display:              none;
 }
 
 .bulk-edit-apply {

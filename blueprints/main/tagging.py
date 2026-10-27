@@ -857,7 +857,7 @@ def api_exclude() -> Response:
 @tagging_bp.route("/api/places/current-selection/", methods=["POST"])
 def api_current_selection() -> Response:
     """
-    Reports which tags and lists already sit on at least one of the given places
+    Reports which tags and lists already sit on every one of the given places
 
     Args:
         None

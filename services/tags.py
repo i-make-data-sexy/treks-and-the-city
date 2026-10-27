@@ -495,7 +495,7 @@ def tags_for_place(conn: sqlite3.Connection, place_id: int) -> list:
 
 def tag_slugs_for_place_ids(conn: sqlite3.Connection, place_ids: list) -> list:
     """
-    Returns the slugs that sit on at least one of the given places
+    Returns the slugs that sit on every one of the given places
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -505,18 +505,21 @@ def tag_slugs_for_place_ids(conn: sqlite3.Connection, place_ids: list) -> list:
         list: Distinct tag slugs, in vocabulary order
     """
 
+    place_ids = list(dict.fromkeys(place_ids))
     if not place_ids:
         return []
 
     placeholders = ",".join("?" for _ in place_ids)
     rows         = conn.execute(
         f"""
-        SELECT DISTINCT t.slug, t.sort_order
+        SELECT t.slug, t.sort_order
           FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
          WHERE pt.place_id IN ({placeholders})
+         GROUP BY t.id
+        HAVING COUNT(DISTINCT pt.place_id) = ?
          ORDER BY t.sort_order
         """,
-        place_ids,
+        place_ids + [len(place_ids)],
     ).fetchall()
     return [row["slug"] for row in rows]
 

@@ -52,7 +52,7 @@ def lists_for_place(conn: sqlite3.Connection, place_id: int) -> list:
 
 def list_ids_for_place_ids(conn: sqlite3.Connection, place_ids: list) -> list:
     """
-    Returns the list ids that at least one of the given places sits on
+    Returns the list ids that every one of the given places sits on
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -62,17 +62,20 @@ def list_ids_for_place_ids(conn: sqlite3.Connection, place_ids: list) -> list:
         list: Distinct list ids
     """
 
+    place_ids = list(dict.fromkeys(place_ids))
     if not place_ids:
         return []
 
     placeholders = ",".join("?" for _ in place_ids)
     rows         = conn.execute(
         f"""
-        SELECT DISTINCT pl.list_id
+        SELECT pl.list_id
           FROM place_lists pl
          WHERE pl.place_id IN ({placeholders})
+         GROUP BY pl.list_id
+        HAVING COUNT(DISTINCT pl.place_id) = ?
         """,
-        place_ids,
+        place_ids + [len(place_ids)],
     ).fetchall()
     return [row["list_id"] for row in rows]
 

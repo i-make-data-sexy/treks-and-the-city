@@ -493,6 +493,34 @@ def tags_for_place(conn: sqlite3.Connection, place_id: int) -> list:
     return [dict(row) for row in rows]
 
 
+def tag_slugs_for_place_ids(conn: sqlite3.Connection, place_ids: list) -> list:
+    """
+    Returns the slugs that sit on at least one of the given places
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_ids (list): The place row ids
+
+    Returns:
+        list: Distinct tag slugs, in vocabulary order
+    """
+
+    if not place_ids:
+        return []
+
+    placeholders = ",".join("?" for _ in place_ids)
+    rows         = conn.execute(
+        f"""
+        SELECT DISTINCT t.slug, t.sort_order
+          FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
+         WHERE pt.place_id IN ({placeholders})
+         ORDER BY t.sort_order
+        """,
+        place_ids,
+    ).fetchall()
+    return [row["slug"] for row in rows]
+
+
 def list_tag_state(conn: sqlite3.Connection, list_id: int) -> dict:
     """
     Reports what is actually tagged on a list, as opposed to suggested

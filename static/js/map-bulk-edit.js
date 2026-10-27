@@ -294,10 +294,27 @@
         closeBtn.focus();
     }
 
+    var ADD_HINT    = "Tap tags and lists to add them to every place selected.";
+    var REMOVE_HINT = "Tags and lists already on these places are checked. "
+        + "Uncheck any you want to keep, then Apply.";
+
     function renderPanel(ids) {
-        var mode        = "add";
-        var createInput = null;
-        var createRow   = null;
+        var mode             = "add";
+        var createInput      = null;
+        var createRow        = null;
+        var currentSelection = null;
+
+        postJson("/api/places/current-selection/", { ids: ids })
+            .then(function (data) {
+                currentSelection = {
+                    tagSlugs: new Set(data.tag_slugs || []),
+                    listIds:  new Set(data.list_ids || [])
+                };
+                syncRemoveDefaults();
+            })
+            .catch(function () {
+                currentSelection = { tagSlugs: new Set(), listIds: new Set() };
+            });
 
         var panel = document.createElement("div");
         panel.className = "bulk-edit-panel";
@@ -354,12 +371,41 @@
             );
         }
 
+        function clearAllChips() {
+            Array.prototype.forEach.call(
+                panel.querySelectorAll("input[type=\"checkbox\"]"),
+                function (input) { input.checked = false; }
+            );
+        }
+
+        function syncRemoveDefaults() {
+            if (mode !== "remove" || !currentSelection) {
+                return;
+            }
+            Array.prototype.forEach.call(
+                panel.querySelectorAll(".bulk-edit-tags input[type=\"checkbox\"]"),
+                function (input) { input.checked = currentSelection.tagSlugs.has(input.value); }
+            );
+            Array.prototype.forEach.call(
+                panel.querySelectorAll(".bulk-edit-lists input[type=\"checkbox\"]"),
+                function (input) { input.checked = currentSelection.listIds.has(input.value); }
+            );
+            updateApplyState();
+        }
+
         function setMode(next) {
             mode = next;
             addModeBtn.classList.toggle("is-on", mode === "add");
             removeModeBtn.classList.toggle("is-on", mode === "remove");
             if (createRow) {
                 createRow.hidden = mode !== "add";
+            }
+            if (mode === "add") {
+                clearAllChips();
+                modeHint.textContent = ADD_HINT;
+            } else {
+                modeHint.textContent = REMOVE_HINT;
+                syncRemoveDefaults();
             }
             updateApplyState();
         }
@@ -372,8 +418,7 @@
 
         var modeHint = document.createElement("p");
         modeHint.className = "bulk-edit-hint";
-        modeHint.textContent = "Choose whether this pass adds or removes, "
-            + "then tap tags and lists to select them.";
+        modeHint.textContent = ADD_HINT;
         panel.appendChild(modeHint);
 
         var applyButton = document.createElement("button");

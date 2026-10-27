@@ -50,6 +50,33 @@ def lists_for_place(conn: sqlite3.Connection, place_id: int) -> list:
     return [dict(row) for row in rows]
 
 
+def list_ids_for_place_ids(conn: sqlite3.Connection, place_ids: list) -> list:
+    """
+    Returns the list ids that at least one of the given places sits on
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_ids (list): The place row ids
+
+    Returns:
+        list: Distinct list ids
+    """
+
+    if not place_ids:
+        return []
+
+    placeholders = ",".join("?" for _ in place_ids)
+    rows         = conn.execute(
+        f"""
+        SELECT DISTINCT pl.list_id
+          FROM place_lists pl
+         WHERE pl.place_id IN ({placeholders})
+        """,
+        place_ids,
+    ).fetchall()
+    return [row["list_id"] for row in rows]
+
+
 def addable_lists(conn: sqlite3.Connection, place_id: int) -> list:
     """
     Returns the lists a place is not already on

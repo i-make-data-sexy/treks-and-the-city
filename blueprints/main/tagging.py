@@ -854,6 +854,39 @@ def api_exclude() -> Response:
     return jsonify({"changed": changed, "excluded": excluded, "ids": ids})
 
 
+@tagging_bp.route("/api/places/current-selection/", methods=["POST"])
+def api_current_selection() -> Response:
+    """
+    Reports which tags and lists already sit on at least one of the given places
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON with the tag slugs and list ids currently applied
+    """
+
+    payload = request.get_json(silent=True) or request.form
+
+    ids = payload.get("ids") or []
+    if isinstance(ids, str):
+        ids = [ids]
+
+    try:
+        ids = [int(v) for v in ids]
+    except (TypeError, ValueError):
+        return jsonify({"error": "Place ids must be numbers"}), 400
+
+    if not ids:
+        return jsonify({"error": "No places were selected"}), 400
+
+    conn = get_db()
+    return jsonify({
+        "tag_slugs": tags.tag_slugs_for_place_ids(conn, ids),
+        "list_ids":  [str(v) for v in membership.list_ids_for_place_ids(conn, ids)],
+    })
+
+
 @tagging_bp.route("/api/places/tags/", methods=["POST"])
 def api_bulk_tags() -> Response:
     """

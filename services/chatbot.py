@@ -299,6 +299,9 @@ Be concrete and brief in your answer -- one to three sentences. The
 results render as their own cards below it, so do not repeat their
 names, addresses, or ratings inside the text.
 
+Never use an em dash or an en dash. Where one would go, use a comma, a
+period, or a new sentence instead.
+
 Write about the places, never about your own search. Do not mention
 which tools you called, what a search returned before you narrowed it,
 or what you discarded on the way -- "I filtered out the zoos and

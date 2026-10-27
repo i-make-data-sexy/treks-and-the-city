@@ -4,9 +4,9 @@
 
 """
 The Jinja template filters the pages use: comma-formatted counts,
-relative timestamps, the Google-details block, note linkification, and
-media labeling. Wired in with one register_filters(app) call from
-create_app().
+relative timestamps, the Google-details block, note linkification, a
+plain-text note preview for tooltips, and media labeling. Wired in
+with one register_filters(app) call from create_app().
 """
 
 
@@ -24,7 +24,7 @@ from flask import Flask
 # Local
 from services.google_details import display_fields
 from services.importers      import all_media_from_note
-from services.link_text      import linkify
+from services.link_text      import linkify, note_preview
 from services.media_labels   import media_label
 from services.seo            import short_address
 
@@ -107,6 +107,7 @@ def register_filters(app: Flask) -> None:
     app.template_filter("relative_time")(relative_time)
     app.template_filter("google_details")(display_fields)
     app.template_filter("linkify")(linkify)
+    app.template_filter("note_preview")(note_preview)
     app.template_filter("media_label")(media_label)
     app.template_filter("media_sources")(all_media_from_note)
     app.template_filter("short_address")(short_address)

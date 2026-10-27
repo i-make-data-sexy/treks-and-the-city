@@ -17,7 +17,7 @@
             {% include "main/_star_rating.html" %}
 
             {% if place.note and not hide_note_badge|default(false) %}
-                <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note" data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
+                <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note" data-tip="{{ place.note|note_preview }}">
                     {% include "main/_note_icon.html" %}
                 </a>
             {% endif %}
@@ -41,7 +41,7 @@
     {% endif %}
 
     {% if place.note and google.rating_percent is none and not hide_note_badge|default(false) %}
-        <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note" data-tip="Listing includes a personal note. Select to jump straight to it on the listing's detail page.">
+        <a class="note-badge" href="{{ url_for('main.place_detail', slug=place.slug) }}#note" data-tip="{{ place.note|note_preview }}">
             {% include "main/_note_icon.html" %}
         </a>
     {% endif %}

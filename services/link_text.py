@@ -8,15 +8,17 @@ Turns the links in a note's text into something clickable.
 Three shapes live in a note: a bare http(s) address, a credited
 @handle, and a [words](address) link written by the note editor's
 Ctrl-K / Command-K shortcut (see static/js/link-shortcut.js). linkify()
-is the Jinja filter that renders all three as anchors. propose_link_sweep()
-runs the other direction. It finds a note's bare addresses and rewrites
-them into the [words](address) form, which is what the admin link-sweep
-screen (services/link_sweep.py) proposes for review before anything is
+is the Jinja filter that renders all three as anchors. note_preview()
+renders the same three shapes as plain text instead, trimmed to a
+tooltip-length opening line. propose_link_sweep() runs the other
+direction. It finds a note's bare addresses and rewrites them into the
+[words](address) form, which is what the admin link-sweep screen
+(services/link_sweep.py) proposes for review before anything is
 actually saved.
 
-Both functions parse off the same COMBINED_PATTERN, so a link the
+All three functions parse off the same COMBINED_PATTERN, so a link the
 sweep already wrote correctly reads as "already a link" to the renderer
-too, and the two never drift out of step with each other.
+too, and none of them drift out of step with each other.
 """
 
 
@@ -53,6 +55,8 @@ BARE_URL_TRAILING = ".,;:!?)"
 LABEL_PATTERN     = re.compile(r"(?:^|[\s(])([A-Za-z][\w /&'-]{0,39}):[ \t]*$")
 
 REEL_DOMAINS      = ("instagram.com", "facebook.com", "fb.com", "tiktok.com")
+
+NOTE_PREVIEW_LENGTH = 160
 
 TRAILING_LINK_NO_PUNCTUATION = re.compile(
     r"(\]\([^()]+\))[ \t]*(?=\r?\n\r?\n|\s*$)"
@@ -125,6 +129,58 @@ def linkify(value: str) -> Markup:
 
     out.append(str(escape(value[cursor:])))
     return Markup("".join(out))
+
+
+
+# ========================================================================
+#   Plain-Text Preview
+# ========================================================================
+
+def note_preview(value: str | None, limit: int = NOTE_PREVIEW_LENGTH) -> str:
+    """
+    Turns a note's raw text into a plain-text opening line for a tooltip
+
+    Args:
+        value (str | None): The note's raw text
+        limit (int): Max characters before the ellipsis
+
+    Returns:
+        str: The note's opening words with any link reduced to its label or handle, "" when there's no note
+    """
+
+    if not value:
+        return ""
+
+    out    = []
+    cursor = 0
+
+    for match in COMBINED_PATTERN.finditer(value):
+        out.append(value[cursor:match.start()])
+
+        if match.group(1) is not None:
+            # Markdown link: keep its label, drop the address
+            out.append(match.group(1))
+            cursor = match.end()
+        elif match.group(3):
+            url = match.group(3).rstrip(BARE_URL_TRAILING)
+
+            label = url.split("://", 1)[-1]
+            if len(label) > 42:
+                label = label.split("/", 1)[0].removeprefix("www.")
+
+            out.append(label)
+            cursor = match.start() + len(url)
+        else:
+            handle = match.group(4).rstrip(".,;:!?")
+            out.append(handle)
+            cursor = match.start() + len(handle)
+
+    out.append(value[cursor:])
+
+    text = " ".join("".join(out).split())
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",.;:-") + "…"
 
 
 

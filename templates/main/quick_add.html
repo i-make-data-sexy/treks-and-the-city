@@ -44,7 +44,9 @@
             <p class="note error-note">{{ request.args.get("add_error") }}</p>
         {% endif %}
 
-        {% if request.args.get("add_notice") %}
+        {% if request.args.get("add_place_name") and request.args.get("add_place_slug") %}
+            <p class="note add-notice">Added "<a href="{{ url_for('main.place_detail', slug=request.args.get('add_place_slug')) }}">{{ request.args.get("add_place_name") }}</a>"{{ request.args.get("add_place_tail") }}</p>
+        {% elif request.args.get("add_notice") %}
             <p class="note add-notice">{{ request.args.get("add_notice") }}</p>
         {% endif %}
 

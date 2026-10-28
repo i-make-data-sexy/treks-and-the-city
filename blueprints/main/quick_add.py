@@ -28,11 +28,11 @@ below).
 import sqlite3
 
 # Third party
-from flask import (Blueprint, current_app, redirect, render_template, request,
-                   Response, url_for)
+from flask import (Blueprint, current_app, jsonify, redirect, render_template,
+                   request, Response, url_for)
 
 # Local
-from services      import importers, quick_saves, search, suggest, tags
+from services      import importers, place_picker, quick_saves, search, suggest, tags
 from services.auth import is_admin, is_logged_in, next_url_for_login
 from services.db   import get_db
 
@@ -111,6 +111,48 @@ def _added_notice(conn: sqlite3.Connection, place_id: int) -> str:
 
 
 # ========================================================================
+#   Picked Places
+# ========================================================================
+
+def _log_picks(conn: sqlite3.Connection, picks: list) -> Response:
+    """
+    Logs the places checked in a name search and returns to the Waiting list
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        picks (list): Google place ids from place_picker.clean_picks()
+
+    Returns:
+        Response: Redirect back to Quick Add, highlighting the new saves
+    """
+
+    result = place_picker.log_picks(
+        conn, picks,
+        list_hint = request.form.getlist("list_hint"),
+        note      = request.form.get("note"),
+        api_key   = current_app.config.get("GOOGLE_MAPS_API_KEY"),
+    )
+
+    logged = len(result["save_ids"])
+    if not logged:
+        return redirect(url_for(
+            "quick_add.quick_add",
+            add_error="Google could not look that place up just now. Try again in a minute.",
+        ))
+
+    notice = "Logged %d place%s below." % (logged, "" if logged == 1 else "s")
+    if result["failed"]:
+        notice += (" %d more could not be looked up, so search again for it."
+                   % result["failed"])
+
+    return redirect(url_for(
+        "quick_add.quick_add", add_notice=notice,
+        added=",".join(str(save_id) for save_id in result["save_ids"]),
+    ))
+
+
+
+# ========================================================================
 #   Routes
 # ========================================================================
 
@@ -129,7 +171,17 @@ def quick_add() -> str | Response:
     conn = get_db()
 
     if request.method == "POST":
+        picks = place_picker.clean_picks(request.form.getlist("pick"))
+        if picks:
+            return _log_picks(conn, picks)
+
         maps_url = (request.form.get("maps_url") or "").strip()
+        if maps_url and not importers.URL_RE.search(maps_url):
+            return redirect(url_for(
+                "quick_add.quick_add",
+                add_error="Search for that name, then check the place you mean.",
+            ))
+
         save_id  = None
         if maps_url:
             preview = quick_saves.fetch_preview(
@@ -203,6 +255,31 @@ def quick_add() -> str | Response:
     return render_template(
         "main/quick_add.html", to_file=to_file, to_resave=to_resave, lists=all_lists,
     )
+
+
+@quick_add_bp.route("/manage/quick-add/search/")
+def search_by_name() -> Response:
+    """
+    Searches Google for a typed place name, for Quick Add's place picker
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON of place_picker.search_places(), each match carrying a link to its library page when it has one
+    """
+
+    conn   = get_db()
+    result = place_picker.search_places(
+        conn, request.args.get("q", ""), current_app.config.get("GOOGLE_MAPS_API_KEY"),
+    )
+
+    for candidate in result.get("candidates", []):
+        mine = candidate["in_library"]
+        if mine and mine.get("slug"):
+            mine["url"] = url_for("main.place_detail", slug=mine["slug"])
+
+    return jsonify(result)
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/add/", methods=["POST"])

@@ -44,6 +44,13 @@ FIELD_MASK = (
     + ",".join(f"places.{f}" for f in ENTERPRISE_ATMOSPHERE_FIELDS.split(","))
 )
 
+# Only what the Quick Add place picker shows
+PICKER_FIELD_MASK = (
+    "places.id,places.displayName,places.formattedAddress,places.location,"
+    "places.businessStatus,places.primaryTypeDisplayName,places.rating,"
+    "places.userRatingCount"
+)
+
 # Fetching Google's full Place Details
 DETAILS_ENDPOINT   = "https://places.googleapis.com/v1/places"
 
@@ -250,6 +257,7 @@ def text_search_candidates(
     bias_to_nyc: bool        = True,
     limit:       int         = 10,
     restriction: dict | None = None,
+    field_mask:  str         = FIELD_MASK,
 ) -> dict:
     """
     Runs one text search and returns several candidates
@@ -261,6 +269,7 @@ def text_search_candidates(
         bias_to_nyc (bool): Search around New York first
         limit (int): Maximum candidates to return
         restriction (dict | None): A Places locationRestriction body confining the search to a rectangle (see services/geo.py); a hard filter that wins over the bias above when both are given, since an instruction beats a preference, or None
+        field_mask (str): Which fields Google returns, FIELD_MASK by default
 
     Returns:
         dict: {"status": "ok", "candidates": [...]} with each candidate carrying the same fields parse_place_fields() returns plus place_id/name/lat/lng, or a status describing why not
@@ -281,7 +290,7 @@ def text_search_candidates(
             headers = {
                 "Content-Type":     "application/json",
                 "X-Goog-Api-Key":   key,
-                "X-Goog-FieldMask": FIELD_MASK,
+                "X-Goog-FieldMask": field_mask,
             },
             json    = body,
             timeout = 20,

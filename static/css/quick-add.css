@@ -48,6 +48,103 @@
     resize:               vertical;
 }
 
+
+
+/* ========================================================================
+     Search by Name
+   ======================================================================== */
+
+.place-search {
+    display:              flex;
+    flex-direction:       column;
+    gap:                  8px;
+}
+
+.place-search-status {
+    margin:               0;
+    font-size:            14px;
+    color:                var(--color-text-muted);
+}
+
+.place-search-list {
+    display:              flex;
+    flex-direction:       column;
+    gap:                  6px;
+    max-height:           420px;
+    overflow-y:           auto;
+}
+
+.place-search-hit {
+    display:              flex;
+    align-items:          flex-start;
+    gap:                  12px;
+    padding:              10px 12px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius-sm);
+    background:           var(--color-surface);
+    cursor:               pointer;
+}
+
+.place-search-hit:has(input:checked) {
+    border-color:         var(--color-navy);
+    box-shadow:           0 0 0 1px var(--color-navy);
+}
+
+.place-search-hit input[type="checkbox"] {
+    flex:                 none;
+    width:                20px;
+    height:               20px;
+    margin:               2px 0 0;
+    accent-color:         var(--color-navy);
+}
+
+.place-search-body {
+    display:              flex;
+    flex-direction:       column;
+    gap:                  2px;
+    min-width:            0;
+}
+
+.place-search-name {
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-navy);
+}
+
+.place-search-facts,
+.place-search-address {
+    font-size:            14px;
+    color:                var(--color-text-muted);
+}
+
+.place-search-badges {
+    display:              flex;
+    flex-wrap:            wrap;
+    gap:                  6px;
+    margin-top:           4px;
+}
+
+.place-search-badge {
+    padding:              2px 10px;
+    border-radius:        999px;
+    font-size:            12px;
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-surface);
+    text-decoration:      none;
+}
+
+.place-search-badge.is-mine {
+    background:           var(--color-violet);
+}
+
+.place-search-badge.is-waiting {
+    background:           var(--color-gold);
+    color:                var(--color-navy);
+}
+
+.place-search-badge.is-closed {
+    background:           var(--color-brick);
+}
+
 .quick-save-card {
     display:              flex;
     flex-direction:       column;

@@ -19,19 +19,24 @@
 
 {% block content %}
     <main class="wrap">
-        <p class="note">Paste a Google Maps link and it looks the place up
-            right away -- name, rating, review count, and address -- so you
-            can pick a list, jot a note, tag it, and add it in one pass.</p>
+        <p class="note">Paste a Google Maps link, or type a place's name and
+            pick it from Google's matches. It looks the place up right away
+            -- name, rating, review count, and address -- so you can pick a
+            list, jot a note, tag it, and add it in one pass.</p>
 
-        <form method="post" class="quick-add-form">
+        <form method="post" class="quick-add-form" data-place-search-form data-search-url="{{ url_for('quick_add.search_by_name') }}">
             {% include "main/_csrf_field.html" %}
             <div class="quick-add-row">
-                <input type="url" name="maps_url" placeholder="Paste a Google Maps link" required autocomplete="off">
+                <input type="text" name="maps_url" placeholder="Paste a Google Maps link, or type a place name" required autocomplete="off" maxlength="2000" data-place-search-input>
                 {{ picker.list_picker("list_hint", lists, placeholder="list (optional)") }}
             </div>
-            <textarea name="note" rows="3" class="quick-add-note" data-autogrow data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." placeholder="note (optional) -- what made you save this?"></textarea>
+
+            {# Google's matches for a typed name #}
+            <div class="place-search" data-place-search-results hidden></div>
+
+            <textarea name="note" rows="3" class="quick-add-note" data-autogrow data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." placeholder="note (optional) -- what made you save this? Paste the reel link here."></textarea>
             <div>
-                <button class="action primary" type="submit">Log it</button>
+                <button class="action primary" type="submit" data-place-search-submit>Log it</button>
             </div>
         </form>
 

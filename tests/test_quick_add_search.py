@@ -299,6 +299,32 @@ class LogPicksTest(SearchTestBase):
         self.assertIn("added=%d,%d" % (rows[0]["id"], rows[1]["id"]), location)
         self.assertIn("Logged 2 places", location)
 
+    def test_a_logged_pick_is_pinned_and_accepted_once_added(self) -> None:
+        """
+        Carries a pick's confirmed coordinates through to the library, trusted outright
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
+        with mock.patch("services.quick_saves.fetch_preview", side_effect=fake_preview):
+            self.client.post("/manage/quick-add/", data={
+                "maps_url": "joe's pizza", "pick": [JOES_ASTOR],
+            })
+        save_id = self._query("SELECT id FROM quick_saves")[0]["id"]
+
+        self.client.post("/manage/quick-add/%d/add/" % save_id,
+                         data={"list_name": "Pizza"})
+
+        place = self._query("SELECT lat, lng, review_status FROM places")[0]
+        self.assertEqual(place["lat"], 40.73)
+        self.assertEqual(place["lng"], -74.0)
+        self.assertEqual(place["review_status"], "accepted")
+
     def test_a_pick_google_cannot_find_is_reported_not_logged(self) -> None:
         """
         Skips a pick whose lookup fails and says so
@@ -369,6 +395,45 @@ class LogPicksTest(SearchTestBase):
         rows = self._query("SELECT maps_url FROM quick_saves")
         self.assertEqual(rows, [{"maps_url": link}])
         self.assertNotIn("add_error=", resp.headers["Location"])
+
+
+
+# ========================================================================
+#   Place Details' Own Coordinates
+# ========================================================================
+
+class FetchPlaceDetailsLocationTest(unittest.TestCase):
+
+    def test_place_details_carries_its_own_coordinates(self) -> None:
+        """
+        Reads lat/lng straight out of a Place Details reply, not only a text search
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        class FakeResponse:
+            status_code = 200
+
+            def json(self) -> dict:
+                return {
+                    "displayName":      {"text": "Joe's Pizza Broadway"},
+                    "formattedAddress": "1435 Broadway, New York, NY 10018",
+                    "location":         {"latitude": 40.7547, "longitude": -73.987},
+                }
+
+        class FakeSession:
+            def get(self, url: str, headers: dict = None, timeout: int = None) -> FakeResponse:
+                return FakeResponse()
+
+        result = google_places.fetch_place_details(FakeSession(), "key", JOES_ASTOR)
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["lat"], 40.7547)
+        self.assertEqual(result["lng"], -73.987)
 
 
 

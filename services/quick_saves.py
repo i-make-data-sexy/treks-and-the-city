@@ -515,18 +515,21 @@ def enrich_added_place(
 
     from services import google_places, place_maintenance, place_review, resolver
 
-    # Free: pin adopted from the link's own coordinates
-    pinned = place_maintenance.adopt_pin_from_maps_url(conn, place_id, maps_url)
-
-    if not api_key:
-        return {"pinned": pinned, "details": "no_key", "duplicate_of": None}
-
     row = conn.execute(
         "SELECT name, place_id, lat, lng FROM places WHERE id = ?", (place_id,)
     ).fetchone()
 
     if not row:
-        return {"pinned": pinned, "details": "no_match", "duplicate_of": None}
+        return {"pinned": False, "details": "no_match", "duplicate_of": None}
+
+    # A pin from the link, or one already there
+    pinned = place_maintenance.adopt_pin_from_maps_url(conn, place_id, maps_url)
+    if not pinned and row["lat"] is not None:
+        place_review.accept(conn, place_id)
+        pinned = True
+
+    if not api_key:
+        return {"pinned": pinned, "details": "no_key", "duplicate_of": None}
 
     if session is None:
         import requests
@@ -664,9 +667,14 @@ def add(
 
     parsed, resolved_url = place_maintenance.resolve_maps_url(row["maps_url"])
 
+    # Fall back to the cached preview's pin
+    cached     = parse_preview(dict(row))
+    cached_lat = cached.get("lat") if cached else None
+    cached_lng = cached.get("lng") if cached else None
+
     resolved_name = parsed["name"] or row["resolved_name"]
     if (parsed["place_id"] is None and parsed["cid"] is None
-            and parsed["lat"] is None and not resolved_name):
+            and parsed["lat"] is None and cached_lat is None and not resolved_name):
         return {
             "status": "error",
             "detail": "Could not find a place, a coordinate, or an id in that link",
@@ -678,8 +686,8 @@ def add(
         name     = resolved_name or "Untitled place",
         note     = final_note,
         maps_url = resolved_url,
-        lat      = parsed["lat"],
-        lng      = parsed["lng"],
+        lat      = parsed["lat"] if parsed["lat"] is not None else cached_lat,
+        lng      = parsed["lng"] if parsed["lng"] is not None else cached_lng,
     )
 
     if isinstance(list_ids, int):

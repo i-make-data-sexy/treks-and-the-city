@@ -54,7 +54,7 @@ PICKER_FIELD_MASK = (
 # Fetching Google's full Place Details
 DETAILS_ENDPOINT   = "https://places.googleapis.com/v1/places"
 
-DETAILS_FIELD_MASK = ("displayName,formattedAddress,businessStatus,"
+DETAILS_FIELD_MASK = ("displayName,formattedAddress,businessStatus,location,"
                       + ENTERPRISE_ATMOSPHERE_FIELDS)
 
 # Biasing a search toward New York
@@ -349,7 +349,7 @@ def fetch_place_details(
         timeout (int): Seconds to wait
 
     Returns:
-        dict: {"status": "ok", ...every field parse_place_fields returns}, or a status describing why not
+        dict: {"status": "ok", "lat", "lng", ...every field parse_place_fields returns}, or a status describing why not
     """
 
     try:
@@ -380,9 +380,13 @@ def fetch_place_details(
     except ValueError:
         return {"status": "error", "detail": "Response was not JSON"}
 
+    location = payload.get("location", {}) or {}
+
     return {
         "status": "ok",
         "name":   (payload.get("displayName") or {}).get("text"),
+        "lat":    location.get("latitude"),
+        "lng":    location.get("longitude"),
         **parse_place_fields(payload),
     }
 

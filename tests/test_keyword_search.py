@@ -35,7 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app                     import create_app
 from services.config         import Config
-from services                import mapview
+from services                import map_keywords
 from services.google_details import sync_place_search_text
 
 
@@ -88,7 +88,7 @@ class KeywordTermsTest(unittest.TestCase):
         """
 
         self.assertEqual(
-            sorted(mapview.keyword_terms("bone  marrow cash-only a")),
+            sorted(map_keywords.keyword_terms("bone  marrow cash-only a")),
             ["a", "bone", "cash-only", "marrow"],
         )
 
@@ -103,9 +103,9 @@ class KeywordTermsTest(unittest.TestCase):
             None
         """
 
-        self.assertEqual(mapview.keyword_terms("tech"), ["tech"])
+        self.assertEqual(map_keywords.keyword_terms("tech"), ["tech"])
         self.assertEqual(
-            sorted(mapview.keyword_terms("creative museums under $20")),
+            sorted(map_keywords.keyword_terms("creative museums under $20")),
             ["$20", "creative", "museums", "under"],
         )
 
@@ -120,7 +120,7 @@ class KeywordTermsTest(unittest.TestCase):
             None
         """
 
-        self.assertEqual(mapview.keyword_terms("Tech tech TECH"), ["Tech"])
+        self.assertEqual(map_keywords.keyword_terms("Tech tech TECH"), ["Tech"])
 
     def test_empty_box_has_no_terms(self) -> None:
         """
@@ -133,8 +133,8 @@ class KeywordTermsTest(unittest.TestCase):
             None
         """
 
-        self.assertEqual(mapview.keyword_terms("   "), [])
-        self.assertEqual(mapview.keyword_terms(None), [])
+        self.assertEqual(map_keywords.keyword_terms("   "), [])
+        self.assertEqual(map_keywords.keyword_terms(None), [])
 
 
 
@@ -255,7 +255,7 @@ class KeywordSearchTest(unittest.TestCase):
 
         with self.app.app_context():
             from services.db import get_db
-            ids = set(mapview.keyword_match_ids(get_db(), query))
+            ids = set(map_keywords.keyword_match_ids(get_db(), query))
 
         return {key for key, place_id in self.ids.items() if place_id in ids}
 

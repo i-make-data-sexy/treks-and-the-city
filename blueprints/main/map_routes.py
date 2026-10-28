@@ -17,7 +17,8 @@ from flask import jsonify, redirect, render_template, request, Response, url_for
 
 # Local
 from blueprints.main.tagging import tagging_bp
-from services                import mapview, membership, search, seo, tags
+from services                import (geo, map_keywords, map_nearby, mapview, membership,
+                                     search, seo, tags)
 from services.auth           import is_logged_in
 from services.db             import get_db
 
@@ -60,13 +61,13 @@ def render_map() -> str:
     source_slugs   = slug_params("source")
     location_slugs = slug_params("location")
 
-    near       = mapview.parse_near(request.args.get("near"))
+    near       = geo.parse_near(request.args.get("near"))
     near_value = request.args.get("near") if near else ""
 
-    viewport       = mapview.parse_viewport(request.args.get("viewport"))
+    viewport       = map_nearby.parse_viewport(request.args.get("viewport"))
     viewport_value = request.args.get("viewport") if viewport else ""
 
-    map_view = mapview.parse_map_view(request.args.get("view"))
+    map_view = map_nearby.parse_map_view(request.args.get("view"))
 
     try:
         page = max(1, int(request.args.get("page", 1)))
@@ -130,13 +131,13 @@ def render_map() -> str:
     preview_matcher = None
 
     if query and literal:
-        only_ids = mapview.literal_match_ids(
+        only_ids = map_keywords.literal_match_ids(
             conn, query, match_case=match_case,
             whole_word=whole_word, regex=use_regex,
         )
 
         if only_ids is not None:
-            preview_matcher = mapview.literal_matcher(
+            preview_matcher = map_keywords.literal_matcher(
                 query, match_case, whole_word, use_regex
             )
 
@@ -144,9 +145,9 @@ def render_map() -> str:
             bad_pattern = True
             only_ids    = []
     elif query:
-        only_ids = mapview.keyword_match_ids(conn, query)
+        only_ids = map_keywords.keyword_match_ids(conn, query)
 
-    terms = [query] if (query and literal) else mapview.keyword_terms(query)
+    terms = [query] if (query and literal) else map_keywords.keyword_terms(query)
 
     places = mapview.filtered_places(
         conn, list_slugs, tag_slugs, query, show_excluded,
@@ -167,10 +168,10 @@ def render_map() -> str:
 
     near_result = None
     if near:
-        near_result = mapview.near_me_matches(places, *near, keep_order=bool(sort_by))
+        near_result = map_nearby.near_me_matches(places, *near, keep_order=bool(sort_by))
         places      = near_result["places"]
     elif viewport:
-        near_result = mapview.viewport_matches(places, viewport, keep_order=bool(sort_by))
+        near_result = map_nearby.viewport_matches(places, viewport, keep_order=bool(sort_by))
         places      = near_result["places"]
 
     viewport_empty = bool(viewport) and not places
@@ -186,7 +187,7 @@ def render_map() -> str:
     page_places = page_result["places"]
 
     for place in page_places:
-        place["match_preview"] = mapview.match_preview(
+        place["match_preview"] = map_keywords.match_preview(
             place, terms, matcher=preview_matcher
         )
 

@@ -7,7 +7,7 @@ Provides search and filtering over the local place index.
 
 Filters run as ordinary SQL, so results stay predictable and explainable
 rather than depending on a similarity score nobody can audit. The search
-box's own keyword matching lives in services/mapview.py
+box's own keyword matching lives in services/map_keywords.py
 (keyword_match_ids); search_places here serves Chat's tools.
 """
 

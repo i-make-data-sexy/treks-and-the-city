@@ -85,6 +85,11 @@ def create_app(config_class: type | None = None) -> Flask:
     from blueprints.main.quick_add import quick_add_bp
     from blueprints.main.routes    import main_bp
     from blueprints.main.tagging   import tagging_bp
+
+    # Registers the tagging routes
+    from blueprints.main import (list_routes, map_routes, place_edit_routes,
+                                 review_routes, tag_routes)
+
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(tagging_bp)

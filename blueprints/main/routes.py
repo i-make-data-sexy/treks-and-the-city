@@ -143,7 +143,7 @@ def index() -> str:
         str: Rendered HTML for the map screen
     """
 
-    from blueprints.main.tagging import render_map
+    from blueprints.main.map_routes import render_map
 
     return render_map()
 

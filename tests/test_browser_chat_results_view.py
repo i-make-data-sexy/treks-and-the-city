@@ -256,10 +256,11 @@ class ChatResultsViewBrowserTest(unittest.TestCase):
                 first_name = page.locator(".chat-result-card h4").first.inner_text()
                 self.assertIn("Close But Lower Rated", first_name)
 
-                # Map view renders a pin per result
+                # Map view renders a circle pin per result
                 page.locator(".chat-view-tab", has_text="Map view").click()
-                page.locator(".leaflet-marker-icon").first.wait_for(timeout=10000)
-                self.assertEqual(page.locator(".leaflet-marker-icon").count(), 2)
+                pins = page.locator(".leaflet-overlay-pane path.leaflet-interactive")
+                pins.first.wait_for(timeout=10000)
+                self.assertEqual(pins.count(), 2)
 
                 # New card slots in by distance, not appended last
                 page.locator(".chat-view-tab", has_text="List view").click()

@@ -5,9 +5,9 @@
 """
 Covers step 7B of the standards cleanup
 (docs/standards-cleanup/07b-split-javascript.md): no tracked script runs
-past 1,000 lines, apart from map.js, which holds the one map section
-whole and may not grow. The base template loads every script it names,
-with the shared map helpers ahead of the maps that call them on load.
+past 1,000 lines. The base template loads every script it names, with
+the shared map helpers and the lasso ahead of the maps that call them
+on load.
 """
 
 
@@ -32,8 +32,8 @@ REPO_ROOT    = Path(__file__).resolve().parent.parent
 MAX_JS_LINES = 1000
 BASE_HTML    = REPO_ROOT / "templates" / "main" / "base.html"
 
-# One map section, kept whole rather than rewritten
-JS_LINE_EXCEPTIONS = {"static/js/map.js": 1049}
+# Scripts allowed past the cap, by path
+JS_LINE_EXCEPTIONS = {}
 
 
 
@@ -200,3 +200,18 @@ class BaseScriptsTest(unittest.TestCase):
 
         self.assertLess(tiles, names.index("js/map.js"))
         self.assertLess(tiles, names.index("js/options-panel.js"))
+
+    def test_lasso_loads_before_the_map(self) -> None:
+        """
+        Checks that map-lasso.js loads ahead of map.js, which calls it on load
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        names = self._names()
+
+        self.assertLess(names.index("js/map-lasso.js"), names.index("js/map.js"))

@@ -160,6 +160,14 @@
     cursor:               crosshair;
 }
 
+.list-map.is-drawing.is-key-panning {
+    cursor:               grab;
+}
+
+.leaflet-dragging .list-map.is-key-panning {
+    cursor:               grabbing;
+}
+
 .map-draw-control {
     display:              flex;
     flex-direction:       column;
@@ -220,7 +228,8 @@
     border-color:         var(--color-brick);
 }
 
-.map-draw-hint {
+.map-draw-hint,
+.map-draw-keys {
     margin:               0;
     padding:              6px 10px;
     background:           var(--color-surface);

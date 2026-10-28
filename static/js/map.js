@@ -94,6 +94,8 @@
     var lastSample      = null;
     var toggleButton    = null;
     var hintEl          = null;
+    var keysEl          = null;
+    var keyPan          = null;
 
     var decided = false;
 
@@ -1110,6 +1112,9 @@
         if (!on && hintEl) {
             hintEl.hidden = true;
         }
+        if (keysEl) {
+            keysEl.hidden = !on;
+        }
     }
 
     function setupPolygonSelect() {
@@ -1137,6 +1142,10 @@
                 hintEl.hidden = true;
                 hintEl.setAttribute("aria-live", "polite");
 
+                keysEl = L.DomUtil.create("p", "map-draw-keys", container);
+                keysEl.hidden = true;
+                keysEl.textContent = "Hold Space and drag to pan. Press + or - to zoom.";
+
                 selectionEl = L.DomUtil.create("div", "map-selection-status", container);
                 selectionEl.hidden = true;
                 selectionTextEl = L.DomUtil.create("span", "", selectionEl);
@@ -1162,9 +1171,12 @@
         });
 
         new DrawControl().addTo(map);
+        keyPan = setupKeyPan(map, function () {
+            return drawing;
+        });
 
         map.on("mousedown", function (e) {
-            if (!drawing || activeSelection) {
+            if (!drawing || activeSelection || keyPan.isHeld()) {
                 return;
             }
             isPressed = true;

@@ -2,8 +2,8 @@
      About This File
    ======================================================================== */
 
-/* The basemap and wheel zoom helpers every map shares. They load ahead
-   of the maps that call them while the page loads. */
+/* The basemap, zoom, and keyboard panning helpers the maps share. They
+   load ahead of the maps that call them while the page loads. */
 
 
 
@@ -70,4 +70,77 @@ function setupWheelZoom(map) {
         map.scrollWheelZoom.disable();
         showHint();
     }, { passive: false });
+}
+
+
+
+/* ========================================================================
+     Panning and zooming from the keyboard
+   ======================================================================== */
+
+// Space-drag pans and +/- zooms while isActive()
+function setupKeyPan(map, isActive) {
+    var container = map.getContainer();
+    var held      = false;
+
+    function isTyping(target) {
+        return Boolean(target.closest
+            && target.closest("input, textarea, select, [contenteditable]"));
+    }
+
+    function release() {
+        if (!held) {
+            return;
+        }
+        held = false;
+        container.classList.remove("is-key-panning");
+        if (isActive()) {
+            map.dragging.disable();
+        }
+    }
+
+    document.addEventListener("keydown", function (event) {
+        if (!isActive() || isTyping(event.target)
+                || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+
+        if (event.key === " ") {
+            event.preventDefault();
+            if (!held) {
+                held = true;
+                container.classList.add("is-key-panning");
+                map.dragging.enable();
+            }
+            return;
+        }
+
+        // Leaflet zooms on its own while the map has focus
+        if (document.activeElement === container) {
+            return;
+        }
+
+        if (event.key === "+" || event.key === "=") {
+            event.preventDefault();
+            map.zoomIn();
+        } else if (event.key === "-" || event.key === "_") {
+            event.preventDefault();
+            map.zoomOut();
+        }
+    });
+
+    document.addEventListener("keyup", function (event) {
+        if (event.key === " " && held) {
+            event.preventDefault();
+            release();
+        }
+    });
+
+    window.addEventListener("blur", release);
+
+    return {
+        isHeld: function () {
+            return held;
+        }
+    };
 }

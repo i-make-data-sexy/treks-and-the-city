@@ -152,6 +152,10 @@
                                         <small>Paste a Google Maps link, see it, tag it, add it</small></span>
                                     {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
                                 </a>
+                                <button type="button" data-selection-tool-toggle hidden>
+                                    <span class="manage-text"><span data-selection-tool-label>Show Selection tool</span>
+                                        <small>Draw a shape on the map to edit everything inside it</small></span>
+                                </button>
                                 <a href="{{ url_for('tagging.review') }}" class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
                                     <span class="manage-text">Review matches
                                         <small>Matches the lookup was unsure about</small></span>

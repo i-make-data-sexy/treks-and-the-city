@@ -93,11 +93,14 @@
     var pressLatLng     = null;
     var lastSample      = null;
     var toggleButton    = null;
+    var drawControlEl   = null;
     var hintEl          = null;
     var keysEl          = null;
     var keyPan          = null;
 
     var decided = false;
+
+    var SELECTION_TOOL_KEY = "treks.selectionToolShown";
 
 
     /* ================================================
@@ -1117,6 +1120,31 @@
         }
     }
 
+    function readSelectionToolShown() {
+        try {
+            return window.localStorage.getItem(SELECTION_TOOL_KEY) === "1";
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function setSelectionToolShown(shown) {
+        if (!drawControlEl) {
+            return;
+        }
+
+        drawControlEl.hidden = !shown;
+
+        if (!shown) {
+            setDrawing(false);
+            map.closePopup();
+        }
+
+        try {
+            window.localStorage.setItem(SELECTION_TOOL_KEY, shown ? "1" : "0");
+        } catch (_) {}
+    }
+
     function setupPolygonSelect() {
         var LASSO_ICON =
             '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">'
@@ -1126,6 +1154,8 @@
             options: { position: "topright" },
             onAdd:   function () {
                 var container = L.DomUtil.create("div", "map-draw-control");
+                container.hidden = !readSelectionToolShown();
+                drawControlEl = container;
 
                 toggleButton = L.DomUtil.create(
                     "button", "action map-draw-toggle", container
@@ -1171,6 +1201,12 @@
         });
 
         new DrawControl().addTo(map);
+
+        window.mapSelectionTool = {
+            isShown:  function () { return !drawControlEl.hidden; },
+            setShown: setSelectionToolShown
+        };
+
         keyPan = setupKeyPan(map, function () {
             return drawing;
         });

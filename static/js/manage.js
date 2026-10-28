@@ -221,6 +221,55 @@
 
 
 /* ========================================================================
+     Selection tool toggle
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var menu   = document.querySelector("[data-nav-manage]");
+    var toggle = document.querySelector("[data-selection-tool-toggle]");
+
+    if (!menu || !toggle) {
+        return;
+    }
+
+    var label = toggle.querySelector("[data-selection-tool-label]");
+
+    // Show only on map pages, label matches the tool
+    function sync() {
+        var tool = window.mapSelectionTool;
+
+        toggle.hidden = !tool;
+        if (tool) {
+            label.textContent = tool.isShown() ? "Hide Selection tool" : "Show Selection tool";
+        }
+    }
+
+    menu.addEventListener("toggle", function () {
+        if (menu.open) {
+            sync();
+        }
+    });
+
+    toggle.addEventListener("click", function () {
+        var tool = window.mapSelectionTool;
+
+        if (!tool) {
+            return;
+        }
+
+        tool.setShown(!tool.isShown());
+        sync();
+        menu.open = false;
+    });
+
+    sync();
+}());
+
+
+
+/* ========================================================================
      Suggested tag bulk select
    ======================================================================== */
 

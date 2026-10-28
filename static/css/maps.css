@@ -176,6 +176,10 @@
     user-select:          none;
 }
 
+.map-draw-control[hidden] {
+    display:              none;
+}
+
 .map-draw-toggle {
     gap:                  6px;
     min-height:           34px;

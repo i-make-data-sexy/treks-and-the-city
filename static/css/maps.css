@@ -235,6 +235,10 @@
     border-radius:        var(--radius-sm);
 }
 
+.polygon-popup-wrap .leaflet-popup-tip-container {
+    display:              none;
+}
+
 .polygon-popup-count {
     margin:               0 0 10px;
     font-weight:          var(--font-weight-bold);

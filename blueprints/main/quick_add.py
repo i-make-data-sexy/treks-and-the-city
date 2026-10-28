@@ -73,25 +73,25 @@ def _require_login() -> Response:
 #   Confirmation Messages
 # ========================================================================
 
-def _added_notice(conn: sqlite3.Connection, place_id: int) -> str:
+def _added_notice_parts(conn: sqlite3.Connection, place_id: int) -> dict:
     """
-    Builds the "here's what got added" confirmation for a plain add
+    Builds the pieces of the "here's what got added" confirmation, so the template can link the place name to its library page
 
     Args:
         conn (sqlite3.Connection): Open database connection
         place_id (int): The place row just written
 
     Returns:
-        str: The notice text
+        dict: {"name", "slug", "tail"} where name and slug are None when the place could not be re-read, so the template falls back to tail alone with no link
     """
 
     place = conn.execute(
-        "SELECT name, rating, rating_count, primary_type_label"
+        "SELECT name, slug, rating, rating_count, primary_type_label"
         " FROM places WHERE id = ?", (place_id,),
     ).fetchone()
 
     if not place:
-        return "Added to your library."
+        return {"name": None, "slug": None, "tail": "Added to your library."}
 
     facts = []
     if place["rating"] is not None:
@@ -103,10 +103,8 @@ def _added_notice(conn: sqlite3.Connection, place_id: int) -> str:
     if place["primary_type_label"]:
         facts.append(place["primary_type_label"])
 
-    notice = 'Added "%s"' % place["name"]
-    if facts:
-        notice += " -- " + " · ".join(facts)
-    return notice + " to your library."
+    tail = (" -- " + " · ".join(facts) if facts else "") + " to your library."
+    return {"name": place["name"], "slug": place["slug"], "tail": tail}
 
 
 
@@ -342,9 +340,13 @@ def add(save_id: int) -> Response:
                        % duplicate_of,
         ))
 
-    return redirect(url_for(
-        "quick_add.quick_add", add_notice=_added_notice(conn, result["place_id"]),
-    ))
+    parts = _added_notice_parts(conn, result["place_id"])
+    if parts["slug"]:
+        return redirect(url_for(
+            "quick_add.quick_add", add_place_name=parts["name"],
+            add_place_slug=parts["slug"], add_place_tail=parts["tail"],
+        ))
+    return redirect(url_for("quick_add.quick_add", add_notice=parts["tail"]))
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/apply-tags/", methods=["POST"])

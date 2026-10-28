@@ -2567,7 +2567,7 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
 
     def test_the_plain_success_notice_says_what_got_added(self) -> None:
         """
-        Shows a plain success notice naming what was added
+        Shows a plain success notice naming what was added, linked to its own page
 
         Args:
             None
@@ -2582,7 +2582,11 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
         resp = self.client.post(
             "/manage/quick-add/%d/add/" % save_id, data={"list_name": "NYC Sledding"},
         )
-        self.assertIn("Added", resp.headers["Location"])
+        self.assertIn("add_place_name=Astoria", resp.headers["Location"])
+        self.assertIn("add_place_slug=astoria-park", resp.headers["Location"])
+
+        html = self.client.get(resp.headers["Location"]).get_data(as_text=True)
+        self.assertIn('Added "<a href="/listing/astoria-park/">Astoria Park</a>"', html)
 
 
 

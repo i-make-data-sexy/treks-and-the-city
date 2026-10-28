@@ -83,6 +83,10 @@
     cursor:               pointer;
 }
 
+.manage-submenu button[hidden] {
+    display:              none;
+}
+
 .manage-panel a:hover,
 .manage-panel a:focus-visible,
 .manage-panel button:hover,

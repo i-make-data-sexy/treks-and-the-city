@@ -196,7 +196,7 @@ def register_review_banner(app: Flask) -> None:
             from services.closures    import closed_count
             from services.mapview     import no_pin_count
             from services.quick_saves import pending_count
-            from services.resolver    import review_count as count_reviews
+            from services.place_review    import review_count as count_reviews
             from services.tags        import needs_tag_review_count
 
             conn = get_db()

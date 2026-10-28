@@ -97,7 +97,7 @@ def _same_spot(
         bool: True when the names match and the pins are the same spot
     """
 
-    from services.resolver import miles_between
+    from services.geo import miles_between
 
     if not stone_name or not name:
         return False
@@ -470,7 +470,7 @@ def apply(conn: sqlite3.Connection, incoming: list) -> dict:
         dict: {"filed", "removed", "outranked"} counts, meaning how many tombstones were new here, how many places they removed, and how many were dropped because the place had been saved again since
     """
 
-    from services           import resolver
+    from services           import place_maintenance
     from services.importers import cid_from_place_id
 
     counts = {"filed": 0, "removed": 0, "outranked": 0}
@@ -508,7 +508,7 @@ def apply(conn: sqlite3.Connection, incoming: list) -> dict:
                    deleted_at=deleted_at)
 
             for pin in pins:
-                resolver.delete_place(conn, pin["id"], tombstone=False)
+                place_maintenance.delete_place(conn, pin["id"], tombstone=False)
                 counts["removed"] += 1
             continue
 
@@ -543,7 +543,7 @@ def apply(conn: sqlite3.Connection, incoming: list) -> dict:
                deleted_at=deleted_at)
 
         for row in rows:
-            resolver.delete_place(conn, row["id"], tombstone=False)
+            place_maintenance.delete_place(conn, row["id"], tombstone=False)
             counts["removed"] += 1
 
     conn.commit()

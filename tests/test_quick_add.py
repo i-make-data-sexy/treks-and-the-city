@@ -585,11 +585,11 @@ class EnrichOnAddTest(QuickAddTestBase):
             None
         """
 
-        from services import resolver
+        from services import google_places
 
         calls    = []
-        original = resolver.fetch_place_details
-        resolver.fetch_place_details = (
+        original = google_places.fetch_place_details
+        google_places.fetch_place_details = (
             lambda session, key, gid, timeout=20:
             (calls.append(gid), self.FAKE_DETAILS)[1]
         )
@@ -597,7 +597,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         try:
             place = self._add(self.WITH_PLACE_ID)
         finally:
-            resolver.fetch_place_details = original
+            google_places.fetch_place_details = original
 
         self.assertEqual(calls, ["ChIJtestplaceid"])
         self.assertEqual(place["address"], "19th St & 23rd Dr, Queens, NY 11105")
@@ -617,11 +617,11 @@ class EnrichOnAddTest(QuickAddTestBase):
             None
         """
 
-        from services import resolver
+        from services import google_places
 
-        searched        = []
-        original        = resolver.lookup
-        resolver.lookup = (
+        searched             = []
+        original             = google_places.lookup
+        google_places.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             (searched.append(name), self.FAKE_DETAILS)[1]
         )
@@ -629,7 +629,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         try:
             place = self._add(self.WITH_PIN)
         finally:
-            resolver.lookup = original
+            google_places.lookup = original
 
         self.assertEqual(searched, ["Astoria Park"])
         self.assertEqual(place["address"], "19th St & 23rd Dr, Queens, NY 11105")
@@ -646,7 +646,7 @@ class EnrichOnAddTest(QuickAddTestBase):
             None
         """
 
-        from services import resolver
+        from services import google_places
 
         with self.app.app_context():
             conn = get_db()
@@ -656,8 +656,8 @@ class EnrichOnAddTest(QuickAddTestBase):
                 "  'ChIJtestplaceid')")
             conn.commit()
 
-        original        = resolver.lookup
-        resolver.lookup = (
+        original             = google_places.lookup
+        google_places.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             self.FAKE_DETAILS
         )
@@ -669,7 +669,7 @@ class EnrichOnAddTest(QuickAddTestBase):
             resp = self.client.post("/manage/quick-add/%d/add/" % save_id,
                                     data={"list_name": "NYC Sledding"})
         finally:
-            resolver.lookup = original
+            google_places.lookup = original
 
         self.assertIn("add_notice", resp.headers["Location"])
         self.assertIn("South+Hill", resp.headers["Location"])
@@ -693,10 +693,10 @@ class EnrichOnAddTest(QuickAddTestBase):
             None
         """
 
-        from services import resolver
+        from services import google_places
 
-        original        = resolver.lookup
-        resolver.lookup = (
+        original             = google_places.lookup
+        google_places.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             {"status": "error", "detail": "boom"}
         )
@@ -704,7 +704,7 @@ class EnrichOnAddTest(QuickAddTestBase):
         try:
             place = self._add(self.WITH_PIN)
         finally:
-            resolver.lookup = original
+            google_places.lookup = original
 
         self.assertEqual(place["name"], "Astoria Park")
         self.assertEqual(place["review_status"], "accepted")
@@ -1640,7 +1640,7 @@ class ResolveMapsUrlTest(unittest.TestCase):
             None
         """
 
-        from services.resolver import resolve_maps_url
+        from services.place_maintenance import resolve_maps_url
 
         parsed, resolved_url = resolve_maps_url(
             "https://www.google.com/maps/place/Test+Place/@1.0,2.0,17z"
@@ -1660,7 +1660,7 @@ class ResolveMapsUrlTest(unittest.TestCase):
             None
         """
 
-        from services.resolver import resolve_maps_url
+        from services.place_maintenance import resolve_maps_url
 
         parsed, resolved_url = resolve_maps_url(None)
         self.assertIsNone(parsed["lat"])
@@ -2231,12 +2231,12 @@ class FetchPreviewTest(unittest.TestCase):
             None
         """
 
-        from services             import resolver
+        from services             import google_places
         from services.quick_saves import fetch_preview
 
         calls    = []
-        original = resolver.fetch_richest_details
-        resolver.fetch_richest_details = (
+        original = google_places.fetch_richest_details
+        google_places.fetch_richest_details = (
             lambda session, key, gid, name=None, lat=None, lng=None, timeout=20:
             (calls.append(gid), (self.FAKE_RESULT, gid))[1]
         )
@@ -2246,7 +2246,7 @@ class FetchPreviewTest(unittest.TestCase):
                 "&query_place_id=ChIJlevain", "test-not-a-real-key",
             )
         finally:
-            resolver.fetch_richest_details = original
+            google_places.fetch_richest_details = original
 
         self.assertEqual(calls, ["ChIJlevain"])
         self.assertEqual(preview["status"], "ok")
@@ -2268,12 +2268,12 @@ class FetchPreviewTest(unittest.TestCase):
             None
         """
 
-        from services             import resolver
+        from services             import google_places
         from services.quick_saves import fetch_preview
 
-        searched        = []
-        original        = resolver.lookup
-        resolver.lookup = (
+        searched             = []
+        original             = google_places.lookup
+        google_places.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             (searched.append(name), {**self.FAKE_RESULT, "place_id": "ChIJlevain2"})[1]
         )
@@ -2283,7 +2283,7 @@ class FetchPreviewTest(unittest.TestCase):
                 "test-not-a-real-key",
             )
         finally:
-            resolver.lookup = original
+            google_places.lookup = original
 
         self.assertEqual(searched, ["Levain Bakery"])
         self.assertEqual(preview["status"], "ok")
@@ -2301,11 +2301,11 @@ class FetchPreviewTest(unittest.TestCase):
             None
         """
 
-        from services             import resolver
+        from services             import google_places
         from services.quick_saves import fetch_preview
 
-        original        = resolver.lookup
-        resolver.lookup = (
+        original             = google_places.lookup
+        google_places.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20:
             {"status": "not_found"}
         )
@@ -2315,7 +2315,7 @@ class FetchPreviewTest(unittest.TestCase):
                 "test-not-a-real-key",
             )
         finally:
-            resolver.lookup = original
+            google_places.lookup = original
 
         self.assertEqual(preview["status"], "not_found")
 
@@ -2348,17 +2348,17 @@ class PreviewOnTheScreenTest(QuickAddTestBase):
             Response: The response from the capture form post
         """
 
-        from services import resolver
+        from services import google_places
 
-        original        = resolver.lookup
-        resolver.lookup = (
+        original             = google_places.lookup
+        google_places.lookup = (
             lambda session, key, name, bias_to_nyc=True, timeout=20: self.FAKE_RESULT
         )
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-not-a-real-key"
         try:
             return self.client.post("/manage/quick-add/", data={"maps_url": url})
         finally:
-            resolver.lookup = original
+            google_places.lookup = original
 
     def test_pasting_a_link_redirects_with_that_saves_own_added_param(self) -> None:
         """

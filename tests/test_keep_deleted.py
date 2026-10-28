@@ -46,7 +46,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from test_tombstones import TombstoneTestBase  # noqa: E402
 
-from services    import importers, resolver, tombstones    # noqa: E402
+from services    import importers, place_maintenance, tombstones    # noqa: E402
 from services.db import get_db                             # noqa: E402
 
 PID = "ChIJlWL5BiL2wokRd6ytmvcmyiE"
@@ -84,7 +84,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
             row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.sync(0, 1)
         self.assertNotIn("Great Hill", self.names(self.apps[1]))
@@ -112,7 +112,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
             row  = conn.execute(
                 "SELECT id FROM places WHERE cid = ?", (CID,)
             ).fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.sync(0, 1)
         self.assertNotIn("Great Hill", self.names(self.apps[1]))
@@ -147,7 +147,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
             row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.sync(0, 1)
         self.assertNotIn("Great Hill", self.names(self.apps[1]))
@@ -174,7 +174,7 @@ class CrossKeyDeletionTest(TombstoneTestBase):
                 (URL,),
             )
             conn.commit()
-            resolver.delete_place(conn, cursor.lastrowid)
+            place_maintenance.delete_place(conn, cursor.lastrowid)
             self.assertTrue(tombstones.is_deleted(conn, PID, CID))
 
         self.sync(0, 1)
@@ -241,7 +241,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
 
         with self.apps[0].app_context():
             conn = get_db()
-            resolver.delete_place(conn, pin)
+            place_maintenance.delete_place(conn, pin)
             self.assertTrue(tombstones.is_deleted(
                 conn, None, None, name="Governors Island Grassy Hill",
                 lat=40.6863298, lng=-74.0238538,
@@ -279,7 +279,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
                               created_at="2020-01-01 00:00:00")
 
         with self.apps[0].app_context():
-            resolver.delete_place(get_db(), near)
+            place_maintenance.delete_place(get_db(), near)
 
         self.sync(0, 1)
         self.assertIn("Sledding Hill", self.names(self.apps[1]))
@@ -300,7 +300,7 @@ class CustomPinDeletionTest(TombstoneTestBase):
                              40.7, -74.0, created_at="2020-01-01 00:00:00")
         with self.apps[0].app_context():
             conn = get_db()
-            resolver.delete_place(conn, pin)
+            place_maintenance.delete_place(conn, pin)
             conn.execute("UPDATE deleted_places SET deleted_at ="
                          " '2020-06-01 00:00:00'")
             conn.commit()
@@ -375,7 +375,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
         self.add(self.apps[1], "Great Hill copy", other_pid)
 
         with self.apps[0].app_context():
-            result = resolver.consolidate(get_db(), dup_id)
+            result = place_maintenance.consolidate(get_db(), dup_id)
         self.assertEqual(result["removed"], dup_id)
 
         self.sync(0, 1)
@@ -404,7 +404,7 @@ class ConsolidateTombstoneTest(TombstoneTestBase):
 
         with self.apps[0].app_context():
             conn = get_db()
-            resolver.consolidate(conn, dup_id)
+            place_maintenance.consolidate(conn, dup_id)
             self.assertFalse(tombstones.is_deleted(conn, PID, CID))
 
         self.sync(0, 1)
@@ -448,7 +448,7 @@ class TakeoutReimportTest(TombstoneTestBase):
             row  = conn.execute(
                 "SELECT id FROM places WHERE place_id = ?", (PID,)
             ).fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         keeper_url = ("https://www.google.com/maps/place/Sheep+Meadow/"
                       "data=!4m2!3m1!1s0x89c2f618e964d973:0x471763281f3211d3")

@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app             import create_app
 from services.config import Config
 from services        import (chat_db, chat_sessions, chat_tools, chatbot, geo,
-                      quick_saves, resolver, search)
+                             google_places, quick_saves, search)
 from services.db import get_db
 
 
@@ -2820,8 +2820,8 @@ class NoteMergeTest(ChatTestBase):
         self._login()
 
         fake_details   = {"status": "ok", "address": "123 Fake St"}
-        original_fetch = resolver.fetch_place_details
-        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        original_fetch = google_places.fetch_place_details
+        google_places.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
                 "items": [{
@@ -2832,7 +2832,7 @@ class NoteMergeTest(ChatTestBase):
                 "note":          "Cash only",
             })
         finally:
-            resolver.fetch_place_details = original_fetch
+            google_places.fetch_place_details = original_fetch
 
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(self._note(), "Great birria tacos\n\nCash only")
@@ -2964,8 +2964,8 @@ class AddResultsTest(ChatTestBase):
             "status": "ok", "address": "123 Fake St", "rating": 4.5,
             "price_level": 2, "business_status": "OPERATIONAL",
         }
-        original_fetch               = resolver.fetch_place_details
-        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        original_fetch               = google_places.fetch_place_details
+        google_places.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
                 "items": [{
@@ -2975,7 +2975,7 @@ class AddResultsTest(ChatTestBase):
                 "new_list_name": "Adrenaline",
             })
         finally:
-            resolver.fetch_place_details = original_fetch
+            google_places.fetch_place_details = original_fetch
 
         self.assertEqual(resp.status_code, 200)
         body = resp.get_json()
@@ -3009,8 +3009,8 @@ class AddResultsTest(ChatTestBase):
             "outdoor_seating": True, "wheelchair_accessible": False,
             "delivery": True,
         }
-        original_fetch               = resolver.fetch_place_details
-        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        original_fetch               = google_places.fetch_place_details
+        google_places.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
                 "items": [{
@@ -3020,7 +3020,7 @@ class AddResultsTest(ChatTestBase):
                 "new_list_name": "Patios",
             })
         finally:
-            resolver.fetch_place_details = original_fetch
+            google_places.fetch_place_details = original_fetch
 
         self.assertEqual(resp.status_code, 200)
         place_id = resp.get_json()["added"][0]
@@ -3051,8 +3051,8 @@ class AddResultsTest(ChatTestBase):
         self._login()
 
         fake_details   = {"status": "ok", "address": "1 Confirmed Way"}
-        original_fetch = resolver.fetch_place_details
-        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        original_fetch = google_places.fetch_place_details
+        google_places.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
                 "items": [{
@@ -3062,7 +3062,7 @@ class AddResultsTest(ChatTestBase):
                 "new_list_name": "Confirmed",
             })
         finally:
-            resolver.fetch_place_details = original_fetch
+            google_places.fetch_place_details = original_fetch
 
         self.assertEqual(resp.status_code, 200)
         place_id = resp.get_json()["added"][0]
@@ -3091,8 +3091,8 @@ class AddResultsTest(ChatTestBase):
 
         fake_details   = {"status": "ok", "address": "1 Amenity Ave",
                           "outdoor_seating": True}
-        original_fetch = resolver.fetch_place_details
-        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        original_fetch = google_places.fetch_place_details
+        google_places.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
                 "items": [{
@@ -3102,7 +3102,7 @@ class AddResultsTest(ChatTestBase):
                 "new_list_name": "Source Check",
             })
         finally:
-            resolver.fetch_place_details = original_fetch
+            google_places.fetch_place_details = original_fetch
 
         self.assertEqual(resp.status_code, 200)
         place_id = resp.get_json()["added"][0]
@@ -3166,8 +3166,8 @@ class AddResultsTest(ChatTestBase):
         self._login()
 
         fake_details   = {"status": "ok", "address": "1 Adrenaline Way"}
-        original_fetch = resolver.fetch_place_details
-        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        original_fetch = google_places.fetch_place_details
+        google_places.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
                 "items": [{
@@ -3177,7 +3177,7 @@ class AddResultsTest(ChatTestBase):
                 "new_list_name": "Adrenaline",
             })
         finally:
-            resolver.fetch_place_details = original_fetch
+            google_places.fetch_place_details = original_fetch
 
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(len(resp.get_json()["added"]), 1)
@@ -3215,8 +3215,8 @@ class AddResultsTest(ChatTestBase):
         self._login()
 
         fake_details   = {"status": "ok", "address": "1 Loop Rd"}
-        original_fetch = resolver.fetch_place_details
-        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        original_fetch = google_places.fetch_place_details
+        google_places.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             for _ in range(2):
                 self.client.post("/api/chat/add/", json={
@@ -3227,7 +3227,7 @@ class AddResultsTest(ChatTestBase):
                     "new_list_name": "Loops",
                 })
         finally:
-            resolver.fetch_place_details = original_fetch
+            google_places.fetch_place_details = original_fetch
 
         with self.app.app_context():
             count = get_db().execute(
@@ -3300,8 +3300,8 @@ class AddResultsTest(ChatTestBase):
             some_slug = get_db().execute("SELECT slug FROM tags LIMIT 1").fetchone()["slug"]
 
         fake_details   = {"status": "ok", "address": "1 Tag St"}
-        original_fetch = resolver.fetch_place_details
-        resolver.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
+        original_fetch = google_places.fetch_place_details
+        google_places.fetch_place_details = lambda session, key, gid, timeout=20: fake_details
         try:
             resp = self.client.post("/api/chat/add/", json={
                 "items": [{
@@ -3312,7 +3312,7 @@ class AddResultsTest(ChatTestBase):
                 "tags":          [some_slug],
             })
         finally:
-            resolver.fetch_place_details = original_fetch
+            google_places.fetch_place_details = original_fetch
 
         self.assertEqual(resp.status_code, 200)
         body = resp.get_json()

@@ -39,7 +39,7 @@ sys.path.insert(0, str(ROOT))
 
 from app             import create_app
 from services.config import Config
-from services        import resolver, tombstones
+from services        import place_maintenance, tombstones
 from services.db     import get_db
 
 
@@ -195,7 +195,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         # Sync again; the place stays gone
         self.sync(0, 1)
@@ -218,7 +218,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.sync(0, 1)          # The deletion goes out
         self.sync(1, 0)          # And B does not hand it back
@@ -241,7 +241,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         # Re-saved in the other library
         self.add(self.apps[1], "The Met", "gp-met", created_at="2099-01-01 00:00:00")
@@ -269,7 +269,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.sync(0, 1)
         self.assertNotIn("The Met", self.names(self.apps[1]))
@@ -299,7 +299,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.add(self.apps[0], "The Met", "gp-met", created_at="2099-01-01 00:00:00")
 
@@ -328,7 +328,7 @@ class DeletionPropagatesTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.sync(0, 1)
         self.assertEqual(self.names(self.apps[1]), {"The Frick"})
@@ -363,7 +363,7 @@ class DeleteCascadeTest(TombstoneTestBase):
             )
             conn.commit()
 
-            resolver.delete_place(conn, place_id)
+            place_maintenance.delete_place(conn, place_id)
 
             self.assertEqual(
                 conn.execute("SELECT COUNT(*) FROM places WHERE id = ?",
@@ -400,7 +400,7 @@ class CidFallbackTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
             # A place_id-less place still gets a tombstone
             self.assertEqual(len(tombstones.all_tombstones(conn)), 1)
@@ -425,7 +425,7 @@ class CidFallbackTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.sync(0, 1)          # The deletion goes out
         self.sync(1, 0)          # And B does not hand it back
@@ -449,7 +449,7 @@ class CidFallbackTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         # Re-saved in the other library
         self.add(self.apps[1], "Rejected Match", None, cid="legacy-1",
@@ -477,7 +477,7 @@ class CidFallbackTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE cid = 'legacy-1'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.add(self.apps[0], "Rejected Match", None, cid="legacy-1",
                   created_at="2099-01-01 00:00:00")
@@ -506,7 +506,7 @@ class CidFallbackTest(TombstoneTestBase):
         with self.apps[0].app_context():
             conn = get_db()
             row  = conn.execute("SELECT id FROM places WHERE place_id = 'gp-met'").fetchone()
-            resolver.delete_place(conn, row["id"])
+            place_maintenance.delete_place(conn, row["id"])
 
         self.sync(0, 1)
         self.assertNotIn("The Met", self.names(self.apps[1]))
@@ -534,7 +534,7 @@ class TombstoneSafetyTest(TombstoneTestBase):
 
         with self.apps[0].app_context():
             conn = get_db()
-            resolver.delete_place(conn, place_id)
+            place_maintenance.delete_place(conn, place_id)
             self.assertEqual(tombstones.all_tombstones(conn), [])
 
     def test_recording_the_same_deletion_twice_keeps_one_tombstone(self) -> None:

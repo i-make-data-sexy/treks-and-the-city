@@ -25,8 +25,9 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, Response, url_for)
 
 # Local
-from services import (ai_lookup, closures, link_sweep, lists, mapview,
-                      membership, notes, resolver, search, seo, suggest, tags)
+from services import (ai_lookup, closures, link_sweep, lists, mapview, membership,
+                      notes, place_maintenance, place_review, resolver, search, seo,
+                      suggest, tags)
 from services.auth import is_logged_in, require_admin
 from services.db   import get_db
 
@@ -717,7 +718,7 @@ def no_pin_view() -> str:
     healed = {
         p["id"] for p in no_pin
         if p.get("maps_url_override")
-        and resolver.adopt_pin_from_maps_url(conn, p["id"], p["maps_url_override"])
+        and place_maintenance.adopt_pin_from_maps_url(conn, p["id"], p["maps_url_override"])
     }
     if healed:
         no_pin = [p for p in no_pin if p["id"] not in healed]
@@ -1111,7 +1112,7 @@ def remove_closed() -> Response:
             ids = []
 
     for place_id in ids:
-        resolver.delete_place(conn, place_id)
+        place_maintenance.delete_place(conn, place_id)
 
     return redirect(url_for("tagging.closures_view", removed=len(ids)))
 
@@ -1282,7 +1283,7 @@ def edit_map_link(place_id: int) -> Response:
     conn.commit()
 
     if override:
-        resolver.refresh_from_maps_url(
+        place_maintenance.refresh_from_maps_url(
             conn, place_id, override,
             api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
         )
@@ -1418,7 +1419,7 @@ def exclude_place(place_id: int) -> Response:
     excluded = request.form.get("excluded") == "1"
 
     if excluded:
-        resolver.delete_place(conn, place_id)
+        place_maintenance.delete_place(conn, place_id)
     else:
         mapview.set_excluded(conn, [place_id], False)
 
@@ -1469,7 +1470,7 @@ def remove_selected() -> Response:
             continue
 
     for place_id in ids:
-        resolver.delete_place(conn, place_id)
+        place_maintenance.delete_place(conn, place_id)
 
     wanted_next = request.form.get("next") or ""
     if wanted_next.startswith("/"):
@@ -1492,7 +1493,7 @@ def adopt_resolved_name(place_id: int) -> Response:
     """
 
     conn = get_db()
-    resolver.rename_to_match(conn, place_id)
+    place_review.rename_to_match(conn, place_id)
 
     return redirect(request.referrer or url_for("tagging.dashboard"))
 
@@ -1513,7 +1514,7 @@ def review() -> str:
     return render_template(
         "main/review.html",
         label_error=request.args.get("label_error"),
-        **resolver.needs_review(conn),
+        **place_review.needs_review(conn),
     )
 
 
@@ -1533,21 +1534,21 @@ def review_action(place_id: int, action: str) -> Response:
     conn = get_db()
 
     if action == "accept":
-        resolver.accept(conn, place_id)
+        place_review.accept(conn, place_id)
     elif action == "rename":
-        resolver.rename_to_match(conn, place_id)
+        place_review.rename_to_match(conn, place_id)
     elif action == "reject":
-        resolver.reject(conn, place_id)
+        place_review.reject(conn, place_id)
     elif action == "consolidate":
         note = request.form.get("note")
         name = request.form.get("name")
-        resolver.consolidate(
+        place_maintenance.consolidate(
             conn, place_id,
             note = note if note else None,
             name = name if name else None,
         )
     elif action == "mark_okay":
-        result = resolver.mark_okay(
+        result = place_review.mark_okay(
             conn, place_id,
             name    = request.form.get("name"),
             address = request.form.get("address"),
@@ -1555,7 +1556,7 @@ def review_action(place_id: int, action: str) -> Response:
         if result.get("error"):
             return redirect(url_for("tagging.review", label_error=result["error"]))
     elif action == "remove":
-        resolver.delete_place(conn, place_id)
+        place_maintenance.delete_place(conn, place_id)
 
     return redirect(url_for("tagging.review"))
 
@@ -1582,7 +1583,7 @@ def consolidate_group() -> Response:
     name = request.form.get("name")
 
     if ids:
-        resolver.consolidate_many(
+        place_maintenance.consolidate_many(
             conn, ids,
             note = note if note else None,
             name = name if name else None,

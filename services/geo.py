@@ -78,6 +78,9 @@ _CITY_BEFORE_STATE = re.compile(
     r",\s*([^,]+?),\s*[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?\s*(?:,\s*USA\.?)?\s*$"
 )
 
+# Midtown Manhattan, for distances from the city
+NYC_CENTER = {"latitude": 40.7580, "longitude": -73.9855}
+
 
 
 # ========================================================================
@@ -382,3 +385,52 @@ def google_restriction(value: str) -> dict | None:
             "high": {"latitude": north, "longitude": east},
         }
     }
+
+
+
+# ========================================================================
+#   Geo Math
+# ========================================================================
+
+def miles_between(lat1: float, lng1: float, lat2: float, lng2: float) -> float | None:
+    """
+    Miles between two points
+
+    Args:
+        lat1 (float): First latitude
+        lng1 (float): First longitude
+        lat2 (float): Second latitude
+        lng2 (float): Second longitude
+
+    Returns:
+        float | None: Distance in miles, or None when a coordinate is missing
+    """
+
+    import math
+
+    if None in (lat1, lng1, lat2, lng2):
+        return None
+
+    d_lat, d_lng = math.radians(lat2 - lat1), math.radians(lng2 - lng1)
+
+    a = (math.sin(d_lat / 2) ** 2
+         + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2))
+         * math.sin(d_lng / 2) ** 2)
+
+    return 3958.8 * 2 * math.asin(math.sqrt(a))
+
+
+def distance_from_nyc(lat: float, lng: float) -> float | None:
+    """
+    Miles between a point and midtown Manhattan
+
+    Args:
+        lat (float): Latitude
+        lng (float): Longitude
+
+    Returns:
+        float | None: Distance in miles, or None when a coordinate is missing
+    """
+
+    return miles_between(NYC_CENTER["latitude"], NYC_CENTER["longitude"],
+                         lat, lng)

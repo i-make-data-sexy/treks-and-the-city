@@ -704,6 +704,53 @@
         return inside;
     }
 
+    // Drags the whole popup card by its handle
+    function wirePopupDrag(handle, body) {
+        var offsetX = 0;
+        var offsetY = 0;
+
+        handle.addEventListener("pointerdown", function (event) {
+            var wrapper = body.closest(".leaflet-popup-content-wrapper");
+            if (!wrapper) {
+                return;
+            }
+
+            var startX = event.clientX;
+            var startY = event.clientY;
+
+            try {
+                handle.setPointerCapture(event.pointerId);
+            } catch (_) {
+            }
+            handle.classList.add("is-dragging");
+
+            function onMove(moveEvent) {
+                wrapper.style.transform = "translate("
+                    + (offsetX + moveEvent.clientX - startX) + "px, "
+                    + (offsetY + moveEvent.clientY - startY) + "px)";
+            }
+
+            function onUp(upEvent) {
+                offsetX += upEvent.clientX - startX;
+                offsetY += upEvent.clientY - startY;
+                handle.classList.remove("is-dragging");
+                try {
+                    handle.releasePointerCapture(upEvent.pointerId);
+                } catch (_) {
+                }
+                handle.removeEventListener("pointermove", onMove);
+                handle.removeEventListener("pointerup", onUp);
+                handle.removeEventListener("pointercancel", onUp);
+            }
+
+            handle.addEventListener("pointermove", onMove);
+            handle.addEventListener("pointerup", onUp);
+            handle.addEventListener("pointercancel", onUp);
+
+            event.preventDefault();
+        });
+    }
+
     function openSelectionPopup(sel) {
         var insideIds  = sel.insideIds;
         var outsideIds = sel.outsideIds;
@@ -729,6 +776,7 @@
             ? count.toLocaleString("en-US") + " place" + (count === 1 ? "" : "s") + " in this area."
             : "No places in this area.";
         body.appendChild(countLine);
+        wirePopupDrag(countLine, body);
 
         if (count && !canExclude) {
             var excludeNote = document.createElement("p");

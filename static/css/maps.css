@@ -239,6 +239,13 @@
     margin:               0 0 10px;
     font-weight:          var(--font-weight-bold);
     color:                var(--color-text);
+    cursor:               grab;
+    touch-action:         none;
+    user-select:          none;
+}
+
+.polygon-popup-count.is-dragging {
+    cursor:               grabbing;
 }
 
 .polygon-popup-note {

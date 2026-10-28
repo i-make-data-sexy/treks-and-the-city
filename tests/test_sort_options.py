@@ -45,7 +45,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app             import create_app
 from services.config import Config
-from services        import db, mapview
+from services        import db, map_nearby, mapview
 
 
 
@@ -542,7 +542,7 @@ class NearMeSortTest(unittest.TestCase):
             }
 
             for name, seed in seeds.items():
-                lat      = self.CENTER[0] + seed["offset_mi"] / mapview.MILES_PER_LAT_DEGREE
+                lat      = self.CENTER[0] + seed["offset_mi"] / map_nearby.MILES_PER_LAT_DEGREE
                 place_id = conn.execute(
                     """
                     INSERT INTO places

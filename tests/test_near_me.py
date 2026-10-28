@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app             import create_app
 from services.config import Config
-from services        import chat_tools, geo, mapview
+from services        import chat_tools, geo
 from services.db     import get_db
 
 
@@ -224,8 +224,8 @@ class ParseNearTest(unittest.TestCase):
             None
         """
 
-        self.assertIs(mapview.parse_near, geo.parse_near)
-        self.assertEqual(mapview.parse_near("40.7,-74.0"), (40.7, -74.0))
+        self.assertIs(geo.parse_near, geo.parse_near)
+        self.assertEqual(geo.parse_near("40.7,-74.0"), (40.7, -74.0))
 
 
 

@@ -355,7 +355,7 @@ def location_tags_for(place: dict) -> list:
         list: Tag slugs, empty when nothing can be determined
     """
 
-    from services.mapview import (NYC_LOCALITIES, locality_from_address,
+    from services.address_geography import (NYC_LOCALITIES, locality_from_address,
                                   state_from_address)
 
     address  = place.get("address") or ""

@@ -51,7 +51,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app                     import create_app
 from services.config         import Config
-from services                import mapview, resolver, search
+from services                import map_keywords, resolver, search
 from services.db             import connect_standalone, init_schema
 from services.google_details import google_search_text, sync_place_search_text
 
@@ -775,7 +775,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
         """
 
         place   = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 1}
-        preview = mapview.match_preview(place, ["wheelchair"])
+        preview = map_keywords.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "Wheelchair accessible entrance")
 
     def test_a_false_amenity_is_never_shown_as_a_match(self) -> None:
@@ -790,7 +790,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
         """
 
         place   = {"details_fetched_at": "2026-09-18", "wheelchair_accessible": 0}
-        preview = mapview.match_preview(place, ["wheelchair"])
+        preview = map_keywords.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "")
 
     def test_a_parking_match_previews_the_parking_label(self) -> None:
@@ -806,7 +806,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
 
         import json
         place   = {"parking_options": json.dumps({"freeParkingLot": True})}
-        preview = mapview.match_preview(place, ["parking"])
+        preview = map_keywords.match_preview(place, ["parking"])
         self.assertEqual(preview, "Free lot parking")
 
     def test_a_type_match_previews_the_type_label(self) -> None:
@@ -821,7 +821,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
         """
 
         place   = {"primary_type_label": "Italian Restaurant"}
-        preview = mapview.match_preview(place, ["Italian"])
+        preview = map_keywords.match_preview(place, ["Italian"])
         self.assertEqual(preview, "Italian Restaurant")
 
     def test_prose_still_wins_over_a_google_fact_when_both_match(self) -> None:
@@ -841,7 +841,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
             "details_fetched_at":    "2026-09-18",
             "wheelchair_accessible": 1,
         }
-        preview = mapview.match_preview(place, ["wheelchair"])
+        preview = map_keywords.match_preview(place, ["wheelchair"])
         self.assertIn("cozy wheelchair-friendly cafe", preview)
 
     def test_no_terms_and_no_google_facts_still_returns_empty(self) -> None:
@@ -855,7 +855,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
             None
         """
 
-        self.assertEqual(mapview.match_preview({}, []), "")
+        self.assertEqual(map_keywords.match_preview({}, []), "")
 
     def test_a_name_only_match_has_no_preview_from_either_source(self) -> None:
         """
@@ -869,7 +869,7 @@ class GoogleFactPreviewTest(unittest.TestCase):
         """
 
         place   = {"name": "Wheelchair Repair Shop"}
-        preview = mapview.match_preview(place, ["wheelchair"])
+        preview = map_keywords.match_preview(place, ["wheelchair"])
         self.assertEqual(preview, "")
 
 
@@ -891,7 +891,7 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
 
         place   = {"description": "Small counter spot. Cash only, no cards.",
                    "description_source": "google"}
-        preview = mapview.match_preview(place, ["cash-only"])
+        preview = map_keywords.match_preview(place, ["cash-only"])
         self.assertIn("Cash only", preview)
 
     def test_a_hyphenated_term_still_matches_the_literal_phrase_first(self) -> None:
@@ -910,7 +910,7 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
             "description":        "A tucked-away, cash-only noodle spot.",
             "description_source": "google",
         }
-        preview = mapview.match_preview(place, ["cash-only"])
+        preview = map_keywords.match_preview(place, ["cash-only"])
         self.assertIn("cash-only", preview)
 
     def test_a_hyphenated_term_matches_a_google_fact_with_a_space(self) -> None:
@@ -926,7 +926,7 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
 
         import json
         place   = {"payment_options": json.dumps({"acceptsCashOnly": True})}
-        preview = mapview.match_preview(place, ["cash-only"])
+        preview = map_keywords.match_preview(place, ["cash-only"])
         self.assertEqual(preview, "Cash only")
 
     def test_only_one_half_of_the_hyphenated_term_is_not_enough(self) -> None:
@@ -942,5 +942,5 @@ class HyphenatedTermFallbackTest(unittest.TestCase):
 
         place   = {"description": "Cash accepted at the register.",
                    "description_source": "google"}
-        preview = mapview.match_preview(place, ["cash-only"])
+        preview = map_keywords.match_preview(place, ["cash-only"])
         self.assertEqual(preview, "")

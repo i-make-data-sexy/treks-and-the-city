@@ -38,7 +38,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from services import mapview
+from services import address_geography
 
 
 
@@ -59,7 +59,7 @@ class InNycTest(unittest.TestCase):
             None
         """
 
-        self.assertTrue(mapview.in_nyc({
+        self.assertTrue(address_geography.in_nyc({
             "address": "123 Fake St, Brooklyn, NY 11201, USA",
             "lat": 40.6928, "lng": -73.9903,
         }))
@@ -75,7 +75,7 @@ class InNycTest(unittest.TestCase):
             None
         """
 
-        self.assertFalse(mapview.in_nyc({
+        self.assertFalse(address_geography.in_nyc({
             "address": "210 14th St, Hoboken, NJ 07030, USA",
             "lat": 40.7509, "lng": -74.0286,
         }))
@@ -91,7 +91,7 @@ class InNycTest(unittest.TestCase):
             None
         """
 
-        self.assertTrue(mapview.in_nyc({
+        self.assertTrue(address_geography.in_nyc({
             "address": "P535+M5, Woodhaven, NY 11421, USA",
             "lat": 40.7041875, "lng": -73.8420625,
         }))
@@ -113,7 +113,7 @@ class InNycTest(unittest.TestCase):
             ("69-70 Grand Ave, Maspeth, NY 11378, USA", 40.7204, -73.8934),
         ]:
             with self.subTest(address=address):
-                self.assertTrue(mapview.in_nyc(
+                self.assertTrue(address_geography.in_nyc(
                     {"address": address, "lat": lat, "lng": lng}
                 ))
 
@@ -128,7 +128,7 @@ class InNycTest(unittest.TestCase):
             None
         """
 
-        self.assertFalse(mapview.in_nyc({
+        self.assertFalse(address_geography.in_nyc({
             "address": "1 Larkin Plaza, Yonkers, NY 10701, USA",
             "lat": 40.9312, "lng": -73.8988,
         }))
@@ -144,7 +144,7 @@ class InNycTest(unittest.TestCase):
             None
         """
 
-        self.assertTrue(mapview.in_nyc(
+        self.assertTrue(address_geography.in_nyc(
             {"address": None, "lat": 40.7041875, "lng": -73.8420625}
         ))
 
@@ -159,7 +159,7 @@ class InNycTest(unittest.TestCase):
             None
         """
 
-        self.assertIsNone(mapview.in_nyc(
+        self.assertIsNone(address_geography.in_nyc(
             {"address": None, "lat": None, "lng": None}
         ))
 
@@ -185,7 +185,7 @@ class InManhattanTest(unittest.TestCase):
             None
         """
 
-        self.assertTrue(mapview.in_manhattan({
+        self.assertTrue(address_geography.in_manhattan({
             "address": "350 5th Ave, New York, NY 10118, USA",
             "lat": 40.7484, "lng": -73.9857,
         }))
@@ -201,7 +201,7 @@ class InManhattanTest(unittest.TestCase):
             None
         """
 
-        self.assertFalse(mapview.in_manhattan({
+        self.assertFalse(address_geography.in_manhattan({
             "address": "1 Brooklyn Way, Brooklyn, NY 11201, USA",
             "lat": 40.6928, "lng": -73.9903,
         }))

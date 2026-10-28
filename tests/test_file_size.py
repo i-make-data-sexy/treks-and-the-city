@@ -31,7 +31,6 @@ MAX_FILE_LINES = 800
 
 # Files past the target, capped until split
 FILE_LINE_EXCEPTIONS = {
-    "services/resolver.py":       2000,
     "blueprints/main/tagging.py": 1700,
     "services/mapview.py":        1300,
     "services/tags.py":           900,

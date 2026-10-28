@@ -57,7 +57,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from services.config import get_config
-from services        import resolver
+from services        import place_review
 from services.db     import connect_standalone, init_schema
 
 
@@ -101,7 +101,7 @@ def main() -> int:
         return 0
 
     for row in to_accept:
-        resolver.accept(conn, row["id"])
+        place_review.accept(conn, row["id"])
 
     print(f"\n  {len(to_accept)} places marked reviewed -- they'll draw a pin now.")
     conn.close()

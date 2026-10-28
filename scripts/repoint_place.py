@@ -58,7 +58,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from services.importers import cid_from_place_id, place_id_from_ftid    # noqa: E402
-from services.resolver  import ENTITY_FIELDS                            # noqa: E402
+from services.place_maintenance  import ENTITY_FIELDS                            # noqa: E402
 
 REMOTE_DB = "/home/anniecushing/apps/shared/treks-and-the-city/places.db"
 
@@ -181,7 +181,7 @@ def main() -> int:
     import requests
 
     from config   import Config
-    from services import resolver
+    from services import google_places, resolver
 
     db_path = args.db or str(ROOT / "data" / "places.db")
     conn    = sqlite3.connect(db_path)
@@ -199,7 +199,7 @@ def main() -> int:
         return 1
 
     session = requests.Session()
-    result  = resolver.fetch_place_details(session, key, google_place_id)
+    result  = google_places.fetch_place_details(session, key, google_place_id)
 
     if not result or result.get("status") != "ok":
         print("Google would not answer for %s (%s)"

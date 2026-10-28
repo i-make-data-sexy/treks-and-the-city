@@ -275,9 +275,9 @@ def fetch_preview(maps_url: str, api_key: str, session: requests.Session | None 
         dict: {"status", "name", "place_id", "lat", "lng", "rating", "rating_count", "address", "primary_type_label", "phone", "price_level", "opening_hours", ...every other resolver.parse_place_fields() key}, where status is one of "ok", "no_link" (nothing in the pasted text at all), "no_key", "not_found", "rate_limited", or "error"
     """
 
-    from services import resolver
+    from services import google_places, place_maintenance
 
-    parsed, resolved_url = resolver.resolve_maps_url(maps_url)
+    parsed, resolved_url = place_maintenance.resolve_maps_url(maps_url)
 
     preview = {
         "status":       "no_link",
@@ -305,13 +305,13 @@ def fetch_preview(maps_url: str, api_key: str, session: requests.Session | None 
     final_id = parsed["place_id"]
 
     if parsed["place_id"]:
-        result, final_id = resolver.fetch_richest_details(
+        result, final_id = google_places.fetch_richest_details(
             session, api_key, parsed["place_id"],
             name=parsed["name"], lat=parsed["lat"], lng=parsed["lng"],
         )
 
     if (not result or result.get("status") != "ok") and parsed["name"]:
-        result   = resolver.lookup(session, api_key, parsed["name"])
+        result   = google_places.lookup(session, api_key, parsed["name"])
         final_id = (result or {}).get("place_id") or final_id
 
     if not result:
@@ -458,9 +458,9 @@ def pending_location(maps_url: str) -> tuple | None:
         tuple | None: (lat, lng), either of which may be None when nothing could be found for free
     """
 
-    from services import resolver
+    from services import place_maintenance
 
-    parsed, _ = resolver.resolve_maps_url(maps_url)
+    parsed, _ = place_maintenance.resolve_maps_url(maps_url)
     return parsed["lat"], parsed["lng"]
 
 
@@ -513,10 +513,10 @@ def enrich_added_place(
         dict: {"pinned": bool, "details": str, "duplicate_of": str|None} where details is one of "saved", "not_found", "no_key", "no_match", or an error status, and duplicate_of names the place already holding this Google id, when there is one
     """
 
-    from services import resolver
+    from services import google_places, place_maintenance, place_review, resolver
 
     # Free: pin adopted from the link's own coordinates
-    pinned = resolver.adopt_pin_from_maps_url(conn, place_id, maps_url)
+    pinned = place_maintenance.adopt_pin_from_maps_url(conn, place_id, maps_url)
 
     if not api_key:
         return {"pinned": pinned, "details": "no_key", "duplicate_of": None}
@@ -538,15 +538,15 @@ def enrich_added_place(
     final_id  = google_id
 
     if google_id:
-        result, final_id = resolver.fetch_richest_details(
+        result, final_id = google_places.fetch_richest_details(
             session, api_key, google_id,
             name=row["name"], lat=row["lat"], lng=row["lng"],
         )
         if (not result or result.get("status") != "ok") and row["name"]:
-            result   = resolver.lookup(session, api_key, row["name"])
+            result   = google_places.lookup(session, api_key, row["name"])
             final_id = google_id
     elif row["name"]:
-        result = resolver.lookup(session, api_key, row["name"])
+        result = google_places.lookup(session, api_key, row["name"])
 
     if not result:
         return {"pinned": pinned, "details": "no_match", "duplicate_of": None}
@@ -604,7 +604,7 @@ def enrich_added_place(
     conn.commit()
 
     if pinned:
-        resolver.accept(conn, place_id)
+        place_review.accept(conn, place_id)
 
     return {"pinned": pinned, "details": "saved", "duplicate_of": duplicate_of}
 
@@ -653,7 +653,7 @@ def add(
         dict: {"status": "ok", "place_id": int, "already_had_it": str|None} where already_had_it names the place when the link turned out to match one the library already held, or {"status": "error", "detail": "..."}
     """
 
-    from services import resolver
+    from services import place_maintenance
 
     row = conn.execute(
         "SELECT * FROM quick_saves WHERE id = ? AND status = 'pending'", (save_id,)
@@ -662,7 +662,7 @@ def add(
     if not row:
         return {"status": "error", "detail": "That save is gone or already added"}
 
-    parsed, resolved_url = resolver.resolve_maps_url(row["maps_url"])
+    parsed, resolved_url = place_maintenance.resolve_maps_url(row["maps_url"])
 
     resolved_name = parsed["name"] or row["resolved_name"]
     if (parsed["place_id"] is None and parsed["cid"] is None
@@ -711,7 +711,7 @@ def add(
     conn.commit()
 
     if already_had_it:
-        refreshed = resolver.refresh_from_maps_url(
+        refreshed = place_maintenance.refresh_from_maps_url(
             conn, place_id, resolved_url, api_key=api_key
         )
         name = conn.execute(

@@ -42,7 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app             import create_app
 from services.config import Config
-from services        import importers, resolver
+from services        import google_places, importers, place_maintenance
 from services.db     import get_db
 
 GREAT_HILL_URL = (
@@ -329,9 +329,9 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             conn = get_db()
             pid  = self._seed_great_hill(conn)
 
-            with patch.object(resolver, "fetch_place_details",
+            with patch.object(google_places, "fetch_place_details",
                               return_value=fake_details()) as fetch:
-                outcome = resolver.refresh_from_maps_url(
+                outcome = place_maintenance.refresh_from_maps_url(
                     conn, pid, GREAT_HILL_URL, api_key="test-key"
                 )
 
@@ -368,9 +368,9 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             conn = get_db()
             pid  = self._seed_great_hill(conn)
 
-            with patch.object(resolver, "fetch_place_details",
+            with patch.object(google_places, "fetch_place_details",
                               return_value={"status": "error", "detail": "boom"}):
-                outcome = resolver.refresh_from_maps_url(
+                outcome = place_maintenance.refresh_from_maps_url(
                     conn, pid, GREAT_HILL_URL, api_key="test-key"
                 )
 
@@ -402,9 +402,9 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             )
             pid = self._seed_great_hill(conn)
 
-            with patch.object(resolver, "fetch_place_details",
+            with patch.object(google_places, "fetch_place_details",
                               return_value=fake_details()):
-                outcome = resolver.refresh_from_maps_url(
+                outcome = place_maintenance.refresh_from_maps_url(
                     conn, pid, GREAT_HILL_URL, api_key="test-key"
                 )
 
@@ -441,7 +441,7 @@ class RefreshFromMapsUrlTest(RefreshTestBase):
             conn = get_db()
             pid  = self._seed_great_hill(conn, lat=None, lng=None)
 
-            outcome = resolver.refresh_from_maps_url(
+            outcome = place_maintenance.refresh_from_maps_url(
                 conn, pid, GREAT_HILL_URL, api_key=None
             )
 
@@ -477,10 +477,10 @@ class RichestDetailsTest(unittest.TestCase):
             tuple: The details result and the final place id
         """
 
-        with patch.object(resolver, "fetch_place_details",
+        with patch.object(google_places, "fetch_place_details",
                           return_value=direct), \
-             patch.object(resolver, "lookup", return_value=candidate):
-            return resolver.fetch_richest_details(
+             patch.object(google_places, "lookup", return_value=candidate):
+            return google_places.fetch_richest_details(
                 None, "test-key", self.SHELL_PID,
                 name="Sunset Park, Brooklyn, NY",
                 lat=40.6526345, lng=-74.0091872,
@@ -513,10 +513,10 @@ class RichestDetailsTest(unittest.TestCase):
         """
 
         direct = bare_geocode(rating=4.2, primary_type_label="Park")
-        with patch.object(resolver, "fetch_place_details",
+        with patch.object(google_places, "fetch_place_details",
                           return_value=direct), \
-             patch.object(resolver, "lookup") as search:
-            result, final_id = resolver.fetch_richest_details(
+             patch.object(google_places, "lookup") as search:
+            result, final_id = google_places.fetch_richest_details(
                 None, "test-key", self.SHELL_PID,
                 name="Sunset Park", lat=40.65, lng=-74.0,
             )
@@ -590,15 +590,15 @@ class RichestDetailsTest(unittest.TestCase):
         hotel          = dict(park_candidate, place_id="ChIJhotel",
                               name="Wyndham Garden Brooklyn Sunset Park",
                               rating=4.1, primary_type_label="Hotel")
-        with patch.object(resolver, "fetch_place_details",
+        with patch.object(google_places, "fetch_place_details",
                           return_value=bare_geocode()), \
-             patch.object(resolver, "lookup",
+             patch.object(google_places, "lookup",
                           return_value=dict(bare_geocode(),
                                             place_id=self.SHELL_PID)), \
-             patch.object(resolver, "search_nearby_candidates",
+             patch.object(google_places, "search_nearby_candidates",
                           return_value={"status": "ok",
                                         "candidates": [hotel, park_candidate]}):
-            result, final_id = resolver.fetch_richest_details(
+            result, final_id = google_places.fetch_richest_details(
                 None, "test-key", self.SHELL_PID,
                 name="Sunset Park, Brooklyn, NY",
                 lat=40.6526345, lng=-74.0091872,
@@ -618,10 +618,10 @@ class RichestDetailsTest(unittest.TestCase):
             None
         """
 
-        with patch.object(resolver, "fetch_place_details",
+        with patch.object(google_places, "fetch_place_details",
                           return_value=bare_geocode()), \
-             patch.object(resolver, "lookup") as search:
-            result, final_id = resolver.fetch_richest_details(
+             patch.object(google_places, "lookup") as search:
+            result, final_id = google_places.fetch_richest_details(
                 None, "test-key", self.SHELL_PID, name="Sunset Park",
             )
         search.assert_not_called()
@@ -673,9 +673,9 @@ class QuickAddRefreshTest(RefreshTestBase):
                                             "saved_list", "test")
             save_id = quick_saves.log_save(conn, self.SHELL_URL)
 
-            with patch.object(resolver, "fetch_place_details",
+            with patch.object(google_places, "fetch_place_details",
                               return_value=bare_geocode()), \
-                 patch.object(resolver, "lookup",
+                 patch.object(google_places, "lookup",
                               return_value=dict(PARK_RESULT)):
                 result = quick_saves.add(conn, save_id, [list_id],
                                          api_key="test-key")
@@ -725,7 +725,7 @@ class EditMapLinkRouteTest(RefreshTestBase):
             conn = get_db()
             pid  = self._seed_great_hill(conn)
 
-        with patch.object(resolver, "fetch_place_details",
+        with patch.object(google_places, "fetch_place_details",
                           return_value=fake_details()):
             resp = self.client.post(
                 f"/places/{pid}/map-link/",
@@ -762,7 +762,7 @@ class EditMapLinkRouteTest(RefreshTestBase):
                 conn, maps_url_override=GREAT_HILL_URL
             )
 
-        with patch.object(resolver, "fetch_place_details") as fetch:
+        with patch.object(google_places, "fetch_place_details") as fetch:
             resp = self.client.post(
                 f"/places/{pid}/map-link/", data={"clear": "1"},
             )

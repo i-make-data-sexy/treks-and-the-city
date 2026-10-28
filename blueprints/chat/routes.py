@@ -34,8 +34,8 @@ from flask import (Blueprint, Response, current_app, jsonify, redirect,
                    render_template, request, stream_with_context, url_for)
 
 # Local
-from services import (chat_db, chat_sessions, chat_tools, chatbot, geo,
-                      importers, llm, membership, notes, resolver, search,
+from services import (chat_db, chat_sessions, chat_tools, chatbot, geo, google_places,
+                      importers, llm, membership, notes, place_review, resolver, search,
                       suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db   import get_db
@@ -633,7 +633,7 @@ def api_add() -> Response:
             import requests
             session = requests.Session()
 
-        details = resolver.fetch_place_details(session, key, google_place_id)
+        details = google_places.fetch_place_details(session, key, google_place_id)
         if details.get("status") != "ok":
             errors.append({
                 "item":  item,
@@ -664,7 +664,7 @@ def api_add() -> Response:
             resolver.save_place_details(conn, new_local_id, details)
             conn.commit()
 
-            resolver.accept(conn, new_local_id)
+            place_review.accept(conn, new_local_id)
 
             if note and prior_note:
                 merged.extend(_write_note(conn, new_local_id, note))

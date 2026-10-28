@@ -109,14 +109,14 @@ def undone_tasks(conn: sqlite3.Connection) -> list:
 
     from flask import url_for
 
-    from services import closures, mapview, quick_saves, resolver, tags
+    from services import closures, mapview, place_review, quick_saves, tags
 
     buckets = [
         ("Quick Add", quick_saves.pending_count(conn), "quick_add.quick_add",
          "Pasted links still waiting to be filed."),
         ("Tags", tags.needs_tag_review_count(conn), "tagging.dashboard",
          "Places with no keyword tag confirmed yet."),
-        ("Review", resolver.review_count(conn), "tagging.review",
+        ("Review", place_review.review_count(conn), "tagging.review",
          "Matches the lookup was unsure about."),
         ("Closed", closures.closed_count(conn), "tagging.closures_view",
          "Places Google now reports as closed."),

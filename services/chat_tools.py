@@ -464,7 +464,7 @@ def run_search_new_places(
         dict: {"results": [...]} on success, or {"error": "..."} when the lookup failed, so Claude sees the error and can fall back to search_saved_places or say it could not find anything
     """
 
-    from services import resolver
+    from services import google_places
 
     query = (tool_input.get("query") or "").strip()
     if not query:
@@ -474,7 +474,7 @@ def run_search_new_places(
 
     restriction = geo.google_restriction(location) if location else None
 
-    result = resolver.text_search_candidates(
+    result = google_places.text_search_candidates(
         session, key, query, limit=limit,
         bias_to_nyc = location is None,
         restriction = restriction,

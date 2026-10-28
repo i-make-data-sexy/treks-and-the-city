@@ -493,6 +493,37 @@ def tags_for_place(conn: sqlite3.Connection, place_id: int) -> list:
     return [dict(row) for row in rows]
 
 
+def tag_slugs_for_place_ids(conn: sqlite3.Connection, place_ids: list) -> list:
+    """
+    Returns the slugs that sit on every one of the given places
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_ids (list): The place row ids
+
+    Returns:
+        list: Distinct tag slugs, in vocabulary order
+    """
+
+    place_ids = list(dict.fromkeys(place_ids))
+    if not place_ids:
+        return []
+
+    placeholders = ",".join("?" for _ in place_ids)
+    rows         = conn.execute(
+        f"""
+        SELECT t.slug, t.sort_order
+          FROM place_tags pt JOIN tags t ON t.id = pt.tag_id
+         WHERE pt.place_id IN ({placeholders})
+         GROUP BY t.id
+        HAVING COUNT(DISTINCT pt.place_id) = ?
+         ORDER BY t.sort_order
+        """,
+        place_ids + [len(place_ids)],
+    ).fetchall()
+    return [row["slug"] for row in rows]
+
+
 def list_tag_state(conn: sqlite3.Connection, list_id: int) -> dict:
     """
     Reports what is actually tagged on a list, as opposed to suggested
@@ -804,3 +835,48 @@ def undo_bulk(conn: sqlite3.Connection, list_id: int, tag_slugs: list) -> int:
     )
     conn.commit()
     return cursor.rowcount
+
+
+def bulk_apply_to_ids(conn: sqlite3.Connection, place_ids: list, tag_slugs: list) -> dict:
+    """
+    Applies tags across an arbitrary set of places in one action
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_ids (list): The place row ids to tag, e.g. a lassoed selection
+        tag_slugs (list): Slugs of the tags to apply
+
+    Returns:
+        dict: How many places were touched and how many assignments landed
+    """
+
+    before = conn.execute("SELECT COUNT(*) FROM place_tags").fetchone()[0]
+
+    for place_id in place_ids:
+        for slug in tag_slugs:
+            apply_tag(conn, place_id, slug, source="bulk")
+
+    after = conn.execute("SELECT COUNT(*) FROM place_tags").fetchone()[0]
+    return {"places": len(place_ids), "added": after - before}
+
+
+def bulk_remove_from_ids(conn: sqlite3.Connection, place_ids: list, tag_slugs: list) -> dict:
+    """
+    Removes tags across an arbitrary set of places in one action
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        place_ids (list): The place row ids to untag, e.g. a lassoed selection
+        tag_slugs (list): Slugs of the tags to remove
+
+    Returns:
+        dict: How many places were touched and how many assignments were removed
+    """
+
+    removed = 0
+    for place_id in place_ids:
+        for slug in tag_slugs:
+            if remove_tag(conn, place_id, slug):
+                removed += 1
+
+    return {"places": len(place_ids), "removed": removed}

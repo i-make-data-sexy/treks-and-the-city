@@ -23,12 +23,12 @@
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
     var CSRF_TOKEN = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
-    var host          = document.getElementById("list-map");
-    var data          = document.getElementById("map-data");
-    var nearPointData = document.getElementById("near-point");
-    var mapViewData   = document.getElementById("map-view");
-    var markers       = {};
-    var map           = null;
+    var host           = document.getElementById("list-map");
+    var data           = document.getElementById("map-data");
+    var nearPointData  = document.getElementById("near-point");
+    var mapViewData    = document.getElementById("map-view");
+    var markers        = {};
+    var map            = null;
 
     var showingEl    = view.querySelector("[data-showing-count]");
     var showingCount = showingEl
@@ -73,6 +73,13 @@
 
     var GOLD_STROKE = "#D29235";
 
+    // Hand-synced with --color-violet
+    var SELECTION_COLOR = "#613D8F";
+
+    var selectionIds    = new Set();
+    var selectionEl     = null;
+    var selectionTextEl = null;
+
     var drawing         = false;
     var vertices        = [];
     var vertexMarkers   = [];
@@ -87,6 +94,8 @@
     var lastSample      = null;
     var toggleButton    = null;
     var hintEl          = null;
+    var keysEl          = null;
+    var keyPan          = null;
 
     var decided = false;
 
@@ -113,6 +122,20 @@
             fillColor:   excluded ? OUT_COLOR : IN_COLOR,
             fillOpacity: 0.12,
             opacity:     0.25
+        };
+    }
+
+    // Violet for places in the running selection
+    function restingStyle(entry) {
+        if (!selectionIds.has(entry.id)) {
+            return styleFor(entry.excluded, false);
+        }
+        return {
+            radius:      7,
+            weight:      2,
+            color:       SELECTION_COLOR,
+            fillColor:   SELECTION_COLOR,
+            fillOpacity: entry.excluded ? 0.3 : 0.7
         };
     }
 
@@ -150,7 +173,7 @@
                 });
 
                 markers[place.id] = {
-                    marker: marker, excluded: place.excluded, slug: place.slug
+                    marker: marker, excluded: place.excluded, slug: place.slug, id: place.id
                 };
                 bounds.push([place.lat, place.lng]);
             });
@@ -182,6 +205,7 @@
                 map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
             }
             setupWheelZoom(map);
+            setupPolygonSelect();
             addSearchAreaControl();
         }
     }
@@ -202,9 +226,7 @@
         var entry = markers[placeId];
 
         if (selectedEntry && selectedEntry !== entry) {
-            selectedEntry.marker.setStyle(
-                styleFor(selectedEntry.excluded, false)
-            );
+            selectedEntry.marker.setStyle(restingStyle(selectedEntry));
         }
 
         selectedEntry = entry || null;
@@ -216,9 +238,7 @@
 
     function clearSelected() {
         if (selectedEntry) {
-            selectedEntry.marker.setStyle(
-                styleFor(selectedEntry.excluded, false)
-            );
+            selectedEntry.marker.setStyle(restingStyle(selectedEntry));
             selectedEntry = null;
         }
     }
@@ -357,7 +377,7 @@
                     map.removeLayer(entry.marker);
                 }
             } else {
-                entry.marker.setStyle(styleFor(false, false));
+                entry.marker.setStyle(restingStyle(entry));
                 if (!map.hasLayer(entry.marker)) {
                     entry.marker.addTo(map);
                 }
@@ -703,21 +723,116 @@
         return inside;
     }
 
-    function openSelectionPopup(sel) {
-        var insideIds  = sel.insideIds;
-        var outsideIds = sel.outsideIds;
-        var count      = insideIds.length;
-        var insideIncludedCount = count - sel.insideExcludedCount;
+    // Drags the whole popup card by its handle
+    function wirePopupDrag(handle, body) {
+        var offsetX = 0;
+        var offsetY = 0;
 
-        console.log("[map] polygon popup opened:", count, "inside ("
-            + insideIncludedCount + " included, " + sel.insideExcludedCount
-            + " removed), " + outsideIds.length + " outside ("
-            + sel.outsideIncludedCount + " included, "
-            + (outsideIds.length - sel.outsideIncludedCount) + " removed)");
+        handle.addEventListener("pointerdown", function (event) {
+            var wrapper = body.closest(".leaflet-popup-content-wrapper");
+            if (!wrapper) {
+                return;
+            }
 
-        var canExclude = insideIncludedCount > 0;
-        var canIsolate = count > 0
-            && (sel.outsideIncludedCount > 0 || sel.insideExcludedCount > 0);
+            var startX = event.clientX;
+            var startY = event.clientY;
+
+            try {
+                handle.setPointerCapture(event.pointerId);
+            } catch (_) {
+            }
+            handle.classList.add("is-dragging");
+
+            function onMove(moveEvent) {
+                wrapper.style.transform = "translate("
+                    + (offsetX + moveEvent.clientX - startX) + "px, "
+                    + (offsetY + moveEvent.clientY - startY) + "px)";
+            }
+
+            function onUp(upEvent) {
+                offsetX += upEvent.clientX - startX;
+                offsetY += upEvent.clientY - startY;
+                handle.classList.remove("is-dragging");
+                try {
+                    handle.releasePointerCapture(upEvent.pointerId);
+                } catch (_) {
+                }
+                handle.removeEventListener("pointermove", onMove);
+                handle.removeEventListener("pointerup", onUp);
+                handle.removeEventListener("pointercancel", onUp);
+            }
+
+            handle.addEventListener("pointermove", onMove);
+            handle.addEventListener("pointerup", onUp);
+            handle.addEventListener("pointercancel", onUp);
+
+            event.preventDefault();
+        });
+    }
+
+    function updateSelectionStatus() {
+        if (!selectionEl) {
+            return;
+        }
+        var size = selectionIds.size;
+        selectionEl.hidden = !size;
+        selectionTextEl.textContent = size.toLocaleString("en-US")
+            + " place" + (size === 1 ? "" : "s") + " in your selection";
+    }
+
+    function clearWorkingSelection() {
+        selectionIds.clear();
+        if (activeSelection) {
+            map.closePopup();
+        } else {
+            Object.keys(markers).forEach(function (id) {
+                var entry = markers[id];
+                if (entry !== selectedEntry) {
+                    entry.marker.setStyle(restingStyle(entry));
+                }
+            });
+        }
+        updateSelectionStatus();
+    }
+
+    function popupButton(label, className, tip, onClick) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = ("action " + className).trim();
+        button.textContent = label;
+        button.setAttribute("data-tip", tip);
+        button.addEventListener("click", onClick);
+        return button;
+    }
+
+    // Actions apply to this shape plus the selection
+    function openSelectionPopup(insideIds) {
+        var count        = insideIds.length;
+        var hasSelection = selectionIds.size > 0;
+        var targetIds    = insideIds.slice();
+
+        selectionIds.forEach(function (id) {
+            if (markers[id] && targetIds.indexOf(id) === -1) {
+                targetIds.push(id);
+            }
+        });
+
+        var otherIds = Object.keys(markers).map(Number).filter(function (id) {
+            return targetIds.indexOf(id) === -1;
+        });
+
+        var isIncluded     = function (id) { return !markers[id].excluded; };
+        var targetIncluded = targetIds.filter(isIncluded).length;
+        var otherIncluded  = otherIds.filter(isIncluded).length;
+        var newIds         = insideIds.filter(function (id) { return !selectionIds.has(id); });
+        var heldIds        = insideIds.filter(function (id) { return selectionIds.has(id); });
+
+        var canExclude = targetIncluded > 0;
+        var canIsolate = targetIds.length > 0
+            && (otherIncluded > 0 || targetIncluded < targetIds.length);
+
+        console.log("[map] polygon popup opened:", count, "inside,",
+            selectionIds.size, "in the selection,", targetIds.length, "targeted");
 
         var body = document.createElement("div");
         body.className = "polygon-popup";
@@ -728,66 +843,137 @@
             ? count.toLocaleString("en-US") + " place" + (count === 1 ? "" : "s") + " in this area."
             : "No places in this area.";
         body.appendChild(countLine);
+        wirePopupDrag(countLine, body);
 
-        if (count && !canExclude) {
+        if (hasSelection) {
+            var selectionNote = document.createElement("p");
+            selectionNote.className = "polygon-popup-note";
+            var selectionCount = document.createElement("b");
+            selectionCount.textContent = selectionIds.size.toLocaleString("en-US");
+            selectionNote.appendChild(selectionCount);
+            selectionNote.appendChild(document.createTextNode(" already in your selection."));
+            body.appendChild(selectionNote);
+        }
+
+        if (targetIds.length && !canExclude) {
             var excludeNote = document.createElement("p");
             excludeNote.className = "polygon-popup-note";
             excludeNote.textContent = "All already removed -- nothing to take out.";
             body.appendChild(excludeNote);
         }
-        if (count && !canIsolate) {
+        if (targetIds.length && !canIsolate) {
             var isolateNote = document.createElement("p");
             isolateNote.className = "polygon-popup-note";
             isolateNote.textContent = "Already the only places showing.";
             body.appendChild(isolateNote);
         }
 
-        if (canExclude || canIsolate) {
-            var actions = document.createElement("div");
-            actions.className = "polygon-popup-actions";
-            body.appendChild(actions);
+        var groups = [[], [], []];
 
-            if (canExclude) {
-                var excludeButton = document.createElement("button");
-                excludeButton.type = "button";
-                excludeButton.className = "action is-danger-outline";
-                excludeButton.textContent = "Exclude selected";
-                excludeButton.setAttribute("data-tip", "Removes just the places inside the shape.");
-                excludeButton.addEventListener("click", function () {
-                    console.log("[map] Exclude selected clicked, ids:", insideIds);
-                    save(insideIds, true);
+        if (canExclude) {
+            groups[0].push(popupButton("Exclude selected", "is-danger-outline",
+                hasSelection
+                    ? "Removes the places in this shape and in your selection."
+                    : "Removes just the places inside the shape.",
+                function () {
+                    console.log("[map] Exclude selected clicked, ids:", targetIds);
+                    save(targetIds, true);
+                    selectionIds.clear();
                     markDecided();
                     map.closePopup();
-                });
-                actions.appendChild(excludeButton);
-            }
-
-            if (canIsolate) {
-                var includeButton = document.createElement("button");
-                includeButton.type = "button";
-                includeButton.className = "action primary";
-                includeButton.textContent = "Include selected";
-                includeButton.setAttribute("data-tip",
-                    "Keeps only the places inside the shape -- removes everything else in view.");
-                includeButton.addEventListener("click", function () {
-                    console.log("[map] Include selected (isolate) clicked -- "
-                        + "including", insideIds.length, "inside,",
-                        "excluding", outsideIds.length, "outside");
-                    var bounds = shape.getBounds();
-                    save(insideIds, false);
-                    save(outsideIds, true);
-                    markDecided();
-                    map.closePopup();
-                    map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
-                });
-                actions.appendChild(includeButton);
-            }
+                    updateSelectionStatus();
+                }));
         }
 
+        if (canIsolate) {
+            groups[0].push(popupButton("Include selected", "primary",
+                hasSelection
+                    ? "Keeps only the places in this shape and in your selection, and removes everything else in view."
+                    : "Keeps only the places inside the shape, and removes everything else in view.",
+                function () {
+                    console.log("[map] Include selected clicked -- including",
+                        targetIds.length, "excluding", otherIds.length);
+                    var bounds = shape.getBounds();
+                    targetIds.forEach(function (id) {
+                        bounds.extend(markers[id].marker.getLatLng());
+                    });
+                    save(targetIds, false);
+                    save(otherIds, true);
+                    selectionIds.clear();
+                    markDecided();
+                    map.closePopup();
+                    updateSelectionStatus();
+                    map.fitBounds(bounds, { padding: [20, 20], maxZoom: 15 });
+                }));
+        }
+
+        if (newIds.length) {
+            groups[1].push(popupButton("Add to selection", "is-selection-outline",
+                "Adds these places to your selection so you can draw another shape.",
+                function () {
+                    newIds.forEach(function (id) { selectionIds.add(id); });
+                    console.log("[map] Add to selection:", newIds.length, "added,",
+                        selectionIds.size, "now selected");
+                    map.closePopup();
+                    updateSelectionStatus();
+                }));
+        }
+
+        if (heldIds.length) {
+            groups[1].push(popupButton("Remove from selection", "is-selection-outline",
+                "Takes these places out of your selection so you can draw another shape.",
+                function () {
+                    heldIds.forEach(function (id) { selectionIds.delete(id); });
+                    console.log("[map] Remove from selection:", heldIds.length, "removed,",
+                        selectionIds.size, "now selected");
+                    map.closePopup();
+                    updateSelectionStatus();
+                }));
+        }
+
+        if (targetIds.length) {
+            groups[2].push(popupButton("Edit tags or lists", "",
+                hasSelection
+                    ? "Add or remove tags, or file this shape's places and your selection onto a list."
+                    : "Add or remove tags, or file these places onto a list.",
+                function () {
+                    console.log("[map] Edit tags or lists clicked, ids:", targetIds);
+                    var ids = targetIds.slice();
+                    selectionIds.clear();
+                    map.closePopup();
+                    updateSelectionStatus();
+                    clearSelected();
+                    if (window.mapBulkEdit) {
+                        window.mapBulkEdit.open(ids);
+                    }
+                }));
+        }
+
+        var filled = groups.filter(function (group) { return group.length; });
+
+        if (filled.length) {
+            var actions = document.createElement("div");
+            actions.className = "polygon-popup-actions";
+
+            filled.forEach(function (group, index) {
+                if (index) {
+                    var divider = document.createElement("div");
+                    divider.className = "polygon-popup-divider";
+                    actions.appendChild(divider);
+                }
+                group.forEach(function (button) { actions.appendChild(button); });
+            });
+
+            body.appendChild(actions);
+        }
+
+        // Keeps the card below the map's top control row
         L.popup({
-            className:    "polygon-popup-wrap",
-            closeOnClick: false,
-            maxWidth:     340
+            className:             "polygon-popup-wrap",
+            closeOnClick:          false,
+            minWidth:              248,
+            maxWidth:              340,
+            autoPanPaddingTopLeft: [10, 96]
         })
             .setLatLng(shape.getBounds().getCenter())
             .setContent(body)
@@ -835,7 +1021,9 @@
                 if (!entry.excluded) {
                     outsideIncludedCount += 1;
                 }
-                entry.marker.setStyle(dimStyle(entry.excluded));
+                entry.marker.setStyle(selectionIds.has(entry.id)
+                    ? restingStyle(entry)
+                    : dimStyle(entry.excluded));
             }
         });
 
@@ -852,12 +1040,7 @@
             hintEl.hidden = true;
         }
 
-        openSelectionPopup({
-            insideIds:            selectedIds,
-            insideExcludedCount:  selectedExcludedCount,
-            outsideIds:           outsideIds,
-            outsideIncludedCount: outsideIncludedCount
-        });
+        openSelectionPopup(selectedIds);
     }
 
     function resetDraw() {
@@ -876,7 +1059,7 @@
             activeSelection.forEach(function (id) {
                 var entry = markers[id];
                 if (entry) {
-                    entry.marker.setStyle(styleFor(entry.excluded, false));
+                    entry.marker.setStyle(restingStyle(entry));
                 }
             });
             activeSelection = null;
@@ -886,7 +1069,7 @@
             dimmedOutside.forEach(function (id) {
                 var entry = markers[id];
                 if (entry) {
-                    entry.marker.setStyle(styleFor(entry.excluded, false));
+                    entry.marker.setStyle(restingStyle(entry));
                 }
             });
             dimmedOutside = null;
@@ -929,6 +1112,9 @@
         if (!on && hintEl) {
             hintEl.hidden = true;
         }
+        if (keysEl) {
+            keysEl.hidden = !on;
+        }
     }
 
     function setupPolygonSelect() {
@@ -956,6 +1142,19 @@
                 hintEl.hidden = true;
                 hintEl.setAttribute("aria-live", "polite");
 
+                keysEl = L.DomUtil.create("p", "map-draw-keys", container);
+                keysEl.hidden = true;
+                keysEl.textContent = "Hold Space and drag to pan. Press + or - to zoom.";
+
+                selectionEl = L.DomUtil.create("div", "map-selection-status", container);
+                selectionEl.hidden = true;
+                selectionTextEl = L.DomUtil.create("span", "", selectionEl);
+
+                var clearButton = L.DomUtil.create("button", "map-selection-clear", selectionEl);
+                clearButton.type = "button";
+                clearButton.textContent = "Clear";
+                L.DomEvent.on(clearButton, "click", clearWorkingSelection);
+
                 L.DomEvent.disableClickPropagation(container);
                 L.DomEvent.on(toggleButton, "click", function () {
                     if (decided) {
@@ -972,9 +1171,12 @@
         });
 
         new DrawControl().addTo(map);
+        keyPan = setupKeyPan(map, function () {
+            return drawing;
+        });
 
         map.on("mousedown", function (e) {
-            if (!drawing || activeSelection) {
+            if (!drawing || activeSelection || keyPan.isHeld()) {
                 return;
             }
             isPressed = true;

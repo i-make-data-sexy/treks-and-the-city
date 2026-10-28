@@ -395,6 +395,7 @@ def render_map() -> str:
         ],
         all_lists           = all_lists,
         tag_groups          = tags.grouped_tags(conn),
+        bulk_lists          = membership.active_lists(conn),
         selected_lists      = list_slugs,
         selected_tags       = tag_slugs,
         selected_sources    = source_slugs,
@@ -851,6 +852,135 @@ def api_exclude() -> Response:
     changed  = mapview.set_excluded(conn, ids, excluded)
 
     return jsonify({"changed": changed, "excluded": excluded, "ids": ids})
+
+
+@tagging_bp.route("/api/places/current-selection/", methods=["POST"])
+def api_current_selection() -> Response:
+    """
+    Reports which tags and lists already sit on every one of the given places
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON with the tag slugs and list ids currently applied
+    """
+
+    payload = request.get_json(silent=True) or request.form
+
+    ids = payload.get("ids") or []
+    if isinstance(ids, str):
+        ids = [ids]
+
+    try:
+        ids = [int(v) for v in ids]
+    except (TypeError, ValueError):
+        return jsonify({"error": "Place ids must be numbers"}), 400
+
+    if not ids:
+        return jsonify({"error": "No places were selected"}), 400
+
+    conn = get_db()
+    return jsonify({
+        "tag_slugs": tags.tag_slugs_for_place_ids(conn, ids),
+        "list_ids":  [str(v) for v in membership.list_ids_for_place_ids(conn, ids)],
+    })
+
+
+@tagging_bp.route("/api/places/tags/", methods=["POST"])
+def api_bulk_tags() -> Response:
+    """
+    Applies or removes a set of tags across many places at once, e.g. a lassoed selection
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON reporting how many places and assignments changed
+    """
+
+    payload = request.get_json(silent=True) or request.form
+
+    ids = payload.get("ids") or []
+    if isinstance(ids, str):
+        ids = [ids]
+
+    try:
+        ids = [int(v) for v in ids]
+    except (TypeError, ValueError):
+        return jsonify({"error": "Place ids must be numbers"}), 400
+
+    if not ids:
+        return jsonify({"error": "No places were selected"}), 400
+
+    slugs = payload.get("slugs") or []
+    if isinstance(slugs, str):
+        slugs = [slugs]
+    slugs = [s for s in slugs if s]
+
+    if not slugs:
+        return jsonify({"error": "At least one tag is required"}), 400
+
+    conn   = get_db()
+    remove = bool(payload.get("remove"))
+
+    if remove:
+        result = tags.bulk_remove_from_ids(conn, ids, slugs)
+    else:
+        result = tags.bulk_apply_to_ids(conn, ids, slugs)
+
+    return jsonify(result)
+
+
+@tagging_bp.route("/api/places/lists/", methods=["POST"])
+def api_bulk_lists() -> Response:
+    """
+    Adds many places to a list, takes them off one, or files them onto a new list
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON reporting what changed, or an error
+    """
+
+    payload = request.get_json(silent=True) or request.form
+
+    ids = payload.get("ids") or []
+    if isinstance(ids, str):
+        ids = [ids]
+
+    try:
+        ids = [int(v) for v in ids]
+    except (TypeError, ValueError):
+        return jsonify({"error": "Place ids must be numbers"}), 400
+
+    if not ids:
+        return jsonify({"error": "No places were selected"}), 400
+
+    action = payload.get("action")
+    conn   = get_db()
+
+    if action in ("add", "remove"):
+        try:
+            list_id = int(payload.get("list_id"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Pick a list first"}), 400
+
+        if action == "add":
+            result = membership.add_places_to_list(conn, ids, list_id)
+        else:
+            result = membership.remove_places_from_list(conn, ids, list_id)
+
+    elif action == "create":
+        result = membership.create_list_with_many(conn, payload.get("new_list"), ids)
+        if result.get("error"):
+            return jsonify(result), 400
+
+    else:
+        return jsonify({"error": "Unknown action"}), 400
+
+    return jsonify(result)
 
 
 @tagging_bp.route("/api/places/restore-filtered/", methods=["POST"])

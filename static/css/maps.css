@@ -165,6 +165,7 @@
     flex-direction:       column;
     align-items:          flex-end;
     gap:                  6px;
+    user-select:          none;
 }
 
 .map-draw-toggle {
@@ -258,18 +259,72 @@
     color:                var(--color-text-muted);
 }
 
-.polygon-popup-actions {
-    display:              flex;
-    flex-wrap:            nowrap;
-    gap:                  6px;
-    align-items:          center;
-    justify-content:      flex-start;
+.polygon-popup-note b {
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-violet);
 }
 
-.polygon-popup-actions .action {
+.polygon-popup-actions {
+    display:              flex;
+    flex-direction:       column;
+    gap:                  6px;
+}
+
+.polygon-popup-actions .action,
+.polygon-popup-actions .action.primary {
+    justify-content:      center;
+    width:                100%;
     min-height:           34px;
+    margin:               0;
     padding:              6px 12px;
     font-size:            13px;
+    white-space:          nowrap;
+}
+
+.polygon-popup-divider {
+    margin:               4px 0;
+    border-top:           var(--rule);
+}
+
+.action.is-selection-outline {
+    background:           var(--color-surface);
+    border-color:         var(--color-violet);
+    color:                var(--color-violet);
+}
+
+.action.is-selection-outline:hover,
+.action.is-selection-outline:focus-visible {
+    background:           var(--color-violet);
+    border-color:         var(--color-violet);
+    color:                #fff;
+}
+
+.map-selection-status {
+    display:              flex;
+    align-items:          center;
+    gap:                  10px;
+    padding:              6px 10px;
+    background:           var(--color-surface);
+    border-radius:        var(--radius-sm);
+    box-shadow:           var(--shadow-sm);
+    font-size:            12px;
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-violet);
+}
+
+.map-selection-status[hidden] {
+    display:              none;
+}
+
+.map-selection-clear {
+    padding:              0;
+    border:               none;
+    background:           none;
+    font:                 inherit;
+    font-weight:          var(--font-weight-bold);
+    color:                var(--color-text-muted);
+    text-decoration:      underline;
+    cursor:               pointer;
 }
 
 /* The lasso popup's Edit tags or lists button */

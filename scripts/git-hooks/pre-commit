@@ -5,7 +5,7 @@
 # ========================================================================
 
 # The pre-commit hook. Runs the one-line comment check on the staged
-# files, the JS and CSS file size caps, then the shared formatting gate on
+# files, the file size caps, then the shared formatting gate on
 # the staged files of each language listed in format-languages, one per
 # line. The size caps and formatting gate skip with a printed note on a
 # machine without them.
@@ -29,8 +29,8 @@ python3 -I "$root/scripts/git-hooks/check_comments.py" || exit 1
 venv_python="$root/venv/bin/python3"
 
 if [ -x "$venv_python" ]; then
-    (cd "$root" && "$venv_python" -m pytest -q -p no:cacheprovider tests/test_js_size.py tests/test_css_size.py) || {
-        echo "Commit refused: a JS or CSS file is over its line cap. Split it before committing."
+    (cd "$root" && "$venv_python" -m pytest -q -p no:cacheprovider tests/test_js_size.py tests/test_css_size.py tests/test_file_size.py) || {
+        echo "Commit refused: a file is over its line cap. Split it before committing."
         exit 1
     }
 else

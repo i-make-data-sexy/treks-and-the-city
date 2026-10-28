@@ -712,6 +712,36 @@ class EnrichOnAddTest(QuickAddTestBase):
         with self.app.app_context():
             self.assertEqual(quick_saves.pending_count(get_db()), 0)
 
+    def test_a_place_id_link_with_no_coordinates_still_pins_from_its_cached_preview(self) -> None:
+        """
+        Trusts a bare place-id link's cached coordinates instead of re-guessing it by name
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            save_id = quick_saves.log_save(
+                get_db(), self.WITH_PLACE_ID, preview={
+                    "status": "ok", "place_id": "ChIJtestplaceid",
+                    "name": "Astoria Park", "lat": 40.7794, "lng": -73.9229,
+                },
+            )
+        self._login()
+        self.client.post("/manage/quick-add/%d/add/" % save_id,
+                         data={"list_name": "NYC Sledding"})
+
+        with self.app.app_context():
+            place = dict(get_db().execute(
+                "SELECT * FROM places ORDER BY id DESC LIMIT 1").fetchone())
+
+        self.assertEqual(place["lat"], 40.7794)
+        self.assertEqual(place["lng"], -73.9229)
+        self.assertEqual(place["review_status"], "accepted")
+
 
 class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
     """

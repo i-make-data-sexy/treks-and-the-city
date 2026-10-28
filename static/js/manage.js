@@ -702,10 +702,16 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    var card = document.getElementById("save-" + addedId);
-    if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "start" });
+    // A name search can log several at once
+    var cards = addedId.split(",").map(function (id) {
+        return document.getElementById("save-" + id.trim());
+    }).filter(Boolean);
+
+    cards.forEach(function (card) {
         card.classList.add("is-just-added");
+    });
+    if (cards.length) {
+        cards[0].scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     url.searchParams.delete("added");

@@ -12,8 +12,7 @@ __pycache__/
 # ========================================================================
 .env
 .env.*
-# The template README points people to (a real filename despite the
-# .env.* pattern above) -- carries placeholders only, never real secrets.
+# The template holds placeholders only, never real secrets
 !.env.example
 .env.local
 .env.*.local
@@ -30,17 +29,32 @@ venv/
 #   Logs
 # ========================================================================
 *.log
+logs/
 
 # ========================================================================
 #   System Files
 # ========================================================================
 .DS_Store
 Icon?
-# Icon? (above) is meant for macOS's hidden per-folder custom-icon
-# marker file, but it also matches the literal word "icons" (Icon + one
-# more character), which silently excluded static/icons/ -- the app's
-# real home-screen icons -- from git entirely. Carve that path back in.
+# Icon? also matches "icons", so carve the app icons back in
 !static/icons/
+.claude/settings.local.json
+
+# ========================================================================
+#   Local Data
+# ========================================================================
+# The place index, its SQLite sidecar files, and raw exports
+data/places.db
+data/places.db-*
+data/backups/
+data/imports/
+# Each machine keeps its own copy beside its database
+data/list_selections.json
+# The chat usage ledger, under any database name
+data/*-chat.db
+data/*-chat.db-*
+data/chat_usage.db
+data/chat_usage.db-*
 
 # ========================================================================
 #   Project Specific
@@ -50,25 +64,3 @@ export/
 uploads/
 queue/*.db
 queue/*.db-*
-
-# The local index and your raw exports both stay off GitHub. The -*
-# covers SQLite's WAL-mode sidecar files (places.db-shm, places.db-wal),
-# which the bare name above doesn't match.
-data/places.db
-data/places.db-*
-data/backups/
-data/imports/
-
-# Each machine keeps its own copy beside its database, never tracked here
-data/list_selections.json
-
-# The chat usage ledger (services/chat_db.py). Locally it defaults to
-# sitting beside places.db, named after it (places.db -> places-chat.db)
-# -- see chat_db.resolve_chat_db_path(). Matches any *-chat.db so a
-# renamed local DATABASE_PATH doesn't leave a stray file untracked here.
-data/*-chat.db
-data/*-chat.db-*
-data/chat_usage.db
-data/chat_usage.db-*
-logs/
-.claude/settings.local.json

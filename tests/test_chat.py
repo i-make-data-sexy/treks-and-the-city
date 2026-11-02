@@ -1892,6 +1892,48 @@ class ChatTurnTest(ChatTestBase):
             payload = json.loads(done_events[0].split("data: ", 1)[1])
             self.assertEqual(payload["results"], [])
 
+    def test_a_results_call_marked_end_turn_still_returns_its_results(self) -> None:
+        """
+        Checks that a present_results call keeps its results when the model stops on end_turn
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        results  = [{"source": "new", "name": f"Steakhouse {n}"} for n in range(6)]
+        usage    = SimpleNamespace(input_tokens=150, output_tokens=60,
+                                   cache_read_input_tokens=0, cache_creation_input_tokens=0)
+        response = FakeResponse(
+            content=[FakeToolUseBlock(
+                "tool_1", "present_results",
+                {"summary": "Six steakhouses.", "results": results},
+            )],
+            stop_reason = "end_turn",
+            usage       = usage,
+        )
+
+        with self.app.app_context():
+            conn      = get_db()
+            chat_conn = chat_db.get_chat_db()
+            row_id    = chatbot.reserve_usage_row(chat_conn, "claude-sonnet-5", "all", "steak")
+
+            original_client_cls         = chatbot.anthropic.Anthropic
+            chatbot.anthropic.Anthropic = lambda **kw: FakeAnthropicClient(response)
+            try:
+                events = list(chatbot.run_chat_turn(
+                    conn, "steak", [], "all",
+                    {"anthropic_key": "test", "google_maps_key": "test"},
+                    row_id, chat_conn,
+                ))
+            finally:
+                chatbot.anthropic.Anthropic = original_client_cls
+
+        done = [json.loads(e[6:]) for e in events if '"type": "done"' in e][0]
+        self.assertEqual(len(done["results"]), 6)
+
     def test_done_event_reports_which_search_tools_actually_ran(self) -> None:
         """
         Checks that done event reports which search tools actually ran

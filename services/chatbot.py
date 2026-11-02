@@ -474,20 +474,11 @@ def run_chat_turn(
 
             final_usage = response.usage
 
-            if response.stop_reason != "tool_use":
-                text = "".join(
-                    b.text for b in response.content if getattr(b, "type", "") == "text"
-                )
-                cost    = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
-                summary = text or "I could not find an answer."
-                finish(summary, [], sorted(tools_called))
-                yield f"data: {json.dumps({'type': 'done', 'summary': summary, 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
-                return
-
             tool_use_blocks = [
                 b for b in response.content if getattr(b, "type", "") == "tool_use"
             ]
 
+            # Results call, whatever the stop reason
             present = next((b for b in tool_use_blocks if b.name == "present_results"), None)
             if present is not None:
                 payload = present.input or {}
@@ -514,6 +505,16 @@ def run_chat_turn(
                     })
                     + "\n\n"
                 )
+                return
+
+            if response.stop_reason != "tool_use":
+                text = "".join(
+                    b.text for b in response.content if getattr(b, "type", "") == "text"
+                )
+                cost    = finalize_usage_row(chat_conn, usage_row_id, final_usage, places_lookups)
+                summary = text or "I could not find an answer."
+                finish(summary, [], sorted(tools_called))
+                yield f"data: {json.dumps({'type': 'done', 'summary': summary, 'results': [], 'tools_used': sorted(tools_called), 'usage': {'cost_cents': round(cost, 4)}})}\n\n"
                 return
 
             assistant_blocks = []

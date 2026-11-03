@@ -238,6 +238,16 @@ ID, type "Web application") and identify this app to Google. See
 `services/auth.py` and `services/google_oauth.py` for how the two fit
 together.
 
+The client is the shared "Annielytics Apps (Web)" client in the
+`annielytics` Google Cloud project, which the Firebase login for the other
+Annielytics apps also uses. Treks has its own secret on that client, added
+on 2026-11-02. Leave the older secret alone, since Firebase depends on it,
+and don't remove the Treks secret as unused. Treks' four callback addresses
+(`/auth/google/callback/` on www, staging, `127.0.0.1:5057`, and
+`localhost:5057`) sit in the client's redirect list next to Firebase's.
+Treks' first client lived in the `crawl-canvas` project and stopped working
+when that project was shut down on 2026-10-28.
+
 ## Layout
 
 ```

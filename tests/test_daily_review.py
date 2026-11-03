@@ -415,11 +415,11 @@ class NavBadgesTest(DailyReviewTestBase):
         html = self.client.get("/").get_data(as_text=True)
 
         self.assertRegex(
-            html, r"Your vocabulary, and what still needs tagging</small></span>\s*"
+            html, r"Manage tags</span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
         )
         self.assertRegex(
-            html, r"Paste a Google Maps link, see it, tag it, add it</small></span>\s*"
+            html, r"Add a listing</span>\s*"
                   r"<span class=\"nav-badge\">1</span>"
         )
         self.assertRegex(html, r'class="nav-manage[^"]*has-pending[^"]*"')

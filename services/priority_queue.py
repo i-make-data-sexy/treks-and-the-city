@@ -1,0 +1,234 @@
+# ========================================================================
+#   About This File
+# ========================================================================
+
+"""
+The personal priority queue: one signed-in account's own "review this
+next" list, scoped entirely by its email address.
+
+Every function here takes the email explicitly rather than reading the
+session itself, so the service stays easy to test and the blueprint
+stays the only place that knows about Flask's session at all. Order is
+kept as a plain rank column; a move swaps two ranks, and every other
+mutation calls _resequence() so ranks always run 0..n-1 with no gaps.
+"""
+
+
+
+# ========================================================================
+#   Imports
+# ========================================================================
+
+# Python built-ins
+import sqlite3
+
+
+
+# ========================================================================
+#   Reading
+# ========================================================================
+
+def queue_for_user(conn: sqlite3.Connection, email: str) -> list:
+    """
+    Returns one account's own queue, in its own order
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+
+    Returns:
+        list: One dict per queued place (place_id, name, slug, address, primary_type_label), ranked first to last
+    """
+
+    rows = conn.execute(
+        """
+        SELECT p.id AS place_id, p.name, p.slug, p.address, p.primary_type_label
+          FROM priority_queue q
+          JOIN places p ON p.id = q.place_id
+         WHERE q.user_email = ?
+         ORDER BY q.rank, q.id
+        """,
+        (email,),
+    ).fetchall()
+
+    return [dict(row) for row in rows]
+
+
+def queued_ids_for_user(conn: sqlite3.Connection, email: str) -> set:
+    """
+    Returns the place ids on one account's own queue, for a quick per-card lookup
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+
+    Returns:
+        set: Place ids currently on that account's queue
+    """
+
+    rows = conn.execute(
+        "SELECT place_id FROM priority_queue WHERE user_email = ?", (email,)
+    ).fetchall()
+
+    return {row["place_id"] for row in rows}
+
+
+
+# ========================================================================
+#   Ordering
+# ========================================================================
+
+def _resequence(conn: sqlite3.Connection, email: str) -> None:
+    """
+    Renumbers one account's own queue to 0..n-1 in its current rank order
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+
+    Returns:
+        None
+    """
+
+    rows = conn.execute(
+        "SELECT place_id FROM priority_queue WHERE user_email = ? ORDER BY rank, id",
+        (email,),
+    ).fetchall()
+
+    for index, row in enumerate(rows):
+        conn.execute(
+            "UPDATE priority_queue SET rank = ? WHERE user_email = ? AND place_id = ?",
+            (index, email, row["place_id"]),
+        )
+
+    conn.commit()
+
+
+
+# ========================================================================
+#   Writing
+# ========================================================================
+
+def toggle(conn: sqlite3.Connection, email: str, place_id: int) -> dict:
+    """
+    Adds a place to one account's own queue, or removes it if already there
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+        place_id (int): The place row id
+
+    Returns:
+        dict: {"queued", "place_id", "queue"}, queue being the account's full, re-ranked queue
+    """
+
+    existing = conn.execute(
+        "SELECT 1 FROM priority_queue WHERE user_email = ? AND place_id = ?",
+        (email, place_id),
+    ).fetchone()
+
+    if existing:
+        conn.execute(
+            "DELETE FROM priority_queue WHERE user_email = ? AND place_id = ?",
+            (email, place_id),
+        )
+        conn.commit()
+        _resequence(conn, email)
+        queued = False
+    else:
+        next_rank = conn.execute(
+            "SELECT COALESCE(MAX(rank), -1) + 1 FROM priority_queue WHERE user_email = ?",
+            (email,),
+        ).fetchone()[0]
+        conn.execute(
+            "INSERT INTO priority_queue (user_email, place_id, rank) VALUES (?, ?, ?)",
+            (email, place_id, next_rank),
+        )
+        conn.commit()
+        queued = True
+
+    return {"queued": queued, "place_id": place_id, "queue": queue_for_user(conn, email)}
+
+
+def move(conn: sqlite3.Connection, email: str, place_id: int, direction: int) -> list:
+    """
+    Moves one queued place up or down in one account's own order
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+        place_id (int): The place row id to move
+        direction (int): -1 to move up, 1 to move down
+
+    Returns:
+        list: The account's full queue, in its order after the move (unchanged if the move was not possible)
+    """
+
+    ordered  = [row["place_id"] for row in conn.execute(
+        "SELECT place_id FROM priority_queue WHERE user_email = ? ORDER BY rank, id",
+        (email,),
+    ).fetchall()]
+
+    if place_id not in ordered:
+        return queue_for_user(conn, email)
+
+    index     = ordered.index(place_id)
+    new_index = index + direction
+
+    if 0 <= new_index < len(ordered):
+        ordered[index], ordered[new_index] = ordered[new_index], ordered[index]
+        for rank, pid in enumerate(ordered):
+            conn.execute(
+                "UPDATE priority_queue SET rank = ? WHERE user_email = ? AND place_id = ?",
+                (rank, email, pid),
+            )
+        conn.commit()
+
+    return queue_for_user(conn, email)
+
+
+def remove(conn: sqlite3.Connection, email: str, place_id: int) -> list:
+    """
+    Removes one place from one account's own queue
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+        place_id (int): The place row id
+
+    Returns:
+        list: The account's remaining queue, re-ranked
+    """
+
+    conn.execute(
+        "DELETE FROM priority_queue WHERE user_email = ? AND place_id = ?",
+        (email, place_id),
+    )
+    conn.commit()
+    _resequence(conn, email)
+
+    return queue_for_user(conn, email)
+
+
+def remove_many(conn: sqlite3.Connection, email: str, place_ids: list) -> list:
+    """
+    Removes several places from one account's own queue at once
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+        place_ids (list): The place row ids to remove
+
+    Returns:
+        list: The account's remaining queue, re-ranked
+    """
+
+    if place_ids:
+        conn.executemany(
+            "DELETE FROM priority_queue WHERE user_email = ? AND place_id = ?",
+            [(email, place_id) for place_id in place_ids],
+        )
+        conn.commit()
+        _resequence(conn, email)
+
+    return queue_for_user(conn, email)

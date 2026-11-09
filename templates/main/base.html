@@ -76,6 +76,7 @@
     <link rel="stylesheet" href="{{ static_url('css/components.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/chat.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/chat-tools.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/queue.css') }}">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 
@@ -268,6 +269,27 @@
         </div>
     {% endif %}
 
+    {% if session.get("role") and not (request.endpoint or "").startswith("chat.") %}
+        <div class="queue-drawer" id="queue-drawer" data-open="false">
+            <button type="button" class="queue-drawer-toggle" id="queue-drawer-toggle" aria-expanded="false" aria-controls="queue-drawer-body">
+                <span class="queue-drawer-label">My Queue</span>
+                {% if queue_count %}<span class="nav-badge is-mine" id="queue-drawer-count">{{ queue_count }}</span>{% endif %}
+                <svg class="line-icon queue-drawer-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="queue-drawer-body" id="queue-drawer-body" hidden>
+                <div class="queue-drawer-toolbar">
+                    <label class="queue-select-all">
+                        <input type="checkbox" id="queue-select-all">
+                        Select all
+                    </label>
+                    <button type="button" class="action is-danger" id="queue-remove-selected" disabled>Remove selected</button>
+                </div>
+                <div class="queue-drawer-rows" id="queue-drawer-rows"></div>
+            </div>
+            <script type="application/json" id="queue-items-data">{{ queue_items|tojson }}</script>
+        </div>
+    {% endif %}
+
     <div class="confirm-overlay" id="confirm-overlay" hidden>
         <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-message">
             <p class="confirm-modal-message" id="confirm-modal-message"></p>
@@ -291,6 +313,7 @@
     <script src="{{ static_url('js/manage.js') }}"></script>
     <script src="{{ static_url('js/link-shortcut.js') }}"></script>
     <script src="{{ static_url('js/quick-add-search.js') }}"></script>
+    <script src="{{ static_url('js/queue.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

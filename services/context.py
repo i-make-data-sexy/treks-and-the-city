@@ -253,6 +253,53 @@ def register_login_helper(app: Flask) -> None:
         return {"login_url": login_url}
 
 
+def register_priority_queue(app: Flask) -> None:
+    """
+    Gives templates the signed-in account's own queue, and an is_queued() lookup for cards
+
+    Args:
+        app (Flask): The application instance
+
+    Returns:
+        None
+    """
+
+    @app.context_processor
+    def priority_queue_helpers() -> dict:
+        """
+        Exposes queue_items, queue_count, and an is_queued(place_id) callable
+
+        Args:
+            None
+
+        Returns:
+            dict: queue_items, queue_count, is_queued -- all empty/false when logged out
+        """
+
+        from flask                   import g
+        from services.auth           import current_email, is_logged_in
+        from services.db             import get_db
+        from services.priority_queue import queue_for_user
+
+        if not is_logged_in():
+            return {"queue_items": [], "queue_count": 0, "is_queued": lambda place_id: False}
+
+        try:
+            # Computed once per request, since every card asks
+            if "queue_items" not in g:
+                g.queue_items = queue_for_user(get_db(), current_email())
+                g.queued_ids  = {item["place_id"] for item in g.queue_items}
+
+            return {
+                "queue_items": g.queue_items,
+                "queue_count": len(g.queue_items),
+                "is_queued":   lambda place_id: place_id in g.queued_ids,
+            }
+        except Exception:
+            # A drawer is never worth breaking a page over
+            return {"queue_items": [], "queue_count": 0, "is_queued": lambda place_id: False}
+
+
 def register_daily_review(app: Flask) -> None:
     """
     Makes the "has today's daily review modal already shown" flag available
@@ -351,5 +398,6 @@ def register_context(app: Flask) -> None:
     register_static_versioning(app)
     register_review_banner(app)
     register_login_helper(app)
+    register_priority_queue(app)
     register_daily_review(app)
     register_filter_url_helper(app)

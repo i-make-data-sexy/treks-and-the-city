@@ -328,6 +328,22 @@ CREATE TABLE IF NOT EXISTS app_state (
     key   TEXT PRIMARY KEY,
     value TEXT
 );
+
+-- A signed-in account's own "review this next" list. One row per place
+-- it has flagged for itself; rank is that account's own order (lower
+-- sorts first). Scoped entirely by user_email, so the two signed-in
+-- accounts never see each other's queue, even for the same place. See
+-- services/priority_queue.py.
+CREATE TABLE IF NOT EXISTS priority_queue (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_email  TEXT NOT NULL,
+    place_id    INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
+    rank        INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (user_email, place_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_priority_queue_user ON priority_queue(user_email, rank);
 """
 
 # Columns an older database may still be missing

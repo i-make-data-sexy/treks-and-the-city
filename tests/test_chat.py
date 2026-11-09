@@ -2989,6 +2989,77 @@ class AddResultsTest(ChatTestBase):
             ).fetchone()
             self.assertIsNotNone(linked)
 
+    def test_adding_the_same_place_to_a_second_list_keeps_it_on_the_first(self) -> None:
+        """
+        Checks that filing a place onto a second list leaves the first one intact
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO lists (name, slug, kind) VALUES ('Weekend Plans', 'weekend-plans', 'saved_list')"
+            )
+            second_list_id = conn.execute(
+                "SELECT id FROM lists WHERE slug = 'weekend-plans'"
+            ).fetchone()["id"]
+            conn.commit()
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items":   [{"source": "saved", "place_id": self.place_id}],
+            "list_id": second_list_id,
+        })
+        self.assertEqual(resp.status_code, 200)
+
+        with self.app.app_context():
+            list_ids = {
+                row["list_id"] for row in get_db().execute(
+                    "SELECT list_id FROM place_lists WHERE place_id = ?", (self.place_id,)
+                )
+            }
+            self.assertIn(self.list_id, list_ids)
+            self.assertIn(second_list_id, list_ids)
+
+    def test_add_response_reports_the_list_and_each_item_s_outcome(self) -> None:
+        """
+        Checks that the response names the list used and lines added_detail up with items
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+
+        resp = self.client.post("/api/chat/add/", json={
+            "items": [
+                {"source": "saved", "place_id": self.place_id},
+                {"source": "new"},   # No google_place_id -- fails on purpose
+            ],
+            "list_id": self.list_id,
+        })
+        self.assertEqual(resp.status_code, 200)
+        body = resp.get_json()
+
+        self.assertEqual(body["list_id"], self.list_id)
+        self.assertEqual(body["list_name"], "NYC Tacos")
+
+        self.assertEqual(len(body["added_detail"]), 2)
+        self.assertEqual(
+            body["added_detail"][0],
+            {"ok": True, "place_id": self.place_id, "source": "saved"},
+        )
+        self.assertEqual(body["added_detail"][1], {"ok": False})
+
     def test_adding_a_new_result_creates_exactly_one_place(self) -> None:
         """
         Checks that adding a new result creates exactly one place

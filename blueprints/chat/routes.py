@@ -546,11 +546,13 @@ def api_add() -> Response:
     """
     Adds selected chat results to a list, either an existing one already saved or a brand new one named on the spot
 
+    added_detail walks alongside items, in the same order, so a card can be filed onto a second list without ever becoming unselectable
+
     Args:
         None
 
     Returns:
-        Response: JSON {"added": [place ids], "errors": [...]}
+        Response: JSON {"added": [place ids], "errors": [...], "added_detail": [...], "list_id": int, "list_name": str}
     """
 
     payload = request.get_json(silent=True) or {}
@@ -585,10 +587,11 @@ def api_add() -> Response:
         tag_slugs = [tag_slugs]
     tag_slugs = [s for s in tag_slugs if isinstance(s, str) and s.strip()]
 
-    added   = []
-    errors  = []
-    merged  = []
-    session = None
+    added        = []
+    errors       = []
+    merged       = []
+    added_detail = []
+    session      = None
 
     for item in items:
         source = item.get("source")
@@ -598,6 +601,7 @@ def api_add() -> Response:
                 place_id = int(item.get("place_id"))
             except (TypeError, ValueError):
                 errors.append({"item": item, "error": "Missing place id"})
+                added_detail.append({"ok": False})
                 continue
 
             membership.add_to_list(conn, place_id, list_id)
@@ -613,20 +617,24 @@ def api_add() -> Response:
                 suggest.apply_google_confirmed_tags(conn, place_id, dict(place_row))
 
             added.append(place_id)
+            added_detail.append({"ok": True, "place_id": place_id, "source": "saved"})
             continue
 
         if source != "new":
             errors.append({"item": item, "error": "Unknown source"})
+            added_detail.append({"ok": False})
             continue
 
         google_place_id = item.get("google_place_id")
         if not google_place_id:
             errors.append({"item": item, "error": "Missing Google place id"})
+            added_detail.append({"ok": False})
             continue
 
         key = config.get("GOOGLE_MAPS_API_KEY")
         if not key:
             errors.append({"item": item, "error": "No GOOGLE_MAPS_API_KEY configured"})
+            added_detail.append({"ok": False})
             continue
 
         if session is None:
@@ -639,6 +647,7 @@ def api_add() -> Response:
                 "item":  item,
                 "error": details.get("detail") or "Google Places lookup failed",
             })
+            added_detail.append({"ok": False})
             continue
 
         record = importers.build_record(
@@ -673,12 +682,25 @@ def api_add() -> Response:
                 tags.apply_tag(conn, new_local_id, slug)
 
             added.append(new_local_id)
+            added_detail.append({
+                "ok":       True,
+                "place_id": new_local_id,
+                "source":   "new",
+            })
         else:
             errors.append({"item": item, "error": "Could not save this place"})
+            added_detail.append({"ok": False})
 
     chat_sessions.bump_places_added(conn, from_session_id, len(added))
 
-    return jsonify({"added": added, "errors": errors, "merged": merged})
+    return jsonify({
+        "added":        added,
+        "errors":       errors,
+        "merged":       merged,
+        "added_detail": added_detail,
+        "list_id":      list_id,
+        "list_name":    list_name_for_hint,
+    })
 
 
 @chat_bp.route("/api/chat/more/", methods=["POST"])

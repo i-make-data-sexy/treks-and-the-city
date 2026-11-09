@@ -75,6 +75,21 @@
          Drawing
        ================================================ */
 
+    function escapeHtml(text) {
+        var div = document.createElement("div");
+        div.textContent = text || "";
+        return div.innerHTML;
+    }
+
+    // A pin's hover tooltip: name and rating
+    function pinTooltipHtml(place) {
+        var html = '<span class="pin-tip-name">' + escapeHtml(place.name) + "</span>";
+        if (place.rating_caption) {
+            html += '<span class="pin-tip-rating">&#9733; ' + escapeHtml(place.rating_caption) + "</span>";
+        }
+        return html;
+    }
+
     function styleFor(excluded, focused) {
         return {
             radius:      focused ? 10 : 7,
@@ -135,6 +150,12 @@
                 var marker = L.circleMarker(
                     [place.lat, place.lng], styleFor(place.excluded, false)
                 ).addTo(map);
+
+                marker.bindTooltip(pinTooltipHtml(place), {
+                    direction:  "top",
+                    offset:     [0, -8],
+                    className:  "pin-tooltip"
+                });
 
                 marker.on("click", function () {
                     if (window.mapLasso && window.mapLasso.isDrawing()) {

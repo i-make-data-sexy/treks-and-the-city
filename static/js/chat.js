@@ -756,8 +756,28 @@
                 return body;
             });
         }).then(function (body) {
-            markAdded(keys, body.errors || []);
-            keys.forEach(function (key) { delete selectedKeys[key]; });
+            var listName = body.list_name || options.newListName || null;
+
+            // Lines up with the server's per-item outcome
+            keys.forEach(function (key, index) {
+                var outcome  = (body.added_detail || [])[index];
+                var checkbox = document.querySelector('input[data-result-key="' + key + '"]');
+
+                if (outcome && outcome.ok) {
+                    var result = resultsByKey[key];
+                    if (result) {
+                        // Now saved, so a later pass skips the Google lookup
+                        result.source   = outcome.source || "saved";
+                        result.place_id = outcome.place_id;
+                    }
+                    if (checkbox) noteCardAddedToList(checkbox, listName);
+                } else if (checkbox) {
+                    checkbox.checked = false;
+                }
+
+                delete selectedKeys[key];
+            });
+
             options.onAdded();
 
             if (body.errors && body.errors.length) {
@@ -776,54 +796,46 @@
         });
     }
 
-    function _failedKeys(keys, errors) {
-        var failed = {};
-        errors.forEach(function (err) {
-            keys.forEach(function (key) {
-                var result = resultsByKey[key];
-                if (result && err.item && (
-                    (result.place_id && result.place_id === err.item.place_id) ||
-                    (result.google_place_id && result.google_place_id === err.item.google_place_id)
-                )) {
-                    failed[key] = true;
-                }
-            });
-        });
-        return failed;
-    }
-
+    // Un-checks a card but keeps it selectable
     function markCardAdded(checkbox) {
         checkbox.checked = false;
-        checkbox.disabled = true;
 
         var card = checkbox.closest(".chat-result-card");
-        if (!card || card.querySelector(".chat-result-badge.is-added")) return;
+        if (!card) return;
 
         var heading = card.querySelector(".chat-result-body h4");
 
         var stale = heading.querySelector(".chat-result-badge.is-new");
         if (stale) stale.remove();
 
-        var mark = document.createElement("span");
-        mark.className = "chat-result-badge is-added";
-        mark.textContent = "added";
-        heading.appendChild(mark);
+        if (!heading.querySelector(".chat-result-badge.is-saved")) {
+            var mark = document.createElement("span");
+            mark.className = "chat-result-badge is-saved";
+            mark.textContent = "saved";
+            heading.appendChild(mark);
+        }
     }
 
-    function markAdded(keys, errors) {
-        var failedKeys = _failedKeys(keys, errors);
+    // Adds a list this card has now been filed on
+    function noteCardAddedToList(checkbox, listName) {
+        markCardAdded(checkbox);
+        if (!listName) return;
 
-        keys.forEach(function (key) {
-            var checkbox = document.querySelector('input[data-result-key="' + key + '"]');
-            if (!checkbox) return;
+        var card = checkbox.closest(".chat-result-card");
+        if (!card) return;
 
-            if (failedKeys[key]) {
-                checkbox.checked = false;
-                checkbox.disabled = true;
-                return;
-            }
-            markCardAdded(checkbox);
-        });
+        var line = card.querySelector(".chat-result-lists");
+        if (!line) {
+            line = document.createElement("p");
+            line.className = "chat-result-lists";
+            line.dataset.names = "[]";
+            card.querySelector(".chat-result-body").appendChild(line);
+        }
+
+        var names = JSON.parse(line.dataset.names);
+        if (names.indexOf(listName) === -1) names.push(listName);
+        line.dataset.names = JSON.stringify(names);
+        line.textContent = "On " + names.join(", ");
     }
 
 

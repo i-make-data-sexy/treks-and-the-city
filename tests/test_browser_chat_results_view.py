@@ -4,15 +4,17 @@
 
 """
 An opt-in browser check for the List/Map tabs, the Rating/Distance sort,
-and the "10 more by distance" button above a chat answer's result cards.
+the "10 more by distance" button, and filing one card onto more than
+one list above a chat answer's result cards.
 
-Intercepts /api/chat/ and /api/chat/more/ so the whole flow is driven by
-fixed, known data rather than a real Anthropic call or a real search --
-this is a check of the client-side wiring (chat.js <-> chat-results-view.js
-<-> the backend's enriched results and search_context), not of search
-correctness, which tests/test_chat_more_and_map.py already covers. Run
-with -m browser (see pytest.ini); skipped otherwise, for the same reason
-as test_browser_map.py.
+Intercepts /api/chat/ so the whole flow is driven by fixed, known data
+rather than a real Anthropic call or a real search -- this is a check
+of the client-side wiring (chat.js <-> chat-results-view.js <-> the
+backend's enriched results and search_context), not of search
+correctness, which tests/test_chat_more_and_map.py already covers. The
+multi-list test leaves /api/chat/add/ un-intercepted, so it also proves
+the real backend out, end to end. Run with -m browser (see pytest.ini);
+skipped otherwise, for the same reason as test_browser_map.py.
 """
 
 
@@ -24,6 +26,7 @@ as test_browser_map.py.
 # Python built-ins
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -274,6 +277,109 @@ class ChatResultsViewBrowserTest(unittest.TestCase):
                 browser.close()
 
         self.assertEqual(errors, [])
+
+    def test_add_to_multiple_lists_across_two_passes(self) -> None:
+        """
+        Checks that a card stays selectable to file onto a second list
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        conn = sqlite3.connect(self.db_path)
+        place_id, name, address, lat, lng = conn.execute(
+            "SELECT id, name, address, lat, lng FROM places"
+            " WHERE name = 'Fixture Brooklyn Roastery'"
+        ).fetchone()
+        coffee_list_id = conn.execute(
+            "SELECT id FROM lists WHERE name = 'Fixture: Coffee Shops'"
+        ).fetchone()[0]
+        hikes_list_id = conn.execute(
+            "SELECT id FROM lists WHERE name = 'Fixture: Weekend Hikes'"
+        ).fetchone()[0]
+        conn.close()
+
+        result = {
+            "source": "saved", "place_id": place_id, "slug": "fixture-brooklyn-roastery",
+            "name": name, "address": address, "lat": lat, "lng": lng,
+            "why_matched": "exercises the multi-list add flow",
+        }
+
+        def fulfill_turn(route: "sync_api.Route") -> None:
+            body = "data: " + json.dumps({
+                "type": "done", "summary": "Here's one place.",
+                "results": [result], "tools_used": ["search_saved_places"],
+            }) + "\n\n"
+            route.fulfill(status=200, content_type="text/event-stream", body=body)
+
+        errors: list = []
+
+        with sync_api.sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            try:
+                context = browser.new_context(viewport={"width": 420, "height": 900})
+                context.add_cookies([{
+                    "name": "session", "value": self.admin_cookie,
+                    "url": f"http://127.0.0.1:{PORT}",
+                }])
+                page = context.new_page()
+                page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+
+                page.route("**/api/chat/", fulfill_turn)
+                # /api/chat/add/ runs for real, unlike /api/chat/
+
+                page.goto(f"http://127.0.0.1:{PORT}/chat/", wait_until="networkidle", timeout=30000)
+                page.fill("#chat-input", "fixture brooklyn roastery")
+                page.click("#chat-send")
+
+                card     = page.locator(".chat-result-card")
+                checkbox = card.locator('input[type="checkbox"]')
+                card.wait_for(state="visible", timeout=10000)
+
+                # First pass: file it on Coffee Shops
+                checkbox.check()
+                page.locator(".chat-add-select").select_option(str(coffee_list_id))
+                page.locator(".chat-add-submit").click()
+
+                lists_line = card.locator(".chat-result-lists")
+                lists_line.wait_for(timeout=10000)
+                self.assertEqual(lists_line.inner_text(), "On Fixture: Coffee Shops")
+
+                # Stays enabled -- that disabling bug is fixed
+                self.assertFalse(checkbox.is_checked())
+                self.assertFalse(checkbox.is_disabled())
+
+                # Second pass, same card, a different list
+                checkbox.check()
+                page.locator(".chat-add-select").select_option(str(hikes_list_id))
+                page.locator(".chat-add-submit").click()
+
+                page.wait_for_function(
+                    "el => el.textContent.includes('Fixture: Weekend Hikes')",
+                    arg     = lists_line.element_handle(),
+                    timeout = 10000,
+                )
+                self.assertEqual(
+                    lists_line.inner_text(),
+                    "On Fixture: Coffee Shops, Fixture: Weekend Hikes",
+                )
+            finally:
+                browser.close()
+
+        self.assertEqual(errors, [])
+
+        conn       = sqlite3.connect(self.db_path)
+        list_ids   = {
+            row[0] for row in conn.execute(
+                "SELECT list_id FROM place_lists WHERE place_id = ?", (place_id,)
+            )
+        }
+        conn.close()
+        self.assertIn(coffee_list_id, list_ids)
+        self.assertIn(hikes_list_id, list_ids)
 
 
 

@@ -596,6 +596,13 @@
     color:                var(--color-text);
 }
 
+.chat-result-lists {
+    margin:               6px 0 0;
+    font-size:            12px;
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-navy);
+}
+
 .chat-result-badge {
     flex:                 0 0 auto;
     margin-left:          auto;
@@ -616,12 +623,6 @@
 .chat-result-badge.is-new {
     background:           var(--color-gold-tint-50, var(--color-gold-tint-20));
     color:                var(--color-gold-shade-40);
-}
-
-.chat-result-badge.is-added {
-    background:           rgba(29, 53, 87, 0.09);
-    color:                var(--color-navy);
-    font-weight:          var(--font-weight-bolder);
 }
 
 

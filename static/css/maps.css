@@ -131,6 +131,26 @@
     color:                var(--color-navy);
 }
 
+/* Hover tooltip on a pin: name and rating */
+.pin-tooltip {
+    padding:              4px 8px;
+    font-family:          var(--font-family-main);
+    font-size:            12px;
+    line-height:          1.4;
+}
+
+.pin-tip-name {
+    display:              block;
+    font-weight:          700;
+    color:                var(--color-text);
+}
+
+.pin-tip-rating {
+    display:              block;
+    font-size:            11px;
+    color:                var(--color-gold-shade-40);
+}
+
 .leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution {
     padding:              1px 6px;
     background:           rgba(255, 255, 255, 0.55);

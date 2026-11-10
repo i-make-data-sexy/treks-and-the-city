@@ -33,8 +33,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-_DEFAULT_ADMIN_EMAILS = "annie.cushing@gmail.com,annie@annielytics.com"
-_DEFAULT_CHAT_EMAILS  = "destineeryan118@gmail.com"
+_DEFAULT_ADMIN_EMAILS        = "annie.cushing@gmail.com,annie@annielytics.com"
+_DEFAULT_CHAT_EMAILS         = "destineeryan118@gmail.com"
+_DEFAULT_SHARED_QUEUE_EMAILS = "annie.cushing@gmail.com,annie@annielytics.com"
 
 _DEV_SECRET_KEY       = "dev-only-change-me"
 
@@ -56,6 +57,21 @@ def _parse_email_list(raw: str) -> set:
     """
 
     return {address.strip().lower() for address in raw.split(",") if address.strip()}
+
+
+def _parse_email_groups(raw: str) -> list:
+    """
+    Turns a semicolon-separated .env value of comma-separated groups into a list of address sets
+
+    Args:
+        raw (str): The raw env value, e.g. "a@x.com,b@y.com;c@z.com,d@w.com"
+
+    Returns:
+        list: One set of lowercased addresses per group, groups of fewer than two dropped
+    """
+
+    groups = [_parse_email_list(chunk) for chunk in raw.split(";")]
+    return [group for group in groups if len(group) > 1]
 
 
 class Config:
@@ -102,6 +118,7 @@ class Config:
     GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
     ADMIN_EMAILS         = _parse_email_list(os.environ.get("ADMIN_EMAILS", _DEFAULT_ADMIN_EMAILS))
     CHAT_EMAILS          = _parse_email_list(os.environ.get("CHAT_EMAILS", _DEFAULT_CHAT_EMAILS))
+    SHARED_QUEUE_EMAILS  = _parse_email_groups(os.environ.get("SHARED_QUEUE_EMAILS", _DEFAULT_SHARED_QUEUE_EMAILS))
 
     PERMANENT_SESSION_LIFETIME = 60 * 60 * 24 * 30
 

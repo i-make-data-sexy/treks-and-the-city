@@ -25,7 +25,7 @@ from flask import Blueprint, jsonify, redirect, request, Response, url_for
 
 # Local
 from services      import priority_queue
-from services.auth import current_email, is_logged_in, next_url_for_login
+from services.auth import is_logged_in, next_url_for_login, queue_email
 from services.db   import get_db
 
 
@@ -77,7 +77,7 @@ def toggle(place_id: int) -> Response:
         Response: JSON with queued, place_id, and the account's full queue
     """
 
-    result = priority_queue.toggle(get_db(), current_email(), place_id)
+    result = priority_queue.toggle(get_db(), queue_email(), place_id)
     return jsonify(result)
 
 
@@ -103,7 +103,7 @@ def move(place_id: int) -> Response:
     if direction not in (-1, 1):
         return jsonify({"error": "direction must be -1 or 1"}), 400
 
-    items = priority_queue.move(get_db(), current_email(), place_id, direction)
+    items = priority_queue.move(get_db(), queue_email(), place_id, direction)
     return jsonify({"queue": items, "count": len(items)})
 
 
@@ -119,7 +119,7 @@ def remove(place_id: int) -> Response:
         Response: JSON with count and the account's remaining queue
     """
 
-    items = priority_queue.remove(get_db(), current_email(), place_id)
+    items = priority_queue.remove(get_db(), queue_email(), place_id)
     return jsonify({"queue": items, "count": len(items)})
 
 
@@ -143,5 +143,5 @@ def remove_many() -> Response:
     except (TypeError, ValueError):
         return jsonify({"error": "place_ids must be numbers"}), 400
 
-    items = priority_queue.remove_many(get_db(), current_email(), place_ids)
+    items = priority_queue.remove_many(get_db(), queue_email(), place_ids)
     return jsonify({"queue": items, "count": len(items)})

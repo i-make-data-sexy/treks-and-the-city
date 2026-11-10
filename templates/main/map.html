@@ -374,9 +374,9 @@
         {% if removed_count or show_excluded %}
             <div class="map-bar">
                 <div class="bucket-tools">
-                    <a class="action {{ 'is-quiet' if show_excluded else '' }}" data-tip="{{ 'Showing the places you removed, greyed out, so you can put one back. Click to hide them again.' if show_excluded else 'Look back at the places you removed, so you can put one back.' }}" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, show_removed=none if show_excluded else '1')) }}">
+                    <a class="action {{ 'is-quiet' if show_excluded else '' }}" data-tip="{{ 'Showing the places you excluded, greyed out, so you can put one back. Click to hide them again.' if show_excluded else 'Look back at the places you excluded, so you can put one back.' }}" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, show_removed=none if show_excluded else '1')) }}">
                         {{ "Back to work" if show_excluded
-                        else "Review " ~ removed_count ~ " removed" }}
+                        else "Review " ~ removed_count ~ " excluded" }}
                     </a>
                 </div>
             </div>

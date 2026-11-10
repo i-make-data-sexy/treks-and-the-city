@@ -220,7 +220,6 @@ def render_map() -> str:
         map_view            = resolved_map_view,
         viewport_empty      = viewport_empty,
         near_total          = near_result["total"] if near_result else 0,
-        removed_count       = mapview.removed_count(conn),
         available           = mapview.available_filters(conn, exclude, query, only_ids),
         selected_exclusions = exclude,
         hit_cap             = before >= 5000,

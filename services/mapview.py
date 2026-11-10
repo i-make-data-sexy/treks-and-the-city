@@ -486,27 +486,6 @@ def paginate_places(places: list, page: int = 1) -> dict:
     }
 
 
-def removed_count(conn: sqlite3.Connection) -> int:
-    """
-    Counts places you removed, regardless of the current filters
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-
-    Returns:
-        int: How many in-scope places you have removed
-    """
-
-    return conn.execute(
-        """
-        SELECT COUNT(*) FROM places p
-         WHERE p.excluded = 1
-           AND EXISTS (SELECT 1 FROM place_lists pl JOIN lists l ON l.id = pl.list_id
-                        WHERE pl.place_id = p.id AND l.archived = 0)
-        """
-    ).fetchone()[0]
-
-
 
 # ========================================================================
 #   Filter Options

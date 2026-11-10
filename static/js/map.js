@@ -711,7 +711,61 @@
     }
 
 
+    // Shared card tap-zone check for both paths below
+    function cardTapTarget(target) {
+        var card = target.closest(".place-card");
+        if (!card || target.closest(".icon-actions, .card-actions, .match-preview")) {
+            return null;
+        }
+        return card;
+    }
+
+    // Beats the race a later synthetic click can lose
+    var TAP_MAX_MOVE_PX   = 10;
+    var TAP_MAX_MS        = 500;
+    var touchStartX       = 0;
+    var touchStartY       = 0;
+    var touchStartTime    = 0;
+    var suppressNextClick = false;
+
+    view.addEventListener("touchstart", function (event) {
+        var touch = event.touches[0];
+        if (!touch || event.touches.length > 1) {
+            return;
+        }
+        touchStartX    = touch.clientX;
+        touchStartY    = touch.clientY;
+        touchStartTime = Date.now();
+    }, { passive: true });
+
+    view.addEventListener("touchend", function (event) {
+        if (event.target.closest("[data-focus-pin]")) {
+            return;
+        }
+
+        var tappedCard = cardTapTarget(event.target);
+        var touch      = event.changedTouches[0];
+        if (!tappedCard || !touch) {
+            return;
+        }
+
+        var moved    = Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY);
+        var duration = Date.now() - touchStartTime;
+        if (moved > TAP_MAX_MOVE_PX || duration > TAP_MAX_MS) {
+            return;
+        }
+
+        event.preventDefault();
+        suppressNextClick = true;
+        openQuickViewModal(tappedCard);
+    });
+
     view.addEventListener("click", function (event) {
+
+        if (suppressNextClick) {
+            suppressNextClick = false;
+            return;
+        }
 
         var pinButton = event.target.closest("[data-focus-pin]");
         if (pinButton) {
@@ -722,8 +776,8 @@
 
         // A touch tap opens the quick view instead
         if (isTouchDevice) {
-            var tappedCard = event.target.closest(".place-card");
-            if (tappedCard && !event.target.closest(".icon-actions, .card-actions, .match-preview")) {
+            var tappedCard = cardTapTarget(event.target);
+            if (tappedCard) {
                 event.preventDefault();
                 openQuickViewModal(tappedCard);
             }

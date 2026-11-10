@@ -374,7 +374,8 @@
         {% if page_places %}
             <div class="card-gallery">
                 {% for place in page_places %}
-                    <article class="card place-card {{ 'is-out' if place.excluded else '' }}" id="place-{{ place.id }}" data-place-id="{{ place.id }}" data-place-name="{{ place.name }}" data-detail-url="{{ url_for('main.place_detail', slug=place.slug) }}" {% if place.trusted %}data-has-pin="1"{% endif %}>
+                    {% set google = place|google_details %}
+                    <article class="card place-card {{ 'is-out' if place.excluded else '' }}" id="place-{{ place.id }}" data-place-id="{{ place.id }}" data-place-name="{{ place.name }}" data-detail-url="{{ url_for('main.place_detail', slug=place.slug) }}" data-rating-caption="{{ google.rating_caption or '' }}" data-rating-percent="{{ google.rating_percent if google.rating_percent is not none else '' }}" data-note="{{ place.note|note_preview(99999) }}" {% if place.trusted %}data-has-pin="1"{% endif %}>
 
                         <div class="place-head">
                             <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
@@ -404,7 +405,6 @@
                             {%- elif not place.trusted %}no confirmed location yet{% endif %}
                         </p>
 
-                        {% set google = place|google_details %}
                         {% include "main/_place_facts.html" %}
 
                         {% if place.match_preview %}

@@ -55,6 +55,22 @@
     display:              none;
 }
 
+/* The lighter preview a touch tap opens */
+.quick-view {
+    padding:              20px 24px;
+}
+
+.quick-view-name {
+    margin:               0 0 10px;
+    font-size:            18px;
+    font-weight:          var(--font-weight-bold);
+    color:                var(--color-text);
+}
+
+.quick-view-actions {
+    margin-top:           10px;
+}
+
 .place-modal-close {
     position:             absolute;
     top:                  -14px;

@@ -23,6 +23,10 @@
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
     var CSRF_TOKEN = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
+    // Touch check, same idiom used elsewhere
+    var isTouchDevice = !!(window.matchMedia
+        && window.matchMedia("(hover: none), (pointer: coarse)").matches);
+
     var host           = document.getElementById("list-map");
     var data           = document.getElementById("map-data");
     var nearPointData  = document.getElementById("near-point");
@@ -250,6 +254,26 @@
         }
     }
 
+    // Shared by the pin clone and the tap preview below
+    function showModal(placeId, bodyHtmlOrNode) {
+        if (!modalOverlay || !modalBody) {
+            return;
+        }
+
+        markSelected(placeId);
+
+        modalBody.innerHTML = "";
+        if (bodyHtmlOrNode instanceof Node) {
+            modalBody.appendChild(bodyHtmlOrNode);
+        } else {
+            modalBody.innerHTML = bodyHtmlOrNode;
+        }
+
+        modalOverlay.hidden = false;
+        document.body.classList.add("has-modal");
+        modalOverlay.querySelector("[data-modal-close]").focus();
+    }
+
     function openCardModal(placeId) {
         var card = document.getElementById("place-" + placeId);
 
@@ -261,19 +285,73 @@
             return;
         }
 
-        if (!modalOverlay || !modalBody) {
-            return;
-        }
-
-        markSelected(placeId);
-
         var clone = card.cloneNode(true);
         clone.removeAttribute("id");
-        modalBody.innerHTML = "";
-        modalBody.appendChild(clone);
-        modalOverlay.hidden = false;
-        document.body.classList.add("has-modal");
-        modalOverlay.querySelector("[data-modal-close]").focus();
+        showModal(placeId, clone);
+    }
+
+    // Matches the card-gallery's own 2-column breakpoint
+    var NOTE_FULL_NOTE_MIN_WIDTH = 700;
+    var NOTE_PHONE_CHAR_BUDGET   = 116;
+
+    function noteCharBudget() {
+        return window.innerWidth >= NOTE_FULL_NOTE_MIN_WIDTH ? null : NOTE_PHONE_CHAR_BUDGET;
+    }
+
+    // Mirrors note_preview()'s truncation tail
+    function truncateAtWordBoundary(text, limit) {
+        if (limit === null || text.length <= limit) {
+            return text;
+        }
+        var cut       = text.slice(0, limit);
+        var lastSpace = cut.lastIndexOf(" ");
+        if (lastSpace > 0) {
+            cut = cut.slice(0, lastSpace);
+        }
+        return cut.replace(/[,.;:-]+$/, "") + "…";
+    }
+
+    // The lightweight preview a touch tap opens
+    function buildQuickViewHtml(card) {
+        var name          = card.getAttribute("data-place-name")    || "";
+        var ratingCaption = card.getAttribute("data-rating-caption") || "";
+        var ratingPercent = card.getAttribute("data-rating-percent");
+        var note          = card.getAttribute("data-note")          || "";
+        var detailUrl     = card.getAttribute("data-detail-url")    || "";
+
+        var html = '<div class="quick-view">';
+        html += '<h3 class="quick-view-name">' + escapeHtml(name) + "</h3>";
+
+        if (ratingCaption) {
+            html += '<span class="badge fact rating-fact">';
+            if (ratingPercent) {
+                html += '<span class="star-rating" style="--fill: ' + ratingPercent + '%" '
+                     +  'role="img" aria-label="' + escapeHtml(ratingCaption) + ' out of 5 stars">'
+                     +  '<span class="star-rating-track" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>'
+                     +  '<span class="star-rating-fill" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>'
+                     +  "</span>";
+            }
+            html += escapeHtml(ratingCaption) + "</span>";
+        }
+
+        if (note) {
+            var preview = truncateAtWordBoundary(note, noteCharBudget());
+            html += '<div class="note-callout"><p class="note">' + escapeHtml(preview) + "</p></div>";
+        }
+
+        if (detailUrl) {
+            html += '<div class="quick-view-actions">'
+                 +  '<a class="action primary" href="' + escapeHtml(detailUrl) + '">View full listing</a>'
+                 +  "</div>";
+        }
+
+        html += "</div>";
+        return html;
+    }
+
+    function openQuickViewModal(card) {
+        var placeId = parseInt(card.getAttribute("data-place-id"), 10);
+        showModal(placeId, buildQuickViewHtml(card));
     }
 
     function closeCardModal() {
@@ -633,13 +711,76 @@
     }
 
 
+    // Shared card tap-zone check for both paths below
+    function cardTapTarget(target) {
+        var card = target.closest(".place-card");
+        if (!card || target.closest(".icon-actions, .card-actions, .match-preview")) {
+            return null;
+        }
+        return card;
+    }
+
+    // Beats the race a later synthetic click can lose
+    var TAP_MAX_MOVE_PX   = 10;
+    var TAP_MAX_MS        = 500;
+    var touchStartX       = 0;
+    var touchStartY       = 0;
+    var touchStartTime    = 0;
+    var suppressNextClick = false;
+
+    view.addEventListener("touchstart", function (event) {
+        var touch = event.touches[0];
+        if (!touch || event.touches.length > 1) {
+            return;
+        }
+        touchStartX    = touch.clientX;
+        touchStartY    = touch.clientY;
+        touchStartTime = Date.now();
+    }, { passive: true });
+
+    view.addEventListener("touchend", function (event) {
+        if (event.target.closest("[data-focus-pin]")) {
+            return;
+        }
+
+        var tappedCard = cardTapTarget(event.target);
+        var touch      = event.changedTouches[0];
+        if (!tappedCard || !touch) {
+            return;
+        }
+
+        var moved    = Math.hypot(touch.clientX - touchStartX, touch.clientY - touchStartY);
+        var duration = Date.now() - touchStartTime;
+        if (moved > TAP_MAX_MOVE_PX || duration > TAP_MAX_MS) {
+            return;
+        }
+
+        event.preventDefault();
+        suppressNextClick = true;
+        openQuickViewModal(tappedCard);
+    });
+
     view.addEventListener("click", function (event) {
+
+        if (suppressNextClick) {
+            suppressNextClick = false;
+            return;
+        }
 
         var pinButton = event.target.closest("[data-focus-pin]");
         if (pinButton) {
             var owner = pinButton.closest(".place-card");
             focusPin(parseInt(owner.getAttribute("data-place-id"), 10));
             return;
+        }
+
+        // A touch tap opens the quick view instead
+        if (isTouchDevice) {
+            var tappedCard = cardTapTarget(event.target);
+            if (tappedCard) {
+                event.preventDefault();
+                openQuickViewModal(tappedCard);
+            }
         }
 
     });

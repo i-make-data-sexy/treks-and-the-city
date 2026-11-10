@@ -76,6 +76,7 @@
     <link rel="stylesheet" href="{{ static_url('css/components.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/chat.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/chat-tools.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/queue.css') }}">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 
@@ -121,6 +122,10 @@
                                 <button type="button" class="manage-group-trigger" data-manage-submenu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="manage-submenu-chat">
                                     <span class="manage-group-label">Chat</span>
                                     <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
+                                </button>
+                                <button type="button" data-queue-menu-trigger>
+                                    <span class="manage-text">My Queue</span>
+                                    {% if queue_count %}<span class="nav-badge is-mine" id="queue-menu-badge">{{ queue_count }}</span>{% endif %}
                                 </button>
 
                                 <form method="post" action="{{ url_for('auth.logout') }}">
@@ -181,6 +186,10 @@
                                     <span class="manage-text">Add a listing
                                         <small>Paste a Google Maps link, see it, add it</small></span>
                                 </a>
+                                <button type="button" data-queue-menu-trigger>
+                                    <span class="manage-text">My Queue</span>
+                                    {% if queue_count %}<span class="nav-badge is-mine" id="queue-menu-badge">{{ queue_count }}</span>{% endif %}
+                                </button>
 
                                 <form method="post" action="{{ url_for('auth.logout') }}">
                                     {% include "main/_csrf_field.html" %}
@@ -268,6 +277,28 @@
         </div>
     {% endif %}
 
+    {% if session.get("role") %}
+        <div class="notice-overlay queue-overlay" id="queue-overlay" hidden>
+            <div class="notice-modal queue-modal" role="dialog" aria-modal="true" aria-labelledby="queue-modal-heading">
+                <div class="queue-modal-header">
+                    <h2 id="queue-modal-heading">My Queue</h2>
+                    <button type="button" class="icon-btn" id="queue-modal-close" aria-label="Close">
+                        <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="queue-modal-toolbar">
+                    <label class="queue-select-all">
+                        <input type="checkbox" id="queue-select-all">
+                        Select all
+                    </label>
+                    <button type="button" class="action is-danger" id="queue-remove-selected" disabled>Remove selected</button>
+                </div>
+                <div class="queue-modal-rows" id="queue-modal-rows"></div>
+                <script type="application/json" id="queue-items-data">{{ queue_items|tojson }}</script>
+            </div>
+        </div>
+    {% endif %}
+
     <div class="confirm-overlay" id="confirm-overlay" hidden>
         <div class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-message">
             <p class="confirm-modal-message" id="confirm-modal-message"></p>
@@ -291,6 +322,7 @@
     <script src="{{ static_url('js/manage.js') }}"></script>
     <script src="{{ static_url('js/link-shortcut.js') }}"></script>
     <script src="{{ static_url('js/quick-add-search.js') }}"></script>
+    <script src="{{ static_url('js/queue.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

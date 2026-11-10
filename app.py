@@ -80,11 +80,12 @@ def create_app(config_class: type | None = None) -> Flask:
 
         conn.close()
 
-    from blueprints.auth.routes    import auth_bp
-    from blueprints.chat.routes    import chat_bp
-    from blueprints.main.quick_add import quick_add_bp
-    from blueprints.main.routes    import main_bp
-    from blueprints.main.tagging   import tagging_bp
+    from blueprints.auth.routes      import auth_bp
+    from blueprints.chat.routes      import chat_bp
+    from blueprints.main.queue_routes import queue_bp
+    from blueprints.main.quick_add   import quick_add_bp
+    from blueprints.main.routes      import main_bp
+    from blueprints.main.tagging     import tagging_bp
 
     # Registers the tagging routes
     from blueprints.main import (list_routes, map_routes, place_edit_routes,
@@ -95,6 +96,7 @@ def create_app(config_class: type | None = None) -> Flask:
     app.register_blueprint(tagging_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(quick_add_bp)
+    app.register_blueprint(queue_bp)
 
     register_pwa_routes(app)
     register_no_cache_pages(app)

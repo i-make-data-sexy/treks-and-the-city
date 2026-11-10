@@ -3,10 +3,10 @@
    ======================================================================== */
 
 /* The personal priority queue: the flag toggle on every card, and the
-   drawer pinned to the bottom of the screen. Toggling a flag, moving a
-   row, or removing one all post straight to the server and re-render
-   from its answer, so the drawer and every flag icon on the page stay
-   in sync with each other. */
+   modal opened from the Manage menu's "My Queue" row. Toggling a flag,
+   moving a row, or removing one all post straight to the server and
+   re-render from its answer, so the modal and every flag icon on the
+   page stay in sync with each other. */
 
 
 
@@ -17,16 +17,17 @@
 (function () {
     "use strict";
 
-    var drawer    = document.getElementById("queue-drawer");
-    var toggleBtn = document.getElementById("queue-drawer-toggle");
-    var body      = document.getElementById("queue-drawer-body");
-    var rowsEl    = document.getElementById("queue-drawer-rows");
-    var labelEl   = drawer ? drawer.querySelector(".queue-drawer-label") : null;
-    var dataEl    = document.getElementById("queue-items-data");
-    var selectAll = document.getElementById("queue-select-all");
-    var removeBtn = document.getElementById("queue-remove-selected");
+    var overlay     = document.getElementById("queue-overlay");
+    var closeBtn    = document.getElementById("queue-modal-close");
+    var rowsEl      = document.getElementById("queue-modal-rows");
+    var dataEl      = document.getElementById("queue-items-data");
+    var selectAll   = document.getElementById("queue-select-all");
+    var removeBtn   = document.getElementById("queue-remove-selected");
+    var menuTrigger = document.querySelector("[data-queue-menu-trigger]");
+    var labelEl     = menuTrigger ? menuTrigger.querySelector(".manage-text") : null;
+    var navManage   = document.querySelector("[data-nav-manage]");
 
-    if (!drawer || !toggleBtn || !body || !rowsEl || !labelEl) {
+    if (!overlay || !rowsEl || !menuTrigger || !labelEl) {
         return;
     }
 
@@ -56,7 +57,7 @@
 
 
     /* ================================================
-         Rendering the drawer
+         Rendering the modal
        ================================================ */
 
     function rowHtml(item, index, total) {
@@ -111,7 +112,7 @@
 
     // Absent at zero, like every nav badge, not hidden
     function renderCountBadge(count) {
-        var existing = document.getElementById("queue-drawer-count");
+        var existing = document.getElementById("queue-menu-badge");
 
         if (count > 0) {
             if (existing) {
@@ -119,7 +120,7 @@
             } else {
                 var badge = document.createElement("span");
                 badge.className   = "nav-badge is-mine";
-                badge.id          = "queue-drawer-count";
+                badge.id          = "queue-menu-badge";
                 badge.textContent = count;
                 labelEl.insertAdjacentElement("afterend", badge);
             }
@@ -130,7 +131,7 @@
 
     function renderQueue(items) {
         if (!items.length) {
-            rowsEl.innerHTML = '<p class="queue-drawer-empty">Nothing queued yet. Click the flag icon on a listing to add it here.</p>';
+            rowsEl.innerHTML = '<p class="queue-modal-empty">Nothing queued yet. Click the flag icon on a listing to add it here.</p>';
         } else {
             rowsEl.innerHTML = items.map(function (item, index) {
                 return rowHtml(item, index, items.length);
@@ -146,14 +147,28 @@
 
 
     /* ================================================
-         Opening and closing the drawer
+         Opening and closing the modal
        ================================================ */
 
-    toggleBtn.addEventListener("click", function () {
-        var open = drawer.getAttribute("data-open") !== "true";
-        drawer.setAttribute("data-open", open ? "true" : "false");
-        toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
-        body.hidden = !open;
+    function openModal() {
+        if (navManage) navManage.open = false;
+        overlay.hidden = false;
+        if (closeBtn) closeBtn.focus();
+    }
+
+    function closeModal() {
+        overlay.hidden = true;
+    }
+
+    menuTrigger.addEventListener("click", openModal);
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+
+    overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) closeModal();
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !overlay.hidden) closeModal();
     });
 
 
@@ -174,7 +189,7 @@
 
 
     /* ================================================
-         Reordering and removing from inside the drawer
+         Reordering and removing from inside the modal
        ================================================ */
 
     rowsEl.addEventListener("click", function (e) {

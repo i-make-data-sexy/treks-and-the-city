@@ -3,10 +3,9 @@
    ======================================================================== */
 
 /* The personal priority queue: the flag toggle on a card's icon row,
-   and the drawer pinned to the bottom of the screen where you work
-   through what you flagged. Scoped per signed-in account; see
-   services/priority_queue.py. Anchored left rather than centered so it
-   never sits under the chat-fab circle on the home screen. */
+   and the modal opened from the Manage menu's "My Queue" row where you
+   work through what you flagged. Scoped per signed-in account; see
+   services/priority_queue.py. */
 
 
 
@@ -30,65 +29,36 @@
 
 
 /* ========================================================================
-     Drawer
+     Modal
    ======================================================================== */
 
-.queue-drawer {
-    position:             fixed;
-    left:                 16px;
-    bottom:               calc(16px + var(--safe-bottom));
-    z-index:              35;
-    width:                min(380px, calc(100vw - 110px));
-    background:           var(--color-surface);
-    border:               1px solid var(--color-border);
-    border-radius:        var(--radius-lg);
-    box-shadow:           var(--shadow-lg);
-    overflow:             hidden;
-}
-
-.queue-drawer-toggle {
-    display:              flex;
-    align-items:          center;
-    gap:                  10px;
-    width:                100%;
-    padding:              13px 16px;
-    border:               none;
-    background:           var(--color-surface);
-    font-size:            14px;
-    font-weight:          var(--font-weight-bold);
-    color:                var(--color-text);
-    cursor:               pointer;
-}
-
-.queue-drawer-label {
-    flex:                 1;
+.queue-modal {
+    max-width:            440px;
     text-align:           left;
+    display:              flex;
+    flex-direction:       column;
+    max-height:           min(85vh, 560px);
 }
 
-.queue-drawer-chevron {
-    width:                18px;
-    height:               18px;
-    color:                var(--color-text-muted);
-    transition:           transform 0.2s ease;
-}
-
-.queue-drawer[data-open="true"] .queue-drawer-chevron {
-    transform:            rotate(180deg);
-}
-
-.queue-drawer-body {
-    border-top:           1px solid var(--color-border);
-    max-height:           min(60vh, 480px);
-    overflow-y:           auto;
-    padding:              12px 14px 14px;
-}
-
-.queue-drawer-toolbar {
+.queue-modal-header {
     display:              flex;
     align-items:          center;
     justify-content:      space-between;
     gap:                  10px;
-    margin-bottom:        10px;
+    margin-bottom:        4px;
+}
+
+.queue-modal-header h2 {
+    margin:               0;
+    font-size:            17px;
+}
+
+.queue-modal-toolbar {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    gap:                  10px;
+    margin:               10px 0;
 }
 
 .queue-select-all {
@@ -105,11 +75,18 @@
     cursor:               default;
 }
 
-.queue-drawer-rows {
+.queue-modal-rows {
     display:              flex;
     flex-direction:       column;
     gap:                  8px;
+    overflow-y:           auto;
 }
+
+
+
+/* ========================================================================
+     Rows
+   ======================================================================== */
 
 .queue-row {
     display:              flex;
@@ -181,7 +158,7 @@
     flex-shrink:          0;
 }
 
-.queue-drawer-empty {
+.queue-modal-empty {
     font-size:            13px;
     color:                var(--color-text-muted);
     text-align:           center;

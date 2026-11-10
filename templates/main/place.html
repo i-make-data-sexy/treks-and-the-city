@@ -26,6 +26,12 @@
         <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
             {% include "main/_pencil_icon.html" %}
         </a>
+        {% if session.get("role") %}
+            {% set queued = is_queued(place.id) %}
+            <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ place.id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
+                {% include "main/_flag_icon.html" %}
+            </button>
+        {% endif %}
         <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove">
             {% include "main/_csrf_field.html" %}
             <input type="hidden" name="excluded" value="1">

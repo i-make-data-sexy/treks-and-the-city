@@ -270,6 +270,23 @@
     text-decoration:      underline;
 }
 
+.quick-save-queue-check {
+    display:              inline-flex;
+    align-items:          center;
+    gap:                  6px;
+    flex-basis:           100%;
+    margin:               2px 0 0;
+    font-size:            13px;
+    color:                var(--color-text-muted);
+    cursor:               pointer;
+}
+
+.quick-save-queue-check input {
+    width:                15px;
+    height:               15px;
+    accent-color:         var(--color-navy);
+}
+
 .quick-save-add-actions {
     display:              flex;
     flex-wrap:            wrap;

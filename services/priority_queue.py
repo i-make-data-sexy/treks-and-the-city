@@ -109,6 +109,30 @@ def _resequence(conn: sqlite3.Connection, email: str) -> None:
 #   Writing
 # ========================================================================
 
+def _append(conn: sqlite3.Connection, email: str, place_id: int) -> None:
+    """
+    Inserts one place at the back of one account's own queue
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+        place_id (int): The place row id
+
+    Returns:
+        None
+    """
+
+    next_rank = conn.execute(
+        "SELECT COALESCE(MAX(rank), -1) + 1 FROM priority_queue WHERE user_email = ?",
+        (email,),
+    ).fetchone()[0]
+    conn.execute(
+        "INSERT INTO priority_queue (user_email, place_id, rank) VALUES (?, ?, ?)",
+        (email, place_id, next_rank),
+    )
+    conn.commit()
+
+
 def toggle(conn: sqlite3.Connection, email: str, place_id: int) -> dict:
     """
     Adds a place to one account's own queue, or removes it if already there
@@ -136,18 +160,34 @@ def toggle(conn: sqlite3.Connection, email: str, place_id: int) -> dict:
         _resequence(conn, email)
         queued = False
     else:
-        next_rank = conn.execute(
-            "SELECT COALESCE(MAX(rank), -1) + 1 FROM priority_queue WHERE user_email = ?",
-            (email,),
-        ).fetchone()[0]
-        conn.execute(
-            "INSERT INTO priority_queue (user_email, place_id, rank) VALUES (?, ?, ?)",
-            (email, place_id, next_rank),
-        )
-        conn.commit()
+        _append(conn, email, place_id)
         queued = True
 
     return {"queued": queued, "place_id": place_id, "queue": queue_for_user(conn, email)}
+
+
+def ensure_queued(conn: sqlite3.Connection, email: str, place_id: int) -> list:
+    """
+    Adds a place to one account's own queue, leaving it alone if it's already there
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+        place_id (int): The place row id
+
+    Returns:
+        list: The account's full queue, in its order, after the add
+    """
+
+    existing = conn.execute(
+        "SELECT 1 FROM priority_queue WHERE user_email = ? AND place_id = ?",
+        (email, place_id),
+    ).fetchone()
+
+    if not existing:
+        _append(conn, email, place_id)
+
+    return queue_for_user(conn, email)
 
 
 def move(conn: sqlite3.Connection, email: str, place_id: int, direction: int) -> list:

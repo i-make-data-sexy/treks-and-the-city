@@ -150,6 +150,10 @@
                                 </div>
                             </details>
                         {% endif %}
+                        <label class="quick-save-queue-check">
+                            <input type="checkbox" name="also_queue" value="1">
+                            Also add it to My Queue
+                        </label>
                         <div class="quick-save-add-actions">
                             <button class="action primary" type="submit">Add to my library</button>
                             <p class="quick-save-hint">Files it under the lists above, with whatever
@@ -166,6 +170,12 @@
                 <article class="card quick-save-card quick-save-resave">
                     <div class="place-head">
                         <h3>{{ row.resolved_name or "Untitled" }}</h3>
+                        <div class="icon-actions">
+                            {% set queued = is_queued(row.added_place_id) %}
+                            <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ row.added_place_id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
+                                {% include "main/_flag_icon.html" %}
+                            </button>
+                        </div>
                     </div>
                     {% if row.preview %}
                         {% set place  = row.preview          %}

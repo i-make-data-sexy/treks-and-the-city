@@ -32,8 +32,8 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, Response, url_for)
 
 # Local
-from services      import importers, place_picker, quick_saves, search, suggest, tags
-from services.auth import is_admin, is_logged_in, next_url_for_login
+from services      import importers, place_picker, priority_queue, quick_saves, search, suggest, tags
+from services.auth import current_email, is_admin, is_logged_in, next_url_for_login
 from services.db   import get_db
 
 
@@ -319,6 +319,9 @@ def add(save_id: int) -> Response:
 
     for slug in request.form.getlist("tags"):
         tags.apply_tag(conn, result["place_id"], slug)
+
+    if request.form.get("also_queue"):
+        priority_queue.ensure_queued(conn, current_email(), result["place_id"])
 
     already_had_it = result.get("already_had_it")
     if already_had_it:

@@ -17,6 +17,17 @@
 {% block heading %}Edit Listing{% endblock %}
 {% block tagline %}{{ progress.tagged|commas }} of {{ progress.total|commas }} places tagged{% endblock %}
 
+{% block heading_actions %}
+    {% if session.get("role") %}
+        <div class="icon-actions">
+            {% set queued = is_queued(place.id) %}
+            <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ place.id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
+                {% include "main/_flag_icon.html" %}
+            </button>
+        </div>
+    {% endif %}
+{% endblock %}
+
 {% block back_link %}
     <div class="wrap back-row">
         <a class="back-link" href="{{ back.url }}">

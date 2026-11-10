@@ -36,7 +36,7 @@ from services.config  import Config
 from services         import quick_saves
 from services.db      import get_db
 from services.suggest import suggest_from_text
-from services         import importers, tags as tags_module
+from services         import importers, priority_queue, tags as tags_module
 from services.tags    import group_tag_list
 
 FOREST_PARK_URL = (
@@ -303,6 +303,77 @@ class AddAndDiscardTest(QuickAddTestBase):
             self.assertEqual(row["status"], "added")
             self.assertEqual(row["added_place_id"], place["id"])
 
+    def test_the_waiting_card_offers_a_queue_checkbox(self) -> None:
+        """
+        Shows the also_queue checkbox on a waiting card's add form
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn('name="also_queue"', html)
+        self.assertIn("Also add it to My Queue", html)
+
+    def test_checking_also_queue_flags_the_newly_added_place(self) -> None:
+        """
+        Flags the newly added place on the signed-in account's own queue when also_queue is checked
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        with self.client.session_transaction() as sess:
+            sess["email"] = "admin@example.com"
+
+        self.client.post(
+            f"/manage/quick-add/{self.save_id}/add/",
+            data={"list_name": "Weekend Plans", "also_queue": "1"},
+        )
+
+        with self.app.app_context():
+            conn   = get_db()
+            place  = conn.execute("SELECT id FROM places WHERE name = 'Test Place'").fetchone()
+            queued = [
+                item["place_id"] for item in
+                priority_queue.queue_for_user(conn, "admin@example.com")
+            ]
+            self.assertEqual(queued, [place["id"]])
+
+    def test_leaving_also_queue_unchecked_queues_nothing(self) -> None:
+        """
+        Queues nothing when also_queue is left unchecked
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        with self.client.session_transaction() as sess:
+            sess["email"] = "admin@example.com"
+
+        self.client.post(
+            f"/manage/quick-add/{self.save_id}/add/",
+            data={"list_name": "Weekend Plans"},
+        )
+
+        with self.app.app_context():
+            self.assertEqual(
+                priority_queue.queue_for_user(get_db(), "admin@example.com"), []
+            )
+
     def test_added_save_drops_out_of_pending(self) -> None:
         """
         Drops a save out of the pending count once it is added
@@ -458,6 +529,42 @@ class AlreadyAddedReminderTest(QuickAddTestBase):
         self.assertIn("Zip Line Park", html)
         self.assertIn("Mark saved on Maps", html)
         self.assertNotIn('name="list_name"', html.split("Still needs saving")[0])
+
+    def test_a_reminder_row_carries_its_own_queue_flag(self) -> None:
+        """
+        Shows the queue flag, active once flagged, on a reminder row's own real place
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, note) "
+                "VALUES ('Loop Park', 'loop-park', 'gplace-3', '')"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'loop-park'"
+            ).fetchone()["id"]
+            conn.commit()
+            quick_saves.log_already_added(
+                conn, "https://www.google.com/maps/search/?api=1&query=Loop+Park"
+                      "&query_place_id=gplace-3",
+                place_id, "Loop Park",
+            )
+            priority_queue.ensure_queued(conn, "admin@example.com", place_id)
+
+        with self.client.session_transaction() as sess:
+            sess["email"] = "admin@example.com"
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        self.assertIn('data-place-id="%d"' % place_id, html)
+        self.assertIn("icon-queue is-active", html)
 
     def test_discard_dismisses_a_reminder_row_the_same_as_a_plain_pending_one(self) -> None:
         """

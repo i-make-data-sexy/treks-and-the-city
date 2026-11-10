@@ -232,6 +232,43 @@ class ServiceLayerTest(PriorityQueueTestBase):
             remaining = priority_queue.remove_many(conn, email, [self.place_a, self.place_b])
             self.assertEqual([item["place_id"] for item in remaining], [third])
 
+    def test_ensure_queued_adds_a_place_once(self) -> None:
+        """
+        Adds a place to the queue on the first call
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn  = get_db()
+            email = "admin@example.com"
+
+            items = priority_queue.ensure_queued(conn, email, self.place_a)
+            self.assertEqual([item["place_id"] for item in items], [self.place_a])
+
+    def test_ensure_queued_is_a_no_op_once_already_queued(self) -> None:
+        """
+        Leaves an already-queued place where it is, rather than removing it
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn  = get_db()
+            email = "admin@example.com"
+
+            priority_queue.ensure_queued(conn, email, self.place_a)
+            items = priority_queue.ensure_queued(conn, email, self.place_a)
+            self.assertEqual([item["place_id"] for item in items], [self.place_a])
+
     def test_two_accounts_have_independent_queues_even_for_the_same_place(self) -> None:
         """
         Keeps one account's flag on a place from showing up on the other account's queue
@@ -442,6 +479,42 @@ class QueueRouteBehaviorTest(PriorityQueueTestBase):
         self.client.post(f"/queue/toggle/{self.place_a}/")
 
         html = self.client.get("/").get_data(as_text=True)
+        self.assertIn('data-place-id="%d"' % self.place_a, html)
+        self.assertIn("icon-queue is-active", html)
+
+    def test_the_flag_icon_shows_up_on_the_listings_own_page_too(self) -> None:
+        """
+        Marks the flag icon active on the standalone listing page once flagged
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("admin", "admin@example.com")
+        self.client.post(f"/queue/toggle/{self.place_a}/")
+
+        html = self.client.get("/listing/katzs-deli/").get_data(as_text=True)
+        self.assertIn('data-place-id="%d"' % self.place_a, html)
+        self.assertIn("icon-queue is-active", html)
+
+    def test_the_flag_icon_shows_up_on_the_edit_screen_too(self) -> None:
+        """
+        Marks the flag icon active on the edit screen once flagged
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("admin", "admin@example.com")
+        self.client.post(f"/queue/toggle/{self.place_a}/")
+
+        html = self.client.get("/listing/katzs-deli/edit").get_data(as_text=True)
         self.assertIn('data-place-id="%d"' % self.place_a, html)
         self.assertIn("icon-queue is-active", html)
 

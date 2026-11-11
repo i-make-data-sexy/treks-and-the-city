@@ -64,6 +64,9 @@ def create_app(config_class: type | None = None) -> Flask:
         conn = db.connect_standalone(app.config["DATABASE_PATH"])
         db.init_schema(conn)
 
+        from services import priority_queue
+        priority_queue.merge_shared_queues(conn, app.config.get("SHARED_QUEUE_EMAILS", []))
+
         chat_conn = chat_db.connect_standalone(chat_db.resolve_chat_db_path(app.config))
         chat_db.init_schema(chat_conn)
         chat_conn.close()

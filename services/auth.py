@@ -94,6 +94,22 @@ def current_email() -> str | None:
     return session.get(SESSION_EMAIL_KEY)
 
 
+def queue_email() -> str | None:
+    """
+    Returns the address whose queue the signed-in account shares
+
+    Args:
+        None
+
+    Returns:
+        str | None: The SHARED_QUEUE_EMAILS group owner for this account, else its own email, or None when signed out
+    """
+
+    from services.priority_queue import queue_owner
+
+    return queue_owner(current_email(), current_app.config.get("SHARED_QUEUE_EMAILS", []))
+
+
 def resolve_role_for_email(email: str) -> str | None:
     """
     Looks up which role, if any, a Google account may hold

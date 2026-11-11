@@ -11,6 +11,10 @@ session itself, so the service stays easy to test and the blueprint
 stays the only place that knows about Flask's session at all. Order is
 kept as a plain rank column; a move swaps two ranks, and every other
 mutation calls _resequence() so ranks always run 0..n-1 with no gaps.
+
+Addresses listed together in SHARED_QUEUE_EMAILS belong to one person,
+so queue_owner() maps each of them to a single owner address and every
+account in the group reads and writes the same queue.
 """
 
 
@@ -21,6 +25,77 @@ mutation calls _resequence() so ranks always run 0..n-1 with no gaps.
 
 # Python built-ins
 import sqlite3
+
+
+
+# ========================================================================
+#   Shared Accounts
+# ========================================================================
+
+def queue_owner(email: str | None, groups: list) -> str | None:
+    """
+    Returns the address whose queue an account reads and writes
+
+    Args:
+        email (str | None): The signed-in account's email
+        groups (list): Sets of addresses that share one queue, from SHARED_QUEUE_EMAILS
+
+    Returns:
+        str | None: The group's owner address when the email is in a group, else the email itself
+    """
+
+    normalized = (email or "").strip().lower()
+
+    for group in groups:
+        if normalized in group:
+            return min(group)
+
+    return email
+
+
+def merge_shared_queues(conn: sqlite3.Connection, groups: list) -> int:
+    """
+    Moves every grouped account's queue onto its group owner's queue, keeping one copy of each place
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        groups (list): Sets of addresses that share one queue, from SHARED_QUEUE_EMAILS
+
+    Returns:
+        int: How many places were added to an owner's queue
+    """
+
+    moved = 0
+
+    for group in groups:
+        owner   = min(group)
+        members = sorted(group - {owner})
+        if not members:
+            continue
+
+        placeholders = ",".join("?" for _ in members)
+        rows         = conn.execute(
+            f"SELECT user_email, place_id FROM priority_queue"
+            f" WHERE user_email IN ({placeholders}) ORDER BY rank, id",
+            members,
+        ).fetchall()
+        if not rows:
+            continue
+
+        owned = queued_ids_for_user(conn, owner)
+        for row in rows:
+            if row["place_id"] not in owned:
+                _append(conn, owner, row["place_id"])
+                owned.add(row["place_id"])
+                moved += 1
+
+        conn.execute(
+            f"DELETE FROM priority_queue WHERE user_email IN ({placeholders})", members
+        )
+        conn.commit()
+        _resequence(conn, owner)
+
+    return moved
 
 
 

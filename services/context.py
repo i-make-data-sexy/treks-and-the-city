@@ -277,7 +277,7 @@ def register_priority_queue(app: Flask) -> None:
         """
 
         from flask                   import g
-        from services.auth           import current_email, is_logged_in
+        from services.auth           import is_logged_in, queue_email
         from services.db             import get_db
         from services.priority_queue import queue_for_user
 
@@ -287,7 +287,7 @@ def register_priority_queue(app: Flask) -> None:
         try:
             # Computed once per request, since every card asks
             if "queue_items" not in g:
-                g.queue_items = queue_for_user(get_db(), current_email())
+                g.queue_items = queue_for_user(get_db(), queue_email())
                 g.queued_ids  = {item["place_id"] for item in g.queue_items}
 
             return {

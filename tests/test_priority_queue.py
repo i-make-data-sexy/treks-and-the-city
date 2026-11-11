@@ -52,6 +52,7 @@ class TestingConfig(Config):
     GOOGLE_MAPS_API_KEY = ""
     ADMIN_EMAILS        = {"admin@example.com"}
     CHAT_EMAILS         = {"chat@example.com"}
+    SHARED_QUEUE_EMAILS = [{"admin@example.com", "admin.two@example.com"}]
 
     WTF_CSRF_ENABLED = False
 
@@ -295,6 +296,111 @@ class ServiceLayerTest(PriorityQueueTestBase):
                 sorted(item["place_id"] for item in chat_queue),
                 sorted([self.place_a, self.place_b]),
             )
+
+
+
+# ========================================================================
+#   Shared Accounts
+# ========================================================================
+
+class SharedQueueTest(PriorityQueueTestBase):
+    """
+    Covers the accounts in SHARED_QUEUE_EMAILS sharing one queue
+    """
+
+    def test_both_grouped_addresses_map_to_one_owner(self) -> None:
+        """
+        Sends both grouped addresses to the same owner and leaves an ungrouped one alone
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        groups = TestingConfig.SHARED_QUEUE_EMAILS
+
+        self.assertEqual(
+            priority_queue.queue_owner("admin@example.com", groups),
+            priority_queue.queue_owner("Admin.Two@example.com", groups),
+        )
+        self.assertEqual(priority_queue.queue_owner("chat@example.com", groups), "chat@example.com")
+        self.assertIsNone(priority_queue.queue_owner(None, groups))
+
+    def test_merge_combines_both_queues_with_one_copy_of_each_place(self) -> None:
+        """
+        Moves the second account's queue onto the owner's, dropping the place both had
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        groups = TestingConfig.SHARED_QUEUE_EMAILS
+        owner  = priority_queue.queue_owner("admin@example.com", groups)
+        member = ({"admin@example.com", "admin.two@example.com"} - {owner}).pop()
+
+        with self.app.app_context():
+            conn = get_db()
+
+            priority_queue.toggle(conn, owner, self.place_a)
+            priority_queue.toggle(conn, member, self.place_a)
+            priority_queue.toggle(conn, member, self.place_b)
+            priority_queue.toggle(conn, "chat@example.com", self.place_b)
+
+            moved = priority_queue.merge_shared_queues(conn, groups)
+
+            owner_queue = priority_queue.queue_for_user(conn, owner)
+            self.assertEqual(moved, 1)
+            self.assertEqual([item["place_id"] for item in owner_queue], [self.place_a, self.place_b])
+            self.assertEqual(priority_queue.queue_for_user(conn, member), [])
+            self.assertEqual(len(priority_queue.queue_for_user(conn, "chat@example.com")), 1)
+
+            self.assertEqual(priority_queue.merge_shared_queues(conn, groups), 0)
+
+    def test_a_flag_from_one_account_shows_on_the_other(self) -> None:
+        """
+        Shows a place flagged from one grouped account as flagged from the other
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("admin", "admin@example.com")
+        self.client.post(f"/queue/toggle/{self.place_a}/")
+
+        self._login("admin", "admin.two@example.com")
+        result = self.client.post(f"/queue/toggle/{self.place_b}/").get_json()
+        self.assertEqual(
+            [item["place_id"] for item in result["queue"]], [self.place_a, self.place_b]
+        )
+
+        html = self.client.get("/listing/katzs-deli/").get_data(as_text=True)
+        self.assertIn("icon-queue is-active", html)
+
+    def test_the_chat_account_keeps_its_own_queue(self) -> None:
+        """
+        Keeps the grouped accounts' flags off an account outside the group
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("admin", "admin@example.com")
+        self.client.post(f"/queue/toggle/{self.place_a}/")
+
+        self._login("chat", "chat@example.com")
+        result = self.client.post(f"/queue/toggle/{self.place_b}/").get_json()
+        self.assertEqual([item["place_id"] for item in result["queue"]], [self.place_b])
 
 
 

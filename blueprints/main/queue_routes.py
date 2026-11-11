@@ -150,6 +150,27 @@ def remove_many() -> Response:
     return jsonify({"queue": items, "count": len(items)})
 
 
+def _delete_synced_event(conn: object, email: str, place_id: int) -> None:
+    """
+    Removes the Calendar event behind a place's date, before it clears
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The shared queue's own owner
+        place_id (int): The place row id whose date is being cleared
+
+    Returns:
+        None
+    """
+
+    existing = next(
+        (item for item in priority_queue.queue_for_user(conn, email) if item["place_id"] == place_id),
+        None,
+    )
+    if existing and existing.get("calendar_event_id"):
+        google_calendar.delete_event(conn, existing["synced_by_email"], existing["calendar_event_id"])
+
+
 @queue_bp.route("/queue/date/<int:place_id>/", methods=["POST"])
 def set_date(place_id: int) -> Response:
     """
@@ -162,8 +183,8 @@ def set_date(place_id: int) -> Response:
         Response: JSON with the account's full queue, or an error when the date is not a plain YYYY-MM-DD
     """
 
-    payload    = request.get_json(silent=True) or {}
-    raw        = payload.get("date")
+    payload = request.get_json(silent=True) or {}
+    raw     = payload.get("date")
 
     if raw:
         try:
@@ -171,7 +192,13 @@ def set_date(place_id: int) -> Response:
         except ValueError:
             return jsonify({"error": "date must be YYYY-MM-DD"}), 400
 
-    items = priority_queue.set_date(get_db(), queue_email(), place_id, raw or None)
+    conn  = get_db()
+    email = queue_email()
+
+    if not raw:
+        _delete_synced_event(conn, email, place_id)
+
+    items = priority_queue.set_date(conn, email, place_id, raw or None)
     return jsonify({"queue": items})
 
 

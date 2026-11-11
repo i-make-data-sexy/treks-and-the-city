@@ -21,6 +21,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 
@@ -320,6 +321,37 @@ class ServiceLayerTest(PriorityQueueTestBase):
 
             cleared = priority_queue.set_date(conn, email, self.place_a, None)
             self.assertIsNone(cleared[0]["planned_date"])
+
+    def test_clearing_a_synced_date_also_drops_the_sync_record(self) -> None:
+        """
+        Clears calendar_event_id, calendar_synced_at, and synced_by_email along with the date
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn  = get_db()
+            email = "admin@example.com"
+
+            priority_queue.toggle(conn, email, self.place_a)
+            priority_queue.set_date(conn, email, self.place_a, "2026-11-21")
+            conn.execute(
+                "UPDATE priority_queue SET calendar_event_id = 'evt-1', "
+                "calendar_synced_at = datetime('now'), synced_by_email = ? "
+                "WHERE user_email = ? AND place_id = ?",
+                (email, email, self.place_a),
+            )
+            conn.commit()
+
+            cleared = priority_queue.set_date(conn, email, self.place_a, None)
+            self.assertIsNone(cleared[0]["calendar_event_id"])
+            self.assertIsNone(cleared[0]["calendar_synced_at"])
+            self.assertIsNone(cleared[0]["synced_by_email"])
+            self.assertFalse(cleared[0]["is_synced"])
 
 
 
@@ -631,6 +663,36 @@ class QueueRouteBehaviorTest(PriorityQueueTestBase):
 
         resp = self.client.post(f"/queue/date/{self.place_a}/", json={"date": "11/21/2026"})
         self.assertEqual(resp.status_code, 400)
+
+    def test_clearing_a_synced_date_deletes_its_calendar_event(self) -> None:
+        """
+        Calls google_calendar.delete_event before clearing a synced item's date
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("admin", "admin@example.com")
+        self.client.post(f"/queue/toggle/{self.place_a}/")
+        self.client.post(f"/queue/date/{self.place_a}/", json={"date": "2026-11-21"})
+
+        with self.app.app_context():
+            get_db().execute(
+                "UPDATE priority_queue SET calendar_event_id = 'evt-1', synced_by_email = 'admin@example.com' "
+                "WHERE place_id = ?",
+                (self.place_a,),
+            )
+            get_db().commit()
+
+        with mock.patch("blueprints.main.queue_routes.google_calendar.delete_event") as delete_mock:
+            delete_mock.return_value = True
+            resp = self.client.post(f"/queue/date/{self.place_a}/", json={"date": None})
+
+        delete_mock.assert_called_once_with(mock.ANY, "admin@example.com", "evt-1")
+        self.assertIsNone(resp.get_json()["queue"][0]["calendar_event_id"])
 
     def test_sync_endpoint_reports_not_connected_with_no_calendar_grant(self) -> None:
         """

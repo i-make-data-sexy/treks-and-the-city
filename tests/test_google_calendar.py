@@ -384,6 +384,96 @@ class SyncTest(GoogleCalendarTestBase):
 
 
 # ========================================================================
+#   Deleting
+# ========================================================================
+
+class DeleteEventTest(GoogleCalendarTestBase):
+    """
+    Exercises delete_event against a mocked Calendar API, best-effort
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        google_calendar.save_tokens(
+            self.conn, "annie@annielytics.com",
+            {"access_token": "at-1", "expires_in": 3600, "refresh_token": "rt-1"},
+        )
+
+    def test_a_204_counts_as_deleted(self) -> None:
+        """
+        Treats a 204 No Content as success
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with mock.patch.object(google_calendar, "requests") as requests_mock:
+            requests_mock.delete.return_value = mock.Mock(status_code=204)
+            ok = google_calendar.delete_event(self.conn, "annie@annielytics.com", "evt-1")
+
+        self.assertTrue(ok)
+
+    def test_a_410_also_counts_as_deleted(self) -> None:
+        """
+        Treats an already-gone event as success, not a failure
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with mock.patch.object(google_calendar, "requests") as requests_mock:
+            requests_mock.delete.return_value = mock.Mock(status_code=410)
+            ok = google_calendar.delete_event(self.conn, "annie@annielytics.com", "evt-1")
+
+        self.assertTrue(ok)
+
+    def test_a_server_error_reports_failure_without_raising(self) -> None:
+        """
+        Returns False on an unexpected status rather than raising
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        import requests as real_requests
+
+        bad_response = mock.Mock(status_code=500)
+        bad_response.raise_for_status.side_effect = real_requests.HTTPError("boom")
+
+        with mock.patch.object(google_calendar, "requests") as requests_mock:
+            requests_mock.RequestException    = real_requests.RequestException
+            requests_mock.delete.return_value = bad_response
+
+            ok = google_calendar.delete_event(self.conn, "annie@annielytics.com", "evt-1")
+
+        self.assertFalse(ok)
+
+    def test_an_unconnected_account_reports_failure_without_raising(self) -> None:
+        """
+        Returns False rather than raising when the account never connected Calendar
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        ok = google_calendar.delete_event(self.conn, "nobody@example.com", "evt-1")
+        self.assertFalse(ok)
+
+
+
+# ========================================================================
 #   Entry Point
 # ========================================================================
 

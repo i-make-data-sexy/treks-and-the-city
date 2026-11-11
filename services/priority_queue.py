@@ -284,10 +284,23 @@ def set_date(conn: sqlite3.Connection, email: str, place_id: int, planned_date: 
         list: The account's full queue, in its order, after the change
     """
 
-    conn.execute(
-        "UPDATE priority_queue SET planned_date = ? WHERE user_email = ? AND place_id = ?",
-        (planned_date, email, place_id),
-    )
+    if planned_date:
+        conn.execute(
+            "UPDATE priority_queue SET planned_date = ? WHERE user_email = ? AND place_id = ?",
+            (planned_date, email, place_id),
+        )
+    else:
+        # Clearing also drops any now-stale sync record
+        conn.execute(
+            """
+            UPDATE priority_queue
+               SET planned_date = NULL, calendar_event_id = NULL,
+                   calendar_synced_at = NULL, synced_by_email = NULL
+             WHERE user_email = ? AND place_id = ?
+            """,
+            (email, place_id),
+        )
+
     conn.commit()
 
     return queue_for_user(conn, email)

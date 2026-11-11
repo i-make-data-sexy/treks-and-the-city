@@ -235,6 +235,43 @@ def upsert_event_for_item(conn: sqlite3.Connection, email: str, item: dict, list
     return response.json()["id"]
 
 
+def delete_event(conn: sqlite3.Connection, email: str, event_id: str) -> bool:
+    """
+    Deletes one event from an account's own Calendar, best-effort
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The account whose calendar the event is on
+        event_id (str): The Calendar event id to delete
+
+    Returns:
+        bool: True once deleted or already gone, False on any failure
+    """
+
+    try:
+        token = _access_token(conn, email)
+    except GoogleCalendarNotConnected:
+        return False
+
+    headers = {"Authorization": f"Bearer {token}"}
+
+    try:
+        response = requests.delete(f"{EVENTS_URL}/{event_id}", headers=headers, timeout=10)
+    except requests.RequestException:
+        return False
+
+    # A 410 means the event was already gone
+    if response.status_code in (204, 410):
+        return True
+
+    try:
+        response.raise_for_status()
+    except requests.RequestException:
+        return False
+
+    return True
+
+
 def sync_dated_items(conn: sqlite3.Connection, queue_owner_email: str, signed_in_email: str, items: list, listing_url_for: object) -> dict:
     """
     Pushes every dated queue item out to the signed-in account's own Calendar

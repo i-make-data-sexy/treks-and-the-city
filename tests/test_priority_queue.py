@@ -297,6 +297,30 @@ class ServiceLayerTest(PriorityQueueTestBase):
                 sorted([self.place_a, self.place_b]),
             )
 
+    def test_set_date_sets_then_clears_a_planned_date(self) -> None:
+        """
+        Writes a planned date onto a queued place, then clears it back to None
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn  = get_db()
+            email = "admin@example.com"
+
+            priority_queue.toggle(conn, email, self.place_a)
+
+            dated = priority_queue.set_date(conn, email, self.place_a, "2026-11-21")
+            self.assertEqual(dated[0]["planned_date"], "2026-11-21")
+            self.assertFalse(dated[0]["is_synced"])
+
+            cleared = priority_queue.set_date(conn, email, self.place_a, None)
+            self.assertIsNone(cleared[0]["planned_date"])
+
 
 
 # ========================================================================
@@ -569,6 +593,64 @@ class QueueRouteBehaviorTest(PriorityQueueTestBase):
         data = resp.get_json()
         self.assertEqual(data["queue"], [])
         self.assertEqual(data["count"], 0)
+
+    def test_date_endpoint_sets_then_clears_a_planned_date(self) -> None:
+        """
+        Sets a planned date through the date route, then clears it with a null date
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("admin", "admin@example.com")
+        self.client.post(f"/queue/toggle/{self.place_a}/")
+
+        resp = self.client.post(f"/queue/date/{self.place_a}/", json={"date": "2026-11-21"})
+        data = resp.get_json()
+        self.assertEqual(data["queue"][0]["planned_date"], "2026-11-21")
+
+        resp = self.client.post(f"/queue/date/{self.place_a}/", json={"date": None})
+        self.assertIsNone(resp.get_json()["queue"][0]["planned_date"])
+
+    def test_date_endpoint_rejects_a_bad_format(self) -> None:
+        """
+        Answers 400 when the date is not a plain YYYY-MM-DD
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("admin", "admin@example.com")
+        self.client.post(f"/queue/toggle/{self.place_a}/")
+
+        resp = self.client.post(f"/queue/date/{self.place_a}/", json={"date": "11/21/2026"})
+        self.assertEqual(resp.status_code, 400)
+
+    def test_sync_endpoint_reports_not_connected_with_no_calendar_grant(self) -> None:
+        """
+        Answers connected: False rather than erroring when the account never connected Calendar
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("admin", "admin@example.com")
+        self.client.post(f"/queue/toggle/{self.place_a}/")
+        self.client.post(f"/queue/date/{self.place_a}/", json={"date": "2026-11-21"})
+
+        resp = self.client.post("/queue/sync/")
+        data = resp.get_json()
+        self.assertFalse(data["connected"])
+        self.assertEqual(data["queue"][0]["planned_date"], "2026-11-21")
 
     def test_the_flag_icon_shows_up_on_the_card_once_flagged(self) -> None:
         """

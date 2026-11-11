@@ -164,3 +164,81 @@
     text-align:           center;
     padding:              14px 4px;
 }
+
+
+
+/* ========================================================================
+     Dates & Calendar Sync
+   ======================================================================== */
+
+.icon-btn.icon-date.is-active {
+    background:           var(--color-navy);
+    color:                #fff;
+}
+
+.date-chip {
+    flex-shrink:          0;
+    font-size:            11px;
+    font-weight:          var(--font-weight-bolder);
+    padding:              3px 8px;
+    border-radius:        999px;
+    white-space:          nowrap;
+    cursor:               pointer;
+}
+
+.date-chip.is-set {
+    background:           var(--color-gold);
+    color:                var(--color-navy);
+}
+
+.date-chip.is-synced {
+    border:               1px solid var(--color-navy);
+}
+
+.date-chip.is-unset {
+    background:           transparent;
+    border:               1px dashed var(--color-violet);
+    color:                var(--color-violet);
+}
+
+.date-chip:hover {
+    filter:               brightness(0.96);
+}
+
+.date-input-popover {
+    position:             fixed;
+    z-index:              50;
+    background:           var(--color-surface);
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius-sm);
+    padding:              4px 6px;
+    box-shadow:           0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.queue-modal-footer {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    gap:                  10px;
+    margin-top:           10px;
+    padding-top:          10px;
+    border-top:           var(--rule);
+}
+
+.queue-modal-footer .action {
+    display:              inline-flex;
+    align-items:          center;
+    gap:                  6px;
+    white-space:          nowrap;
+}
+
+.queue-date-count {
+    font-size:            12px;
+    color:                var(--color-text-muted);
+}
+
+.queue-sync-status {
+    font-size:            12px;
+    color:                var(--color-text-muted);
+    margin:               8px 0 0;
+}

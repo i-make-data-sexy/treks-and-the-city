@@ -294,7 +294,25 @@
                     <button type="button" class="action is-danger" id="queue-remove-selected" disabled>Remove selected</button>
                 </div>
                 <div class="queue-modal-rows" id="queue-modal-rows"></div>
+                {% if session.get("role") == "admin" %}
+                    <div class="queue-modal-footer" id="queue-modal-footer">
+                        <span class="queue-date-count" id="queue-date-count"></span>
+                        {% if calendar_connected %}
+                            <button type="button" class="action primary" id="queue-sync-btn">
+                                {% include "main/_calendar_icon.html" %}
+                                Sync dated items
+                            </button>
+                        {% else %}
+                            <a class="action primary" href="{{ url_for('auth.calendar_connect', next=request.script_root + request.full_path) }}">
+                                {% include "main/_calendar_icon.html" %}
+                                Connect Google Calendar
+                            </a>
+                        {% endif %}
+                    </div>
+                    <p class="queue-sync-status" id="queue-sync-status" hidden></p>
+                {% endif %}
                 <script type="application/json" id="queue-items-data">{{ queue_items|tojson }}</script>
+                <script type="application/json" id="queue-calendar-data">{{ {"connected": calendar_connected, "isAdmin": session.get("role") == "admin"}|tojson }}</script>
             </div>
         </div>
     {% endif %}

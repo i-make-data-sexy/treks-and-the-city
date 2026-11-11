@@ -20,12 +20,15 @@ email-scoped queries.
 #   Imports
 # ========================================================================
 
+# Python built-ins
+from datetime import date
+
 # Third party
 from flask import Blueprint, jsonify, redirect, request, Response, url_for
 
 # Local
-from services      import priority_queue
-from services.auth import is_logged_in, next_url_for_login, queue_email
+from services      import google_calendar, priority_queue
+from services.auth import current_email, is_logged_in, next_url_for_login, queue_email
 from services.db   import get_db
 
 
@@ -145,3 +148,72 @@ def remove_many() -> Response:
 
     items = priority_queue.remove_many(get_db(), queue_email(), place_ids)
     return jsonify({"queue": items, "count": len(items)})
+
+
+@queue_bp.route("/queue/date/<int:place_id>/", methods=["POST"])
+def set_date(place_id: int) -> Response:
+    """
+    Sets or clears one queued place's planned date
+
+    Args:
+        place_id (int): The place row id
+
+    Returns:
+        Response: JSON with the account's full queue, or an error when the date is not a plain YYYY-MM-DD
+    """
+
+    payload    = request.get_json(silent=True) or {}
+    raw        = payload.get("date")
+
+    if raw:
+        try:
+            date.fromisoformat(raw)
+        except ValueError:
+            return jsonify({"error": "date must be YYYY-MM-DD"}), 400
+
+    items = priority_queue.set_date(get_db(), queue_email(), place_id, raw or None)
+    return jsonify({"queue": items})
+
+
+@queue_bp.route("/queue/sync/", methods=["POST"])
+def sync() -> Response:
+    """
+    Pushes every dated queue item out to the signed-in account's own Google Calendar
+
+    Args:
+        None
+
+    Returns:
+        Response: JSON with the account's queue, a connected flag, and (once connected) synced/failed counts
+    """
+
+    conn  = get_db()
+    email = current_email()
+    items = priority_queue.queue_for_user(conn, queue_email())
+
+    if not google_calendar.is_connected(conn, email):
+        return jsonify({"queue": items, "connected": False})
+
+    slugs = {item["place_id"]: item.get("slug") for item in items}
+
+    def listing_url_for(place_id: int) -> str:
+        """
+        Returns the absolute listing page URL for one place, or ""
+
+        Args:
+            place_id (int): The place row id
+
+        Returns:
+            str: The absolute URL, or "" when the place has no slug yet
+        """
+
+        slug = slugs.get(place_id)
+        return url_for("main.place_detail", slug=slug, _external=True) if slug else ""
+
+    try:
+        result = google_calendar.sync_dated_items(conn, queue_email(), email, items, listing_url_for)
+    except google_calendar.GoogleCalendarNotConnected:
+        return jsonify({"queue": items, "connected": False})
+
+    items = priority_queue.queue_for_user(conn, queue_email())
+    return jsonify({"queue": items, "connected": True, **result})

@@ -48,6 +48,12 @@
                     <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ place.id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
                         {% include "main/_flag_icon.html" %}
                     </button>
+                    {% if queued and session.get("role") == "admin" %}
+                        {% set planned = queued_date(place.id) %}
+                        <button type="button" class="icon-btn icon-date{{ ' is-active' if planned else '' }}" data-queue-date-toggle data-place-id="{{ place.id }}" data-date="{{ planned or '' }}" aria-label="{{ 'Change planned date' if planned else 'Set a date' }}" data-tip="{{ 'Change planned date' if planned else 'Set a date' }}">
+                            {% include "main/_calendar_icon.html" %}
+                        </button>
+                    {% endif %}
                 {% endif %}
                 <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove">
                     {% include "main/_csrf_field.html" %}

@@ -118,10 +118,18 @@
                         <p class="options-heading">Filters</p>
 
                         <label class="toggle-switch options-row" data-tip="Narrows the map to what's near you, using your device's location.">
-                            <input type="checkbox" data-near-me-toggle {{ "checked" if near_value else "" }}>
+                            <input type="checkbox" data-near-me-toggle {{ "checked" if near_value and not near_label else "" }}>
                             <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
                             <span class="toggle-switch-label">Use my location</span>
                         </label>
+
+                        <div class="near-search-row" data-tip="Narrows the map to what's near a saved listing or an address you type in.">
+                            <input class="search-input near-search-input" type="text" name="near_q" value="{{ near_label or near_query_raw }}" placeholder="Near an address or listing" data-near-search-input>
+                            <button type="button" class="action near-search-go" data-near-search-go>Go</button>
+                        </div>
+                        {% if near_error %}
+                            <p class="search-error" role="alert">{{ near_error }}</p>
+                        {% endif %}
 
                         <div class="side-switch" role="group" aria-label="Filter mode">
                             <button type="button" class="side-switch-option{{ ' is-active' if filter_side == 'in' else '' }}" data-filter-side="in" aria-pressed="{{ 'true' if filter_side == 'in' else 'false' }}">Include</button>
@@ -301,7 +309,8 @@
                     </div>
                 </details>
 
-                <input type="hidden" name="near" value="{{ near_value }}" {% if near_value %}data-chip-label="near me" data-chip-kind="other"{% endif %}>
+                <input type="hidden" name="near" value="{{ near_value }}" {% if near_value %}data-chip-label="{{ 'near ' + near_label if near_label else 'near me' }}" data-chip-kind="other"{% endif %}>
+                <input type="hidden" name="near_label" value="{{ near_label }}" data-chip-companion="near">
 
                 <input type="hidden" name="viewport" value="{{ viewport_value }}" {% if viewport_value %}data-chip-label="this area" data-chip-kind="other"{% endif %}>
             </div>
@@ -327,7 +336,7 @@
 
             {% set price_active = price_min or price_max or include_free                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   %}
             {% set active_count = active_tags|length + active_lists|length + selected_sources|length + selected_locations|length + (1 if has_media else 0) + (1 if visited else 0) + (1 if unvisited else 0) + (1 if price_active else 0) + (1 if missing_google_info else 0)                                                                                                                                                                                                                                                                                              %}
-            {% set mp           = {"q": query or none, "source": selected_sources or none, "location": selected_locations or none, "near": near_value or none, "viewport": viewport_value or none, "media": "1" if has_media else none, "visited": "1" if visited else none, "unvisited": "1" if unvisited else none, "price_min": price_min or none, "price_max": price_max or none, "include_free": "1" if include_free else none, "missing_info": "1" if missing_google_info else none, "show_removed": "1" if show_excluded else none, "exclude": selected_exclusions} %}
+            {% set mp           = {"q": query or none, "source": selected_sources or none, "location": selected_locations or none, "near": near_value or none, "near_label": near_label or none, "viewport": viewport_value or none, "media": "1" if has_media else none, "visited": "1" if visited else none, "unvisited": "1" if unvisited else none, "price_min": price_min or none, "price_max": price_max or none, "include_free": "1" if include_free else none, "missing_info": "1" if missing_google_info else none, "show_removed": "1" if show_excluded else none, "exclude": selected_exclusions} %}
 
 
             <div class="filter-well" data-filter-chips hidden data-clear-url="{{ url_for('main.index', show_removed='1' if show_excluded else none) }}"></div>
@@ -337,7 +346,7 @@
 
     {% set show_map     = True             %}
     {% set cold_landing = not request.args %}
-    <main class="wrap{{ ' pending-near-me' if cold_landing else '' }}" data-mapview data-chip-mode="filter" data-search-terms="{{ search_terms | join('|') }}" data-mark-case="{{ '1' if match_case else '' }}" data-mark-word="{{ '1' if whole_word else '' }}" data-mark-regex="{{ '1' if use_regex else '' }}" data-results-empty="{{ '1' if not places else '' }}">
+    <main class="wrap{{ ' pending-near-me' if cold_landing else '' }}" data-mapview data-chip-mode="filter" data-search-terms="{{ search_terms | join('|') }}" data-mark-case="{{ '1' if match_case else '' }}" data-mark-word="{{ '1' if whole_word else '' }}" data-mark-regex="{{ '1' if use_regex else '' }}" data-results-empty="{{ '1' if not places else '' }}" data-near-label="{{ near_label }}">
 
         {% if show_map %}
             <script type="application/json" id="map-data">{{ markers | tojson }}</script>
@@ -452,7 +461,9 @@
 
             {% if near_value or viewport_value %}
                 <p class="near-me-summary">
-                    {% if near_value %}
+                    {% if near_label %}
+                        {{ near_total|commas }} near {{ near_label }}, closest first.
+                    {% elif near_value %}
                         {{ near_total|commas }} nearby, closest first.
                     {% else %}
                         {{ near_total|commas }} in this view, closest to center first.

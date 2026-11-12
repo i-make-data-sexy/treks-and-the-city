@@ -65,6 +65,11 @@ def render_map() -> str:
     near       = geo.parse_near(request.args.get("near"))
     near_value = request.args.get("near") if near else ""
 
+    # Blank out a stale label when near is gone
+    near_label     = (request.args.get("near_label") or "").strip() if near else ""
+    near_query_raw = (request.args.get("near_q") or "").strip()
+    near_error     = request.args.get("near_error") or ""
+
     viewport       = map_nearby.parse_viewport(request.args.get("viewport"))
     viewport_value = request.args.get("viewport") if viewport else ""
 
@@ -216,6 +221,9 @@ def render_map() -> str:
         sort_dir            = sort_dir,
         near_value          = near_value,
         near_point          = list(near) if near else None,
+        near_label          = near_label,
+        near_query_raw      = near_query_raw,
+        near_error          = near_error,
         viewport_value      = viewport_value,
         map_view            = resolved_map_view,
         viewport_empty      = viewport_empty,

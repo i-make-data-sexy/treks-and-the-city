@@ -25,7 +25,7 @@ from flask import (Blueprint, abort, current_app, jsonify, redirect,
                    render_template, request, Response, url_for)
 
 # Local
-from services                import importers, search, seo, tags
+from services                import importers, near_search, search, seo, tags
 from services.auth           import admin_required, is_logged_in
 from services.db             import get_db
 from services.google_details import display_fields
@@ -38,6 +38,16 @@ from services.security       import csrf
 # ========================================================================
 
 main_bp = Blueprint("main", __name__)
+
+# Error text per near-search failure reason
+_NEAR_ERROR_MESSAGES = {
+    "too_short":    "Type a bit more before searching.",
+    "too_long":     "That's too long to search.",
+    "no_key":       "Searching an address isn't set up yet.",
+    "rate_limited": "Too many searches right now. Try again in a moment.",
+    "not_found":    "Couldn't find that. Try a fuller address.",
+    "error":        "Couldn't find that. Try a fuller address.",
+}
 
 
 
@@ -146,6 +156,43 @@ def index() -> str:
     from blueprints.main.map_routes import render_map
 
     return render_map()
+
+
+@main_bp.route("/near/")
+def resolve_near() -> Response:
+    """
+    Resolves a typed address or listing name, then re-centers the map there
+
+    Args:
+        None
+
+    Returns:
+        Response: Redirect to the home screen, carrying every other current filter plus the resolved near point (or the original search and an error, when nothing resolved)
+    """
+
+    args   = request.args.to_dict(flat=False)
+    near_q = (request.args.get("near_q") or "").strip()
+
+    for key in ("near_q", "near", "near_label", "near_error", "viewport", "view"):
+        args.pop(key, None)
+
+    if not near_q:
+        return redirect(url_for("main.index", **args))
+
+    result = near_search.resolve_near_query(
+        get_db(), near_q, current_app.config.get("GOOGLE_MAPS_API_KEY"),
+    )
+
+    if result.get("status") == "ok":
+        args["near"]       = f"{result['lat']:.6f},{result['lng']:.6f}"
+        args["near_label"] = result["label"]
+    else:
+        args["near_q"]     = near_q
+        args["near_error"] = _NEAR_ERROR_MESSAGES.get(
+            result.get("status"), _NEAR_ERROR_MESSAGES["error"]
+        )
+
+    return redirect(url_for("main.index", **args))
 
 
 @main_bp.route("/list/<list_path>/")

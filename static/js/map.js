@@ -189,8 +189,10 @@
                     popupAnchor: [0, -34]
                 });
 
+                var nearLabel = view.getAttribute("data-near-label");
+
                 L.marker(nearPoint, { icon: nearIcon })
-                    .bindTooltip("You are here")
+                    .bindTooltip(nearLabel ? escapeHtml(nearLabel) : "You are here")
                     .addTo(map);
                 bounds.push(nearPoint);
             }

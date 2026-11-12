@@ -117,7 +117,8 @@ def queue_for_user(conn: sqlite3.Connection, email: str) -> list:
 
     rows = conn.execute(
         """
-        SELECT p.id AS place_id, p.name, p.slug, p.address, p.primary_type_label
+        SELECT p.id AS place_id, p.name, p.slug, p.address, p.primary_type_label,
+               q.planned_date, q.calendar_event_id, q.calendar_synced_at, q.synced_by_email
           FROM priority_queue q
           JOIN places p ON p.id = q.place_id
          WHERE q.user_email = ?
@@ -126,7 +127,11 @@ def queue_for_user(conn: sqlite3.Connection, email: str) -> list:
         (email,),
     ).fetchall()
 
-    return [dict(row) for row in rows]
+    items = [dict(row) for row in rows]
+    for item in items:
+        item["is_synced"] = bool(item["calendar_event_id"])
+
+    return items
 
 
 def queued_ids_for_user(conn: sqlite3.Connection, email: str) -> set:
@@ -261,6 +266,42 @@ def ensure_queued(conn: sqlite3.Connection, email: str, place_id: int) -> list:
 
     if not existing:
         _append(conn, email, place_id)
+
+    return queue_for_user(conn, email)
+
+
+def set_date(conn: sqlite3.Connection, email: str, place_id: int, planned_date: str | None) -> list:
+    """
+    Sets or clears one queued place's planned date
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        email (str): The signed-in account's email
+        place_id (int): The place row id
+        planned_date (str | None): An ISO date (YYYY-MM-DD), already validated by the caller, or None to clear it
+
+    Returns:
+        list: The account's full queue, in its order, after the change
+    """
+
+    if planned_date:
+        conn.execute(
+            "UPDATE priority_queue SET planned_date = ? WHERE user_email = ? AND place_id = ?",
+            (planned_date, email, place_id),
+        )
+    else:
+        # Clearing also drops any now-stale sync record
+        conn.execute(
+            """
+            UPDATE priority_queue
+               SET planned_date = NULL, calendar_event_id = NULL,
+                   calendar_synced_at = NULL, synced_by_email = NULL
+             WHERE user_email = ? AND place_id = ?
+            """,
+            (email, place_id),
+        )
+
+    conn.commit()
 
     return queue_for_user(conn, email)
 

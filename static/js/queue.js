@@ -6,7 +6,9 @@
    modal opened from the Manage menu's "My Queue" row. Toggling a flag,
    moving a row, or removing one all post straight to the server and
    re-render from its answer, so the modal and every flag icon on the
-   page stay in sync with each other. */
+   page stay in sync with each other. Admin sessions also get a date on
+   each queued place and a button to sync dated ones to Google
+   Calendar. */
 
 
 
@@ -17,15 +19,20 @@
 (function () {
     "use strict";
 
-    var overlay     = document.getElementById("queue-overlay");
-    var closeBtn    = document.getElementById("queue-modal-close");
-    var rowsEl      = document.getElementById("queue-modal-rows");
-    var dataEl      = document.getElementById("queue-items-data");
-    var selectAll   = document.getElementById("queue-select-all");
-    var removeBtn   = document.getElementById("queue-remove-selected");
-    var menuTrigger = document.querySelector("[data-queue-menu-trigger]");
-    var labelEl     = menuTrigger ? menuTrigger.querySelector(".manage-text") : null;
-    var navManage   = document.querySelector("[data-nav-manage]");
+    var overlay      = document.getElementById("queue-overlay");
+    var closeBtn     = document.getElementById("queue-modal-close");
+    var rowsEl       = document.getElementById("queue-modal-rows");
+    var dataEl       = document.getElementById("queue-items-data");
+    var selectAll    = document.getElementById("queue-select-all");
+    var removeBtn    = document.getElementById("queue-remove-selected");
+    var menuTrigger  = document.querySelector("[data-queue-menu-trigger]");
+    var labelEl      = menuTrigger ? menuTrigger.querySelector(".manage-text") : null;
+    var navManage    = document.querySelector("[data-nav-manage]");
+
+    var calendarDataEl = document.getElementById("queue-calendar-data");
+    var dateCountEl    = document.getElementById("queue-date-count");
+    var syncBtn        = document.getElementById("queue-sync-btn");
+    var syncStatusEl   = document.getElementById("queue-sync-status");
 
     if (!overlay || !rowsEl || !menuTrigger || !labelEl) {
         return;
@@ -55,6 +62,34 @@
         });
     }
 
+    var calendarMeta = { connected: false, isAdmin: false };
+    if (calendarDataEl) {
+        try { calendarMeta = JSON.parse(calendarDataEl.textContent) || calendarMeta; } catch (e) { /* defaults stand */ }
+    }
+
+
+    /* ================================================
+         Planned dates
+       ================================================ */
+
+    function formatPlannedDate(iso) {
+        var parts = (iso || "").split("-");
+        if (parts.length !== 3) return iso;
+
+        // Avoids new Date(iso), which prints a day early
+        var when = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+        return when.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    }
+
+    function dateChipHtml(item) {
+        if (!item.planned_date) {
+            return '<span class="date-chip is-unset" data-queue-date-chip data-place-id="' + item.place_id + '" data-date="" role="button" tabindex="0">+ date</span>';
+        }
+
+        var label = (item.is_synced ? "✓ " : "") + formatPlannedDate(item.planned_date);
+        return '<span class="date-chip is-set' + (item.is_synced ? ' is-synced' : '') + '" data-queue-date-chip data-place-id="' + item.place_id + '" data-date="' + item.planned_date + '" role="button" tabindex="0">' + escapeHtml(label) + '</span>';
+    }
+
 
     /* ================================================
          Rendering the modal
@@ -76,6 +111,7 @@
                         : '<strong>' + escapeHtml(item.name) + '</strong>') +
                     (meta ? '<span class="queue-row-meta">' + escapeHtml(meta) + '</span>' : '') +
                 '</div>' +
+                (calendarMeta.isAdmin ? dateChipHtml(item) : '') +
                 '<div class="queue-row-actions">' +
                     '<button type="button" class="icon-btn" data-queue-act="up" data-place-id="' + item.place_id + '" aria-label="Move up"' + (index === 0 ? " disabled" : "") + '>' +
                         '<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>' +
@@ -110,6 +146,34 @@
         removeBtn.disabled = !rowsEl.querySelector(".queue-row-check:checked");
     }
 
+    function renderFooter(items) {
+        if (!calendarMeta.isAdmin) return;
+
+        var dated = items.filter(function (item) { return !!item.planned_date; });
+
+        if (dateCountEl) {
+            dateCountEl.textContent = items.length
+                ? dated.length + " of " + items.length + " have a date"
+                : "";
+        }
+        if (syncBtn) syncBtn.disabled = dated.length === 0;
+    }
+
+    // Keeps every card's calendar icon in sync
+    function syncCardDates(items) {
+        var dates = {};
+        items.forEach(function (item) { dates[item.place_id] = item.planned_date || ""; });
+
+        document.querySelectorAll("[data-queue-date-toggle]").forEach(function (btn) {
+            var planned = dates[btn.getAttribute("data-place-id")] || "";
+            btn.classList.toggle("is-active", !!planned);
+            btn.setAttribute("data-date", planned);
+            var label = planned ? "Change planned date" : "Set a date";
+            btn.setAttribute("aria-label", label);
+            btn.setAttribute("data-tip", label);
+        });
+    }
+
     // Absent at zero, like every nav badge, not hidden
     function renderCountBadge(count) {
         var existing = document.getElementById("queue-menu-badge");
@@ -142,6 +206,8 @@
         if (selectAll) selectAll.checked = false;
 
         syncCardFlags(items);
+        syncCardDates(items);
+        renderFooter(items);
         updateBulkButton();
     }
 
@@ -243,6 +309,123 @@
                 .finally(function () { removeBtn.disabled = false; });
         });
     }
+
+
+    /* ================================================
+         Setting a date from a card icon or a modal chip
+       ================================================ */
+
+    var dateInputEl = null;
+
+    function closeDateInput() {
+        if (dateInputEl && dateInputEl.parentNode) dateInputEl.parentNode.removeChild(dateInputEl);
+        dateInputEl = null;
+    }
+
+    function openDateInput(anchor, placeId, currentValue) {
+        closeDateInput();
+
+        var input = document.createElement("input");
+        input.type      = "date";
+        input.className = "date-input-popover";
+        input.value      = currentValue || "";
+        document.body.appendChild(input);
+        dateInputEl = input;
+
+        var rect = anchor.getBoundingClientRect();
+        input.style.top  = (rect.bottom + 6) + "px";
+        input.style.left = Math.max(10, Math.min(rect.left, window.innerWidth - 150)) + "px";
+
+        input.focus();
+        if (input.showPicker) { try { input.showPicker(); } catch (e) { /* older browsers lack it */ } }
+
+        input.addEventListener("change", function () {
+            var value = input.value || null;
+            closeDateInput();
+            postJson("/queue/date/" + placeId + "/", { date: value })
+                .then(function (data) { renderQueue(data.queue); })
+                .catch(function (error) { console.error("Set date failed", error); });
+        });
+    }
+
+    document.addEventListener("click", function (e) {
+        var trigger = e.target.closest("[data-queue-date-toggle], [data-queue-date-chip]");
+
+        if (trigger) {
+            openDateInput(trigger, trigger.getAttribute("data-place-id"), trigger.getAttribute("data-date"));
+            return;
+        }
+
+        if (dateInputEl && e.target !== dateInputEl) closeDateInput();
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && dateInputEl) closeDateInput();
+    });
+
+
+    /* ================================================
+         Syncing dated items to Google Calendar
+       ================================================ */
+
+    if (syncBtn) {
+        syncBtn.addEventListener("click", function () {
+            syncBtn.disabled = true;
+            if (syncStatusEl) syncStatusEl.hidden = true;
+
+            postJson("/queue/sync/", {})
+                .then(function (data) {
+                    renderQueue(data.queue);
+                    if (!syncStatusEl) return;
+
+                    if (!data.connected) {
+                        syncStatusEl.textContent = "Your Google Calendar connection has expired. Reconnect it from the Manage menu.";
+                    } else if (data.failed && data.failed.length) {
+                        syncStatusEl.textContent = "Synced " + data.synced + ", but " + data.failed.length + " didn't go through. Try again in a moment.";
+                    } else {
+                        syncStatusEl.textContent = "Synced " + data.synced + " to Google Calendar.";
+                    }
+                    syncStatusEl.hidden = false;
+                })
+                .catch(function (error) {
+                    console.error("Queue sync failed", error);
+                    if (syncStatusEl) {
+                        syncStatusEl.textContent = "Sync didn't go through. Try again in a moment.";
+                        syncStatusEl.hidden = false;
+                    }
+                })
+                .finally(function () { syncBtn.disabled = false; });
+        });
+    }
+
+
+    /* ================================================
+         A one-time note after returning from Connect
+       ================================================ */
+
+    (function () {
+        var params = new URLSearchParams(window.location.search);
+        var note   = null;
+
+        if (params.has("calendar_connected")) {
+            note = "Google Calendar connected. Set a date on a queued place, then sync it over.";
+        } else if (params.has("calendar_error")) {
+            note = "That didn't connect -- choose the same Google account you're already signed in as.";
+        }
+
+        if (note) {
+            params.delete("calendar_connected");
+            params.delete("calendar_error");
+            var query = params.toString();
+            window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : ""));
+
+            if (syncStatusEl) {
+                syncStatusEl.textContent = note;
+                syncStatusEl.hidden = false;
+                openModal();
+            }
+        }
+    })();
 
 
     /* ================================================

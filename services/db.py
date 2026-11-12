@@ -344,6 +344,19 @@ CREATE TABLE IF NOT EXISTS priority_queue (
 );
 
 CREATE INDEX IF NOT EXISTS idx_priority_queue_user ON priority_queue(user_email, rank);
+
+-- One signed-in account's own Google Calendar grant, from the
+-- "Connect Google Calendar" action in My Queue. Keyed by the real
+-- signed-in email, not the shared queue owner -- each of the two
+-- accounts in SHARED_QUEUE_EMAILS connects its own calendar. See
+-- services/google_calendar.py.
+CREATE TABLE IF NOT EXISTS google_calendar_tokens (
+    email                 TEXT PRIMARY KEY,
+    refresh_token         TEXT NOT NULL,
+    access_token          TEXT,
+    access_token_expires  TEXT,
+    updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 # Columns an older database may still be missing
@@ -418,6 +431,12 @@ EXPECTED_COLUMNS = {
     },
     "quick_saves": {
         "preview_json": "TEXT",
+    },
+    "priority_queue": {
+        "planned_date":        "TEXT",
+        "calendar_event_id":   "TEXT",
+        "calendar_synced_at":  "TEXT",
+        "synced_by_email":     "TEXT",
     },
 }
 

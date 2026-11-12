@@ -267,37 +267,52 @@ def register_priority_queue(app: Flask) -> None:
     @app.context_processor
     def priority_queue_helpers() -> dict:
         """
-        Exposes queue_items, queue_count, and an is_queued(place_id) callable
+        Exposes queue_items, queue_count, calendar_connected, and an is_queued(place_id) callable
 
         Args:
             None
 
         Returns:
-            dict: queue_items, queue_count, is_queued -- all empty/false when logged out
+            dict: queue_items, queue_count, calendar_connected, is_queued -- all empty/false when logged out
         """
 
         from flask                   import g
-        from services.auth           import is_logged_in, queue_email
+        from services                import google_calendar
+        from services.auth           import current_email, is_admin, is_logged_in, queue_email
         from services.db             import get_db
         from services.priority_queue import queue_for_user
 
+        empty = {
+            "queue_items":        [],
+            "queue_count":        0,
+            "calendar_connected": False,
+            "is_queued":          lambda place_id: False,
+            "queued_date":        lambda place_id: None,
+        }
+
         if not is_logged_in():
-            return {"queue_items": [], "queue_count": 0, "is_queued": lambda place_id: False}
+            return empty
 
         try:
             # Computed once per request, since every card asks
             if "queue_items" not in g:
-                g.queue_items = queue_for_user(get_db(), queue_email())
-                g.queued_ids  = {item["place_id"] for item in g.queue_items}
+                g.queue_items   = queue_for_user(get_db(), queue_email())
+                g.queued_ids    = {item["place_id"] for item in g.queue_items}
+                g.queued_dates  = {item["place_id"]: item["planned_date"] for item in g.queue_items}
+
+            # Planned-date sync is admin-only
+            connected = is_admin() and google_calendar.is_connected(get_db(), current_email())
 
             return {
-                "queue_items": g.queue_items,
-                "queue_count": len(g.queue_items),
-                "is_queued":   lambda place_id: place_id in g.queued_ids,
+                "queue_items":        g.queue_items,
+                "queue_count":        len(g.queue_items),
+                "calendar_connected": connected,
+                "is_queued":          lambda place_id: place_id in g.queued_ids,
+                "queued_date":        lambda place_id: g.queued_dates.get(place_id),
             }
         except Exception:
             # A drawer is never worth breaking a page over
-            return {"queue_items": [], "queue_count": 0, "is_queued": lambda place_id: False}
+            return empty
 
 
 def register_daily_review(app: Flask) -> None:

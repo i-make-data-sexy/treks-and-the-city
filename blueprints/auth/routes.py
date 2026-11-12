@@ -26,8 +26,11 @@ from urllib.parse import urlparse
 from flask import Blueprint, redirect, render_template, request, Response, session, url_for
 
 # Local
-from services.auth import (is_logged_in, next_url_for_login,
-                           resolve_role_for_email, start_session)
+from services               import google_calendar
+from services.auth          import (current_email, is_admin, is_logged_in,
+                                  next_url_for_login, resolve_role_for_email,
+                                  start_session)
+from services.db           import get_db
 from services.google_oauth import is_configured, oauth
 
 
@@ -38,7 +41,11 @@ from services.google_oauth import is_configured, oauth
 
 auth_bp           = Blueprint("auth", __name__, url_prefix="/auth")
 
-_NEXT_SESSION_KEY = "oauth_next"
+_NEXT_SESSION_KEY          = "oauth_next"
+_CALENDAR_NEXT_SESSION_KEY = "calendar_connect_next"
+
+# Only asked on Connect, never on regular sign-in
+_CALENDAR_SCOPE = "openid email https://www.googleapis.com/auth/calendar.events"
 
 
 
@@ -142,6 +149,58 @@ def google_callback() -> Response:
 
     start_session(email, role)
     return redirect(next_url or url_for("main.index"))
+
+
+@auth_bp.route("/google/calendar/connect/")
+def calendar_connect() -> Response:
+    """
+    Starts the separate handshake that grants Calendar access, admin-only
+
+    Args:
+        None
+
+    Returns:
+        Response: Redirect to Google's consent screen, or back to wherever this was reached from when the account cannot use it
+    """
+
+    if not is_admin():
+        return redirect(_safe_next(request.args.get("next")) or url_for("main.index"))
+
+    session[_CALENDAR_NEXT_SESSION_KEY] = _safe_next(request.args.get("next")) or ""
+    redirect_uri                        = url_for("auth.calendar_callback", _external=True)
+    return oauth.google.authorize_redirect(
+        redirect_uri, scope=_CALENDAR_SCOPE, access_type="offline", prompt="consent"
+    )
+
+
+@auth_bp.route("/google/calendar/callback/")
+def calendar_callback() -> Response:
+    """
+    Finishes the Calendar connect handshake and stores the grant
+
+    Args:
+        None
+
+    Returns:
+        Response: Redirect to wherever the connect was started from
+    """
+
+    next_url = _safe_next(session.pop(_CALENDAR_NEXT_SESSION_KEY, "")) or url_for("main.index")
+
+    if not is_admin():
+        return redirect(next_url)
+
+    token     = oauth.google.authorize_access_token()
+    userinfo  = token.get("userinfo") or {}
+    granted   = (userinfo.get("email") or "").strip().lower()
+    separator = "&" if "?" in next_url else "?"
+
+    # Save only when the account matches signed-in one
+    if granted != current_email():
+        return redirect(f"{next_url}{separator}calendar_error=mismatch")
+
+    google_calendar.save_tokens(get_db(), granted, token)
+    return redirect(f"{next_url}{separator}calendar_connected=1")
 
 
 @auth_bp.route("/logout/", methods=["POST"])

@@ -674,6 +674,8 @@ def migrate_schema(conn: sqlite3.Connection) -> list:
     """
     Adds any column the code expects that an older database is missing
 
+    A losing worker's "duplicate column name" is swallowed; anything else raises.
+
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -696,7 +698,13 @@ def migrate_schema(conn: sqlite3.Connection) -> list:
             if name in existing:
                 continue
 
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+            try:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+            except sqlite3.OperationalError as error:
+                if "duplicate column name" not in str(error):
+                    raise
+                continue
+
             added.append(f"{table}.{name}")
 
     if added:

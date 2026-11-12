@@ -384,10 +384,10 @@
             <div class="card-gallery">
                 {% for place in page_places %}
                     {% set google = place|google_details %}
-                    <article class="card place-card {{ 'is-out' if place.excluded else '' }}" id="place-{{ place.id }}" data-place-id="{{ place.id }}" data-place-name="{{ place.name }}" data-detail-url="{{ url_for('main.place_detail', slug=place.slug) }}" data-rating-caption="{{ google.rating_caption or '' }}" data-rating-percent="{{ google.rating_percent if google.rating_percent is not none else '' }}" data-note="{{ place.note|note_preview(99999) }}" {% if place.trusted %}data-has-pin="1"{% endif %}>
+                    <article class="card place-card {{ 'is-out' if place.excluded else '' }}" id="place-{{ place.id }}" data-place-id="{{ place.id }}" data-place-name="{{ place.name }}" data-detail-url="{{ place_detail_url(place) }}" data-rating-caption="{{ google.rating_caption or '' }}" data-rating-percent="{{ google.rating_percent if google.rating_percent is not none else '' }}" data-note="{{ place.note|note_preview(99999) }}" {% if place.trusted %}data-has-pin="1"{% endif %}>
 
                         <div class="place-head">
-                            <h3><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h3>
+                            <h3><a href="{{ place_detail_url(place) }}">{{ place.name }}</a></h3>
                             <div class="icon-actions">
                                 <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
                                     {% include "main/_pencil_icon.html" %}
@@ -427,7 +427,7 @@
                         {% endif %}
 
                         <div class="card-actions">
-                            <a class="action" href="{{ url_for('main.place_detail', slug=place.slug) }}" data-tip="Opens this place's own detail card.">View details</a>
+                            <a class="action" href="{{ place_detail_url(place) }}" data-tip="Opens this place's own detail card.">View details</a>
                             {% if place.trusted %}
                                 <button type="button" class="action" data-focus-pin data-tip="Zooms the map to this place and opens its pin.">Show on map</button>
                                 {% set link = maps_link(place) %}

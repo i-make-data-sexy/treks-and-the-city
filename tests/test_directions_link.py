@@ -195,6 +195,27 @@ class DirectionsLinkTest(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("maps/dir/?api=1&amp;destination=40.73,-73.99", html)
 
+    def test_near_point_survives_the_click_through_to_the_listing_page(self) -> None:
+        """
+        Carries a near search onto the listing page so Directions still has an origin there
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        card_html = self.client.get("/?all=1&near=40.7484,-73.9855").get_data(as_text=True)
+
+        self.assertIn(f"/listing/{self.slug}/?near=40.7484,-73.9855", card_html)
+
+        listing_html = self.client.get(
+            f"/listing/{self.slug}/?near=40.7484,-73.9855"
+        ).get_data(as_text=True)
+
+        self.assertIn("origin=40.7484,-73.9855", listing_html)
+
 
 
 # ========================================================================

@@ -80,7 +80,7 @@ def register_maps_links(app: Flask) -> None:
             None
 
         Returns:
-            dict: The maps_link and directions_link callables for the templates
+            dict: The maps_link, directions_link, and place_detail_url callables for the templates
         """
 
         def maps_link(place: dict) -> str | None:
@@ -150,7 +150,29 @@ def register_maps_links(app: Flask) -> None:
 
             return url
 
-        return {"maps_link": maps_link, "directions_link": directions_link}
+        def place_detail_url(place: dict) -> str:
+            """
+            Builds a place's own page URL, carrying the active near point along
+
+            Args:
+                place (dict): A place row
+
+            Returns:
+                str: The main.place_detail URL, with the current near point appended so Directions still has an origin once there
+            """
+
+            from flask import request
+
+            return url_for(
+                "main.place_detail", slug=place["slug"],
+                near=request.args.get("near") or None,
+            )
+
+        return {
+            "maps_link":        maps_link,
+            "directions_link":  directions_link,
+            "place_detail_url": place_detail_url,
+        }
 
 
 def register_static_versioning(app: Flask) -> None:

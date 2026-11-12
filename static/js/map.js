@@ -85,11 +85,14 @@
         return div.innerHTML;
     }
 
-    // A pin's hover tooltip: name and rating
+    // A pin's hover tooltip: name, rating, and price
     function pinTooltipHtml(place) {
         var html = '<span class="pin-tip-name">' + escapeHtml(place.name) + "</span>";
         if (place.rating_caption) {
             html += '<span class="pin-tip-rating">&#9733; ' + escapeHtml(place.rating_caption) + "</span>";
+        }
+        if (place.price_display) {
+            html += '<span class="pin-tip-price">' + escapeHtml(place.price_display) + "</span>";
         }
         return html;
     }

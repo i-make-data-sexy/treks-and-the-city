@@ -74,13 +74,13 @@ def register_maps_links(app: Flask) -> None:
     @app.context_processor
     def maps_helper() -> dict:
         """
-        Exposes the Maps link builder to the templates
+        Exposes the Maps link builders to the templates
 
         Args:
             None
 
         Returns:
-            dict: A maps_link callable for the templates
+            dict: The maps_link and directions_link callables for the templates
         """
 
         def maps_link(place: dict) -> str | None:
@@ -118,7 +118,39 @@ def register_maps_links(app: Flask) -> None:
 
             return None
 
-        return {"maps_link": maps_link}
+        def directions_link(place: dict) -> str | None:
+            """
+            Builds a Google Maps directions URL from the active near point to a place
+
+            Args:
+                place (dict): A place row
+
+            Returns:
+                str | None: A maps/dir URL, driving/walking/transit left for Google's own picker, or None when the place has no coordinates. The origin is left blank (Google asks) when no near search is active.
+            """
+
+            from urllib.parse import quote
+
+            from flask        import request
+            from services.geo import parse_near
+
+            if place.get("lat") is None or place.get("lng") is None:
+                return None
+
+            url = ("https://www.google.com/maps/dir/?api=1&destination="
+                   + str(place["lat"]) + "," + str(place["lng"]))
+
+            place_id = place.get("place_id")
+            if place_id:
+                url += "&destination_place_id=" + quote(place_id)
+
+            near = parse_near(request.args.get("near"))
+            if near:
+                url += "&origin=" + str(near[0]) + "," + str(near[1])
+
+            return url
+
+        return {"maps_link": maps_link, "directions_link": directions_link}
 
 
 def register_static_versioning(app: Flask) -> None:

@@ -434,6 +434,10 @@
                                 {% if link %}
                                     <a class="action" href="{{ link }}" target="_blank" rel="noopener" data-tip="Opens the actual place in Google Maps, with its name and your saved note, rather than a bare pin.">Open in Maps</a>
                                 {% endif %}
+                                {% set directions = directions_link(place) %}
+                                {% if directions %}
+                                    <a class="action" href="{{ directions }}" target="_blank" rel="noopener" data-tip="Opens Google Maps with directions already filled in, driving, walking, or transit.">Directions</a>
+                                {% endif %}
                             {% endif %}
                         </div>
                     </article>

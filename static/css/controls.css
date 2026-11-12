@@ -716,9 +716,9 @@ label[data-tip] {
     flex-direction:       column;
 }
 
-/* Gallery card actions, pinned to the bottom */
+/* Gallery card actions, wraps past three pills */
 .card-gallery .card-actions {
-    flex-wrap:            nowrap;
+    flex-wrap:            wrap;
     gap:                  4px;
     margin-top:           auto;
     padding-top:          12px;

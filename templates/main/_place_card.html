@@ -21,6 +21,11 @@
             <a class="action primary" href="{{ link }}" target="_blank" rel="noopener">Open in Maps</a>
         {% endif %}
 
+        {% set directions = directions_link(place) %}
+        {% if directions %}
+            <a class="action" href="{{ directions }}" target="_blank" rel="noopener">Directions</a>
+        {% endif %}
+
         {% if place.media_url and show_title|default(true) %}
             <a class="action" href="{{ place.media_url }}" target="_blank" rel="noopener">View source</a>
         {% endif %}

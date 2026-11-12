@@ -158,6 +158,15 @@
         return input;
     }
 
+    // Drops a stale label from the address search
+    function clearNearLabel() {
+        var field = form.querySelector('input[name="near_label"]');
+
+        if (field) {
+            field.value = "";
+        }
+    }
+
     var FIRST_TRY  = {enableHighAccuracy: false, timeout: 10000, maximumAge: 600000};
     var SECOND_TRY = {enableHighAccuracy: true, timeout: 20000, maximumAge: 0};
 
@@ -175,6 +184,8 @@
             + "," + position.coords.longitude.toFixed(6);
         field.setAttribute("data-chip-label", "near me");
         field.setAttribute("data-chip-kind", "other");
+
+        clearNearLabel();
 
         var viewportField = form.querySelector('input[name="viewport"]');
         if (viewportField) {
@@ -312,6 +323,8 @@
             field.parentNode.removeChild(field);
         }
 
+        clearNearLabel();
+
         toggle.checked = false;
         form.dispatchEvent(new CustomEvent("filters:apply", {bubbles: true}));
     }
@@ -346,6 +359,55 @@
     } else {
         startColdLanding();
     }
+}());
+
+
+
+/* ========================================================================
+     Near an address or listing
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
+
+    var form  = document.querySelector("[data-search-form]");
+    var input = document.querySelector("[data-near-search-input]");
+    var go    = document.querySelector("[data-near-search-go]");
+
+    if (!form || !input || !go) {
+        return;
+    }
+
+    // Sends the current filters to the resolve step
+    function goToNearSearch() {
+        var query = input.value.trim();
+
+        if (!query) {
+            input.focus();
+            return;
+        }
+
+        var params = new URLSearchParams();
+
+        for (var entry of new FormData(form).entries()) {
+            if (typeof entry[1] === "string" && entry[1] !== "") {
+                params.append(entry[0], entry[1]);
+            }
+        }
+
+        window.location.href = APP_PREFIX + "/near/?" + params.toString();
+    }
+
+    go.addEventListener("click", goToNearSearch);
+
+    input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            goToNearSearch();
+        }
+    });
 }());
 
 

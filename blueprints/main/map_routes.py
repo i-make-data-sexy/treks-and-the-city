@@ -21,7 +21,7 @@ from services                import (geo, map_keywords, map_nearby, mapview, mem
                                      search, seo, tags)
 from services.auth           import is_logged_in
 from services.db             import get_db
-from services.google_details import rating_summary
+from services.google_details import PRICE_LEVEL_DISPLAY, rating_summary
 
 
 
@@ -237,7 +237,8 @@ def render_map() -> str:
              "excluded": bool(p["excluded"]), "lists": ", ".join(p["lists"]),
              "tags": ", ".join(p["tags"]), "address": p["address"] or "",
              "note": (p["note"] or "")[:160], "slug": p["slug"],
-             "rating_caption": rating_summary(p["rating"], p["rating_count"])[1]}
+             "rating_caption": rating_summary(p["rating"], p["rating_count"])[1],
+             "price_display":  PRICE_LEVEL_DISPLAY.get(p["price_level"])}
             for p in places if p["trusted"]
         ],
         all_lists           = all_lists,

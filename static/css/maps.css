@@ -151,6 +151,14 @@
     color:                var(--color-gold-shade-40);
 }
 
+.pin-tip-price {
+    display:              block;
+    font-size:            11px;
+    font-weight:          var(--font-weight-bolder);
+    letter-spacing:       0.03em;
+    color:                var(--color-violet);
+}
+
 .leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution {
     padding:              1px 6px;
     background:           rgba(255, 255, 255, 0.55);

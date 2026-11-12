@@ -371,6 +371,10 @@ EXPECTED_COLUMNS = {
         "original_name": "TEXT",
         "archived":      "INTEGER NOT NULL DEFAULT 0",
         "decided":       "INTEGER NOT NULL DEFAULT 0",
+        "draft_of":      "INTEGER",
+    },
+    "place_lists": {
+        "position": "INTEGER",
     },
     "places": {
         "cid":                   "TEXT",

@@ -38,12 +38,14 @@
             <input class="search-input" type="text" id="list-name" name="name" required value="{{ list_row.name }}" maxlength="80" autocomplete="off">
 
             <label class="field-label" for="list-desc">Description</label>
-            <textarea class="search-input note-input" id="list-desc" name="description" rows="3" placeholder="What is this list for?">{{ list_row.description or "" }}</textarea>
+            <textarea class="search-input note-input" id="list-desc" name="description" rows="3" placeholder="What is this list for?"
+                      data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it.">{{ list_row.description or "" }}</textarea>
 
             <div class="card-actions">
                 <button class="action primary" type="submit">Save</button>
                 <a class="action" href="{{ url_for('tagging.list_picker') }}">Cancel</a>
                 <a class="action" href="{{ url_for('tagging.map_view', **{'list': list_row.slug}) }}">See it on the map</a>
+                <a class="action" href="{{ url_for('tagging.walk_view', slug=list_row.slug) }}">See it as a walk</a>
             </div>
         </form>
 

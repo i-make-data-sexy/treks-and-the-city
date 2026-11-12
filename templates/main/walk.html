@@ -1,0 +1,68 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# A walk's own page: its intro, its stops in order on a map, and a
+   plain list of the same stops underneath. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
+{% extends "main/base.html" %}
+
+{% block title %}{{ list_row.name }} · Treks and the City{% endblock %}
+{% block meta_description %}{{ (list_row.description or (list_row.name ~ ", a walk on Treks and the City."))[:160] }}{% endblock %}
+{% block heading %}{{ list_row.name }}{% endblock %}
+
+{% block heading_actions %}
+    {% if session.get("role") == "admin" %}
+        <a class="action" href="{{ url_for('tagging.walk_edit', slug=list_row.slug) }}">
+            {{ "Resume editing" if has_draft else "Edit this walk" }}
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <main class="wrap walk-page" data-walkview>
+
+        {% if list_row.description %}
+            <p class="walk-description">{{ list_row.description | linkify }}</p>
+        {% endif %}
+
+        <div id="walk-map" class="walk-map"></div>
+
+        <div class="walk-stat">
+            <span id="walk-stop-count">{{ stops|length }}</span> stop{{ "" if stops|length == 1 else "s" }},
+            <span id="walk-total-miles">{{ (total_miles ~ " mi total") if total_miles is not none else "distance unknown" }}</span>
+        </div>
+
+        <ol class="walk-stop-list is-readonly">
+            {% for stop in stops %}
+                <li>
+                    <span class="walk-stop-number">{{ loop.index }}</span>
+                    <span class="walk-stop-info">
+                        <span class="walk-stop-name">{{ stop.name }}</span>
+                        <span class="walk-stop-distance">
+                            {% if stop.distance_from_last is not none %}
+                                {{ "%.1f"|format(stop.distance_from_last) }} mi from last stop
+                            {% elif loop.first %}
+                                Starting point
+                            {% else %}
+                                Distance unknown
+                            {% endif %}
+                        </span>
+                    </span>
+                </li>
+            {% endfor %}
+        </ol>
+
+        <script type="application/json" id="walk-stops-data">{{ stops|tojson }}</script>
+    </main>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ static_url('js/walk-map.js') }}"></script>
+{% endblock %}

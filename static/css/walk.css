@@ -1,0 +1,259 @@
+/* ========================================================================
+     About This File
+   ======================================================================== */
+
+/* The walk page and its editor: the intro paragraph, the map, the stop
+   list (read-only on the public page, draggable in the editor), and the
+   add-a-stop search modal. Reuses .card, .action, .note, .field-label,
+   .search-input, and the notice-overlay modal shell from elsewhere. */
+
+
+
+/* ========================================================================
+     Layout
+   ======================================================================== */
+
+.walk-page {
+    display:         flex;
+    flex-direction:  column;
+    gap:             16px;
+}
+
+.walk-description {
+    color:           var(--color-text);
+    line-height:     var(--line-height-normal);
+}
+
+.walk-map {
+    width:           100%;
+    height:          280px;
+    border-radius:   var(--radius);
+    background:      var(--color-surface-sunken);
+}
+
+.walk-stat {
+    font-weight:     var(--font-weight-bolder);
+    color:           var(--color-text-muted);
+}
+
+.walk-stat span {
+    color:           var(--color-navy);
+}
+
+
+
+/* ========================================================================
+     The Stop List
+   ======================================================================== */
+
+.walk-stop-list {
+    list-style:      none;
+    margin:          0;
+    padding:         0;
+    display:         flex;
+    flex-direction:  column;
+}
+
+.walk-stop-list li {
+    display:         flex;
+    align-items:     center;
+    gap:             10px;
+    padding:         10px 0;
+    border-bottom:   var(--rule);
+}
+
+.walk-stop-list.is-readonly li {
+    padding-left:    0;
+}
+
+.walk-stop-row.is-dragging {
+    opacity:         0.4;
+}
+
+.walk-stop-move {
+    display:         flex;
+    flex-direction:  column;
+    gap:             2px;
+    flex-shrink:     0;
+}
+
+.walk-stop-move button {
+    width:           20px;
+    height:          16px;
+    border:          none;
+    border-radius:   4px;
+    background:      var(--color-cream);
+    color:           var(--color-navy);
+    font-size:       9px;
+    line-height:     1;
+    cursor:          pointer;
+}
+
+.walk-stop-move button:disabled {
+    opacity:         0.3;
+    cursor:          default;
+}
+
+.walk-stop-number {
+    flex-shrink:     0;
+    width:           24px;
+    height:          24px;
+    border-radius:   50%;
+    background:      var(--color-navy);
+    color:           var(--color-surface);
+    font-weight:     var(--font-weight-bolder);
+    font-size:       12px;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+}
+
+.walk-stop-info {
+    flex:            1 1 auto;
+    min-width:       0;
+    display:         flex;
+    flex-direction:  column;
+}
+
+.walk-stop-name {
+    font-weight:     var(--font-weight-bolder);
+    color:           var(--color-text);
+    white-space:     nowrap;
+    overflow:        hidden;
+    text-overflow:   ellipsis;
+}
+
+.walk-stop-distance {
+    font-size:       13px;
+    color:           var(--color-text-muted);
+}
+
+.walk-stop-remove {
+    flex-shrink:     0;
+    width:           24px;
+    height:          24px;
+    border-radius:   50%;
+    border:          1px solid var(--color-border);
+    background:      var(--color-surface);
+    color:           var(--color-text-muted);
+    cursor:          pointer;
+}
+
+.walk-add-stop-btn {
+    align-self:      flex-start;
+}
+
+
+
+/* ========================================================================
+     Add a Stop
+   ======================================================================== */
+
+.walk-add-stop-modal {
+    max-width:       440px;
+    display:         flex;
+    flex-direction:  column;
+    gap:             12px;
+}
+
+.walk-search-results,
+.walk-confirm-list {
+    max-height:      40vh;
+    overflow-y:      auto;
+    display:         flex;
+    flex-direction:  column;
+    gap:             8px;
+}
+
+.walk-search-result {
+    display:         flex;
+    align-items:     flex-start;
+    gap:             10px;
+    padding:         10px;
+    border:          1px solid var(--color-border);
+    border-radius:   var(--radius-sm);
+    cursor:          pointer;
+}
+
+.walk-search-result-info {
+    display:         flex;
+    flex-direction:  column;
+}
+
+.walk-search-result-name {
+    font-weight:     var(--font-weight-bolder);
+    color:           var(--color-text);
+}
+
+.walk-search-result-facts,
+.walk-search-result-address {
+    font-size:       13px;
+    color:           var(--color-text-muted);
+}
+
+.walk-confirm-card {
+    border:          1px solid var(--color-border);
+    border-radius:   var(--radius-sm);
+    padding:         10px;
+    display:         flex;
+    flex-direction:  column;
+    gap:             8px;
+}
+
+.walk-confirm-card.is-added {
+    opacity:         0.7;
+}
+
+.walk-confirm-name {
+    font-weight:     var(--font-weight-bolder);
+    color:           var(--color-navy);
+}
+
+.walk-confirm-note {
+    width:           100%;
+    height:          36px;
+    border:          1px solid var(--color-border);
+    border-radius:   var(--radius-sm);
+    padding:         0 10px;
+}
+
+
+
+/* ========================================================================
+     The Map's Pins
+   ======================================================================== */
+
+.walk-pin-icon {
+    background:      transparent;
+    border:          none;
+}
+
+.walk-pin {
+    border-radius:   50%;
+    background:      var(--color-navy);
+    border:          2px solid var(--color-gold);
+    color:           var(--color-surface);
+    font-weight:     var(--font-weight-bolder);
+    font-size:       11px;
+    display:         flex;
+    align-items:     center;
+    justify-content: center;
+    box-shadow:      var(--shadow-sm);
+}
+
+.walk-pin.is-last {
+    background:      var(--color-gold);
+    color:           var(--color-navy);
+}
+
+
+
+/* ========================================================================
+     Publishing
+   ======================================================================== */
+
+.walk-publish {
+    display:         flex;
+    flex-direction:  column;
+    gap:             10px;
+}

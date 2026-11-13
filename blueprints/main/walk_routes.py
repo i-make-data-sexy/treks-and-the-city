@@ -21,9 +21,9 @@ from flask import (current_app, jsonify, redirect, render_template,
 
 # Local
 from blueprints.main.tagging import tagging_bp
-from services            import place_picker, quick_saves, walks
-from services.db         import get_db
-from services.list_slugs import current_slug
+from services                import place_picker, quick_saves, walks, walk_directions
+from services.db             import get_db
+from services.list_slugs     import current_slug
 
 
 
@@ -131,12 +131,19 @@ def walk_view(slug: str) -> str | Response:
         return redirect(url_for("tagging.walks_index"))
 
     stops = walks.ordered_stops(conn, walk["id"])
+    route = walk_directions.walking_route(
+        current_app.config.get("GOOGLE_MAPS_API_KEY"), stops, walk["id"],
+    )
+
+    for stop, leg in zip(stops, walk_directions.legs_by_stop(stops, route)):
+        stop["leg_to_next"] = leg
 
     return render_template(
         "main/walk.html",
         walk_row    = walk,
         stops       = stops,
         total_miles = walks.total_miles(stops),
+        route       = route,
     )
 
 

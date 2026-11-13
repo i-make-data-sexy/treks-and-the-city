@@ -2,10 +2,12 @@
      About This File
    ======================================================================== */
 
-/* Draws a walk's stops as numbered pins joined by a line. Shared by the
-   public walk page and the editor, which calls window.walkMap.render()
+/* Draws a walk's stops as numbered pins, joined by the real walking
+   route when one was computed, or a straight line otherwise. Shared by
+   the public walk page and the editor, which calls window.walkMap.render()
    again after every reorder, add, or remove so the map stays in sync
-   with the list below it. */
+   with the list below it; the editor never has a route, so it always
+   falls back to the straight line. */
 
 
 
@@ -22,8 +24,9 @@
         return;
     }
 
-    var host   = document.getElementById("walk-map");
-    var dataEl = document.getElementById("walk-stops-data");
+    var host    = document.getElementById("walk-map");
+    var dataEl  = document.getElementById("walk-stops-data");
+    var routeEl = document.getElementById("walk-route-data");
 
     if (!host) {
         return;
@@ -93,7 +96,9 @@
             points.push([stop.lat, stop.lng]);
         });
 
-        line = L.polyline(points, {
+        var routePoints = routePolyline.length > 1 ? routePolyline : points;
+
+        line = L.polyline(routePoints, {
             color:   LINE_COLOR,
             weight:  3,
             opacity: 0.55
@@ -108,6 +113,15 @@
             initial = JSON.parse(dataEl.textContent) || [];
         } catch (error) {
             initial = [];
+        }
+    }
+
+    var routePolyline = [];
+    if (routeEl) {
+        try {
+            routePolyline = JSON.parse(routeEl.textContent) || [];
+        } catch (error) {
+            routePolyline = [];
         }
     }
 

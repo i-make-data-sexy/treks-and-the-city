@@ -246,6 +246,87 @@ class DetailGapTest(unittest.TestCase):
 
 
 # ========================================================================
+#   Planning Walks
+# ========================================================================
+
+class WalkPlanTest(unittest.TestCase):
+    """A walk-only change still gives the sync something to do."""
+
+    def _bundle(self, walks: list, deleted: list | None = None) -> Path:
+        """
+        Writes a bundle holding only walks
+
+        Args:
+            walks (list): Walk dicts as export_places writes them
+            deleted (list | None): Walk tombstone dicts, or None for none
+
+        Returns:
+            Path: The bundle file
+        """
+
+        import json
+
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w") as handle:
+            json.dump({"places": [], "walks": walks, "deleted_walks": deleted or []}, handle)
+        self.addCleanup(os.remove, path)
+        return Path(path)
+
+    def test_identical_walks_need_nothing(self) -> None:
+        """
+        Checks that two libraries holding the same walk plan no walk changes
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        walk  = {"uid": "w1", "edited_at": "2026-01-01 00:00:00", "stops": [{}]}
+        known = {"local":   library_sync.walk_tokens(self._bundle([walk])),
+                 "staging": library_sync.walk_tokens(self._bundle([walk]))}
+
+        self.assertFalse(any(library_sync.plan_deletions(known).values()))
+
+    def test_a_walk_only_edit_is_flagged(self) -> None:
+        """
+        Checks that a walk edited on one side gives the other side a change to take in
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        old   = {"uid": "w1", "edited_at": "2026-01-01 00:00:00", "stops": []}
+        new   = {"uid": "w1", "edited_at": "2026-02-01 00:00:00", "stops": []}
+        known = {"local":   library_sync.walk_tokens(self._bundle([new])),
+                 "staging": library_sync.walk_tokens(self._bundle([old]))}
+
+        self.assertTrue(library_sync.plan_deletions(known)["staging"])
+
+    def test_a_walk_deletion_is_flagged(self) -> None:
+        """
+        Checks that a walk deleted on one side gives the other side a change to take in
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        walk  = {"uid": "w1", "edited_at": "2026-01-01 00:00:00", "stops": []}
+        known = {"local":   library_sync.walk_tokens(self._bundle([], [{"uid": "w1"}])),
+                 "staging": library_sync.walk_tokens(self._bundle([walk]))}
+
+        self.assertIn("wdel:w1", library_sync.plan_deletions(known)["staging"])
+
+
+
+# ========================================================================
 #   Fakes
 # ========================================================================
 

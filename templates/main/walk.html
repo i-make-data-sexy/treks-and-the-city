@@ -2,8 +2,9 @@
      About This File
    ======================================================================== #}
 
-{# A walk's own page: its intro, its stops in order on a map, and a
-   plain list of the same stops underneath. #}
+{# A walk's own page: its intro, its stops on a map with the real
+   walking route traced between them, and a list of the stops with
+   turn-by-turn directions to the next one underneath. #}
 
 
 
@@ -38,6 +39,10 @@
 
         <div id="walk-map" class="walk-map"></div>
 
+        {% if route %}
+            <p class="walk-route-attribution">Walking directions by Google Maps</p>
+        {% endif %}
+
         <div class="walk-stat">
             <span id="walk-stop-count">{{ stops|length }}</span> stop{{ "" if stops|length == 1 else "s" }},
             <span id="walk-total-miles">{{ (total_miles ~ " mi total") if total_miles is not none else "distance unknown" }}</span>
@@ -50,20 +55,43 @@
                     <span class="walk-stop-info">
                         <span class="walk-stop-name">{{ stop.name }}</span>
                         <span class="walk-stop-distance">
-                            {% if stop.distance_from_last is not none %}
-                                {{ "%.1f"|format(stop.distance_from_last) }} mi from last stop
+                            {% if stop.leg_to_next %}
+                                {{ "%.1f"|format(stop.leg_to_next.distance_miles) }} mi,
+                                about {{ stop.leg_to_next.duration_min }} min walk to the next stop
+                            {% elif loop.nextitem and loop.nextitem.distance_from_last is not none %}
+                                {{ "%.1f"|format(loop.nextitem.distance_from_last) }} mi to the next stop
                             {% elif loop.first %}
                                 Starting point
+                            {% elif loop.last %}
+                                End of walk
                             {% else %}
-                                Distance unknown
+                                Distance to next stop unknown
                             {% endif %}
                         </span>
                     </span>
                 </li>
+                {% if stop.leg_to_next and stop.leg_to_next.steps %}
+                    <li class="walk-leg-steps">
+                        <details>
+                            <summary>Walking directions ({{ stop.leg_to_next.steps|length }} step{{ "" if stop.leg_to_next.steps|length == 1 else "s" }})</summary>
+                            <ol>
+                                {% for step in stop.leg_to_next.steps %}
+                                    <li>
+                                        {{ step.instruction }}
+                                        {% if step.distance_miles %}
+                                            <span class="walk-step-distance">({{ "%.1f"|format(step.distance_miles) }} mi)</span>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        </details>
+                    </li>
+                {% endif %}
             {% endfor %}
         </ol>
 
         <script type="application/json" id="walk-stops-data">{{ stops|tojson }}</script>
+        <script type="application/json" id="walk-route-data">{{ (route.polyline if route else [])|tojson }}</script>
     </main>
 {% endblock %}
 

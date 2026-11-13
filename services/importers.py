@@ -620,10 +620,13 @@ def find_existing_place(conn: sqlite3.Connection, record: dict) -> int | None:
             return row["id"]
 
     if record["cid"]:
+        # Never match a row with its own place_id
         row = conn.execute(
-            "SELECT id FROM places WHERE cid = ?", (record["cid"],)
+            "SELECT id FROM places WHERE cid = ? AND place_id IS NULL",
+            (record["cid"],),
         ).fetchone()
-        return row["id"] if row else None
+        if row:
+            return row["id"]
 
     if record["place_id"]:
         return None

@@ -374,6 +374,64 @@ class DeleteCascadeTest(TombstoneTestBase):
 
 
 # ========================================================================
+#   Cid Collision Safety
+# ========================================================================
+
+class CidCollisionSafetyTest(TombstoneTestBase):
+    """
+    A place sharing only a stray cid with a deleted place -- the exact
+    way The Plaza Hotel was deleted by The Plaza Food Hall's tombstone
+    on 2026-11-12 -- must never be swept up with it.
+    """
+
+    def test_deleting_a_place_directly_never_touches_a_place_sharing_only_its_cid(self) -> None:
+        """
+        Checks that directly deleting one place leaves a place with the same stray cid alone
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        food_hall = self.add(self.apps[0], "Plaza Food Hall", "gp-food-hall",
+                              cid="shared-cid")
+        self.add(self.apps[0], "Plaza Hotel", "gp-hotel", cid="shared-cid")
+
+        with self.apps[0].app_context():
+            place_maintenance.delete_place(get_db(), food_hall)
+
+        self.assertEqual(self.names(self.apps[0]), {"Plaza Hotel"})
+
+    def test_a_synced_deletion_never_touches_a_place_sharing_only_its_cid(self) -> None:
+        """
+        Checks that a tombstone synced for one place never removes a different place that only shares its stray cid
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.add(self.apps[0], "Plaza Food Hall", "gp-food-hall", cid="shared-cid")
+        self.add(self.apps[0], "Plaza Hotel", "gp-hotel", cid="shared-cid")
+        self.sync(0, 1)
+        self.assertEqual(self.names(self.apps[1]), {"Plaza Food Hall", "Plaza Hotel"})
+
+        with self.apps[0].app_context():
+            conn = get_db()
+            row  = conn.execute(
+                "SELECT id FROM places WHERE place_id = 'gp-food-hall'").fetchone()
+            place_maintenance.delete_place(conn, row["id"])
+
+        self.sync(0, 1)
+        self.assertEqual(self.names(self.apps[1]), {"Plaza Hotel"})
+
+
+
+# ========================================================================
 #   Cid Fallback
 # ========================================================================
 

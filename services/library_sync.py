@@ -254,6 +254,30 @@ def tombstone_ids(bundle_path: Path) -> set:
     return tokens
 
 
+def walk_tokens(bundle_path: Path) -> set:
+    """
+    Lists a bundle's walks and walk deletions as comparable tokens
+
+    Args:
+        bundle_path (Path): The bundle file
+
+    Returns:
+        set: One token per walk (uid, edit time, stop count) and per walk deletion
+    """
+
+    data = json.loads(Path(bundle_path).read_text())
+
+    tokens = set()
+    for walk in data.get("walks") or []:
+        if walk.get("uid"):
+            tokens.add("walk:%s@%s#%d" % (walk["uid"], walk.get("edited_at"),
+                                          len(walk.get("stops") or [])))
+    for stone in data.get("deleted_walks") or []:
+        if stone.get("uid"):
+            tokens.add("wdel:" + stone["uid"])
+    return tokens
+
+
 def plan_deletions(known: dict) -> dict:
     """
     Works out which deletions each environment has not heard about

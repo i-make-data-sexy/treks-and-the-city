@@ -161,10 +161,12 @@ def _summary_line(output: str) -> str:
         str: Its summary
     """
 
-    for line in reversed((output or "").splitlines()):
-        if line.startswith("Done.") or "would be added" in line:
-            return line.strip()
-    return "(no summary)"
+    lines   = (output or "").splitlines()
+    summary = next((line.strip() for line in reversed(lines)
+                    if line.startswith("Done.") or "would be added" in line),
+                   "(no summary)")
+    walks   = next((line.strip() for line in lines if line.startswith("Walks:")), None)
+    return f"{summary}\n    {walks}" if walks else summary
 
 
 
@@ -197,7 +199,7 @@ def main() -> int:
         return 0
 
     work = Path(tempfile.mkdtemp(prefix="library-sync-"))
-    bundles, holdings, deletions, detailed = {}, {}, {}, {}
+    bundles, holdings, deletions, detailed, walked = {}, {}, {}, {}, {}
 
     print("Reading each library")
     for env in targets:
@@ -213,6 +215,7 @@ def main() -> int:
         holdings[env]  = sync.place_ids(places)
         deletions[env] = sync.tombstone_ids(bundles[env])
         detailed[env]  = sync.detail_ids(places)
+        walked[env]    = sync.walk_tokens(bundles[env])
         note           = f", {len(deletions[env])} deletions" if deletions[env] else ""
         print(f"  {sync.ENVIRONMENTS[env]['label']:11} {count} places{note}")
 
@@ -223,6 +226,7 @@ def main() -> int:
     missing = sync.plan_transfers(holdings)
     unheard = sync.plan_deletions({e: deletions[e] for e in holdings})
     stale   = sync.plan_detail_gaps(holdings, detailed)
+    walks   = sync.plan_deletions({e: walked[e] for e in holdings})
 
     print("\nWhat each is missing")
     for line in sync.describe_plan(holdings, missing):
@@ -235,14 +239,19 @@ def main() -> int:
         if ids:
             print(f"  {sync.ENVIRONMENTS[env]['label']:11} is missing Google details "
                   f"on {len(ids)} place(s) another library already fetched")
+    for env, ids in walks.items():
+        if ids:
+            print(f"  {sync.ENVIRONMENTS[env]['label']:11} has {len(ids)} walk change(s)"
+                  f" to take in")
 
-    if not any(missing.values()) and not any(unheard.values()) and not any(stale.values()):
+    gaps = (missing, unheard, stale, walks)
+    if not any(any(gap.values()) for gap in gaps):
         print("\nAll libraries already agree. Nothing to do.")
         return 0
 
     print("\nMerging" + (" (dry run)" if args.dry_run else ""))
     for env in holdings:
-        if not missing[env] and not unheard[env] and not stale[env]:
+        if not any(gap[env] for gap in gaps):
             continue
 
         for source in holdings:

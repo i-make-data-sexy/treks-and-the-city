@@ -207,13 +207,19 @@ def main() -> None:
     print(f"Reading {path}")
     places = fetch_places(conn, since=args.since, list_name=args.list_name)
 
-    from services import tombstones
+    from services      import tombstones, walk_sync
+    from services.walks import init_walk_schema
 
     tombstones.heal(conn)
     tombstones.reconcile(conn)
     stones = tombstones.all_tombstones(conn)
 
-    if not places and not stones:
+    # An older database has no walks tables yet
+    init_walk_schema(conn)
+    walks        = walk_sync.walks_for_export(conn) if args.all else []
+    walk_stones  = walk_sync.all_walk_tombstones(conn) if args.all else []
+
+    if not places and not stones and not walks and not walk_stones:
         print("  nothing matched -- nothing to export")
         return
 
@@ -221,6 +227,9 @@ def main() -> None:
         summarize(places)
     else:
         print(f"  no places matched, but {len(stones)} deletions to carry")
+
+    if walks:
+        print(f"  {len(walks)} walk(s)")
 
     if args.dry_run:
         print("\n(dry run, nothing written)")
@@ -230,11 +239,13 @@ def main() -> None:
         parser.error("give -o/--out to say where the bundle should go")
 
     bundle = {
-        "exported_at": datetime.utcnow().isoformat(timespec="seconds") + "Z",
-        "source":      str(path),
-        "filters":     {"since": args.since, "list": args.list_name},
-        "places":      places,
-        "deleted":     stones,
+        "exported_at":   datetime.utcnow().isoformat(timespec="seconds") + "Z",
+        "source":        str(path),
+        "filters":       {"since": args.since, "list": args.list_name},
+        "places":        places,
+        "deleted":       stones,
+        "walks":         walks,
+        "deleted_walks": walk_stones,
     }
 
     Path(args.out).write_text(json.dumps(bundle, indent=2, ensure_ascii=False) + "\n")

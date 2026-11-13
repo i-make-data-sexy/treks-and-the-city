@@ -3,12 +3,11 @@
 # ========================================================================
 
 """
-Turns a saved list into an ordered walking tour.
-
-A walk is an ordinary list whose stops carry a position. Every edit in
-the walk editor (reorder, remove, add a stop, intro, name) saves straight
-into the walk itself. Saving a copy makes a separate list with the same
-stops, order, and intro, for a variation that leaves the original alone.
+Walks: named walking tours, each an ordered set of stops drawn from the
+library. A walk is its own record, separate from lists, so it never shows
+up among your lists or filters. Every edit in the walk editor saves
+straight into the walk, and renaming one moves its URL while the old URL
+keeps working as a redirect.
 """
 
 
@@ -21,7 +20,298 @@ stops, order, and intro, for a variation that leaves the original alone.
 import sqlite3
 
 # Local
-from services import geo
+from services       import geo
+from services.slugs import base_slug
+
+
+
+# ========================================================================
+#   Global Variables
+# ========================================================================
+
+RESERVED_SLUGS = {"new"}
+
+WALK_SCHEMA = """
+-- A walking tour, kept apart from lists
+CREATE TABLE IF NOT EXISTS walks (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    name            TEXT NOT NULL,
+    slug            TEXT UNIQUE,
+    description     TEXT,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- A walk's stops, in order
+CREATE TABLE IF NOT EXISTS walk_stops (
+    walk_id         INTEGER NOT NULL REFERENCES walks(id) ON DELETE CASCADE,
+    place_id        INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
+    position        INTEGER,
+    PRIMARY KEY (walk_id, place_id)
+);
+
+-- A renamed walk's old keyword URLs, so shared links still land
+CREATE TABLE IF NOT EXISTS walk_slug_redirects (
+    old_slug        TEXT PRIMARY KEY,
+    walk_id         INTEGER NOT NULL REFERENCES walks(id) ON DELETE CASCADE
+);
+"""
+
+
+
+# ========================================================================
+#   Schema
+# ========================================================================
+
+def init_walk_schema(conn: sqlite3.Connection) -> None:
+    """
+    Creates the walk tables if they do not already exist
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        None
+    """
+
+    conn.executescript(WALK_SCHEMA)
+    conn.commit()
+
+
+
+# ========================================================================
+#   Slugs
+# ========================================================================
+
+def unique_walk_slug(conn: sqlite3.Connection, name: str, walk_id: int | None = None) -> str:
+    """
+    Builds a slug for a walk, guaranteed not to collide with another walk's
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        name (str): The walk name to slugify
+        walk_id (int | None): The walk this slug is for, or None for a new one
+
+    Returns:
+        str: A slug no other walk holds
+    """
+
+    stem      = base_slug(name)
+    candidate = stem
+    suffix    = 1
+
+    # Skip slugs the Walks page uses itself
+    while candidate in RESERVED_SLUGS or conn.execute(
+        "SELECT 1 FROM walks WHERE slug = ? AND id != ?", (candidate, walk_id or -1)
+    ).fetchone():
+        suffix += 1
+        candidate = f"{stem}-{suffix}"
+
+    return candidate
+
+
+def reslug_walk(conn: sqlite3.Connection, walk_id: int, new_name: str) -> str:
+    """
+    Re-derives a walk's slug from a new name, keeping the old one as a redirect
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        walk_id (int): The walk row id
+        new_name (str): The walk's new name
+
+    Returns:
+        str: The slug now on the walk
+    """
+
+    row = conn.execute("SELECT slug FROM walks WHERE id = ?", (walk_id,)).fetchone()
+    old = row["slug"] if row else None
+    new = unique_walk_slug(conn, new_name, walk_id)
+
+    if new == old:
+        return new
+
+    conn.execute("DELETE FROM walk_slug_redirects WHERE old_slug = ?", (new,))
+    if old:
+        conn.execute(
+            "INSERT OR REPLACE INTO walk_slug_redirects (old_slug, walk_id) VALUES (?, ?)",
+            (old, walk_id),
+        )
+    conn.execute("UPDATE walks SET slug = ? WHERE id = ?", (new, walk_id))
+    return new
+
+
+def current_walk_slug(conn: sqlite3.Connection, slug: str) -> str | None:
+    """
+    Follows an old walk slug to the slug that walk uses now
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        slug (str): A slug from a URL
+
+    Returns:
+        str | None: The same slug when a walk holds it, the walk's current slug when it is an old one, otherwise None
+    """
+
+    if conn.execute("SELECT 1 FROM walks WHERE slug = ?", (slug,)).fetchone():
+        return slug
+
+    row = conn.execute(
+        "SELECT w.slug FROM walk_slug_redirects r JOIN walks w ON w.id = r.walk_id"
+        " WHERE r.old_slug = ?",
+        (slug,),
+    ).fetchone()
+    return row["slug"] if row else None
+
+
+
+# ========================================================================
+#   Finding Walks
+# ========================================================================
+
+def get_walk(conn: sqlite3.Connection, slug: str) -> dict | None:
+    """
+    Looks up a walk by its slug
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        slug (str): The walk's keyword URL
+
+    Returns:
+        dict | None: The walk row, or None when no walk has that slug
+    """
+
+    row = conn.execute("SELECT * FROM walks WHERE slug = ?", (slug,)).fetchone()
+    return dict(row) if row else None
+
+
+def list_walks(conn: sqlite3.Connection) -> list:
+    """
+    Reads every walk, with its stop count and length
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list: Walk dicts (name, slug, description, stop_count, total_miles), by name
+    """
+
+    walks = []
+    for row in conn.execute(
+        "SELECT id, name, slug, description FROM walks ORDER BY name COLLATE NOCASE"
+    ).fetchall():
+        stops = ordered_stops(conn, row["id"])
+        walks.append({
+            "name":        row["name"],
+            "slug":        row["slug"],
+            "description": row["description"],
+            "stop_count":  len(stops),
+            "total_miles": total_miles(stops),
+        })
+    return walks
+
+
+
+# ========================================================================
+#   Creating and Removing Walks
+# ========================================================================
+
+def _check_name(conn: sqlite3.Connection, name: str | None, walk_id: int | None = None) -> tuple:
+    """
+    Cleans a walk name and checks no other walk already uses it
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        name (str | None): The name as typed
+        walk_id (int | None): The walk being renamed, or None for a new one
+
+    Returns:
+        tuple: (clean name, None) when it can be used, or (None, error message)
+    """
+
+    name = (name or "").strip()
+    if not name:
+        return None, "A walk needs a name"
+
+    if conn.execute(
+        "SELECT 1 FROM walks WHERE name = ? COLLATE NOCASE AND id != ?", (name, walk_id or -1)
+    ).fetchone():
+        return None, f"You already have a walk called {name!r}"
+
+    return name, None
+
+
+def create_walk(conn: sqlite3.Connection, name: str | None) -> dict:
+    """
+    Starts a new, empty walk
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        name (str | None): The walk's name
+
+    Returns:
+        dict: {"slug": "..."} on success, or {"error": "..."}
+    """
+
+    name, error = _check_name(conn, name)
+    if error:
+        return {"error": error}
+
+    slug = unique_walk_slug(conn, name)
+    conn.execute("INSERT INTO walks (name, slug) VALUES (?, ?)", (name, slug))
+    conn.commit()
+    return {"slug": slug}
+
+
+def copy_walk(conn: sqlite3.Connection, walk_id: int, new_name: str | None) -> dict:
+    """
+    Saves a copy of a walk under a new name, with the same stops, order, and intro
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        walk_id (int): The walk being copied
+        new_name (str | None): The copy's name
+
+    Returns:
+        dict: {"slug": "..."} on success, or {"error": "..."}
+    """
+
+    name, error = _check_name(conn, new_name)
+    if error:
+        return {"error": error}
+
+    ensure_positions(conn, walk_id)
+    original = conn.execute("SELECT description FROM walks WHERE id = ?", (walk_id,)).fetchone()
+
+    slug    = unique_walk_slug(conn, name)
+    copy_id = conn.execute(
+        "INSERT INTO walks (name, slug, description) VALUES (?, ?, ?)",
+        (name, slug, original["description"] if original else None),
+    ).lastrowid
+
+    conn.execute(
+        "INSERT INTO walk_stops (walk_id, place_id, position)"
+        " SELECT ?, place_id, position FROM walk_stops WHERE walk_id = ?",
+        (copy_id, walk_id),
+    )
+    conn.commit()
+    return {"slug": slug}
+
+
+def delete_walk(conn: sqlite3.Connection, walk_id: int) -> None:
+    """
+    Deletes a walk, leaving its places in the library
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        walk_id (int): The walk row id
+
+    Returns:
+        None
+    """
+
+    conn.execute("DELETE FROM walk_stops WHERE walk_id = ?", (walk_id,))
+    conn.execute("DELETE FROM walk_slug_redirects WHERE walk_id = ?", (walk_id,))
+    conn.execute("DELETE FROM walks WHERE id = ?", (walk_id,))
+    conn.commit()
 
 
 
@@ -29,13 +319,13 @@ from services import geo
 #   Positions
 # ========================================================================
 
-def ensure_positions(conn: sqlite3.Connection, list_id: int) -> None:
+def ensure_positions(conn: sqlite3.Connection, walk_id: int) -> None:
     """
-    Backfills a sequential position for every stop in a list missing one
+    Backfills a position at the end for every stop missing one
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_id (int): The list row id
+        walk_id (int): The walk row id
 
     Returns:
         None
@@ -44,54 +334,57 @@ def ensure_positions(conn: sqlite3.Connection, list_id: int) -> None:
     rows = conn.execute(
         """
         SELECT p.id
-          FROM places p JOIN place_lists pl ON pl.place_id = p.id
-         WHERE pl.list_id = ? AND pl.position IS NULL
+          FROM places p JOIN walk_stops s ON s.place_id = p.id
+         WHERE s.walk_id = ? AND s.position IS NULL
          ORDER BY p.name COLLATE NOCASE
         """,
-        (list_id,),
+        (walk_id,),
     ).fetchall()
 
     if not rows:
         return
 
     start = conn.execute(
-        "SELECT COALESCE(MAX(position), -1) FROM place_lists WHERE list_id = ?",
-        (list_id,),
+        "SELECT COALESCE(MAX(position), -1) FROM walk_stops WHERE walk_id = ?", (walk_id,)
     ).fetchone()[0]
 
     for offset, row in enumerate(rows, start=1):
         conn.execute(
-            "UPDATE place_lists SET position = ? WHERE list_id = ? AND place_id = ?",
-            (start + offset, list_id, row["id"]),
+            "UPDATE walk_stops SET position = ? WHERE walk_id = ? AND place_id = ?",
+            (start + offset, walk_id, row["id"]),
         )
 
     conn.commit()
 
 
-def append_stop_position(conn: sqlite3.Connection, list_id: int, place_id: int) -> int:
+def add_stop(conn: sqlite3.Connection, walk_id: int, place_id: int) -> int:
     """
-    Gives a stop the next position at the end of a walk
+    Puts a place at the end of a walk, or leaves it where it is if already a stop
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_id (int): The walk's list row id
-        place_id (int): The stop being positioned
+        walk_id (int): The walk row id
+        place_id (int): The place to add
 
     Returns:
-        int: The position it was given
+        int: The stop's position
     """
 
-    next_position = (conn.execute(
-        "SELECT COALESCE(MAX(position), -1) + 1 FROM place_lists WHERE list_id = ?",
-        (list_id,),
-    ).fetchone()[0])
+    existing = conn.execute(
+        "SELECT position FROM walk_stops WHERE walk_id = ? AND place_id = ?", (walk_id, place_id)
+    ).fetchone()
+    if existing and existing["position"] is not None:
+        return existing["position"]
+
+    next_position = conn.execute(
+        "SELECT COALESCE(MAX(position), -1) + 1 FROM walk_stops WHERE walk_id = ?", (walk_id,)
+    ).fetchone()[0]
 
     conn.execute(
-        "UPDATE place_lists SET position = ? WHERE list_id = ? AND place_id = ?",
-        (next_position, list_id, place_id),
+        "INSERT OR REPLACE INTO walk_stops (walk_id, place_id, position) VALUES (?, ?, ?)",
+        (walk_id, place_id, next_position),
     )
     conn.commit()
-
     return next_position
 
 
@@ -100,30 +393,30 @@ def append_stop_position(conn: sqlite3.Connection, list_id: int, place_id: int) 
 #   Reading a Walk's Stops
 # ========================================================================
 
-def ordered_stops(conn: sqlite3.Connection, list_id: int) -> list:
+def ordered_stops(conn: sqlite3.Connection, walk_id: int) -> list:
     """
     Reads a walk's stops in their current order, each with the facts a map needs
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_id (int): The walk's list row id
+        walk_id (int): The walk row id
 
     Returns:
         list: Stop dicts (id, name, lat, lng, address, note, rating, position, distance_from_last), in position order
     """
 
-    ensure_positions(conn, list_id)
+    ensure_positions(conn, walk_id)
 
     rows = [
         dict(row) for row in conn.execute(
             """
             SELECT p.id, p.name, p.lat, p.lng, p.address, p.note, p.rating,
-                   pl.position
-              FROM places p JOIN place_lists pl ON pl.place_id = p.id
-             WHERE pl.list_id = ?
-             ORDER BY pl.position, p.name COLLATE NOCASE
+                   s.position
+              FROM places p JOIN walk_stops s ON s.place_id = p.id
+             WHERE s.walk_id = ?
+             ORDER BY s.position, p.name COLLATE NOCASE
             """,
-            (list_id,),
+            (walk_id,),
         )
     ]
 
@@ -156,16 +449,16 @@ def total_miles(stops: list) -> float | None:
 
 
 # ========================================================================
-#   Editing a Walk's Stops
+#   Editing a Walk
 # ========================================================================
 
-def reorder_stops(conn: sqlite3.Connection, list_id: int, place_id_order: list) -> None:
+def reorder_stops(conn: sqlite3.Connection, walk_id: int, place_id_order: list) -> None:
     """
     Renumbers a walk's stops to match a new order
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_id (int): The walk's list row id
+        walk_id (int): The walk row id
         place_id_order (list): Every stop's place id, in its new order
 
     Returns:
@@ -174,20 +467,20 @@ def reorder_stops(conn: sqlite3.Connection, list_id: int, place_id_order: list) 
 
     for position, place_id in enumerate(place_id_order):
         conn.execute(
-            "UPDATE place_lists SET position = ? WHERE list_id = ? AND place_id = ?",
-            (position, list_id, int(place_id)),
+            "UPDATE walk_stops SET position = ? WHERE walk_id = ? AND place_id = ?",
+            (position, walk_id, int(place_id)),
         )
 
     conn.commit()
 
 
-def remove_stop(conn: sqlite3.Connection, list_id: int, place_id: int) -> None:
+def remove_stop(conn: sqlite3.Connection, walk_id: int, place_id: int) -> None:
     """
     Drops one stop from a walk, without touching the place itself
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_id (int): The walk's list row id
+        walk_id (int): The walk row id
         place_id (int): The stop to drop
 
     Returns:
@@ -195,24 +488,18 @@ def remove_stop(conn: sqlite3.Connection, list_id: int, place_id: int) -> None:
     """
 
     conn.execute(
-        "DELETE FROM place_lists WHERE list_id = ? AND place_id = ?",
-        (list_id, place_id),
+        "DELETE FROM walk_stops WHERE walk_id = ? AND place_id = ?", (walk_id, place_id)
     )
     conn.commit()
 
 
-
-# ========================================================================
-#   Editing a Walk's Details
-# ========================================================================
-
-def set_description(conn: sqlite3.Connection, list_id: int, description: str | None) -> None:
+def set_description(conn: sqlite3.Connection, walk_id: int, description: str | None) -> None:
     """
     Saves a walk's intro paragraph
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_id (int): The walk's list row id
+        walk_id (int): The walk row id
         description (str | None): The new text, or None to clear it
 
     Returns:
@@ -220,121 +507,110 @@ def set_description(conn: sqlite3.Connection, list_id: int, description: str | N
     """
 
     conn.execute(
-        "UPDATE lists SET description = ? WHERE id = ?",
-        ((description or "").strip() or None, list_id),
+        "UPDATE walks SET description = ? WHERE id = ?",
+        ((description or "").strip() or None, walk_id),
     )
     conn.commit()
 
 
-def rename_walk(conn: sqlite3.Connection, list_id: int, new_name: str | None) -> dict:
+def rename_walk(conn: sqlite3.Connection, walk_id: int, new_name: str | None) -> dict:
     """
     Renames a walk and moves its URL to match, leaving the old URL as a redirect
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        list_id (int): The walk's list row id
+        walk_id (int): The walk row id
         new_name (str | None): The name to use from now on
 
     Returns:
         dict: {"now": "...", "slug": "..."} on success, or {"error": "..."}
     """
 
-    from services.lists import rename_list
+    name, error = _check_name(conn, new_name, walk_id)
+    if error:
+        return {"error": error}
 
-    result = rename_list(conn, list_id, new_name or "")
-    if "error" in result:
-        return result
-
-    return {"now": result["now"], "slug": result["slug"]}
-
-
-def copy_walk(conn: sqlite3.Connection, list_id: int, new_name: str | None) -> dict:
-    """
-    Saves a copy of a walk under a new name, with the same stops, order, and intro
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        list_id (int): The walk being copied
-        new_name (str | None): The copy's name
-
-    Returns:
-        dict: {"slug": "..."} on success, or {"error": "..."}
-    """
-
-    from services.list_slugs import ensure_list_slug
-
-    name = (new_name or "").strip()
-    if not name:
-        return {"error": "Give the copy a name"}
-
-    if conn.execute(
-        "SELECT 1 FROM lists WHERE name = ? COLLATE NOCASE", (name,)
-    ).fetchone():
-        return {"error": f"You already have a list called {name!r}"}
-
-    ensure_positions(conn, list_id)
-    original = conn.execute("SELECT description FROM lists WHERE id = ?", (list_id,)).fetchone()
-
-    copy_id = conn.execute(
-        "INSERT INTO lists (name, kind, description, is_walk) VALUES (?, 'saved_list', ?, 1)",
-        (name, original["description"] if original else None),
-    ).lastrowid
-    slug = ensure_list_slug(conn, copy_id, name)
-
-    conn.execute(
-        "INSERT INTO place_lists (place_id, list_id, position)"
-        " SELECT place_id, ?, position FROM place_lists WHERE list_id = ?",
-        (copy_id, list_id),
-    )
+    conn.execute("UPDATE walks SET name = ? WHERE id = ?", (name, walk_id))
+    slug = reslug_walk(conn, walk_id, name)
     conn.commit()
-
-    return {"slug": slug}
-
-
-def set_on_walks_page(conn: sqlite3.Connection, list_id: int, on: bool) -> None:
-    """
-    Shows a walk on the Walks page, or takes it off
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        list_id (int): The walk's list row id
-        on (bool): Whether it belongs on the Walks page
-
-    Returns:
-        None
-    """
-
-    conn.execute("UPDATE lists SET is_walk = ? WHERE id = ?", (1 if on else 0, list_id))
-    conn.commit()
+    return {"now": name, "slug": slug}
 
 
 
 # ========================================================================
-#   The Walks Page
+#   Adding a Stop From a Search
 # ========================================================================
 
-def list_walks(conn: sqlite3.Connection) -> list:
+def library_place_for_save(conn: sqlite3.Connection, save_id: int) -> int | None:
     """
-    Reads every walk on the Walks page, with its stop count and length
+    Finds the library place a logged search pick points to, if the library has it
 
     Args:
         conn (sqlite3.Connection): Open database connection
+        save_id (int): The quick_saves row id
 
     Returns:
-        list: Walk dicts (name, slug, description, stop_count, total_miles), by name
+        int | None: The place row id, or None when the place is new to the library
     """
 
-    walks = []
-    for row in conn.execute(
-        "SELECT id, name, slug, description FROM lists"
-        " WHERE is_walk = 1 AND draft_of IS NULL ORDER BY name COLLATE NOCASE"
-    ).fetchall():
-        stops = ordered_stops(conn, row["id"])
-        walks.append({
-            "name":        row["name"],
-            "slug":        row["slug"],
-            "description": row["description"],
-            "stop_count":  len(stops),
-            "total_miles": total_miles(stops),
-        })
-    return walks
+    from services.importers import parse_maps_url
+
+    row = conn.execute(
+        "SELECT maps_url, json_extract(preview_json, '$.place_id') AS preview_id"
+        "  FROM quick_saves WHERE id = ?",
+        (save_id,),
+    ).fetchone()
+    if not row:
+        return None
+
+    google_id = row["preview_id"] or parse_maps_url(row["maps_url"])["place_id"]
+    if not google_id:
+        return None
+
+    place = conn.execute("SELECT id FROM places WHERE place_id = ?", (google_id,)).fetchone()
+    return place["id"] if place else None
+
+
+def stop_place_for_save(
+    conn:    sqlite3.Connection,
+    save_id: int,
+    list_id: int | None,
+    note:    str | None = None,
+    api_key: str | None = None,
+) -> dict:
+    """
+    Resolves a logged search pick to a library place, filing a new place under a list
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        save_id (int): The quick_saves row id
+        list_id (int | None): The list a place new to the library is filed under
+        note (str | None): A note for a place new to the library
+        api_key (str | None): Google Maps API key, for filling in a new place's details
+
+    Returns:
+        dict: {"status": "ok", "place_id": int}, or {"status": "error", "detail": "..."}
+    """
+
+    from services import quick_saves
+
+    pending = conn.execute(
+        "SELECT 1 FROM quick_saves WHERE id = ? AND status = 'pending'", (save_id,)
+    ).fetchone()
+    if not pending:
+        return {"status": "error", "detail": "That pick is gone or already added"}
+
+    existing = library_place_for_save(conn, save_id)
+    if existing:
+        conn.execute(
+            "UPDATE quick_saves SET status = 'added', added_place_id = ?,"
+            "                       added_at = datetime('now') WHERE id = ?",
+            (existing, save_id),
+        )
+        conn.commit()
+        return {"status": "ok", "place_id": existing}
+
+    if not list_id:
+        return {"status": "error", "detail": "Choose a list to file this new place under"}
+
+    return quick_saves.add(conn, save_id, [list_id], note=note, api_key=api_key)

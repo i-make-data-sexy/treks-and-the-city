@@ -21,6 +21,7 @@ from flask import Blueprint, redirect, request, Response, url_for
 from services.auth       import require_admin
 from services.db         import get_db
 from services.list_slugs import current_slug
+from services.walks      import current_walk_slug
 
 
 
@@ -39,18 +40,21 @@ _PUBLIC_ENDPOINTS = {
     "tagging.legacy_walk_view",
 }
 
-_LIST_SLUG_RULES  = ("/lists/<slug>", "/walks/<slug>")
+_RENAMED_SLUG_RULES = {
+    "/walks/<slug>/": current_walk_slug,
+    "/lists/<slug>/": current_slug,
+}
 
 
 
 # ========================================================================
-#   Renamed Lists
+#   Renamed Lists and Walks
 # ========================================================================
 
 @tagging_bp.before_request
-def _follow_renamed_list() -> Response:
+def _follow_renamed_slug() -> Response:
     """
-    Sends an old list or walk URL on to the list's current one
+    Sends an old list or walk URL on to its current one
 
     Args:
         None
@@ -62,10 +66,14 @@ def _follow_renamed_list() -> Response:
     rule = request.url_rule.rule if request.url_rule else ""
     slug = (request.view_args or {}).get("slug")
 
-    if not slug or not any(part in rule for part in _LIST_SLUG_RULES):
+    if not slug or request.endpoint == "tagging.legacy_walk_view":
         return None
 
-    now = current_slug(get_db(), slug)
+    resolve = next((fn for prefix, fn in _RENAMED_SLUG_RULES.items() if prefix in rule), None)
+    if not resolve:
+        return None
+
+    now = resolve(get_db(), slug)
     if not now or now == slug:
         return None
 

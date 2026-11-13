@@ -233,11 +233,16 @@
         function renderConfirm(picks) {
             confirmEl.hidden = false;
             confirmEl.innerHTML = picks.map(function (pick) {
+                var detail = pick.in_library
+                    ? '<span class="walk-confirm-library">Already in your library</span>'
+                    : '<input type="text" class="walk-confirm-note" placeholder="Add a note (optional)">';
+
                 return (
                     '<div class="walk-confirm-card" data-save-id="' + pick.save_id + '">'
                     + '<span class="walk-confirm-name">' + escapeHtml(pick.name) + '</span>'
-                    + '<input type="text" class="walk-confirm-note" placeholder="Add a note (optional)">'
+                    + detail
                     + '<button type="button" class="action primary" data-commit>Add to this walk</button>'
+                    + '<span class="walk-confirm-error" hidden></span>'
                     + '</div>'
                 );
             }).join("");
@@ -300,34 +305,31 @@
             if (!button) {
                 return;
             }
-            var card = button.closest(".walk-confirm-card");
-            var note = card.querySelector(".walk-confirm-note").value;
+            var card    = button.closest(".walk-confirm-card");
+            var noteEl  = card.querySelector(".walk-confirm-note");
+            var errorEl = card.querySelector(".walk-confirm-error");
+            var listEl  = document.getElementById("walk-file-list");
 
             button.disabled    = true;
             button.textContent = "Adding…";
+            errorEl.hidden     = true;
 
-            postJson("commit/", { save_id: Number(card.getAttribute("data-save-id")), note: note })
+            postJson("commit/", {
+                save_id: Number(card.getAttribute("data-save-id")),
+                note:    noteEl ? noteEl.value : null,
+                list_id: listEl ? listEl.value : null
+            })
                 .then(function (data) {
                     applyResult(data);
                     button.textContent = "Added to this walk ✓";
                     card.classList.add("is-added");
                 })
-                .catch(function () {
-                    button.disabled    = false;
-                    button.textContent = "Add to this walk";
+                .catch(function (error) {
+                    button.disabled     = false;
+                    button.textContent  = "Add to this walk";
+                    errorEl.textContent = error.message;
+                    errorEl.hidden      = false;
                 });
         });
     }
-
-
-
-/* ========================================================================
-     Walks Page Switch
-   ======================================================================== */
-
-    document.querySelectorAll("form[data-autosubmit]").forEach(function (form) {
-        form.addEventListener("change", function () {
-            form.submit();
-        });
-    });
 }());

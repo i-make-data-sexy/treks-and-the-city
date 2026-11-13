@@ -2,8 +2,8 @@
      About This File
    ======================================================================== #}
 
-{# Every walk switched on for the Walks page, each with its intro, stop
-   count, and length. #}
+{# Every walk, each with its intro, stop count, and length, plus the
+   form for starting a new one when signed in as an admin. #}
 
 
 
@@ -20,6 +20,22 @@
 {% block content %}
     <main class="wrap walk-page">
 
+        {% if walk_error %}
+            <p class="note error-note">{{ walk_error }}</p>
+        {% endif %}
+
+        {% if session.get("role") == "admin" %}
+            <form class="card walk-new" method="post" action="{{ url_for('tagging.walk_new') }}">
+                {% include "main/_csrf_field.html" %}
+                <label class="field-label" for="walk-new-name">Start a new walk</label>
+                <input class="search-input" type="text" id="walk-new-name" name="name" required maxlength="80"
+                       placeholder="Name it, then add stops" autocomplete="off">
+                <div class="card-actions">
+                    <button class="action primary" type="submit">Start walk</button>
+                </div>
+            </form>
+        {% endif %}
+
         {% if walks %}
             <ul class="walk-index">
                 {% for walk in walks %}
@@ -34,8 +50,6 @@
                     </li>
                 {% endfor %}
             </ul>
-        {% elif session.get("role") == "admin" %}
-            <p class="note">No walks yet. Open a list as a walk, then switch on "Show on the Walks page" in its editor.</p>
         {% else %}
             <p class="note">No walks yet.</p>
         {% endif %}

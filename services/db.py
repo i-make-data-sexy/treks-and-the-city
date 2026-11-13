@@ -115,6 +115,12 @@ CREATE TABLE IF NOT EXISTS lists (
     UNIQUE (name, kind)
 );
 
+-- A renamed list's old keyword URLs, so shared links still land
+CREATE TABLE IF NOT EXISTS list_slug_redirects (
+    old_slug        TEXT PRIMARY KEY,
+    list_id         INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE
+);
+
 -- A place can live on several lists, which is a signal in its own right
 CREATE TABLE IF NOT EXISTS place_lists (
     place_id        INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,

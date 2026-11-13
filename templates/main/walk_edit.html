@@ -2,9 +2,8 @@
      About This File
    ======================================================================== #}
 
-{# The walk editor. Works on a draft fork of the original list (see
-   services/walks.py); nothing here touches the original until you
-   publish or discard it. #}
+{# The walk editor. Every change saves straight into the walk; saving a
+   copy makes a separate walk and leaves this one alone. #}
 
 
 
@@ -14,43 +13,45 @@
 
 {% extends "main/base.html" %}
 
-{% block title %}Edit {{ original_row.name }} · Treks and the City{% endblock %}
+{% block title %}Edit {{ walk_row.name }} · Treks and the City{% endblock %}
 {% block heading %}Edit this walk{% endblock %}
 
 {% block back_link %}
     <div class="wrap">
-        <a class="action" href="{{ url_for('tagging.walk_view', slug=original_row.slug) }}">&larr; {{ original_row.name }}</a>
+        <a class="action" href="{{ url_for('tagging.walk_view', slug=walk_row.slug) }}">&larr; {{ walk_row.name }}</a>
     </div>
 {% endblock %}
 
 {% block content %}
-    <main class="wrap walk-page walk-edit" data-walkview data-walkedit="{{ url_for('tagging.walk_edit', slug=original_row.slug) }}">
+    <main class="wrap walk-page walk-edit" data-walkview data-walkedit="{{ url_for('tagging.walk_edit', slug=walk_row.slug) }}">
 
         {% if list_error %}
             <p class="note error-note">{{ list_error }}</p>
-        {% elif renamed %}
-            <p class="note">Renamed to {{ renamed }}.</p>
+        {% elif saved == "name" %}
+            <p class="note">Renamed. The old link now forwards here.</p>
+        {% elif saved == "description" %}
+            <p class="note">Description saved.</p>
+        {% elif saved == "copy" %}
+            <p class="note">Copy saved. You're editing the copy now.</p>
         {% endif %}
 
-        {% if original_row.draft_of is none %}
-            <form class="card" method="post" action="{{ url_for('tagging.walk_edit_rename', slug=original_row.slug) }}">
-                {% include "main/_csrf_field.html" %}
-                <label class="field-label" for="walk-rename">Walk name</label>
-                <input class="search-input" type="text" id="walk-rename" name="name" required maxlength="80"
-                       value="{{ original_row.name }}" autocomplete="off">
-                <div class="card-actions">
-                    <button class="action primary" type="submit">Rename walk</button>
-                </div>
-                <p class="note">Renames this walk right away. Its link stays the same.</p>
-            </form>
-        {% endif %}
+        <form class="card" method="post" action="{{ url_for('tagging.walk_edit_rename', slug=walk_row.slug) }}">
+            {% include "main/_csrf_field.html" %}
+            <label class="field-label" for="walk-rename">Walk name</label>
+            <input class="search-input" type="text" id="walk-rename" name="name" required maxlength="80"
+                   value="{{ walk_row.name }}" autocomplete="off">
+            <div class="card-actions">
+                <button class="action primary" type="submit">Rename walk</button>
+            </div>
+            <p class="note">The link changes to match the new name, and the old link keeps working.</p>
+        </form>
 
-        <form class="card" method="post" action="{{ url_for('tagging.walk_edit_description', slug=original_row.slug) }}">
+        <form class="card" method="post" action="{{ url_for('tagging.walk_edit_description', slug=walk_row.slug) }}">
             {% include "main/_csrf_field.html" %}
             <label class="field-label" for="walk-desc">Introduce this walk</label>
             <textarea class="search-input note-input" id="walk-desc" name="description" rows="3"
                       placeholder="What is this walk, and why would someone want to take it?"
-                      data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it.">{{ draft_row.description or "" }}</textarea>
+                      data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it.">{{ walk_row.description or "" }}</textarea>
             <div class="card-actions">
                 <button class="action primary" type="submit">Save description</button>
             </div>
@@ -63,7 +64,7 @@
             <span id="walk-total-miles">{{ (total_miles ~ " mi total") if total_miles is not none else "distance unknown" }}</span>
         </div>
 
-        <p class="note">Drag a row, or use the arrows, to reorder it.</p>
+        <p class="note">Drag a row, or use the arrows, to reorder it. Changes save as you make them.</p>
 
         <ul class="walk-stop-list" id="walk-stop-list">
             {% for stop in stops %}
@@ -95,22 +96,16 @@
         <script type="application/json" id="walk-stops-data">{{ stops|tojson }}</script>
 
         <div class="card walk-publish">
-            <form method="post" action="{{ url_for('tagging.walk_edit_publish', slug=original_row.slug) }}">
+            <form method="post" action="{{ url_for('tagging.walk_edit_copy', slug=walk_row.slug) }}">
                 {% include "main/_csrf_field.html" %}
-                <label class="field-label" for="walk-publish-name">Name this walk</label>
-                <input class="search-input" type="text" id="walk-publish-name" name="name" maxlength="80"
-                       placeholder="{{ draft_row.name.replace(' (draft)', '') }}" autocomplete="off">
+                <label class="field-label" for="walk-copy-name">Save a copy as a new walk</label>
+                <input class="search-input" type="text" id="walk-copy-name" name="name" required maxlength="80"
+                       placeholder="{{ walk_row.name }} (variation)" autocomplete="off">
                 <div class="card-actions">
-                    <button class="action primary" type="submit">Save as a new walk</button>
+                    <button class="action primary" type="submit">Save a copy</button>
                 </div>
             </form>
-            <p class="note">Your changes become a new walk. {{ original_row.name }} stays as it is.</p>
-
-            <form method="post" action="{{ url_for('tagging.walk_edit_discard', slug=original_row.slug) }}"
-                  data-confirm-remove="Discard everything you've changed in this draft?" data-confirm-ok-label="Discard">
-                {% include "main/_csrf_field.html" %}
-                <button class="action" type="submit">Discard this draft</button>
-            </form>
+            <p class="note">The copy starts with these stops, this order, and this intro. {{ walk_row.name }} stays as it is.</p>
         </div>
 
         <div class="notice-overlay" id="walk-add-stop-overlay" hidden>

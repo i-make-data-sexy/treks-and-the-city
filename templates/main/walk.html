@@ -19,9 +19,7 @@
 
 {% block heading_actions %}
     {% if session.get("role") == "admin" %}
-        <a class="action" href="{{ url_for('tagging.walk_edit', slug=list_row.slug) }}">
-            {{ "Resume editing" if has_draft else "Edit this walk" }}
-        </a>
+        <a class="action" href="{{ url_for('tagging.walk_edit', slug=list_row.slug) }}">Edit this walk</a>
     {% endif %}
 {% endblock %}
 

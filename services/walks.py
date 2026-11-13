@@ -5,13 +5,10 @@
 """
 Turns a saved list into an ordered walking tour.
 
-Opening the walk editor forks the list into a draft (a normal list row
-flagged with draft_of, carrying the same places and positions), and
-every edit from then on (reorder, remove, add a stop) writes straight
-into that draft. The list you forked from is never touched. Publishing
-the draft renames it and clears the flag, so it becomes an ordinary
-list a visitor can see on its own walk page; discarding it deletes the
-draft outright.
+A walk is an ordinary list whose stops carry a position. Every edit in
+the walk editor (reorder, remove, add a stop, intro, name) saves straight
+into the walk itself. Saving a copy makes a separate list with the same
+stops, order, and intro, for a variation that leaves the original alone.
 """
 
 
@@ -206,84 +203,10 @@ def remove_stop(conn: sqlite3.Connection, list_id: int, place_id: int) -> None:
 
 
 # ========================================================================
-#   Drafts
+#   Editing a Walk's Details
 # ========================================================================
 
-def _unique_draft_name(conn: sqlite3.Connection, base_name: str) -> str:
-    """
-    Finds a free "(draft)" name for a fork, trying "(draft 2)" and on if taken
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        base_name (str): The original list's name
-
-    Returns:
-        str: A name no current list holds
-    """
-
-    candidate = f"{base_name} (draft)"
-    suffix    = 2
-
-    while conn.execute(
-        "SELECT 1 FROM lists WHERE name = ? COLLATE NOCASE", (candidate,)
-    ).fetchone():
-        candidate = f"{base_name} (draft {suffix})"
-        suffix += 1
-
-    return candidate
-
-
-def get_or_create_draft(conn: sqlite3.Connection, original_list_id: int) -> dict:
-    """
-    Resumes a walk's in-progress draft, or forks a fresh one from it
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        original_list_id (int): The list row id being turned into a walk
-
-    Returns:
-        dict: The draft list's own row
-    """
-
-    existing = conn.execute(
-        "SELECT * FROM lists WHERE draft_of = ?", (original_list_id,)
-    ).fetchone()
-
-    if existing:
-        return dict(existing)
-
-    ensure_positions(conn, original_list_id)
-
-    original = dict(conn.execute(
-        "SELECT * FROM lists WHERE id = ?", (original_list_id,)
-    ).fetchone())
-
-    draft_name = _unique_draft_name(conn, original["name"])
-
-    cursor = conn.execute(
-        "INSERT INTO lists (name, kind, description, draft_of)"
-        " VALUES (?, 'saved_list', ?, ?)",
-        (draft_name, original["description"], original_list_id),
-    )
-    draft_id = cursor.lastrowid
-
-    # Slugs are stable, so name it from the original
-    from services.list_slugs import ensure_list_slug
-    ensure_list_slug(conn, draft_id, original["name"])
-
-    conn.execute(
-        "INSERT INTO place_lists (place_id, list_id, position)"
-        " SELECT place_id, ?, position FROM place_lists WHERE list_id = ?",
-        (draft_id, original_list_id),
-    )
-    conn.commit()
-
-    return dict(conn.execute(
-        "SELECT * FROM lists WHERE id = ?", (draft_id,)
-    ).fetchone())
-
-
-def set_draft_description(conn: sqlite3.Connection, list_id: int, description: str | None) -> None:
+def set_description(conn: sqlite3.Connection, list_id: int, description: str | None) -> None:
     """
     Saves a walk's intro paragraph
 
@@ -303,91 +226,66 @@ def set_draft_description(conn: sqlite3.Connection, list_id: int, description: s
     conn.commit()
 
 
-def rename_walk(conn: sqlite3.Connection, original_list_id: int, new_name: str | None) -> dict:
+def rename_walk(conn: sqlite3.Connection, list_id: int, new_name: str | None) -> dict:
     """
-    Renames a walk in place, keeping its link, and renames its draft to match
+    Renames a walk and moves its URL to match, leaving the old URL as a redirect
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        original_list_id (int): The real walk's list row id
+        list_id (int): The walk's list row id
         new_name (str | None): The name to use from now on
 
     Returns:
-        dict: {"now": "..."} on success, or {"error": "..."}
+        dict: {"now": "...", "slug": "..."} on success, or {"error": "..."}
     """
 
     from services.lists import rename_list
 
-    result = rename_list(conn, original_list_id, new_name or "")
+    result = rename_list(conn, list_id, new_name or "")
     if "error" in result:
         return result
 
-    draft = conn.execute(
-        "SELECT id FROM lists WHERE draft_of = ?", (original_list_id,)
-    ).fetchone()
-    if draft:
-        conn.execute(
-            "UPDATE lists SET name = ? WHERE id = ?",
-            (_unique_draft_name(conn, result["now"]), draft["id"]),
-        )
-        conn.commit()
-
-    return {"now": result["now"]}
+    return {"now": result["now"], "slug": result["slug"]}
 
 
-def publish_draft(conn: sqlite3.Connection, draft_list_id: int, new_name: str | None) -> dict:
+def copy_walk(conn: sqlite3.Connection, list_id: int, new_name: str | None) -> dict:
     """
-    Turns a draft into a real, visible walk
+    Saves a copy of a walk under a new name, with the same stops, order, and intro
 
     Args:
         conn (sqlite3.Connection): Open database connection
-        draft_list_id (int): The draft's own list row id
-        new_name (str | None): A name to give it, or None to keep the draft's own
+        list_id (int): The walk being copied
+        new_name (str | None): The copy's name
 
     Returns:
         dict: {"slug": "..."} on success, or {"error": "..."}
     """
 
-    row = conn.execute(
-        "SELECT * FROM lists WHERE id = ? AND draft_of IS NOT NULL", (draft_list_id,)
-    ).fetchone()
+    from services.list_slugs import ensure_list_slug
 
-    if not row:
-        return {"error": "That draft is gone"}
+    name = (new_name or "").strip()
+    if not name:
+        return {"error": "Give the copy a name"}
 
-    name = (new_name or "").strip() or row["name"].replace(" (draft)", "")
-
-    clash = conn.execute(
-        "SELECT id FROM lists WHERE name = ? COLLATE NOCASE AND id != ?",
-        (name, draft_list_id),
-    ).fetchone()
-    if clash:
+    if conn.execute(
+        "SELECT 1 FROM lists WHERE name = ? COLLATE NOCASE", (name,)
+    ).fetchone():
         return {"error": f"You already have a list called {name!r}"}
 
+    ensure_positions(conn, list_id)
+    original = conn.execute("SELECT description FROM lists WHERE id = ?", (list_id,)).fetchone()
+
+    copy_id = conn.execute(
+        "INSERT INTO lists (name, kind, description) VALUES (?, 'saved_list', ?)",
+        (name, original["description"] if original else None),
+    ).lastrowid
+    slug = ensure_list_slug(conn, copy_id, name)
+
     conn.execute(
-        "UPDATE lists SET name = ?, draft_of = NULL WHERE id = ?",
-        (name, draft_list_id),
+        "INSERT INTO place_lists (place_id, list_id, position)"
+        " SELECT place_id, ?, position FROM place_lists WHERE list_id = ?",
+        (copy_id, list_id),
     )
     conn.commit()
 
-    return dict(conn.execute(
-        "SELECT slug FROM lists WHERE id = ?", (draft_list_id,)
-    ).fetchone())
-
-
-def discard_draft(conn: sqlite3.Connection, draft_list_id: int) -> None:
-    """
-    Deletes a draft outright, along with its own place_lists rows
-
-    Args:
-        conn (sqlite3.Connection): Open database connection
-        draft_list_id (int): The draft's own list row id
-
-    Returns:
-        None
-    """
-
-    conn.execute(
-        "DELETE FROM lists WHERE id = ? AND draft_of IS NOT NULL", (draft_list_id,)
-    )
-    conn.commit()
+    return {"slug": slug}

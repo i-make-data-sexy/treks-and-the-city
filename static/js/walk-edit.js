@@ -6,7 +6,7 @@
    search Google Maps to add another, all without leaving the page. Every
    action posts straight to the server and redraws from its answer, same
    idiom as queue.js, so the list and the map above it never drift out of
-   sync with what is actually saved on the draft. */
+   sync with what is actually saved on the walk. */
 
 
 

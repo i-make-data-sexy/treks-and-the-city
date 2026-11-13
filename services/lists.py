@@ -340,7 +340,7 @@ def rename_list(
     description: str | None = None,
 ) -> dict:
     """
-    Renames a list, and carries its saved include or exclude choice across
+    Renames a list, moves its URL to match, and carries its saved include or exclude choice across
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -349,7 +349,7 @@ def rename_list(
         description (str | None): A blurb, or None to leave it alone
 
     Returns:
-        dict: The old and new names, or an error
+        dict: The old and new names and the new slug, or an error
     """
 
     row = conn.execute(
@@ -380,6 +380,9 @@ def rename_list(
         " WHERE id = ?",
         (new_name, original, description, list_id),
     )
+
+    from services.list_slugs import reslug_list
+    slug = reslug_list(conn, list_id, new_name)
     conn.commit()
 
     # Carry the saved choice to the new name
@@ -395,4 +398,4 @@ def rename_list(
             pass
 
     write_selections(conn)
-    return {"was": old_name, "now": new_name, "original": original}
+    return {"was": old_name, "now": new_name, "original": original, "slug": slug}

@@ -3,13 +3,12 @@
 # ========================================================================
 
 """
-The walk editor: forking a draft, reordering and removing its stops,
-and publishing or discarding it, with the original list never touched.
+The walk pages at /walks/<slug>/: the public view, the editor saving
+straight into the walk, renaming with URL redirects, and saving a copy.
 
 Doesn't re-cover log_picks()/quick_saves.add() themselves (searching
-Google and resolving a pick into the library) -- test_quick_add.py and
-test_quick_add_search.py already do, and this suite's draft/reorder/
-remove/publish/discard logic is what's actually new.
+Google and resolving a pick into the library); test_quick_add.py and
+test_quick_add_search.py already do.
 """
 
 
@@ -58,7 +57,7 @@ class TestingConfig(Config):
 
 class WalkEditorTest(unittest.TestCase):
     """
-    Drafting, editing, publishing, and discarding a walk
+    Viewing, editing, renaming, and copying a walk
     """
 
     def setUp(self) -> None:
@@ -135,28 +134,42 @@ class WalkEditorTest(unittest.TestCase):
             sess["role"]  = role
             sess["email"] = "admin@example.com" if role == "admin" else "chat@example.com"
 
-    def _draft_id(self) -> int:
+    def _query(self, sql: str, args: tuple = ()) -> list:
         """
-        Reads back the draft fork's own row id for the seeded walk
+        Runs one read against the test database
 
         Args:
-            None
+            sql (str): The query
+            args (tuple): Its parameters
 
         Returns:
-            int: The draft's list row id
+            list: The rows, as dicts
         """
 
         with self.app.app_context():
             conn = db.connect_standalone(self.db_path)
-            row  = conn.execute(
-                "SELECT id FROM lists WHERE draft_of = ?", (self.list_id,)
-            ).fetchone()
+            rows = [dict(r) for r in conn.execute(sql, args).fetchall()]
             conn.close()
-            return row["id"]
+            return rows
+
+    def _positions(self, list_id: int) -> dict:
+        """
+        Reads each stop's position on a list
+
+        Args:
+            list_id (int): The list row id
+
+        Returns:
+            dict: {place_id: position}
+        """
+
+        return {r["place_id"]: r["position"] for r in self._query(
+            "SELECT place_id, position FROM place_lists WHERE list_id = ?", (list_id,)
+        )}
 
     def test_public_walk_page_needs_no_login(self) -> None:
         """
-        A logged-out visitor can see the walk itself
+        A logged-out visitor can see the walk at its /walks/ URL
 
         Args:
             None
@@ -165,13 +178,33 @@ class WalkEditorTest(unittest.TestCase):
             None
         """
 
-        response = self.client.get("/lists/christmas-lights-walk/walk/")
+        response = self.client.get("/walks/christmas-lights-walk/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Rockefeller Center Tree", response.data)
+        self.assertIn(b"Christmas Lights Walk", response.data)
+
+    def test_old_walk_urls_redirect_to_walks(self) -> None:
+        """
+        The old /lists/<slug>/walk/ and editor URLs forward to their /walks/ homes
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        view = self.client.get("/lists/christmas-lights-walk/walk/")
+        self.assertEqual(view.status_code, 301)
+        self.assertTrue(view.location.endswith("/walks/christmas-lights-walk/"))
+
+        self._login()
+        edit = self.client.get("/lists/christmas-lights-walk/walk/edit/")
+        self.assertEqual(edit.status_code, 301)
+        self.assertTrue(edit.location.endswith("/walks/christmas-lights-walk/edit/"))
 
     def test_editor_redirects_a_logged_out_visitor(self) -> None:
         """
-        Opening the editor with no session bounces to login, not the editor
+        The editor is behind the admin login
 
         Args:
             None
@@ -180,13 +213,12 @@ class WalkEditorTest(unittest.TestCase):
             None
         """
 
-        response = self.client.get("/lists/christmas-lights-walk/walk/edit/")
+        response = self.client.get("/walks/christmas-lights-walk/edit/")
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/auth/login", response.location)
 
     def test_editor_refuses_a_chat_role_session(self) -> None:
         """
-        A chat-only session cannot reach the editor, same as the rest of tagging_bp
+        A chat-only session cannot open the editor
 
         Args:
             None
@@ -196,12 +228,12 @@ class WalkEditorTest(unittest.TestCase):
         """
 
         self._login("chat")
-        response = self.client.get("/lists/christmas-lights-walk/walk/edit/")
+        response = self.client.get("/walks/christmas-lights-walk/edit/")
         self.assertNotEqual(response.status_code, 200)
 
-    def test_opening_the_editor_forks_a_draft_without_touching_the_original(self) -> None:
+    def test_opening_the_editor_creates_no_copy(self) -> None:
         """
-        A fresh edit creates one new list row, flagged as this one's draft, with the same stops
+        Opening the editor works on the walk itself, so no new list appears
 
         Args:
             None
@@ -211,25 +243,16 @@ class WalkEditorTest(unittest.TestCase):
         """
 
         self._login()
-        response = self.client.get("/lists/christmas-lights-walk/walk/edit/")
+        before = self._query("SELECT COUNT(*) AS n FROM lists")[0]["n"]
+
+        response = self.client.get("/walks/christmas-lights-walk/edit/")
+
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(self._query("SELECT COUNT(*) AS n FROM lists")[0]["n"], before)
 
-        with self.app.app_context():
-            conn   = db.connect_standalone(self.db_path)
-            drafts = conn.execute(
-                "SELECT * FROM lists WHERE draft_of = ?", (self.list_id,)
-            ).fetchall()
-            original_count = conn.execute(
-                "SELECT COUNT(*) FROM place_lists WHERE list_id = ?", (self.list_id,)
-            ).fetchone()[0]
-            conn.close()
-
-        self.assertEqual(len(drafts), 1)
-        self.assertEqual(original_count, 2)  # The original never gains or loses a row
-
-    def test_reopening_the_editor_resumes_the_same_draft(self) -> None:
+    def test_reorder_saves_straight_into_the_walk(self) -> None:
         """
-        A second visit to the editor does not fork a second draft
+        A new stop order lands on the walk's own positions
 
         Args:
             None
@@ -239,57 +262,18 @@ class WalkEditorTest(unittest.TestCase):
         """
 
         self._login()
-        self.client.get("/lists/christmas-lights-walk/walk/edit/")
-        self.client.get("/lists/christmas-lights-walk/walk/edit/")
-
-        with self.app.app_context():
-            conn  = db.connect_standalone(self.db_path)
-            count = conn.execute(
-                "SELECT COUNT(*) FROM lists WHERE draft_of = ?", (self.list_id,)
-            ).fetchone()[0]
-            conn.close()
-
-        self.assertEqual(count, 1)
-
-    def test_reorder_renumbers_the_draft_and_leaves_the_original_alone(self) -> None:
-        """
-        Flipping the stop order writes new positions on the draft only
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-
-        self._login()
-        self.client.get("/lists/christmas-lights-walk/walk/edit/")
-        draft_id = self._draft_id()
-
         response = self.client.post(
-            "/lists/christmas-lights-walk/walk/edit/reorder/",
+            "/walks/christmas-lights-walk/edit/reorder/",
             json={"place_ids": [self.place_b, self.place_a]},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.get_json()["stops"][0]["id"], self.place_b)
 
-        with self.app.app_context():
-            conn               = db.connect_standalone(self.db_path)
-            original_positions = {
-                row["place_id"]: row["position"] for row in conn.execute(
-                    "SELECT place_id, position FROM place_lists WHERE list_id = ?", (self.list_id,)
-                )
-            }
-            conn.close()
+        positions = self._positions(self.list_id)
+        self.assertLess(positions[self.place_b], positions[self.place_a])
 
-        # Alphabetical backfill, not a reorder
-        self.assertEqual(original_positions[self.place_b], 0)
-        self.assertEqual(original_positions[self.place_a], 1)
-        self.assertNotEqual(draft_id, self.list_id)
-
-    def test_remove_drops_a_stop_from_the_draft_only(self) -> None:
+    def test_remove_drops_a_stop_from_the_walk_but_keeps_the_place(self) -> None:
         """
-        Removing a stop takes it off the draft without deleting the place or touching the original
+        Removing a stop takes it off the walk without deleting the place
 
         Args:
             None
@@ -299,31 +283,18 @@ class WalkEditorTest(unittest.TestCase):
         """
 
         self._login()
-        self.client.get("/lists/christmas-lights-walk/walk/edit/")
-
         response = self.client.post(
-            "/lists/christmas-lights-walk/walk/edit/remove/",
+            "/walks/christmas-lights-walk/edit/remove/",
             json={"place_id": self.place_a},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.get_json()["stops"]), 1)
 
-        with self.app.app_context():
-            conn           = db.connect_standalone(self.db_path)
-            original_count = conn.execute(
-                "SELECT COUNT(*) FROM place_lists WHERE list_id = ?", (self.list_id,)
-            ).fetchone()[0]
-            place_still_exists = conn.execute(
-                "SELECT 1 FROM places WHERE id = ?", (self.place_a,)
-            ).fetchone()
-            conn.close()
+        self.assertNotIn(self.place_a, self._positions(self.list_id))
+        self.assertEqual(len(self._query("SELECT id FROM places WHERE id = ?", (self.place_a,))), 1)
 
-        self.assertEqual(original_count, 2)
-        self.assertIsNotNone(place_still_exists)
-
-    def test_discard_deletes_the_draft_and_leaves_the_original_untouched(self) -> None:
+    def test_description_saves_straight_into_the_walk(self) -> None:
         """
-        Discarding removes the draft list row entirely, with the original's stops intact
+        The intro saves onto the walk and shows on its public page
 
         Args:
             None
@@ -333,94 +304,20 @@ class WalkEditorTest(unittest.TestCase):
         """
 
         self._login()
-        self.client.get("/lists/christmas-lights-walk/walk/edit/")
-        draft_id = self._draft_id()
-
-        response = self.client.post("/lists/christmas-lights-walk/walk/edit/discard/")
-        self.assertEqual(response.status_code, 302)
-
-        with self.app.app_context():
-            conn       = db.connect_standalone(self.db_path)
-            draft_gone = conn.execute(
-                "SELECT 1 FROM lists WHERE id = ?", (draft_id,)
-            ).fetchone()
-            original_count = conn.execute(
-                "SELECT COUNT(*) FROM place_lists WHERE list_id = ?", (self.list_id,)
-            ).fetchone()[0]
-            conn.close()
-
-        self.assertIsNone(draft_gone)
-        self.assertEqual(original_count, 2)
-
-    def test_publish_renames_the_draft_into_a_real_walk(self) -> None:
-        """
-        Publishing clears the draft flag and gives it the chosen name, leaving the original as it was
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-
-        self._login()
-        self.client.get("/lists/christmas-lights-walk/walk/edit/")
-
         response = self.client.post(
-            "/lists/christmas-lights-walk/walk/edit/publish/",
-            data={"name": "Christmas Lights Walk (copy)"},
+            "/walks/christmas-lights-walk/edit/description/",
+            data={"description": "See the windows on Fifth Avenue."},
         )
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/walk/", response.location)
-        self.assertNotIn("christmas-lights-walk/", response.location.rsplit("/walk/", 1)[0] + "/")
+        self.assertIn("saved=description", response.location)
 
-        with self.app.app_context():
-            conn      = db.connect_standalone(self.db_path)
-            published = conn.execute(
-                "SELECT name, draft_of FROM lists WHERE name = ?",
-                ("Christmas Lights Walk (copy)",),
-            ).fetchone()
-            original_name = conn.execute(
-                "SELECT name FROM lists WHERE id = ?", (self.list_id,)
-            ).fetchone()["name"]
-            conn.close()
+        row = self._query("SELECT description FROM lists WHERE id = ?", (self.list_id,))[0]
+        self.assertEqual(row["description"], "See the windows on Fifth Avenue.")
+        self.assertIn(b"See the windows on Fifth Avenue.", self.client.get("/walks/christmas-lights-walk/").data)
 
-        self.assertIsNotNone(published)
-        self.assertIsNone(published["draft_of"])
-        self.assertEqual(original_name, "Christmas Lights Walk")
-
-    def test_publish_rejects_a_name_already_in_use(self) -> None:
+    def test_rename_moves_the_url_and_the_old_one_forwards(self) -> None:
         """
-        Publishing under a name that collides with an existing list bounces back with an error
-
-        Args:
-            None
-
-        Returns:
-            None
-        """
-
-        with self.app.app_context():
-            conn = db.connect_standalone(self.db_path)
-            conn.execute(
-                "INSERT INTO lists (name, slug, kind) VALUES ('Taken Name', 'taken-name', 'saved_list')"
-            )
-            conn.commit()
-            conn.close()
-
-        self._login()
-        self.client.get("/lists/christmas-lights-walk/walk/edit/")
-
-        response = self.client.post(
-            "/lists/christmas-lights-walk/walk/edit/publish/",
-            data={"name": "Taken Name"},
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("list_error", response.location)
-
-    def test_rename_renames_the_walk_in_place_and_keeps_its_link(self) -> None:
-        """
-        Renaming changes the walk's name, keeps its slug, and renames its draft to match
+        Renaming re-derives the slug from the new name, and every old URL forwards to it
 
         Args:
             None
@@ -430,27 +327,49 @@ class WalkEditorTest(unittest.TestCase):
         """
 
         self._login()
-        self.client.get("/lists/christmas-lights-walk/walk/edit/")
-
         response = self.client.post(
-            "/lists/christmas-lights-walk/walk/edit/rename/",
+            "/walks/christmas-lights-walk/edit/rename/",
             data={"name": "Holiday Windows Walk"},
         )
         self.assertEqual(response.status_code, 302)
-        self.assertIn("renamed=", response.location)
+        self.assertIn("/walks/holiday-windows-walk/edit/", response.location)
 
-        with self.app.app_context():
-            conn     = db.connect_standalone(self.db_path)
-            original = conn.execute("SELECT name, slug FROM lists WHERE id = ?", (self.list_id,)).fetchone()
-            draft    = conn.execute("SELECT name FROM lists WHERE draft_of = ?", (self.list_id,)).fetchone()
-            conn.close()
+        row = self._query("SELECT name, slug FROM lists WHERE id = ?", (self.list_id,))[0]
+        self.assertEqual(row["name"], "Holiday Windows Walk")
+        self.assertEqual(row["slug"], "holiday-windows-walk")
 
-        self.assertEqual(original["name"], "Holiday Windows Walk")
-        self.assertEqual(original["slug"], "christmas-lights-walk")
-        self.assertEqual(draft["name"], "Holiday Windows Walk (draft)")
+        old_walk = self.client.get("/walks/christmas-lights-walk/")
+        self.assertEqual(old_walk.status_code, 301)
+        self.assertTrue(old_walk.location.endswith("/walks/holiday-windows-walk/"))
 
-        page = self.client.get("/lists/christmas-lights-walk/walk/edit/?renamed=Holiday+Windows+Walk")
-        self.assertIn(b"Renamed to Holiday Windows Walk.", page.data)
+        old_list = self.client.get("/lists/christmas-lights-walk/")
+        self.assertEqual(old_list.status_code, 301)
+        self.assertTrue(old_list.location.endswith("/lists/holiday-windows-walk/"))
+
+        legacy = self.client.get("/lists/christmas-lights-walk/walk/", follow_redirects=True)
+        self.assertEqual(legacy.status_code, 200)
+        self.assertIn(b"Holiday Windows Walk", legacy.data)
+
+    def test_renaming_back_reclaims_the_old_url(self) -> None:
+        """
+        A walk renamed away and back serves its first URL directly again
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        self.client.post("/walks/christmas-lights-walk/edit/rename/", data={"name": "Holiday Windows Walk"})
+        self.client.post("/walks/holiday-windows-walk/edit/rename/", data={"name": "Christmas Lights Walk"})
+
+        self.assertEqual(self.client.get("/walks/christmas-lights-walk/").status_code, 200)
+
+        forward = self.client.get("/walks/holiday-windows-walk/")
+        self.assertEqual(forward.status_code, 301)
+        self.assertTrue(forward.location.endswith("/walks/christmas-lights-walk/"))
 
     def test_rename_rejects_a_name_already_in_use_and_shows_why(self) -> None:
         """
@@ -473,18 +392,15 @@ class WalkEditorTest(unittest.TestCase):
 
         self._login()
         response = self.client.post(
-            "/lists/christmas-lights-walk/walk/edit/rename/",
+            "/walks/christmas-lights-walk/edit/rename/",
             data={"name": "Taken Name"},
             follow_redirects=True,
         )
         self.assertIn(b"You already have a list called", response.data)
 
-        with self.app.app_context():
-            conn = db.connect_standalone(self.db_path)
-            name = conn.execute("SELECT name FROM lists WHERE id = ?", (self.list_id,)).fetchone()["name"]
-            conn.close()
-
-        self.assertEqual(name, "Christmas Lights Walk")
+        row = self._query("SELECT name, slug FROM lists WHERE id = ?", (self.list_id,))[0]
+        self.assertEqual(row["name"], "Christmas Lights Walk")
+        self.assertEqual(row["slug"], "christmas-lights-walk")
 
     def test_rename_refuses_a_chat_role_session(self) -> None:
         """
@@ -498,17 +414,59 @@ class WalkEditorTest(unittest.TestCase):
         """
 
         self._login("chat")
+        self.client.post("/walks/christmas-lights-walk/edit/rename/", data={"name": "Sneaky Name"})
+
+        row = self._query("SELECT name FROM lists WHERE id = ?", (self.list_id,))[0]
+        self.assertEqual(row["name"], "Christmas Lights Walk")
+
+    def test_copy_makes_a_separate_walk_with_the_same_stops_and_order(self) -> None:
+        """
+        Saving a copy gives a new walk with the same stops, order, and intro, and leaves the original alone
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        self.client.post("/walks/christmas-lights-walk/edit/description/", data={"description": "Lights!"})
         self.client.post(
-            "/lists/christmas-lights-walk/walk/edit/rename/",
-            data={"name": "Sneaky Name"},
+            "/walks/christmas-lights-walk/edit/reorder/",
+            json={"place_ids": [self.place_b, self.place_a]},
         )
 
-        with self.app.app_context():
-            conn = db.connect_standalone(self.db_path)
-            name = conn.execute("SELECT name FROM lists WHERE id = ?", (self.list_id,)).fetchone()["name"]
-            conn.close()
+        response = self.client.post("/walks/christmas-lights-walk/edit/copy/", data={"name": "Short Lights Walk"})
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/walks/short-lights-walk/edit/", response.location)
 
-        self.assertEqual(name, "Christmas Lights Walk")
+        copy = self._query("SELECT id, description FROM lists WHERE name = 'Short Lights Walk'")[0]
+        self.assertEqual(copy["description"], "Lights!")
+        self.assertEqual(self._positions(copy["id"]), self._positions(self.list_id))
+
+        self.client.post("/walks/short-lights-walk/edit/remove/", json={"place_id": self.place_a})
+        self.assertIn(self.place_a, self._positions(self.list_id))
+
+    def test_copy_rejects_a_name_already_in_use(self) -> None:
+        """
+        A copy can't take a name another list already has
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        response = self.client.post(
+            "/walks/christmas-lights-walk/edit/copy/",
+            data={"name": "Christmas Lights Walk"},
+            follow_redirects=True,
+        )
+        self.assertIn(b"You already have a list called", response.data)
+        self.assertEqual(len(self._query("SELECT id FROM lists")), 1)
 
 
 

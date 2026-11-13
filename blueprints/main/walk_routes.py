@@ -3,12 +3,11 @@
 # ========================================================================
 
 """
-Turns a saved list into a walking tour: a public page with its stops in
-order on a map, and an editor (behind the admin role, same as the rest
-of tagging_bp) where you drag or arrow them into a new order, search
-Google Maps to add another stop, drop one, write the intro paragraph,
-then publish the result as a new walk or discard it. See services/walks.py
-for how the draft fork underneath all of this actually works.
+Turns a saved list into a walking tour at /walks/<slug>/: a public page
+with its stops in order on a map, and an editor (behind the admin role,
+same as the rest of tagging_bp) where you reorder, add, and drop stops,
+write the intro, rename the walk, or save a copy. Every edit saves
+straight into the walk. The old /lists/<slug>/walk/ URLs redirect here.
 """
 
 
@@ -29,10 +28,10 @@ from services.db import get_db
 
 
 # ========================================================================
-#   Finding the Draft Behind a Slug
+#   Finding the Walk Behind a Slug
 # ========================================================================
 
-def _resolve_original(slug: str):
+def _resolve_walk(slug: str):
     """
     Looks up the list a walk's slug points to
 
@@ -44,27 +43,8 @@ def _resolve_original(slug: str):
     """
 
     return get_db().execute(
-        "SELECT * FROM lists WHERE slug = ?", (slug,)
+        "SELECT * FROM lists WHERE slug = ? AND draft_of IS NULL", (slug,)
     ).fetchone()
-
-
-def _resolve_draft(conn, original_id: int) -> dict | None:
-    """
-    Finds the in-progress draft for a walk being edited
-
-    Args:
-        conn: Open database connection
-        original_id (int): The original list's row id
-
-    Returns:
-        dict | None: The draft's own row, or None when nothing is being edited
-    """
-
-    row = conn.execute(
-        "SELECT * FROM lists WHERE draft_of = ?", (original_id,)
-    ).fetchone()
-
-    return dict(row) if row else None
 
 
 
@@ -72,7 +52,7 @@ def _resolve_draft(conn, original_id: int) -> dict | None:
 #   The Public Walk Page
 # ========================================================================
 
-@tagging_bp.route("/lists/<slug>/walk/")
+@tagging_bp.route("/walks/<slug>/")
 def walk_view(slug: str) -> str | Response:
     """
     Shows one walk's stops in order on a map, with its intro paragraph
@@ -81,13 +61,13 @@ def walk_view(slug: str) -> str | Response:
         slug (str): The list's keyword URL
 
     Returns:
-        str | Response: Rendered HTML, or a redirect when the slug is unknown or still a draft
+        str | Response: Rendered HTML, or a redirect when the slug is unknown
     """
 
     conn = get_db()
-    row  = _resolve_original(slug)
+    row  = _resolve_walk(slug)
 
-    if not row or row["draft_of"] is not None:
+    if not row:
         return redirect(url_for("tagging.list_picker"))
 
     stops = walks.ordered_stops(conn, row["id"])
@@ -97,8 +77,22 @@ def walk_view(slug: str) -> str | Response:
         list_row    = dict(row),
         stops       = stops,
         total_miles = walks.total_miles(stops),
-        has_draft   = _resolve_draft(conn, row["id"]) is not None,
     )
+
+
+@tagging_bp.route("/lists/<slug>/walk/")
+def legacy_walk_view(slug: str) -> Response:
+    """
+    Sends the old walk URL to its /walks/ home
+
+    Args:
+        slug (str): The list's keyword URL
+
+    Returns:
+        Response: A permanent redirect
+    """
+
+    return redirect(url_for("tagging.walk_view", slug=slug), code=301)
 
 
 
@@ -106,116 +100,124 @@ def walk_view(slug: str) -> str | Response:
 #   The Editor
 # ========================================================================
 
-@tagging_bp.route("/lists/<slug>/walk/edit/")
+@tagging_bp.route("/walks/<slug>/edit/")
 def walk_edit(slug: str) -> str | Response:
     """
-    Opens (or resumes) a walk's draft and shows the editor
+    Shows the editor for a walk
 
     Args:
-        slug (str): The original list's keyword URL
+        slug (str): The walk's keyword URL
 
     Returns:
         str | Response: Rendered HTML, or a redirect when the slug is unknown
     """
 
-    conn     = get_db()
-    original = _resolve_original(slug)
+    conn = get_db()
+    walk = _resolve_walk(slug)
 
-    if not original:
+    if not walk:
         return redirect(url_for("tagging.list_picker"))
 
-    draft = (dict(original) if original["draft_of"] is not None
-             else walks.get_or_create_draft(conn, original["id"]))
-
-    stops = walks.ordered_stops(conn, draft["id"])
+    stops = walks.ordered_stops(conn, walk["id"])
 
     return render_template(
         "main/walk_edit.html",
-        original_row = dict(original),
-        draft_row    = draft,
-        stops        = stops,
-        total_miles  = walks.total_miles(stops),
-        list_error   = request.args.get("list_error"),
-        renamed      = request.args.get("renamed"),
+        walk_row    = dict(walk),
+        stops       = stops,
+        total_miles = walks.total_miles(stops),
+        list_error  = request.args.get("list_error"),
+        saved       = request.args.get("saved"),
     )
 
 
-@tagging_bp.route("/lists/<slug>/walk/edit/reorder/", methods=["POST"])
-def walk_edit_reorder(slug: str) -> Response:
+@tagging_bp.route("/lists/<slug>/walk/edit/")
+def legacy_walk_edit(slug: str) -> Response:
     """
-    Renumbers the draft's stops to match a new order
+    Sends the old editor URL to its /walks/ home
 
     Args:
-        slug (str): The original list's keyword URL
+        slug (str): The list's keyword URL
+
+    Returns:
+        Response: A permanent redirect
+    """
+
+    return redirect(url_for("tagging.walk_edit", slug=slug), code=301)
+
+
+@tagging_bp.route("/walks/<slug>/edit/reorder/", methods=["POST"])
+def walk_edit_reorder(slug: str) -> Response:
+    """
+    Renumbers the walk's stops to match a new order
+
+    Args:
+        slug (str): The walk's keyword URL
 
     Returns:
         Response: JSON {"status": "ok"}, or a 404/400 with an error
     """
 
-    conn     = get_db()
-    original = _resolve_original(slug)
-    draft    = original and _resolve_draft(conn, original["id"])
+    conn = get_db()
+    walk = _resolve_walk(slug)
 
-    if not draft:
-        return jsonify({"error": "No draft to edit"}), 404
+    if not walk:
+        return jsonify({"error": "No such walk"}), 404
 
     place_ids = (request.get_json(silent=True) or {}).get("place_ids") or []
     if not place_ids:
         return jsonify({"error": "Nothing to reorder"}), 400
 
-    walks.reorder_stops(conn, draft["id"], place_ids)
+    walks.reorder_stops(conn, walk["id"], place_ids)
 
-    stops = walks.ordered_stops(conn, draft["id"])
+    stops = walks.ordered_stops(conn, walk["id"])
     return jsonify({"status": "ok", "stops": stops, "total_miles": walks.total_miles(stops)})
 
 
-@tagging_bp.route("/lists/<slug>/walk/edit/remove/", methods=["POST"])
+@tagging_bp.route("/walks/<slug>/edit/remove/", methods=["POST"])
 def walk_edit_remove(slug: str) -> Response:
     """
-    Drops one stop from the draft
+    Drops one stop from the walk
 
     Args:
-        slug (str): The original list's keyword URL
+        slug (str): The walk's keyword URL
 
     Returns:
         Response: JSON {"status": "ok", "stops": [...], "total_miles": ...}, or a 404/400 with an error
     """
 
-    conn     = get_db()
-    original = _resolve_original(slug)
-    draft    = original and _resolve_draft(conn, original["id"])
+    conn = get_db()
+    walk = _resolve_walk(slug)
 
-    if not draft:
-        return jsonify({"error": "No draft to edit"}), 404
+    if not walk:
+        return jsonify({"error": "No such walk"}), 404
 
     place_id = (request.get_json(silent=True) or {}).get("place_id")
     if not place_id:
         return jsonify({"error": "Nothing to remove"}), 400
 
-    walks.remove_stop(conn, draft["id"], place_id)
+    walks.remove_stop(conn, walk["id"], place_id)
 
-    stops = walks.ordered_stops(conn, draft["id"])
+    stops = walks.ordered_stops(conn, walk["id"])
     return jsonify({"status": "ok", "stops": stops, "total_miles": walks.total_miles(stops)})
 
 
-@tagging_bp.route("/lists/<slug>/walk/edit/log/", methods=["POST"])
+@tagging_bp.route("/walks/<slug>/edit/log/", methods=["POST"])
 def walk_edit_log(slug: str) -> Response:
     """
     Logs the Google places checked in the add-a-stop search, same path a pasted link takes
 
     Args:
-        slug (str): The original list's keyword URL
+        slug (str): The walk's keyword URL
 
     Returns:
         Response: JSON {"status": "ok", "picks": [...], "failed": int}, or a 404/400 with an error
     """
 
-    conn     = get_db()
-    original = _resolve_original(slug)
-    draft    = original and _resolve_draft(conn, original["id"])
+    conn = get_db()
+    walk = _resolve_walk(slug)
 
-    if not draft:
-        return jsonify({"error": "No draft to edit"}), 404
+    if not walk:
+        return jsonify({"error": "No such walk"}), 404
 
     raw_ids = (request.get_json(silent=True) or {}).get("place_ids") or []
     picks   = place_picker.clean_picks(raw_ids)
@@ -224,7 +226,7 @@ def walk_edit_log(slug: str) -> Response:
         return jsonify({"error": "Check a place to log first"}), 400
 
     result = place_picker.log_picks(
-        conn, picks, list_hint=draft["name"], note=None,
+        conn, picks, list_hint=walk["name"], note=None,
         api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
     )
 
@@ -243,24 +245,23 @@ def walk_edit_log(slug: str) -> Response:
     return jsonify({"status": "ok", "picks": picked, "failed": result["failed"]})
 
 
-@tagging_bp.route("/lists/<slug>/walk/edit/commit/", methods=["POST"])
+@tagging_bp.route("/walks/<slug>/edit/commit/", methods=["POST"])
 def walk_edit_commit(slug: str) -> Response:
     """
-    Resolves one logged pick into the library and adds it to the draft
+    Resolves one logged pick into the library and adds it to the walk
 
     Args:
-        slug (str): The original list's keyword URL
+        slug (str): The walk's keyword URL
 
     Returns:
         Response: JSON {"status": "ok", "stops": [...], "total_miles": ...}, or a 404/400 with an error
     """
 
-    conn     = get_db()
-    original = _resolve_original(slug)
-    draft    = original and _resolve_draft(conn, original["id"])
+    conn = get_db()
+    walk = _resolve_walk(slug)
 
-    if not draft:
-        return jsonify({"error": "No draft to edit"}), 404
+    if not walk:
+        return jsonify({"error": "No such walk"}), 404
 
     body    = request.get_json(silent=True) or {}
     save_id = body.get("save_id")
@@ -269,111 +270,88 @@ def walk_edit_commit(slug: str) -> Response:
         return jsonify({"error": "Nothing to add"}), 400
 
     result = quick_saves.add(
-        conn, save_id, [draft["id"]], note=body.get("note"),
+        conn, save_id, [walk["id"]], note=body.get("note"),
         api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
     )
 
     if result["status"] != "ok":
         return jsonify({"error": result["detail"]}), 400
 
-    walks.append_stop_position(conn, draft["id"], result["place_id"])
+    walks.append_stop_position(conn, walk["id"], result["place_id"])
 
-    stops = walks.ordered_stops(conn, draft["id"])
+    stops = walks.ordered_stops(conn, walk["id"])
     return jsonify({"status": "ok", "stops": stops, "total_miles": walks.total_miles(stops)})
 
 
-@tagging_bp.route("/lists/<slug>/walk/edit/description/", methods=["POST"])
+@tagging_bp.route("/walks/<slug>/edit/description/", methods=["POST"])
 def walk_edit_description(slug: str) -> Response:
     """
-    Saves the draft's intro paragraph
+    Saves the walk's intro paragraph
 
     Args:
-        slug (str): The original list's keyword URL
+        slug (str): The walk's keyword URL
 
     Returns:
         Response: A redirect back to the editor
     """
 
-    conn     = get_db()
-    original = _resolve_original(slug)
-    draft    = original and _resolve_draft(conn, original["id"])
+    conn = get_db()
+    walk = _resolve_walk(slug)
 
-    if draft:
-        walks.set_draft_description(conn, draft["id"], request.form.get("description"))
+    if not walk:
+        return redirect(url_for("tagging.list_picker"))
 
-    return redirect(url_for("tagging.walk_edit", slug=slug))
+    walks.set_description(conn, walk["id"], request.form.get("description"))
+    return redirect(url_for("tagging.walk_edit", slug=slug, saved="description"))
 
 
-@tagging_bp.route("/lists/<slug>/walk/edit/rename/", methods=["POST"])
+@tagging_bp.route("/walks/<slug>/edit/rename/", methods=["POST"])
 def walk_edit_rename(slug: str) -> Response:
     """
-    Renames the real walk in place, keeping its link
+    Renames the walk and moves its URL to match
 
     Args:
-        slug (str): The original list's keyword URL
+        slug (str): The walk's keyword URL
 
     Returns:
-        Response: A redirect back to the editor, with an error when the name is taken or blank
+        Response: A redirect to the editor at its new URL, or back with an error when the name is taken or blank
     """
 
-    conn     = get_db()
-    original = _resolve_original(slug)
+    conn = get_db()
+    walk = _resolve_walk(slug)
 
-    if not original or original["draft_of"] is not None:
+    if not walk:
         return redirect(url_for("tagging.list_picker"))
 
-    result = walks.rename_walk(conn, original["id"], request.form.get("name"))
+    result = walks.rename_walk(conn, walk["id"], request.form.get("name"))
 
     if "error" in result:
         return redirect(url_for("tagging.walk_edit", slug=slug, list_error=result["error"]))
 
-    return redirect(url_for("tagging.walk_edit", slug=slug, renamed=result["now"]))
+    return redirect(url_for("tagging.walk_edit", slug=result["slug"], saved="name"))
 
 
-@tagging_bp.route("/lists/<slug>/walk/edit/publish/", methods=["POST"])
-def walk_edit_publish(slug: str) -> Response:
+@tagging_bp.route("/walks/<slug>/edit/copy/", methods=["POST"])
+def walk_edit_copy(slug: str) -> Response:
     """
-    Turns the draft into a real walk, under whatever name it's given
+    Saves a copy of the walk under a new name and opens the copy's editor
 
     Args:
-        slug (str): The original list's keyword URL
+        slug (str): The walk's keyword URL
 
     Returns:
-        Response: A redirect to the new walk, or back to the editor with an error
+        Response: A redirect to the copy's editor, or back with an error
     """
 
-    conn     = get_db()
-    original = _resolve_original(slug)
-    draft    = original and _resolve_draft(conn, original["id"])
+    conn = get_db()
+    walk = _resolve_walk(slug)
 
-    if not draft:
+    if not walk:
         return redirect(url_for("tagging.list_picker"))
 
-    result = walks.publish_draft(conn, draft["id"], request.form.get("name"))
+    result = walks.copy_walk(conn, walk["id"], request.form.get("name"))
 
     if "error" in result:
         return redirect(url_for("tagging.walk_edit", slug=slug, list_error=result["error"]))
 
-    return redirect(url_for("tagging.walk_view", slug=result["slug"]))
-
-
-@tagging_bp.route("/lists/<slug>/walk/edit/discard/", methods=["POST"])
-def walk_edit_discard(slug: str) -> Response:
-    """
-    Deletes the draft outright, leaving the original walk untouched
-
-    Args:
-        slug (str): The original list's keyword URL
-
-    Returns:
-        Response: A redirect back to the original walk
-    """
-
-    conn     = get_db()
-    original = _resolve_original(slug)
-    draft    = original and _resolve_draft(conn, original["id"])
-
-    if draft:
-        walks.discard_draft(conn, draft["id"])
-
-    return redirect(url_for("tagging.walk_view", slug=slug))
+    return redirect(url_for("tagging.walk_edit", slug=result["slug"], saved="copy"))

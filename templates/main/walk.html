@@ -39,7 +39,6 @@
         {% endif %}
 
         <div class="walk-map-wrap">
-            <div id="walk-map" class="walk-map"></div>
             {% if route %}
                 <div id="walk-nav-banner" class="walk-nav-banner" hidden>
                     <p class="walk-nav-instruction"></p>
@@ -47,6 +46,7 @@
                     <button type="button" id="walk-nav-exit" class="action walk-nav-exit">Exit</button>
                 </div>
             {% endif %}
+            <div id="walk-map" class="walk-map"></div>
         </div>
 
         {% if route %}

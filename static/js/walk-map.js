@@ -251,8 +251,9 @@
         startButton.hidden  = true;
         renderBanner(stepList, 0);
 
-        if (map) {
-            map.setZoom(17);
+        // Centers on the route's start, for now
+        if (map && routePolyline.length) {
+            map.setView(routePolyline[0], 17);
         }
 
         watchId = navigator.geolocation.watchPosition(

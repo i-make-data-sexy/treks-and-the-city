@@ -25,6 +25,10 @@
     line-height:     var(--line-height-normal);
 }
 
+.walk-map-wrap {
+    position:        relative;
+}
+
 /* Leaflet stays under the menu */
 .walk-map {
     position:        relative;
@@ -33,6 +37,63 @@
     height:          280px;
     border-radius:   var(--radius);
     background:      var(--color-surface-sunken);
+}
+
+/* Sits above the map while live walking is on */
+.walk-nav-banner {
+    position:        absolute;
+    top:             0;
+    left:            0;
+    right:           0;
+    z-index:         10;
+    padding:         14px 56px 14px 14px;
+    border-radius:   var(--radius) var(--radius) 0 0;
+    background:      var(--color-navy);
+    color:           var(--color-surface);
+}
+
+.walk-nav-instruction {
+    margin:          0;
+    font-size:       17px;
+    font-weight:     var(--font-weight-bolder);
+    white-space:     pre-line;
+}
+
+.walk-nav-next {
+    margin:          4px 0 0;
+    font-size:       13px;
+    color:           var(--color-gold-tint-20);
+}
+
+.walk-nav-exit {
+    position:        absolute;
+    top:             10px;
+    right:           10px;
+    min-height:      auto;
+    padding:         4px 10px;
+    margin:          0;
+    background:      transparent;
+    border-color:    var(--color-surface);
+    color:           var(--color-surface);
+}
+
+.walk-nav-exit:hover,
+.walk-nav-exit:focus-visible {
+    background:      var(--color-surface);
+    color:           var(--color-navy);
+}
+
+.walk-start-nav {
+    align-self:      flex-start;
+    background:      var(--color-navy);
+    border-color:    var(--color-navy);
+    color:           var(--color-surface);
+}
+
+.walk-start-nav:hover,
+.walk-start-nav:focus-visible {
+    background:      var(--color-navy-tint-20);
+    border-color:    var(--color-navy-tint-20);
 }
 
 .walk-stat {

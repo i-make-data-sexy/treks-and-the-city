@@ -168,6 +168,32 @@
     line-height:     var(--line-height-normal);
 }
 
+/* Keeps Google's own line breaks inside one step */
+.walk-step {
+    display:         block;
+    width:           100%;
+    margin:          0 -8px;
+    padding:         4px 8px;
+    border:          none;
+    border-radius:   var(--radius-sm);
+    background:      transparent;
+    font:            inherit;
+    text-align:      left;
+    color:           inherit;
+    white-space:     pre-line;
+    cursor:          pointer;
+}
+
+.walk-step:hover,
+.walk-step:focus-visible {
+    background:      var(--color-cream);
+}
+
+.walk-step.is-active {
+    background:      var(--color-gold-tint-50);
+    font-weight:     var(--font-weight-bolder);
+}
+
 .walk-step-distance {
     font-size:       12px;
     color:           var(--color-text-muted);
@@ -296,11 +322,6 @@
     align-items:     center;
     justify-content: center;
     box-shadow:      var(--shadow-sm);
-}
-
-.walk-pin.is-last {
-    background:      var(--color-gold);
-    color:           var(--color-navy);
 }
 
 

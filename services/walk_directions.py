@@ -124,7 +124,7 @@ def _parse_steps(steps: list) -> list:
         steps (list): The leg's "steps" array from Google's response
 
     Returns:
-        list: Step dicts (instruction, distance_miles, duration_min), in order
+        list: Step dicts (instruction, distance_miles, duration_min, polyline), in order
     """
 
     parsed = []
@@ -132,10 +132,12 @@ def _parse_steps(steps: list) -> list:
         instruction = (step.get("navigationInstruction") or {}).get("instructions")
         if not instruction:
             continue
+        step_polyline = (step.get("polyline") or {}).get("encodedPolyline")
         parsed.append({
             "instruction":    instruction,
             "distance_miles": _miles(step.get("distanceMeters")),
             "duration_min":   _minutes(step.get("staticDuration")),
+            "polyline":       _decode_polyline(step_polyline) if step_polyline else [],
         })
     return parsed
 

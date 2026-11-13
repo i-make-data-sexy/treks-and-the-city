@@ -77,12 +77,7 @@
                             <ol>
                                 {% for step in stop.leg_to_next.steps %}
                                     <li>
-                                        <button type="button" class="walk-step">
-                                            {{ step.instruction }}
-                                            {% if step.distance_miles %}
-                                                <span class="walk-step-distance">({{ "%.1f"|format(step.distance_miles) }} mi)</span>
-                                            {% endif %}
-                                        </button>
+                                        <button type="button" class="walk-step">{{ step.instruction }}{% if step.distance_miles %} <span class="walk-step-distance">({{ "%.1f"|format(step.distance_miles) }} mi)</span>{% endif %}</button>
                                     </li>
                                 {% endfor %}
                             </ol>

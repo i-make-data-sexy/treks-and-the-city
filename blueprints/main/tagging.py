@@ -15,10 +15,12 @@ before registering the blueprint.
 # ========================================================================
 
 # Third party
-from flask import Blueprint, request, Response
+from flask import Blueprint, redirect, request, Response, url_for
 
 # Local
-from services.auth import require_admin
+from services.auth       import require_admin
+from services.db         import get_db
+from services.list_slugs import current_slug
 
 
 
@@ -32,7 +34,46 @@ _PUBLIC_ENDPOINTS = {
     "tagging.list_detail",
     "tagging.map_view",
     "tagging.legacy_map_filter_paths",
+    "tagging.walks_index",
+    "tagging.walk_view",
+    "tagging.legacy_walk_view",
 }
+
+_LIST_SLUG_RULES  = ("/lists/<slug>", "/walks/<slug>")
+
+
+
+# ========================================================================
+#   Renamed Lists
+# ========================================================================
+
+@tagging_bp.before_request
+def _follow_renamed_list() -> Response:
+    """
+    Sends an old list or walk URL on to the list's current one
+
+    Args:
+        None
+
+    Returns:
+        Response: A redirect when the slug is an old one, otherwise None
+    """
+
+    rule = request.url_rule.rule if request.url_rule else ""
+    slug = (request.view_args or {}).get("slug")
+
+    if not slug or not any(part in rule for part in _LIST_SLUG_RULES):
+        return None
+
+    now = current_slug(get_db(), slug)
+    if not now or now == slug:
+        return None
+
+    target = url_for(request.endpoint, **dict(request.view_args, slug=now))
+    if request.query_string:
+        target += "?" + request.query_string.decode()
+
+    return redirect(target, code=301 if request.method == "GET" else 307)
 
 
 

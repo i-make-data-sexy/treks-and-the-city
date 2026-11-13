@@ -7,10 +7,10 @@ Turns a list's name into a stable, keyword-based URL, the same way
 services/slugs.py does for a place.
 
 A list's slug is assigned the first time anything looks at the row,
-either right after it is created or by the boot-time backfill below, and
-is never re-derived after that, so a link to /lists/nyc-sledding/ you
-have already bookmarked or shared keeps working even after the list is
-renamed.
+either right after it is created or by the boot-time backfill below.
+Renaming a list re-derives its slug from the new name and keeps the old
+one in list_slug_redirects, so a link to /lists/nyc-sledding/ you have
+already bookmarked or shared keeps working after the rename.
 """
 
 
@@ -108,3 +108,61 @@ def backfill_list_slugs(conn: sqlite3.Connection) -> int:
         conn.commit()
 
     return len(rows)
+
+
+
+# ========================================================================
+#   Renames and Redirects
+# ========================================================================
+
+def reslug_list(conn: sqlite3.Connection, list_id: int, new_name: str) -> str:
+    """
+    Re-derives a list's slug from a new name, keeping the old one as a redirect
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        list_id (int): The list row id
+        new_name (str): The list's new name
+
+    Returns:
+        str: The slug now on the row
+    """
+
+    row = conn.execute("SELECT slug FROM lists WHERE id = ?", (list_id,)).fetchone()
+    old = row["slug"] if row else None
+    new = unique_list_slug(conn, new_name, list_id)
+
+    if new == old:
+        return new
+
+    conn.execute("DELETE FROM list_slug_redirects WHERE old_slug = ?", (new,))
+    if old:
+        conn.execute(
+            "INSERT OR REPLACE INTO list_slug_redirects (old_slug, list_id) VALUES (?, ?)",
+            (old, list_id),
+        )
+    conn.execute("UPDATE lists SET slug = ? WHERE id = ?", (new, list_id))
+    return new
+
+
+def current_slug(conn: sqlite3.Connection, slug: str) -> str | None:
+    """
+    Follows an old list slug to the slug that list uses now
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        slug (str): A slug from a URL
+
+    Returns:
+        str | None: The same slug when a list holds it, the list's current slug when it is an old one, otherwise None
+    """
+
+    if conn.execute("SELECT 1 FROM lists WHERE slug = ?", (slug,)).fetchone():
+        return slug
+
+    row = conn.execute(
+        "SELECT l.slug FROM list_slug_redirects r JOIN lists l ON l.id = r.list_id"
+        " WHERE r.old_slug = ?",
+        (slug,),
+    ).fetchone()
+    return row["slug"] if row else None

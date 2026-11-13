@@ -1,0 +1,44 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# Every walk switched on for the Walks page, each with its intro, stop
+   count, and length. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
+{% extends "main/base.html" %}
+
+{% block title %}Walks · Treks and the City{% endblock %}
+{% block meta_description %}Walking tours around New York City, each a set of stops in order on a map.{% endblock %}
+{% block heading %}Walks{% endblock %}
+
+{% block content %}
+    <main class="wrap walk-page">
+
+        {% if walks %}
+            <ul class="walk-index">
+                {% for walk in walks %}
+                    <li class="card walk-index-card">
+                        <h2 class="walk-index-name"><a href="{{ url_for('tagging.walk_view', slug=walk.slug) }}">{{ walk.name }}</a></h2>
+                        {% if walk.description %}
+                            <p class="walk-index-description">{{ walk.description | linkify }}</p>
+                        {% endif %}
+                        <p class="walk-index-stat">
+                            {{ walk.stop_count }} stop{{ "" if walk.stop_count == 1 else "s" }}{% if walk.total_miles is not none %}, {{ walk.total_miles }} mi{% endif %}
+                        </p>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% elif session.get("role") == "admin" %}
+            <p class="note">No walks yet. Open a list as a walk, then switch on "Show on the Walks page" in its editor.</p>
+        {% else %}
+            <p class="note">No walks yet.</p>
+        {% endif %}
+
+    </main>
+{% endblock %}

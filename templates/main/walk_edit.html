@@ -1,0 +1,152 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The walk editor. Every change saves straight into the walk; saving a
+   copy makes a separate walk and leaves this one alone. #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
+{% extends "main/base.html" %}
+
+{% block title %}Edit {{ walk_row.name }} · Treks and the City{% endblock %}
+{% block heading %}Edit this walk{% endblock %}
+
+{% block back_link %}
+    <div class="wrap">
+        <a class="action" href="{{ url_for('tagging.walk_view', slug=walk_row.slug) }}">&larr; {{ walk_row.name }}</a>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <main class="wrap walk-page walk-edit" data-walkview data-walkedit="{{ url_for('tagging.walk_edit', slug=walk_row.slug) }}">
+
+        {% if list_error %}
+            <p class="note error-note">{{ list_error }}</p>
+        {% elif saved == "name" %}
+            <p class="note">Renamed. The old link now forwards here.</p>
+        {% elif saved == "description" %}
+            <p class="note">Description saved.</p>
+        {% elif saved == "copy" %}
+            <p class="note">Copy saved. You're editing the copy now.</p>
+        {% elif saved == "shown" %}
+            <p class="note">This walk is on the <a href="{{ url_for('tagging.walks_index') }}">Walks page</a> now.</p>
+        {% elif saved == "hidden" %}
+            <p class="note">This walk is off the Walks page. Its own link still works.</p>
+        {% endif %}
+
+        <form class="card" method="post" action="{{ url_for('tagging.walk_edit_visibility', slug=walk_row.slug) }}" data-autosubmit>
+            {% include "main/_csrf_field.html" %}
+            <label class="toggle-switch">
+                <input type="checkbox" name="on" value="1" {{ "checked" if walk_row.is_walk else "" }}>
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                <span class="toggle-switch-label">Show on the Walks page</span>
+            </label>
+            <noscript><button class="action" type="submit">Save</button></noscript>
+        </form>
+
+        <form class="card" method="post" action="{{ url_for('tagging.walk_edit_rename', slug=walk_row.slug) }}">
+            {% include "main/_csrf_field.html" %}
+            <label class="field-label" for="walk-rename">Walk name</label>
+            <input class="search-input" type="text" id="walk-rename" name="name" required maxlength="80"
+                   value="{{ walk_row.name }}" autocomplete="off">
+            <div class="card-actions">
+                <button class="action primary" type="submit">Rename walk</button>
+            </div>
+            <p class="note">The link changes to match the new name, and the old link keeps working.</p>
+        </form>
+
+        <form class="card" method="post" action="{{ url_for('tagging.walk_edit_description', slug=walk_row.slug) }}">
+            {% include "main/_csrf_field.html" %}
+            <label class="field-label" for="walk-desc">Introduce this walk</label>
+            <textarea class="search-input note-input" id="walk-desc" name="description" rows="3"
+                      placeholder="What is this walk, and why would someone want to take it?"
+                      data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it.">{{ walk_row.description or "" }}</textarea>
+            <div class="card-actions">
+                <button class="action primary" type="submit">Save description</button>
+            </div>
+        </form>
+
+        <div id="walk-map" class="walk-map"></div>
+
+        <div class="walk-stat">
+            <span id="walk-stop-count">{{ stops|length }}</span> stop{{ "" if stops|length == 1 else "s" }},
+            <span id="walk-total-miles">{{ (total_miles ~ " mi total") if total_miles is not none else "distance unknown" }}</span>
+        </div>
+
+        <p class="note">Drag a row, or use the arrows, to reorder it. Changes save as you make them.</p>
+
+        <ul class="walk-stop-list" id="walk-stop-list">
+            {% for stop in stops %}
+                <li class="walk-stop-row" draggable="true" data-stop-id="{{ stop.id }}">
+                    <span class="walk-stop-move">
+                        <button type="button" data-move="up" aria-label="Move {{ stop.name }} up"{{ " disabled" if loop.first else "" }}>&#9650;</button>
+                        <button type="button" data-move="down" aria-label="Move {{ stop.name }} down"{{ " disabled" if loop.last else "" }}>&#9660;</button>
+                    </span>
+                    <span class="walk-stop-number">{{ loop.index }}</span>
+                    <span class="walk-stop-info">
+                        <span class="walk-stop-name">{{ stop.name }}</span>
+                        <span class="walk-stop-distance">
+                            {% if stop.distance_from_last is not none %}
+                                {{ "%.1f"|format(stop.distance_from_last) }} mi from last stop
+                            {% elif loop.first %}
+                                Starting point
+                            {% else %}
+                                Distance unknown
+                            {% endif %}
+                        </span>
+                    </span>
+                    <button type="button" class="walk-stop-remove" data-remove aria-label="Remove {{ stop.name }} from this walk">&times;</button>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <button type="button" class="action walk-add-stop-btn" id="walk-add-stop-btn">+ Add a stop</button>
+
+        <script type="application/json" id="walk-stops-data">{{ stops|tojson }}</script>
+
+        <div class="card walk-publish">
+            <form method="post" action="{{ url_for('tagging.walk_edit_copy', slug=walk_row.slug) }}">
+                {% include "main/_csrf_field.html" %}
+                <label class="field-label" for="walk-copy-name">Save a copy as a new walk</label>
+                <input class="search-input" type="text" id="walk-copy-name" name="name" required maxlength="80"
+                       placeholder="{{ walk_row.name }} (variation)" autocomplete="off">
+                <div class="card-actions">
+                    <button class="action primary" type="submit">Save a copy</button>
+                </div>
+            </form>
+            <p class="note">The copy starts with these stops, this order, and this intro. {{ walk_row.name }} stays as it is.</p>
+        </div>
+
+        <div class="notice-overlay" id="walk-add-stop-overlay" hidden>
+            <div class="notice-modal walk-add-stop-modal" role="dialog" aria-modal="true" aria-labelledby="walk-add-stop-heading">
+                <div class="queue-modal-header">
+                    <h2 id="walk-add-stop-heading">Search Google Maps</h2>
+                    <button type="button" class="icon-btn" id="walk-add-stop-close" aria-label="Close">
+                        <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+                    </button>
+                </div>
+
+                <input type="text" class="search-input" id="walk-search-input" placeholder="Paste a Google Maps link, or type a place name" autocomplete="off">
+                <p class="note">Search for a place, then check the ones you want.</p>
+
+                <div id="walk-search-results" class="walk-search-results" hidden></div>
+                <div id="walk-confirm-list" class="walk-confirm-list" hidden></div>
+
+                <div class="card-actions">
+                    <button type="button" class="action primary" id="walk-search-action-btn">Search</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ static_url('js/walk-map.js') }}"></script>
+    <script src="{{ static_url('js/walk-edit.js') }}"></script>
+{% endblock %}

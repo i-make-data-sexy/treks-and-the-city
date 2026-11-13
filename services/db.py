@@ -115,6 +115,12 @@ CREATE TABLE IF NOT EXISTS lists (
     UNIQUE (name, kind)
 );
 
+-- A renamed list's old keyword URLs, so shared links still land
+CREATE TABLE IF NOT EXISTS list_slug_redirects (
+    old_slug        TEXT PRIMARY KEY,
+    list_id         INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE
+);
+
 -- A place can live on several lists, which is a signal in its own right
 CREATE TABLE IF NOT EXISTS place_lists (
     place_id        INTEGER NOT NULL REFERENCES places(id) ON DELETE CASCADE,
@@ -371,6 +377,11 @@ EXPECTED_COLUMNS = {
         "original_name": "TEXT",
         "archived":      "INTEGER NOT NULL DEFAULT 0",
         "decided":       "INTEGER NOT NULL DEFAULT 0",
+        "draft_of":      "INTEGER",
+        "is_walk":       "INTEGER NOT NULL DEFAULT 0",
+    },
+    "place_lists": {
+        "position": "INTEGER",
     },
     "places": {
         "cid":                   "TEXT",
@@ -670,6 +681,8 @@ def migrate_schema(conn: sqlite3.Connection) -> list:
     """
     Adds any column the code expects that an older database is missing
 
+    A losing worker's "duplicate column name" is swallowed; anything else raises.
+
     Args:
         conn (sqlite3.Connection): Open database connection
 
@@ -692,7 +705,13 @@ def migrate_schema(conn: sqlite3.Connection) -> list:
             if name in existing:
                 continue
 
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+            try:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+            except sqlite3.OperationalError as error:
+                if "duplicate column name" not in str(error):
+                    raise
+                continue
+
             added.append(f"{table}.{name}")
 
     if added:

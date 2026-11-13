@@ -92,7 +92,7 @@ def create_app(config_class: type | None = None) -> Flask:
 
     # Registers the tagging routes
     from blueprints.main import (list_routes, map_routes, place_edit_routes,
-                                 review_routes, tag_routes)
+                                 review_routes, tag_routes, walk_routes)
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)

@@ -77,6 +77,7 @@
     <link rel="stylesheet" href="{{ static_url('css/chat.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/chat-tools.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/queue.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/walk.css') }}">
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 
@@ -123,6 +124,9 @@
                                     <span class="manage-group-label">Chat</span>
                                     <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
                                 </button>
+                                <a href="{{ url_for('tagging.walks_index') }}" class="{{ 'is-active' if request.endpoint == 'tagging.walks_index' else '' }}">
+                                    <span class="manage-text">Walks</span>
+                                </a>
                                 <button type="button" data-queue-menu-trigger>
                                     <span class="manage-text">My Queue</span>
                                     {% if queue_count %}<span class="nav-badge is-mine" id="queue-menu-badge">{{ queue_count }}</span>{% endif %}
@@ -185,6 +189,9 @@
                                 <a href="{{ url_for('quick_add.quick_add') }}" class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
                                     <span class="manage-text">Add a listing
                                         <small>Paste a Google Maps link, see it, add it</small></span>
+                                </a>
+                                <a href="{{ url_for('tagging.walks_index') }}" class="{{ 'is-active' if request.endpoint == 'tagging.walks_index' else '' }}">
+                                    <span class="manage-text">Walks</span>
                                 </a>
                                 <button type="button" data-queue-menu-trigger>
                                     <span class="manage-text">My Queue</span>

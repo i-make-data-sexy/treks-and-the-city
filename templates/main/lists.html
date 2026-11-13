@@ -59,6 +59,7 @@
                             <span class="picker-count">{{ lst.place_count|commas }}</span>
                             <a class="picker-peek" href="{{ url_for('tagging.edit_list', slug=lst.slug) }}">edit</a>
                             <a class="picker-peek" href="{{ url_for('tagging.list_detail', slug=lst.slug) }}" title="See {{ lst.name }} on a map">map</a>
+                            <a class="picker-peek" href="{{ url_for('tagging.walk_view', slug=lst.slug) }}" title="See {{ lst.name }} as a walk">walk</a>
                         </label>
                     {% endfor %}
                 </div>

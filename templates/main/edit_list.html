@@ -45,7 +45,6 @@
                 <button class="action primary" type="submit">Save</button>
                 <a class="action" href="{{ url_for('tagging.list_picker') }}">Cancel</a>
                 <a class="action" href="{{ url_for('tagging.map_view', **{'list': list_row.slug}) }}">See it on the map</a>
-                <a class="action" href="{{ url_for('tagging.walk_view', slug=list_row.slug) }}">See it as a walk</a>
             </div>
         </form>
 

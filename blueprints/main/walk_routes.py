@@ -3,11 +3,10 @@
 # ========================================================================
 
 """
-Turns a saved list into a walking tour at /walks/<slug>/: a public page
-with its stops in order on a map, and an editor (behind the admin role,
-same as the rest of tagging_bp) where you reorder, add, and drop stops,
-write the intro, rename the walk, or save a copy. Every edit saves
-straight into the walk. The old /lists/<slug>/walk/ URLs redirect here.
+Walks at /walks/: the Walks page, each walk's public page with its stops
+in order on a map, and an editor (behind the admin role, same as the rest
+of tagging_bp) where you reorder, add, and drop stops, write the intro,
+rename, copy, or delete the walk. Every edit saves straight into the walk.
 """
 
 
@@ -22,40 +21,57 @@ from flask import (current_app, jsonify, redirect, render_template,
 
 # Local
 from blueprints.main.tagging import tagging_bp
-from services    import place_picker, quick_saves, walks
-from services.db import get_db
+from services            import place_picker, quick_saves, walks
+from services.db         import get_db
+from services.list_slugs import current_slug
 
 
 
 # ========================================================================
-#   Finding the Walk Behind a Slug
+#   Shared Helpers
 # ========================================================================
 
-def _resolve_walk(slug: str):
+def _stops_json(conn, walk_id: int) -> Response:
     """
-    Looks up the list a walk's slug points to
+    Answers an editor action with the walk's stops as they now stand
 
     Args:
-        slug (str): The list's keyword URL
+        conn: Open database connection
+        walk_id (int): The walk row id
 
     Returns:
-        sqlite3.Row | None: The list row, or None when the slug is unknown
+        Response: JSON {"status": "ok", "stops": [...], "total_miles": ...}
     """
 
-    return get_db().execute(
-        "SELECT * FROM lists WHERE slug = ? AND draft_of IS NULL", (slug,)
-    ).fetchone()
+    stops = walks.ordered_stops(conn, walk_id)
+    return jsonify({"status": "ok", "stops": stops, "total_miles": walks.total_miles(stops)})
+
+
+def _list_choices(conn) -> list:
+    """
+    Reads every list a new stop can be filed under, by name
+
+    Args:
+        conn: Open database connection
+
+    Returns:
+        list: List dicts (id, name)
+    """
+
+    return [dict(r) for r in conn.execute(
+        "SELECT id, name FROM lists WHERE archived = 0 ORDER BY name COLLATE NOCASE"
+    ).fetchall()]
 
 
 
 # ========================================================================
-#   The Public Walk Page
+#   The Walks Page
 # ========================================================================
 
 @tagging_bp.route("/walks/")
 def walks_index() -> str:
     """
-    Lists every walk switched on for the Walks page
+    Lists every walk
 
     Args:
         None
@@ -64,8 +80,37 @@ def walks_index() -> str:
         str: Rendered HTML
     """
 
-    return render_template("main/walks.html", walks=walks.list_walks(get_db()))
+    return render_template(
+        "main/walks.html",
+        walks      = walks.list_walks(get_db()),
+        walk_error = request.args.get("walk_error"),
+    )
 
+
+@tagging_bp.route("/walks/new/", methods=["POST"])
+def walk_new() -> Response:
+    """
+    Starts a new, empty walk and opens its editor
+
+    Args:
+        None
+
+    Returns:
+        Response: A redirect to the new walk's editor, or back to the Walks page with an error
+    """
+
+    result = walks.create_walk(get_db(), request.form.get("name"))
+
+    if "error" in result:
+        return redirect(url_for("tagging.walks_index", walk_error=result["error"]))
+
+    return redirect(url_for("tagging.walk_edit", slug=result["slug"]))
+
+
+
+# ========================================================================
+#   A Walk's Public Page
+# ========================================================================
 
 @tagging_bp.route("/walks/<slug>/")
 def walk_view(slug: str) -> str | Response:
@@ -73,23 +118,23 @@ def walk_view(slug: str) -> str | Response:
     Shows one walk's stops in order on a map, with its intro paragraph
 
     Args:
-        slug (str): The list's keyword URL
+        slug (str): The walk's keyword URL
 
     Returns:
-        str | Response: Rendered HTML, or a redirect when the slug is unknown
+        str | Response: Rendered HTML, or a redirect to the Walks page when the slug is unknown
     """
 
     conn = get_db()
-    row  = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
-    if not row:
-        return redirect(url_for("tagging.list_picker"))
+    if not walk:
+        return redirect(url_for("tagging.walks_index"))
 
-    stops = walks.ordered_stops(conn, row["id"])
+    stops = walks.ordered_stops(conn, walk["id"])
 
     return render_template(
         "main/walk.html",
-        list_row    = dict(row),
+        walk_row    = walk,
         stops       = stops,
         total_miles = walks.total_miles(stops),
     )
@@ -98,16 +143,26 @@ def walk_view(slug: str) -> str | Response:
 @tagging_bp.route("/lists/<slug>/walk/")
 def legacy_walk_view(slug: str) -> Response:
     """
-    Sends the old walk URL to its /walks/ home
+    Sends an old list-based walk URL to the walk it became, or to the list
 
     Args:
-        slug (str): The list's keyword URL
+        slug (str): The old keyword URL
 
     Returns:
         Response: A permanent redirect
     """
 
-    return redirect(url_for("tagging.walk_view", slug=slug), code=301)
+    conn = get_db()
+    now  = walks.current_walk_slug(conn, slug)
+
+    if now:
+        return redirect(url_for("tagging.walk_view", slug=now), code=301)
+
+    list_slug = current_slug(conn, slug)
+    if list_slug:
+        return redirect(url_for("tagging.list_detail", slug=list_slug), code=301)
+
+    return redirect(url_for("tagging.walks_index"), code=301)
 
 
 
@@ -124,40 +179,26 @@ def walk_edit(slug: str) -> str | Response:
         slug (str): The walk's keyword URL
 
     Returns:
-        str | Response: Rendered HTML, or a redirect when the slug is unknown
+        str | Response: Rendered HTML, or a redirect to the Walks page when the slug is unknown
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
     if not walk:
-        return redirect(url_for("tagging.list_picker"))
+        return redirect(url_for("tagging.walks_index"))
 
     stops = walks.ordered_stops(conn, walk["id"])
 
     return render_template(
         "main/walk_edit.html",
-        walk_row    = dict(walk),
+        walk_row    = walk,
         stops       = stops,
         total_miles = walks.total_miles(stops),
-        list_error  = request.args.get("list_error"),
+        lists       = _list_choices(conn),
+        walk_error  = request.args.get("walk_error"),
         saved       = request.args.get("saved"),
     )
-
-
-@tagging_bp.route("/lists/<slug>/walk/edit/")
-def legacy_walk_edit(slug: str) -> Response:
-    """
-    Sends the old editor URL to its /walks/ home
-
-    Args:
-        slug (str): The list's keyword URL
-
-    Returns:
-        Response: A permanent redirect
-    """
-
-    return redirect(url_for("tagging.walk_edit", slug=slug), code=301)
 
 
 @tagging_bp.route("/walks/<slug>/edit/reorder/", methods=["POST"])
@@ -169,11 +210,11 @@ def walk_edit_reorder(slug: str) -> Response:
         slug (str): The walk's keyword URL
 
     Returns:
-        Response: JSON {"status": "ok"}, or a 404/400 with an error
+        Response: JSON with the walk's stops, or a 404/400 with an error
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
     if not walk:
         return jsonify({"error": "No such walk"}), 404
@@ -183,9 +224,7 @@ def walk_edit_reorder(slug: str) -> Response:
         return jsonify({"error": "Nothing to reorder"}), 400
 
     walks.reorder_stops(conn, walk["id"], place_ids)
-
-    stops = walks.ordered_stops(conn, walk["id"])
-    return jsonify({"status": "ok", "stops": stops, "total_miles": walks.total_miles(stops)})
+    return _stops_json(conn, walk["id"])
 
 
 @tagging_bp.route("/walks/<slug>/edit/remove/", methods=["POST"])
@@ -197,11 +236,11 @@ def walk_edit_remove(slug: str) -> Response:
         slug (str): The walk's keyword URL
 
     Returns:
-        Response: JSON {"status": "ok", "stops": [...], "total_miles": ...}, or a 404/400 with an error
+        Response: JSON with the walk's stops, or a 404/400 with an error
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
     if not walk:
         return jsonify({"error": "No such walk"}), 404
@@ -211,9 +250,7 @@ def walk_edit_remove(slug: str) -> Response:
         return jsonify({"error": "Nothing to remove"}), 400
 
     walks.remove_stop(conn, walk["id"], place_id)
-
-    stops = walks.ordered_stops(conn, walk["id"])
-    return jsonify({"status": "ok", "stops": stops, "total_miles": walks.total_miles(stops)})
+    return _stops_json(conn, walk["id"])
 
 
 @tagging_bp.route("/walks/<slug>/edit/log/", methods=["POST"])
@@ -225,11 +262,11 @@ def walk_edit_log(slug: str) -> Response:
         slug (str): The walk's keyword URL
 
     Returns:
-        Response: JSON {"status": "ok", "picks": [...], "failed": int}, or a 404/400 with an error
+        Response: JSON {"status": "ok", "picks": [...], "failed": int}, each pick saying whether the library already has it, or a 404/400 with an error
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
     if not walk:
         return jsonify({"error": "No such walk"}), 404
@@ -241,7 +278,7 @@ def walk_edit_log(slug: str) -> Response:
         return jsonify({"error": "Check a place to log first"}), 400
 
     result = place_picker.log_picks(
-        conn, picks, list_hint=walk["name"], note=None,
+        conn, picks, list_hint=None, note=None,
         api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
     )
 
@@ -251,10 +288,11 @@ def walk_edit_log(slug: str) -> Response:
         preview = quick_saves.parse_preview(dict(row)) if row else None
 
         picked.append({
-            "save_id": save_id,
-            "name":    (preview or {}).get("name") or "Unnamed place",
-            "address": (preview or {}).get("address"),
-            "rating":  (preview or {}).get("rating"),
+            "save_id":    save_id,
+            "name":       (preview or {}).get("name") or "Unnamed place",
+            "address":    (preview or {}).get("address"),
+            "rating":     (preview or {}).get("rating"),
+            "in_library": walks.library_place_for_save(conn, save_id) is not None,
         })
 
     return jsonify({"status": "ok", "picks": picked, "failed": result["failed"]})
@@ -263,17 +301,17 @@ def walk_edit_log(slug: str) -> Response:
 @tagging_bp.route("/walks/<slug>/edit/commit/", methods=["POST"])
 def walk_edit_commit(slug: str) -> Response:
     """
-    Resolves one logged pick into the library and adds it to the walk
+    Adds one logged pick to the walk, filing a place new to the library under the chosen list
 
     Args:
         slug (str): The walk's keyword URL
 
     Returns:
-        Response: JSON {"status": "ok", "stops": [...], "total_miles": ...}, or a 404/400 with an error
+        Response: JSON with the walk's stops, or a 404/400 with an error
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
     if not walk:
         return jsonify({"error": "No such walk"}), 404
@@ -284,18 +322,21 @@ def walk_edit_commit(slug: str) -> Response:
     if not save_id:
         return jsonify({"error": "Nothing to add"}), 400
 
-    result = quick_saves.add(
-        conn, save_id, [walk["id"]], note=body.get("note"),
+    try:
+        list_id = int(body.get("list_id") or 0) or None
+    except (TypeError, ValueError):
+        list_id = None
+
+    result = walks.stop_place_for_save(
+        conn, save_id, list_id, note=body.get("note"),
         api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
     )
 
     if result["status"] != "ok":
         return jsonify({"error": result["detail"]}), 400
 
-    walks.append_stop_position(conn, walk["id"], result["place_id"])
-
-    stops = walks.ordered_stops(conn, walk["id"])
-    return jsonify({"status": "ok", "stops": stops, "total_miles": walks.total_miles(stops)})
+    walks.add_stop(conn, walk["id"], result["place_id"])
+    return _stops_json(conn, walk["id"])
 
 
 @tagging_bp.route("/walks/<slug>/edit/description/", methods=["POST"])
@@ -311,10 +352,10 @@ def walk_edit_description(slug: str) -> Response:
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
     if not walk:
-        return redirect(url_for("tagging.list_picker"))
+        return redirect(url_for("tagging.walks_index"))
 
     walks.set_description(conn, walk["id"], request.form.get("description"))
     return redirect(url_for("tagging.walk_edit", slug=slug, saved="description"))
@@ -333,15 +374,15 @@ def walk_edit_rename(slug: str) -> Response:
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
     if not walk:
-        return redirect(url_for("tagging.list_picker"))
+        return redirect(url_for("tagging.walks_index"))
 
     result = walks.rename_walk(conn, walk["id"], request.form.get("name"))
 
     if "error" in result:
-        return redirect(url_for("tagging.walk_edit", slug=slug, list_error=result["error"]))
+        return redirect(url_for("tagging.walk_edit", slug=slug, walk_error=result["error"]))
 
     return redirect(url_for("tagging.walk_edit", slug=result["slug"], saved="name"))
 
@@ -359,37 +400,35 @@ def walk_edit_copy(slug: str) -> Response:
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
     if not walk:
-        return redirect(url_for("tagging.list_picker"))
+        return redirect(url_for("tagging.walks_index"))
 
     result = walks.copy_walk(conn, walk["id"], request.form.get("name"))
 
     if "error" in result:
-        return redirect(url_for("tagging.walk_edit", slug=slug, list_error=result["error"]))
+        return redirect(url_for("tagging.walk_edit", slug=slug, walk_error=result["error"]))
 
     return redirect(url_for("tagging.walk_edit", slug=result["slug"], saved="copy"))
 
 
-@tagging_bp.route("/walks/<slug>/edit/visibility/", methods=["POST"])
-def walk_edit_visibility(slug: str) -> Response:
+@tagging_bp.route("/walks/<slug>/edit/delete/", methods=["POST"])
+def walk_edit_delete(slug: str) -> Response:
     """
-    Shows the walk on the Walks page, or takes it off
+    Deletes the walk, leaving its places in the library
 
     Args:
         slug (str): The walk's keyword URL
 
     Returns:
-        Response: A redirect back to the editor
+        Response: A redirect to the Walks page
     """
 
     conn = get_db()
-    walk = _resolve_walk(slug)
+    walk = walks.get_walk(conn, slug)
 
-    if not walk:
-        return redirect(url_for("tagging.list_picker"))
+    if walk:
+        walks.delete_walk(conn, walk["id"])
 
-    on = request.form.get("on") == "1"
-    walks.set_on_walks_page(conn, walk["id"], on)
-    return redirect(url_for("tagging.walk_edit", slug=slug, saved="shown" if on else "hidden"))
+    return redirect(url_for("tagging.walks_index"))

@@ -217,6 +217,18 @@
     padding:         0 10px;
 }
 
+.walk-confirm-library {
+    color:           var(--color-text-muted);
+}
+
+.walk-confirm-error {
+    color:           var(--color-brick);
+}
+
+.walk-confirm-error[hidden] {
+    display:         none;
+}
+
 
 
 /* ========================================================================
@@ -252,7 +264,8 @@
      Saving a Copy
    ======================================================================== */
 
-.walk-publish {
+.walk-publish,
+.walk-new {
     display:         flex;
     flex-direction:  column;
     gap:             10px;

@@ -161,19 +161,19 @@ class MigrateSchemaRaceTest(unittest.TestCase):
         """
 
         setup = db.connect_standalone(self.db_path)
-        setup.execute("ALTER TABLE lists DROP COLUMN draft_of")
+        setup.execute("ALTER TABLE lists DROP COLUMN original_name")
         setup.commit()
         setup.close()
 
         loser  = db.connect_standalone(self.db_path)
         winner = db.connect_standalone(self.db_path)
 
-        wrapped = _RacingConnection(loser, winner, "lists", "draft_of", "INTEGER")
+        wrapped = _RacingConnection(loser, winner, "lists", "original_name", "TEXT")
 
         added = db.migrate_schema(wrapped)
 
         columns = {row[1] for row in loser.execute("PRAGMA table_info(lists)")}
-        self.assertIn("draft_of", columns)
+        self.assertIn("original_name", columns)
         self.assertEqual(added, [])  # The winner already added it, so this worker added nothing
 
         loser.close()

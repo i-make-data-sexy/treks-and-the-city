@@ -303,6 +303,38 @@ def set_draft_description(conn: sqlite3.Connection, list_id: int, description: s
     conn.commit()
 
 
+def rename_walk(conn: sqlite3.Connection, original_list_id: int, new_name: str | None) -> dict:
+    """
+    Renames a walk in place, keeping its link, and renames its draft to match
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        original_list_id (int): The real walk's list row id
+        new_name (str | None): The name to use from now on
+
+    Returns:
+        dict: {"now": "..."} on success, or {"error": "..."}
+    """
+
+    from services.lists import rename_list
+
+    result = rename_list(conn, original_list_id, new_name or "")
+    if "error" in result:
+        return result
+
+    draft = conn.execute(
+        "SELECT id FROM lists WHERE draft_of = ?", (original_list_id,)
+    ).fetchone()
+    if draft:
+        conn.execute(
+            "UPDATE lists SET name = ? WHERE id = ?",
+            (_unique_draft_name(conn, result["now"]), draft["id"]),
+        )
+        conn.commit()
+
+    return {"now": result["now"]}
+
+
 def publish_draft(conn: sqlite3.Connection, draft_list_id: int, new_name: str | None) -> dict:
     """
     Turns a draft into a real, visible walk

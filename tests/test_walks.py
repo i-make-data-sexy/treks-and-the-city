@@ -418,6 +418,98 @@ class WalkEditorTest(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("list_error", response.location)
 
+    def test_rename_renames_the_walk_in_place_and_keeps_its_link(self) -> None:
+        """
+        Renaming changes the walk's name, keeps its slug, and renames its draft to match
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        self.client.get("/lists/christmas-lights-walk/walk/edit/")
+
+        response = self.client.post(
+            "/lists/christmas-lights-walk/walk/edit/rename/",
+            data={"name": "Holiday Windows Walk"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("renamed=", response.location)
+
+        with self.app.app_context():
+            conn     = db.connect_standalone(self.db_path)
+            original = conn.execute("SELECT name, slug FROM lists WHERE id = ?", (self.list_id,)).fetchone()
+            draft    = conn.execute("SELECT name FROM lists WHERE draft_of = ?", (self.list_id,)).fetchone()
+            conn.close()
+
+        self.assertEqual(original["name"], "Holiday Windows Walk")
+        self.assertEqual(original["slug"], "christmas-lights-walk")
+        self.assertEqual(draft["name"], "Holiday Windows Walk (draft)")
+
+        page = self.client.get("/lists/christmas-lights-walk/walk/edit/?renamed=Holiday+Windows+Walk")
+        self.assertIn(b"Renamed to Holiday Windows Walk.", page.data)
+
+    def test_rename_rejects_a_name_already_in_use_and_shows_why(self) -> None:
+        """
+        A clashing name leaves the walk alone and puts the reason on the editor
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn = db.connect_standalone(self.db_path)
+            conn.execute(
+                "INSERT INTO lists (name, slug, kind) VALUES ('Taken Name', 'taken-name', 'saved_list')"
+            )
+            conn.commit()
+            conn.close()
+
+        self._login()
+        response = self.client.post(
+            "/lists/christmas-lights-walk/walk/edit/rename/",
+            data={"name": "Taken Name"},
+            follow_redirects=True,
+        )
+        self.assertIn(b"You already have a list called", response.data)
+
+        with self.app.app_context():
+            conn = db.connect_standalone(self.db_path)
+            name = conn.execute("SELECT name FROM lists WHERE id = ?", (self.list_id,)).fetchone()["name"]
+            conn.close()
+
+        self.assertEqual(name, "Christmas Lights Walk")
+
+    def test_rename_refuses_a_chat_role_session(self) -> None:
+        """
+        Only an admin can rename a walk
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("chat")
+        self.client.post(
+            "/lists/christmas-lights-walk/walk/edit/rename/",
+            data={"name": "Sneaky Name"},
+        )
+
+        with self.app.app_context():
+            conn = db.connect_standalone(self.db_path)
+            name = conn.execute("SELECT name FROM lists WHERE id = ?", (self.list_id,)).fetchone()["name"]
+            conn.close()
+
+        self.assertEqual(name, "Christmas Lights Walk")
+
 
 
 # ========================================================================

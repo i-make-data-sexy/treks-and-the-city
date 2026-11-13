@@ -26,6 +26,25 @@
 {% block content %}
     <main class="wrap walk-page walk-edit" data-walkview data-walkedit="{{ url_for('tagging.walk_edit', slug=original_row.slug) }}">
 
+        {% if list_error %}
+            <p class="note error-note">{{ list_error }}</p>
+        {% elif renamed %}
+            <p class="note">Renamed to {{ renamed }}.</p>
+        {% endif %}
+
+        {% if original_row.draft_of is none %}
+            <form class="card" method="post" action="{{ url_for('tagging.walk_edit_rename', slug=original_row.slug) }}">
+                {% include "main/_csrf_field.html" %}
+                <label class="field-label" for="walk-rename">Walk name</label>
+                <input class="search-input" type="text" id="walk-rename" name="name" required maxlength="80"
+                       value="{{ original_row.name }}" autocomplete="off">
+                <div class="card-actions">
+                    <button class="action primary" type="submit">Rename walk</button>
+                </div>
+                <p class="note">Renames this walk right away. Its link stays the same.</p>
+            </form>
+        {% endif %}
+
         <form class="card" method="post" action="{{ url_for('tagging.walk_edit_description', slug=original_row.slug) }}">
             {% include "main/_csrf_field.html" %}
             <label class="field-label" for="walk-desc">Introduce this walk</label>

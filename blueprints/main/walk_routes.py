@@ -135,6 +135,8 @@ def walk_edit(slug: str) -> str | Response:
         draft_row    = draft,
         stops        = stops,
         total_miles  = walks.total_miles(stops),
+        list_error   = request.args.get("list_error"),
+        renamed      = request.args.get("renamed"),
     )
 
 
@@ -300,6 +302,32 @@ def walk_edit_description(slug: str) -> Response:
         walks.set_draft_description(conn, draft["id"], request.form.get("description"))
 
     return redirect(url_for("tagging.walk_edit", slug=slug))
+
+
+@tagging_bp.route("/lists/<slug>/walk/edit/rename/", methods=["POST"])
+def walk_edit_rename(slug: str) -> Response:
+    """
+    Renames the real walk in place, keeping its link
+
+    Args:
+        slug (str): The original list's keyword URL
+
+    Returns:
+        Response: A redirect back to the editor, with an error when the name is taken or blank
+    """
+
+    conn     = get_db()
+    original = _resolve_original(slug)
+
+    if not original or original["draft_of"] is not None:
+        return redirect(url_for("tagging.list_picker"))
+
+    result = walks.rename_walk(conn, original["id"], request.form.get("name"))
+
+    if "error" in result:
+        return redirect(url_for("tagging.walk_edit", slug=slug, list_error=result["error"]))
+
+    return redirect(url_for("tagging.walk_edit", slug=slug, renamed=result["now"]))
 
 
 @tagging_bp.route("/lists/<slug>/walk/edit/publish/", methods=["POST"])

@@ -208,14 +208,18 @@ def main() -> None:
     places = fetch_places(conn, since=args.since, list_name=args.list_name)
 
     from services      import tombstones, walk_sync
+    from services.db   import migrate_schema
     from services.walks import init_walk_schema
 
     tombstones.heal(conn)
     tombstones.reconcile(conn)
     stones = tombstones.all_tombstones(conn)
 
-    # An older database has no walks tables yet
+    # An older database may lack walks' newer columns
     init_walk_schema(conn)
+    migrate_schema(conn)
+    walk_sync.backfill_walk_uids(conn)
+    walk_sync.backfill_walk_edited_at(conn)
     walks        = walk_sync.walks_for_export(conn) if args.all else []
     walk_stones  = walk_sync.all_walk_tombstones(conn) if args.all else []
 

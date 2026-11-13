@@ -446,7 +446,7 @@ EXPECTED_COLUMNS = {
     },
     "walks": {
         "uid":       "TEXT",
-        "edited_at": "TEXT NOT NULL DEFAULT (datetime('now'))",
+        "edited_at": "TEXT",
     },
 }
 
@@ -682,8 +682,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
     from services.chat_sessions import backfill_tokens
     backfill_tokens(conn)
 
-    from services.walk_sync import backfill_walk_uids
+    from services.walk_sync import backfill_walk_edited_at, backfill_walk_uids
     backfill_walk_uids(conn)
+    backfill_walk_edited_at(conn)
 
 
 def migrate_schema(conn: sqlite3.Connection) -> list:

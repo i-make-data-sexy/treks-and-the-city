@@ -83,6 +83,26 @@ def backfill_walk_uids(conn: sqlite3.Connection) -> int:
     return len(rows)
 
 
+def backfill_walk_edited_at(conn: sqlite3.Connection) -> int:
+    """
+    Gives an edited_at to any walk saved before the column existed
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        int: How many rows were filled
+    """
+
+    cursor = conn.execute(
+        "UPDATE walks SET edited_at ="
+        " COALESCE(edited_at, created_at, datetime('now'))"
+        " WHERE edited_at IS NULL"
+    )
+    conn.commit()
+    return cursor.rowcount
+
+
 
 # ========================================================================
 #   Deletion Tombstones

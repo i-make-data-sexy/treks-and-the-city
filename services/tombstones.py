@@ -136,6 +136,41 @@ def _location_matches(conn: sqlite3.Connection, name: str, lat: float, lng: floa
     ]
 
 
+def _identity_agrees(
+    place_id_a: str | None,
+    cid_a:      str | None,
+    place_id_b: str | None,
+    cid_b:      str | None,
+) -> bool:
+    """
+    Decides whether two (place_id, cid) pairs name the same place
+
+    Args:
+        place_id_a (str | None): The first side's Google place id
+        cid_a (str | None): The first side's legacy cid
+        place_id_b (str | None): The second side's Google place id
+        cid_b (str | None): The second side's legacy cid
+
+    Returns:
+        bool: True when they agree, by place id where either side has one, else by cid
+    """
+
+    from services.importers import cid_from_place_id
+
+    # cid is checked via cid_from_place_id, not stored
+    if place_id_a and place_id_b:
+        return place_id_a == place_id_b
+
+    if place_id_a:
+        derived = cid_from_place_id(place_id_a)
+        return bool(derived) and derived == cid_b
+    if place_id_b:
+        derived = cid_from_place_id(place_id_b)
+        return bool(derived) and derived == cid_a
+
+    return bool(cid_a) and bool(cid_b) and cid_a == cid_b
+
+
 def _matches(conn: sqlite3.Connection, place_id: str | None, cid: str | None) -> list:
     """
     Every tombstone matching either identifier
@@ -152,12 +187,17 @@ def _matches(conn: sqlite3.Connection, place_id: str | None, cid: str | None) ->
     if not place_id and not cid:
         return []
 
-    return conn.execute(
+    candidates = conn.execute(
         "SELECT rowid, place_id, cid, name, deleted_at FROM deleted_places"
         " WHERE (? IS NOT NULL AND place_id = ?)"
         "    OR (? IS NOT NULL AND cid = ?)",
         (place_id, place_id, cid, cid),
     ).fetchall()
+
+    return [
+        row for row in candidates
+        if _identity_agrees(place_id, cid, row["place_id"], row["cid"])
+    ]
 
 
 def _identity_of(place: dict) -> tuple:
@@ -352,16 +392,22 @@ def reconcile(conn: sqlite3.Connection) -> int:
         int: How many tombstones were dropped
     """
 
-    stale = conn.execute(
-        "SELECT DISTINCT d.place_id AS place_id, d.cid AS cid"
+    broad = conn.execute(
+        "SELECT DISTINCT d.place_id AS stone_place_id, d.cid AS stone_cid,"
+        "       p.place_id AS place_place_id, p.cid AS place_cid"
         "  FROM deleted_places d JOIN places p"
         "    ON (d.place_id IS NOT NULL AND p.place_id = d.place_id)"
         "    OR (d.cid IS NOT NULL AND p.cid = d.cid)"
         " WHERE p.created_at > d.deleted_at"
     ).fetchall()
+    stale = [
+        row for row in broad
+        if _identity_agrees(row["stone_place_id"], row["stone_cid"],
+                            row["place_place_id"], row["place_cid"])
+    ]
 
     for row in stale:
-        forget(conn, row["place_id"], row["cid"])
+        forget(conn, row["stone_place_id"], row["stone_cid"])
 
     dropped = len(stale)
     stones  = conn.execute(
@@ -512,12 +558,16 @@ def apply(conn: sqlite3.Connection, incoming: list) -> dict:
                 counts["removed"] += 1
             continue
 
-        rows = conn.execute(
-            "SELECT id, created_at FROM places"
+        broad = conn.execute(
+            "SELECT id, created_at, place_id, cid FROM places"
             " WHERE (? IS NOT NULL AND place_id = ?)"
             "    OR (? IS NOT NULL AND cid = ?)",
             (place_id, place_id, cid, cid),
         ).fetchall()
+        rows = [
+            row for row in broad
+            if _identity_agrees(place_id, cid, row["place_id"], row["cid"])
+        ]
 
         if not rows:
             candidates = conn.execute(
@@ -528,8 +578,7 @@ def apply(conn: sqlite3.Connection, incoming: list) -> dict:
             rows = []
             for candidate in candidates:
                 row_pid, row_cid = _identity_of(dict(candidate))
-                if ((place_id and row_pid == place_id)
-                        or (cid and row_cid == cid)):
+                if _identity_agrees(place_id, cid, row_pid, row_cid):
                     rows.append(candidate)
 
         if rows and max(row["created_at"] or "" for row in rows) > deleted_at:

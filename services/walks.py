@@ -7,7 +7,8 @@ Walks: named walking tours, each an ordered set of stops drawn from the
 library. A walk is its own record, separate from lists, so it never shows
 up among your lists or filters. Every edit in the walk editor saves
 straight into the walk, and renaming one moves its URL while the old URL
-keeps working as a redirect.
+keeps working as a redirect. Moving a walk between environments is
+services/walk_sync.py.
 """
 
 
@@ -32,13 +33,18 @@ from services.slugs import base_slug
 RESERVED_SLUGS = {"new"}
 
 WALK_SCHEMA = """
--- A walking tour, kept apart from lists
+-- A walking tour, kept apart from lists. uid is its identity across
+-- environments (local, staging, production each keep their own id
+-- column), and edited_at is what the sync compares to decide which
+-- side's copy is newer. See services/walk_sync.py.
 CREATE TABLE IF NOT EXISTS walks (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid             TEXT UNIQUE,
     name            TEXT NOT NULL,
     slug            TEXT UNIQUE,
     description     TEXT,
-    created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    edited_at       TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 -- A walk's stops, in order
@@ -53,6 +59,16 @@ CREATE TABLE IF NOT EXISTS walk_stops (
 CREATE TABLE IF NOT EXISTS walk_slug_redirects (
     old_slug        TEXT PRIMARY KEY,
     walk_id         INTEGER NOT NULL REFERENCES walks(id) ON DELETE CASCADE
+);
+
+-- One row per walk deleted for good, so the deletion travels the same
+-- way a place's does. See services/walk_sync.py for the pattern this
+-- borrows; a walk only ever has the one identity (its uid), so there is
+-- no second key to reconcile.
+CREATE TABLE IF NOT EXISTS deleted_walks (
+    uid             TEXT PRIMARY KEY,
+    name            TEXT,
+    deleted_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
 """
 
@@ -251,12 +267,17 @@ def create_walk(conn: sqlite3.Connection, name: str | None) -> dict:
         dict: {"slug": "..."} on success, or {"error": "..."}
     """
 
+    from services.walk_sync import new_walk_uid
+
     name, error = _check_name(conn, name)
     if error:
         return {"error": error}
 
     slug = unique_walk_slug(conn, name)
-    conn.execute("INSERT INTO walks (name, slug) VALUES (?, ?)", (name, slug))
+    conn.execute(
+        "INSERT INTO walks (uid, name, slug) VALUES (?, ?, ?)",
+        (new_walk_uid(), name, slug),
+    )
     conn.commit()
     return {"slug": slug}
 
@@ -274,6 +295,8 @@ def copy_walk(conn: sqlite3.Connection, walk_id: int, new_name: str | None) -> d
         dict: {"slug": "..."} on success, or {"error": "..."}
     """
 
+    from services.walk_sync import new_walk_uid
+
     name, error = _check_name(conn, new_name)
     if error:
         return {"error": error}
@@ -283,8 +306,8 @@ def copy_walk(conn: sqlite3.Connection, walk_id: int, new_name: str | None) -> d
 
     slug    = unique_walk_slug(conn, name)
     copy_id = conn.execute(
-        "INSERT INTO walks (name, slug, description) VALUES (?, ?, ?)",
-        (name, slug, original["description"] if original else None),
+        "INSERT INTO walks (uid, name, slug, description) VALUES (?, ?, ?, ?)",
+        (new_walk_uid(), name, slug, original["description"] if original else None),
     ).lastrowid
 
     conn.execute(
@@ -296,9 +319,42 @@ def copy_walk(conn: sqlite3.Connection, walk_id: int, new_name: str | None) -> d
     return {"slug": slug}
 
 
-def delete_walk(conn: sqlite3.Connection, walk_id: int) -> None:
+def delete_walk(conn: sqlite3.Connection, walk_id: int, tombstone: bool = True) -> None:
     """
     Deletes a walk, leaving its places in the library
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        walk_id (int): The walk row id
+        tombstone (bool): Whether to record the deletion for the sync. False when the sync itself is the one deleting.
+
+    Returns:
+        None
+    """
+
+    if tombstone:
+        from services.walk_sync import record_walk_tombstone
+
+        row = conn.execute(
+            "SELECT uid, name FROM walks WHERE id = ?", (walk_id,)
+        ).fetchone()
+        if row and row["uid"]:
+            record_walk_tombstone(conn, row["uid"], row["name"])
+
+    conn.execute("DELETE FROM walk_stops WHERE walk_id = ?", (walk_id,))
+    conn.execute("DELETE FROM walk_slug_redirects WHERE walk_id = ?", (walk_id,))
+    conn.execute("DELETE FROM walks WHERE id = ?", (walk_id,))
+    conn.commit()
+
+
+
+# ========================================================================
+#   Editing Timestamp
+# ========================================================================
+
+def _touch(conn: sqlite3.Connection, walk_id: int) -> None:
+    """
+    Marks a walk as edited just now, for the sync to compare
 
     Args:
         conn (sqlite3.Connection): Open database connection
@@ -308,10 +364,9 @@ def delete_walk(conn: sqlite3.Connection, walk_id: int) -> None:
         None
     """
 
-    conn.execute("DELETE FROM walk_stops WHERE walk_id = ?", (walk_id,))
-    conn.execute("DELETE FROM walk_slug_redirects WHERE walk_id = ?", (walk_id,))
-    conn.execute("DELETE FROM walks WHERE id = ?", (walk_id,))
-    conn.commit()
+    conn.execute(
+        "UPDATE walks SET edited_at = datetime('now') WHERE id = ?", (walk_id,)
+    )
 
 
 
@@ -384,6 +439,7 @@ def add_stop(conn: sqlite3.Connection, walk_id: int, place_id: int) -> int:
         "INSERT OR REPLACE INTO walk_stops (walk_id, place_id, position) VALUES (?, ?, ?)",
         (walk_id, place_id, next_position),
     )
+    _touch(conn, walk_id)
     conn.commit()
     return next_position
 
@@ -471,6 +527,7 @@ def reorder_stops(conn: sqlite3.Connection, walk_id: int, place_id_order: list) 
             (position, walk_id, int(place_id)),
         )
 
+    _touch(conn, walk_id)
     conn.commit()
 
 
@@ -490,6 +547,7 @@ def remove_stop(conn: sqlite3.Connection, walk_id: int, place_id: int) -> None:
     conn.execute(
         "DELETE FROM walk_stops WHERE walk_id = ? AND place_id = ?", (walk_id, place_id)
     )
+    _touch(conn, walk_id)
     conn.commit()
 
 
@@ -510,6 +568,7 @@ def set_description(conn: sqlite3.Connection, walk_id: int, description: str | N
         "UPDATE walks SET description = ? WHERE id = ?",
         ((description or "").strip() or None, walk_id),
     )
+    _touch(conn, walk_id)
     conn.commit()
 
 
@@ -532,6 +591,7 @@ def rename_walk(conn: sqlite3.Connection, walk_id: int, new_name: str | None) ->
 
     conn.execute("UPDATE walks SET name = ? WHERE id = ?", (name, walk_id))
     slug = reslug_walk(conn, walk_id, name)
+    _touch(conn, walk_id)
     conn.commit()
     return {"now": name, "slug": slug}
 

@@ -57,7 +57,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from services.config   import get_config
-from services          import importers, tags, tombstones
+from services          import importers, tags, tombstones, walk_sync
 from services.db       import connect_standalone, init_schema
 from services.resolver import PLACE_DETAIL_FIELDS
 
@@ -254,10 +254,12 @@ def main() -> None:
                         help="Report what would happen and write nothing")
     args = parser.parse_args()
 
-    data   = json.loads(Path(args.bundle).read_text())
-    places = data.get("places") or []
-    stones = data.get("deleted") or []
-    if not places and not stones:
+    data        = json.loads(Path(args.bundle).read_text())
+    places      = data.get("places") or []
+    stones      = data.get("deleted") or []
+    walks       = data.get("walks") or []
+    walk_stones = data.get("deleted_walks") or []
+    if not places and not stones and not walks and not walk_stones:
         print("Bundle holds nothing -- nothing to do")
         return
 
@@ -302,6 +304,11 @@ def main() -> None:
     if len(report["new"]) > 10:
         print(f"      ... and {len(report['new']) - 10} more")
 
+    if walks:
+        print(f"\n  {len(walks)} walk(s) in the bundle")
+    if walk_stones:
+        print(f"  {len(walk_stones)} walk deletion(s) in the bundle")
+
     if args.dry_run:
         print("\n(dry run, nothing written)")
         return
@@ -315,6 +322,26 @@ def main() -> None:
     print("\nA place still missing Google details (rating, hours, and the rest)"
           " after this -- because no environment had fetched them yet -- is"
           " picked up normally by scripts/resolve_places.py or the backfill.")
+
+    if walk_stones:
+        applied = walk_sync.apply_walk_tombstones(conn, walk_stones)
+        print(f"\nWalk deletions: {applied['filed']} new here,"
+              f" {applied['removed']} walks removed,"
+              f" {applied['outranked']} undone by a later edit")
+
+    if walks:
+        statuses      = {}
+        skipped_stops = 0
+        for walk in walks:
+            result = walk_sync.merge_incoming_walk(conn, walk)
+            statuses[result["status"]] = statuses.get(result["status"], 0) + 1
+            skipped_stops += result["skipped_stops"]
+        print(f"\nWalks: {statuses.get('new', 0)} new, {statuses.get('updated', 0)} updated,"
+              f" {statuses.get('outranked', 0)} left alone (this copy is newer),"
+              f" {statuses.get('blocked', 0)} blocked by a tombstone")
+        if skipped_stops:
+            print(f"  {skipped_stops} stop(s) skipped for now (their place has not"
+                  f" arrived here yet)")
 
 
 

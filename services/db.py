@@ -444,6 +444,10 @@ EXPECTED_COLUMNS = {
         "calendar_synced_at":  "TEXT",
         "synced_by_email":     "TEXT",
     },
+    "walks": {
+        "uid":       "TEXT",
+        "edited_at": "TEXT",
+    },
 }
 
 
@@ -663,6 +667,10 @@ def init_schema(conn: sqlite3.Connection) -> None:
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_sessions_token"
         " ON chat_sessions(token) WHERE token IS NOT NULL"
     )
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_walks_uid"
+        " ON walks(uid) WHERE uid IS NOT NULL"
+    )
     conn.commit()
 
     from services.slugs import backfill_slugs
@@ -673,6 +681,10 @@ def init_schema(conn: sqlite3.Connection) -> None:
 
     from services.chat_sessions import backfill_tokens
     backfill_tokens(conn)
+
+    from services.walk_sync import backfill_walk_edited_at, backfill_walk_uids
+    backfill_walk_uids(conn)
+    backfill_walk_edited_at(conn)
 
 
 def migrate_schema(conn: sqlite3.Connection) -> list:

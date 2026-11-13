@@ -52,6 +52,21 @@ def _resolve_walk(slug: str):
 #   The Public Walk Page
 # ========================================================================
 
+@tagging_bp.route("/walks/")
+def walks_index() -> str:
+    """
+    Lists every walk switched on for the Walks page
+
+    Args:
+        None
+
+    Returns:
+        str: Rendered HTML
+    """
+
+    return render_template("main/walks.html", walks=walks.list_walks(get_db()))
+
+
 @tagging_bp.route("/walks/<slug>/")
 def walk_view(slug: str) -> str | Response:
     """
@@ -355,3 +370,26 @@ def walk_edit_copy(slug: str) -> Response:
         return redirect(url_for("tagging.walk_edit", slug=slug, list_error=result["error"]))
 
     return redirect(url_for("tagging.walk_edit", slug=result["slug"], saved="copy"))
+
+
+@tagging_bp.route("/walks/<slug>/edit/visibility/", methods=["POST"])
+def walk_edit_visibility(slug: str) -> Response:
+    """
+    Shows the walk on the Walks page, or takes it off
+
+    Args:
+        slug (str): The walk's keyword URL
+
+    Returns:
+        Response: A redirect back to the editor
+    """
+
+    conn = get_db()
+    walk = _resolve_walk(slug)
+
+    if not walk:
+        return redirect(url_for("tagging.list_picker"))
+
+    on = request.form.get("on") == "1"
+    walks.set_on_walks_page(conn, walk["id"], on)
+    return redirect(url_for("tagging.walk_edit", slug=slug, saved="shown" if on else "hidden"))

@@ -249,11 +249,58 @@
 
 
 /* ========================================================================
-     Publishing
+     Saving a Copy
    ======================================================================== */
 
 .walk-publish {
     display:         flex;
     flex-direction:  column;
     gap:             10px;
+}
+
+
+
+/* ========================================================================
+     The Walks Page
+   ======================================================================== */
+
+.walk-index {
+    list-style:      none;
+    margin:          0;
+    padding:         0;
+    display:         flex;
+    flex-direction:  column;
+    gap:             16px;
+}
+
+.walk-index-card {
+    display:         flex;
+    flex-direction:  column;
+    gap:             8px;
+}
+
+.walk-index-name {
+    margin:          0;
+}
+
+.walk-index-name a {
+    color:           var(--color-navy);
+    text-decoration: none;
+}
+
+.walk-index-name a:hover,
+.walk-index-name a:focus-visible {
+    color:           var(--color-brick);
+}
+
+.walk-index-description {
+    margin:          0;
+    color:           var(--color-text);
+    line-height:     var(--line-height-normal);
+}
+
+.walk-index-stat {
+    margin:          0;
+    font-weight:     var(--font-weight-bolder);
+    color:           var(--color-text-muted);
 }

@@ -468,6 +468,118 @@ class WalkEditorTest(unittest.TestCase):
         self.assertIn(b"You already have a list called", response.data)
         self.assertEqual(len(self._query("SELECT id FROM lists")), 1)
 
+    def test_walks_page_lists_only_walks_switched_on(self) -> None:
+        """
+        The Walks page shows a list only once its switch is on, with its stop count
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        page = self.client.get("/walks/")
+        self.assertEqual(page.status_code, 200)
+        self.assertNotIn(b"Christmas Lights Walk", page.data)
+
+        self._login()
+        response = self.client.post("/walks/christmas-lights-walk/edit/visibility/", data={"on": "1"})
+        self.assertIn("saved=shown", response.location)
+
+        with self.client.session_transaction() as sess:
+            sess.clear()
+
+        page = self.client.get("/walks/")
+        self.assertIn(b"Christmas Lights Walk", page.data)
+        self.assertIn(b"2 stops", page.data)
+
+    def test_switch_off_takes_a_walk_off_the_walks_page(self) -> None:
+        """
+        Switching off removes the walk from the Walks page but its own page still loads
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        self.client.post("/walks/christmas-lights-walk/edit/visibility/", data={"on": "1"})
+        response = self.client.post("/walks/christmas-lights-walk/edit/visibility/", data={})
+        self.assertIn("saved=hidden", response.location)
+
+        self.assertNotIn(b"Christmas Lights Walk", self.client.get("/walks/").data)
+        self.assertEqual(self.client.get("/walks/christmas-lights-walk/").status_code, 200)
+
+    def test_switch_refuses_a_chat_role_session(self) -> None:
+        """
+        Only an admin can put a walk on the Walks page
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login("chat")
+        self.client.post("/walks/christmas-lights-walk/edit/visibility/", data={"on": "1"})
+
+        row = self._query("SELECT is_walk FROM lists WHERE id = ?", (self.list_id,))[0]
+        self.assertEqual(row["is_walk"], 0)
+
+    def test_a_copy_starts_on_the_walks_page(self) -> None:
+        """
+        Saving a copy puts the copy on the Walks page
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        self.client.post("/walks/christmas-lights-walk/edit/copy/", data={"name": "Short Lights Walk"})
+
+        self.assertIn(b"Short Lights Walk", self.client.get("/walks/").data)
+
+    def test_walk_page_links_back_to_all_walks_when_on_the_walks_page(self) -> None:
+        """
+        A walk on the Walks page links back to it; one that isn't does not
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.assertNotIn(b"All walks", self.client.get("/walks/christmas-lights-walk/").data)
+
+        self._login()
+        self.client.post("/walks/christmas-lights-walk/edit/visibility/", data={"on": "1"})
+
+        self.assertIn(b"All walks", self.client.get("/walks/christmas-lights-walk/").data)
+
+    def test_menu_has_a_walks_link_for_both_roles(self) -> None:
+        """
+        The hamburger menu offers Walks to an admin and to a chat-only session
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        for role in ("admin", "chat"):
+            self._login(role)
+            page = self.client.get("/walks/")
+            self.assertIn(b'<span class="manage-text">Walks</span>', page.data, role)
+
 
 
 # ========================================================================

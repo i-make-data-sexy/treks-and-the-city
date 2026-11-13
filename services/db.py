@@ -378,6 +378,7 @@ EXPECTED_COLUMNS = {
         "archived":      "INTEGER NOT NULL DEFAULT 0",
         "decided":       "INTEGER NOT NULL DEFAULT 0",
         "draft_of":      "INTEGER",
+        "is_walk":       "INTEGER NOT NULL DEFAULT 0",
     },
     "place_lists": {
         "position": "INTEGER",

@@ -17,6 +17,14 @@
 {% block meta_description %}{{ (list_row.description or (list_row.name ~ ", a walk on Treks and the City."))[:160] }}{% endblock %}
 {% block heading %}{{ list_row.name }}{% endblock %}
 
+{% block back_link %}
+    {% if list_row.is_walk %}
+        <div class="wrap">
+            <a class="action" href="{{ url_for('tagging.walks_index') }}">&larr; All walks</a>
+        </div>
+    {% endif %}
+{% endblock %}
+
 {% block heading_actions %}
     {% if session.get("role") == "admin" %}
         <a class="action" href="{{ url_for('tagging.walk_edit', slug=list_row.slug) }}">Edit this walk</a>

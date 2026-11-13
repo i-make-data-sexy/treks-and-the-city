@@ -34,6 +34,7 @@ _PUBLIC_ENDPOINTS = {
     "tagging.list_detail",
     "tagging.map_view",
     "tagging.legacy_map_filter_paths",
+    "tagging.walks_index",
     "tagging.walk_view",
     "tagging.legacy_walk_view",
 }

@@ -318,4 +318,16 @@
                 });
         });
     }
+
+
+
+/* ========================================================================
+     Walks Page Switch
+   ======================================================================== */
+
+    document.querySelectorAll("form[data-autosubmit]").forEach(function (form) {
+        form.addEventListener("change", function () {
+            form.submit();
+        });
+    });
 }());

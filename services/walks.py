@@ -276,7 +276,7 @@ def copy_walk(conn: sqlite3.Connection, list_id: int, new_name: str | None) -> d
     original = conn.execute("SELECT description FROM lists WHERE id = ?", (list_id,)).fetchone()
 
     copy_id = conn.execute(
-        "INSERT INTO lists (name, kind, description) VALUES (?, 'saved_list', ?)",
+        "INSERT INTO lists (name, kind, description, is_walk) VALUES (?, 'saved_list', ?, 1)",
         (name, original["description"] if original else None),
     ).lastrowid
     slug = ensure_list_slug(conn, copy_id, name)
@@ -289,3 +289,52 @@ def copy_walk(conn: sqlite3.Connection, list_id: int, new_name: str | None) -> d
     conn.commit()
 
     return {"slug": slug}
+
+
+def set_on_walks_page(conn: sqlite3.Connection, list_id: int, on: bool) -> None:
+    """
+    Shows a walk on the Walks page, or takes it off
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        list_id (int): The walk's list row id
+        on (bool): Whether it belongs on the Walks page
+
+    Returns:
+        None
+    """
+
+    conn.execute("UPDATE lists SET is_walk = ? WHERE id = ?", (1 if on else 0, list_id))
+    conn.commit()
+
+
+
+# ========================================================================
+#   The Walks Page
+# ========================================================================
+
+def list_walks(conn: sqlite3.Connection) -> list:
+    """
+    Reads every walk on the Walks page, with its stop count and length
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        list: Walk dicts (name, slug, description, stop_count, total_miles), by name
+    """
+
+    walks = []
+    for row in conn.execute(
+        "SELECT id, name, slug, description FROM lists"
+        " WHERE is_walk = 1 AND draft_of IS NULL ORDER BY name COLLATE NOCASE"
+    ).fetchall():
+        stops = ordered_stops(conn, row["id"])
+        walks.append({
+            "name":        row["name"],
+            "slug":        row["slug"],
+            "description": row["description"],
+            "stop_count":  len(stops),
+            "total_miles": total_miles(stops),
+        })
+    return walks

@@ -38,14 +38,14 @@
     // Hand-synced with --color-gold
     var RING_COLOR = "#E9A23B";
 
-    var map     = null;
-    var line    = null;
-    var markers = [];
+    var map           = null;
+    var line          = null;
+    var markers       = [];
+    var highlightLine = null;
 
-    function pinIcon(number, isLast) {
-        var size = isLast ? 30 : 24;
-        var html =
-            '<div class="walk-pin' + (isLast ? " is-last" : "") + '" style="width:' + size + 'px;height:' + size + 'px">'
+    function pinIcon(number) {
+        var size = 24;
+        var html = '<div class="walk-pin" style="width:' + size + 'px;height:' + size + 'px">'
             + '<span>' + number + '</span></div>';
 
         return L.divIcon({
@@ -87,9 +87,8 @@
 
         var points = [];
         pinned.forEach(function (stop, index) {
-            var isLast = index === pinned.length - 1;
             var marker = L.marker([stop.lat, stop.lng], {
-                icon: pinIcon(index + 1, isLast)
+                icon: pinIcon(index + 1)
             }).bindTooltip(stop.name).addTo(map);
 
             markers.push(marker);
@@ -105,6 +104,32 @@
         }).addTo(map);
 
         map.fitBounds(points.length > 1 ? points : [points[0], points[0]], { padding: [32, 32], maxZoom: 16 });
+    }
+
+    // Jumps the map to one step's own path
+    function selectStep(button, step) {
+        document.querySelectorAll(".walk-step.is-active").forEach(function (active) {
+            active.classList.remove("is-active");
+        });
+        button.classList.add("is-active");
+
+        if (!map || !step.polyline || !step.polyline.length) {
+            return;
+        }
+
+        if (highlightLine) {
+            map.removeLayer(highlightLine);
+        }
+
+        var points = step.polyline.length > 1 ? step.polyline : [step.polyline[0], step.polyline[0]];
+        highlightLine = L.polyline(points, {
+            color:   RING_COLOR,
+            weight:  5,
+            opacity: 0.9
+        }).addTo(map);
+
+        map.flyToBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 18 });
+        host.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
     var initial = [];
@@ -126,6 +151,22 @@
     }
 
     render(initial);
+
+    // Matches the template's stop-then-step order
+    var flatSteps = [];
+    initial.forEach(function (stop) {
+        var leg = stop.leg_to_next;
+        if (leg && leg.steps) {
+            flatSteps = flatSteps.concat(leg.steps);
+        }
+    });
+
+    document.querySelectorAll(".walk-leg-steps .walk-step").forEach(function (button, index) {
+        var step = flatSteps[index];
+        if (step) {
+            button.addEventListener("click", function () { selectStep(button, step); });
+        }
+    });
 
     window.walkMap = { render: render };
 }());

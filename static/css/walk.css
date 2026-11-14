@@ -30,9 +30,63 @@
     position:        relative;
     z-index:         0;
     width:           100%;
-    height:          280px;
+    height:          420px;
     border-radius:   var(--radius);
     background:      var(--color-surface-sunken);
+}
+
+/* Its own card, stacked above the map */
+.walk-nav-banner {
+    position:        relative;
+    margin-bottom:   10px;
+    padding:         14px 56px 14px 14px;
+    border-radius:   var(--radius);
+    background:      var(--color-navy);
+    color:           var(--color-surface);
+}
+
+.walk-nav-instruction {
+    margin:          0;
+    font-size:       17px;
+    font-weight:     var(--font-weight-bolder);
+    white-space:     pre-line;
+}
+
+.walk-nav-next {
+    margin:          4px 0 0;
+    font-size:       13px;
+    color:           var(--color-gold-tint-20);
+}
+
+.walk-nav-exit {
+    position:        absolute;
+    top:             10px;
+    right:           10px;
+    min-height:      auto;
+    padding:         4px 10px;
+    margin:          0;
+    background:      transparent;
+    border-color:    var(--color-surface);
+    color:           var(--color-surface);
+}
+
+.walk-nav-exit:hover,
+.walk-nav-exit:focus-visible {
+    background:      var(--color-surface);
+    color:           var(--color-navy);
+}
+
+.walk-start-nav {
+    align-self:      flex-start;
+    background:      var(--color-navy);
+    border-color:    var(--color-navy);
+    color:           var(--color-surface);
+}
+
+.walk-start-nav:hover,
+.walk-start-nav:focus-visible {
+    background:      var(--color-navy-tint-20);
+    border-color:    var(--color-navy-tint-20);
 }
 
 .walk-stat {
@@ -156,7 +210,7 @@
     padding-left:    20px;
     display:         flex;
     flex-direction:  column;
-    gap:             6px;
+    gap:             2px;
 }
 
 .walk-leg-steps li {
@@ -173,7 +227,7 @@
     display:         block;
     width:           100%;
     margin:          0 -8px;
-    padding:         4px 8px;
+    padding:         1px 8px;
     border:          none;
     border-radius:   var(--radius-sm);
     background:      transparent;

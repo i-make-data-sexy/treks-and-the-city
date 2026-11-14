@@ -3,8 +3,9 @@
    ======================================================================== #}
 
 {# A walk's own page: its intro, its stops on a map with the real
-   walking route traced between them, and a list of the stops with
-   turn-by-turn directions to the next one underneath. #}
+   walking route traced between them, a list of the stops with
+   turn-by-turn directions underneath, and a live walking mode that
+   tracks your position and advances the directions as you go. #}
 
 
 
@@ -37,10 +38,20 @@
             <p class="walk-description">{{ walk_row.description | linkify }}</p>
         {% endif %}
 
-        <div id="walk-map" class="walk-map"></div>
+        <div class="walk-map-wrap">
+            {% if route %}
+                <div id="walk-nav-banner" class="walk-nav-banner" hidden>
+                    <p class="walk-nav-instruction"></p>
+                    <p class="walk-nav-next"></p>
+                    <button type="button" id="walk-nav-exit" class="action walk-nav-exit">Exit</button>
+                </div>
+            {% endif %}
+            <div id="walk-map" class="walk-map"></div>
+        </div>
 
         {% if route %}
             <p class="walk-route-attribution">Walking directions by Google Maps</p>
+            <button type="button" id="walk-start-nav" class="action walk-start-nav">Start walking</button>
         {% endif %}
 
         <div class="walk-stat">
@@ -77,12 +88,7 @@
                             <ol>
                                 {% for step in stop.leg_to_next.steps %}
                                     <li>
-                                        <button type="button" class="walk-step">
-                                            {{ step.instruction }}
-                                            {% if step.distance_miles %}
-                                                <span class="walk-step-distance">({{ "%.1f"|format(step.distance_miles) }} mi)</span>
-                                            {% endif %}
-                                        </button>
+                                        <button type="button" class="walk-step">{{ step.instruction }}{% if step.distance_miles %} <span class="walk-step-distance">({{ "%.1f"|format(step.distance_miles) }} mi)</span>{% endif %}</button>
                                     </li>
                                 {% endfor %}
                             </ol>

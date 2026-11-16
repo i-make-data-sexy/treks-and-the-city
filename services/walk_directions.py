@@ -18,6 +18,7 @@ again for the same route.
 # ========================================================================
 
 # Python built-ins
+import re
 import time
 
 # Third party
@@ -42,6 +43,15 @@ METERS_PER_MILE         = 1609.344
 # Route cache window
 ROUTE_CACHE_TTL_SECONDS = 600
 _route_cache: dict       = {}
+
+# Below this, an unnamed turn is indoor wayfinding
+MIN_USEFUL_STEP_MILES = 0.05
+
+# An indoor fixture, named with no street
+INDOOR_LINE_RE = re.compile(r"\b(stairs?|escalators?|elevators?)\b", re.IGNORECASE)
+
+# A named street, a destination, or a heading
+NAMED_WAY_RE   = re.compile(r"\bonto\b|\btoward\b|\bdestination\b", re.IGNORECASE)
 
 
 
@@ -116,9 +126,48 @@ def _minutes(duration: str | None) -> int | None:
         return None
 
 
+def _strip_indoor_lines(instruction: str) -> str:
+    """
+    Drops any line of a step that only names an indoor fixture
+
+    Args:
+        instruction (str): A step's instruction text, possibly multi-line
+
+    Returns:
+        str: The same instruction with lines like "Take the stairs" removed
+    """
+
+    kept = [line for line in instruction.split("\n") if not INDOOR_LINE_RE.search(line)]
+    return "\n".join(kept).strip()
+
+
+def _is_useful_step(instruction: str, distance_miles: float | None, is_edge: bool) -> bool:
+    """
+    Decides whether a step gives a walker something to actually follow
+
+    A bare turn with no name and no real distance is almost always a blind indoor turn.
+
+    Args:
+        instruction (str): A step's instruction, after stripping indoor-only lines
+        distance_miles (float | None): The step's own distance, or None
+        is_edge (bool): True for the leg's first or last step
+
+    Returns:
+        bool: True when the step is worth showing
+    """
+
+    if not instruction:
+        return False
+    if is_edge or NAMED_WAY_RE.search(instruction):
+        return True
+    return bool(distance_miles) and distance_miles >= MIN_USEFUL_STEP_MILES
+
+
 def _parse_steps(steps: list) -> list:
     """
     Reads one leg's turn-by-turn steps out of Google's reply
+
+    Drops the blind indoor turns; the leg's first and last step always survive.
 
     Args:
         steps (list): The leg's "steps" array from Google's response
@@ -127,15 +176,25 @@ def _parse_steps(steps: list) -> list:
         list: Step dicts (instruction, distance_miles, duration_min, polyline), in order
     """
 
+    raw = steps or []
+
     parsed = []
-    for step in steps or []:
+    for index, step in enumerate(raw):
         instruction = (step.get("navigationInstruction") or {}).get("instructions")
         if not instruction:
             continue
+
+        instruction    = _strip_indoor_lines(instruction)
+        distance_miles = _miles(step.get("distanceMeters"))
+        is_edge        = index == 0 or index == len(raw) - 1
+
+        if not _is_useful_step(instruction, distance_miles, is_edge):
+            continue
+
         step_polyline = (step.get("polyline") or {}).get("encodedPolyline")
         parsed.append({
             "instruction":    instruction,
-            "distance_miles": _miles(step.get("distanceMeters")),
+            "distance_miles": distance_miles,
             "duration_min":   _minutes(step.get("staticDuration")),
             "polyline":       _decode_polyline(step_polyline) if step_polyline else [],
         })
@@ -172,12 +231,14 @@ def walking_route(key: str | None, stops: list, cache_key, timeout: int = 20) ->
     def _waypoint(stop: dict) -> dict:
         return {"location": {"latLng": {"latitude": stop["lat"], "longitude": stop["lng"]}}}
 
+    # Keeps the route outside, not through a building
     body = {
-        "origin":        _waypoint(pinned[0]),
-        "destination":   _waypoint(pinned[-1]),
-        "intermediates": [_waypoint(stop) for stop in pinned[1:-1]],
-        "travelMode":    "WALK",
-        "units":         "IMPERIAL",
+        "origin":         _waypoint(pinned[0]),
+        "destination":    _waypoint(pinned[-1]),
+        "intermediates":  [_waypoint(stop) for stop in pinned[1:-1]],
+        "travelMode":     "WALK",
+        "units":          "IMPERIAL",
+        "routeModifiers": {"avoidIndoor": True},
     }
 
     try:

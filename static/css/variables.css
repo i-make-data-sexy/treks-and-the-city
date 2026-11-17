@@ -143,6 +143,14 @@
     --color-chat-tools-session-badge-bg:         rgba(29, 53, 87, 0.09);
     --color-chat-tools-usage-tile-border:        rgba(222, 222, 222, 0.6);
 
+    /* Chat */
+    --color-chat-select-focus-ring:              rgba(29, 53, 87, .12);
+    --color-chat-combo-trigger-focus-ring:       rgba(29, 53, 87, .12);
+    --color-chat-send-busy-ring:                 rgba(255, 255, 255, .35);
+    --color-chat-toggle-knob-shadow:             rgba(0, 0, 0, .28);
+    --color-chat-result-card-border:             rgba(222, 222, 222, 0.6);
+    --color-chat-input-focus-ring:               rgba(29, 53, 87, .12);
+
 
     /* ===============================
          Font Sizes
@@ -203,6 +211,28 @@
     --font-size-chat-tools-usage-tile-breakdown: 11px;
     --font-size-chat-tools-usage-table:          14px;
 
+    /* Chat */
+    --font-size-chat-filter-label:               11.5px;
+    --font-size-chat-select:                     15px;
+    --font-size-chat-combo-trigger:              15px;
+    --font-size-chat-location-status:            12px;
+    --font-size-chat-empty-line:                 15px;
+    --font-size-chat-prompt:                     15px;
+    --font-size-chat-message-assistant:          16px;
+    --font-size-chat-searched-note:              12px;
+    --font-size-chat-tool-status:                13px;
+    --font-size-chat-view-tab:                   13px;
+    --font-size-chat-sort-label:                 13px;
+    --font-size-chat-sort-select:                13px;
+    --font-size-chat-results-map:                13px;
+    --font-size-chat-select-all:                 13px;
+    --font-size-chat-result-title:               18px;
+    --font-size-chat-result-meta:                13px;
+    --font-size-chat-result-why:                 14px;
+    --font-size-chat-result-lists:               12px;
+    --font-size-chat-result-badge:               11px;
+    --font-size-chat-input:                      16px;
+
 
     /* ===============================
          Line Heights
@@ -214,4 +244,7 @@
 
     /* Base */
     --line-height-base-headings:                 1.25;
+
+    /* Chat */
+    --line-height-chat-prompt:                   1.35;
 }

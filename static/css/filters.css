@@ -37,7 +37,7 @@
     border-radius:        999px;
     background:           var(--color-surface-sunken);
     color:                var(--color-text);
-    font-size:            14px;
+    font-size:            var(--font-size-filters-chip);
     white-space:          nowrap;
     cursor:               pointer;
     transition:           background-color .15s ease, border-color .15s ease,
@@ -49,14 +49,14 @@
 }
 
 .chip.chip-side-in {
-    background:           color-mix(in srgb, var(--color-navy) 10%, white);
-    border-color:         color-mix(in srgb, var(--color-navy) 28%, white);
+    background:           color-mix(in srgb, var(--color-navy) 10%, var(--color-white));
+    border-color:         color-mix(in srgb, var(--color-navy) 28%, var(--color-white));
     color:                var(--color-navy);
 }
 
 .chip.chip-side-out {
-    background:           color-mix(in srgb, var(--color-brick) 11%, white);
-    border-color:         color-mix(in srgb, var(--color-brick) 30%, white);
+    background:           color-mix(in srgb, var(--color-brick) 11%, var(--color-white));
+    border-color:         color-mix(in srgb, var(--color-brick) 30%, var(--color-white));
     color:                var(--color-brick);
 }
 
@@ -107,7 +107,7 @@
     border:               2px solid var(--color-navy);
     border-radius:        999px;
     background:           var(--color-surface);
-    box-shadow:           0 1px 3px rgba(0, 0, 0, 0.2);
+    box-shadow:           0 1px 3px var(--color-filters-price-handle-shadow);
     cursor:               pointer;
     padding:              0;
 }
@@ -121,7 +121,7 @@
     position:             relative;
     height:               18px;
     margin:               0 11px;
-    font-size:            12px;
+    font-size:            var(--font-size-filters-price-ticks);
     color:                var(--color-text-muted);
 }
 
@@ -148,7 +148,7 @@
 
 .price-free-toggle {
     margin-top:           8px;
-    font-size:            14px;
+    font-size:            var(--font-size-filters-price-free-toggle);
 }
 
 
@@ -182,7 +182,7 @@
     border:               1px solid var(--color-border);
     border-radius:        var(--radius);
     background:           var(--color-surface-sunken);
-    box-shadow:           inset 0 1px 2px rgba(0, 0, 0, 0.04);
+    box-shadow:           inset 0 1px 2px var(--color-filters-well-shadow);
     overflow:             visible;
 }
 
@@ -263,7 +263,7 @@
     background:           transparent;
     color:                var(--color-text-muted);
     font-family:          inherit;
-    font-size:            14px;
+    font-size:            var(--font-size-filters-tab);
     font-weight:          var(--font-weight-bold);
     cursor:               pointer;
     transition:           background-color .15s ease, color .15s ease,
@@ -282,7 +282,7 @@
     width:                100%;
     min-height:           44px;
     padding:              4px 8px;
-    font-size:            15px;
+    font-size:            var(--font-size-filters-toggle-row);
 }
 
 .match-preview {
@@ -295,7 +295,7 @@
     gap:                  6px;
     list-style:           none;
     cursor:               pointer;
-    font-size:            12px;
+    font-size:            var(--font-size-filters-match-preview);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .06em;
     text-transform:       uppercase;
@@ -314,7 +314,7 @@
 
 .match-arrow {
     display:              inline-block;
-    font-size:            10px;
+    font-size:            var(--font-size-filters-match-arrow);
     transition:           transform .2s ease;
 }
 
@@ -326,8 +326,8 @@
     margin:               8px 0 0;
     padding-left:         12px;
     border-left:          var(--rule);
-    font-size:            14px;
-    line-height:          1.55;
+    font-size:            var(--font-size-filters-match-text);
+    line-height:          var(--line-height-filters-match-text);
     color:                var(--color-text);
     overflow-wrap:        anywhere;
 }
@@ -355,7 +355,7 @@ mark {
 }
 
 .sort-label {
-    font-size:            12px;
+    font-size:            var(--font-size-filters-sort-label);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .06em;
     text-transform:       uppercase;
@@ -376,7 +376,7 @@ mark {
     border-radius:        999px;
     padding:              5px 12px;
     font-family:          inherit;
-    font-size:            13px;
+    font-size:            var(--font-size-filters-sort-btn);
     color:                var(--color-text-muted);
     cursor:               pointer;
     transition:           background-color .15s ease, color .15s ease;
@@ -396,7 +396,7 @@ mark {
 .sort-only-active {
     flex-basis:           100%;
     margin-top:           2px;
-    font-size:            13px;
+    font-size:            var(--font-size-filters-sort-only-active);
     color:                var(--color-text-muted);
 }
 
@@ -446,7 +446,7 @@ mark {
     border-radius:        999px;
 
     transition:           background-color 0.32s ease, box-shadow 0.32s ease;
-    box-shadow:           inset 0 1px 2px rgba(0, 0, 0, 0.12);
+    box-shadow:           inset 0 1px 2px var(--color-filters-toggle-track-shadow);
 }
 
 .toggle-thumb {
@@ -457,7 +457,7 @@ mark {
     height:               20px;
     background:           var(--color-surface);
     border-radius:        50%;
-    box-shadow:           0 1px 3px rgba(0, 0, 0, 0.3);
+    box-shadow:           0 1px 3px var(--color-filters-toggle-thumb-shadow);
 
     transition:           transform  0.32s cubic-bezier(0.34, 1.4, 0.5, 1),
                           box-shadow 0.32s ease;
@@ -465,28 +465,28 @@ mark {
 
 .toggle-switch input:checked + .toggle-track {
     background:           var(--color-violet);
-    box-shadow:           inset 0 0 0 rgba(0, 0, 0, 0),
-                          0 1px 3px rgba(97, 61, 143, 0.35),
-                          0 3px 10px -2px rgba(97, 61, 143, 0.45);
+    box-shadow:           inset 0 0 0 var(--color-filters-toggle-checked-shadow-inset),
+                          0 1px 3px var(--color-filters-toggle-checked-shadow-1),
+                          0 3px 10px -2px var(--color-filters-toggle-checked-shadow-2);
 }
 
 .toggle-switch input:checked + .toggle-track .toggle-thumb {
     transform:            translateX(16px);
-    box-shadow:           0 2px 5px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.04);
+    box-shadow:           0 2px 5px var(--color-filters-toggle-thumb-checked-shadow-1), 0 0 0 1px var(--color-filters-toggle-thumb-checked-shadow-2);
 }
 
 .sort-only-active input:checked + .toggle-track {
     background:           var(--color-navy);
-    box-shadow:           inset 0 0 0 rgba(0, 0, 0, 0),
-                          0 1px 3px rgba(29, 53, 87, 0.35),
-                          0 3px 10px -2px rgba(29, 53, 87, 0.45);
+    box-shadow:           inset 0 0 0 var(--color-filters-sort-toggle-checked-shadow-inset),
+                          0 1px 3px var(--color-filters-sort-toggle-checked-shadow-1),
+                          0 3px 10px -2px var(--color-filters-sort-toggle-checked-shadow-2);
 }
 
 .filter-dropdown .toggle-switch input:checked + .toggle-track {
     background:           var(--color-navy);
-    box-shadow:           inset 0 0 0 rgba(0, 0, 0, 0),
-                          0 1px 3px rgba(29, 53, 87, 0.35),
-                          0 3px 10px -2px rgba(29, 53, 87, 0.45);
+    box-shadow:           inset 0 0 0 var(--color-filters-dropdown-toggle-checked-shadow-inset),
+                          0 1px 3px var(--color-filters-dropdown-toggle-checked-shadow-1),
+                          0 3px 10px -2px var(--color-filters-dropdown-toggle-checked-shadow-2);
 }
 
 /* Reduced motion skips the slide */

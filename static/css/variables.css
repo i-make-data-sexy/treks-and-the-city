@@ -190,6 +190,9 @@
     --color-pages-manage-active-bg:                       rgba(193, 68, 14, 0.08);
     --color-pages-off-trail-search-focus-ring:            rgba(29, 53, 87, 0.15);
 
+    /* Queue */
+    --color-queue-date-popover-shadow:                    rgba(0, 0, 0, 0.14);
+
 
     /* ===============================
          Font Sizes
@@ -359,6 +362,35 @@
     --font-size-pages-off-trail-title-wide:               38px;
     --font-size-pages-sweep-table:                        14px;
 
+    /* Queue */
+    --font-size-queue-modal-header:                       17px;
+    --font-size-queue-select-all:                         13px;
+    --font-size-queue-rank:                               11px;
+    --font-size-queue-row-strong:                         13.5px;
+    --font-size-queue-row-meta:                           11.5px;
+    --font-size-queue-modal-empty:                        13px;
+    --font-size-queue-date-chip:                          11px;
+    --font-size-queue-date-count:                         12px;
+    --font-size-queue-sync-status:                        12px;
+
+    /* Quick Add */
+    --font-size-quick-add-field:                          16px;
+    --font-size-quick-add-search-status:                  14px;
+    --font-size-quick-add-search-facts:                   14px;
+    --font-size-quick-add-search-badge:                   12px;
+    --font-size-quick-add-fold-arrow:                     11px;
+    --font-size-quick-add-save-meta:                      13px;
+    --font-size-quick-add-save-location:                  15px;
+    --font-size-quick-add-save-field:                     16px;
+    --font-size-quick-add-save-field-desktop:             14px;
+    --font-size-quick-add-link-button:                    14px;
+    --font-size-quick-add-queue-check:                    13px;
+    --font-size-quick-add-hint:                           13px;
+    --font-size-quick-add-tag-box-arrow:                  11px;
+    --font-size-quick-add-log:                            13px;
+    --font-size-quick-add-tabbar-link:                    12px;
+    --font-size-quick-add-tabbar-icon:                    20px;
+
 
     /* ===============================
          Line Heights
@@ -393,4 +425,9 @@
     /* Pages */
     --line-height-pages-off-trail-title:                  1.08;
     --line-height-pages-off-trail-suggest:                1.35;
+
+    /* Quick Add */
+    --line-height-quick-add-note:                         1.55;
+    --line-height-quick-add-save-textarea:                1.55;
+    --line-height-quick-add-tabbar-icon:                  1.2;
 }

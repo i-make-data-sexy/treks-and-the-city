@@ -18,8 +18,8 @@ The templates live inside the blueprint packages (`blueprints/main/templates/mai
 |---|---|
 | `blueprints/main/templates/main/map.html` | 105 |
 | `blueprints/main/templates/main/base.html` | 74 |
-| `blueprints/main/templates/main/quick_add.html` | 42 |
-| `blueprints/main/templates/main/_place_card.html` | 24 |
+| `blueprints/main/templates/main/quick-add.html` | 42 |
+| `blueprints/main/templates/main/place-card.html` | 24 |
 
 The model is AI Strategy's `templates/base.html` and `templates/index.html`, with the HTML and Jinja2 section of `~/.claude/rules/formatting/code-formatting.md` and the worked example in `~/.claude/formatting-examples/05-html-jinja.html`. Every tag stays on one line, with its attributes in their original order. The toolchain is `~/.claude/formatting-tools/html-sweep/`, which carries its own rendered-page proof.
 

@@ -12,9 +12,9 @@ Counted on 2026-10-20 across the 47 templates (paths as they stood before step 4
 |---|---|---|
 | `<style>` blocks | 0 | |
 | `on*=` handlers | 0 | |
-| Executable `<script>` blocks | 1 | `main/link_sweep.html`, an 84-line function (lines 131 to 214) that runs the link sweep dashboard |
-| `style=` attributes | 2 | `main/_star_rating.html:11` sets `--fill` from the Google rating, and `main/tag_place.html:23` sets a progress bar's width |
-| Data scripts | 6 | `type="application/json"` in `map.html` (3), `list_detail.html`, and `chat.html`, and `application/ld+json` in `map.html` and `place.html` |
+| Executable `<script>` blocks | 1 | `main/link-sweep.html`, an 84-line function (lines 131 to 214) that runs the link sweep dashboard |
+| `style=` attributes | 2 | `main/star-rating.html:11` sets `--fill` from the Google rating, and `main/tag-place.html:23` sets a progress bar's width |
+| Data scripts | 6 | `type="application/json"` in `map.html` (3), `list-detail.html`, and `chat.html`, and `application/ld+json` in `map.html` and `place.html` |
 
 Data scripts are not executed, so they stay. Both `style=` attributes carry a value from the server, which a policy without `'unsafe-inline'` in `style-src` blocks, so each moves to a data attribute that a script applies through the CSSOM (`element.style.setProperty`), which a policy allows.
 
@@ -26,7 +26,7 @@ No template compiles JSX in the browser or loads a development build. The extern
 2. Replace the two `style=` attributes with `data-fill` and `data-percent`, and set the properties from a small shared script.
 3. Add a test that fails on any `<style>` block, `style=` attribute, `on*=` attribute, or `<script>` without `src` whose type is not JSON or JSON-LD, in any template.
 
-The samples are `templates/main/link_sweep.html` for the templates, `static/js/link-sweep.js` for JavaScript, and the new test for Python.
+The samples are `templates/main/link-sweep.html` for the templates, `static/js/link-sweep.js` for JavaScript, and the new test for Python.
 
 ## Done when
 
@@ -53,7 +53,7 @@ Repo root: /Users/anniecushing/Dropbox/Annielytics/Code/Python/Treks and the Cit
 3. Sample-file review gate (JavaScript): move the link sweep script to
    static/js/link-sweep.js. Give me a clickable link, a short summary, and
    the git diff command, then STOP until I approve.
-4. Sample-file review gate (HTML): update templates/main/link_sweep.html
+4. Sample-file review gate (HTML): update templates/main/link-sweep.html
    to load it. Give me a clickable link, a short summary, and the git diff
    command, then STOP until I approve. Then replace the two style=
    attributes.

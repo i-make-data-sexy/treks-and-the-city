@@ -12,7 +12,7 @@
    ======================================================================== #}
 
 {% extends "main/base.html" %}
-{% import "main/_list_picker.html" as picker %}
+{% import "main/list-picker.html" as picker %}
 
 {% block title %}Quick Add · Treks and the City{% endblock %}
 {% block heading %}Quick Add{% endblock %}
@@ -25,7 +25,7 @@
             list, jot a note, tag it, and add it in one pass.</p>
 
         <form method="post" class="quick-add-form" data-place-search-form data-search-url="{{ url_for('quick_add.search_by_name') }}">
-            {% include "main/_csrf_field.html" %}
+            {% include "main/csrf-field.html" %}
             <div class="quick-add-row">
                 <input type="text" name="maps_url" placeholder="Paste a Google Maps link, or type a place name" required autocomplete="off" maxlength="2000" data-place-search-input>
                 {{ picker.list_picker("list_hint", lists, placeholder="list (optional)") }}
@@ -62,9 +62,9 @@
                         </h3>
                         <div class="icon-actions">
                             <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}" data-confirm-remove="Discard this save? There is no undo." data-confirm-ok-label="Discard">
-                                {% include "main/_csrf_field.html" %}
+                                {% include "main/csrf-field.html" %}
                                 <button type="submit" class="icon-btn icon-remove" data-tip="Discard this save." aria-label="Discard this save">
-                                    {% include "main/_trash_icon.html" %}
+                                    {% include "main/trash-icon.html" %}
                                 </button>
                             </form>
                         </div>
@@ -74,11 +74,11 @@
                         {% set place  = row.preview          %}
                         {% set google = place|google_details %}
                         <div class="quick-save-business">
-                            {% include "main/_place_facts.html" %}
+                            {% include "main/place-facts.html" %}
                             {% if google.about or google.generative_summary or google.review_summary or google.hours or google.amenities or google.parking or google.payment or google.website_url or google.phone %}
                                 <details class="quick-save-fold">
                                     <summary><span class="shelf-title">Business details</span></summary>
-                                    {% include "main/_google_details.html" %}
+                                    {% include "main/google-details.html" %}
                                 </details>
                             {% endif %}
                         </div>
@@ -100,7 +100,7 @@
                     <p class="quick-save-meta">Saved {{ row.created_at }}</p>
 
                     <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}" class="quick-save-add-form">
-                        {% include "main/_csrf_field.html" %}
+                        {% include "main/csrf-field.html" %}
                         <div class="quick-save-field">
                             <label class="field-label">Lists</label>
                             {{ picker.list_picker("list_name", lists, selected=row.list_hints) }}
@@ -173,7 +173,7 @@
                         <div class="icon-actions">
                             {% set queued = is_queued(row.added_place_id) %}
                             <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ row.added_place_id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
-                                {% include "main/_flag_icon.html" %}
+                                {% include "main/flag-icon.html" %}
                             </button>
                         </div>
                     </div>
@@ -181,7 +181,7 @@
                         {% set place  = row.preview          %}
                         {% set google = place|google_details %}
                         <div class="quick-save-business">
-                            {% include "main/_place_facts.html" %}
+                            {% include "main/place-facts.html" %}
                         </div>
                     {% endif %}
                     {% if row.address %}
@@ -196,7 +196,7 @@
 
                     {% if row.tag_groups %}
                         <form method="post" action="{{ url_for('quick_add.apply_tags', save_id=row.id) }}" class="quick-save-tags-form">
-                            {% include "main/_csrf_field.html" %}
+                            {% include "main/csrf-field.html" %}
                             <details class="quick-save-tag-box">
                                 <summary>
                                     <span class="shelf-title">Tags
@@ -247,7 +247,7 @@
                     <div class="quick-save-resave-actions">
                         <a class="action primary" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
                         <form method="post" action="{{ url_for('quick_add.discard', save_id=row.id) }}">
-                            {% include "main/_csrf_field.html" %}
+                            {% include "main/csrf-field.html" %}
                             <button type="submit" class="action">Mark saved on Maps</button>
                         </form>
                     </div>

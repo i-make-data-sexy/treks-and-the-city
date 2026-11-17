@@ -22,15 +22,15 @@
     <div class="icon-actions">
         {% if chat_session %}
             <button type="button" class="icon-btn icon-edit" data-edit-toggle="chat-title-editor" aria-expanded="false" aria-label="Rename this conversation" data-tip="Rename this conversation">
-                {% include "main/_pencil_icon.html" %}
+                {% include "main/pencil-icon.html" %}
             </button>
         {% endif %}
         <a class="icon-btn" href="{{ url_for('chat.index') }}" data-tip="Start a new conversation" aria-label="New conversation">
-            {% include "chat/_new_icon.html" %}
+            {% include "chat/new-icon.html" %}
         </a>
         {% if has_history %}
             <a class="icon-btn" href="{{ url_for('chat.history') }}" data-tip="Past conversations" aria-label="History">
-                {% include "chat/_history_icon.html" %}
+                {% include "chat/history-icon.html" %}
             </a>
         {% endif %}
     </div>
@@ -51,7 +51,7 @@
             <details class="rename-box chat-title-editor">
                 <summary>Rename</summary>
                 <form class="rename-form" method="post" action="{{ url_for('chat.rename', token=chat_session.token) }}">
-                    {% include "main/_csrf_field.html" %}
+                    {% include "main/csrf-field.html" %}
                     <input class="search-input" type="text" name="title" value="{{ chat_session.title }}" maxlength="120" autocomplete="off">
                     <button class="action primary" type="submit">Save name</button>
                 </form>
@@ -90,9 +90,9 @@
             <div class="chat-prompts">
                 {% for prompt in suggested_prompts %}
                     <button type="button" class="chat-prompt" data-prompt>
-                        <span class="chat-prompt-icon">{% include "chat/_pin_icon.html" %}</span>
+                        <span class="chat-prompt-icon">{% include "chat/pin-icon.html" %}</span>
                         <span class="chat-prompt-text">{{ prompt }}</span>
-                        <span class="chat-prompt-chevron">{% include "chat/_chevron_icon.html" %}</span>
+                        <span class="chat-prompt-chevron">{% include "chat/chevron-icon.html" %}</span>
                     </button>
                 {% endfor %}
             </div>
@@ -102,7 +102,7 @@
             <form id="chat-form" class="chat-form" autocomplete="off">
                 <input type="text" id="chat-input" class="chat-input" placeholder="Let's explore..." required maxlength="500">
                 <button type="submit" class="chat-send" id="chat-send" aria-label="Send">
-                    {% include "chat/_send_icon.html" %}
+                    {% include "chat/send-icon.html" %}
                 </button>
             </form>
         </div>

@@ -104,7 +104,7 @@
                         {% set manage_badge_total = review_count + closed_count + quick_save_count + tag_review_count + no_pin_count %}
                         <details class="nav-manage {{ 'is-active' if manage_here else '' }} {{ 'has-pending' if manage_badge_total else '' }}" data-nav-manage>
                             <summary aria-label="Manage{{ ', ' + manage_badge_total|commas + ' to review' if manage_badge_total else '' }}">
-                                {% include "main/_hamburger_icon.html" %}
+                                {% include "main/hamburger-icon.html" %}
                             </summary>
 
                             {% set metadata_badge = tag_review_count                                              %}
@@ -133,7 +133,7 @@
                                 </button>
 
                                 <form method="post" action="{{ url_for('auth.logout') }}">
-                                    {% include "main/_csrf_field.html" %}
+                                    {% include "main/csrf-field.html" %}
                                     <button type="submit">
                                         <span class="manage-text">Log out</span>
                                     </button>
@@ -184,7 +184,7 @@
                     {% else %}
                         {% set manage_here_chat = request.endpoint == "quick_add.quick_add" %}
                         <details class="nav-manage {{ 'is-active' if manage_here_chat else '' }}" data-nav-manage>
-                            <summary aria-label="Manage">{% include "main/_hamburger_icon.html" %}</summary>
+                            <summary aria-label="Manage">{% include "main/hamburger-icon.html" %}</summary>
                             <div class="manage-panel">
                                 <a href="{{ url_for('quick_add.quick_add') }}" class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
                                     <span class="manage-text">Add a listing
@@ -199,7 +199,7 @@
                                 </button>
 
                                 <form method="post" action="{{ url_for('auth.logout') }}">
-                                    {% include "main/_csrf_field.html" %}
+                                    {% include "main/csrf-field.html" %}
                                     <button type="submit">
                                         <span class="manage-text">Log out
                                             {% if session.get("email") %}
@@ -306,12 +306,12 @@
                         <span class="queue-date-count" id="queue-date-count"></span>
                         {% if calendar_connected %}
                             <button type="button" class="action primary" id="queue-sync-btn">
-                                {% include "main/_calendar_icon.html" %}
+                                {% include "main/calendar-icon.html" %}
                                 Sync dated items
                             </button>
                         {% else %}
                             <a class="action primary" href="{{ url_for('auth.calendar_connect', next=request.script_root + request.full_path) }}">
-                                {% include "main/_calendar_icon.html" %}
+                                {% include "main/calendar-icon.html" %}
                                 Connect Google Calendar
                             </a>
                         {% endif %}

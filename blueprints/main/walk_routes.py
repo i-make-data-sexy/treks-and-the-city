@@ -198,7 +198,7 @@ def walk_edit(slug: str) -> str | Response:
     stops = walks.ordered_stops(conn, walk["id"])
 
     return render_template(
-        "main/walk_edit.html",
+        "main/walk-edit.html",
         walk_row    = walk,
         stops       = stops,
         total_miles = walks.total_miles(stops),

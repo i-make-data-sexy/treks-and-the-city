@@ -26,7 +26,7 @@
 
         {% if session.get("role") == "admin" %}
             <form class="card walk-new" method="post" action="{{ url_for('tagging.walk_new') }}">
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <label class="field-label" for="walk-new-name">Start a new walk</label>
                 <input class="search-input" type="text" id="walk-new-name" name="name" required maxlength="80"
                        placeholder="Name it, then add stops" autocomplete="off">

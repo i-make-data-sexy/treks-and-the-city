@@ -14,11 +14,11 @@
 <div class="facts-strip">
     {% if google.rating_percent is not none %}
         <div class="facts-strip-top">
-            {% include "main/_star_rating.html" %}
+            {% include "main/star-rating.html" %}
 
             {% if place.note and not hide_note_badge|default(false) %}
                 <a class="note-badge" href="{{ place_detail_url(place) }}#note" data-tip="{{ place.note|note_preview }}">
-                    {% include "main/_note_icon.html" %}
+                    {% include "main/note-icon.html" %}
                 </a>
             {% endif %}
         </div>
@@ -42,7 +42,7 @@
 
     {% if place.note and google.rating_percent is none and not hide_note_badge|default(false) %}
         <a class="note-badge" href="{{ place_detail_url(place) }}#note" data-tip="{{ place.note|note_preview }}">
-            {% include "main/_note_icon.html" %}
+            {% include "main/note-icon.html" %}
         </a>
     {% endif %}
 </div>

@@ -24,20 +24,20 @@
 {% block heading_actions %}
     <div class="icon-actions">
         <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
-            {% include "main/_pencil_icon.html" %}
+            {% include "main/pencil-icon.html" %}
         </a>
         {% if session.get("role") %}
             {% set queued = is_queued(place.id) %}
             <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ place.id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
-                {% include "main/_flag_icon.html" %}
+                {% include "main/flag-icon.html" %}
             </button>
         {% endif %}
         <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove">
-            {% include "main/_csrf_field.html" %}
+            {% include "main/csrf-field.html" %}
             <input type="hidden" name="excluded" value="1">
             <input type="hidden" name="next" value="{{ url_for('main.index') }}">
             <button type="submit" class="icon-btn icon-remove" data-tip="Remove this listing for good." aria-label="Remove this listing">
-                {% include "main/_trash_icon.html" %}
+                {% include "main/trash-icon.html" %}
             </button>
         </form>
     </div>
@@ -55,6 +55,6 @@
     <main class="wrap">
         {% set show_title = false %}
         {% set skip_note  = true  %}
-        {% include "main/_place_card.html" %}
+        {% include "main/place-card.html" %}
     </main>
 {% endblock %}

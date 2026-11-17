@@ -139,7 +139,7 @@ def tag_place(slug: str) -> str | Response:
     next_url = url_for("main.index")
 
     return render_template(
-        "main/tag_place.html",
+        "main/tag-place.html",
         place       = place,
         next_url    = next_url,
         groups      = tags.grouped_tags(conn, place_id),

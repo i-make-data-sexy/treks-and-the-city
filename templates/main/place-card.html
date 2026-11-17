@@ -13,7 +13,7 @@
      Place Card
    ======================================================================== #}
 
-{% from "main/_google_details.html" import clamped with context %}
+{% from "main/google-details.html" import clamped with context %}
 {% macro actions() %}
     <div class="card-actions">
         {% set link = maps_link(place) %}
@@ -32,7 +32,7 @@
 
         {% if not place.visit_count %}
             <form method="post" action="{{ url_for('main.log_visit', place_id=place.id) }}">
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <button class="action" type="submit">Mark visited</button>
             </form>
         {% endif %}
@@ -46,26 +46,26 @@
             <h3><a href="{{ place_detail_url(place) }}">{{ place.name }}</a></h3>
             <div class="icon-actions">
                 <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
-                    {% include "main/_pencil_icon.html" %}
+                    {% include "main/pencil-icon.html" %}
                 </a>
                 {% if session.get("role") %}
                     {% set queued = is_queued(place.id) %}
                     <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ place.id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
-                        {% include "main/_flag_icon.html" %}
+                        {% include "main/flag-icon.html" %}
                     </button>
                     {% if queued and session.get("role") == "admin" %}
                         {% set planned = queued_date(place.id) %}
                         <button type="button" class="icon-btn icon-date{{ ' is-active' if planned else '' }}" data-queue-date-toggle data-place-id="{{ place.id }}" data-date="{{ planned or '' }}" aria-label="{{ 'Change planned date' if planned else 'Set a date' }}" data-tip="{{ 'Change planned date' if planned else 'Set a date' }}">
-                            {% include "main/_calendar_icon.html" %}
+                            {% include "main/calendar-icon.html" %}
                         </button>
                     {% endif %}
                 {% endif %}
                 <form method="post" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove">
-                    {% include "main/_csrf_field.html" %}
+                    {% include "main/csrf-field.html" %}
                     <input type="hidden" name="excluded" value="1">
                     <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
                     <button type="submit" class="icon-btn icon-remove" data-tip="Remove this listing for good." aria-label="Remove this listing">
-                        {% include "main/_trash_icon.html" %}
+                        {% include "main/trash-icon.html" %}
                     </button>
                 </form>
             </div>
@@ -75,7 +75,7 @@
 
     {% if not show_title|default(true) and (google.rating_percent is not none or google.type_label or google.price_display or google.status_label) %}
         {% set hide_note_badge = true %}
-        {% include "main/_place_facts.html" %}
+        {% include "main/place-facts.html" %}
     {% endif %}
 
     {% if place.address %}
@@ -84,10 +84,10 @@
 
     {# Option B: address, facts strip, badges #}
     {% if show_title|default(true) %}
-        {% include "main/_place_facts.html" %}
+        {% include "main/place-facts.html" %}
     {% endif %}
 
-    {% include "main/_facet_badges.html" %}
+    {% include "main/facet-badges.html" %}
 
     {% if not show_title|default(true) and place.trusted %}
         <div id="listing-map" class="listing-map" data-lat="{{ place.lat }}" data-lng="{{ place.lng }}"></div>
@@ -107,7 +107,7 @@
 
     {% if actions_top|default(false) %}{{ actions() }}{% endif %}
 
-    {% include "main/_google_details.html" %}
+    {% include "main/google-details.html" %}
 
     {% if not actions_top|default(false) %}{{ actions() }}{% endif %}
 </article>

@@ -24,7 +24,7 @@
         {% endif %}
 
         <form class="card" method="post">
-            {% include "main/_csrf_field.html" %}
+            {% include "main/csrf-field.html" %}
             <h3>{{ list_row.name }}
                 <span class="count">{{ place_count|commas }}
                     {{ "place" if place_count == 1 else "places" }}</span>

@@ -125,6 +125,10 @@
     --color-maps-review-banner-bg:     rgba(193, 68, 14, 0.07);
     --color-maps-counts-sub-text:      rgba(245, 238, 221, 0.6);
 
+    /* Pin colors, read by the script */
+    --color-maps-pin-out:              #9aa3ac;
+    --color-maps-pin-focus-stroke:     #D29235;
+
 
     /* ===============================
          Font Sizes

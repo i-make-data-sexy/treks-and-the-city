@@ -7,8 +7,9 @@
 # The pre-commit hook. Runs the one-line comment check on the staged
 # files, the file size caps, then the shared formatting gate on
 # the staged files of each language listed in format-languages, one per
-# line. The size caps and formatting gate skip with a printed note on a
-# machine without them.
+# line, then the design-token gate on the staged CSS, JS, and Python
+# files. The size caps and the two shared gates skip with a printed
+# note on a machine without them.
 
 
 
@@ -49,4 +50,18 @@ if [ -f "$gate" ]; then
     python3 -I "$gate" --staged || exit 1
 else
     echo "Formatting gate skipped: $gate not found on this machine"
+fi
+
+
+
+# ========================================================================
+#   Design Token Gate
+# ========================================================================
+
+tokens_gate="$HOME/.claude/skills/design-tokens/scripts/check_raw_values.py"
+
+if [ -f "$tokens_gate" ]; then
+    python3 -I "$tokens_gate" --staged --checks color,rgb,font-size,line-height || exit 1
+else
+    echo "Design token gate skipped: $tokens_gate not found on this machine"
 fi

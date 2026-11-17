@@ -3,7 +3,23 @@
    ======================================================================== */
 
 /* The results map: pins, the pin modal, include and exclude, and search
-   this area. The Select area tool lives in map-lasso.js. One IIFE. */
+   this area. The Select area tool lives in map-lasso.js. One IIFE.
+
+   base.html loads this script before every other pin-drawing script
+   (walk-map.js, chat-results-view.js, options-panel.js), so cssToken()
+   is a plain global here and those scripts call it without redefining
+   it. Pin colors stay literal once read, since Leaflet paints an SVG
+   with no stylesheet attached. */
+
+
+
+/* ========================================================================
+     Design Tokens
+   ======================================================================== */
+
+function cssToken(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
 
 
@@ -57,19 +73,17 @@
         }
     }
 
-    // Hand-synced with --color-navy; Leaflet paints SVG
-    var IN_COLOR  = "#1D3557";
-    var OUT_COLOR = "#9aa3ac";
+    var IN_COLOR  = cssToken("--color-navy");
+    var OUT_COLOR = cssToken("--color-maps-pin-out");
 
-    // Hand-synced with --color-gold
-    var NEAR_ME_COLOR = "#E9A23B";
+    var NEAR_ME_COLOR = cssToken("--color-gold");
+    var GOLD          = cssToken("--color-gold");
+    var GOLD_STROKE   = cssToken("--color-maps-pin-focus-stroke");
 
-    var GOLD = "#E9A23B";
+    var SELECTION_COLOR = cssToken("--color-violet");
 
-    var GOLD_STROKE = "#D29235";
-
-    // Hand-synced with --color-violet
-    var SELECTION_COLOR = "#613D8F";
+    // The near-me pin's center dot
+    var WHITE = cssToken("--color-white");
 
     // Shared with map-lasso.js
     var selectionIds = new Set();
@@ -182,7 +196,7 @@
                     '<svg width="26" height="38" viewBox="0 0 26 38" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
                     + '<path d="M13 0C5.8 0 0 5.8 0 13c0 9.4 13 25 13 25s13-15.6 13-25C26 5.8 20.2 0 13 0z" '
                     + 'fill="' + NEAR_ME_COLOR + '"/>'
-                    + '<circle cx="13" cy="13" r="5" fill="#fff"/></svg>';
+                    + '<circle cx="13" cy="13" r="5" fill="' + WHITE + '"/></svg>';
 
                 var nearIcon = L.divIcon({
                     className:   "near-me-pin",

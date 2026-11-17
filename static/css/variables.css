@@ -162,6 +162,11 @@
     --color-controls-chip-exclude-border:         rgba(193, 68, 14, 0.4);
     --color-controls-dropdown-panel-border:       rgba(222, 222, 222, 0.6);
 
+    /* Detail */
+    --color-detail-modal-overlay-bg:              rgba(51, 51, 51, 0.55);
+    --color-detail-your-note-bg:                  rgba(233, 162, 59, 0.09);
+    --color-detail-closed-banner-bg:              rgba(233, 162, 59, 0.11);
+
 
     /* ===============================
          Font Sizes
@@ -270,6 +275,32 @@
     --font-size-controls-list-picker-add:         15px;
     --font-size-controls-card-action:             12.5px;
 
+    /* Detail */
+    --font-size-detail-quick-view-name:           18px;
+    --font-size-detail-modal-close:               22px;
+    --font-size-detail-match-line:                14.5px;
+    --font-size-detail-your-note:                 15px;
+    --font-size-detail-note-label:                11px;
+    --font-size-detail-google-name:               13px;
+    --font-size-detail-label:                     12px;
+    --font-size-detail-back-to-top:               12px;
+    --font-size-detail-clamp-toggle:              13px;
+    --font-size-detail-google-description:        16px;
+    --font-size-detail-ai-flag:                   10px;
+    --font-size-detail-badge-fact:                13px;
+    --font-size-detail-google-fact:               16px;
+    --font-size-detail-hours-list:                15px;
+    --font-size-detail-amenity-list:              16px;
+    --font-size-detail-star-rating:               14px;
+    --font-size-detail-dup-item-name:             14.5px;
+    --font-size-detail-action-link:               13px;
+    --font-size-detail-was-called:                12.5px;
+    --font-size-detail-rename-box:                14px;
+    --font-size-detail-expand-button:             14px;
+    --font-size-detail-closed-banner:             14.5px;
+    --font-size-detail-closed-count:              22px;
+    --font-size-detail-field-label:               12px;
+
 
     /* ===============================
          Line Heights
@@ -289,4 +320,8 @@
     --line-height-controls-tip:                   1.45;
     --line-height-controls-filter-count:          1.6;
     --line-height-controls-tab-count:             1.6;
+
+    /* Detail */
+    --line-height-detail-your-note:               1.55;
+    --line-height-detail-note-input:              1.55;
 }

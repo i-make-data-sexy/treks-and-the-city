@@ -60,7 +60,7 @@
     border-radius:        var(--radius) var(--radius) 0 0;
     background:           var(--color-surface-sunken);
     color:                var(--color-text-muted);
-    font-size:            14px;
+    font-size:            var(--font-size-maps-near-me-loading);
 }
 
 .near-me-loading-spinner {
@@ -108,9 +108,9 @@
     z-index:              1000;
     padding:              10px 16px;
     border-radius:        var(--radius);
-    background:           rgba(0, 0, 0, 0.75);
-    color:                #fff;
-    font-size:            14px;
+    background:           var(--color-maps-zoom-hint-bg);
+    color:                var(--color-white);
+    font-size:            var(--font-size-maps-zoom-hint);
     font-weight:          var(--font-weight-bold);
     text-align:           center;
     pointer-events:       none;
@@ -124,7 +124,7 @@
 
 .leaflet-popup-content {
     font-family:          var(--font-family-main);
-    font-size:            14px;
+    font-size:            var(--font-size-maps-popup);
 }
 
 .leaflet-popup-content a {
@@ -135,8 +135,8 @@
 .pin-tooltip {
     padding:              4px 8px;
     font-family:          var(--font-family-main);
-    font-size:            12px;
-    line-height:          1.4;
+    font-size:            var(--font-size-maps-pin-tooltip);
+    line-height:          var(--line-height-maps-pin-tooltip);
 }
 
 .pin-tip-name {
@@ -147,13 +147,13 @@
 
 .pin-tip-rating {
     display:              block;
-    font-size:            11px;
+    font-size:            var(--font-size-maps-pin-tip-rating);
     color:                var(--color-gold-shade-40);
 }
 
 .pin-tip-price {
     display:              block;
-    font-size:            11px;
+    font-size:            var(--font-size-maps-pin-tip-price);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       0.03em;
     color:                var(--color-violet);
@@ -161,10 +161,10 @@
 
 .leaflet-control-attribution.leaflet-control-attribution.leaflet-control-attribution {
     padding:              1px 6px;
-    background:           rgba(255, 255, 255, 0.55);
+    background:           var(--color-maps-attribution-bg);
     font-family:          var(--font-family-main);
-    font-size:            10px;
-    line-height:          1.4;
+    font-size:            var(--font-size-maps-attribution);
+    line-height:          var(--line-height-maps-attribution);
     color:                var(--color-text-muted);
 }
 
@@ -212,7 +212,7 @@
     gap:                  6px;
     min-height:           34px;
     padding:              6px 12px;
-    font-size:            13px;
+    font-size:            var(--font-size-maps-draw-toggle);
     box-shadow:           var(--shadow-sm);
     transition:           background-color 0.35s ease, border-color 0.35s ease,
                           color 0.35s ease;
@@ -239,7 +239,7 @@
     gap:                  6px;
     min-height:           34px;
     padding:              6px 12px;
-    font-size:            13px;
+    font-size:            var(--font-size-maps-search-area-btn);
     box-shadow:           var(--shadow-sm);
 }
 
@@ -252,7 +252,7 @@
 .map-draw-toggle.is-active {
     background:           var(--color-navy);
     border-color:         var(--color-navy);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .map-draw-toggle.is-decided {
@@ -267,7 +267,7 @@
     background:           var(--color-surface);
     border-radius:        var(--radius-sm);
     box-shadow:           var(--shadow-sm);
-    font-size:            12px;
+    font-size:            var(--font-size-maps-draw-hint);
     color:                var(--color-text-muted);
     max-width:            190px;
     text-align:           right;
@@ -296,7 +296,7 @@
 
 .polygon-popup-note {
     margin:               -4px 0 10px;
-    font-size:            13px;
+    font-size:            var(--font-size-maps-polygon-note);
     color:                var(--color-text-muted);
 }
 
@@ -318,7 +318,7 @@
     min-height:           34px;
     margin:               0;
     padding:              6px 12px;
-    font-size:            13px;
+    font-size:            var(--font-size-maps-polygon-action);
     white-space:          nowrap;
 }
 
@@ -337,7 +337,7 @@
 .action.is-selection-outline:focus-visible {
     background:           var(--color-violet);
     border-color:         var(--color-violet);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .map-selection-status {
@@ -348,7 +348,7 @@
     background:           var(--color-surface);
     border-radius:        var(--radius-sm);
     box-shadow:           var(--shadow-sm);
-    font-size:            12px;
+    font-size:            var(--font-size-maps-selection-status);
     font-weight:          var(--font-weight-bolder);
     color:                var(--color-violet);
 }
@@ -383,7 +383,7 @@
 .bulk-edit-status {
     min-height:           18px;
     margin:               0;
-    font-size:            13px;
+    font-size:            var(--font-size-maps-bulk-edit-status);
     color:                var(--color-text-muted);
 }
 
@@ -393,7 +393,7 @@
 
 .bulk-edit-hint {
     margin:               0 0 10px;
-    font-size:            13px;
+    font-size:            var(--font-size-maps-bulk-edit-hint);
     color:                var(--color-text-muted);
 }
 
@@ -416,7 +416,7 @@
 
 .bulk-edit-result-line {
     margin:               0;
-    font-size:            14px;
+    font-size:            var(--font-size-maps-bulk-edit-result);
     color:                var(--color-text);
 }
 
@@ -440,7 +440,7 @@
 .action.is-danger-outline:focus-visible {
     background:           var(--color-brick);
     border-color:         var(--color-brick);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .list-link {
@@ -454,7 +454,7 @@
 }
 
 .picker-peek {
-    font-size:            12px;
+    font-size:            var(--font-size-maps-picker-peek);
     color:                var(--color-navy);
     text-decoration:      none;
     padding:              4px 6px;
@@ -475,15 +475,15 @@
     margin:               14px 0 0;
     border:               none;
     border-radius:        var(--radius);
-    background:           rgba(193, 68, 14, 0.07);
+    background:           var(--color-maps-review-banner-bg);
     color:                var(--color-text);
     text-decoration:      none;
-    font-size:            14.5px;
+    font-size:            var(--font-size-maps-review-banner);
 }
 
 .review-count {
-    font-size:            22px;
-    line-height:          1;
+    font-size:            var(--font-size-maps-review-count);
+    line-height:          var(--line-height-solid);
     color:                var(--color-brick);
     font-variant-numeric: tabular-nums;
 }
@@ -521,13 +521,13 @@
     display:              flex;
     align-items:          center;
     gap:                  8px;
-    font-size:            14px;
+    font-size:            var(--font-size-maps-bulk-select-all);
     color:                var(--color-text);
     cursor:               pointer;
 }
 
 .bulk-count {
-    font-size:            14px;
+    font-size:            var(--font-size-maps-bulk-count);
     color:                var(--color-text-muted);
     font-variant-numeric: tabular-nums;
 }
@@ -542,7 +542,7 @@
     margin:               0;
     padding:              14px 0;
     border-top:           1px solid var(--color-border);
-    font-size:            14px;
+    font-size:            var(--font-size-maps-near-me-summary);
     color:                var(--color-text-muted);
 }
 
@@ -550,7 +550,7 @@
     margin:               0 0 16px;
     padding-bottom:       14px;
     border-bottom:        var(--rule);
-    font-size:            14px;
+    font-size:            var(--font-size-maps-semantic-notice);
     color:                var(--color-text-muted);
 }
 
@@ -571,7 +571,7 @@
 
 .listing-pager-summary {
     margin:               0;
-    font-size:            14px;
+    font-size:            var(--font-size-maps-pager-summary);
     color:                var(--color-text-muted);
     font-variant-numeric: tabular-nums;
 }
@@ -584,7 +584,7 @@
 }
 
 .listing-pager-page {
-    font-size:            13px;
+    font-size:            var(--font-size-maps-pager-page);
     font-weight:          var(--font-weight-bold);
     color:                var(--color-text-muted);
     white-space:          nowrap;
@@ -592,7 +592,7 @@
 
 .map-counts {
     margin:               0;
-    font-size:            14px;
+    font-size:            var(--font-size-maps-counts);
     color:                var(--color-text-muted);
     font-variant-numeric: tabular-nums;
 }
@@ -623,8 +623,8 @@
 .map-counts-number {
     font-family:          var(--font-family-headings);
     font-weight:          600;
-    font-size:            54px;
-    line-height:          1;
+    font-size:            var(--font-size-maps-counts-number);
+    line-height:          var(--line-height-solid);
     color:                var(--color-gold);
     font-variant-numeric: lining-nums tabular-nums;
     transform:            translateY(-3px);
@@ -646,7 +646,7 @@
 }
 
 .map-counts-label {
-    font-size:            20.2px;
+    font-size:            var(--font-size-maps-counts-label);
     font-weight:          600;
     letter-spacing:       0.1em;
     text-transform:       uppercase;
@@ -654,8 +654,8 @@
 }
 
 .map-counts-sub {
-    font-size:            16px;
-    color:                rgba(245, 238, 221, 0.6);
+    font-size:            var(--font-size-maps-counts-sub);
+    color:                var(--color-maps-counts-sub-text);
     margin-top:           -13px;
 }
 
@@ -682,7 +682,7 @@
     background:           var(--color-surface);
     color:                var(--color-text-muted);
     font-family:          inherit;
-    font-size:            14px;
+    font-size:            var(--font-size-maps-toggle-inout);
     cursor:               pointer;
     transition:           background-color .15s ease, border-color .15s ease,
                           color .15s ease;
@@ -697,7 +697,7 @@
 .place-card.is-out .toggle-inout {
     background:           var(--color-violet);
     border-color:         var(--color-violet);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 /* Excluded place, still readable */

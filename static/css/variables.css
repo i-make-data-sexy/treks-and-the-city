@@ -4,7 +4,13 @@
 
 /* The design tokens every stylesheet reads. Covers the fonts and type sizes,
    the five brand colors with their tints, the neutrals, the dotted rule, the
-   radii and page width, and the shadows. */
+   radii and page width, and the shadows.
+
+   Every color, font size, and line height the stylesheets use is a token
+   here, named for its role, and every other file reads it with var(). A
+   raw value anywhere else fails the pre-commit hook. Two tokens can share
+   a value when they serve different roles. The per-component groups follow
+   the stylesheet split, so a token sits next to the file that uses it. */
 
 
 
@@ -18,84 +24,150 @@
          Text
        =============================== */
 
-    --font-family-main:     "Mulish",           Helvetica, Arial,             sans-serif;
-    --font-family-headings: "Playfair Display", Georgia,   "Times New Roman", serif;
+    --font-family-main:                "Mulish",           Helvetica, Arial,             sans-serif;
+    --font-family-headings:            "Playfair Display", Georgia,   "Times New Roman", serif;
 
-    --font-size-p:          19px;
-    --font-weight-normal:   300;
-    --font-weight-bold:     500;
-    --font-weight-bolder:   600;
-    --line-height-normal:   1.5;
+    --font-size-p:                     19px;
+    --font-weight-normal:              300;
+    --font-weight-bold:                500;
+    --font-weight-bolder:              600;
+    --line-height-normal:              1.5;
+
+    /* Shared tight line height */
+    --line-height-solid:               1;
 
     /* Single knob for the whole heading scale */
-    --h1-size:              clamp(26px, 6vw, 34px);
+    --h1-size:                         clamp(26px, 6vw, 34px);
 
 
     /* ===============================
          Brand Colors
        =============================== */
 
-    --color-navy:           #1D3557;
-    --color-navy-tint-20:   #4A5D79;
+    --color-navy:                      #1D3557;
+    --color-navy-tint-20:              #4A5D79;
 
-    --color-gold:           #E9A23B;
-    --color-gold-tint-20:   #EDB562;
+    --color-gold:                      #E9A23B;
+    --color-gold-tint-20:              #EDB562;
 
     /* Near me button at rest */
-    --color-gold-tint-50:   #F4D09D;
+    --color-gold-tint-50:              #F4D09D;
 
-    --color-brick:          #C1440E;
-    --color-brick-tint-20:  #CD693E;
+    --color-brick:                     #C1440E;
+    --color-brick-tint-20:             #CD693E;
 
-    --color-violet:         #613D8F;
-    --color-violet-tint-20: #8164A5;
+    /* Brick shaded 20% toward black */
+    --color-brick-shade-20:            #9A360B;
 
-    --color-cream:          #F5EEDD;
-    --color-cream-tint-20:  #F7F1E4;
+    --color-violet:                    #613D8F;
+    --color-violet-tint-20:            #8164A5;
+
+    --color-cream:                     #F5EEDD;
+    --color-cream-tint-20:             #F7F1E4;
 
     /* Gold dark enough for small text */
-    --color-gold-shade-40:  #8C6123;
+    --color-gold-shade-40:             #8C6123;
 
 
     /* ===============================
          Neutrals
        =============================== */
 
-    --color-text:           #333;
-    --color-text-muted:     #5F5F5F;
-    --color-border:         #DEDEDE;
-    --color-text-faint:     #666;
-    --color-surface:        #ffffff;
-    --color-surface-sunken: #f7f7f7;
+    --color-white:                     #fff;
+    --color-black:                     #000;
+
+    --color-text:                      #333;
+    --color-text-muted:                #5F5F5F;
+    --color-border:                    #DEDEDE;
+    --color-text-faint:                #666;
+    --color-surface:                   #ffffff;
+    --color-surface-sunken:            #f7f7f7;
 
 
     /* ===============================
          Rules
        =============================== */
 
-    --rule:                 3px dotted rgba(233, 162, 59, 0.3);
+    --rule:                            3px dotted rgba(233, 162, 59, 0.3);
 
 
     /* ===============================
          Layout
        =============================== */
 
-    --radius-sm:            9px;
-    --radius:               12px;
-    --radius-lg:            16px;
-    --gap:                  12px;
-    --page-max:             720px;
+    --radius-sm:                       9px;
+    --radius:                          12px;
+    --radius-lg:                       16px;
+    --gap:                             12px;
+    --page-max:                        720px;
 
 
     /* ===============================
          Elevation
        =============================== */
 
-    --shadow-xs:            0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.04);
-    --shadow-sm:            0 2px 4px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.06);
-    --shadow-lg:            0 8px 16px rgba(0, 0, 0, 0.08), 0 20px 48px rgba(0, 0, 0, 0.14);
+    --shadow-xs:                       0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.04);
+    --shadow-sm:                       0 2px 4px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.06);
+    --shadow-lg:                       0 8px 16px rgba(0, 0, 0, 0.08), 0 20px 48px rgba(0, 0, 0, 0.14);
 
     /* Phone notch and home indicator insets */
-    --safe-top:             env(safe-area-inset-top, 0px);
-    --safe-bottom:          env(safe-area-inset-bottom, 0px);
+    --safe-top:                        env(safe-area-inset-top, 0px);
+    --safe-bottom:                     env(safe-area-inset-bottom, 0px);
+
+
+    /* ===============================
+         Component Colors
+       =============================== */
+
+    /* Maps */
+    --color-maps-zoom-hint-bg:         rgba(0, 0, 0, 0.75);
+    --color-maps-attribution-bg:       rgba(255, 255, 255, 0.55);
+    --color-maps-review-banner-bg:     rgba(193, 68, 14, 0.07);
+    --color-maps-counts-sub-text:      rgba(245, 238, 221, 0.6);
+
+
+    /* ===============================
+         Font Sizes
+       =============================== */
+
+    /* Maps */
+    --font-size-maps-near-me-loading:  14px;
+    --font-size-maps-zoom-hint:        14px;
+    --font-size-maps-popup:            14px;
+    --font-size-maps-pin-tooltip:      12px;
+    --font-size-maps-pin-tip-rating:   11px;
+    --font-size-maps-pin-tip-price:    11px;
+    --font-size-maps-attribution:      10px;
+    --font-size-maps-draw-toggle:      13px;
+    --font-size-maps-search-area-btn:  13px;
+    --font-size-maps-draw-hint:        12px;
+    --font-size-maps-polygon-note:     13px;
+    --font-size-maps-polygon-action:   13px;
+    --font-size-maps-selection-status: 12px;
+    --font-size-maps-bulk-edit-status: 13px;
+    --font-size-maps-bulk-edit-hint:   13px;
+    --font-size-maps-bulk-edit-result: 14px;
+    --font-size-maps-picker-peek:      12px;
+    --font-size-maps-review-banner:    14.5px;
+    --font-size-maps-review-count:     22px;
+    --font-size-maps-bulk-select-all:  14px;
+    --font-size-maps-bulk-count:       14px;
+    --font-size-maps-near-me-summary:  14px;
+    --font-size-maps-semantic-notice:  14px;
+    --font-size-maps-pager-summary:    14px;
+    --font-size-maps-pager-page:       13px;
+    --font-size-maps-counts:           14px;
+    --font-size-maps-counts-number:    54px;
+    --font-size-maps-counts-label:     20.2px;
+    --font-size-maps-counts-sub:       16px;
+    --font-size-maps-toggle-inout:     14px;
+
+
+    /* ===============================
+         Line Heights
+       =============================== */
+
+    /* Maps */
+    --line-height-maps-pin-tooltip:    1.4;
+    --line-height-maps-attribution:    1.4;
 }

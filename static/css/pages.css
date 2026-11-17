@@ -44,7 +44,7 @@
     z-index:              60;
     width:                min(320px, calc(100vw - 32px));
     background:           var(--color-surface);
-    border:               1px solid rgba(222, 222, 222, 0.6);
+    border:               1px solid var(--color-pages-manage-panel-border);
     border-radius:        var(--radius-lg);
     box-shadow:           var(--shadow-lg);
     padding:              6px;
@@ -55,7 +55,7 @@
     z-index:              61;
     width:                min(320px, calc(100vw - 32px));
     background:           var(--color-surface);
-    border:               1px solid rgba(222, 222, 222, 0.6);
+    border:               1px solid var(--color-pages-manage-submenu-border);
     border-radius:        var(--radius-lg);
     box-shadow:           var(--shadow-lg);
     padding:              6px;
@@ -76,7 +76,7 @@
     color:                var(--color-text);
     text-decoration:      none;
     font-family:          inherit;
-    font-size:            15px;
+    font-size:            var(--font-size-pages-manage-item);
     font-weight:          400;
     line-height:          normal;
     text-align:           left;
@@ -103,7 +103,7 @@
 
 .manage-panel a.is-active,
 .manage-submenu a.is-active {
-    background:           rgba(193, 68, 14, 0.08);
+    background:           var(--color-pages-manage-active-bg);
     color:                var(--color-brick);
 }
 
@@ -113,8 +113,8 @@
 }
 
 .manage-group-arrow {
-    font-size:            20px;
-    line-height:          1;
+    font-size:            var(--font-size-pages-manage-arrow);
+    line-height:          var(--line-height-solid);
     color:                var(--color-text-muted);
 }
 
@@ -126,7 +126,7 @@
 }
 
 .manage-text small {
-    font-size:            12.5px;
+    font-size:            var(--font-size-pages-manage-text-small);
     color:                var(--color-text-muted);
     margin-top:           1px;
 }
@@ -165,7 +165,7 @@
 .shelf-tools .action {
     min-height:           32px;
     padding:              4px 11px;
-    font-size:            13px;
+    font-size:            var(--font-size-pages-shelf-tools-action);
 }
 
 
@@ -285,7 +285,7 @@ body.page-not-found .app-footer {
 
 .off-trail-eyebrow {
     margin:               0 0 14px;
-    font-size:            12px;
+    font-size:            var(--font-size-pages-off-trail-eyebrow);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       0.14em;
     text-transform:       uppercase;
@@ -297,15 +297,15 @@ body.page-not-found .app-footer {
     font-size:            clamp(34px, 9vw, 42px);
     font-weight:          var(--font-weight-bold);
     letter-spacing:       -0.015em;
-    line-height:          1.08;
+    line-height:          var(--line-height-pages-off-trail-title);
     color:                var(--color-navy);
 }
 
 .off-trail-sub {
     margin:               14px 0 0;
-    font-size:            18px;
+    font-size:            var(--font-size-pages-off-trail-sub);
     font-weight:          var(--font-weight-normal);
-    line-height:          1.5;
+    line-height:          var(--line-height-normal);
     color:                var(--color-text);
 }
 
@@ -319,8 +319,8 @@ body.page-not-found .app-footer {
     border-radius:        var(--radius);
     background:           var(--color-cream-tint-20);
     color:                var(--color-navy);
-    font-size:            16px;
-    line-height:          1.35;
+    font-size:            var(--font-size-pages-off-trail-suggest);
+    line-height:          var(--line-height-pages-off-trail-suggest);
     transition:           background-color .15s ease, border-color .15s ease;
 }
 
@@ -358,7 +358,7 @@ body.page-not-found .app-footer {
 .off-trail-search:focus-within {
     background:           var(--color-surface);
     border-color:         var(--color-navy);
-    box-shadow:           0 0 0 3px rgba(29, 53, 87, 0.15);
+    box-shadow:           0 0 0 3px var(--color-pages-off-trail-search-focus-ring);
 }
 
 .off-trail-field {
@@ -388,7 +388,7 @@ body.page-not-found .app-footer {
     outline:              none;
     background:           transparent;
     font:                 inherit;
-    font-size:            16px;
+    font-size:            var(--font-size-pages-off-trail-field-input);
     color:                var(--color-text);
 }
 
@@ -398,7 +398,7 @@ body.page-not-found .app-footer {
 
 @media (min-width: 501px) {
     .off-trail-field input {
-        font-size:        15px;
+        font-size:        var(--font-size-pages-off-trail-field-input-desktop);
     }
 }
 
@@ -406,9 +406,9 @@ body.page-not-found .app-footer {
     padding:              0 20px;
     border:               0;
     background:           var(--color-navy);
-    color:                #fff;
+    color:                var(--color-white);
     font:                 inherit;
-    font-size:            16px;
+    font-size:            var(--font-size-pages-off-trail-go);
     font-weight:          var(--font-weight-bold);
     cursor:               pointer;
 }
@@ -502,7 +502,7 @@ body.page-not-found .app-footer {
 
 .tm-label {
     font-family:          var(--font-family-main);
-    font-size:            22px;
+    font-size:            var(--font-size-pages-tm-label);
     font-weight:          var(--font-weight-bolder);
     text-anchor:          middle;
     fill:                 var(--color-navy);
@@ -532,7 +532,7 @@ body.page-not-found .app-footer {
 
 .tm-compass-n {
     font-family:          var(--font-family-main);
-    font-size:            18px;
+    font-size:            var(--font-size-pages-tm-compass-n);
     font-weight:          var(--font-weight-bolder);
     text-anchor:          middle;
     fill:                 var(--color-navy);
@@ -571,7 +571,7 @@ body.page-not-found .app-footer {
     }
 
     .off-trail-title {
-        font-size:        38px;
+        font-size:        var(--font-size-pages-off-trail-title-wide);
     }
 }
 
@@ -596,7 +596,7 @@ body.page-not-found .app-footer {
     width:                100%;
     min-width:            640px;
     border-collapse:      collapse;
-    font-size:            14px;
+    font-size:            var(--font-size-pages-sweep-table);
     table-layout:         fixed;
 }
 

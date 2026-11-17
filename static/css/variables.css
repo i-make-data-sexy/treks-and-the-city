@@ -184,6 +184,12 @@
     --color-filters-dropdown-toggle-checked-shadow-1:     rgba(29, 53, 87, 0.35);
     --color-filters-dropdown-toggle-checked-shadow-2:     rgba(29, 53, 87, 0.45);
 
+    /* Pages */
+    --color-pages-manage-panel-border:                    rgba(222, 222, 222, 0.6);
+    --color-pages-manage-submenu-border:                  rgba(222, 222, 222, 0.6);
+    --color-pages-manage-active-bg:                       rgba(193, 68, 14, 0.08);
+    --color-pages-off-trail-search-focus-ring:            rgba(29, 53, 87, 0.15);
+
 
     /* ===============================
          Font Sizes
@@ -331,6 +337,28 @@
     --font-size-filters-sort-btn:                         13px;
     --font-size-filters-sort-only-active:                 13px;
 
+    /* Header */
+    --font-size-header-brand-sub:                         12.5px;
+    --font-size-header-topnav-link:                       14px;
+    --font-size-header-nav-badge:                         11.5px;
+    --font-size-header-topnav-link-mobile:                14px;
+
+    /* Pages */
+    --font-size-pages-manage-item:                        15px;
+    --font-size-pages-manage-arrow:                       20px;
+    --font-size-pages-manage-text-small:                  12.5px;
+    --font-size-pages-shelf-tools-action:                 13px;
+    --font-size-pages-off-trail-eyebrow:                  12px;
+    --font-size-pages-off-trail-sub:                      18px;
+    --font-size-pages-off-trail-suggest:                  16px;
+    --font-size-pages-off-trail-field-input:              16px;
+    --font-size-pages-off-trail-field-input-desktop:      15px;
+    --font-size-pages-off-trail-go:                       16px;
+    --font-size-pages-tm-label:                           22px;
+    --font-size-pages-tm-compass-n:                       18px;
+    --font-size-pages-off-trail-title-wide:               38px;
+    --font-size-pages-sweep-table:                        14px;
+
 
     /* ===============================
          Line Heights
@@ -357,4 +385,12 @@
 
     /* Filters */
     --line-height-filters-match-text:                     1.55;
+
+    /* Header */
+    --line-height-header-nav-badge:                       1.6;
+    --line-height-header-page-heading:                    1.15;
+
+    /* Pages */
+    --line-height-pages-off-trail-title:                  1.08;
+    --line-height-pages-off-trail-suggest:                1.35;
 }

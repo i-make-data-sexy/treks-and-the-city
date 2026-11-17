@@ -46,7 +46,7 @@
                     <button type="button" class="link-button" data-sweep-select-none>Select none</button>
                 {% endif %}
                 <form method="post" action="{{ url_for('tagging.link_sweep_unhide') }}" class="sweep-unhide-form" data-sweep-unhide {% if not verified_count %}hidden{% endif %}>
-                    {% include "main/_csrf_field.html" %}
+                    {% include "main/csrf-field.html" %}
                     <button type="submit" class="link-button">Unhide all</button>
                 </form>
             </div>
@@ -54,7 +54,7 @@
 
         {% if total %}
             <form method="post" action="{{ url_for('tagging.link_sweep_apply') }}" data-sweep-form>
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <div class="sweep-table-wrap">
                     <table class="sweep-table">
                         <colgroup>

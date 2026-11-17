@@ -22,7 +22,7 @@
             <div class="search-row">
                 <div class="search-input-wrap">
                     <input class="search-input" type="text" name="q" value="{{ query }}" placeholder="creative museums under $20" autocomplete="off" enterkeyhint="search" data-clearable-input>
-                    <button class="search-clear" type="button" aria-label="Clear filter" data-clearable-clear {{ "" if query else "hidden" }}>{% include "main/_clear_icon.html" %}</button>
+                    <button class="search-clear" type="button" aria-label="Clear filter" data-clearable-clear {{ "" if query else "hidden" }}>{% include "main/clear-icon.html" %}</button>
                 </div>
                 <button class="search-button" type="submit">Go</button>
             </div>
@@ -208,7 +208,7 @@
             </p>
 
             {% for place in results %}
-                {% include "main/_place_card.html" %}
+                {% include "main/place-card.html" %}
             {% else %}
                 <div class="empty">
                     <div class="big">&#129301;</div>

@@ -22,7 +22,7 @@
         <div class="icon-actions">
             {% set queued = is_queued(place.id) %}
             <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ place.id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
-                {% include "main/_flag_icon.html" %}
+                {% include "main/flag-icon.html" %}
             </button>
         </div>
     {% endif %}
@@ -49,13 +49,13 @@
             <div class="edit-row">
                 <h2><a href="{{ url_for('main.place_detail', slug=place.slug) }}">{{ place.name }}</a></h2>
                 <button type="button" class="icon-btn icon-edit" data-edit-toggle="name-editor" aria-expanded="false" aria-label="Edit the name" data-tip="Edit the name">
-                    {% include "main/_pencil_icon.html" %}
+                    {% include "main/pencil-icon.html" %}
                 </button>
             </div>
             <details class="rename-box name-editor">
                 <summary>Rename</summary>
                 <form class="rename-form" method="post" action="{{ url_for('tagging.rename_place', place_id=place.id) }}">
-                    {% include "main/_csrf_field.html" %}
+                    {% include "main/csrf-field.html" %}
                     <input class="search-input" type="text" name="name" required value="{{ place.name }}" maxlength="120" autocomplete="off">
                     <button class="action primary" type="submit">Save name</button>
                 </form>
@@ -65,7 +65,7 @@
                 {% if place.resolved_name and place.resolved_name != place.name %}
                     <p class="google-name">Google calls this <strong>{{ place.resolved_name }}</strong></p>
                     <form method="post" class="adopt-name-form" action="{{ url_for('tagging.adopt_resolved_name', place_id=place.id) }}">
-                        {% include "main/_csrf_field.html" %}
+                        {% include "main/csrf-field.html" %}
                         <button class="action" type="submit">Use this name</button>
                     </form>
                 {% endif %}
@@ -77,22 +77,22 @@
                     {% for src in place.note|media_sources %}<span class="badge media source">{{ src.kind|media_label }}</span>{% endfor %}
                 </div>
                 <button type="button" class="icon-btn icon-edit" data-edit-toggle="list-editor" aria-expanded="false" aria-label="Edit which lists this is on" data-tip="Edit which lists this is on">
-                    {% include "main/_pencil_icon.html" %}
+                    {% include "main/pencil-icon.html" %}
                 </button>
             </div>
-            {% include "main/_list_editor.html" %}
+            {% include "main/list-editor.html" %}
 
             {# Address #}
             <div class="edit-row">
                 <p class="card-address">{{ place.address|short_address or "No address yet" }}</p>
                 <button type="button" class="icon-btn icon-edit" data-edit-toggle="address-editor" aria-expanded="false" aria-label="Edit the address" data-tip="Edit the address">
-                    {% include "main/_pencil_icon.html" %}
+                    {% include "main/pencil-icon.html" %}
                 </button>
             </div>
             <details class="rename-box address-editor">
                 <summary>Edit address</summary>
                 <form class="rename-form" method="post" action="{{ url_for('tagging.edit_address', place_id=place.id) }}">
-                    {% include "main/_csrf_field.html" %}
+                    {% include "main/csrf-field.html" %}
                     <input class="search-input" type="text" name="address" value="{{ place.address or '' }}" maxlength="300" placeholder="Street, city, state" autocomplete="off">
                     <button class="action primary" type="submit">Save address</button>
                 </form>
@@ -107,10 +107,10 @@
                     <p class="why">No map link yet</p>
                 {% endif %}
                 <button type="button" class="icon-btn icon-edit" data-edit-toggle="map-link-editor" aria-expanded="false" aria-label="Edit the map link" data-tip="Edit the map link this opens">
-                    {% include "main/_pencil_icon.html" %}
+                    {% include "main/pencil-icon.html" %}
                 </button>
             </div>
-            {% include "main/_map_link_editor.html" %}
+            {% include "main/map-link-editor.html" %}
 
             {# Google facts, restroom is the editable part #}
             {% set google = place|google_details %}
@@ -118,12 +118,12 @@
             {# Shown with its own edit row below #}
             {% set hide_note_badge = true %}
             <div class="edit-row">
-                {% include "main/_place_facts.html" %}
+                {% include "main/place-facts.html" %}
                 <button type="button" class="icon-btn icon-edit" data-edit-toggle="restroom-editor" aria-expanded="false" aria-label="Edit the restroom setting" data-tip="Edit the restroom setting">
-                    {% include "main/_pencil_icon.html" %}
+                    {% include "main/pencil-icon.html" %}
                 </button>
             </div>
-            {% include "main/_restroom_editor.html" %}
+            {% include "main/restroom-editor.html" %}
 
             {# Note #}
             <div class="edit-row">
@@ -135,25 +135,25 @@
                 <div class="icon-actions">
                     {% if place.note %}
                         <form method="post" action="{{ url_for('tagging.delete_note', place_id=place.id) }}" data-confirm-remove="Remove this note? There is no undo." data-confirm-ok-label="Remove">
-                            {% include "main/_csrf_field.html" %}
+                            {% include "main/csrf-field.html" %}
                             <button type="submit" class="icon-btn icon-remove" data-tip="Remove this note." aria-label="Remove this note">
-                                {% include "main/_trash_icon.html" %}
+                                {% include "main/trash-icon.html" %}
                             </button>
                         </form>
                     {% endif %}
                     <button type="button" class="icon-btn icon-edit" data-edit-toggle="note-editor" aria-expanded="false" aria-label="Edit your note" data-tip="Edit your note">
-                        {% include "main/_pencil_icon.html" %}
+                        {% include "main/pencil-icon.html" %}
                     </button>
                 </div>
             </div>
-            {% include "main/_note_editor.html" %}
+            {% include "main/note-editor.html" %}
 
             {% set skip_note             = true %}
             {% set allow_ai_guess_delete = true %}
-            {% include "main/_google_details.html" %}
+            {% include "main/google-details.html" %}
 
             <form method="post" class="exclude-form" action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" {% if not place.excluded %} data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove" {% endif %}>
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
                 <button class="action {{ 'is-quiet' if place.excluded else 'sweep-button remove-button' }}" type="submit">
                     {{ "Put this place back" if place.excluded else "Remove listing" }}

@@ -207,7 +207,7 @@ def no_pin_view() -> str:
     if healed:
         no_pin = [p for p in no_pin if p["id"] not in healed]
 
-    return render_template("main/no_pin.html", places=no_pin)
+    return render_template("main/no-pin.html", places=no_pin)
 
 
 @tagging_bp.route("/admin/link-sweep/")
@@ -226,7 +226,7 @@ def link_sweep_view() -> str:
     candidates = link_sweep.find_sweep_candidates(conn)
     applied    = link_sweep.find_applied_for_qa(conn)
     return render_template(
-        "main/link_sweep.html",
+        "main/link-sweep.html",
         candidates     = candidates,
         applied        = applied,
         verified_count = link_sweep.count_verified(conn),

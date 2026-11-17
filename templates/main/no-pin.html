@@ -36,7 +36,7 @@
 
         {% if places %}
             <form id="no-pin-bulk-form" method="post" action="{{ url_for('tagging.remove_selected') }}" data-bulk-remove-form data-confirm-ok-label="Remove">
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
             </form>
 
@@ -64,14 +64,14 @@
                     {% endif %}</h3>
                     <div class="icon-actions">
                         <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Opens the tagging screen for this one place." aria-label="Edit tags">
-                            {% include "main/_pencil_icon.html" %}
+                            {% include "main/pencil-icon.html" %}
                         </a>
                         <form method="post" data-toggle-place action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" {% if not place.excluded %} data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove" {% endif %}>
-                            {% include "main/_csrf_field.html" %}
+                            {% include "main/csrf-field.html" %}
                             <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
                             <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
                             <button type="submit" class="icon-btn icon-remove" aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}" data-tip="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}">
-                                {% include "main/_trash_icon.html" %}
+                                {% include "main/trash-icon.html" %}
                             </button>
                         </form>
                     </div>
@@ -79,9 +79,9 @@
 
                 <p class="why">{{ place.address|short_address or "no confirmed location yet" }}</p>
 
-                {% include "main/_address_editor.html" %}
+                {% include "main/address-editor.html" %}
 
-                {% include "main/_facet_badges.html" %}
+                {% include "main/facet-badges.html" %}
             </article>
         {% else %}
             <div class="empty">

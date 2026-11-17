@@ -95,7 +95,7 @@ def _old_list_detail(list_id: int) -> str | Response:
     ]
 
     return render_template(
-        "main/list_detail.html",
+        "main/list-detail.html",
         list_row = dict(row),
         places   = places,
         mapped   = mapped,
@@ -206,5 +206,5 @@ def edit_list(slug: str) -> str | Response:
         "SELECT COUNT(*) FROM place_lists WHERE list_id = ?", (list_id,)
     ).fetchone()[0]
 
-    return render_template("main/edit_list.html", list_row=dict(row),
+    return render_template("main/edit-list.html", list_row=dict(row),
                            place_count=place_count, error=error)

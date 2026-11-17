@@ -44,7 +44,7 @@
                 gone for good.</p>
 
             <form method="post" action="{{ url_for('tagging.remove_closed') }}" data-confirm-remove="Remove all {{ permanent|length|commas }} places for good? There is no undo." data-confirm-ok-label="Remove all">
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <input type="hidden" name="scope" value="permanent">
                 <button class="action primary" type="submit">
                     Remove all {{ permanent|length|commas }}
@@ -52,7 +52,7 @@
             </form>
 
             {% for place in permanent %}
-                {% include "main/_closed_card.html" %}
+                {% include "main/closed-card.html" %}
             {% endfor %}
         {% endif %}
 
@@ -63,7 +63,7 @@
                 shut for now. Worth keeping unless it has been a while.</p>
 
             <form method="post" action="{{ url_for('tagging.remove_closed') }}" data-confirm-remove="Remove all {{ temporary|length|commas }} places for good? There is no undo." data-confirm-ok-label="Remove all">
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <input type="hidden" name="scope" value="temporary">
                 <button class="action" type="submit">
                     Remove all {{ temporary|length|commas }}
@@ -71,7 +71,7 @@
             </form>
 
             {% for place in temporary %}
-                {% include "main/_closed_card.html" %}
+                {% include "main/closed-card.html" %}
             {% endfor %}
         {% endif %}
     </main>

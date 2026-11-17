@@ -21,7 +21,7 @@
                 {% for lst in current %}
                     {% if current|length > 1 %}
                         <form method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
-                            {% include "main/_csrf_field.html" %}
+                            {% include "main/csrf-field.html" %}
                             <input type="hidden" name="action" value="remove">
                             <input type="hidden" name="list_id" value="{{ lst.id }}">
                             <button class="chip {{ 'is-hidden-list' if lst.archived else 'is-active' }}" type="submit">{{ lst.name }} &times;</button>
@@ -36,7 +36,7 @@
         {% set options = addable_lists(place.id) %}
         {% if options %}
             <form class="rename-form" method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <input type="hidden" name="action" value="add">
                 <select class="search-input" name="list_id">
                     {% for lst in options %}
@@ -48,7 +48,7 @@
         {% endif %}
 
         <form class="rename-form" method="post" action="{{ url_for('tagging.edit_place_lists', place_id=place.id) }}">
-            {% include "main/_csrf_field.html" %}
+            {% include "main/csrf-field.html" %}
             <input type="hidden" name="action" value="create">
             <input class="search-input" type="text" name="new_list" required placeholder="or a brand new list" maxlength="80" autocomplete="off">
             <button class="action" type="submit">Create and add</button>

@@ -19,7 +19,7 @@
 
 {% block content %}
     <form class="wrap" method="post" data-list-picker>
-        {% include "main/_csrf_field.html" %}
+        {% include "main/csrf-field.html" %}
 
         {% if request.args.get("renamed") %}
             <p class="note added-note">Renamed to <strong>{{ request.args.get("renamed") }}</strong>.</p>

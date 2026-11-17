@@ -36,7 +36,7 @@
         {% endif %}
 
         <form class="card" method="post" action="{{ url_for('tagging.walk_edit_rename', slug=walk_row.slug) }}">
-            {% include "main/_csrf_field.html" %}
+            {% include "main/csrf-field.html" %}
             <label class="field-label" for="walk-rename">Walk name</label>
             <input class="search-input" type="text" id="walk-rename" name="name" required maxlength="80"
                    value="{{ walk_row.name }}" autocomplete="off">
@@ -47,7 +47,7 @@
         </form>
 
         <form class="card" method="post" action="{{ url_for('tagging.walk_edit_description', slug=walk_row.slug) }}">
-            {% include "main/_csrf_field.html" %}
+            {% include "main/csrf-field.html" %}
             <label class="field-label" for="walk-desc">Introduce this walk</label>
             <textarea class="search-input note-input" id="walk-desc" name="description" rows="3"
                       placeholder="What is this walk, and why would someone want to take it?"
@@ -97,7 +97,7 @@
 
         <div class="card walk-publish">
             <form method="post" action="{{ url_for('tagging.walk_edit_copy', slug=walk_row.slug) }}">
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <label class="field-label" for="walk-copy-name">Save a copy as a new walk</label>
                 <input class="search-input" type="text" id="walk-copy-name" name="name" required maxlength="80"
                        placeholder="{{ walk_row.name }} (variation)" autocomplete="off">
@@ -109,7 +109,7 @@
 
             <form method="post" action="{{ url_for('tagging.walk_edit_delete', slug=walk_row.slug) }}"
                   data-confirm-remove="Delete {{ walk_row.name }}? Its places stay in your library." data-confirm-ok-label="Delete">
-                {% include "main/_csrf_field.html" %}
+                {% include "main/csrf-field.html" %}
                 <button class="action" type="submit">Delete this walk</button>
             </form>
         </div>

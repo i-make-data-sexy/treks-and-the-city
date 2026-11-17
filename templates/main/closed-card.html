@@ -35,7 +35,7 @@
 
     <div class="card-actions">
         <form method="post" action="{{ url_for('tagging.remove_closed') }}" data-confirm-remove="Remove {{ place.name }} for good? There is no undo." data-confirm-ok-label="Remove">
-            {% include "main/_csrf_field.html" %}
+            {% include "main/csrf-field.html" %}
             <input type="hidden" name="place_id" value="{{ place.id }}">
             <button class="action primary" type="submit">Remove this one</button>
         </form>

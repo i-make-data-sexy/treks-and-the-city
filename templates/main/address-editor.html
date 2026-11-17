@@ -17,7 +17,7 @@
     <summary>{{ "Edit address" if place.address else "Add an address" }}</summary>
 
     <form class="rename-form" method="post" action="{{ url_for('tagging.edit_address', place_id=place.id) }}">
-        {% include "main/_csrf_field.html" %}
+        {% include "main/csrf-field.html" %}
         <input class="search-input" type="text" name="address" value="{{ place.address or '' }}" maxlength="300" placeholder="Street, city, state -- or a cross street, e.g. '5th Ave & Main St'" autocomplete="off">
         <button class="action primary" type="submit">Save address</button>
     </form>

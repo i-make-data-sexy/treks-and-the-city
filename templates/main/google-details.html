@@ -64,9 +64,9 @@
                 <h2 class="detail-label">AI's best guess <span class="ai-flag">unconfirmed</span></h2>
                 {% if allow_ai_guess_delete|default(false) %}
                     <form method="post" action="{{ url_for('tagging.delete_ai_guess', place_id=place.id) }}" data-confirm-remove="Delete the AI's guessed description? There is no undo, though a future enrichment pass may write a new one." data-confirm-ok-label="Delete">
-                        {% include "main/_csrf_field.html" %}
+                        {% include "main/csrf-field.html" %}
                         <button type="submit" class="icon-btn icon-remove" data-tip="Delete this AI guess." aria-label="Delete this AI guess">
-                            {% include "main/_trash_icon.html" %}
+                            {% include "main/trash-icon.html" %}
                         </button>
                     </form>
                 {% endif %}

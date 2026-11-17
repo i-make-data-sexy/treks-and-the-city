@@ -500,7 +500,7 @@ def place_by_slug(conn: sqlite3.Connection, slug: str) -> dict | None:
         slug (str): The place's keyword slug
 
     Returns:
-        dict | None: The place, ready for _place_card.html, or None if no place holds this slug (or it has been removed)
+        dict | None: The place, ready for place-card.html, or None if no place holds this slug (or it has been removed)
     """
 
     row = conn.execute(

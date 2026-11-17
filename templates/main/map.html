@@ -12,7 +12,7 @@
    ======================================================================== #}
 
 {% extends "main/base.html" %}
-{% import "main/_filter_panes.html" as panes %}
+{% import "main/filter-panes.html" as panes %}
 
 {% block title %}{{ seo_title }}{% endblock %}
 {% block meta_description %}{{ seo_description }}{% endblock %}
@@ -38,15 +38,15 @@
             <div class="search-row">
                 <div class="search-input-wrap">
                     <input class="search-input" type="text" name="q" value="{{ query }}" placeholder="Search Treks & the City" enterkeyhint="search" data-clearable-input>
-                    <button class="search-clear" type="button" aria-label="Clear search" data-clearable-clear {{ "" if query else "hidden" }}>{% include "main/_clear_icon.html" %}</button>
+                    <button class="search-clear" type="button" aria-label="Clear search" data-clearable-clear {{ "" if query else "hidden" }}>{% include "main/clear-icon.html" %}</button>
                 </div>
                 <button class="search-button" type="submit" aria-label="Search" data-tip="Search">
-                    {% include "main/_search_icon.html" %}
+                    {% include "main/search-icon.html" %}
                 </button>
 
                 <details class="options-menu" data-options-menu {{ "open" if reopen in ("in", "1", "out", "opts") else "" }}>
                     <summary class="options-button" aria-label="Search options" data-tip="Search options">
-                        {% include "main/_sliders_icon.html" %}
+                        {% include "main/sliders-icon.html" %}
                         {% if search_mode_on %}<span class="options-dot" aria-hidden="true"></span>{% endif %}
                     </summary>
 
@@ -54,7 +54,7 @@
                         <div class="options-panel-header">
                             <p class="options-heading">Search</p>
                             <button type="button" class="options-close" data-options-close aria-label="Close search options">
-                                {% include "main/_clear_icon.html" %}
+                                {% include "main/clear-icon.html" %}
                             </button>
                         </div>
 
@@ -340,7 +340,7 @@
 
 
             <div class="filter-well" data-filter-chips hidden data-clear-url="{{ url_for('main.index', show_removed='1' if show_excluded else none) }}"></div>
-            <template id="clear-icon-template">{% include "main/_clear_icon.html" %}</template>
+            <template id="clear-icon-template">{% include "main/clear-icon.html" %}</template>
         </div>
     </form>
 
@@ -401,20 +401,20 @@
                             <h3><a href="{{ place_detail_url(place) }}">{{ place.name }}</a></h3>
                             <div class="icon-actions">
                                 <a class="icon-btn icon-edit" href="{{ url_for('tagging.tag_place', slug=place.slug) }}" data-tip="Edit this listing on the tagging screen." aria-label="Edit this listing">
-                                    {% include "main/_pencil_icon.html" %}
+                                    {% include "main/pencil-icon.html" %}
                                 </a>
                                 {% if session.get("role") %}
                                     {% set queued = is_queued(place.id) %}
                                     <button type="button" class="icon-btn icon-queue{{ ' is-active' if queued else '' }}" data-queue-toggle data-place-id="{{ place.id }}" aria-pressed="{{ 'true' if queued else 'false' }}" aria-label="{{ 'Remove from my queue' if queued else 'Add to my queue' }}" data-tip="{{ 'Remove from my queue' if queued else 'Add to my queue' }}">
-                                        {% include "main/_flag_icon.html" %}
+                                        {% include "main/flag-icon.html" %}
                                     </button>
                                 {% endif %}
                                 <form method="post" data-toggle-place action="{{ url_for('tagging.exclude_place', place_id=place.id) }}" {% if not place.excluded %} data-confirm-remove="Remove {{ place.name }} from the app for good? There is no undo." data-confirm-ok-label="Remove" {% endif %}>
-                                    {% include "main/_csrf_field.html" %}
+                                    {% include "main/csrf-field.html" %}
                                     <input type="hidden" name="excluded" value="{{ '0' if place.excluded else '1' }}">
                                     <input type="hidden" name="next" value="{{ request.script_root }}{{ request.full_path }}">
                                     <button type="submit" class="icon-btn icon-remove" aria-label="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}" data-tip="{{ 'Put this place back' if place.excluded else 'Remove this place for good' }}">
-                                        {% include "main/_trash_icon.html" %}
+                                        {% include "main/trash-icon.html" %}
                                     </button>
                                 </form>
                             </div>
@@ -425,7 +425,7 @@
                             {%- elif not place.trusted %}no confirmed location yet{% endif %}
                         </p>
 
-                        {% include "main/_place_facts.html" %}
+                        {% include "main/place-facts.html" %}
 
                         {% if place.match_preview %}
                             <details class="match-preview">

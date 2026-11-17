@@ -56,7 +56,7 @@
         {% endif %}
 
         <form class="card new-tag" method="post" action="{{ url_for('tagging.new_tag') }}">
-            {% include "main/_csrf_field.html" %}
+            {% include "main/csrf-field.html" %}
             <h3>Add a tag</h3>
             <div class="new-tag-row">
                 <input class="search-input" type="text" name="name" required placeholder="e.g. rooftop" maxlength="40" autocomplete="off">

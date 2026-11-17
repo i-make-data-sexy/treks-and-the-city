@@ -251,7 +251,7 @@ def quick_add() -> str | Response:
         )
 
     return render_template(
-        "main/quick_add.html", to_file=to_file, to_resave=to_resave, lists=all_lists,
+        "main/quick-add.html", to_file=to_file, to_resave=to_resave, lists=all_lists,
     )
 
 

@@ -106,11 +106,13 @@ class Config:
         os.environ.get("SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS", "1000")
     )
 
-    # Gmail SMTP, for the one budget-cap alert email
-    SMTP_HOST     = os.environ.get("SMTP_HOST", "smtp.gmail.com")
-    SMTP_PORT     = int(os.environ.get("SMTP_PORT", "587"))
-    SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "")
-    SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+    # The SMTP relay other Annielytics apps already use
+    SMTP_HOST       = os.environ.get("SMTP_HOST", "smtp-relay.gmail.com")
+    SMTP_PORT       = int(os.environ.get("SMTP_PORT", "587"))
+    SMTP_USER       = os.environ.get("SMTP_USER", "")
+    SMTP_PASSWORD   = os.environ.get("SMTP_PASSWORD", "")
+    SMTP_FROM_EMAIL = os.environ.get("SMTP_FROM_EMAIL", "support@annielytics.com")
+    SMTP_FROM_NAME  = os.environ.get("SMTP_FROM_NAME", "Treks and the City")
 
     # Default center for distance sorting
     HOME_LAT = float(os.environ.get("HOME_LAT", "40.7580"))

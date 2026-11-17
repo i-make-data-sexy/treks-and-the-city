@@ -347,13 +347,15 @@ def _send_budget_alert(conn: sqlite3.Connection, config: dict) -> None:
     budget = config["SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS"] / 100
 
     sent = mail.send_email(
-        host     = config["SMTP_HOST"],
-        port     = config["SMTP_PORT"],
-        username = config["SMTP_USERNAME"],
-        password = config["SMTP_PASSWORD"],
-        to       = sorted(config["ADMIN_EMAILS"]),
-        subject  = "Treks and the City: search fallback hit its monthly cap",
-        body     = (
+        host       = config["SMTP_HOST"],
+        port       = config["SMTP_PORT"],
+        user       = config["SMTP_USER"],
+        password   = config["SMTP_PASSWORD"],
+        from_email = config["SMTP_FROM_EMAIL"],
+        from_name  = config["SMTP_FROM_NAME"],
+        to         = sorted(config["ADMIN_EMAILS"]),
+        subject    = "Treks and the City: search fallback hit its monthly cap",
+        body       = (
             f"The search box's AI-assisted fallback has spent ${spend:.2f} "
             f"this month, at or past its ${budget:.2f} cap, so it has "
             "stopped making new calls until next month. Plain keyword "

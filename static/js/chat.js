@@ -577,11 +577,15 @@
         badge.textContent = result.source === "new" ? "not saved" : "saved";
         heading.appendChild(badge);
 
+        var ratingText = result.rating
+            ? "★ " + result.rating + (result.rating_count ? " (" + result.rating_count + ")" : "")
+            : null;
+
         var meta = document.createElement("p");
         meta.className = "chat-result-meta";
         meta.textContent = [
             result.address,
-            result.rating ? "★ " + result.rating : null,
+            ratingText,
             result.price_level ? "$".repeat(result.price_level) : null,
         ].filter(Boolean).join(" · ");
 

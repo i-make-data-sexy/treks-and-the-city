@@ -221,6 +221,15 @@ PRESENT_RESULTS_TOOL = {
                             "description": "Required when source is 'new': carry this through unchanged from the search_new_places result.",
                         },
                         "rating":          {"type": "number"},
+                        "rating_count":    {
+                            "type":        "integer",
+                            "description": (
+                                "Carry this through unchanged from the "
+                                "matching search result whenever it had "
+                                "one -- how many Google reviews back up "
+                                "the rating."
+                            ),
+                        },
                         "price_level":     {"type": "integer"},
                         "why_matched":     {
                             "type":        "string",
@@ -436,6 +445,7 @@ def _compact_saved_row(row: dict) -> dict:
         "name":         row["name"],
         "address":      row.get("address"),
         "rating":       row.get("rating"),
+        "rating_count": row.get("rating_count"),
         "price_amount": row.get("price_amount"),
         "price_level":  row.get("price_level"),
         "lists":        row.get("lists") or [],
@@ -548,6 +558,7 @@ def _compact_new_candidate(candidate: dict) -> dict:
         "lat":             candidate.get("lat"),
         "lng":             candidate.get("lng"),
         "rating":          candidate.get("rating"),
+        "rating_count":    candidate.get("rating_count"),
         "price_level":     candidate.get("price_level"),
         "description":     candidate.get("description"),
         "business_status": candidate.get("business_status"),

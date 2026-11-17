@@ -161,7 +161,7 @@ def render_map() -> str:
 
         if len(only_ids) < THIN_LITERAL_MATCH:
             smart_ids = semantic_search.semantic_match_ids(
-                conn, query, current_app.config["ANTHROPIC_API_KEY"]
+                conn, query, current_app.config
             )
             added = [i for i in (smart_ids or []) if i not in only_ids]
             if added:

@@ -33,7 +33,7 @@ import re
 import sqlite3
 
 # Local
-from services import llm
+from services import llm, mail
 
 
 
@@ -70,6 +70,11 @@ SYSTEM_PROMPT = (
     "invent one. An empty list is a correct answer when nothing truly "
     "fits. Return at most 20 ids, best matches first."
 )
+
+# Which month the budget-cap email was last sent for
+ALERT_MONTH_KEY = "semantic_search_budget_alert_month"
+
+DASHBOARD_URL = "https://www.annielytics.com/tools/treks-and-the-city/manage/chat-usage/"
 
 
 
@@ -245,6 +250,123 @@ def _recent_call_count(conn: sqlite3.Connection) -> int:
 
 
 # ========================================================================
+#   The Budget
+# ========================================================================
+
+def month_spend_cents(conn: sqlite3.Connection) -> float:
+    """
+    Totals what the fallback has cost so far this calendar month
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        float: Cents spent since the 1st of the current month
+    """
+
+    _ensure_table(conn)
+
+    row = conn.execute(
+        "SELECT COALESCE(SUM(cost_cents), 0) FROM semantic_search_cache"
+        " WHERE created_at >= date('now', 'start of month')"
+    ).fetchone()
+    return row[0] or 0.0
+
+
+def check_budget(conn: sqlite3.Connection, budget_cents: float) -> bool:
+    """
+    Reports whether the month's spend is still under the configured cap
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        budget_cents (float): The configured monthly cap
+
+    Returns:
+        bool: True when there's budget left
+    """
+
+    return month_spend_cents(conn) < budget_cents
+
+
+def _already_alerted_this_month(conn: sqlite3.Connection) -> bool:
+    """
+    Checks whether the cap-reached email already went out this month
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        bool: True if the email for the current month was already sent
+    """
+
+    row = conn.execute(
+        "SELECT value FROM app_state WHERE key = ?", (ALERT_MONTH_KEY,)
+    ).fetchone()
+    current_month = conn.execute("SELECT strftime('%Y-%m', 'now')").fetchone()[0]
+
+    return bool(row) and row["value"] == current_month
+
+
+def _mark_alerted_this_month(conn: sqlite3.Connection) -> None:
+    """
+    Records that the cap-reached email went out, so it sends once a month
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+
+    Returns:
+        None
+    """
+
+    current_month = conn.execute("SELECT strftime('%Y-%m', 'now')").fetchone()[0]
+
+    conn.execute(
+        "INSERT INTO app_state (key, value) VALUES (?, ?)"
+        " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (ALERT_MONTH_KEY, current_month),
+    )
+    conn.commit()
+
+
+def _send_budget_alert(conn: sqlite3.Connection, config: dict) -> None:
+    """
+    Emails once per month that the cap was hit, with a link to the spend breakdown
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        config (dict): The Flask app's config mapping
+
+    Returns:
+        None
+    """
+
+    if _already_alerted_this_month(conn):
+        return
+
+    spend  = month_spend_cents(conn) / 100
+    budget = config["SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS"] / 100
+
+    sent = mail.send_email(
+        host     = config["SMTP_HOST"],
+        port     = config["SMTP_PORT"],
+        username = config["SMTP_USERNAME"],
+        password = config["SMTP_PASSWORD"],
+        to       = sorted(config["ADMIN_EMAILS"]),
+        subject  = "Treks and the City: search fallback hit its monthly cap",
+        body     = (
+            f"The search box's AI-assisted fallback has spent ${spend:.2f} "
+            f"this month, at or past its ${budget:.2f} cap, so it has "
+            "stopped making new calls until next month. Plain keyword "
+            f"search keeps working as usual.\n\nFull breakdown: {DASHBOARD_URL}"
+        ),
+    )
+
+    if sent:
+        _mark_alerted_this_month(conn)
+
+
+
+# ========================================================================
 #   The Match
 # ========================================================================
 
@@ -288,18 +410,20 @@ def _parse_ids(text: str, valid_ids: set) -> list | None:
     return kept
 
 
-def semantic_match_ids(conn: sqlite3.Connection, query: str, api_key: str) -> list | None:
+def semantic_match_ids(conn: sqlite3.Connection, query: str, config: dict) -> list | None:
     """
     Asks Claude which saved places a query describes, grounded in the real library
 
     Args:
         conn (sqlite3.Connection): Open database connection
         query (str): The search box text, already known to miss every place under keyword_match_ids
-        api_key (str): Anthropic API key
+        config (dict): The Flask app's config mapping (ANTHROPIC_API_KEY, SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS, and the SMTP_* / ADMIN_EMAILS settings the budget-cap email uses)
 
     Returns:
-        list | None: Matching place ids (possibly empty, a real "no match" answer), or None when the fallback could not run at all (no key, rate limited, or the call failed), which the caller reads as "show the ordinary empty-results state"
+        list | None: Matching place ids (possibly empty, a real "no match" answer), or None when the fallback could not run at all (no key, over budget, rate limited, or the call failed), which the caller reads as "show the ordinary empty-results state"
     """
+
+    api_key = config.get("ANTHROPIC_API_KEY")
 
     query_norm = query.strip().lower()
     if not query_norm or not api_key:
@@ -309,6 +433,10 @@ def semantic_match_ids(conn: sqlite3.Connection, query: str, api_key: str) -> li
     cached      = _cache_get(conn, query_norm, fingerprint)
     if cached is not None:
         return cached
+
+    if not check_budget(conn, config["SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS"]):
+        _send_budget_alert(conn, config)
+        return None
 
     if _recent_call_count(conn) >= RATE_LIMIT_PER_HOUR:
         return None

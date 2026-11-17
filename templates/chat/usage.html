@@ -73,5 +73,47 @@
         {% else %}
             <p class="note">No chatbot activity logged yet.</p>
         {% endif %}
+
+        <h2 class="usage-section-heading">Search Fallback<button type="button" class="info-icon" data-tip="The cap is set in .env as SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS. Once hit, the search box's AI-assisted fallback stops making new calls until next month; plain keyword search is unaffected. An email goes out, once a month, the first time this happens." aria-label="How the search fallback's cap works">i</button></h2>
+
+        <div class="usage-tiles">
+            <div class="usage-tile">
+                <span class="usage-tile-value">${{ "%.2f"|format(search_month_spend_cents / 100) }}</span>
+                <span class="usage-tile-label">spent this month, of ${{ "%.2f"|format(search_month_budget_cents / 100) }} budget</span>
+            </div>
+            <div class="usage-tile">
+                <span class="usage-tile-value">{{ search_month_requests|commas }}</span>
+                <span class="usage-tile-label">fallback calls this month</span>
+            </div>
+            <div class="usage-tile">
+                <span class="usage-tile-value">
+                    {% if search_month_requests %}${{ "%.3f"|format(search_month_spend_cents / search_month_requests / 100) }}{% else %}--{% endif %}
+                </span>
+                <span class="usage-tile-label">avg cost per call</span>
+            </div>
+        </div>
+
+        {% if search_days %}
+            <table class="usage-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Calls</th>
+                        <th>Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for day in search_days %}
+                        <tr>
+                            <td>{{ day.day }}</td>
+                            <td>{{ day.calls|commas }}</td>
+                            <td>${{ "%.2f"|format((day.cost_cents or 0) / 100) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="note">No fallback calls logged yet.</p>
+        {% endif %}
     </main>
 {% endblock %}

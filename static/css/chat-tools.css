@@ -280,6 +280,15 @@
      Usage Page
    ======================================================================== */
 
+.usage-section-heading {
+    display:              flex;
+    align-items:          center;
+    gap:                  6px;
+    margin:               28px 0 12px;
+    padding-top:          16px;
+    border-top:           1px solid var(--color-border);
+}
+
 .usage-tiles {
     display:              flex;
     flex-wrap:            wrap;

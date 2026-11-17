@@ -36,7 +36,7 @@ from flask import (Blueprint, Response, current_app, jsonify, redirect,
 # Local
 from services import (chat_db, chat_sessions, chat_tools, chatbot, geo, google_places,
                       importers, llm, membership, notes, place_review, resolver, search,
-                      suggest, tags)
+                      semantic_search, suggest, tags)
 from services.auth import is_logged_in, next_url_for_login
 from services.db   import get_db
 
@@ -380,14 +380,38 @@ def usage() -> str:
         )
     ]
 
+    places_conn        = get_db()
+    search_month_spend = semantic_search.month_spend_cents(places_conn)  # Creates the table too
+
+    search_days = [
+        dict(row) for row in places_conn.execute(
+            """
+            SELECT date(created_at) AS day,
+                   COUNT(*) AS calls,
+                   SUM(cost_cents) AS cost_cents
+              FROM semantic_search_cache
+             GROUP BY date(created_at)
+             ORDER BY day DESC
+             LIMIT 60
+            """
+        )
+    ]
+    search_month_requests = places_conn.execute(
+        "SELECT COUNT(*) FROM semantic_search_cache WHERE created_at >= date('now', 'start of month')"
+    ).fetchone()[0]
+
     return render_template(
         "chat/usage.html",
-        days                = days,
-        month_spend_cents   = month_spend,
-        month_budget_cents  = config["CHAT_MONTHLY_BUDGET_CENTS"],
-        month_requests      = month_requests,
-        rate_limit_per_hour = config["CHAT_RATE_LIMIT_PER_HOUR"],
-        env_spend           = env_spend,
+        days                      = days,
+        month_spend_cents         = month_spend,
+        month_budget_cents        = config["CHAT_MONTHLY_BUDGET_CENTS"],
+        month_requests            = month_requests,
+        rate_limit_per_hour       = config["CHAT_RATE_LIMIT_PER_HOUR"],
+        env_spend                 = env_spend,
+        search_days               = search_days,
+        search_month_spend_cents  = search_month_spend,
+        search_month_budget_cents = config["SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS"],
+        search_month_requests     = search_month_requests,
     )
 
 

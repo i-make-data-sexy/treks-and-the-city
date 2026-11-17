@@ -346,7 +346,7 @@ class SemanticMatchIdsTest(SemanticSearchTestBase):
 
         self._patch_client([self.studio_id])
 
-        ids = semantic_search.semantic_match_ids(self.conn, "playground in the met", "sk-test")
+        ids = semantic_search.semantic_match_ids(self.conn, "playground in the met", self.app.config)
         self.assertEqual(ids, [self.studio_id])
 
     def test_a_second_identical_query_is_served_from_cache(self) -> None:
@@ -356,8 +356,8 @@ class SemanticMatchIdsTest(SemanticSearchTestBase):
 
         fake = self._patch_client([self.studio_id])
 
-        semantic_search.semantic_match_ids(self.conn, "playground in the met", "sk-test")
-        semantic_search.semantic_match_ids(self.conn, "playground in the met", "sk-test")
+        semantic_search.semantic_match_ids(self.conn, "playground in the met", self.app.config)
+        semantic_search.semantic_match_ids(self.conn, "playground in the met", self.app.config)
 
         self.assertEqual(fake.messages.calls, 1)
 
@@ -366,9 +366,10 @@ class SemanticMatchIdsTest(SemanticSearchTestBase):
         With no key configured, the fallback reports it could not run, never an empty match
         """
 
-        fake = self._patch_client([self.studio_id])
+        fake   = self._patch_client([self.studio_id])
+        config = dict(self.app.config, ANTHROPIC_API_KEY="")
 
-        result = semantic_search.semantic_match_ids(self.conn, "playground in the met", "")
+        result = semantic_search.semantic_match_ids(self.conn, "playground in the met", config)
         self.assertIsNone(result)
         self.assertEqual(fake.messages.calls, 0)
 
@@ -382,7 +383,7 @@ class SemanticMatchIdsTest(SemanticSearchTestBase):
             semantic_search._cache_put(self.conn, f"query {i}", fingerprint, [], 0.0)
 
         fake   = self._patch_client([self.studio_id])
-        result = semantic_search.semantic_match_ids(self.conn, "one query too many", "sk-test")
+        result = semantic_search.semantic_match_ids(self.conn, "one query too many", self.app.config)
 
         self.assertIsNone(result)
         self.assertEqual(fake.messages.calls, 0)
@@ -394,8 +395,34 @@ class SemanticMatchIdsTest(SemanticSearchTestBase):
 
         self._patch_client([])
 
-        result = semantic_search.semantic_match_ids(self.conn, "something nobody has", "sk-test")
+        result = semantic_search.semantic_match_ids(self.conn, "something nobody has", self.app.config)
         self.assertEqual(result, [])
+
+    def test_over_budget_skips_the_call_and_emails_once(self) -> None:
+        """
+        Past the monthly cap, the fallback stops calling and sends one alert
+        """
+
+        fingerprint = semantic_search._catalog_fingerprint(self.conn)
+        semantic_search._cache_put(self.conn, "already spent", fingerprint, [], 1000.0)
+
+        sent          = []
+        original_send = semantic_search.mail.send_email
+
+        semantic_search.mail.send_email = lambda **kw: (sent.append(kw) or True)
+        self.addCleanup(lambda: setattr(semantic_search.mail, "send_email", original_send))
+
+        fake   = self._patch_client([self.studio_id])
+        result = semantic_search.semantic_match_ids(self.conn, "a brand new query", self.app.config)
+
+        self.assertIsNone(result)
+        self.assertEqual(fake.messages.calls, 0)
+        self.assertEqual(len(sent), 1)
+        self.assertIn("annielytics.com", sent[0]["body"])
+
+        # A second query past budget sends no second email
+        semantic_search.semantic_match_ids(self.conn, "yet another query", self.app.config)
+        self.assertEqual(len(sent), 1)
 
 
 

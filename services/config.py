@@ -102,6 +102,16 @@ class Config:
     CHAT_MONTHLY_BUDGET_CENTS = float(os.environ.get("CHAT_MONTHLY_BUDGET_CENTS", "500"))
     CHAT_RATE_LIMIT_PER_HOUR  = int(os.environ.get("CHAT_RATE_LIMIT_PER_HOUR", "20"))
 
+    SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS = float(
+        os.environ.get("SEMANTIC_SEARCH_MONTHLY_BUDGET_CENTS", "1000")
+    )
+
+    # Gmail SMTP, for the one budget-cap alert email
+    SMTP_HOST     = os.environ.get("SMTP_HOST", "smtp.gmail.com")
+    SMTP_PORT     = int(os.environ.get("SMTP_PORT", "587"))
+    SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "")
+    SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
+
     # Default center for distance sorting
     HOME_LAT = float(os.environ.get("HOME_LAT", "40.7580"))
     HOME_LNG = float(os.environ.get("HOME_LNG", "-73.9855"))

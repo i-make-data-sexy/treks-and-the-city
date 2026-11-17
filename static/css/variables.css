@@ -441,6 +441,19 @@
     --font-size-tagging-scope-text:                       15px;
     --font-size-tagging-scope-cta:                        13.5px;
 
+    /* Walk */
+    --font-size-walk-nav-instruction:                     17px;
+    --font-size-walk-nav-next:                            13px;
+    --font-size-walk-route-attribution:                   12px;
+    --font-size-walk-stop-move-button:                    9px;
+    --font-size-walk-stop-number:                         12px;
+    --font-size-walk-stop-distance:                       13px;
+    --font-size-walk-leg-summary:                         13px;
+    --font-size-walk-leg-item:                            14px;
+    --font-size-walk-step-distance:                       12px;
+    --font-size-walk-search-result-facts:                 13px;
+    --font-size-walk-pin:                                 11px;
+
 
     /* ===============================
          Line Heights

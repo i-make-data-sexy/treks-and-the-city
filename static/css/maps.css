@@ -546,6 +546,19 @@
     color:                var(--color-text-muted);
 }
 
+.semantic-search-notice {
+    margin:               0 0 16px;
+    padding-bottom:       14px;
+    border-bottom:        var(--rule);
+    font-size:            14px;
+    color:                var(--color-text-muted);
+}
+
+.semantic-search-notice-label {
+    font-weight:          700;
+    color:                var(--color-gold-shade-40);
+}
+
 .listing-pager {
     display:              flex;
     align-items:          center;

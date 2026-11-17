@@ -13,12 +13,12 @@ The map screen and the map's bulk actions: exclude, restore, and file places ont
 # ========================================================================
 
 # Third party
-from flask import jsonify, redirect, render_template, request, Response, url_for
+from flask import current_app, jsonify, redirect, render_template, request, Response, url_for
 
 # Local
 from blueprints.main.tagging import tagging_bp
 from services                import (geo, map_keywords, map_nearby, mapview, membership,
-                                     search, seo, tags)
+                                     search, semantic_search, seo, tags)
 from services.auth           import is_logged_in
 from services.db             import get_db
 from services.google_details import PRICE_LEVEL_DISPLAY, rating_summary
@@ -135,6 +135,7 @@ def render_map() -> str:
     only_ids        = None
     bad_pattern     = False
     preview_matcher = None
+    smart_fallback  = False
 
     if query and literal:
         only_ids = map_keywords.literal_match_ids(
@@ -152,6 +153,15 @@ def render_map() -> str:
             only_ids    = []
     elif query:
         only_ids = map_keywords.keyword_match_ids(conn, query)
+
+        # No literal match -- try the fallback first
+        if not only_ids:
+            smart_ids = semantic_search.semantic_match_ids(
+                conn, query, current_app.config["ANTHROPIC_API_KEY"]
+            )
+            if smart_ids:
+                only_ids       = smart_ids
+                smart_fallback = True
 
     terms = [query] if (query and literal) else map_keywords.keyword_terms(query)
 
@@ -253,6 +263,7 @@ def render_map() -> str:
         whole_word          = whole_word,
         use_regex           = use_regex,
         bad_pattern         = bad_pattern,
+        smart_fallback      = smart_fallback,
         show_excluded       = show_excluded,
         has_media           = has_media,
         unvisited           = unvisited,

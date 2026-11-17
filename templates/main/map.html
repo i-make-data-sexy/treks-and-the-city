@@ -381,6 +381,12 @@
         </div>
 
         {% if page_places %}
+            {% if smart_fallback %}
+                <p class="semantic-search-notice">
+                    <span class="semantic-search-notice-label">No exact matches.</span>
+                    Showing what seems closest to &lsquo;{{ query }}&rsquo;:
+                </p>
+            {% endif %}
             <div class="card-gallery">
                 {% for place in page_places %}
                     {% set google = place|google_details %}

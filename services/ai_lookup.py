@@ -10,8 +10,8 @@ almost always turns up a real answer for anywhere with a website, a
 review, or a listing anywhere online.
 
 Distinct from services/enrich.py (fills in price/vibe fields in bulk
-from Claude's own knowledge, no search) and services/search.py's
-_parse_with_claude (turns a typed query into filters, also no search).
+from Claude's own knowledge, no search) and services/semantic_search.py
+(matches a search box query to real listings by id, also no search).
 This is the one place in the app that gives Claude a tool.
 """
 

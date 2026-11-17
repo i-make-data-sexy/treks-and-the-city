@@ -5,8 +5,9 @@
 """
 Shared Anthropic client and pricing helpers.
 
-One singleton client, the model ids the chatbot and the search-box parser
-call, and a cost helper that turns a Usage object into cents. Pricing is
+One singleton client, the model ids the chatbot and the search box's
+AI-assisted fallback (services/semantic_search.py) call, and a cost
+helper that turns a Usage object into cents. Pricing is
 Anthropic's current published per-model rate as of this writing; cache
 read/write rates aren't separately published for every model, so they're
 computed from Anthropic's standard ~0.1x read / ~1.25x write multipliers

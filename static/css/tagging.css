@@ -30,7 +30,7 @@
 
 .tag-subject h2 {
     margin:               0;
-    font-size:            21px;
+    font-size:            var(--font-size-tagging-subject-title);
     color:                var(--color-text);
 }
 
@@ -86,7 +86,7 @@
 
 .tag-subject .subject-note {
     margin:               0;
-    font-size:            14px;
+    font-size:            var(--font-size-tagging-subject-note);
     color:                var(--color-text-muted);
     overflow-wrap:        anywhere;
     white-space:          pre-line;
@@ -108,7 +108,7 @@
 }
 
 .shelf-title {
-    font-size:            12px;
+    font-size:            var(--font-size-tagging-shelf-title);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .09em;
     text-transform:       uppercase;
@@ -158,7 +158,7 @@
     background:           var(--color-surface);
     color:                var(--color-text);
     font-family:          inherit;
-    font-size:            15px;
+    font-size:            var(--font-size-tagging-chip);
     text-transform:       lowercase;
 
     white-space:          nowrap;
@@ -180,7 +180,7 @@
 .tag-chip.is-checkbox:has(input:checked) {
     background:           var(--color-navy);
     border-color:         var(--color-navy);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .c-green .tag-chip.is-on,
@@ -223,7 +223,7 @@
 }
 
 .chip-reason {
-    font-size:            11.5px;
+    font-size:            var(--font-size-tagging-chip-reason);
     color:                var(--color-text-muted);
     white-space:          nowrap;
 }
@@ -246,7 +246,7 @@
 }
 
 .bulk-row .count {
-    font-size:            13px;
+    font-size:            var(--font-size-tagging-bulk-count);
     font-weight:          var(--font-weight-normal);
     color:                var(--color-text-muted);
 }
@@ -258,7 +258,7 @@
 .queue {
     display:              flex;
     flex-direction:       column;
-    border:               1px solid rgba(222, 222, 222, 0.6);
+    border:               1px solid var(--color-tagging-queue-border);
     border-radius:        var(--radius-lg);
     overflow:             hidden;
     background:           var(--color-surface);
@@ -290,7 +290,7 @@
 }
 
 .queue-meta {
-    font-size:            12.5px;
+    font-size:            var(--font-size-tagging-queue-meta);
     color:                var(--color-text-muted);
     text-align:           right;
 }
@@ -316,7 +316,7 @@
     display:              inline-flex;
     align-items:          center;
     gap:                  6px;
-    font-size:            12px;
+    font-size:            var(--font-size-tagging-back-link);
     color:                var(--color-text-muted);
     text-decoration:      none;
 }
@@ -337,7 +337,7 @@
 
 kbd {
     font-family:          ui-monospace, Menlo, monospace;
-    font-size:            12px;
+    font-size:            var(--font-size-tagging-kbd);
     padding:              2px 6px;
     border:               1px solid var(--color-border);
     border-bottom-width:  2px;
@@ -348,7 +348,7 @@ kbd {
 /* Tag badges on result cards */
 .badge.tag {
     background:           var(--color-brick);
-    color:                #fff;
+    color:                var(--color-white);
     text-transform:       lowercase;
 }
 
@@ -372,7 +372,7 @@ kbd {
 
 .bucket-head h2 {
     margin:               0;
-    font-size:            20px;
+    font-size:            var(--font-size-tagging-bucket-title);
 }
 
 .bucket-tools {
@@ -383,7 +383,7 @@ kbd {
 .bucket-tools .action {
     min-height:           34px;
     padding:              5px 12px;
-    font-size:            13px;
+    font-size:            var(--font-size-tagging-bucket-action);
 }
 
 .picker-grid {
@@ -404,12 +404,12 @@ kbd {
     border-radius:        var(--radius);
     background:           var(--color-surface);
     cursor:               pointer;
-    font-size:            15px;
+    font-size:            var(--font-size-tagging-picker-row);
 }
 
 .picker-row.is-on {
     border-color:         var(--color-violet);
-    background:           rgba(97, 61, 143, 0.07);
+    background:           var(--color-tagging-picker-row-on-bg);
 }
 
 .picker-row input {
@@ -429,12 +429,12 @@ kbd {
 }
 
 .picker-name {
-    line-height:          1.25;
+    line-height:          var(--line-height-tagging-picker-name);
     overflow-wrap:        anywhere;
 }
 
 .picker-state {
-    font-size:            11.5px;
+    font-size:            var(--font-size-tagging-picker-state);
     letter-spacing:       .04em;
     text-transform:       uppercase;
     color:                var(--color-text-muted);
@@ -445,13 +445,13 @@ kbd {
 }
 
 .picker-count {
-    font-size:            12.5px;
+    font-size:            var(--font-size-tagging-picker-count);
     color:                var(--color-text-muted);
     font-variant-numeric: tabular-nums;
 }
 
 .picker-intro {
-    background:           rgba(97, 61, 143, 0.1);
+    background:           var(--color-tagging-picker-intro-bg);
     border:               none;
     border-radius:        var(--radius);
     padding:              14px 16px;
@@ -460,7 +460,7 @@ kbd {
 
 .picker-intro p {
     margin:               0 0 6px;
-    font-size:            15px;
+    font-size:            var(--font-size-tagging-picker-intro);
 }
 
 .picker-intro p:last-child {
@@ -483,7 +483,7 @@ kbd {
 
 .save-summary {
     margin:               0 0 9px;
-    font-size:            15px;
+    font-size:            var(--font-size-tagging-save-summary);
     font-variant-numeric: tabular-nums;
 }
 
@@ -512,7 +512,7 @@ kbd {
 
 .more-tags summary {
     cursor:               pointer;
-    font-size:            14px;
+    font-size:            var(--font-size-tagging-more-tags-summary);
     color:                var(--color-navy);
     min-height:           32px;
     display:              flex;
@@ -529,8 +529,8 @@ kbd {
     content:              "+";
     display:              inline-block;
     width:                18px;
-    font-size:            17px;
-    line-height:          1;
+    font-size:            var(--font-size-tagging-more-tags-icon);
+    line-height:          var(--line-height-solid);
 }
 
 .more-tags[open] summary::before {
@@ -581,12 +581,12 @@ kbd {
 .sweep-button {
     position:             relative;
     overflow:             hidden;
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .sweep-button:hover,
 .sweep-button:focus-visible {
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .sweep-button::before {
@@ -616,8 +616,8 @@ kbd {
 }
 
 .remove-button::before {
-    background:           #9A360B;
-    background:           color-mix(in srgb, var(--color-brick) 80%, black 20%);
+    background:           var(--color-brick-shade-20);
+    background:           color-mix(in srgb, var(--color-brick) 80%, var(--color-black) 20%);
 }
 
 .open-maps-button {
@@ -653,7 +653,7 @@ kbd {
     align-items:          center;
     justify-content:      center;
     padding:              20px;
-    background:           rgba(51, 51, 51, 0.55);
+    background:           var(--color-tagging-confirm-overlay-bg);
 }
 
 .confirm-overlay[hidden] {
@@ -672,8 +672,8 @@ kbd {
 
 .confirm-modal-message {
     margin:               0 0 18px;
-    font-size:            15px;
-    line-height:          1.5;
+    font-size:            var(--font-size-tagging-confirm-message);
+    line-height:          var(--line-height-normal);
     color:                var(--color-text);
 }
 
@@ -686,7 +686,7 @@ kbd {
 .action.is-danger {
     background:           var(--color-brick);
     border-color:         var(--color-brick);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .undo-banner {
@@ -694,12 +694,12 @@ kbd {
     align-items:          center;
     gap:                  12px;
     flex-wrap:            wrap;
-    background:           rgba(233, 162, 59, 0.11);
+    background:           var(--color-tagging-undo-banner-bg);
     border:               none;
     border-radius:        var(--radius);
     padding:              14px 16px;
     margin:               16px 0 4px;
-    font-size:            15px;
+    font-size:            var(--font-size-tagging-undo-banner);
 }
 
 .undo-banner span {
@@ -729,7 +729,7 @@ kbd {
     cursor:               default;
     background:           var(--color-violet);
     border-color:         var(--color-violet);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 
@@ -746,25 +746,25 @@ kbd {
     margin:               16px 0 4px;
     border:               none;
     border-radius:        var(--radius);
-    background:           rgba(29, 53, 87, 0.07);
+    background:           var(--color-tagging-scope-callout-bg);
     color:                var(--color-text);
     text-decoration:      none;
 }
 
 .scope-count {
-    font-size:            26px;
-    line-height:          1;
+    font-size:            var(--font-size-tagging-scope-count);
+    line-height:          var(--line-height-solid);
     color:                var(--color-navy);
     font-variant-numeric: tabular-nums;
 }
 
 .scope-text {
-    font-size:            15px;
+    font-size:            var(--font-size-tagging-scope-text);
 }
 
 .scope-cta {
     display:              block;
-    font-size:            13.5px;
+    font-size:            var(--font-size-tagging-scope-cta);
     color:                var(--color-navy);
     margin-top:           2px;
 }

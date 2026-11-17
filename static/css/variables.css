@@ -4,7 +4,13 @@
 
 /* The design tokens every stylesheet reads. Covers the fonts and type sizes,
    the five brand colors with their tints, the neutrals, the dotted rule, the
-   radii and page width, and the shadows. */
+   radii and page width, and the shadows.
+
+   Every color, font size, and line height the stylesheets use is a token
+   here, named for its role, and every other file reads it with var(). A
+   raw value anywhere else fails the pre-commit hook. Two tokens can share
+   a value when they serve different roles. The per-component groups follow
+   the stylesheet split, so a token sits next to the file that uses it. */
 
 
 
@@ -18,84 +24,476 @@
          Text
        =============================== */
 
-    --font-family-main:     "Mulish",           Helvetica, Arial,             sans-serif;
-    --font-family-headings: "Playfair Display", Georgia,   "Times New Roman", serif;
+    --font-family-main:                                   "Mulish",           Helvetica, Arial,             sans-serif;
+    --font-family-headings:                               "Playfair Display", Georgia,   "Times New Roman", serif;
 
-    --font-size-p:          19px;
-    --font-weight-normal:   300;
-    --font-weight-bold:     500;
-    --font-weight-bolder:   600;
-    --line-height-normal:   1.5;
+    --font-size-p:                                        19px;
+    --font-weight-normal:                                 300;
+    --font-weight-bold:                                   500;
+    --font-weight-bolder:                                 600;
+    --line-height-normal:                                 1.5;
+
+    /* Shared tight line height */
+    --line-height-solid:                                  1;
 
     /* Single knob for the whole heading scale */
-    --h1-size:              clamp(26px, 6vw, 34px);
+    --h1-size:                                            clamp(26px, 6vw, 34px);
 
 
     /* ===============================
          Brand Colors
        =============================== */
 
-    --color-navy:           #1D3557;
-    --color-navy-tint-20:   #4A5D79;
+    --color-navy:                                         #1D3557;
+    --color-navy-tint-20:                                 #4A5D79;
 
-    --color-gold:           #E9A23B;
-    --color-gold-tint-20:   #EDB562;
+    --color-gold:                                         #E9A23B;
+    --color-gold-tint-20:                                 #EDB562;
 
     /* Near me button at rest */
-    --color-gold-tint-50:   #F4D09D;
+    --color-gold-tint-50:                                 #F4D09D;
 
-    --color-brick:          #C1440E;
-    --color-brick-tint-20:  #CD693E;
+    --color-brick:                                        #C1440E;
+    --color-brick-tint-20:                                #CD693E;
 
-    --color-violet:         #613D8F;
-    --color-violet-tint-20: #8164A5;
+    /* Brick shaded 20% toward black */
+    --color-brick-shade-20:                               #9A360B;
 
-    --color-cream:          #F5EEDD;
-    --color-cream-tint-20:  #F7F1E4;
+    --color-violet:                                       #613D8F;
+    --color-violet-tint-20:                               #8164A5;
+
+    --color-cream:                                        #F5EEDD;
+    --color-cream-tint-20:                                #F7F1E4;
 
     /* Gold dark enough for small text */
-    --color-gold-shade-40:  #8C6123;
+    --color-gold-shade-40:                                #8C6123;
 
 
     /* ===============================
          Neutrals
        =============================== */
 
-    --color-text:           #333;
-    --color-text-muted:     #5F5F5F;
-    --color-border:         #DEDEDE;
-    --color-text-faint:     #666;
-    --color-surface:        #ffffff;
-    --color-surface-sunken: #f7f7f7;
+    --color-white:                                        #fff;
+    --color-black:                                        #000;
+
+    --color-text:                                         #333;
+    --color-text-muted:                                   #5F5F5F;
+    --color-border:                                       #DEDEDE;
+    --color-text-faint:                                   #666;
+    --color-surface:                                      #ffffff;
+    --color-surface-sunken:                               #f7f7f7;
 
 
     /* ===============================
          Rules
        =============================== */
 
-    --rule:                 3px dotted rgba(233, 162, 59, 0.3);
+    --rule:                                               3px dotted rgba(233, 162, 59, 0.3);
 
 
     /* ===============================
          Layout
        =============================== */
 
-    --radius-sm:            9px;
-    --radius:               12px;
-    --radius-lg:            16px;
-    --gap:                  12px;
-    --page-max:             720px;
+    --radius-sm:                                          9px;
+    --radius:                                             12px;
+    --radius-lg:                                          16px;
+    --gap:                                                12px;
+    --page-max:                                           720px;
 
 
     /* ===============================
          Elevation
        =============================== */
 
-    --shadow-xs:            0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.04);
-    --shadow-sm:            0 2px 4px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.06);
-    --shadow-lg:            0 8px 16px rgba(0, 0, 0, 0.08), 0 20px 48px rgba(0, 0, 0, 0.14);
+    --shadow-xs:                                          0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 4px rgba(0, 0, 0, 0.04);
+    --shadow-sm:                                          0 2px 4px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.06);
+    --shadow-lg:                                          0 8px 16px rgba(0, 0, 0, 0.08), 0 20px 48px rgba(0, 0, 0, 0.14);
 
     /* Phone notch and home indicator insets */
-    --safe-top:             env(safe-area-inset-top, 0px);
-    --safe-bottom:          env(safe-area-inset-bottom, 0px);
+    --safe-top:                                           env(safe-area-inset-top, 0px);
+    --safe-bottom:                                        env(safe-area-inset-bottom, 0px);
+
+
+    /* ===============================
+         Component Colors
+       =============================== */
+
+    /* Maps */
+    --color-maps-zoom-hint-bg:                            rgba(0, 0, 0, 0.75);
+    --color-maps-attribution-bg:                          rgba(255, 255, 255, 0.55);
+    --color-maps-review-banner-bg:                        rgba(193, 68, 14, 0.07);
+    --color-maps-counts-sub-text:                         rgba(245, 238, 221, 0.6);
+
+    /* Pin colors, read by the script */
+    --color-maps-pin-out:                                 #9aa3ac;
+    --color-maps-pin-focus-stroke:                        #D29235;
+
+    /* Base */
+    --color-base-header-border:                           rgba(222, 222, 222, 0.6);
+    --color-base-search-focus-ring:                       rgba(29, 53, 87, 0.15);
+    --color-base-options-panel-border:                    rgba(222, 222, 222, 0.6);
+    --color-base-toggle-shadow-inset:                     rgba(0, 0, 0, 0);
+    --color-base-toggle-shadow-1:                         rgba(29, 53, 87, 0.35);
+    --color-base-toggle-shadow-2:                         rgba(29, 53, 87, 0.45);
+    --color-base-side-switch-shadow:                      rgba(0, 0, 0, 0.06);
+
+    /* Chat Tools */
+    --color-chat-tools-session-row-border:                rgba(222, 222, 222, 0.6);
+    --color-chat-tools-session-badge-bg:                  rgba(29, 53, 87, 0.09);
+    --color-chat-tools-usage-tile-border:                 rgba(222, 222, 222, 0.6);
+
+    /* Chat */
+    --color-chat-select-focus-ring:                       rgba(29, 53, 87, .12);
+    --color-chat-combo-trigger-focus-ring:                rgba(29, 53, 87, .12);
+    --color-chat-send-busy-ring:                          rgba(255, 255, 255, .35);
+    --color-chat-toggle-knob-shadow:                      rgba(0, 0, 0, .28);
+    --color-chat-result-card-border:                      rgba(222, 222, 222, 0.6);
+    --color-chat-input-focus-ring:                        rgba(29, 53, 87, .12);
+
+    /* Components */
+    --color-components-notice-overlay-bg:                 rgba(51, 51, 51, 0.55);
+    --color-components-review-link-bg:                    rgba(29, 53, 87, 0.05);
+    --color-components-review-link-hover-bg:              rgba(29, 53, 87, 0.1);
+    --color-components-link-input-focus-ring:             rgba(29, 53, 87, 0.15);
+
+    /* Controls */
+    --color-controls-tip-shadow:                          rgba(0, 0, 0, 0.45);
+    --color-controls-chip-exclude-border:                 rgba(193, 68, 14, 0.4);
+    --color-controls-dropdown-panel-border:               rgba(222, 222, 222, 0.6);
+
+    /* Detail */
+    --color-detail-modal-overlay-bg:                      rgba(51, 51, 51, 0.55);
+    --color-detail-your-note-bg:                          rgba(233, 162, 59, 0.09);
+    --color-detail-closed-banner-bg:                      rgba(233, 162, 59, 0.11);
+
+    /* Filters */
+    --color-filters-price-handle-shadow:                  rgba(0, 0, 0, 0.2);
+    --color-filters-well-shadow:                          rgba(0, 0, 0, 0.04);
+    --color-filters-toggle-track-shadow:                  rgba(0, 0, 0, 0.12);
+    --color-filters-toggle-thumb-shadow:                  rgba(0, 0, 0, 0.3);
+    --color-filters-toggle-checked-shadow-inset:          rgba(0, 0, 0, 0);
+    --color-filters-toggle-checked-shadow-1:              rgba(97, 61, 143, 0.35);
+    --color-filters-toggle-checked-shadow-2:              rgba(97, 61, 143, 0.45);
+    --color-filters-toggle-thumb-checked-shadow-1:        rgba(0, 0, 0, 0.35);
+    --color-filters-toggle-thumb-checked-shadow-2:        rgba(0, 0, 0, 0.04);
+    --color-filters-sort-toggle-checked-shadow-inset:     rgba(0, 0, 0, 0);
+    --color-filters-sort-toggle-checked-shadow-1:         rgba(29, 53, 87, 0.35);
+    --color-filters-sort-toggle-checked-shadow-2:         rgba(29, 53, 87, 0.45);
+    --color-filters-dropdown-toggle-checked-shadow-inset: rgba(0, 0, 0, 0);
+    --color-filters-dropdown-toggle-checked-shadow-1:     rgba(29, 53, 87, 0.35);
+    --color-filters-dropdown-toggle-checked-shadow-2:     rgba(29, 53, 87, 0.45);
+
+    /* Pages */
+    --color-pages-manage-panel-border:                    rgba(222, 222, 222, 0.6);
+    --color-pages-manage-submenu-border:                  rgba(222, 222, 222, 0.6);
+    --color-pages-manage-active-bg:                       rgba(193, 68, 14, 0.08);
+    --color-pages-off-trail-search-focus-ring:            rgba(29, 53, 87, 0.15);
+
+    /* Queue */
+    --color-queue-date-popover-shadow:                    rgba(0, 0, 0, 0.14);
+
+    /* Results */
+    --color-results-card-border:                          rgba(222, 222, 222, 0.6);
+    --color-results-stat-border:                          rgba(222, 222, 222, 0.6);
+
+    /* Tagging */
+    --color-tagging-queue-border:                         rgba(222, 222, 222, 0.6);
+    --color-tagging-picker-row-on-bg:                     rgba(97, 61, 143, 0.07);
+    --color-tagging-picker-intro-bg:                      rgba(97, 61, 143, 0.1);
+    --color-tagging-confirm-overlay-bg:                   rgba(51, 51, 51, 0.55);
+    --color-tagging-undo-banner-bg:                       rgba(233, 162, 59, 0.11);
+    --color-tagging-scope-callout-bg:                     rgba(29, 53, 87, 0.07);
+
+
+    /* ===============================
+         Font Sizes
+       =============================== */
+
+    /* Maps */
+    --font-size-maps-near-me-loading:                     14px;
+    --font-size-maps-zoom-hint:                           14px;
+    --font-size-maps-popup:                               14px;
+    --font-size-maps-pin-tooltip:                         12px;
+    --font-size-maps-pin-tip-rating:                      11px;
+    --font-size-maps-pin-tip-price:                       11px;
+    --font-size-maps-attribution:                         10px;
+    --font-size-maps-draw-toggle:                         13px;
+    --font-size-maps-search-area-btn:                     13px;
+    --font-size-maps-draw-hint:                           12px;
+    --font-size-maps-polygon-note:                        13px;
+    --font-size-maps-polygon-action:                      13px;
+    --font-size-maps-selection-status:                    12px;
+    --font-size-maps-bulk-edit-status:                    13px;
+    --font-size-maps-bulk-edit-hint:                      13px;
+    --font-size-maps-bulk-edit-result:                    14px;
+    --font-size-maps-picker-peek:                         12px;
+    --font-size-maps-review-banner:                       14.5px;
+    --font-size-maps-review-count:                        22px;
+    --font-size-maps-bulk-select-all:                     14px;
+    --font-size-maps-bulk-count:                          14px;
+    --font-size-maps-near-me-summary:                     14px;
+    --font-size-maps-semantic-notice:                     14px;
+    --font-size-maps-pager-summary:                       14px;
+    --font-size-maps-pager-page:                          13px;
+    --font-size-maps-counts:                              14px;
+    --font-size-maps-counts-number:                       54px;
+    --font-size-maps-counts-label:                        20.2px;
+    --font-size-maps-counts-sub:                          16px;
+    --font-size-maps-toggle-inout:                        14px;
+
+    /* Base */
+    --font-size-base-search-input:                        16px;
+    --font-size-base-search-input-desktop:                14px;
+    --font-size-base-search-error:                        14px;
+    --font-size-base-options-heading:                     12px;
+    --font-size-base-sort-near-notice:                    13px;
+    --font-size-base-side-switch-option:                  14px;
+
+    /* Chat Tools */
+    --font-size-chat-tools-add-select:                    14px;
+    --font-size-chat-tools-add-or:                        11px;
+    --font-size-chat-tools-add-submit:                    14px;
+    --font-size-chat-tools-add-more:                      14px;
+    --font-size-chat-tools-add-text:                      14px;
+    --font-size-chat-tools-session-title:                 18px;
+    --font-size-chat-tools-session-snippet:               14px;
+    --font-size-chat-tools-session-meta:                  12px;
+    --font-size-chat-tools-session-badge:                 11px;
+    --font-size-chat-tools-usage-tile-value:              26px;
+    --font-size-chat-tools-usage-tile-label:              13px;
+    --font-size-chat-tools-usage-tile-breakdown:          11px;
+    --font-size-chat-tools-usage-table:                   14px;
+
+    /* Chat */
+    --font-size-chat-filter-label:                        11.5px;
+    --font-size-chat-select:                              15px;
+    --font-size-chat-combo-trigger:                       15px;
+    --font-size-chat-location-status:                     12px;
+    --font-size-chat-empty-line:                          15px;
+    --font-size-chat-prompt:                              15px;
+    --font-size-chat-message-assistant:                   16px;
+    --font-size-chat-searched-note:                       12px;
+    --font-size-chat-tool-status:                         13px;
+    --font-size-chat-view-tab:                            13px;
+    --font-size-chat-sort-label:                          13px;
+    --font-size-chat-sort-select:                         13px;
+    --font-size-chat-results-map:                         13px;
+    --font-size-chat-select-all:                          13px;
+    --font-size-chat-result-title:                        18px;
+    --font-size-chat-result-meta:                         13px;
+    --font-size-chat-result-why:                          14px;
+    --font-size-chat-result-lists:                        12px;
+    --font-size-chat-result-badge:                        11px;
+    --font-size-chat-input:                               16px;
+
+    /* Components */
+    --font-size-components-notice-icon:                   32px;
+    --font-size-components-notice-message:                15px;
+    --font-size-components-review-link:                   14px;
+    --font-size-components-review-count:                  20px;
+    --font-size-components-link-field-label:              13px;
+    --font-size-components-link-field-input:              16px;
+
+    /* Controls */
+    --font-size-controls-tip:                             13.5px;
+    --font-size-controls-filter-label:                    11px;
+    --font-size-controls-filter-dropdown-summary:         15px;
+    --font-size-controls-info-icon:                       12px;
+    --font-size-controls-filter-count:                    12.5px;
+    --font-size-controls-tab-count:                       11px;
+    --font-size-controls-dropdown-section-title:          12px;
+    --font-size-controls-dropdown-group:                  11px;
+    --font-size-controls-tooltip-disable-toggle:          12.5px;
+    --font-size-controls-dropdown-row:                    15px;
+    --font-size-controls-dropdown-count:                  12.5px;
+    --font-size-controls-dropdown-active-title:           12px;
+    --font-size-controls-dropdown-active-toggle:          15px;
+    --font-size-controls-dropdown-empty:                  13.5px;
+    --font-size-controls-list-picker-add:                 15px;
+    --font-size-controls-card-action:                     12.5px;
+
+    /* Detail */
+    --font-size-detail-quick-view-name:                   18px;
+    --font-size-detail-modal-close:                       22px;
+    --font-size-detail-match-line:                        14.5px;
+    --font-size-detail-your-note:                         15px;
+    --font-size-detail-note-label:                        11px;
+    --font-size-detail-google-name:                       13px;
+    --font-size-detail-label:                             12px;
+    --font-size-detail-back-to-top:                       12px;
+    --font-size-detail-clamp-toggle:                      13px;
+    --font-size-detail-google-description:                16px;
+    --font-size-detail-ai-flag:                           10px;
+    --font-size-detail-badge-fact:                        13px;
+    --font-size-detail-google-fact:                       16px;
+    --font-size-detail-hours-list:                        15px;
+    --font-size-detail-amenity-list:                      16px;
+    --font-size-detail-star-rating:                       14px;
+    --font-size-detail-dup-item-name:                     14.5px;
+    --font-size-detail-action-link:                       13px;
+    --font-size-detail-was-called:                        12.5px;
+    --font-size-detail-rename-box:                        14px;
+    --font-size-detail-expand-button:                     14px;
+    --font-size-detail-closed-banner:                     14.5px;
+    --font-size-detail-closed-count:                      22px;
+    --font-size-detail-field-label:                       12px;
+
+    /* Filters */
+    --font-size-filters-chip:                             14px;
+    --font-size-filters-price-ticks:                      12px;
+    --font-size-filters-price-free-toggle:                14px;
+    --font-size-filters-tab:                              14px;
+    --font-size-filters-toggle-row:                       15px;
+    --font-size-filters-match-preview:                    12px;
+    --font-size-filters-match-arrow:                      10px;
+    --font-size-filters-match-text:                       14px;
+    --font-size-filters-sort-label:                       12px;
+    --font-size-filters-sort-btn:                         13px;
+    --font-size-filters-sort-only-active:                 13px;
+
+    /* Header */
+    --font-size-header-brand-sub:                         12.5px;
+    --font-size-header-topnav-link:                       14px;
+    --font-size-header-nav-badge:                         11.5px;
+    --font-size-header-topnav-link-mobile:                14px;
+
+    /* Pages */
+    --font-size-pages-manage-item:                        15px;
+    --font-size-pages-manage-arrow:                       20px;
+    --font-size-pages-manage-text-small:                  12.5px;
+    --font-size-pages-shelf-tools-action:                 13px;
+    --font-size-pages-off-trail-eyebrow:                  12px;
+    --font-size-pages-off-trail-sub:                      18px;
+    --font-size-pages-off-trail-suggest:                  16px;
+    --font-size-pages-off-trail-field-input:              16px;
+    --font-size-pages-off-trail-field-input-desktop:      15px;
+    --font-size-pages-off-trail-go:                       16px;
+    --font-size-pages-tm-label:                           22px;
+    --font-size-pages-tm-compass-n:                       18px;
+    --font-size-pages-off-trail-title-wide:               38px;
+    --font-size-pages-sweep-table:                        14px;
+
+    /* Queue */
+    --font-size-queue-modal-header:                       17px;
+    --font-size-queue-select-all:                         13px;
+    --font-size-queue-rank:                               11px;
+    --font-size-queue-row-strong:                         13.5px;
+    --font-size-queue-row-meta:                           11.5px;
+    --font-size-queue-modal-empty:                        13px;
+    --font-size-queue-date-chip:                          11px;
+    --font-size-queue-date-count:                         12px;
+    --font-size-queue-sync-status:                        12px;
+
+    /* Quick Add */
+    --font-size-quick-add-field:                          16px;
+    --font-size-quick-add-search-status:                  14px;
+    --font-size-quick-add-search-facts:                   14px;
+    --font-size-quick-add-search-badge:                   12px;
+    --font-size-quick-add-fold-arrow:                     11px;
+    --font-size-quick-add-save-meta:                      13px;
+    --font-size-quick-add-save-location:                  15px;
+    --font-size-quick-add-save-field:                     16px;
+    --font-size-quick-add-save-field-desktop:             14px;
+    --font-size-quick-add-link-button:                    14px;
+    --font-size-quick-add-queue-check:                    13px;
+    --font-size-quick-add-hint:                           13px;
+    --font-size-quick-add-tag-box-arrow:                  11px;
+    --font-size-quick-add-log:                            13px;
+    --font-size-quick-add-tabbar-link:                    12px;
+    --font-size-quick-add-tabbar-icon:                    20px;
+
+    /* Results */
+    --font-size-results-meta:                             14px;
+    --font-size-results-card-title:                       18px;
+    --font-size-results-card-why:                         13px;
+    --font-size-results-card-address:                     15px;
+    --font-size-results-card-note:                        16px;
+    --font-size-results-badge:                            12px;
+    --font-size-results-facet-btn:                        14px;
+    --font-size-results-action:                           14px;
+    --font-size-results-empty-big:                        40px;
+    --font-size-results-stat-value:                       22px;
+    --font-size-results-stat-label:                       12px;
+
+    /* Tagging */
+    --font-size-tagging-subject-title:                    21px;
+    --font-size-tagging-subject-note:                     14px;
+    --font-size-tagging-shelf-title:                      12px;
+    --font-size-tagging-chip:                             15px;
+    --font-size-tagging-chip-reason:                      11.5px;
+    --font-size-tagging-bulk-count:                       13px;
+    --font-size-tagging-queue-meta:                       12.5px;
+    --font-size-tagging-back-link:                        12px;
+    --font-size-tagging-kbd:                              12px;
+    --font-size-tagging-bucket-title:                     20px;
+    --font-size-tagging-bucket-action:                    13px;
+    --font-size-tagging-picker-row:                       15px;
+    --font-size-tagging-picker-state:                     11.5px;
+    --font-size-tagging-picker-count:                     12.5px;
+    --font-size-tagging-picker-intro:                     15px;
+    --font-size-tagging-save-summary:                     15px;
+    --font-size-tagging-more-tags-summary:                14px;
+    --font-size-tagging-more-tags-icon:                   17px;
+    --font-size-tagging-confirm-message:                  15px;
+    --font-size-tagging-undo-banner:                      15px;
+    --font-size-tagging-scope-count:                      26px;
+    --font-size-tagging-scope-text:                       15px;
+    --font-size-tagging-scope-cta:                        13.5px;
+
+    /* Walk */
+    --font-size-walk-nav-instruction:                     17px;
+    --font-size-walk-nav-next:                            13px;
+    --font-size-walk-route-attribution:                   12px;
+    --font-size-walk-stop-move-button:                    9px;
+    --font-size-walk-stop-number:                         12px;
+    --font-size-walk-stop-distance:                       13px;
+    --font-size-walk-leg-summary:                         13px;
+    --font-size-walk-leg-item:                            14px;
+    --font-size-walk-step-distance:                       12px;
+    --font-size-walk-search-result-facts:                 13px;
+    --font-size-walk-pin:                                 11px;
+
+
+    /* ===============================
+         Line Heights
+       =============================== */
+
+    /* Maps */
+    --line-height-maps-pin-tooltip:                       1.4;
+    --line-height-maps-attribution:                       1.4;
+
+    /* Base */
+    --line-height-base-headings:                          1.25;
+
+    /* Chat */
+    --line-height-chat-prompt:                            1.35;
+
+    /* Controls */
+    --line-height-controls-tip:                           1.45;
+    --line-height-controls-filter-count:                  1.6;
+    --line-height-controls-tab-count:                     1.6;
+
+    /* Detail */
+    --line-height-detail-your-note:                       1.55;
+    --line-height-detail-note-input:                      1.55;
+
+    /* Filters */
+    --line-height-filters-match-text:                     1.55;
+
+    /* Header */
+    --line-height-header-nav-badge:                       1.6;
+    --line-height-header-page-heading:                    1.15;
+
+    /* Pages */
+    --line-height-pages-off-trail-title:                  1.08;
+    --line-height-pages-off-trail-suggest:                1.35;
+
+    /* Quick Add */
+    --line-height-quick-add-note:                         1.55;
+    --line-height-quick-add-save-textarea:                1.55;
+    --line-height-quick-add-tabbar-icon:                  1.2;
+
+    /* Tagging */
+    --line-height-tagging-picker-name:                    1.25;
 }

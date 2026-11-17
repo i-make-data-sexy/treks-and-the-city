@@ -62,10 +62,10 @@
     background:           var(--color-navy);
     color:                var(--color-cream);
     font-family:          var(--font-family-main);
-    font-size:            13.5px;
-    line-height:          1.45;
+    font-size:            var(--font-size-controls-tip);
+    line-height:          var(--line-height-controls-tip);
     pointer-events:       none;
-    box-shadow:           0 6px 20px -6px rgba(0, 0, 0, 0.45);
+    box-shadow:           0 6px 20px -6px var(--color-controls-tip-shadow);
 }
 
 /* Help cursor on anything with a tip */
@@ -87,7 +87,7 @@ label[data-tip] {
 
 .filter-label {
     margin:               12px 0 2px;
-    font-size:            11px;
+    font-size:            var(--font-size-controls-filter-label);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .12em;
     text-transform:       uppercase;
@@ -100,7 +100,7 @@ label[data-tip] {
 
 .chip-exclude {
     border-style:         dashed;
-    border-color:         rgba(193, 68, 14, 0.4);
+    border-color:         var(--color-controls-chip-exclude-border);
     color:                var(--color-brick);
 }
 
@@ -139,7 +139,7 @@ label[data-tip] {
     border:               1px solid var(--color-border);
     border-radius:        var(--radius);
     background:           var(--color-surface);
-    font-size:            15px;
+    font-size:            var(--font-size-controls-filter-dropdown-summary);
     color:                var(--color-text);
 }
 
@@ -166,10 +166,10 @@ label[data-tip] {
     background:           none;
     color:                var(--color-text-muted);
     font-family:          Georgia, "Times New Roman", serif;
-    font-size:            12px;
+    font-size:            var(--font-size-controls-info-icon);
     font-style:           italic;
     font-weight:          700;
-    line-height:          1;
+    line-height:          var(--line-height-solid);
     vertical-align:       super;
     cursor:               help;
     transition:           color .15s ease, border-color .15s ease;
@@ -194,15 +194,15 @@ label[data-tip] {
     border-radius:        999px;
     background:           var(--color-surface-sunken);
     color:                var(--color-text-muted);
-    font-size:            12.5px;
-    line-height:          1.6;
+    font-size:            var(--font-size-controls-filter-count);
+    line-height:          var(--line-height-controls-filter-count);
     text-align:           center;
     font-variant-numeric: tabular-nums;
 }
 
 .filter-dropdown[open] .filter-count {
     background:           var(--color-navy);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .filter-tab .tab-count,
@@ -213,9 +213,9 @@ label[data-tip] {
     padding:              0 5px;
     background:           var(--color-border);
     color:                var(--color-text-muted);
-    font-size:            11px;
+    font-size:            var(--font-size-controls-tab-count);
     font-weight:          var(--font-weight-bold);
-    line-height:          1.6;
+    line-height:          var(--line-height-controls-tab-count);
     vertical-align:       1px;
 }
 
@@ -262,7 +262,7 @@ label[data-tip] {
     min-width:            100%;
     background:           var(--color-surface);
     color:                var(--color-text);
-    border:               1px solid rgba(222, 222, 222, 0.6);
+    border:               1px solid var(--color-controls-dropdown-panel-border);
     border-radius:        var(--radius-lg);
     box-shadow:           var(--shadow-lg);
     padding:              12px;
@@ -290,7 +290,7 @@ label[data-tip] {
 
 .dropdown-section-title {
     margin:               0 0 6px;
-    font-size:            12px;
+    font-size:            var(--font-size-controls-dropdown-section-title);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .06em;
     text-transform:       uppercase;
@@ -299,7 +299,7 @@ label[data-tip] {
 
 .dropdown-group {
     margin:               10px 0 4px;
-    font-size:            11px;
+    font-size:            var(--font-size-controls-dropdown-group);
     letter-spacing:       .08em;
     text-transform:       uppercase;
     color:                var(--color-text-muted);
@@ -319,7 +319,7 @@ label[data-tip] {
 
 .tooltip-disable-toggle {
     margin:               6px 0 0;
-    font-size:            12.5px;
+    font-size:            var(--font-size-controls-tooltip-disable-toggle);
     color:                var(--color-text-muted);
 }
 
@@ -354,7 +354,7 @@ label[data-tip] {
     padding:              5px 8px;
     border-radius:        6px;
     cursor:               pointer;
-    font-size:            15px;
+    font-size:            var(--font-size-controls-dropdown-row);
 }
 
 .dropdown-row:hover {
@@ -374,7 +374,7 @@ label[data-tip] {
 }
 
 .dropdown-count {
-    font-size:            12.5px;
+    font-size:            var(--font-size-controls-dropdown-count);
     color:                var(--color-text-muted);
     font-variant-numeric: tabular-nums;
 }
@@ -394,12 +394,12 @@ label[data-tip] {
     margin:               0 0 12px;
     padding:              6px 4px 4px;
     border-radius:        10px;
-    background:           color-mix(in srgb, var(--color-navy) 6%, white);
+    background:           color-mix(in srgb, var(--color-navy) 6%, var(--color-white));
 }
 
 .dropdown-active-title {
     margin:               0 0 2px 8px;
-    font-size:            12px;
+    font-size:            var(--font-size-controls-dropdown-active-title);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .06em;
     text-transform:       uppercase;
@@ -416,7 +416,7 @@ label[data-tip] {
     min-height:           40px;
     padding:              5px 8px;
     border-radius:        6px;
-    font-size:            15px;
+    font-size:            var(--font-size-controls-dropdown-active-toggle);
 }
 
 .dropdown-active .toggle-switch:hover {
@@ -476,7 +476,7 @@ label[data-tip] {
     padding:              10px;
     border-radius:        6px;
     background:           var(--color-surface-sunken);
-    font-size:            13.5px;
+    font-size:            var(--font-size-controls-dropdown-empty);
     color:                var(--color-text-muted);
 }
 
@@ -557,7 +557,7 @@ label[data-tip] {
     background:           none;
     cursor:               pointer;
     font-family:          inherit;
-    font-size:            15px;
+    font-size:            var(--font-size-controls-list-picker-add);
     font-weight:          var(--font-weight-bold);
     color:                var(--color-navy);
     text-align:           left;
@@ -727,6 +727,6 @@ label[data-tip] {
 .card-gallery .card-actions .action {
     min-height:           32px;
     padding:              5px 8px;
-    font-size:            12.5px;
+    font-size:            var(--font-size-controls-card-action);
     white-space:          nowrap;
 }

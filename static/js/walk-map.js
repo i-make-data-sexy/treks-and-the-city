@@ -39,14 +39,10 @@
         return;
     }
 
-    // Hand-synced with --color-navy
-    var LINE_COLOR = "#1D3557";
-
-    // Hand-synced with --color-gold
-    var RING_COLOR = "#E9A23B";
-
-    // Hand-synced with --color-violet
-    var HERE_COLOR = "#613D8F";
+    var LINE_COLOR = cssToken("--color-navy");
+    var RING_COLOR = cssToken("--color-gold");
+    var HERE_COLOR = cssToken("--color-violet");
+    var WHITE      = cssToken("--color-white");
 
     // How close counts as "arrived" at a turn
     var ARRIVAL_METERS = 20;
@@ -185,7 +181,7 @@
         } else {
             hereMarker = L.circleMarker(here, {
                 radius:      9,
-                color:       "#fff",
+                color:       WHITE,
                 weight:      3,
                 fillColor:   HERE_COLOR,
                 fillOpacity: 1

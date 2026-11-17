@@ -29,7 +29,7 @@
 .quick-add-form input:not([type="checkbox"]),
 .quick-add-form textarea {
     font-family:          inherit;
-    font-size:            16px;
+    font-size:            var(--font-size-quick-add-field);
     padding:              10px 14px;
     border-radius:        var(--radius-sm);
     border:               1px solid var(--color-border);
@@ -44,7 +44,7 @@
 .quick-add-note {
     width:                100%;
     box-sizing:           border-box;
-    line-height:          1.55;
+    line-height:          var(--line-height-quick-add-note);
     resize:               vertical;
 }
 
@@ -62,7 +62,7 @@
 
 .place-search-status {
     margin:               0;
-    font-size:            14px;
+    font-size:            var(--font-size-quick-add-search-status);
     color:                var(--color-text-muted);
 }
 
@@ -112,7 +112,7 @@
 
 .place-search-facts,
 .place-search-address {
-    font-size:            14px;
+    font-size:            var(--font-size-quick-add-search-facts);
     color:                var(--color-text-muted);
 }
 
@@ -126,7 +126,7 @@
 .place-search-badge {
     padding:              2px 10px;
     border-radius:        999px;
-    font-size:            12px;
+    font-size:            var(--font-size-quick-add-search-badge);
     font-weight:          var(--font-weight-bolder);
     color:                var(--color-surface);
     text-decoration:      none;
@@ -180,7 +180,7 @@
 .quick-save-fold > summary::before {
     content:              "\25B8";
     color:                var(--color-text-muted);
-    font-size:            11px;
+    font-size:            var(--font-size-quick-add-fold-arrow);
     transition:           transform .15s ease;
 }
 
@@ -203,12 +203,12 @@
 
 .quick-save-meta {
     margin:               0;
-    font-size:            13px;
+    font-size:            var(--font-size-quick-add-save-meta);
     color:                var(--color-text-muted);
 }
 
 .quick-save-location {
-    font-size:            15px;
+    font-size:            var(--font-size-quick-add-save-location);
     font-style:           italic;
     color:                var(--color-text-muted);
     margin:               0 0 4px;
@@ -236,7 +236,7 @@
     box-sizing:           border-box;
     font-family:          inherit;
 
-    font-size:            16px;
+    font-size:            var(--font-size-quick-add-save-field);
     padding:              8px 10px;
     border-radius:        var(--radius-sm);
     border:               1px solid var(--color-border);
@@ -245,12 +245,12 @@
 @media (min-width: 501px) {
     .quick-save-add-form input:not([type="checkbox"]),
     .quick-save-add-form textarea {
-        font-size:        14px;
+        font-size:        var(--font-size-quick-add-save-field-desktop);
     }
 }
 
 .quick-save-add-form textarea {
-    line-height:          1.55;
+    line-height:          var(--line-height-quick-add-save-textarea);
     resize:               vertical;
 }
 
@@ -261,7 +261,7 @@
     border:               none;
     background:           none;
     font-family:          inherit;
-    font-size:            14px;
+    font-size:            var(--font-size-quick-add-link-button);
     color:                var(--color-navy);
     cursor:               pointer;
 }
@@ -276,7 +276,7 @@
     gap:                  6px;
     flex-basis:           100%;
     margin:               2px 0 0;
-    font-size:            13px;
+    font-size:            var(--font-size-quick-add-queue-check);
     color:                var(--color-text-muted);
     cursor:               pointer;
 }
@@ -312,7 +312,7 @@
 .quick-save-hint {
     flex-basis:           100%;
     margin:               0;
-    font-size:            13px;
+    font-size:            var(--font-size-quick-add-hint);
     color:                var(--color-text-muted);
 }
 
@@ -341,7 +341,7 @@
 .quick-save-tag-box > summary::before {
     content:              "\25B8";
     color:                var(--color-text-muted);
-    font-size:            11px;
+    font-size:            var(--font-size-quick-add-tag-box-arrow);
     transition:           transform .15s ease;
 }
 
@@ -386,7 +386,7 @@ pre.log {
     border:               1px solid var(--color-border);
     border-radius:        var(--radius);
     padding:              12px;
-    font-size:            13px;
+    font-size:            var(--font-size-quick-add-log);
     overflow-x:           auto;
 }
 
@@ -412,7 +412,7 @@ pre.log {
     flex:                 1;
     text-align:           center;
     padding:              12px 4px;
-    font-size:            12px;
+    font-size:            var(--font-size-quick-add-tabbar-link);
     color:                var(--color-text-muted);
 }
 
@@ -422,8 +422,8 @@ pre.log {
 
 .tabbar .icon {
     display:              block;
-    font-size:            20px;
-    line-height:          1.2;
+    font-size:            var(--font-size-quick-add-tabbar-icon);
+    line-height:          var(--line-height-quick-add-tabbar-icon);
 }
 
 

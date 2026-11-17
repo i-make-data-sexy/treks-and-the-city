@@ -15,93 +15,93 @@
    ======================================================================== */
 
 .walk-page {
-    display:         flex;
-    flex-direction:  column;
-    gap:             16px;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  16px;
 }
 
 .walk-description {
-    color:           var(--color-text);
-    line-height:     var(--line-height-normal);
+    color:                var(--color-text);
+    line-height:          var(--line-height-normal);
 }
 
 /* Leaflet stays under the menu */
 .walk-map {
-    position:        relative;
-    z-index:         0;
-    width:           100%;
-    height:          420px;
-    border-radius:   var(--radius);
-    background:      var(--color-surface-sunken);
+    position:             relative;
+    z-index:              0;
+    width:                100%;
+    height:               420px;
+    border-radius:        var(--radius);
+    background:           var(--color-surface-sunken);
 }
 
 /* Its own card, stacked above the map */
 .walk-nav-banner {
-    position:        relative;
-    margin-bottom:   10px;
-    padding:         14px 56px 14px 14px;
-    border-radius:   var(--radius);
-    background:      var(--color-navy);
-    color:           var(--color-surface);
+    position:             relative;
+    margin-bottom:        10px;
+    padding:              14px 56px 14px 14px;
+    border-radius:        var(--radius);
+    background:           var(--color-navy);
+    color:                var(--color-surface);
 }
 
 .walk-nav-instruction {
-    margin:          0;
-    font-size:       17px;
-    font-weight:     var(--font-weight-bolder);
-    white-space:     pre-line;
+    margin:               0;
+    font-size:            var(--font-size-walk-nav-instruction);
+    font-weight:          var(--font-weight-bolder);
+    white-space:          pre-line;
 }
 
 .walk-nav-next {
-    margin:          4px 0 0;
-    font-size:       13px;
-    color:           var(--color-gold-tint-20);
+    margin:               4px 0 0;
+    font-size:            var(--font-size-walk-nav-next);
+    color:                var(--color-gold-tint-20);
 }
 
 .walk-nav-exit {
-    position:        absolute;
-    top:             10px;
-    right:           10px;
-    min-height:      auto;
-    padding:         4px 10px;
-    margin:          0;
-    background:      transparent;
-    border-color:    var(--color-surface);
-    color:           var(--color-surface);
+    position:             absolute;
+    top:                  10px;
+    right:                10px;
+    min-height:           auto;
+    padding:              4px 10px;
+    margin:               0;
+    background:           transparent;
+    border-color:         var(--color-surface);
+    color:                var(--color-surface);
 }
 
 .walk-nav-exit:hover,
 .walk-nav-exit:focus-visible {
-    background:      var(--color-surface);
-    color:           var(--color-navy);
+    background:           var(--color-surface);
+    color:                var(--color-navy);
 }
 
 .walk-start-nav {
-    align-self:      flex-start;
-    background:      var(--color-navy);
-    border-color:    var(--color-navy);
-    color:           var(--color-surface);
+    align-self:           flex-start;
+    background:           var(--color-navy);
+    border-color:         var(--color-navy);
+    color:                var(--color-surface);
 }
 
 .walk-start-nav:hover,
 .walk-start-nav:focus-visible {
-    background:      var(--color-navy-tint-20);
-    border-color:    var(--color-navy-tint-20);
+    background:           var(--color-navy-tint-20);
+    border-color:         var(--color-navy-tint-20);
 }
 
 .walk-stat {
-    font-weight:     var(--font-weight-bolder);
-    color:           var(--color-text-muted);
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-text-muted);
 }
 
 .walk-stat span {
-    color:           var(--color-navy);
+    color:                var(--color-navy);
 }
 
 .walk-route-attribution {
-    margin:          -8px 0 0;
-    font-size:       12px;
-    color:           var(--color-text-muted);
+    margin:               -8px 0 0;
+    font-size:            var(--font-size-walk-route-attribution);
+    color:                var(--color-text-muted);
 }
 
 
@@ -111,161 +111,161 @@
    ======================================================================== */
 
 .walk-stop-list {
-    list-style:      none;
-    margin:          0;
-    padding:         0;
-    display:         flex;
-    flex-direction:  column;
+    list-style:           none;
+    margin:               0;
+    padding:              0;
+    display:              flex;
+    flex-direction:       column;
 }
 
 .walk-stop-list li {
-    display:         flex;
-    align-items:     center;
-    gap:             10px;
-    padding:         10px 0;
-    border-bottom:   var(--rule);
+    display:              flex;
+    align-items:          center;
+    gap:                  10px;
+    padding:              10px 0;
+    border-bottom:        var(--rule);
 }
 
 .walk-stop-list.is-readonly li {
-    padding-left:    0;
+    padding-left:         0;
 }
 
 .walk-stop-row.is-dragging {
-    opacity:         0.4;
+    opacity:              0.4;
 }
 
 .walk-stop-move {
-    display:         flex;
-    flex-direction:  column;
-    gap:             2px;
-    flex-shrink:     0;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  2px;
+    flex-shrink:          0;
 }
 
 .walk-stop-move button {
-    width:           20px;
-    height:          16px;
-    border:          none;
-    border-radius:   4px;
-    background:      var(--color-cream);
-    color:           var(--color-navy);
-    font-size:       9px;
-    line-height:     1;
-    cursor:          pointer;
+    width:                20px;
+    height:               16px;
+    border:               none;
+    border-radius:        4px;
+    background:           var(--color-cream);
+    color:                var(--color-navy);
+    font-size:            var(--font-size-walk-stop-move-button);
+    line-height:          var(--line-height-solid);
+    cursor:               pointer;
 }
 
 .walk-stop-move button:disabled {
-    opacity:         0.3;
-    cursor:          default;
+    opacity:              0.3;
+    cursor:               default;
 }
 
 .walk-stop-number {
-    flex-shrink:     0;
-    width:           24px;
-    height:          24px;
-    border-radius:   50%;
-    background:      var(--color-navy);
-    color:           var(--color-surface);
-    font-weight:     var(--font-weight-bolder);
-    font-size:       12px;
-    display:         flex;
-    align-items:     center;
-    justify-content: center;
+    flex-shrink:          0;
+    width:                24px;
+    height:               24px;
+    border-radius:        50%;
+    background:           var(--color-navy);
+    color:                var(--color-surface);
+    font-weight:          var(--font-weight-bolder);
+    font-size:            var(--font-size-walk-stop-number);
+    display:              flex;
+    align-items:          center;
+    justify-content:      center;
 }
 
 .walk-stop-info {
-    flex:            1 1 auto;
-    min-width:       0;
-    display:         flex;
-    flex-direction:  column;
+    flex:                 1 1 auto;
+    min-width:            0;
+    display:              flex;
+    flex-direction:       column;
 }
 
 .walk-stop-name {
-    font-weight:     var(--font-weight-bolder);
-    color:           var(--color-text);
-    white-space:     nowrap;
-    overflow:        hidden;
-    text-overflow:   ellipsis;
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-text);
+    white-space:          nowrap;
+    overflow:             hidden;
+    text-overflow:        ellipsis;
 }
 
 .walk-stop-distance {
-    font-size:       13px;
-    color:           var(--color-text-muted);
+    font-size:            var(--font-size-walk-stop-distance);
+    color:                var(--color-text-muted);
 }
 
 .walk-leg-steps {
-    display:         block;
-    border-bottom:   var(--rule);
-    padding:         0 0 10px 34px;
+    display:              block;
+    border-bottom:        var(--rule);
+    padding:              0 0 10px 34px;
 }
 
 .walk-leg-steps summary {
-    font-size:       13px;
-    font-weight:     var(--font-weight-bolder);
-    color:           var(--color-navy);
-    cursor:          pointer;
+    font-size:            var(--font-size-walk-leg-summary);
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-navy);
+    cursor:               pointer;
 }
 
 .walk-leg-steps ol {
-    margin:          8px 0 0;
-    padding-left:    20px;
-    display:         flex;
-    flex-direction:  column;
-    gap:             2px;
+    margin:               8px 0 0;
+    padding-left:         20px;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  2px;
 }
 
 .walk-leg-steps li {
-    display:         list-item;
-    border-bottom:   none;
-    padding:         0;
-    font-size:       14px;
-    color:           var(--color-text);
-    line-height:     var(--line-height-normal);
+    display:              list-item;
+    border-bottom:        none;
+    padding:              0;
+    font-size:            var(--font-size-walk-leg-item);
+    color:                var(--color-text);
+    line-height:          var(--line-height-normal);
 }
 
 /* Keeps Google's own line breaks inside one step */
 .walk-step {
-    display:         block;
-    width:           100%;
-    margin:          0 -8px;
-    padding:         1px 8px;
-    border:          none;
-    border-radius:   var(--radius-sm);
-    background:      transparent;
-    font:            inherit;
-    text-align:      left;
-    color:           inherit;
-    white-space:     pre-line;
-    cursor:          pointer;
+    display:              block;
+    width:                100%;
+    margin:               0 -8px;
+    padding:              1px 8px;
+    border:               none;
+    border-radius:        var(--radius-sm);
+    background:           transparent;
+    font:                 inherit;
+    text-align:           left;
+    color:                inherit;
+    white-space:          pre-line;
+    cursor:               pointer;
 }
 
 .walk-step:hover,
 .walk-step:focus-visible {
-    background:      var(--color-cream);
+    background:           var(--color-cream);
 }
 
 .walk-step.is-active {
-    background:      var(--color-gold-tint-50);
-    font-weight:     var(--font-weight-bolder);
+    background:           var(--color-gold-tint-50);
+    font-weight:          var(--font-weight-bolder);
 }
 
 .walk-step-distance {
-    font-size:       12px;
-    color:           var(--color-text-muted);
+    font-size:            var(--font-size-walk-step-distance);
+    color:                var(--color-text-muted);
 }
 
 .walk-stop-remove {
-    flex-shrink:     0;
-    width:           24px;
-    height:          24px;
-    border-radius:   50%;
-    border:          1px solid var(--color-border);
-    background:      var(--color-surface);
-    color:           var(--color-text-muted);
-    cursor:          pointer;
+    flex-shrink:          0;
+    width:                24px;
+    height:               24px;
+    border-radius:        50%;
+    border:               1px solid var(--color-border);
+    background:           var(--color-surface);
+    color:                var(--color-text-muted);
+    cursor:               pointer;
 }
 
 .walk-add-stop-btn {
-    align-self:      flex-start;
+    align-self:           flex-start;
 }
 
 
@@ -275,83 +275,83 @@
    ======================================================================== */
 
 .walk-add-stop-modal {
-    max-width:       440px;
-    display:         flex;
-    flex-direction:  column;
-    gap:             12px;
+    max-width:            440px;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  12px;
 }
 
 .walk-search-results,
 .walk-confirm-list {
-    max-height:      40vh;
-    overflow-y:      auto;
-    display:         flex;
-    flex-direction:  column;
-    gap:             8px;
+    max-height:           40vh;
+    overflow-y:           auto;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  8px;
 }
 
 .walk-search-result {
-    display:         flex;
-    align-items:     flex-start;
-    gap:             10px;
-    padding:         10px;
-    border:          1px solid var(--color-border);
-    border-radius:   var(--radius-sm);
-    cursor:          pointer;
+    display:              flex;
+    align-items:          flex-start;
+    gap:                  10px;
+    padding:              10px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius-sm);
+    cursor:               pointer;
 }
 
 .walk-search-result-info {
-    display:         flex;
-    flex-direction:  column;
+    display:              flex;
+    flex-direction:       column;
 }
 
 .walk-search-result-name {
-    font-weight:     var(--font-weight-bolder);
-    color:           var(--color-text);
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-text);
 }
 
 .walk-search-result-facts,
 .walk-search-result-address {
-    font-size:       13px;
-    color:           var(--color-text-muted);
+    font-size:            var(--font-size-walk-search-result-facts);
+    color:                var(--color-text-muted);
 }
 
 .walk-confirm-card {
-    border:          1px solid var(--color-border);
-    border-radius:   var(--radius-sm);
-    padding:         10px;
-    display:         flex;
-    flex-direction:  column;
-    gap:             8px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius-sm);
+    padding:              10px;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  8px;
 }
 
 .walk-confirm-card.is-added {
-    opacity:         0.7;
+    opacity:              0.7;
 }
 
 .walk-confirm-name {
-    font-weight:     var(--font-weight-bolder);
-    color:           var(--color-navy);
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-navy);
 }
 
 .walk-confirm-note {
-    width:           100%;
-    height:          36px;
-    border:          1px solid var(--color-border);
-    border-radius:   var(--radius-sm);
-    padding:         0 10px;
+    width:                100%;
+    height:               36px;
+    border:               1px solid var(--color-border);
+    border-radius:        var(--radius-sm);
+    padding:              0 10px;
 }
 
 .walk-confirm-library {
-    color:           var(--color-text-muted);
+    color:                var(--color-text-muted);
 }
 
 .walk-confirm-error {
-    color:           var(--color-brick);
+    color:                var(--color-brick);
 }
 
 .walk-confirm-error[hidden] {
-    display:         none;
+    display:              none;
 }
 
 
@@ -361,21 +361,21 @@
    ======================================================================== */
 
 .walk-pin-icon {
-    background:      transparent;
-    border:          none;
+    background:           transparent;
+    border:               none;
 }
 
 .walk-pin {
-    border-radius:   50%;
-    background:      var(--color-navy);
-    border:          2px solid var(--color-gold);
-    color:           var(--color-surface);
-    font-weight:     var(--font-weight-bolder);
-    font-size:       11px;
-    display:         flex;
-    align-items:     center;
-    justify-content: center;
-    box-shadow:      var(--shadow-sm);
+    border-radius:        50%;
+    background:           var(--color-navy);
+    border:               2px solid var(--color-gold);
+    color:                var(--color-surface);
+    font-weight:          var(--font-weight-bolder);
+    font-size:            var(--font-size-walk-pin);
+    display:              flex;
+    align-items:          center;
+    justify-content:      center;
+    box-shadow:           var(--shadow-sm);
 }
 
 
@@ -386,9 +386,9 @@
 
 .walk-publish,
 .walk-new {
-    display:         flex;
-    flex-direction:  column;
-    gap:             10px;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  10px;
 }
 
 
@@ -398,42 +398,42 @@
    ======================================================================== */
 
 .walk-index {
-    list-style:      none;
-    margin:          0;
-    padding:         0;
-    display:         flex;
-    flex-direction:  column;
-    gap:             16px;
+    list-style:           none;
+    margin:               0;
+    padding:              0;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  16px;
 }
 
 .walk-index-card {
-    display:         flex;
-    flex-direction:  column;
-    gap:             8px;
+    display:              flex;
+    flex-direction:       column;
+    gap:                  8px;
 }
 
 .walk-index-name {
-    margin:          0;
+    margin:               0;
 }
 
 .walk-index-name a {
-    color:           var(--color-navy);
-    text-decoration: none;
+    color:                var(--color-navy);
+    text-decoration:      none;
 }
 
 .walk-index-name a:hover,
 .walk-index-name a:focus-visible {
-    color:           var(--color-brick);
+    color:                var(--color-brick);
 }
 
 .walk-index-description {
-    margin:          0;
-    color:           var(--color-text);
-    line-height:     var(--line-height-normal);
+    margin:               0;
+    color:                var(--color-text);
+    line-height:          var(--line-height-normal);
 }
 
 .walk-index-stat {
-    margin:          0;
-    font-weight:     var(--font-weight-bolder);
-    color:           var(--color-text-muted);
+    margin:               0;
+    font-weight:          var(--font-weight-bolder);
+    color:                var(--color-text-muted);
 }

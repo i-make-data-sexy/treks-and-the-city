@@ -20,7 +20,7 @@
     align-items:          center;
     justify-content:      center;
     padding:              24px;
-    background:           rgba(51, 51, 51, 0.55);
+    background:           var(--color-detail-modal-overlay-bg);
 }
 
 .place-modal-overlay[hidden] {
@@ -62,7 +62,7 @@
 
 .quick-view-name {
     margin:               0 0 10px;
-    font-size:            18px;
+    font-size:            var(--font-size-detail-quick-view-name);
     font-weight:          var(--font-weight-bold);
     color:                var(--color-text);
 }
@@ -84,8 +84,8 @@
     box-shadow:           var(--shadow-sm);
     color:                var(--color-text-muted);
     font-family:          inherit;
-    font-size:            22px;
-    line-height:          1;
+    font-size:            var(--font-size-detail-modal-close);
+    line-height:          var(--line-height-solid);
     cursor:               pointer;
 }
 
@@ -113,7 +113,7 @@ body.has-modal {
 
 .match-line {
     margin:               0 0 6px;
-    font-size:            14.5px;
+    font-size:            var(--font-size-detail-match-line);
     color:                var(--color-text-muted);
 }
 
@@ -126,16 +126,16 @@ body.has-modal {
     margin:               12px 0;
     padding:              12px 16px;
     border-radius:        var(--radius);
-    background:           rgba(233, 162, 59, 0.09);
-    font-size:            15px;
-    line-height:          1.55;
+    background:           var(--color-detail-your-note-bg);
+    font-size:            var(--font-size-detail-your-note);
+    line-height:          var(--line-height-detail-your-note);
     white-space:          pre-line;
 }
 
 .note-label {
     display:              block;
     margin-bottom:        4px;
-    font-size:            11px;
+    font-size:            var(--font-size-detail-note-label);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .1em;
     text-transform:       uppercase;
@@ -149,7 +149,7 @@ body.has-modal {
 
 .google-name {
     margin:               2px 0 8px;
-    font-size:            13px;
+    font-size:            var(--font-size-detail-google-name);
     color:                var(--color-text-muted);
 }
 
@@ -241,7 +241,7 @@ body.has-modal {
 
 h2.detail-label {
     margin:               16px 0 6px;
-    font-size:            12px;
+    font-size:            var(--font-size-detail-label);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       0.06em;
     text-transform:       uppercase;
@@ -279,7 +279,7 @@ h2.detail-label {
     align-items:          center;
     gap:                  6px;
     margin-top:           10px;
-    font-size:            12px;
+    font-size:            var(--font-size-detail-back-to-top);
     color:                var(--color-gold-shade-40);
     text-decoration:      none;
 }
@@ -344,7 +344,7 @@ main.wrap {
     border:               none;
     background:           none;
     font-family:          inherit;
-    font-size:            13px;
+    font-size:            var(--font-size-detail-clamp-toggle);
     font-weight:          var(--font-weight-bold);
     color:                var(--color-navy);
     cursor:               pointer;
@@ -364,7 +364,7 @@ main.wrap {
 }
 
 .google-description {
-    font-size:            16px;
+    font-size:            var(--font-size-detail-google-description);
     margin:               0 0 4px;
     color:                var(--color-text);
 }
@@ -379,7 +379,7 @@ main.wrap {
 
 .ai-flag {
     display:              inline-block;
-    font-size:            10px;
+    font-size:            var(--font-size-detail-ai-flag);
     font-style:           normal;
     font-weight:          var(--font-weight-bolder);
     text-transform:       uppercase;
@@ -389,7 +389,7 @@ main.wrap {
 }
 
 .badge.fact {
-    font-size:            13px;
+    font-size:            var(--font-size-detail-badge-fact);
     padding:              4px 11px;
     margin:               0 4px 4px 0;
 }
@@ -402,11 +402,11 @@ main.wrap {
 
 .badge.status-fact.is-closed {
     background:           var(--color-brick);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .google-fact {
-    font-size:            16px;
+    font-size:            var(--font-size-detail-google-fact);
     margin:               0 0 4px;
 }
 
@@ -415,7 +415,7 @@ main.wrap {
     grid-template-columns: max-content 1fr;
     column-gap:            8px;
     row-gap:               3px;
-    font-size:             15px;
+    font-size:             var(--font-size-detail-hours-list);
     color:                 var(--color-text);
     margin:                0 0 4px;
     padding-left:          0;
@@ -431,7 +431,7 @@ main.wrap {
 }
 
 .amenity-list {
-    font-size:            16px;
+    font-size:            var(--font-size-detail-amenity-list);
     color:                var(--color-text);
     margin:               0 0 4px;
     padding-left:         0;
@@ -481,8 +481,8 @@ main.wrap {
 .star-rating {
     position:             relative;
     display:              inline-block;
-    font-size:            14px;
-    line-height:          1;
+    font-size:            var(--font-size-detail-star-rating);
+    line-height:          var(--line-height-solid);
     letter-spacing:       1px;
 }
 
@@ -511,7 +511,7 @@ main.wrap {
 
 .dup-item-name {
     margin:               0 0 4px;
-    font-size:            14.5px;
+    font-size:            var(--font-size-detail-dup-item-name);
     font-weight:          var(--font-weight-bold);
     color:                var(--color-text);
 }
@@ -527,7 +527,7 @@ main.wrap {
     border:               none;
     background:           none;
     font-family:          inherit;
-    font-size:            13px;
+    font-size:            var(--font-size-detail-action-link);
     color:                var(--color-navy);
     text-decoration:      underline;
     cursor:               pointer;
@@ -554,7 +554,7 @@ main.wrap {
 .was-called {
     display:              block;
     margin-top:           2px;
-    font-size:            12.5px;
+    font-size:            var(--font-size-detail-was-called);
     font-weight:          var(--font-weight-normal);
     color:                var(--color-text-muted);
 }
@@ -603,7 +603,7 @@ main.wrap {
     display:              inline-flex;
     align-items:          center;
     min-height:           36px;
-    font-size:            14px;
+    font-size:            var(--font-size-detail-rename-box);
     font-family:          inherit;
     color:                var(--color-navy);
     text-decoration:      none;
@@ -644,8 +644,8 @@ main.wrap {
     padding:              8px 14px;
     border-radius:        var(--radius);
     background:           var(--color-navy);
-    color:                #fff;
-    font-size:            14px;
+    color:                var(--color-white);
+    font-size:            var(--font-size-detail-expand-button);
     font-family:          inherit;
     list-style:           none;
     cursor:               pointer;
@@ -679,16 +679,16 @@ main.wrap {
     margin:               14px 0 0;
     border:               none;
     border-radius:        var(--radius);
-    background:           rgba(233, 162, 59, 0.11);
+    background:           var(--color-detail-closed-banner-bg);
     color:                var(--color-text);
     text-decoration:      none;
-    font-size:            14.5px;
+    font-size:            var(--font-size-detail-closed-banner);
 }
 
 /* Closed count in dark gold */
 .closed-count {
-    font-size:            22px;
-    line-height:          1;
+    font-size:            var(--font-size-detail-closed-count);
+    line-height:          var(--line-height-solid);
 
     color:                var(--color-gold-shade-40);
     font-variant-numeric: tabular-nums;
@@ -765,7 +765,7 @@ main.wrap {
 .note-input {
     width:                100%;
     font-family:          inherit;
-    line-height:          1.55;
+    line-height:          var(--line-height-detail-note-input);
     resize:               vertical;
     min-height:           96px;
 }
@@ -783,7 +783,7 @@ main.wrap {
 .field-label {
     display:              block;
     margin:               14px 0 5px;
-    font-size:            12px;
+    font-size:            var(--font-size-detail-field-label);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .08em;
     text-transform:       uppercase;

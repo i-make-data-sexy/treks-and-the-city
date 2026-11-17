@@ -78,11 +78,13 @@
 
     addBaseTiles(map);
 
+    var markerColor = cssToken("--color-navy");
+
     L.circleMarker([lat, lng], {
         radius:      9,
         weight:      2,
-        color:       "#1D3557",
-        fillColor:   "#1D3557",
+        color:       markerColor,
+        fillColor:   markerColor,
         fillOpacity: 0.65
     }).addTo(map);
 

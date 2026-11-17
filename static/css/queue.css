@@ -15,7 +15,7 @@
 
 .icon-btn.icon-queue.is-active {
     background:           var(--color-navy);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .icon-btn.icon-queue:hover:not(.is-active) {
@@ -50,7 +50,7 @@
 
 .queue-modal-header h2 {
     margin:               0;
-    font-size:            17px;
+    font-size:            var(--font-size-queue-modal-header);
 }
 
 .queue-modal-toolbar {
@@ -65,7 +65,7 @@
     display:              inline-flex;
     align-items:          center;
     gap:                  8px;
-    font-size:            13px;
+    font-size:            var(--font-size-queue-select-all);
     color:                var(--color-text-muted);
     cursor:               pointer;
 }
@@ -111,11 +111,11 @@
     height:               22px;
     border-radius:        50%;
     background:           var(--color-navy);
-    color:                #fff;
+    color:                var(--color-white);
     display:              flex;
     align-items:          center;
     justify-content:      center;
-    font-size:            11px;
+    font-size:            var(--font-size-queue-rank);
     font-weight:          var(--font-weight-bolder);
     font-variant-numeric: tabular-nums;
 }
@@ -129,7 +129,7 @@
 }
 
 .queue-row-body strong {
-    font-size:            13.5px;
+    font-size:            var(--font-size-queue-row-strong);
     font-weight:          var(--font-weight-bolder);
     white-space:          nowrap;
     overflow:             hidden;
@@ -146,7 +146,7 @@
 }
 
 .queue-row-meta {
-    font-size:            11.5px;
+    font-size:            var(--font-size-queue-row-meta);
     color:                var(--color-text-muted);
     white-space:          nowrap;
     overflow:             hidden;
@@ -159,7 +159,7 @@
 }
 
 .queue-modal-empty {
-    font-size:            13px;
+    font-size:            var(--font-size-queue-modal-empty);
     color:                var(--color-text-muted);
     text-align:           center;
     padding:              14px 4px;
@@ -173,12 +173,12 @@
 
 .icon-btn.icon-date.is-active {
     background:           var(--color-navy);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .date-chip {
     flex-shrink:          0;
-    font-size:            11px;
+    font-size:            var(--font-size-queue-date-chip);
     font-weight:          var(--font-weight-bolder);
     padding:              3px 8px;
     border-radius:        999px;
@@ -212,7 +212,7 @@
     border:               1px solid var(--color-border);
     border-radius:        var(--radius-sm);
     padding:              4px 6px;
-    box-shadow:           0 4px 12px rgba(0, 0, 0, 0.14);
+    box-shadow:           0 4px 12px var(--color-queue-date-popover-shadow);
 }
 
 .queue-modal-footer {
@@ -233,12 +233,12 @@
 }
 
 .queue-date-count {
-    font-size:            12px;
+    font-size:            var(--font-size-queue-date-count);
     color:                var(--color-text-muted);
 }
 
 .queue-sync-status {
-    font-size:            12px;
+    font-size:            var(--font-size-queue-sync-status);
     color:                var(--color-text-muted);
     margin:               8px 0 0;
 }

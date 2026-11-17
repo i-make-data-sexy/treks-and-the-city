@@ -19,7 +19,7 @@
     align-items:          center;
     justify-content:      center;
     padding:              20px;
-    background:           rgba(51, 51, 51, 0.55);
+    background:           var(--color-components-notice-overlay-bg);
 }
 
 .notice-overlay[hidden] {
@@ -37,8 +37,8 @@
 }
 
 .notice-modal-icon {
-    font-size:            32px;
-    line-height:          1;
+    font-size:            var(--font-size-components-notice-icon);
+    line-height:          var(--line-height-solid);
     margin-bottom:        10px;
 }
 
@@ -48,8 +48,8 @@
 
 .notice-modal-message {
     margin:               0 0 20px;
-    font-size:            15px;
-    line-height:          1.5;
+    font-size:            var(--font-size-components-notice-message);
+    line-height:          var(--line-height-normal);
     color:                var(--color-text-muted);
 }
 
@@ -93,22 +93,22 @@
     gap:                  14px;
     padding:              10px 12px;
     border-radius:        var(--radius);
-    background:           rgba(29, 53, 87, 0.05);
+    background:           var(--color-components-review-link-bg);
     color:                var(--color-text);
     text-decoration:      none;
-    font-size:            14px;
+    font-size:            var(--font-size-components-review-link);
 }
 
 .daily-review-list a:hover,
 .daily-review-list a:focus-visible {
-    background:           rgba(29, 53, 87, 0.1);
+    background:           var(--color-components-review-link-hover-bg);
 }
 
 .daily-review-count {
     flex:                 0 0 auto;
     min-width:            22px;
-    font-size:            20px;
-    line-height:          1;
+    font-size:            var(--font-size-components-review-count);
+    line-height:          var(--line-height-solid);
     color:                var(--color-navy);
     font-variant-numeric: tabular-nums;
     text-align:           center;
@@ -140,7 +140,7 @@
     display:              grid;
     gap:                  5px;
     margin:               0;
-    font-size:            13px;
+    font-size:            var(--font-size-components-link-field-label);
     font-weight:          var(--font-weight-bolder);
     letter-spacing:       .04em;
     color:                var(--color-text-muted);
@@ -149,7 +149,7 @@
 /* 16px stops iOS Safari zooming on focus */
 .link-popover-field input {
     font-family:          inherit;
-    font-size:            16px;
+    font-size:            var(--font-size-components-link-field-input);
     padding:              10px 14px;
     border:               1px solid var(--color-border);
     border-radius:        var(--radius-sm);
@@ -159,7 +159,7 @@
 .link-popover-field input:focus {
     outline:              none;
     border-color:         var(--color-navy);
-    box-shadow:           0 0 0 3px rgba(29, 53, 87, 0.15);
+    box-shadow:           0 0 0 3px var(--color-components-link-input-focus-ring);
 }
 
 .link-popover-actions {

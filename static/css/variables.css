@@ -197,6 +197,14 @@
     --color-results-card-border:                          rgba(222, 222, 222, 0.6);
     --color-results-stat-border:                          rgba(222, 222, 222, 0.6);
 
+    /* Tagging */
+    --color-tagging-queue-border:                         rgba(222, 222, 222, 0.6);
+    --color-tagging-picker-row-on-bg:                     rgba(97, 61, 143, 0.07);
+    --color-tagging-picker-intro-bg:                      rgba(97, 61, 143, 0.1);
+    --color-tagging-confirm-overlay-bg:                   rgba(51, 51, 51, 0.55);
+    --color-tagging-undo-banner-bg:                       rgba(233, 162, 59, 0.11);
+    --color-tagging-scope-callout-bg:                     rgba(29, 53, 87, 0.07);
+
 
     /* ===============================
          Font Sizes
@@ -408,6 +416,31 @@
     --font-size-results-stat-value:                       22px;
     --font-size-results-stat-label:                       12px;
 
+    /* Tagging */
+    --font-size-tagging-subject-title:                    21px;
+    --font-size-tagging-subject-note:                     14px;
+    --font-size-tagging-shelf-title:                      12px;
+    --font-size-tagging-chip:                             15px;
+    --font-size-tagging-chip-reason:                      11.5px;
+    --font-size-tagging-bulk-count:                       13px;
+    --font-size-tagging-queue-meta:                       12.5px;
+    --font-size-tagging-back-link:                        12px;
+    --font-size-tagging-kbd:                              12px;
+    --font-size-tagging-bucket-title:                     20px;
+    --font-size-tagging-bucket-action:                    13px;
+    --font-size-tagging-picker-row:                       15px;
+    --font-size-tagging-picker-state:                     11.5px;
+    --font-size-tagging-picker-count:                     12.5px;
+    --font-size-tagging-picker-intro:                     15px;
+    --font-size-tagging-save-summary:                     15px;
+    --font-size-tagging-more-tags-summary:                14px;
+    --font-size-tagging-more-tags-icon:                   17px;
+    --font-size-tagging-confirm-message:                  15px;
+    --font-size-tagging-undo-banner:                      15px;
+    --font-size-tagging-scope-count:                      26px;
+    --font-size-tagging-scope-text:                       15px;
+    --font-size-tagging-scope-cta:                        13.5px;
+
 
     /* ===============================
          Line Heights
@@ -447,4 +480,7 @@
     --line-height-quick-add-note:                         1.55;
     --line-height-quick-add-save-textarea:                1.55;
     --line-height-quick-add-tabbar-icon:                  1.2;
+
+    /* Tagging */
+    --line-height-tagging-picker-name:                    1.25;
 }

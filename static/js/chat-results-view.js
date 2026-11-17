@@ -19,8 +19,7 @@
     var APP_PREFIX = (document.querySelector('meta[name="app-prefix"]') || {}).content || "";
     var CSRF_TOKEN = (document.querySelector('meta[name="csrf-token"]') || {}).content || "";
 
-    // Hand-synced with --color-navy
-    var MARKER_COLOR = "#1D3557";
+    var MARKER_COLOR = cssToken("--color-navy");
 
     function escapeHtml(text) {
         var div = document.createElement("div");

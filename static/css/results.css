@@ -13,14 +13,14 @@
 
 .result-meta {
     padding:              14px 0 6px;
-    font-size:            14px;
+    font-size:            var(--font-size-results-meta);
     color:                var(--color-text-muted);
 }
 
 .card {
     position:             relative;
     background:           var(--color-surface);
-    border:               1px solid rgba(222, 222, 222, 0.6);
+    border:               1px solid var(--color-results-card-border);
     border-radius:        var(--radius-lg);
     padding:              18px;
     margin-bottom:        14px;
@@ -71,25 +71,25 @@
 
 .card h3 {
     margin:               0 0 4px;
-    font-size:            18px;
+    font-size:            var(--font-size-results-card-title);
     font-weight:          var(--font-weight-bold);
     color:                var(--color-text);
 }
 
 .card .why {
-    font-size:            13px;
+    font-size:            var(--font-size-results-card-why);
     color:                var(--color-text-muted);
     margin:               0 0 8px;
 }
 
 .card .card-address {
-    font-size:            15px;
+    font-size:            var(--font-size-results-card-address);
     color:                var(--color-text-muted);
     margin:               0 0 4px;
 }
 
 .card .note {
-    font-size:            16px;
+    font-size:            var(--font-size-results-card-note);
     margin:               0 0 10px;
     color:                var(--color-text);
 }
@@ -102,7 +102,7 @@
 }
 
 .badge {
-    font-size:            12px;
+    font-size:            var(--font-size-results-badge);
     font-weight:          var(--font-weight-bold);
     padding:              4px 10px;
     border-radius:        999px;
@@ -113,7 +113,7 @@
 
 .badge.list {
     background:           var(--color-violet);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .badge.media {
@@ -123,7 +123,7 @@
 
 .badge.visited {
     background:           var(--color-violet);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 
@@ -147,9 +147,9 @@
     background:           transparent;
     color:                var(--color-text-muted);
     font-family:          inherit;
-    font-size:            14px;
+    font-size:            var(--font-size-results-facet-btn);
     font-weight:          var(--font-weight-bold);
-    line-height:          1;
+    line-height:          var(--line-height-solid);
     padding:              9px 18px;
     border-radius:        999px;
     cursor:               pointer;
@@ -163,12 +163,12 @@
 
 .facet-btn[data-facet-btn="list"].is-active {
     background:           var(--color-violet);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .facet-btn[data-facet-btn="tag"].is-active {
     background:           var(--color-brick);
-    color:                #fff;
+    color:                var(--color-white);
 }
 
 .facet-btn[data-facet-btn="source"].is-active {
@@ -230,7 +230,7 @@ a.badge.is-on {
     border:               1px solid var(--color-border);
     background:           var(--color-surface);
     color:                var(--color-navy);
-    font-size:            14px;
+    font-size:            var(--font-size-results-action);
     font-weight:          var(--font-weight-bold);
     font-family:          inherit;
     cursor:               pointer;
@@ -256,7 +256,7 @@ a.badge.is-on {
 .action.primary {
     background:           var(--color-navy);
     border-color:         var(--color-navy);
-    color:                #fff;
+    color:                var(--color-white);
     margin:               10px 0;
 }
 
@@ -285,7 +285,7 @@ a.badge.is-on {
 }
 
 .empty .big {
-    font-size:            40px;
+    font-size:            var(--font-size-results-empty-big);
     margin-bottom:        8px;
 }
 
@@ -300,7 +300,7 @@ a.badge.is-on {
     flex:                 1 0 auto;
     min-width:            90px;
     background:           var(--color-surface);
-    border:               1px solid rgba(222, 222, 222, 0.6);
+    border:               1px solid var(--color-results-stat-border);
     border-radius:        var(--radius-lg);
     padding:              14px 12px;
     text-align:           center;
@@ -308,12 +308,12 @@ a.badge.is-on {
 }
 
 .stat .value {
-    font-size:            22px;
+    font-size:            var(--font-size-results-stat-value);
     font-weight:          var(--font-weight-bold);
     color:                var(--color-navy);
 }
 
 .stat .label {
-    font-size:            12px;
+    font-size:            var(--font-size-results-stat-label);
     color:                var(--color-text-muted);
 }

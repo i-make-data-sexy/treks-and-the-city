@@ -193,6 +193,10 @@
     /* Queue */
     --color-queue-date-popover-shadow:                    rgba(0, 0, 0, 0.14);
 
+    /* Results */
+    --color-results-card-border:                          rgba(222, 222, 222, 0.6);
+    --color-results-stat-border:                          rgba(222, 222, 222, 0.6);
+
 
     /* ===============================
          Font Sizes
@@ -390,6 +394,19 @@
     --font-size-quick-add-log:                            13px;
     --font-size-quick-add-tabbar-link:                    12px;
     --font-size-quick-add-tabbar-icon:                    20px;
+
+    /* Results */
+    --font-size-results-meta:                             14px;
+    --font-size-results-card-title:                       18px;
+    --font-size-results-card-why:                         13px;
+    --font-size-results-card-address:                     15px;
+    --font-size-results-card-note:                        16px;
+    --font-size-results-badge:                            12px;
+    --font-size-results-facet-btn:                        14px;
+    --font-size-results-action:                           14px;
+    --font-size-results-empty-big:                        40px;
+    --font-size-results-stat-value:                       22px;
+    --font-size-results-stat-label:                       12px;
 
 
     /* ===============================

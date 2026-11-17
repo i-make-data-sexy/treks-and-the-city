@@ -32,6 +32,9 @@ from services.google_details import PRICE_LEVEL_DISPLAY, rating_summary
 DEFAULT_LISTS      = []
 DEFAULT_EXCLUSIONS = []
 
+# Below this many hits, also try the fallback
+THIN_LITERAL_MATCH = 5
+
 
 
 # ========================================================================
@@ -136,6 +139,7 @@ def render_map() -> str:
     bad_pattern     = False
     preview_matcher = None
     smart_fallback  = False
+    had_literal     = True
 
     if query and literal:
         only_ids = map_keywords.literal_match_ids(
@@ -152,15 +156,16 @@ def render_map() -> str:
             bad_pattern = True
             only_ids    = []
     elif query:
-        only_ids = map_keywords.keyword_match_ids(conn, query)
+        only_ids    = map_keywords.keyword_match_ids(conn, query)
+        had_literal = bool(only_ids)
 
-        # No literal match -- try the fallback first
-        if not only_ids:
+        if len(only_ids) < THIN_LITERAL_MATCH:
             smart_ids = semantic_search.semantic_match_ids(
                 conn, query, current_app.config["ANTHROPIC_API_KEY"]
             )
-            if smart_ids:
-                only_ids       = smart_ids
+            added = [i for i in (smart_ids or []) if i not in only_ids]
+            if added:
+                only_ids       = only_ids + added
                 smart_fallback = True
 
     terms = [query] if (query and literal) else map_keywords.keyword_terms(query)
@@ -264,6 +269,7 @@ def render_map() -> str:
         use_regex           = use_regex,
         bad_pattern         = bad_pattern,
         smart_fallback      = smart_fallback,
+        had_literal         = had_literal,
         show_excluded       = show_excluded,
         has_media           = has_media,
         unvisited           = unvisited,

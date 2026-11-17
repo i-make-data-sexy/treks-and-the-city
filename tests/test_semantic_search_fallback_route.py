@@ -146,9 +146,25 @@ class SemanticFallbackRouteTest(unittest.TestCase):
                 "         'A children''s museum inside the Metropolitan Museum of Art',"
                 "         'Free museum playroom with hands-on exhibits for kids')"
             ).lastrowid
-            conn.execute(
+
+            # Matches "the met" by accident, through "meet"
+            self.cemetery_id = conn.execute(
+                "INSERT INTO places (name, slug, note)"
+                " VALUES ('Cemetery Park', 'cemetery-park',"
+                "         'A playground in the park, a nice spot to meet up')"
+            ).lastrowid
+
+            self.park_ids = []
+            for i in range(5):
+                self.park_ids.append(conn.execute(
+                    "INSERT INTO places (name, slug, note)"
+                    f" VALUES ('Riverside Park {i}', 'riverside-park-{i}', 'A park by the river')"
+                ).lastrowid)
+
+            conn.executemany(
                 "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
-                (self.studio_id, list_id),
+                [(self.studio_id, list_id), (self.cemetery_id, list_id)]
+                + [(pid, list_id) for pid in self.park_ids],
             )
             conn.commit()
 
@@ -202,7 +218,20 @@ class SemanticFallbackRouteTest(unittest.TestCase):
 
     def test_a_query_with_no_literal_match_falls_through_to_the_ai_fallback(self) -> None:
         """
-        "playground in the met" shows 81st Street Studio, labeled as not an exact match
+        A query that matches nothing literally shows Claude's pick, labeled as not an exact match
+        """
+
+        self._patch_client([self.studio_id])
+
+        response = self.client.get("/?q=quiet+reading+nook")
+        body     = response.get_data(as_text=True)
+
+        self.assertIn("81st Street Studio", body)
+        self.assertIn("No exact matches.", body)
+
+    def test_a_few_accidental_literal_hits_still_add_the_right_place(self) -> None:
+        """
+        "met" matching inside "meet" doesn't stop the fallback from finding 81st Street Studio
         """
 
         self._patch_client([self.studio_id])
@@ -210,21 +239,35 @@ class SemanticFallbackRouteTest(unittest.TestCase):
         response = self.client.get("/?q=playground+in+the+met")
         body     = response.get_data(as_text=True)
 
+        self.assertIn("Cemetery Park", body)
         self.assertIn("81st Street Studio", body)
-        self.assertIn("No exact matches.", body)
+        self.assertIn("Also close.", body)
 
-    def test_a_query_that_already_matches_never_reaches_the_fallback(self) -> None:
+    def test_a_thin_but_correct_match_shows_no_banner(self) -> None:
         """
-        A query the plain keyword search already answers never pays for a call
+        Finding nothing new to add never shows either fallback banner
         """
 
-        fake = self._patch_client([self.studio_id])
+        self._patch_client([self.studio_id])
 
         response = self.client.get("/?q=Studio")
         body     = response.get_data(as_text=True)
 
         self.assertIn("81st Street Studio", body)
         self.assertNotIn("No exact matches.", body)
+        self.assertNotIn("Also close.", body)
+
+    def test_an_abundant_literal_match_skips_the_fallback_entirely(self) -> None:
+        """
+        Enough literal hits already (the ordinary case) never pay for a call
+        """
+
+        fake = self._patch_client([self.studio_id])
+
+        response = self.client.get("/?q=Park")
+        body     = response.get_data(as_text=True)
+
+        self.assertIn("Riverside Park 0", body)
         self.assertEqual(fake.messages.calls, 0)
 
     def test_a_query_nothing_fits_still_shows_the_ordinary_empty_state(self) -> None:

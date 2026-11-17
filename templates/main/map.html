@@ -383,8 +383,13 @@
         {% if page_places %}
             {% if smart_fallback %}
                 <p class="semantic-search-notice">
-                    <span class="semantic-search-notice-label">No exact matches.</span>
-                    Showing what seems closest to &lsquo;{{ query }}&rsquo;:
+                    {% if had_literal %}
+                        <span class="semantic-search-notice-label">Also close.</span>
+                        Adding what else seems to fit &lsquo;{{ query }}&rsquo;:
+                    {% else %}
+                        <span class="semantic-search-notice-label">No exact matches.</span>
+                        Showing what seems closest to &lsquo;{{ query }}&rsquo;:
+                    {% endif %}
                 </p>
             {% endif %}
             <div class="card-gallery">

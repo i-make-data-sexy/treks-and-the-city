@@ -625,6 +625,155 @@ class SecurityHeadersTest(unittest.TestCase):
 
 
 # ========================================================================
+#   Content Security Policy
+# ========================================================================
+
+class ContentSecurityPolicyTest(unittest.TestCase):
+    """
+    The policy is present, enforced, and carries no unsafe keyword
+    """
+
+    def setUp(self) -> None:
+        """
+        Creates a fresh temporary database and boots the app against it
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        os.remove(path)
+        self.db_path = path
+
+        config      = type("TestConfigInstance", (TestingConfig,), {"DATABASE_PATH": path})
+        self.app    = create_app(config)
+        self.app.config["TESTING"] = True
+        self.client = self.app.test_client()
+
+    def tearDown(self) -> None:
+        """
+        Removes the temporary database file after each test
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        if os.path.exists(self.db_path):
+            os.remove(self.db_path)
+
+    def _policy(self, path: str) -> str:
+        """
+        Fetches a path and returns its Content-Security-Policy header value
+
+        Args:
+            path (str): The path to request
+
+        Returns:
+            str: The header value, empty if the header is missing
+        """
+
+        resp = self.client.get(path)
+        return resp.headers.get("Content-Security-Policy", "")
+
+    def test_policy_is_enforced_not_report_only(self) -> None:
+        """
+        Checks that the header name is the enforced one, not the report-only variant
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        resp = self.client.get("/")
+        self.assertIsNotNone(resp.headers.get("Content-Security-Policy"))
+        self.assertIsNone(resp.headers.get("Content-Security-Policy-Report-Only"))
+
+    def test_policy_on_a_public_page(self) -> None:
+        """
+        Checks that the home page carries the policy
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.assertTrue(self._policy("/"))
+
+    def test_policy_on_a_signed_in_page(self) -> None:
+        """
+        Checks that a Manage page carries the policy once signed in
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.client.session_transaction() as sess:
+            sess["role"]  = "admin"
+            sess["email"] = "admin@example.com"
+        self.assertTrue(self._policy("/tags/"))
+
+    def test_policy_on_the_404(self) -> None:
+        """
+        Checks that the not-found page carries the policy
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.assertTrue(self._policy("/no-such-page/"))
+
+    def test_policy_names_every_directive_decision_27_and_28_call_for(self) -> None:
+        """
+        Checks that the policy covers every directive the step calls for
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        for directive in ("default-src", "script-src", "style-src", "img-src", "font-src",
+                          "connect-src", "worker-src", "manifest-src", "form-action",
+                          "base-uri", "object-src", "frame-ancestors"):
+            with self.subTest(directive=directive):
+                self.assertIn(directive, self._policy("/"))
+
+    def test_policy_carries_no_unsafe_keyword(self) -> None:
+        """
+        Checks that the policy never relaxes itself with unsafe-inline or unsafe-eval
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        policy = self._policy("/")
+        self.assertNotIn("unsafe-inline", policy)
+        self.assertNotIn("unsafe-eval", policy)
+
+
+
+# ========================================================================
 #   Entry Point
 # ========================================================================
 

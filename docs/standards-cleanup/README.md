@@ -219,7 +219,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 | 7 | [07-split-css.md](07-split-css.md) | 2 CSS files of more than 800 lines. | Medium | Done 2026-10-23, merge 7f74413 |
 | 7B | [07b-split-javascript.md](07b-split-javascript.md) | 2 scripts of more than 1,000 lines. Not in the baseline. | Medium | Done 2026-10-23, merge c2d4f6c. `map.js` (1,049 lines) holds the one map section whole and may not grow |
 | 8 | [08-design-tokens.md](08-design-tokens.md) | 298 raw color and type values, no raw-value gate. | Medium | Done 2026-11-17, merge 96fac47 |
-| 9 | [09-inline-code.md](09-inline-code.md) | 1 inline script and 2 `style=` attributes. | Small | Not started |
+| 9 | [09-inline-code.md](09-inline-code.md) | 1 inline script and 2 `style=` attributes. | Small | Done 2026-11-17, merge 0f8e91f |
 | 10 | [10-csp.md](10-csp.md) | No policy, and Google Fonts that APO would break under one. | Medium | Not started |
 | 11 | [11-layout.md](11-layout.md) | No page wrapper and no `<main>` landmark. | Small | Not started |
 | 12 | [12-design-rules.md](12-design-rules.md) | Tooltip gaps, no link hover cue, no 500 page. | Small | Not started |

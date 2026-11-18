@@ -82,181 +82,185 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" defer></script>
 </head>
 {% set show_login_footer = not session.get("role") and request.endpoint != "auth.login" %}
-<body class="page-{% block page_kind %}default{% endblock %}{{ ' has-footer' if show_login_footer else '' }}">
+<body class="page-{% block page_kind %}default{% endblock %}">
 
-    <header class="app-header">
-        <div class="wrap header-inner">
-            <a class="brand" href="{{ url_for('main.index') }}">
-                <img class="brand-logo" src="{{ static_url('img/logo-v5.png') }}" width="620" height="131" alt="Treks and the City">
-            </a>
+    {# Pins the footer on a short page #}
+    <div class="app-shell{{ ' has-footer' if show_login_footer else '' }}">
+        <header class="app-header">
+            <div class="wrap header-inner">
+                <a class="brand" href="{{ url_for('main.index') }}">
+                    <img class="brand-logo" src="{{ static_url('img/logo-v5.png') }}" width="620" height="131" alt="Treks and the City">
+                </a>
 
-            {% if session.get("role") %}
-                <nav class="topnav">
-                    {% if request.endpoint not in ("main.index", "chat.index", "chat.thread", "chat.history") %}
-                        <a class="nav-chat" href="{{ url_for('chat.index') }}">Chat</a>
-                    {% endif %}
+                {% if session.get("role") %}
+                    <nav class="topnav">
+                        {% if request.endpoint not in ("main.index", "chat.index", "chat.thread", "chat.history") %}
+                            <a class="nav-chat" href="{{ url_for('chat.index') }}">Chat</a>
+                        {% endif %}
 
-                    {% if session.get("role") == "admin" %}
-                        {% set manage_here = request.endpoint in ( "tagging.list_picker", "tagging.edit_list", "tagging.dashboard", "tagging.tag_place", "tagging.review", "tagging.closures_view", "tagging.no_pin_view", "main.import_screen", "chat.usage", "quick_add.quick_add") %}
+                        {% if session.get("role") == "admin" %}
+                            {% set manage_here = request.endpoint in ( "tagging.list_picker", "tagging.edit_list", "tagging.dashboard", "tagging.tag_place", "tagging.review", "tagging.closures_view", "tagging.no_pin_view", "main.import_screen", "chat.usage", "quick_add.quick_add") %}
 
-                        {% set manage_badge_total = review_count + closed_count + quick_save_count + tag_review_count + no_pin_count %}
-                        <details class="nav-manage {{ 'is-active' if manage_here else '' }} {{ 'has-pending' if manage_badge_total else '' }}" data-nav-manage>
-                            <summary aria-label="Manage{{ ', ' + manage_badge_total|commas + ' to review' if manage_badge_total else '' }}">
-                                {% include "main/hamburger-icon.html" %}
-                            </summary>
+                            {% set manage_badge_total = review_count + closed_count + quick_save_count + tag_review_count + no_pin_count %}
+                            <details class="nav-manage {{ 'is-active' if manage_here else '' }} {{ 'has-pending' if manage_badge_total else '' }}" data-nav-manage>
+                                <summary aria-label="Manage{{ ', ' + manage_badge_total|commas + ' to review' if manage_badge_total else '' }}">
+                                    {% include "main/hamburger-icon.html" %}
+                                </summary>
 
-                            {% set metadata_badge = tag_review_count                                              %}
-                            {% set listings_badge = review_count + closed_count + no_pin_count + quick_save_count %}
-                            <div class="manage-panel">
-                                <button type="button" class="manage-group-trigger" data-manage-submenu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="manage-submenu-listings">
-                                    <span class="manage-group-label">Listings</span>
-                                    {% if listings_badge %}<span class="nav-badge">{{ listings_badge|commas }}</span>{% endif %}
-                                    <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
-                                </button>
-                                <button type="button" class="manage-group-trigger" data-manage-submenu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="manage-submenu-metadata">
-                                    <span class="manage-group-label">Metadata</span>
-                                    {% if metadata_badge %}<span class="nav-badge">{{ metadata_badge|commas }}</span>{% endif %}
-                                    <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
-                                </button>
-                                <button type="button" class="manage-group-trigger" data-manage-submenu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="manage-submenu-chat">
-                                    <span class="manage-group-label">Chat</span>
-                                    <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
-                                </button>
-                                <a href="{{ url_for('tagging.walks_index') }}" class="{{ 'is-active' if request.endpoint == 'tagging.walks_index' else '' }}">
-                                    <span class="manage-text">Walks</span>
-                                </a>
-                                <button type="button" data-queue-menu-trigger>
-                                    <span class="manage-text">My Queue</span>
-                                    {% if queue_count %}<span class="nav-badge is-mine" id="queue-menu-badge">{{ queue_count }}</span>{% endif %}
-                                </button>
-
-                                <form method="post" action="{{ url_for('auth.logout') }}">
-                                    {% include "main/csrf-field.html" %}
-                                    <button type="submit">
-                                        <span class="manage-text">Log out</span>
+                                {% set metadata_badge = tag_review_count                                              %}
+                                {% set listings_badge = review_count + closed_count + no_pin_count + quick_save_count %}
+                                <div class="manage-panel">
+                                    <button type="button" class="manage-group-trigger" data-manage-submenu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="manage-submenu-listings">
+                                        <span class="manage-group-label">Listings</span>
+                                        {% if listings_badge %}<span class="nav-badge">{{ listings_badge|commas }}</span>{% endif %}
+                                        <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
                                     </button>
-                                </form>
-                            </div>
-
-                            <div class="manage-submenu" id="manage-submenu-metadata" data-manage-submenu hidden>
-                                <a href="{{ url_for('tagging.list_picker') }}" class="{{ 'is-active' if request.endpoint in ('tagging.list_picker', 'tagging.edit_list') else '' }}">
-                                    <span class="manage-text">Manage lists</span>
-                                </a>
-                                <a href="{{ url_for('tagging.dashboard') }}" class="{{ 'is-active' if request.endpoint in ('tagging.dashboard', 'tagging.tag_place') else '' }}">
-                                    <span class="manage-text">Manage tags</span>
-                                    {% if tag_review_count %}<span class="nav-badge">{{ tag_review_count|commas }}</span>{% endif %}
-                                </a>
-                            </div>
-
-                            <div class="manage-submenu" id="manage-submenu-listings" data-manage-submenu hidden>
-                                <a href="{{ url_for('quick_add.quick_add') }}" class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
-                                    <span class="manage-text">Add a listing</span>
-                                    {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
-                                </a>
-                                <button type="button" data-selection-tool-toggle hidden>
-                                    <span class="manage-text"><span data-selection-tool-label>Show Selection tool</span></span>
-                                </button>
-                                <a href="{{ url_for('tagging.review') }}" class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
-                                    <span class="manage-text">Review matches</span>
-                                    {% if review_count %}<span class="nav-badge">{{ review_count|commas }}</span>{% endif %}
-                                </a>
-                                <a href="{{ url_for('tagging.closures_view') }}" class="{{ 'is-active' if request.endpoint == 'tagging.closures_view' else '' }}">
-                                    <span class="manage-text">Remove closed listings</span>
-                                    {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count|commas }}</span>{% endif %}
-                                </a>
-                                <a href="{{ url_for('tagging.no_pin_view') }}" class="{{ 'is-active' if request.endpoint == 'tagging.no_pin_view' else '' }}">
-                                    <span class="manage-text">Update addresses</span>
-                                    {% if no_pin_count %}<span class="nav-badge">{{ no_pin_count|commas }}</span>{% endif %}
-                                </a>
-                            </div>
-
-                            <div class="manage-submenu" id="manage-submenu-chat" data-manage-submenu hidden>
-                                <a href="{{ url_for('chat.history') }}" class="{{ 'is-active' if request.endpoint == 'chat.history' else '' }}">
-                                    <span class="manage-text">Past conversations</span>
-                                </a>
-                                <a href="{{ url_for('chat.usage') }}" class="{{ 'is-active' if request.endpoint == 'chat.usage' else '' }}">
-                                    <span class="manage-text">Review usage</span>
-                                </a>
-                            </div>
-                        </details>
-                    {% else %}
-                        {% set manage_here_chat = request.endpoint == "quick_add.quick_add" %}
-                        <details class="nav-manage {{ 'is-active' if manage_here_chat else '' }}" data-nav-manage>
-                            <summary aria-label="Manage">{% include "main/hamburger-icon.html" %}</summary>
-                            <div class="manage-panel">
-                                <a href="{{ url_for('quick_add.quick_add') }}" class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
-                                    <span class="manage-text">Add a listing
-                                        <small>Paste a Google Maps link, see it, add it</small></span>
-                                </a>
-                                <a href="{{ url_for('tagging.walks_index') }}" class="{{ 'is-active' if request.endpoint == 'tagging.walks_index' else '' }}">
-                                    <span class="manage-text">Walks</span>
-                                </a>
-                                <button type="button" data-queue-menu-trigger>
-                                    <span class="manage-text">My Queue</span>
-                                    {% if queue_count %}<span class="nav-badge is-mine" id="queue-menu-badge">{{ queue_count }}</span>{% endif %}
-                                </button>
-
-                                <form method="post" action="{{ url_for('auth.logout') }}">
-                                    {% include "main/csrf-field.html" %}
-                                    <button type="submit">
-                                        <span class="manage-text">Log out
-                                            {% if session.get("email") %}
-                                                <small>Signed in as {{ session.get("email") }}</small>
-                                        {% endif %}</span>
+                                    <button type="button" class="manage-group-trigger" data-manage-submenu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="manage-submenu-metadata">
+                                        <span class="manage-group-label">Metadata</span>
+                                        {% if metadata_badge %}<span class="nav-badge">{{ metadata_badge|commas }}</span>{% endif %}
+                                        <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
                                     </button>
-                                </form>
-                            </div>
-                        </details>
-                    {% endif %}
-                </nav>
+                                    <button type="button" class="manage-group-trigger" data-manage-submenu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="manage-submenu-chat">
+                                        <span class="manage-group-label">Chat</span>
+                                        <span class="manage-group-arrow" aria-hidden="true">&rsaquo;</span>
+                                    </button>
+                                    <a href="{{ url_for('tagging.walks_index') }}" class="{{ 'is-active' if request.endpoint == 'tagging.walks_index' else '' }}">
+                                        <span class="manage-text">Walks</span>
+                                    </a>
+                                    <button type="button" data-queue-menu-trigger>
+                                        <span class="manage-text">My Queue</span>
+                                        {% if queue_count %}<span class="nav-badge is-mine" id="queue-menu-badge">{{ queue_count }}</span>{% endif %}
+                                    </button>
+
+                                    <form method="post" action="{{ url_for('auth.logout') }}">
+                                        {% include "main/csrf-field.html" %}
+                                        <button type="submit">
+                                            <span class="manage-text">Log out</span>
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div class="manage-submenu" id="manage-submenu-metadata" data-manage-submenu hidden>
+                                    <a href="{{ url_for('tagging.list_picker') }}" class="{{ 'is-active' if request.endpoint in ('tagging.list_picker', 'tagging.edit_list') else '' }}">
+                                        <span class="manage-text">Manage lists</span>
+                                    </a>
+                                    <a href="{{ url_for('tagging.dashboard') }}" class="{{ 'is-active' if request.endpoint in ('tagging.dashboard', 'tagging.tag_place') else '' }}">
+                                        <span class="manage-text">Manage tags</span>
+                                        {% if tag_review_count %}<span class="nav-badge">{{ tag_review_count|commas }}</span>{% endif %}
+                                    </a>
+                                </div>
+
+                                <div class="manage-submenu" id="manage-submenu-listings" data-manage-submenu hidden>
+                                    <a href="{{ url_for('quick_add.quick_add') }}" class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
+                                        <span class="manage-text">Add a listing</span>
+                                        {% if quick_save_count %}<span class="nav-badge">{{ quick_save_count|commas }}</span>{% endif %}
+                                    </a>
+                                    <button type="button" data-selection-tool-toggle hidden>
+                                        <span class="manage-text"><span data-selection-tool-label>Show Selection tool</span></span>
+                                    </button>
+                                    <a href="{{ url_for('tagging.review') }}" class="{{ 'is-active' if request.endpoint == 'tagging.review' else '' }}">
+                                        <span class="manage-text">Review matches</span>
+                                        {% if review_count %}<span class="nav-badge">{{ review_count|commas }}</span>{% endif %}
+                                    </a>
+                                    <a href="{{ url_for('tagging.closures_view') }}" class="{{ 'is-active' if request.endpoint == 'tagging.closures_view' else '' }}">
+                                        <span class="manage-text">Remove closed listings</span>
+                                        {% if closed_count %}<span class="nav-badge is-warm">{{ closed_count|commas }}</span>{% endif %}
+                                    </a>
+                                    <a href="{{ url_for('tagging.no_pin_view') }}" class="{{ 'is-active' if request.endpoint == 'tagging.no_pin_view' else '' }}">
+                                        <span class="manage-text">Update addresses</span>
+                                        {% if no_pin_count %}<span class="nav-badge">{{ no_pin_count|commas }}</span>{% endif %}
+                                    </a>
+                                </div>
+
+                                <div class="manage-submenu" id="manage-submenu-chat" data-manage-submenu hidden>
+                                    <a href="{{ url_for('chat.history') }}" class="{{ 'is-active' if request.endpoint == 'chat.history' else '' }}">
+                                        <span class="manage-text">Past conversations</span>
+                                    </a>
+                                    <a href="{{ url_for('chat.usage') }}" class="{{ 'is-active' if request.endpoint == 'chat.usage' else '' }}">
+                                        <span class="manage-text">Review usage</span>
+                                    </a>
+                                </div>
+                            </details>
+                        {% else %}
+                            {% set manage_here_chat = request.endpoint == "quick_add.quick_add" %}
+                            <details class="nav-manage {{ 'is-active' if manage_here_chat else '' }}" data-nav-manage>
+                                <summary aria-label="Manage">{% include "main/hamburger-icon.html" %}</summary>
+                                <div class="manage-panel">
+                                    <a href="{{ url_for('quick_add.quick_add') }}" class="{{ 'is-active' if request.endpoint == 'quick_add.quick_add' else '' }}">
+                                        <span class="manage-text">Add a listing
+                                            <small>Paste a Google Maps link, see it, add it</small></span>
+                                    </a>
+                                    <a href="{{ url_for('tagging.walks_index') }}" class="{{ 'is-active' if request.endpoint == 'tagging.walks_index' else '' }}">
+                                        <span class="manage-text">Walks</span>
+                                    </a>
+                                    <button type="button" data-queue-menu-trigger>
+                                        <span class="manage-text">My Queue</span>
+                                        {% if queue_count %}<span class="nav-badge is-mine" id="queue-menu-badge">{{ queue_count }}</span>{% endif %}
+                                    </button>
+
+                                    <form method="post" action="{{ url_for('auth.logout') }}">
+                                        {% include "main/csrf-field.html" %}
+                                        <button type="submit">
+                                            <span class="manage-text">Log out
+                                                {% if session.get("email") %}
+                                                    <small>Signed in as {{ session.get("email") }}</small>
+                                            {% endif %}</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </details>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="page-body">
+            {% block page_heading %}
+                <div class="wrap page-heading">
+                    <h1>{% block heading %}Treks and the City{% endblock %}</h1>
+                    {% block heading_actions %}{% endblock %}
+                </div>
+            {% endblock %}
+
+            {% block back_link %}{% endblock %}
+
+            {% if session.get("role") == "admin" and review_count and request.endpoint != "tagging.review" %}
+                <div class="wrap">
+                    <a class="review-banner" href="{{ url_for('tagging.review') }}" data-tip="Places where the lookup returned something that did not match well. They stay off the maps until you confirm or reject them.">
+                        <span class="review-count">{{ review_count|commas }}</span>
+                        <span>place{{ "" if review_count == 1 else "s" }} the lookup was
+                            unsure about. Worth a look before you trust the maps.</span>
+                    </a>
+                </div>
             {% endif %}
+
+            {% if session.get("role") == "admin" and closed_count and request.endpoint != "tagging.closures_view" %}
+                <div class="wrap">
+                    <a class="closed-banner" href="{{ url_for('tagging.closures_view') }}" data-tip="Places Google now reports as closed. Remove them individually or all at once.">
+                        <span class="closed-count">{{ closed_count|commas }}</span>
+                        <span>saved place{{ "" if closed_count == 1 else "s" }}
+                            {{ "has" if closed_count == 1 else "have" }} closed since you saved
+                            {{ "it" if closed_count == 1 else "them" }}.</span>
+                    </a>
+                </div>
+            {% endif %}
+
+            {% if request.args.get("list_error") %}
+                <div class="wrap">
+                    <p class="note error-note">{{ request.args.get("list_error") }}</p>
+                </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
         </div>
-    </header>
 
-    {% block page_heading %}
-        <div class="wrap page-heading">
-            <h1>{% block heading %}Treks and the City{% endblock %}</h1>
-            {% block heading_actions %}{% endblock %}
-        </div>
-    {% endblock %}
-
-    {% block back_link %}{% endblock %}
-
-    {% if session.get("role") == "admin" and review_count and request.endpoint != "tagging.review" %}
-        <div class="wrap">
-            <a class="review-banner" href="{{ url_for('tagging.review') }}" data-tip="Places where the lookup returned something that did not match well. They stay off the maps until you confirm or reject them.">
-                <span class="review-count">{{ review_count|commas }}</span>
-                <span>place{{ "" if review_count == 1 else "s" }} the lookup was
-                    unsure about. Worth a look before you trust the maps.</span>
-            </a>
-        </div>
-    {% endif %}
-
-    {% if session.get("role") == "admin" and closed_count and request.endpoint != "tagging.closures_view" %}
-        <div class="wrap">
-            <a class="closed-banner" href="{{ url_for('tagging.closures_view') }}" data-tip="Places Google now reports as closed. Remove them individually or all at once.">
-                <span class="closed-count">{{ closed_count|commas }}</span>
-                <span>saved place{{ "" if closed_count == 1 else "s" }}
-                    {{ "has" if closed_count == 1 else "have" }} closed since you saved
-                    {{ "it" if closed_count == 1 else "them" }}.</span>
-            </a>
-        </div>
-    {% endif %}
-
-    {% if request.args.get("list_error") %}
-        <div class="wrap">
-            <p class="note error-note">{{ request.args.get("list_error") }}</p>
-        </div>
-    {% endif %}
-
-    {% block content %}{% endblock %}
-
-    {% if show_login_footer %}
-        <div class="footer-fill" aria-hidden="true"></div>
-        <footer class="app-footer">
-            <a class="action primary footer-login" href="{{ login_url() }}">Log in</a>
-        </footer>
-    {% endif %}
+        {% if show_login_footer %}
+            <footer class="app-footer">
+                <a class="action primary footer-login" href="{{ login_url() }}">Log in</a>
+            </footer>
+        {% endif %}
+    </div>
 
     {% if session.get("role") and request.endpoint == "main.index" %}
         <a class="chat-fab" href="{{ url_for('chat.index') }}" aria-label="Chat">

@@ -229,12 +229,37 @@ class SearchEndpointTest(SearchTestBase):
                          [JOES_ASTOR, JOES_CARMN, JOES_BKLYN])
 
         astor, carmine, brooklyn = body["candidates"]
-        self.assertTrue(astor["in_library"]["url"].endswith("joes-pizza-broadway/"))
+        self.assertTrue(astor["in_library"]["url"].endswith("/listing/joes-pizza-broadway/edit"))
         self.assertFalse(astor["waiting"])
         self.assertIsNone(carmine["in_library"])
         self.assertTrue(carmine["waiting"])
         self.assertEqual(brooklyn["closed"], "Permanently closed")
         self.assertEqual(astor["rating_count"], 21034)
+
+    def test_the_chat_role_gets_the_listing_itself_not_the_edit_page(self) -> None:
+        """
+        Links a library match to its listing for the chat role, since the edit page is admin-only
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
+        with self.client.session_transaction() as sess:
+            sess["role"] = "chat"
+        self.client.get("/manage/quick-add/")
+        self._query("INSERT INTO places (place_id, slug, name) VALUES (?, ?, ?)",
+                    (JOES_ASTOR, "joes-pizza-broadway", "Joe's Pizza"))
+
+        with mock.patch.object(google_places, "text_search_candidates",
+                               return_value={"status": "ok", "candidates": FAKE_HITS}):
+            body = self.client.get("/manage/quick-add/search/?q=joe's pizza").get_json()
+
+        self.assertTrue(body["candidates"][0]["in_library"]["url"].endswith(
+            "/listing/joes-pizza-broadway/"))
 
     def test_google_failure_comes_back_as_a_status(self) -> None:
         """

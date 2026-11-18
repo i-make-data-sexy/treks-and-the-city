@@ -2,9 +2,10 @@
      About This File
    ======================================================================== */
 
-/* Quick Add's search by name. A typed name searches Google instead of
-   logging, the matches show as checkboxes, and Look up posts the checked
-   places. A pasted Google Maps link still logs straight away. */
+/* Quick Add's search by name. A typed name searches Google, and each
+   match shows as a card. Clicking a place already in the library opens
+   its edit page; clicking a new one logs it as a waiting card. A pasted
+   Google Maps link still logs straight away. */
 
 
 
@@ -21,6 +22,7 @@
     var input     = form.querySelector("[data-place-search-input]");
     var results   = form.querySelector("[data-place-search-results]");
     var button    = form.querySelector("[data-place-search-submit]");
+    var actions   = form.querySelector("[data-place-search-actions]");
     var searchUrl = form.getAttribute("data-search-url");
 
     var MESSAGES = {
@@ -38,28 +40,16 @@
         return /^(https?:\/\/|www\.|maps\.app\.goo\.gl|goo\.gl)/i.test(value);
     }
 
-    function checkedCount() {
-        return results.querySelectorAll('input[name="pick"]:checked').length;
-    }
-
-    function updateButton() {
-        var value = input.value.trim();
-        var count = checkedCount();
-
-        if (count) {
-            button.textContent = count === 1 ? "Look up" : "Look up " + count + " places";
-        } else if (value && !looksLikeLink(value)) {
-            button.textContent = "Look up";
-        } else {
-            button.textContent = "Look up";
-        }
+    // The button hides while matches are showing
+    function showButton(visible) {
+        actions.hidden = !visible;
     }
 
     function clearResults() {
         searchSeq += 1;
         results.replaceChildren();
         results.hidden = true;
-        updateButton();
+        showButton(true);
     }
 
     function showMessage(text) {
@@ -91,19 +81,34 @@
         return facts.join(" · ");
     }
 
-    function buildHit(hit) {
-        var label = document.createElement("label");
-        label.className = "place-search-hit";
+    // Edit link for a match, pick button for a new place
+    function hitShell(hit) {
+        var mine = hit.in_library && hit.in_library.url;
+        var card;
 
-        var box = document.createElement("input");
-        box.type = "checkbox";
-        box.name = "pick";
-        box.value = hit.place_id;
-        label.appendChild(box);
+        if (mine) {
+            card = document.createElement("a");
+            card.href = hit.in_library.url;
+        } else if (hit.waiting) {
+            card = document.createElement("div");
+            card.classList.add("is-inert");
+        } else {
+            card = document.createElement("button");
+            card.type = "submit";
+            card.name = "pick";
+            card.value = hit.place_id;
+        }
+
+        card.classList.add("place-search-hit");
+        return card;
+    }
+
+    function buildHit(hit) {
+        var card = hitShell(hit);
 
         var body = document.createElement("span");
         body.className = "place-search-body";
-        label.appendChild(body);
+        card.appendChild(body);
 
         addText(body, "span", "place-search-name", hit.name);
 
@@ -114,25 +119,13 @@
         var badges = document.createElement("span");
         badges.className = "place-search-badges";
 
-        if (hit.in_library) {
-            var mine = hit.in_library.url
-                ? document.createElement("a")
-                : document.createElement("span");
-            mine.className = "place-search-badge is-mine";
-            mine.textContent = "In your library";
-            if (hit.in_library.url) {
-                mine.href = hit.in_library.url;
-                mine.target = "_blank";
-                mine.rel = "noopener";
-            }
-            badges.appendChild(mine);
-        }
+        if (hit.in_library) addText(badges, "span", "place-search-badge is-mine", "In your library");
         if (hit.waiting) addText(badges, "span", "place-search-badge is-waiting", "Already waiting below");
         if (hit.closed) addText(badges, "span", "place-search-badge is-closed", hit.closed);
 
         if (badges.childNodes.length) body.appendChild(badges);
 
-        return label;
+        return card;
     }
 
     function render(query, data) {
@@ -151,8 +144,8 @@
         var intro = document.createElement("p");
         intro.className = "place-search-status";
         intro.textContent = count === 1
-            ? "One match. Check it's the right place, then Look up."
-            : count + " matches. Check the one you mean, or several for a chain's locations.";
+            ? "One match. Click it to add it, or to edit it if it's in your library."
+            : count + " matches. Click the one you mean.";
 
         var list = document.createElement("div");
         list.className = "place-search-list";
@@ -162,11 +155,7 @@
 
         results.replaceChildren(intro, list);
         results.hidden = false;
-
-        // A lone match is almost certainly the one
-        if (count === 1) list.querySelector('input[name="pick"]').checked = true;
-
-        updateButton();
+        showButton(false);
     }
 
     function runSearch(query) {
@@ -193,14 +182,12 @@
     // Editing the box starts a fresh search
     input.addEventListener("input", function () {
         if (!results.hidden) clearResults();
-        updateButton();
     });
 
-    results.addEventListener("change", updateButton);
-
     form.addEventListener("submit", function (event) {
-        var value = input.value.trim();
-        if (looksLikeLink(value) || checkedCount()) return;
+        var picked = event.submitter && event.submitter.name === "pick";
+        var value  = input.value.trim();
+        if (picked || looksLikeLink(value)) return;
 
         event.preventDefault();
         runSearch(value);

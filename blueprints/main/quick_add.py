@@ -263,7 +263,7 @@ def search_by_name() -> Response:
         None
 
     Returns:
-        Response: JSON of place_picker.search_places(), each match carrying a link to its library page when it has one
+        Response: JSON of place_picker.search_places(), each match already in the library carrying a link to its edit page
     """
 
     conn   = get_db()
@@ -271,10 +271,13 @@ def search_by_name() -> Response:
         conn, request.args.get("q", ""), current_app.config.get("GOOGLE_MAPS_API_KEY"),
     )
 
+    # Edit page for admins, listing for the chat role
+    edit_endpoint = "tagging.tag_place" if is_admin() else "main.place_detail"
+
     for candidate in result.get("candidates", []):
         mine = candidate["in_library"]
         if mine and mine.get("slug"):
-            mine["url"] = url_for("main.place_detail", slug=mine["slug"])
+            mine["url"] = url_for(edit_endpoint, slug=mine["slug"])
 
     return jsonify(result)
 

@@ -30,7 +30,7 @@
             {# Google's matches for a typed name #}
             <div class="place-search" data-place-search-results hidden></div>
 
-            <div>
+            <div data-place-search-actions>
                 <button class="action primary" type="submit" data-place-search-submit>Look up</button>
             </div>
         </form>
@@ -265,10 +265,6 @@
                     </div>
                 </article>
             {% endfor %}
-        {% endif %}
-
-        {% if not to_file and not to_resave %}
-            <p class="note">Nothing waiting. Paste a link above to log one.</p>
         {% endif %}
     </main>
 {% endblock %}

@@ -294,6 +294,7 @@ class PublicCanonicalTest(UrlPrefixTestBase):
 
 ALLOWED_FILES = {
     "scripts/deploy.py",             # Curls the running server by its mounted path
+    "scripts/url-list/capture.py",   # Documents the --prefix gunicorn itself needs
     "services/semantic_search.py",   # Emails a budget alert outside any request
     "tests/test_url_prefix.py",      # Needs it to know what to look for
 }

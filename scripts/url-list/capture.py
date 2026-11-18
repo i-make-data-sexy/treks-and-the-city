@@ -20,12 +20,16 @@ absolute URL on a server reached through a spoofed Host, matching the
 README's own health-check curl calls.
 
 Usage:
-    python3 capture.py <base-url> [--host HOST] [--admin-cookie VALUE]
-                        [--chat-cookie VALUE] [--out PATH]
+    python3 capture.py <base-url> [--host HOST] [--prefix PREFIX]
+                        [--admin-cookie VALUE] [--chat-cookie VALUE]
+                        [--out PATH]
 
 <base-url> is e.g. http://127.0.0.1:5099 locally or
-http://127.0.0.1:8028 on a server over SSH. With no --out, the JSON
-prints to stdout.
+http://127.0.0.1:8028 on a server over SSH. Pass
+--prefix /tools/treks-and-the-city against gunicorn directly, since it
+expects the request path already mounted the way nginx would send it;
+leave it unset for a local app.run() server, which has no SCRIPT_NAME.
+With no --out, the JSON prints to stdout.
 """
 
 
@@ -100,7 +104,7 @@ URL_CHECKS = [
 #   One Request
 # ========================================================================
 
-def fetch(base_url: str, path: str, host: str, cookie: str) -> dict:
+def fetch(base_url: str, path: str, host: str, cookie: str, prefix: str) -> dict:
     """
     GETs one path without following a redirect, and reads back what matters
 
@@ -109,6 +113,7 @@ def fetch(base_url: str, path: str, host: str, cookie: str) -> dict:
         path (str): The request path, with any query string
         host (str): The Host header to send, or "" to send the base_url's own
         cookie (str): The "session" cookie value to send, or "" to send none
+        prefix (str): Prepended to the request path (e.g. /tools/treks-and-the-city), since gunicorn hit directly expects the mounted path, not the bare one nginx would strip
 
     Returns:
         dict: status, location, canonical, og_url, and robots, each None when absent
@@ -122,7 +127,7 @@ def fetch(base_url: str, path: str, host: str, cookie: str) -> dict:
     if cookie:
         headers["Cookie"] = f"session={cookie}"
 
-    conn.request("GET", path, headers=headers)
+    conn.request("GET", prefix + path, headers=headers)
     resp = conn.getresponse()
     body = resp.read().decode("utf-8", errors="replace")
     conn.close()
@@ -169,6 +174,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("base_url")
     parser.add_argument("--host",         default="")
+    parser.add_argument("--prefix",       default="")
     parser.add_argument("--admin-cookie", default="")
     parser.add_argument("--chat-cookie",  default="")
     parser.add_argument("--out",          default="")
@@ -182,7 +188,7 @@ def main() -> None:
         if role and not cookie:
             results.append({"label": label, "path": path, "skipped": "no cookie supplied"})
             continue
-        row = fetch(args.base_url, path, args.host, cookie)
+        row = fetch(args.base_url, path, args.host, cookie, args.prefix)
         results.append({"label": label, "path": path, **row})
 
     output = json.dumps(results, indent=2)

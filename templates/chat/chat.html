@@ -15,6 +15,7 @@
 
 {% block title %}{{ chat_session.title if chat_session else "Chat" }} · Treks and the City{% endblock %}
 {% block page_kind %}chat{% endblock %}
+{% block robots_meta %}noindex, follow{% endblock %}
 
 {% block heading %}{{ chat_session.title if chat_session else "Chat" }}{% endblock %}
 

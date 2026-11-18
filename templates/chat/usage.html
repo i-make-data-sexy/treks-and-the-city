@@ -15,6 +15,7 @@
 
 {% block title %}Chat Usage · Treks and the City{% endblock %}
 {% block page_kind %}chat-usage{% endblock %}
+{% block robots_meta %}noindex, follow{% endblock %}
 {% block heading %}Chat Usage<button type="button" class="info-icon" data-tip="Both caps are set in .env in the variables CHAT_MONTHLY_BUDGET_CENTS and CHAT_RATE_LIMIT_PER_HOUR. Staging and production share one ledger (CHAT_DB_PATH), so both totals and caps are combined across environments." aria-label="How the usage caps work">i</button>{% endblock %}
 
 {% block content %}

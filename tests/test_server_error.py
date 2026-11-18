@@ -96,7 +96,7 @@ class ServerErrorPageTest(unittest.TestCase):
 
     def test_an_unhandled_exception_answers_500_with_no_crawl_and_no_canonical(self) -> None:
         """
-        Confirms the branded page renders at 500, noindex, with no canonical
+        Confirms the branded page renders at 500, noindex, with no canonical or og:url
 
         Args:
             None
@@ -116,6 +116,7 @@ class ServerErrorPageTest(unittest.TestCase):
         self.assertIn("That one's on us.", html)
         self.assertIn("noindex", html)
         self.assertNotIn('rel="canonical"', html)
+        self.assertNotIn('property="og:url"', html)
 
     def test_the_page_names_no_exception_text(self) -> None:
         """

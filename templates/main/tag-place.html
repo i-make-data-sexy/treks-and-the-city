@@ -14,6 +14,7 @@
 {% extends "main/base.html" %}
 
 {% block title %}Tag {{ place.name }} · Treks and the City{% endblock %}
+{% block robots_meta %}noindex, follow{% endblock %}
 {% block heading %}Edit Listing{% endblock %}
 {% block tagline %}{{ progress.tagged|commas }} of {{ progress.total|commas }} places tagged{% endblock %}
 

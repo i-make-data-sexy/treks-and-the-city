@@ -326,13 +326,19 @@ def add(save_id: int) -> Response:
     already_had_it = result.get("already_had_it")
     if already_had_it:
         refreshed = (result.get("enriched") or {}).get("details") == "saved"
-        notice    = ('Already in your library as "%s", so the list and note'
-                     " went onto that one rather than adding a second copy."
+        notice    = ('Already in your library as "%s", so the list went onto'
+                     " that one rather than adding a second copy."
                      % already_had_it)
+        if result.get("note_merged"):
+            notice += (" Your note was added below the one already there --"
+                       " open the listing to tidy the two into one.")
         if refreshed:
             notice += (" Its pin and Google details were refreshed from"
                        " your link.")
-        return redirect(url_for("quick_add.quick_add", add_notice=notice))
+        return redirect(url_for(
+            "quick_add.quick_add", add_notice=notice,
+            add_notice_slug=_added_notice_parts(conn, result["place_id"])["slug"],
+        ))
 
     duplicate_of = (result.get("enriched") or {}).get("duplicate_of")
     if duplicate_of:
@@ -341,6 +347,7 @@ def add(save_id: int) -> Response:
             add_notice='Added. Heads up: Google matches this to "%s", which is'
                        " already in your library, so you may now have it twice."
                        % duplicate_of,
+            add_notice_slug=_added_notice_parts(conn, result["place_id"])["slug"],
         ))
 
     parts = _added_notice_parts(conn, result["place_id"])
@@ -371,11 +378,22 @@ def apply_tags(save_id: int) -> Response:
         (save_id,),
     ).fetchone()
 
-    if row and row["added_place_id"]:
-        for slug in request.form.getlist("tags"):
-            tags.apply_tag(conn, row["added_place_id"], slug)
+    if not row or not row["added_place_id"]:
+        return redirect(url_for("quick_add.quick_add"))
 
-    return redirect(url_for("quick_add.quick_add"))
+    applied = []
+    for slug in request.form.getlist("tags"):
+        applied.extend(tags.apply_tag(conn, row["added_place_id"], slug))
+
+    if not applied:
+        return redirect(url_for("quick_add.quick_add"))
+
+    parts = _added_notice_parts(conn, row["added_place_id"])
+    return redirect(url_for(
+        "quick_add.quick_add",
+        add_notice      = "Tags applied.",
+        add_notice_slug = parts["slug"],
+    ))
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/discard/", methods=["POST"])

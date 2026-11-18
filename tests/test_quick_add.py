@@ -1003,6 +1003,90 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         self.assertIn(self.place_id, hits)
         self.assertEqual(row["summary"], "a big park in Queens")
 
+    def test_a_note_typed_on_an_already_saved_place_joins_the_one_already_there(self) -> None:
+        """
+        Joins a note typed at Add time to the one already on a place, instead of dropping it
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "UPDATE places SET note = ? WHERE id = ?",
+                ("Great for a quiet walk", self.place_id),
+            )
+            conn.commit()
+            save_id = quick_saves.log_save(get_db(), FOREST_PARK_URL, list_hint="NYC Parks")
+
+        self._login()
+        self.client.post(f"/manage/quick-add/{save_id}/add/", data={
+            "list_name": "NYC Parks", "note": "Bring the dog next time",
+        })
+
+        with self.app.app_context():
+            note = get_db().execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)
+            ).fetchone()["note"]
+
+        self.assertIn("Great for a quiet walk", note)
+        self.assertIn("Bring the dog next time", note)
+
+    def test_retyping_the_same_note_leaves_it_as_one_copy(self) -> None:
+        """
+        Leaves a note as one copy when the same text is submitted again
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "UPDATE places SET note = ? WHERE id = ?",
+                ("Great for a quiet walk", self.place_id),
+            )
+            conn.commit()
+            save_id = quick_saves.log_save(get_db(), FOREST_PARK_URL, list_hint="NYC Parks")
+
+        self._login()
+        self.client.post(f"/manage/quick-add/{save_id}/add/", data={
+            "list_name": "NYC Parks", "note": "Great for a quiet walk",
+        })
+
+        with self.app.app_context():
+            note = get_db().execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)
+            ).fetchone()["note"]
+
+        self.assertEqual(note, "Great for a quiet walk")
+
+    def test_the_already_there_notice_links_straight_to_the_listing(self) -> None:
+        """
+        Carries a link to the listing on the already-in-your-library notice
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        resp = self._add(FOREST_PARK_URL)
+
+        self.assertIn("add_notice_slug=forest-park", resp.headers["Location"])
+
+        html = self.client.get(resp.headers["Location"]).get_data(as_text=True)
+        self.assertIn('href="/listing/forest-park/"', html)
+        self.assertIn("View the listing", html)
+
 
 
 # ========================================================================
@@ -1233,6 +1317,42 @@ class SuggestedTagsTest(QuickAddTestBase):
                 )
             }
             self.assertIn("caffeine", applied)
+
+    def test_applying_a_tag_carries_a_link_back_to_the_listing(self) -> None:
+        """
+        Carries a link to the listing once a suggested tag is applied
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, note) "
+                "VALUES ('The Coffee Bar', 'the-coffee-bar', 'gplace-9', '')"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'the-coffee-bar'"
+            ).fetchone()["id"]
+            conn.commit()
+            save_id = quick_saves.log_already_added(
+                conn, "https://www.google.com/maps/search/?api=1&query=The+Coffee+Bar",
+                place_id, "The Coffee Bar",
+            )
+
+        resp = self.client.post(
+            f"/manage/quick-add/{save_id}/apply-tags/", data={"tags": ["caffeine"]}
+        )
+
+        self.assertIn("add_notice_slug=the-coffee-bar", resp.headers["Location"])
+
+        html = self.client.get(resp.headers["Location"]).get_data(as_text=True)
+        self.assertIn('href="/listing/the-coffee-bar/"', html)
 
     def test_a_resave_row_hides_suggested_tags_and_the_apply_form_for_the_chat_role(self) -> None:
         """

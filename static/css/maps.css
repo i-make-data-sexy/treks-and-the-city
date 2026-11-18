@@ -565,6 +565,52 @@
     color:                var(--color-gold-shade-40);
 }
 
+.search-suggest {
+    display:              flex;
+    align-items:          center;
+    justify-content:      space-between;
+    gap:                  16px;
+    flex-wrap:            wrap;
+    margin-bottom:        16px;
+    padding:              12px 14px;
+    border:               1px solid var(--color-gold-tint-50);
+    border-radius:        var(--radius);
+    background:           var(--color-cream-tint-20);
+    color:                var(--color-navy);
+    font-size:            var(--font-size-maps-search-suggest);
+}
+
+.search-suggest-message {
+    display:              flex;
+    align-items:          center;
+    gap:                  10px;
+    margin:               0;
+}
+
+.search-suggest-icon {
+    display:              flex;
+    flex-shrink:          0;
+}
+
+.search-suggest-icon svg {
+    width:                20px;
+    height:               20px;
+}
+
+.search-suggest-name {
+    font-weight:          var(--font-weight-bolder);
+}
+
+.search-suggest-actions {
+    display:              flex;
+    gap:                  8px;
+    flex-shrink:          0;
+}
+
+.search-suggest-actions .action {
+    margin:               0;
+}
+
 .listing-pager {
     display:              flex;
     align-items:          center;

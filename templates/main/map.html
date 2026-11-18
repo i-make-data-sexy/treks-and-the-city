@@ -344,6 +344,21 @@
         </div>
     </form>
 
+    {% if suggestion %}
+        <div class="wrap" data-search-suggest>
+            <div class="search-suggest">
+                <p class="search-suggest-message">
+                    <span class="search-suggest-icon">{% include "main/pin-icon.html" %}</span>
+                    <span>Did you mean <span class="search-suggest-name">{{ suggestion.name }}</span>?</span>
+                </p>
+                <div class="search-suggest-actions">
+                    <a class="action primary" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, q=suggestion.name)) }}">Yes</a>
+                    <button type="button" class="action" data-search-suggest-no>No</button>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
     {% set show_map     = True             %}
     {% set cold_landing = not request.args %}
     <main class="wrap{{ ' pending-near-me' if cold_landing else '' }}" data-mapview data-chip-mode="filter" data-search-terms="{{ search_terms | join('|') }}" data-mark-case="{{ '1' if match_case else '' }}" data-mark-word="{{ '1' if whole_word else '' }}" data-mark-regex="{{ '1' if use_regex else '' }}" data-results-empty="{{ '1' if not places else '' }}" data-near-label="{{ near_label }}">
@@ -493,7 +508,7 @@
                 </div>
             </div>
 
-        {% else %}
+        {% elif not suggestion %}
             <div class="notice-overlay" id="empty-results-notice" hidden>
                 <div class="notice-modal" role="alertdialog" aria-modal="true" aria-labelledby="empty-results-message" aria-describedby="empty-results-description">
                     <div class="notice-modal-icon" aria-hidden="true">&#128269;</div>

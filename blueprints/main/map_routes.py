@@ -18,9 +18,9 @@ from flask import current_app, jsonify, redirect, render_template, request, Resp
 # Local
 from blueprints.main.tagging import tagging_bp
 from services                import (geo, map_keywords, map_nearby, mapview, membership,
-                                     search, semantic_search, seo, tags)
-from services.auth           import is_logged_in
-from services.db             import get_db
+                                     search, search_suggest, semantic_search, seo, tags)
+from services.auth import is_logged_in
+from services.db   import get_db
 from services.google_details import PRICE_LEVEL_DISPLAY, rating_summary
 
 
@@ -140,6 +140,7 @@ def render_map() -> str:
     preview_matcher = None
     smart_fallback  = False
     had_literal     = True
+    suggestion      = None
 
     if query and literal:
         only_ids = map_keywords.literal_match_ids(
@@ -158,8 +159,9 @@ def render_map() -> str:
     elif query:
         only_ids    = map_keywords.keyword_match_ids(conn, query)
         had_literal = bool(only_ids)
+        is_thin     = len(only_ids) < THIN_LITERAL_MATCH
 
-        if len(only_ids) < THIN_LITERAL_MATCH:
+        if is_thin:
             smart_ids = semantic_search.semantic_match_ids(
                 conn, query, current_app.config
             )
@@ -167,6 +169,12 @@ def render_map() -> str:
             if added:
                 only_ids       = only_ids + added
                 smart_fallback = True
+
+        if is_thin:
+            try:
+                suggestion = search_suggest.suggest_query(conn, query, only_ids)
+            except Exception:
+                current_app.logger.exception("The did-you-mean lookup failed")
 
     terms = [query] if (query and literal) else map_keywords.keyword_terms(query)
 
@@ -270,6 +278,7 @@ def render_map() -> str:
         bad_pattern         = bad_pattern,
         smart_fallback      = smart_fallback,
         had_literal         = had_literal,
+        suggestion          = suggestion,
         show_excluded       = show_excluded,
         has_media           = has_media,
         unvisited           = unvisited,

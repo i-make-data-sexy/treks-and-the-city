@@ -2,10 +2,10 @@
      About This File
    ======================================================================== */
 
-/* The empty results notice, the listing pin map, tooltips, the Include
-   and Exclude dropdowns, the options menu, the search-box switches, the
-   sort toggle, and applying a filter. Each section below is its own
-   IIFE. */
+/* The empty results notice, dismissing a did-you-mean suggestion, the
+   listing pin map, tooltips, the Include and Exclude dropdowns, the
+   options menu, the search-box switches, the sort toggle, and applying
+   a filter. Each section below is its own IIFE. */
 
 
 
@@ -24,14 +24,13 @@
     }
 
     var dismissButton = overlay.querySelector("[data-notice-dismiss]");
-    var focusTarget   = overlay.querySelector(".action.primary") || dismissButton;
 
     function closeModal() {
         overlay.hidden = true;
     }
 
     overlay.hidden = false;
-    focusTarget.focus();
+    dismissButton.focus();
 
     dismissButton.addEventListener("click", closeModal);
 
@@ -45,6 +44,27 @@
         if (event.key === "Escape" && !overlay.hidden) {
             closeModal();
         }
+    });
+}());
+
+
+
+/* ========================================================================
+     Did you mean, dismissed
+   ======================================================================== */
+
+(function () {
+    "use strict";
+
+    var banner = document.querySelector("[data-search-suggest]");
+    var no     = banner && banner.querySelector("[data-search-suggest-no]");
+
+    if (!no) {
+        return;
+    }
+
+    no.addEventListener("click", function () {
+        banner.remove();
     });
 }());
 

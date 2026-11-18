@@ -378,9 +378,9 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
         import anthropic
         anthropic.Anthropic = self._original_client
 
-    def test_a_misspelled_search_with_no_other_results_offers_it_in_the_modal(self) -> None:
+    def test_a_misspelled_search_with_no_other_results_offers_a_yes_no_choice(self) -> None:
         """
-        "teh garrett" finds nothing else, so the empty-results modal offers The Garret
+        "teh garrett" finds nothing else, so the bar offers The Garret with Yes and No
         """
 
         self._patch_client([])
@@ -388,26 +388,27 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
         response = self.client.get("/?q=teh+garrett")
         body     = response.get_data(as_text=True)
 
-        self.assertIn('id="empty-results-suggest-link"', body)
+        self.assertIn('class="wrap search-suggest"', body)
         self.assertIn("The Garret", body)
-        self.assertNotIn('class="wrap search-suggest"', body)
+        self.assertIn("data-search-suggest-no", body)
+        self.assertNotIn("Nothing matches those filters", body)
 
-    def test_following_the_modal_suggestion_finds_the_place(self) -> None:
+    def test_saying_yes_shows_the_corrected_place(self) -> None:
         """
-        Clicking the modal's suggestion runs the corrected search and shows the place
+        Following the Yes link reruns the search and shows the place
         """
 
         self._patch_client([])
 
         first = self.client.get("/?q=teh+garrett").get_data(as_text=True)
-        href  = re.search(r'id="empty-results-suggest-link" href="([^"]+)"', first).group(1)
+        href  = re.search(r'class="action primary" href="([^"]+)">Yes</a>', first).group(1)
 
         body = self.client.get(href).get_data(as_text=True)
         self.assertIn("The Garret", body)
 
-    def test_a_misspelled_search_alongside_other_results_offers_it_as_a_banner(self) -> None:
+    def test_the_bar_still_shows_alongside_other_results(self) -> None:
         """
-        A query with some other results shows the correction as a banner, not the modal
+        A query with some other results still shows the same correction bar
         """
 
         with self.app.app_context():
@@ -429,7 +430,6 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
         self.assertIn('class="wrap search-suggest"', body)
         self.assertIn("The Garret", body)
         self.assertIn("Riverside Park", body)
-        self.assertNotIn('id="empty-results-suggest-link"', body)
 
     def test_a_query_already_showing_the_place_offers_nothing(self) -> None:
         """

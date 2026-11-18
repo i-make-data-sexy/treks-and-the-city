@@ -344,11 +344,17 @@
         </div>
     </form>
 
-    {% if suggestion and page_places %}
-        <a class="wrap search-suggest" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, q=suggestion.name)) }}">
-            <span class="search-suggest-icon">{% include "main/pin-icon.html" %}</span>
-            <span>Did you mean <span class="search-suggest-name">{{ suggestion.name }}</span>?</span>
-        </a>
+    {% if suggestion %}
+        <div class="wrap search-suggest" data-search-suggest>
+            <p class="search-suggest-message">
+                <span class="search-suggest-icon">{% include "main/pin-icon.html" %}</span>
+                <span>Did you mean <span class="search-suggest-name">{{ suggestion.name }}</span>?</span>
+            </p>
+            <div class="search-suggest-actions">
+                <a class="action primary" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, q=suggestion.name)) }}">Yes</a>
+                <button type="button" class="action" data-search-suggest-no>No</button>
+            </div>
+        </div>
     {% endif %}
 
     {% set show_map     = True             %}
@@ -500,30 +506,20 @@
                 </div>
             </div>
 
-        {% else %}
+        {% elif not suggestion %}
             <div class="notice-overlay" id="empty-results-notice" hidden>
                 <div class="notice-modal" role="alertdialog" aria-modal="true" aria-labelledby="empty-results-message" aria-describedby="empty-results-description">
                     <div class="notice-modal-icon" aria-hidden="true">&#128269;</div>
-                    {% if suggestion %}
-                        <h2 id="empty-results-message">Did you mean <span class="search-suggest-name">{{ suggestion.name }}</span>?</h2>
-                        <p class="notice-modal-message" id="empty-results-description">Nothing matched &lsquo;{{ query }}&rsquo; exactly.</p>
-                        <div class="notice-modal-actions">
-                            <a class="action primary" id="empty-results-suggest-link" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, q=suggestion.name)) }}">Search {{ suggestion.name }}</a>
-                            <button type="button" class="action" data-notice-dismiss>Keep browsing</button>
-                        </div>
-                    {% elif viewport_empty %}
+                    {% if viewport_empty %}
                         <h2 id="empty-results-message">No listings match your search criteria.</h2>
                         <p class="notice-modal-message" id="empty-results-description">Try panning or zooming out.</p>
-                        <div class="notice-modal-actions">
-                            <button type="button" class="action primary" data-notice-dismiss>Got it</button>
-                        </div>
                     {% else %}
                         <h2 id="empty-results-message">Nothing matches those filters</h2>
                         <p class="notice-modal-message" id="empty-results-description">Loosen a filter, or clear them to see everything.</p>
-                        <div class="notice-modal-actions">
-                            <button type="button" class="action primary" data-notice-dismiss>Got it</button>
-                        </div>
                     {% endif %}
+                    <div class="notice-modal-actions">
+                        <button type="button" class="action primary" data-notice-dismiss>Got it</button>
+                    </div>
                 </div>
             </div>
         {% endif %}

@@ -568,7 +568,9 @@
 .search-suggest {
     display:              flex;
     align-items:          center;
-    gap:                  10px;
+    justify-content:      space-between;
+    gap:                  16px;
+    flex-wrap:            wrap;
     margin:               0 0 16px;
     padding:              12px 14px;
     border:               1px solid var(--color-gold-tint-50);
@@ -576,12 +578,13 @@
     background:           var(--color-cream-tint-20);
     color:                var(--color-navy);
     font-size:            var(--font-size-maps-search-suggest);
-    transition:           background-color .15s ease, border-color .15s ease;
 }
 
-.search-suggest:hover {
-    background:           var(--color-surface);
-    border-color:         var(--color-navy);
+.search-suggest-message {
+    display:              flex;
+    align-items:          center;
+    gap:                  10px;
+    margin:               0;
 }
 
 .search-suggest-icon {
@@ -596,6 +599,16 @@
 
 .search-suggest-name {
     font-weight:          var(--font-weight-bolder);
+}
+
+.search-suggest-actions {
+    display:              flex;
+    gap:                  8px;
+    flex-shrink:          0;
+}
+
+.search-suggest-actions .action {
+    margin:               0;
 }
 
 .listing-pager {

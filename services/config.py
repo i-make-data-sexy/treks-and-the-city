@@ -118,8 +118,6 @@ class Config:
     HOME_LAT = float(os.environ.get("HOME_LAT", "40.7580"))
     HOME_LNG = float(os.environ.get("HOME_LNG", "-73.9855"))
 
-    APPLICATION_ROOT = os.environ.get("APPLICATION_ROOT", "/")
-
 
 
     # ========================================================================

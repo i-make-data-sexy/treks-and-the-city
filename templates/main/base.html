@@ -35,7 +35,7 @@
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:title" content="{{ self.title() }}">
     <meta property="og:description" content="{{ self.meta_description() }}">
-    <meta property="og:url" content="{{ self.canonical_href() }}">
+    {% block og_url_meta %}<meta property="og:url" content="{{ self.canonical_href() }}">{% endblock %}
     <meta property="og:image" content="{{ og_image_url() }}">
     <meta property="og:image:width" content="{{ og_image_width }}">
     <meta property="og:image:height" content="{{ og_image_height }}">

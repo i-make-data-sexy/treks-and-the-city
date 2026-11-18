@@ -1,0 +1,41 @@
+{# ========================================================================
+     About This File
+   ======================================================================== #}
+
+{# The page shown when an unhandled error reaches the user, with no
+   detail about what failed #}
+
+
+
+{# ========================================================================
+     Page Content
+   ======================================================================== #}
+
+{% extends "main/base.html" %}
+
+{% block title %}Something went wrong · Treks and the City{% endblock %}
+{% block page_kind %}server-error{% endblock %}
+
+{% block page_heading %}{% endblock %}
+
+{% block robots_meta %}noindex, follow{% endblock %}
+{% block canonical_link %}{% endblock %}
+
+{% block content %}
+    <div class="off-trail-sheet">
+        <main class="wrap off-trail">
+            <div class="off-trail-copy">
+                <p class="off-trail-eyebrow">500 &middot; Something went wrong</p>
+                <h1 class="off-trail-title">That one's on us.</h1>
+                <p class="off-trail-sub">The page hit a snag loading. Try again in a moment.</p>
+
+                <div class="off-trail-actions">
+                    <a class="action primary" href="{{ url_for('main.index') }}">
+                        <img src="{{ static_url('img/hiker.svg') }}" alt="" width="22" height="22">
+                        <span>Back to the trailhead</span>
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+{% endblock %}

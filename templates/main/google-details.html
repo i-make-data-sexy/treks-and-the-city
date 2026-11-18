@@ -91,7 +91,7 @@
                         <ul class="amenity-list">
                             {% for a in google.amenities %}
                                 <li>{{ a.label }}: <span class="amenity-state is-{{ a.state }}">{{ a.state|capitalize }}</span>
-                                    {%- if a.is_guess %} <span class="ai-flag" title="AI's best guess, unconfirmed">unconfirmed</span>{% endif %}</li>
+                                    {%- if a.is_guess %} <span class="ai-flag" data-tip="AI's best guess, unconfirmed">unconfirmed</span>{% endif %}</li>
                             {% endfor %}
                         </ul>
                     {% endif %}

@@ -89,7 +89,7 @@
                         <a class="note-link" href="{{ row.maps_url }}" target="_blank" rel="noopener">Open in Google Maps</a>
                     </p>
                     {% if not row.preview and row.location_hint %}
-                        <p class="quick-save-location" title="Estimated from the pin's coordinates, not a confirmed address">
+                        <p class="quick-save-location" data-tip="Estimated from the pin's coordinates, not a confirmed address">
                             {{ "In Manhattan" if row.location_hint.in_manhattan else "Outside Manhattan" }}
                         </p>
                     {% elif not row.preview %}
@@ -133,7 +133,7 @@
                                             <div class="tag-row">
                                                 {% for tag in group.tags %}
                                                     {%- if tag.suggested %}
-                                                        <label class="tag-chip is-checkbox is-suggested" title="Suggested because {{ tag.reason }}">
+                                                        <label class="tag-chip is-checkbox is-suggested" data-tip="Suggested because {{ tag.reason }}">
                                                             <input type="checkbox" name="tags" value="{{ tag.slug }}" data-suggested>
                                                             {{ tag.name }}
                                                         </label>
@@ -187,7 +187,7 @@
                     {% if row.address %}
                         <p class="card-address">{{ row.address|short_address }}</p>
                     {% elif row.location_hint %}
-                        <p class="quick-save-location" title="Estimated from the pin's coordinates, not a confirmed address">
+                        <p class="quick-save-location" data-tip="Estimated from the pin's coordinates, not a confirmed address">
                             {{ "In Manhattan" if row.location_hint.in_manhattan else "Outside Manhattan" }}
                         </p>
                     {% endif %}
@@ -220,9 +220,9 @@
                                             <div class="tag-row">
                                                 {% for tag in group.tags %}
                                                     {%- if tag.applied %}
-                                                        <span class="tag-chip is-static is-on" title="Already tagged. Remove it on the listing's own page.">{{ tag.name }}</span>
+                                                        <span class="tag-chip is-static is-on" data-tip="Already tagged. Remove it on the listing's own page.">{{ tag.name }}</span>
                                                     {%- elif tag.suggested %}
-                                                        <label class="tag-chip is-checkbox is-suggested" title="Suggested because {{ tag.reason }}">
+                                                        <label class="tag-chip is-checkbox is-suggested" data-tip="Suggested because {{ tag.reason }}">
                                                             <input type="checkbox" name="tags" value="{{ tag.slug }}" data-suggested>
                                                             {{ tag.name }}
                                                         </label>

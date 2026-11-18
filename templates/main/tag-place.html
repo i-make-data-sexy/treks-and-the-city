@@ -174,7 +174,7 @@
                     </div>
                     <div class="tag-row">
                         {% for s in suggestions %}
-                            <button type="button" class="tag-chip is-suggested" data-slug="{{ s.slug }}" title="Suggested because {{ s.reason }}">
+                            <button type="button" class="tag-chip is-suggested" data-slug="{{ s.slug }}">
                                 {{ s.name }}
                                 <span class="chip-reason">{{ s.reason }}</span>
                             </button>

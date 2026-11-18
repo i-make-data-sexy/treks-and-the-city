@@ -85,7 +85,8 @@
     white-space:          nowrap;
     cursor:               pointer;
     list-style:           none;
-    transition:           color .15s ease, background-color .15s ease;
+    transition:           color .15s ease, background-color .15s ease,
+                          background-size .3s ease;
 }
 
 .topnav summary::-webkit-details-marker {
@@ -103,7 +104,22 @@
 .topnav summary:hover,
 .topnav summary:focus-visible {
     color:                var(--color-text);
-    background:           var(--color-surface-sunken);
+    background-color:     var(--color-surface-sunken);
+}
+
+/* Sweeps too, pinned to its text past the padding */
+.topnav > a {
+    background-image:     linear-gradient(currentColor, currentColor);
+    background-repeat:    no-repeat;
+    background-position:  0 100%;
+    background-size:      0% 1px;
+    background-origin:    content-box;
+    background-clip:      content-box;
+}
+
+.topnav > a:hover,
+.topnav > a:focus-visible {
+    background-size:      100% 1px;
 }
 
 .topnav > a.is-active,

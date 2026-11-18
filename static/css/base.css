@@ -64,6 +64,22 @@ a {
     text-decoration:      none;
 }
 
+/* Sweep-right hover underline on in-content links */
+.page-body a:not(.action):not([class*="chip"]):not([class*="badge"]):not(.link-button):not(.icon-btn):not(.note-badge):not(.note-link):not(.chat-result-link):not(.chat-session-row):not(.queue-row):not(.review-banner):not(.closed-banner):not(.off-trail-suggest):not(.list-map *) {
+    background-image:     linear-gradient(currentColor, currentColor);
+    background-repeat:    no-repeat;
+    background-position:  0 100%;
+    background-size:      0% 1px;
+    transition:           background-size .3s ease, color .3s ease;
+}
+
+.page-body a:not(.action):not([class*="chip"]):not([class*="badge"]):not(.link-button):not(.icon-btn):not(.note-badge):not(.note-link):not(.chat-result-link):not(.chat-session-row):not(.queue-row):not(.review-banner):not(.closed-banner):not(.off-trail-suggest):not(.list-map *):hover,
+.page-body a:not(.action):not([class*="chip"]):not([class*="badge"]):not(.link-button):not(.icon-btn):not(.note-badge):not(.note-link):not(.chat-result-link):not(.chat-session-row):not(.queue-row):not(.review-banner):not(.closed-banner):not(.off-trail-suggest):not(.list-map *):focus-visible {
+    background-size:      100% 1px;
+    color:                var(--color-brick);
+    text-decoration:      none;
+}
+
 .line-icon {
     fill:                 none;
     stroke:               currentColor;

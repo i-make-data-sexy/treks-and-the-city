@@ -22,7 +22,7 @@ from pathlib import Path
 
 # Third party
 from flask               import Flask, Response, request, send_from_directory
-from werkzeug.exceptions import NotFound
+from werkzeug.exceptions import InternalServerError, NotFound
 
 # Local
 from services           import chat_db, db, google_oauth, slugs
@@ -206,7 +206,7 @@ def register_no_cache_pages(app: Flask) -> None:
 
 def register_error_pages(app: Flask) -> None:
     """
-    Serves a real, branded 404 for anything unmatched
+    Serves a real, branded 404 and 500 for anything that fails
 
     Args:
         app (Flask): The application instance
@@ -238,6 +238,25 @@ def register_error_pages(app: Flask) -> None:
                 app.logger.exception("The did-you-mean lookup failed")
 
         return render_template("main/404.html", suggestion=suggestion), 404
+
+    @app.errorhandler(500)
+    def server_error(_error: InternalServerError) -> tuple:
+        """
+        Logs an unhandled exception and renders a branded page with no detail
+
+        Flask wraps a non-HTTPException crash as an InternalServerError before it reaches here
+
+        Args:
+            _error (InternalServerError): Unused; the page is the same regardless of what crashed
+
+        Returns:
+            tuple: The rendered HTML (str) and a 500 status (int)
+        """
+
+        from flask import render_template
+
+        app.logger.exception("Unhandled exception")
+        return render_template("main/500.html"), 500
 
 
 

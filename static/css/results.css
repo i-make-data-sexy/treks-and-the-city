@@ -238,6 +238,15 @@ a.badge.is-on {
                           color .15s ease, filter .15s ease, transform .1s ease;
 }
 
+/* Never reads as an underlined link, in any state */
+.action,
+.action:hover,
+.action:focus,
+.action:active,
+.action:visited {
+    text-decoration:      none;
+}
+
 .action:hover {
     background:           var(--color-surface-sunken);
     border-color:         var(--color-navy);

@@ -461,6 +461,12 @@
     flex:                 0 0 auto;
 }
 
+/* Pins the sweep underline to the text */
+.picker-peek {
+    background-origin:    content-box;
+    background-clip:      content-box;
+}
+
 
 
 /* ========================================================================

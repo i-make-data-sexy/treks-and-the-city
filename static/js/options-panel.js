@@ -24,13 +24,14 @@
     }
 
     var dismissButton = overlay.querySelector("[data-notice-dismiss]");
+    var focusTarget   = overlay.querySelector(".action.primary") || dismissButton;
 
     function closeModal() {
         overlay.hidden = true;
     }
 
     overlay.hidden = false;
-    dismissButton.focus();
+    focusTarget.focus();
 
     dismissButton.addEventListener("click", closeModal);
 

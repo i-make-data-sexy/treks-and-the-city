@@ -319,8 +319,8 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
         self.client = self.app.test_client()
 
         with self.app.app_context():
-            conn    = get_db()
-            list_id = conn.execute(
+            conn         = get_db()
+            self.list_id = conn.execute(
                 "INSERT INTO lists (name, slug, kind) VALUES ('My List', 'my-list', 'saved_list')"
             ).lastrowid
             self.garret_id = conn.execute(
@@ -328,7 +328,7 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
             ).lastrowid
             conn.execute(
                 "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
-                (self.garret_id, list_id),
+                (self.garret_id, self.list_id),
             )
             conn.commit()
 
@@ -378,9 +378,9 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
         import anthropic
         anthropic.Anthropic = self._original_client
 
-    def test_a_misspelled_search_offers_the_correct_spelling(self) -> None:
+    def test_a_misspelled_search_with_no_other_results_offers_it_in_the_modal(self) -> None:
         """
-        "teh garrett" shows a "Did you mean The Garret?" link
+        "teh garrett" finds nothing else, so the empty-results modal offers The Garret
         """
 
         self._patch_client([])
@@ -388,21 +388,48 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
         response = self.client.get("/?q=teh+garrett")
         body     = response.get_data(as_text=True)
 
-        self.assertIn("Did you mean", body)
+        self.assertIn('id="empty-results-suggest-link"', body)
         self.assertIn("The Garret", body)
+        self.assertNotIn('class="wrap search-suggest"', body)
 
-    def test_following_the_suggestion_finds_the_place(self) -> None:
+    def test_following_the_modal_suggestion_finds_the_place(self) -> None:
         """
-        Clicking the suggestion runs the corrected search and shows the place
+        Clicking the modal's suggestion runs the corrected search and shows the place
         """
 
         self._patch_client([])
 
         first = self.client.get("/?q=teh+garrett").get_data(as_text=True)
-        href  = re.search(r'class="wrap search-suggest" href="([^"]+)"', first).group(1)
+        href  = re.search(r'id="empty-results-suggest-link" href="([^"]+)"', first).group(1)
 
         body = self.client.get(href).get_data(as_text=True)
         self.assertIn("The Garret", body)
+
+    def test_a_misspelled_search_alongside_other_results_offers_it_as_a_banner(self) -> None:
+        """
+        A query with some other results shows the correction as a banner, not the modal
+        """
+
+        with self.app.app_context():
+            conn    = get_db()
+            park_id = conn.execute(
+                "INSERT INTO places (name, slug) VALUES ('Riverside Park', 'riverside-park')"
+            ).lastrowid
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (park_id, self.list_id),
+            )
+            conn.commit()
+
+        self._patch_client([park_id])
+
+        response = self.client.get("/?q=teh+garrett")
+        body     = response.get_data(as_text=True)
+
+        self.assertIn('class="wrap search-suggest"', body)
+        self.assertIn("The Garret", body)
+        self.assertIn("Riverside Park", body)
+        self.assertNotIn('id="empty-results-suggest-link"', body)
 
     def test_a_query_already_showing_the_place_offers_nothing(self) -> None:
         """

@@ -32,7 +32,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, Response, url_for)
 
 # Local
-from services      import importers, place_picker, priority_queue, quick_saves, search, suggest, tags
+from services      import importers, notes, place_picker, priority_queue, quick_saves, search, suggest, tags
 from services.auth import is_admin, is_logged_in, next_url_for_login, queue_email
 from services.db   import get_db
 
@@ -125,10 +125,8 @@ def _log_picks(conn: sqlite3.Connection, picks: list) -> Response:
     """
 
     result = place_picker.log_picks(
-        conn, picks,
-        list_hint = request.form.getlist("list_hint"),
-        note      = request.form.get("note"),
-        api_key   = current_app.config.get("GOOGLE_MAPS_API_KEY"),
+        conn, picks, list_hint=None, note=None,
+        api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
     )
 
     logged = len(result["save_ids"])
@@ -138,7 +136,7 @@ def _log_picks(conn: sqlite3.Connection, picks: list) -> Response:
             add_error="Google could not look that place up just now. Try again in a minute.",
         ))
 
-    notice = "Logged %d place%s below." % (logged, "" if logged == 1 else "s")
+    notice = "Looked up %d place%s below." % (logged, "" if logged == 1 else "s")
     if result["failed"]:
         notice += (" %d more could not be looked up, so search again for it."
                    % result["failed"])
@@ -185,12 +183,7 @@ def quick_add() -> str | Response:
             preview = quick_saves.fetch_preview(
                 maps_url, current_app.config.get("GOOGLE_MAPS_API_KEY")
             )
-            save_id = quick_saves.log_save(
-                conn, maps_url,
-                list_hint = request.form.getlist("list_hint"),
-                note      = request.form.get("note"),
-                preview   = preview,
-            )
+            save_id = quick_saves.log_save(conn, maps_url, preview=preview)
         return redirect(url_for(
             "quick_add.quick_add", added=save_id if save_id else None,
         ))
@@ -207,6 +200,12 @@ def quick_add() -> str | Response:
     for row in to_file:
         row["list_hints"] = quick_saves.unpack_list_hints(row.get("list_hint"))
         row["list_hint"]  = ", ".join(row["list_hints"])
+
+        row["existing"] = quick_saves.existing_match(conn, row)
+        if row["existing"]:
+            existing          = row["existing"]
+            row["list_hints"] = list(dict.fromkeys(existing["list_names"] + row["list_hints"]))
+            row["note"]       = notes.merge(existing["note"], row.get("note"))[0]
 
         row["preview"] = quick_saves.parse_preview(row)
 
@@ -310,8 +309,10 @@ def add(save_id: int) -> Response:
         for name in list_names
     ]
     result = quick_saves.add(
-        conn, save_id, list_ids, note=request.form.get("note"),
-        api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
+        conn, save_id, list_ids,
+        note      = request.form.get("note"),
+        api_key   = current_app.config.get("GOOGLE_MAPS_API_KEY"),
+        edited_id = request.form.get("existing_place_id", type=int),
     )
 
     if result["status"] != "ok":
@@ -324,6 +325,12 @@ def add(save_id: int) -> Response:
         priority_queue.ensure_queued(conn, queue_email(), result["place_id"])
 
     already_had_it = result.get("already_had_it")
+    if already_had_it and request.form.get("existing_place_id", type=int) == result["place_id"]:
+        return redirect(url_for(
+            "quick_add.quick_add", add_notice='Updated "%s".' % already_had_it,
+            add_notice_slug=_added_notice_parts(conn, result["place_id"])["slug"],
+        ))
+
     if already_had_it:
         refreshed = (result.get("enriched") or {}).get("details") == "saved"
         notice    = ('Already in your library as "%s", so the list went onto'

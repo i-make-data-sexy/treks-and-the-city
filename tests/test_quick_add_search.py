@@ -52,8 +52,6 @@ FAKE_HITS = [
      "business_status": "CLOSED_PERMANENTLY"},
 ]
 
-REEL_NOTE = "Saw this on https://www.facebook.com/reel/1234567890"
-
 
 
 # ========================================================================
@@ -265,7 +263,7 @@ class LogPicksTest(SearchTestBase):
 
     def test_picks_log_one_save_each_with_its_own_maps_link(self) -> None:
         """
-        Logs each checked place as its own save, sharing the list and reel note
+        Logs each checked place as its own save, with no list or note yet
 
         Args:
             None
@@ -277,10 +275,8 @@ class LogPicksTest(SearchTestBase):
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
         with mock.patch("services.quick_saves.fetch_preview", side_effect=fake_preview):
             resp = self.client.post("/manage/quick-add/", data={
-                "maps_url":  "joe's pizza",
-                "pick":      [JOES_ASTOR, JOES_CARMN, "not a place id!", JOES_ASTOR],
-                "list_hint": "Pizza",
-                "note":      REEL_NOTE,
+                "maps_url": "joe's pizza",
+                "pick":     [JOES_ASTOR, JOES_CARMN, "not a place id!", JOES_ASTOR],
             })
 
         self.assertEqual(resp.status_code, 302)
@@ -291,13 +287,13 @@ class LogPicksTest(SearchTestBase):
             query = parse_qs(urlparse(row["maps_url"]).query)
             self.assertEqual(query["query_place_id"], [place_id])
             self.assertEqual(query["query"], ["Joe's Pizza"])
-            self.assertEqual(row["note"], REEL_NOTE)
-            self.assertEqual(row["list_hint"], "Pizza")
+            self.assertIsNone(row["note"])
+            self.assertIsNone(row["list_hint"])
             self.assertEqual(row["resolved_name"], "Joe's Pizza")
 
         location = unquote_plus(resp.headers["Location"])
         self.assertIn("added=%d,%d" % (rows[0]["id"], rows[1]["id"]), location)
-        self.assertIn("Logged 2 places", location)
+        self.assertIn("Looked up 2 places", location)
 
     def test_a_logged_pick_is_pinned_and_accepted_once_added(self) -> None:
         """

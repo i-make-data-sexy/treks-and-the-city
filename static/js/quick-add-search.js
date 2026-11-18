@@ -3,7 +3,7 @@
    ======================================================================== */
 
 /* Quick Add's search by name. A typed name searches Google instead of
-   logging, the matches show as checkboxes, and Log it posts the checked
+   logging, the matches show as checkboxes, and Look up posts the checked
    places. A pasted Google Maps link still logs straight away. */
 
 
@@ -47,11 +47,11 @@
         var count = checkedCount();
 
         if (count) {
-            button.textContent = count === 1 ? "Log it" : "Log " + count + " places";
+            button.textContent = count === 1 ? "Look up" : "Look up " + count + " places";
         } else if (value && !looksLikeLink(value)) {
-            button.textContent = "Search";
+            button.textContent = "Look up";
         } else {
-            button.textContent = "Log it";
+            button.textContent = "Look up";
         }
     }
 
@@ -151,7 +151,7 @@
         var intro = document.createElement("p");
         intro.className = "place-search-status";
         intro.textContent = count === 1
-            ? "One match. Check it's the right place, then Log it."
+            ? "One match. Check it's the right place, then Look up."
             : count + " matches. Check the one you mean, or several for a chain's locations.";
 
         var list = document.createElement("div");

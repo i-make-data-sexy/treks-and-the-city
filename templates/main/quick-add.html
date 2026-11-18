@@ -2,8 +2,8 @@
      About This File
    ======================================================================== #}
 
-{# Paste a Google Maps link, pick a list, jot a note, and tag it in one
-   pass. Each saved row then waits here until you Add it or discard it. #}
+{# Look up a place by Google Maps link or name. Each card then waits
+   here to add as a new listing, or to edit the listing you already have. #}
 
 
 
@@ -20,24 +20,18 @@
 
 {% block content %}
     <main class="wrap">
-        <p class="note">Paste a Google Maps link, or type a place's name and
-            pick it from Google's matches. It looks the place up right away
-            -- name, rating, review count, and address -- so you can pick a
-            list, jot a note, tag it, and add it in one pass.</p>
-
         <form method="post" class="quick-add-form" data-place-search-form data-search-url="{{ url_for('quick_add.search_by_name') }}">
             {% include "main/csrf-field.html" %}
+            <label class="field-label" for="quick-add-place">Place</label>
             <div class="quick-add-row">
-                <input type="text" name="maps_url" placeholder="Paste a Google Maps link, or type a place name" required autocomplete="off" maxlength="2000" data-place-search-input>
-                {{ picker.list_picker("list_hint", lists, placeholder="list (optional)") }}
+                <input type="text" name="maps_url" id="quick-add-place" placeholder="Link or name" required autocomplete="off" maxlength="2000" data-place-search-input>
             </div>
 
             {# Google's matches for a typed name #}
             <div class="place-search" data-place-search-results hidden></div>
 
-            <textarea name="note" rows="3" class="quick-add-note" data-autogrow data-link-shortcut data-tip="Select text and press Ctrl-K / Command-K to link it." placeholder="note (optional) -- what made you save this? Paste the reel link here."></textarea>
             <div>
-                <button class="action primary" type="submit" data-place-search-submit>Log it</button>
+                <button class="action primary" type="submit" data-place-search-submit>Look up</button>
             </div>
         </form>
 
@@ -102,8 +96,17 @@
                     {% endif %}
                     <p class="quick-save-meta">Saved {{ row.created_at }}</p>
 
+                    {% if row.existing %}
+                        <p class="note add-notice quick-save-existing">Already in your library as
+                            "<a href="{{ url_for('main.place_detail', slug=row.existing.slug) }}">{{ row.existing.name }}</a>".
+                            Edit its lists and note below.</p>
+                    {% endif %}
+
                     <form method="post" action="{{ url_for('quick_add.add', save_id=row.id) }}" class="quick-save-add-form">
                         {% include "main/csrf-field.html" %}
+                        {% if row.existing %}
+                            <input type="hidden" name="existing_place_id" value="{{ row.existing.id }}">
+                        {% endif %}
                         <div class="quick-save-field">
                             <label class="field-label">Lists</label>
                             {{ picker.list_picker("list_name", lists, selected=row.list_hints) }}
@@ -158,9 +161,15 @@
                             Also add it to My Queue
                         </label>
                         <div class="quick-save-add-actions">
-                            <button class="action primary" type="submit">Add to my library</button>
-                            <p class="quick-save-hint">Files it under the lists above, with whatever
-                                tags you ticked, and clears it from this queue.</p>
+                            {% if row.existing %}
+                                <button class="action primary" type="submit">Update the listing</button>
+                                <p class="quick-save-hint">Saves the lists, note, and tags above onto the
+                                    listing you already have, and clears it from this queue.</p>
+                            {% else %}
+                                <button class="action primary" type="submit">Add to my library</button>
+                                <p class="quick-save-hint">Files it under the lists above, with whatever
+                                    tags you ticked, and clears it from this queue.</p>
+                            {% endif %}
                         </div>
                     </form>
                 </article>

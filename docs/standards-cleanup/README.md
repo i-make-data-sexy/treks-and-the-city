@@ -223,7 +223,7 @@ Annie took every recommendation on 2026-10-20. The step prompts read these answe
 | 10 | [10-csp.md](10-csp.md) | No policy, and Google Fonts that APO would break under one. | Medium | Done 2026-11-17, merge 4d89aaa |
 | 11 | [11-layout.md](11-layout.md) | No page wrapper and no `<main>` landmark. | Small | Done 2026-11-17, merge f11a8ac |
 | 12 | [12-design-rules.md](12-design-rules.md) | Tooltip gaps, no link hover cue, no 500 page. | Small | Done 2026-11-18, merge 4492ffa |
-| 13 | [13-url-prefix.md](13-url-prefix.md) | Dead nginx headers, the 404's `og:url`, indexable signed-in pages. | Medium, highest SEO risk | Not started |
+| 13 | [13-url-prefix.md](13-url-prefix.md) | Dead nginx headers, the 404's `og:url`, indexable signed-in pages. | Medium, highest SEO risk | Done 2026-11-18, merge 8b5549c |
 
 ## Rules every step follows
 

@@ -565,7 +565,6 @@
     color:                var(--color-gold-shade-40);
 }
 
-/* Leaves left/right margin to .wrap for centering */
 .search-suggest {
     display:              flex;
     align-items:          center;

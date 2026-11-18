@@ -345,14 +345,16 @@
     </form>
 
     {% if suggestion %}
-        <div class="wrap search-suggest" data-search-suggest>
-            <p class="search-suggest-message">
-                <span class="search-suggest-icon">{% include "main/pin-icon.html" %}</span>
-                <span>Did you mean <span class="search-suggest-name">{{ suggestion.name }}</span>?</span>
-            </p>
-            <div class="search-suggest-actions">
-                <a class="action primary" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, q=suggestion.name)) }}">Yes</a>
-                <button type="button" class="action" data-search-suggest-no>No</button>
+        <div class="wrap" data-search-suggest>
+            <div class="search-suggest">
+                <p class="search-suggest-message">
+                    <span class="search-suggest-icon">{% include "main/pin-icon.html" %}</span>
+                    <span>Did you mean <span class="search-suggest-name">{{ suggestion.name }}</span>?</span>
+                </p>
+                <div class="search-suggest-actions">
+                    <a class="action primary" href="{{ filter_url('main.index', selected_lists, selected_tags, **dict(mp, q=suggestion.name)) }}">Yes</a>
+                    <button type="button" class="action" data-search-suggest-no>No</button>
+                </div>
             </div>
         </div>
     {% endif %}

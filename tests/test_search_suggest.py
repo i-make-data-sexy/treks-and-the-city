@@ -388,7 +388,7 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
         response = self.client.get("/?q=teh+garrett")
         body     = response.get_data(as_text=True)
 
-        self.assertIn('class="wrap search-suggest"', body)
+        self.assertIn('class="wrap" data-search-suggest', body)
         self.assertIn("The Garret", body)
         self.assertIn("data-search-suggest-no", body)
         self.assertNotIn("Nothing matches those filters", body)
@@ -427,7 +427,7 @@ class DidYouMeanSearchRouteTest(unittest.TestCase):
         response = self.client.get("/?q=teh+garrett")
         body     = response.get_data(as_text=True)
 
-        self.assertIn('class="wrap search-suggest"', body)
+        self.assertIn('class="wrap" data-search-suggest', body)
         self.assertIn("The Garret", body)
         self.assertIn("Riverside Park", body)
 

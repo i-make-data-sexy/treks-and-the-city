@@ -52,8 +52,6 @@ FAKE_HITS = [
      "business_status": "CLOSED_PERMANENTLY"},
 ]
 
-REEL_NOTE = "Saw this on https://www.facebook.com/reel/1234567890"
-
 
 
 # ========================================================================
@@ -231,12 +229,37 @@ class SearchEndpointTest(SearchTestBase):
                          [JOES_ASTOR, JOES_CARMN, JOES_BKLYN])
 
         astor, carmine, brooklyn = body["candidates"]
-        self.assertTrue(astor["in_library"]["url"].endswith("joes-pizza-broadway/"))
+        self.assertTrue(astor["in_library"]["url"].endswith("/listing/joes-pizza-broadway/edit"))
         self.assertFalse(astor["waiting"])
         self.assertIsNone(carmine["in_library"])
         self.assertTrue(carmine["waiting"])
         self.assertEqual(brooklyn["closed"], "Permanently closed")
         self.assertEqual(astor["rating_count"], 21034)
+
+    def test_the_chat_role_gets_the_listing_itself_not_the_edit_page(self) -> None:
+        """
+        Links a library match to its listing for the chat role, since the edit page is admin-only
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
+        with self.client.session_transaction() as sess:
+            sess["role"] = "chat"
+        self.client.get("/manage/quick-add/")
+        self._query("INSERT INTO places (place_id, slug, name) VALUES (?, ?, ?)",
+                    (JOES_ASTOR, "joes-pizza-broadway", "Joe's Pizza"))
+
+        with mock.patch.object(google_places, "text_search_candidates",
+                               return_value={"status": "ok", "candidates": FAKE_HITS}):
+            body = self.client.get("/manage/quick-add/search/?q=joe's pizza").get_json()
+
+        self.assertTrue(body["candidates"][0]["in_library"]["url"].endswith(
+            "/listing/joes-pizza-broadway/"))
 
     def test_google_failure_comes_back_as_a_status(self) -> None:
         """
@@ -265,7 +288,7 @@ class LogPicksTest(SearchTestBase):
 
     def test_picks_log_one_save_each_with_its_own_maps_link(self) -> None:
         """
-        Logs each checked place as its own save, sharing the list and reel note
+        Logs each checked place as its own save, with no list or note yet
 
         Args:
             None
@@ -277,10 +300,8 @@ class LogPicksTest(SearchTestBase):
         self.app.config["GOOGLE_MAPS_API_KEY"] = "test-key"
         with mock.patch("services.quick_saves.fetch_preview", side_effect=fake_preview):
             resp = self.client.post("/manage/quick-add/", data={
-                "maps_url":  "joe's pizza",
-                "pick":      [JOES_ASTOR, JOES_CARMN, "not a place id!", JOES_ASTOR],
-                "list_hint": "Pizza",
-                "note":      REEL_NOTE,
+                "maps_url": "joe's pizza",
+                "pick":     [JOES_ASTOR, JOES_CARMN, "not a place id!", JOES_ASTOR],
             })
 
         self.assertEqual(resp.status_code, 302)
@@ -291,13 +312,13 @@ class LogPicksTest(SearchTestBase):
             query = parse_qs(urlparse(row["maps_url"]).query)
             self.assertEqual(query["query_place_id"], [place_id])
             self.assertEqual(query["query"], ["Joe's Pizza"])
-            self.assertEqual(row["note"], REEL_NOTE)
-            self.assertEqual(row["list_hint"], "Pizza")
+            self.assertIsNone(row["note"])
+            self.assertIsNone(row["list_hint"])
             self.assertEqual(row["resolved_name"], "Joe's Pizza")
 
         location = unquote_plus(resp.headers["Location"])
         self.assertIn("added=%d,%d" % (rows[0]["id"], rows[1]["id"]), location)
-        self.assertIn("Logged 2 places", location)
+        self.assertIn("Looked up 2 places", location)
 
     def test_a_logged_pick_is_pinned_and_accepted_once_added(self) -> None:
         """

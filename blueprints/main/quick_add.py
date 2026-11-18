@@ -32,7 +32,7 @@ from flask import (Blueprint, current_app, jsonify, redirect, render_template,
                    request, Response, url_for)
 
 # Local
-from services      import importers, place_picker, priority_queue, quick_saves, search, suggest, tags
+from services      import importers, notes, place_picker, priority_queue, quick_saves, search, suggest, tags
 from services.auth import is_admin, is_logged_in, next_url_for_login, queue_email
 from services.db   import get_db
 
@@ -125,10 +125,8 @@ def _log_picks(conn: sqlite3.Connection, picks: list) -> Response:
     """
 
     result = place_picker.log_picks(
-        conn, picks,
-        list_hint = request.form.getlist("list_hint"),
-        note      = request.form.get("note"),
-        api_key   = current_app.config.get("GOOGLE_MAPS_API_KEY"),
+        conn, picks, list_hint=None, note=None,
+        api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
     )
 
     logged = len(result["save_ids"])
@@ -138,7 +136,7 @@ def _log_picks(conn: sqlite3.Connection, picks: list) -> Response:
             add_error="Google could not look that place up just now. Try again in a minute.",
         ))
 
-    notice = "Logged %d place%s below." % (logged, "" if logged == 1 else "s")
+    notice = "Looked up %d place%s below." % (logged, "" if logged == 1 else "s")
     if result["failed"]:
         notice += (" %d more could not be looked up, so search again for it."
                    % result["failed"])
@@ -185,12 +183,7 @@ def quick_add() -> str | Response:
             preview = quick_saves.fetch_preview(
                 maps_url, current_app.config.get("GOOGLE_MAPS_API_KEY")
             )
-            save_id = quick_saves.log_save(
-                conn, maps_url,
-                list_hint = request.form.getlist("list_hint"),
-                note      = request.form.get("note"),
-                preview   = preview,
-            )
+            save_id = quick_saves.log_save(conn, maps_url, preview=preview)
         return redirect(url_for(
             "quick_add.quick_add", added=save_id if save_id else None,
         ))
@@ -207,6 +200,12 @@ def quick_add() -> str | Response:
     for row in to_file:
         row["list_hints"] = quick_saves.unpack_list_hints(row.get("list_hint"))
         row["list_hint"]  = ", ".join(row["list_hints"])
+
+        row["existing"] = quick_saves.existing_match(conn, row)
+        if row["existing"]:
+            existing          = row["existing"]
+            row["list_hints"] = list(dict.fromkeys(existing["list_names"] + row["list_hints"]))
+            row["note"]       = notes.merge(existing["note"], row.get("note"))[0]
 
         row["preview"] = quick_saves.parse_preview(row)
 
@@ -264,7 +263,7 @@ def search_by_name() -> Response:
         None
 
     Returns:
-        Response: JSON of place_picker.search_places(), each match carrying a link to its library page when it has one
+        Response: JSON of place_picker.search_places(), each match already in the library carrying a link to its edit page
     """
 
     conn   = get_db()
@@ -272,10 +271,13 @@ def search_by_name() -> Response:
         conn, request.args.get("q", ""), current_app.config.get("GOOGLE_MAPS_API_KEY"),
     )
 
+    # Edit page for admins, listing for the chat role
+    edit_endpoint = "tagging.tag_place" if is_admin() else "main.place_detail"
+
     for candidate in result.get("candidates", []):
         mine = candidate["in_library"]
         if mine and mine.get("slug"):
-            mine["url"] = url_for("main.place_detail", slug=mine["slug"])
+            mine["url"] = url_for(edit_endpoint, slug=mine["slug"])
 
     return jsonify(result)
 
@@ -310,8 +312,10 @@ def add(save_id: int) -> Response:
         for name in list_names
     ]
     result = quick_saves.add(
-        conn, save_id, list_ids, note=request.form.get("note"),
-        api_key=current_app.config.get("GOOGLE_MAPS_API_KEY"),
+        conn, save_id, list_ids,
+        note      = request.form.get("note"),
+        api_key   = current_app.config.get("GOOGLE_MAPS_API_KEY"),
+        edited_id = request.form.get("existing_place_id", type=int),
     )
 
     if result["status"] != "ok":
@@ -324,15 +328,27 @@ def add(save_id: int) -> Response:
         priority_queue.ensure_queued(conn, queue_email(), result["place_id"])
 
     already_had_it = result.get("already_had_it")
+    if already_had_it and request.form.get("existing_place_id", type=int) == result["place_id"]:
+        return redirect(url_for(
+            "quick_add.quick_add", add_notice='Updated "%s".' % already_had_it,
+            add_notice_slug=_added_notice_parts(conn, result["place_id"])["slug"],
+        ))
+
     if already_had_it:
         refreshed = (result.get("enriched") or {}).get("details") == "saved"
-        notice    = ('Already in your library as "%s", so the list and note'
-                     " went onto that one rather than adding a second copy."
+        notice    = ('Already in your library as "%s", so the list went onto'
+                     " that one rather than adding a second copy."
                      % already_had_it)
+        if result.get("note_merged"):
+            notice += (" Your note was added below the one already there --"
+                       " open the listing to tidy the two into one.")
         if refreshed:
             notice += (" Its pin and Google details were refreshed from"
                        " your link.")
-        return redirect(url_for("quick_add.quick_add", add_notice=notice))
+        return redirect(url_for(
+            "quick_add.quick_add", add_notice=notice,
+            add_notice_slug=_added_notice_parts(conn, result["place_id"])["slug"],
+        ))
 
     duplicate_of = (result.get("enriched") or {}).get("duplicate_of")
     if duplicate_of:
@@ -341,6 +357,7 @@ def add(save_id: int) -> Response:
             add_notice='Added. Heads up: Google matches this to "%s", which is'
                        " already in your library, so you may now have it twice."
                        % duplicate_of,
+            add_notice_slug=_added_notice_parts(conn, result["place_id"])["slug"],
         ))
 
     parts = _added_notice_parts(conn, result["place_id"])
@@ -371,11 +388,22 @@ def apply_tags(save_id: int) -> Response:
         (save_id,),
     ).fetchone()
 
-    if row and row["added_place_id"]:
-        for slug in request.form.getlist("tags"):
-            tags.apply_tag(conn, row["added_place_id"], slug)
+    if not row or not row["added_place_id"]:
+        return redirect(url_for("quick_add.quick_add"))
 
-    return redirect(url_for("quick_add.quick_add"))
+    applied = []
+    for slug in request.form.getlist("tags"):
+        applied.extend(tags.apply_tag(conn, row["added_place_id"], slug))
+
+    if not applied:
+        return redirect(url_for("quick_add.quick_add"))
+
+    parts = _added_notice_parts(conn, row["added_place_id"])
+    return redirect(url_for(
+        "quick_add.quick_add",
+        add_notice      = "Tags applied.",
+        add_notice_slug = parts["slug"],
+    ))
 
 
 @quick_add_bp.route("/manage/quick-add/<int:save_id>/discard/", methods=["POST"])

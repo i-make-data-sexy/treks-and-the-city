@@ -172,9 +172,9 @@ class QuickAddAuthTest(QuickAddTestBase):
 
 class LogSaveTest(QuickAddTestBase):
 
-    def test_posting_the_capture_form_logs_a_pending_save(self) -> None:
+    def test_posting_the_look_up_bar_logs_a_pending_save(self) -> None:
         """
-        Logs a pending save with the URL name, list hint, and note when the capture form is posted
+        Logs a pending save with the URL's name when the look-up bar is posted
 
         Args:
             None
@@ -185,9 +185,7 @@ class LogSaveTest(QuickAddTestBase):
 
         self._login()
         resp = self.client.post("/manage/quick-add/", data={
-            "maps_url":  "https://www.google.com/maps/place/Blue+Bottle+Coffee/",
-            "list_hint": "Coffee",
-            "note":      "try the cortado",
+            "maps_url": "https://www.google.com/maps/place/Blue+Bottle+Coffee/",
         })
         self.assertEqual(resp.status_code, 302)
 
@@ -195,8 +193,6 @@ class LogSaveTest(QuickAddTestBase):
             rows = quick_saves.pending_saves(get_db())
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]["resolved_name"], "Blue Bottle Coffee")
-            self.assertEqual(rows[0]["list_hint"], "Coffee")
-            self.assertEqual(rows[0]["note"], "try the cortado")
             self.assertEqual(rows[0]["status"], "pending")
 
     def test_blank_url_logs_nothing(self) -> None:
@@ -1003,6 +999,195 @@ class ReAddingAPlaceYouAlreadyHaveTest(QuickAddTestBase):
         self.assertIn(self.place_id, hits)
         self.assertEqual(row["summary"], "a big park in Queens")
 
+    def test_a_note_typed_on_an_already_saved_place_joins_the_one_already_there(self) -> None:
+        """
+        Joins a note typed at Add time to the one already on a place, instead of dropping it
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "UPDATE places SET note = ? WHERE id = ?",
+                ("Great for a quiet walk", self.place_id),
+            )
+            conn.commit()
+            save_id = quick_saves.log_save(get_db(), FOREST_PARK_URL, list_hint="NYC Parks")
+
+        self._login()
+        self.client.post(f"/manage/quick-add/{save_id}/add/", data={
+            "list_name": "NYC Parks", "note": "Bring the dog next time",
+        })
+
+        with self.app.app_context():
+            note = get_db().execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)
+            ).fetchone()["note"]
+
+        self.assertIn("Great for a quiet walk", note)
+        self.assertIn("Bring the dog next time", note)
+
+    def test_retyping_the_same_note_leaves_it_as_one_copy(self) -> None:
+        """
+        Leaves a note as one copy when the same text is submitted again
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "UPDATE places SET note = ? WHERE id = ?",
+                ("Great for a quiet walk", self.place_id),
+            )
+            conn.commit()
+            save_id = quick_saves.log_save(get_db(), FOREST_PARK_URL, list_hint="NYC Parks")
+
+        self._login()
+        self.client.post(f"/manage/quick-add/{save_id}/add/", data={
+            "list_name": "NYC Parks", "note": "Great for a quiet walk",
+        })
+
+        with self.app.app_context():
+            note = get_db().execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)
+            ).fetchone()["note"]
+
+        self.assertEqual(note, "Great for a quiet walk")
+
+    def _seed_note_and_log(self) -> int:
+        """
+        Puts a note and a list on Forest Park, then logs a save for its link
+
+        Args:
+            None
+
+        Returns:
+            int: The id of the new save
+        """
+
+        with self.app.app_context():
+            conn    = get_db()
+            list_id = importers.upsert_list(conn, "NYC Parks", "saved_list", "test")
+            conn.execute(
+                "INSERT INTO place_lists (place_id, list_id) VALUES (?, ?)",
+                (self.place_id, list_id),
+            )
+            conn.execute(
+                "UPDATE places SET note = ? WHERE id = ?",
+                ("Great for a quiet walk", self.place_id),
+            )
+            conn.commit()
+            return quick_saves.log_save(conn, FOREST_PARK_URL)
+
+    def test_the_card_offers_the_listing_you_already_have_for_editing(self) -> None:
+        """
+        Shows the listing you already have, its note and lists prefilled, when the lookup matches it
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        self._seed_note_and_log()
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertIn("Already in your library as", html)
+        self.assertIn('href="/listing/forest-park/"', html)
+        self.assertIn('name="existing_place_id" value="%d"' % self.place_id, html)
+        self.assertIn(">Great for a quiet walk</textarea>", html)
+        self.assertIn('name="list_name" value="NYC Parks" checked', html)
+        self.assertIn("Update the listing", html)
+
+    def test_a_new_place_still_offers_add_to_my_library(self) -> None:
+        """
+        Keeps the Add to my library card for a link that matches nothing you have
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        with self.app.app_context():
+            quick_saves.log_save(
+                get_db(), "https://www.google.com/maps/place/Brand+New+Spot/@40.73,-73.99,17z",
+            )
+
+        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+
+        self.assertNotIn("Already in your library as", html)
+        self.assertNotIn('name="existing_place_id"', html)
+        self.assertIn("Add to my library", html)
+
+    def test_an_edited_note_replaces_the_old_one_as_written(self) -> None:
+        """
+        Saves the note edited on the card as the listing's whole note, with a link back
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        save_id = self._seed_note_and_log()
+
+        resp = self.client.post(f"/manage/quick-add/{save_id}/add/", data={
+            "list_name":         "NYC Parks",
+            "note":              "Great for a quiet walk. Bring the dog.",
+            "existing_place_id": str(self.place_id),
+        })
+
+        with self.app.app_context():
+            note  = get_db().execute(
+                "SELECT note FROM places WHERE id = ?", (self.place_id,)
+            ).fetchone()["note"]
+            count = get_db().execute("SELECT COUNT(*) FROM places").fetchone()[0]
+
+        self.assertEqual(note, "Great for a quiet walk. Bring the dog.")
+        self.assertEqual(count, 1)
+
+        from urllib.parse import unquote_plus
+        location = unquote_plus(resp.headers["Location"])
+        self.assertIn('Updated "Forest Park"', location)
+        self.assertIn("add_notice_slug=forest-park", location)
+
+    def test_the_already_there_notice_links_straight_to_the_listing(self) -> None:
+        """
+        Carries a link to the listing on the already-in-your-library notice
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        resp = self._add(FOREST_PARK_URL)
+
+        self.assertIn("add_notice_slug=forest-park", resp.headers["Location"])
+
+        html = self.client.get(resp.headers["Location"]).get_data(as_text=True)
+        self.assertIn('href="/listing/forest-park/"', html)
+        self.assertIn("View the listing", html)
+
 
 
 # ========================================================================
@@ -1233,6 +1418,42 @@ class SuggestedTagsTest(QuickAddTestBase):
                 )
             }
             self.assertIn("caffeine", applied)
+
+    def test_applying_a_tag_carries_a_link_back_to_the_listing(self) -> None:
+        """
+        Carries a link to the listing once a suggested tag is applied
+
+        Args:
+            None
+
+        Returns:
+            None
+        """
+
+        self._login()
+        with self.app.app_context():
+            conn = get_db()
+            conn.execute(
+                "INSERT INTO places (name, slug, place_id, note) "
+                "VALUES ('The Coffee Bar', 'the-coffee-bar', 'gplace-9', '')"
+            )
+            place_id = conn.execute(
+                "SELECT id FROM places WHERE slug = 'the-coffee-bar'"
+            ).fetchone()["id"]
+            conn.commit()
+            save_id = quick_saves.log_already_added(
+                conn, "https://www.google.com/maps/search/?api=1&query=The+Coffee+Bar",
+                place_id, "The Coffee Bar",
+            )
+
+        resp = self.client.post(
+            f"/manage/quick-add/{save_id}/apply-tags/", data={"tags": ["caffeine"]}
+        )
+
+        self.assertIn("add_notice_slug=the-coffee-bar", resp.headers["Location"])
+
+        html = self.client.get(resp.headers["Location"]).get_data(as_text=True)
+        self.assertIn('href="/listing/the-coffee-bar/"', html)
 
     def test_a_resave_row_hides_suggested_tags_and_the_apply_form_for_the_chat_role(self) -> None:
         """
@@ -2740,9 +2961,9 @@ class NoteFieldTest(QuickAddTestBase):
         "the old single-line note field carried."
     )
 
-    def test_the_capture_form_note_is_a_textarea_with_no_length_cap(self) -> None:
+    def test_the_look_up_bar_has_only_the_place_field(self) -> None:
         """
-        Renders the capture form note as a textarea with no length cap
+        Shows only the Place field and the Look up button above the waiting cards
 
         Args:
             None
@@ -2753,9 +2974,13 @@ class NoteFieldTest(QuickAddTestBase):
 
         self._login()
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        bar  = html.split('class="quick-add-form"')[1].split("</form>")[0]
 
-        self.assertIn('<textarea name="note"', html)
-        self.assertNotIn('<input type="text" name="note"', html)
+        self.assertIn(">Place</label>", bar)
+        self.assertIn('placeholder="Link or name"', bar)
+        self.assertIn(">Look up</button>", bar)
+        self.assertNotIn('name="note"', bar)
+        self.assertNotIn('name="list_hint"', bar)
 
     def test_the_waiting_card_note_is_a_textarea_holding_the_saved_note(self) -> None:
         """
@@ -2783,7 +3008,7 @@ class NoteFieldTest(QuickAddTestBase):
 
     def test_a_multi_paragraph_note_survives_capture_and_add(self) -> None:
         """
-        Keeps a multi-paragraph note intact through capture and add, with an edit on the card winning
+        Keeps a multi-paragraph note typed on the card intact through the add
 
         Args:
             None
@@ -2796,17 +3021,8 @@ class NoteFieldTest(QuickAddTestBase):
         self.client.post("/manage/quick-add/", data={
             "maps_url": "https://www.google.com/maps/place/Astoria+Park/"
                         "@40.7794,-73.9229,16z",
-            "list_hint": "NYC Sledding",
-            "note":      self.LONG_NOTE,
         })
 
-        with self.app.app_context():
-            conn = get_db()
-            row  = quick_saves.pending_saves(conn)[0]
-            self.assertEqual(row["note"], self.LONG_NOTE)
-            self.assertGreater(len(row["note"]), 240)
-
-        # Add uses the card's edited note
         with self.app.app_context():
             save_id = quick_saves.pending_saves(get_db())[0]["id"]
 
@@ -3111,34 +3327,30 @@ class ListHintPackingTest(unittest.TestCase):
 
 class CaptureWithSeveralListsTest(QuickAddTestBase):
     """
-    The capture bar accepts several lists
+    A save carrying several list hints prefills them all on its card
     """
 
     URL = "https://www.google.com/maps/place/Astoria+Park/@40.7794,-73.9229,16z"
 
-    def test_the_capture_bar_offers_a_dropdown_to_name_several_lists(self) -> None:
+    def _log(self) -> int:
         """
-        Offers a dropdown on the capture bar that can tick off more than one list
+        Logs one save carrying two list hints
 
         Args:
             None
 
         Returns:
-            None
+            int: The id of the new save
         """
 
-        self._login()
-        html = self.client.get("/manage/quick-add/").get_data(as_text=True)
+        with self.app.app_context():
+            return quick_saves.log_save(
+                get_db(), self.URL, list_hint=["NYC Sledding", "NYC for Kids"],
+            )
 
-        self.assertIn('name="list_hint"', html)
-
-        # The same control the card's own list field uses
-        self.assertIn("data-list-picker", html)
-        self.assertIn("data-list-picker-add", html)
-
-    def test_every_list_typed_at_capture_is_kept(self) -> None:
+    def test_the_look_up_bar_ignores_any_list_posted_to_it(self) -> None:
         """
-        Keeps every list typed at capture
+        Stores no list hint when the look-up bar is posted, since it only takes a place
 
         Args:
             None
@@ -3150,20 +3362,19 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         self._login()
         self.client.post("/manage/quick-add/", data={
             "maps_url":  self.URL,
-            "list_hint": ["NYC Sledding", "NYC for Kids"],
+            "list_hint": ["NYC Sledding"],
+            "note":      "should not stick",
         })
 
         with self.app.app_context():
             row = quick_saves.pending_saves(get_db())[0]
 
-        self.assertEqual(
-            quick_saves.unpack_list_hints(row["list_hint"]),
-            ["NYC Sledding", "NYC for Kids"],
-        )
+        self.assertIsNone(row["list_hint"])
+        self.assertIsNone(row["note"])
 
     def test_each_one_prefills_checked_on_the_card(self) -> None:
         """
-        Prefills each captured list as a checked row on the card
+        Prefills each list hint as a checked row on the card
 
         Args:
             None
@@ -3173,10 +3384,7 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         """
 
         self._login()
-        self.client.post("/manage/quick-add/", data={
-            "maps_url":  self.URL,
-            "list_hint": ["NYC Sledding", "NYC for Kids"],
-        })
+        self._log()
 
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
 
@@ -3185,7 +3393,7 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
 
     def test_they_all_get_the_place_when_it_is_added(self) -> None:
         """
-        Adds the place to every captured list when the card is added as prefilled
+        Adds the place to every hinted list when the card is added as prefilled
 
         Args:
             None
@@ -3195,13 +3403,7 @@ class CaptureWithSeveralListsTest(QuickAddTestBase):
         """
 
         self._login()
-        self.client.post("/manage/quick-add/", data={
-            "maps_url":  self.URL,
-            "list_hint": ["NYC Sledding", "NYC for Kids"],
-        })
-
-        with self.app.app_context():
-            save_id = quick_saves.pending_saves(get_db())[0]["id"]
+        save_id = self._log()
 
         # Straight through with whatever the card prefilled
         self.client.post("/manage/quick-add/%d/add/" % save_id, data={

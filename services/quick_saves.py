@@ -36,7 +36,7 @@ import sqlite3
 import requests
 
 # Local
-from services import importers
+from services import importers, notes
 
 
 
@@ -635,12 +635,56 @@ def discard(conn: sqlite3.Connection, save_id: int) -> None:
     conn.commit()
 
 
+def existing_match(conn: sqlite3.Connection, row: dict) -> dict | None:
+    """
+    Finds the library place a pending save's link points at, if you already have it
+
+    Args:
+        conn (sqlite3.Connection): Open database connection
+        row (dict): A pending quick_saves row
+
+    Returns:
+        dict | None: {"id", "slug", "name", "note", "list_names"} for the place already saved, or None when the link looks new
+    """
+
+    from services import place_maintenance
+
+    parsed, resolved_url = place_maintenance.resolve_maps_url(row["maps_url"])
+    cached               = parse_preview(dict(row))
+
+    record = importers.build_record(
+        name     = parsed["name"] or row.get("resolved_name") or "Untitled place",
+        maps_url = resolved_url,
+        lat      = parsed["lat"] if parsed["lat"] is not None else (cached or {}).get("lat"),
+        lng      = parsed["lng"] if parsed["lng"] is not None else (cached or {}).get("lng"),
+    )
+
+    place_id = importers.find_existing_place(conn, record)
+    if not place_id:
+        return None
+
+    place = conn.execute(
+        "SELECT id, slug, name, note FROM places WHERE id = ?", (place_id,)
+    ).fetchone()
+    if not place:
+        return None
+
+    list_names = [r["name"] for r in conn.execute(
+        "SELECT l.name FROM place_lists pl JOIN lists l ON l.id = pl.list_id"
+        " WHERE pl.place_id = ? AND l.archived = 0 ORDER BY l.name COLLATE NOCASE",
+        (place_id,),
+    )]
+
+    return dict(place, list_names=list_names)
+
+
 def add(
-    conn:     sqlite3.Connection,
-    save_id:  int,
-    list_ids: list,
-    note:     str | None = None,
-    api_key:  str | None = None,
+    conn:      sqlite3.Connection,
+    save_id:   int,
+    list_ids:  list,
+    note:      str | None = None,
+    api_key:   str | None = None,
+    edited_id: int | None = None,
 ) -> dict:
     """
     Resolves a pending save and writes it into the library
@@ -649,11 +693,12 @@ def add(
         conn (sqlite3.Connection): Open database connection
         save_id (int): The quick_saves row id
         list_ids (list): The lists to file the place under, in the order they were named, same as one imported from two Google lists (a sledding hill is both "NYC Sledding" and "NYC for Kids"); a bare int is accepted as a list of one
-        note (str | None): A note to attach, the one typed at Add time winning over the one typed at capture, when both exist
+        note (str | None): A note to attach, the one typed at Add time winning over the one typed at capture, when both exist. When the place turns out to be one you already had, this joins the note already there rather than replacing or dropping it (see services/notes.py)
         api_key (str | None): Google Maps API key, passed to enrich_added_place() so a place arrives with its address, rating, hours, and pin already filled in; None still adds the place, just without Google's own facts
+        edited_id (int | None): The place the card showed as already saved, whose current note it offered for editing; when it matches, the submitted note replaces the old one as written
 
     Returns:
-        dict: {"status": "ok", "place_id": int, "already_had_it": str|None} where already_had_it names the place when the link turned out to match one the library already held, or {"status": "error", "detail": "..."}
+        dict: {"status": "ok", "place_id": int, "already_had_it": str|None, "note_merged": bool} where already_had_it names the place when the link turned out to match one the library already held, note_merged says whether a note typed just now was actually joined to one already there, or {"status": "error", "detail": "..."}
     """
 
     from services import place_maintenance
@@ -699,6 +744,13 @@ def add(
 
     already_had_it = importers.find_existing_place(conn, record)
 
+    prior_note = None
+    if already_had_it:
+        prior = conn.execute(
+            "SELECT note FROM places WHERE id = ?", (already_had_it,)
+        ).fetchone()
+        prior_note = prior["note"] if prior else None
+
     importers.write_records(conn, [record], list_ids[0])
     place_id = importers.find_existing_place(conn, record)
 
@@ -719,6 +771,15 @@ def add(
     conn.commit()
 
     if already_had_it:
+        note_merged = False
+        if edited_id == place_id:
+            notes.save(conn, place_id, note or "")
+        else:
+            # Joins the note instead of dropping it
+            merged_text, note_merged = notes.merge(prior_note, final_note)
+            if note_merged:
+                notes.save(conn, place_id, merged_text)
+
         refreshed = place_maintenance.refresh_from_maps_url(
             conn, place_id, resolved_url, api_key=api_key
         )
@@ -728,9 +789,10 @@ def add(
         return {
             "status": "ok", "place_id": place_id, "enriched": refreshed,
             "already_had_it": name["name"] if name else None,
+            "note_merged":    note_merged,
         }
 
     enriched = enrich_added_place(conn, place_id, resolved_url, api_key=api_key)
 
     return {"status": "ok", "place_id": place_id, "enriched": enriched,
-            "already_had_it": None}
+            "already_had_it": None, "note_merged": False}

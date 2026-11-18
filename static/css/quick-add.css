@@ -78,24 +78,31 @@
     display:              flex;
     align-items:          flex-start;
     gap:                  12px;
+    width:                100%;
     padding:              10px 12px;
     border:               1px solid var(--color-border);
     border-radius:        var(--radius-sm);
     background:           var(--color-surface);
+    font:                 inherit;
+    text-align:           left;
+    text-decoration:      none;
+    color:                inherit;
     cursor:               pointer;
 }
 
-.place-search-hit:has(input:checked) {
+.place-search-hit:hover,
+.place-search-hit:focus-visible {
     border-color:         var(--color-navy);
     box-shadow:           0 0 0 1px var(--color-navy);
 }
 
-.place-search-hit input[type="checkbox"] {
-    flex:                 none;
-    width:                20px;
-    height:               20px;
-    margin:               2px 0 0;
-    accent-color:         var(--color-navy);
+.place-search-hit.is-inert {
+    cursor:               default;
+}
+
+.place-search-hit.is-inert:hover {
+    border-color:         var(--color-border);
+    box-shadow:           none;
 }
 
 .place-search-body {

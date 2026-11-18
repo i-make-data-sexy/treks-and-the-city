@@ -303,7 +303,7 @@ class AuthGateTest(unittest.TestCase):
     def test_quick_add_capture_works_for_the_chat_role(self) -> None:
         # Exercises the paste-a-link write path
         """
-        Checks that a chat-role session can paste a Maps link into Quick Add and see the saved note
+        Checks that a chat-role session can paste a Maps link into Quick Add and see its waiting card
 
         Args:
             None
@@ -314,13 +314,11 @@ class AuthGateTest(unittest.TestCase):
 
         self._login(role="chat")
         resp = self.client.post("/manage/quick-add/", data={
-            "maps_url":  "https://maps.google.com/?q=Test+Spot",
-            "list_hint": "Test List",
-            "note":      "from the chat role",
+            "maps_url": "https://maps.google.com/?q=Test+Spot",
         })
         self.assertEqual(resp.status_code, 302)
         html = self.client.get("/manage/quick-add/").get_data(as_text=True)
-        self.assertIn("from the chat role", html)
+        self.assertIn("Waiting (1)", html)
 
 
     # ===============================
